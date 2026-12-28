@@ -7,8 +7,9 @@
 //   WD06 in the ten languages: the notice of 5 Kg, and the message of 2 sixteen and of 5 gn with the product
 //   WD-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordssaid221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('WD');
 (async () => {
   const browser = await chromium.launch();

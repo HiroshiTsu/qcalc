@@ -17,8 +17,9 @@
 //   SY10 data: 4000 × 3000 × 24 bit = 36,000,000 B; 256 colours → 8 bits, 307,200 B; video 111,974,400 B; XGA 2,359,296 B = 2.25 MiB
 //   SY11 German (decimal comma: 0,5 and 1,6 → Wq 6,4) at 360 px, dark, text 200%: nothing wider; no page errors
 // Usage: node test-sys200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 const num = (t) => { const m = /-?\d+(?:\.\d+)?(?:e-?\d+)?/i.exec(sp(t).replace(/−/g, '-').replace(/,(?=\d{3})/g, '')); return m ? Number(m[0]) : NaN; };

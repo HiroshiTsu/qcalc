@@ -17,9 +17,10 @@
 //   U115 QCalc opened in Convert
 //   U199 no error of the page
 // Usage: node tests/ui/test-ui230-modes.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { open, counter, sleep, keyMode } = require('./lib-review210.js');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter('U');
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
 

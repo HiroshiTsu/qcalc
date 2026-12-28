@@ -5,9 +5,10 @@
 //   TY03 after = : the operator left out is said
 //   TY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [SEED=1] [N=24] node tests/ui/test-typing221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const { maker, write } = require('../reading/tree-write.cjs');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', N = Number(process.env.N || 24), SEED = Number(process.env.SEED || 1);
+const BASE = ARGS.base(8877), N = Number(process.env.N || 24), SEED = Number(process.env.SEED || 1);
 const C = counter('TY'), OPS = [' + ', ' − ', ' × ', ' ÷ ', '^', '+', '*', '/'];
 (async () => {
   const browser = await chromium.launch();

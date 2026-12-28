@@ -9,8 +9,9 @@
 //   SM07 the words of the 10 languages: none wider than the screen at 320 px, no {0} left
 //   SM-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-samples230.js [SM01 …]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), only = process.argv.slice(2).filter((x) => /^SM/.test(x)), want = (id) => !only.length || only.includes(id);
+const BASE = ARGS.base(8877), only = ARGS.words(/^SM/), want = (id) => !only.length || only.includes(id);
 const C = counter('SM');
 // worked out another way than the page does
 const saving = (a, r, years) => { let s = 0; for (let m = 0; m < Math.round(12 * years); m++) s = s * (1 + r / 1200) + a; return s; };

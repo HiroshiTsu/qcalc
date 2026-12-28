@@ -8,8 +8,9 @@
 //   CR06 SVG: <use> (of a <g> and of a <symbol>), <a>, <switch> drawn; an <image> said; a <use> of itself said, not hung
 //   CR07 a block inserted into itself twice: stops at 600,000 shapes and says so, in a few seconds; English lines
 // Usage: node test-cadrev200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const dxf = (ents, blocks) => {
   const o = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC'];
@@ -73,7 +74,7 @@ const B1 = ['0', 'BLOCK', '2', 'B1', '10', '0', '20', '0', '0', 'LWPOLYLINE', '9
       const self = ['0', 'BLOCK', '2', 'S', '10', '0', '20', '0', '0', 'LINE', '10', '0', '20', '0', '11', '1', '21', '0', '0', 'INSERT', '2', 'S', '10', '1', '20', '0', '0', 'INSERT', '2', 'S', '10', '0', '20', '1', '0', 'ENDBLK'];
       const r = await load('self.dxf', dxf([['0', 'HATCH'], ['0', 'MLEADER'], ['0', 'INSERT', '2', 'S']], [self]), 60000);
       check('CR07', 'a block in itself: 600,000 shapes, said (English), in seconds', r.n === 600000 && r.ms < 20000 && r.notes.includes('Too many shapes: only the first 600,000 are drawn')
-        && r.notes.includes('Not drawn: hatching 1, leaders 1') && r.notes.includes('Not drawn: 1 blocks or references nested too deep or inside themselves'), [r.n, r.ms, r.notes]);
+        && r.notes.includes('Not drawn: hatching 1, leaders 1') && r.notes.includes('Not drawn: 1 block or reference nested too deep or inside itself'), [r.n, r.ms, r.notes]);
     }
     await H.ctx.close();
   }

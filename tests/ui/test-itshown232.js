@@ -7,8 +7,9 @@
 //   ES06 the history's line of the COCOMO has one ≈
 //   ES07 the picture in steps of a rotation: a term of 0 has no sign
 // Usage: node test-itshown232.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', C = counter(), check = C.check;
+const BASE = ARGS.base(8787), C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[\s\u202f\u2009\u00a0]/g, '').replace(/,/g, '').replace(/−/g, '-');
 (async () => {
   const browser = await chromium.launch(), H = await open(browser, BASE, C, { w: 412, h: 900 });
@@ -29,7 +30,7 @@ const sp = (t) => String(t).replace(/[\s\u202f\u2009\u00a0]/g, '').replace(/,/g,
   // y′ = (K Kp (sp − y) − y)/τ: the time constant is τ/(1 + K Kp); from 10 to 90 % ln 9 of them, to 2 % ln 50, the final value K Kp/(1 + K Kp)
   const K = 2.68, tau = 14.96, Kp = 1.941, T = tau / (1 + K * Kp), p = await H.set({ K: String(K), tau: tau + ' s', L: '0', kp: String(Kp), ki: '0', kd: '0', sp: '1', lim: '' });
   const four = (x) => String(Number(x.toPrecision(4))) + 's';
-  check('ES05', 'P only, no dead time: rise ' + four(T * Math.log(9)) + ', settling ' + four(T * Math.log(50)), sp(row(p, 'Rise time (10 → 90 %)')) === four(T * Math.log(9)) && sp(row(p, 'Settling time (±2 %)')) === four(T * Math.log(50)) && sp(row(p, 'Steady-state error')) === String(Number((1 / (1 + K * Kp)).toPrecision(4))), p.rows);
+  check('ES05', 'P only, no dead time: rise ' + four(T * Math.log(9)) + ', settling ' + four(T * Math.log(50)), sp(row(p, 'Rise time (10 → 90%)')) === four(T * Math.log(9)) && sp(row(p, 'Settling time (±2%)')) === four(T * Math.log(50)) && sp(row(p, 'Steady-state error')) === String(Number((1 / (1 + K * Kp)).toPrecision(4))), p.rows);
   const H2 = await open(browser, BASE, C, { w: 412, h: 900 });
   await H2.openTool('mgmt'); await H2.mode('cocomo'); await H2.set({ kloc: '32', mode: 'org', eaf: '1' });
   const kept = await H2.page.evaluate(async () => { const f = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-form:not([hidden])'); Array.from(f.querySelectorAll('.it-abtn'))[1].click(); await new Promise((r) => setTimeout(r, 900)); const l = Array.from(document.querySelectorAll('#history .h-item')); return l.length ? l[l.length - 1].textContent : ''; });

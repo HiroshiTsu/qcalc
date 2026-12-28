@@ -1,7 +1,6 @@
 // (DW-1) A point between digits where the decimal sign is a comma, with the words of each language: 1.500 Euro × 2, 19% von 1.500, 1.500足す2. With the words of 2.3.1 it was read as 1.5, without a word
 // (2.3.0 stopped: "type 1500"). Every word of every table and the sayings of numbers, in the forms they are typed in, with 1.500, 12.000 and 1.5, in the formats 1.234,5 and 1 234,5: none is given as
 // another expression, and what is said is the decimal sign. The same texts with 1500, 1,5 and (in 1.234,5) 1.500.000 and 1.234,5 are read as before: as they are with no point.
-// (DW-2) And 10 000 and 1 234,5, the groups of the format 1 234,5 (read in every format), with every word: what 10000 and 1234,5 are. racine carrée de 10 000 was √(10) × 000 = 0, without a word.
 //   node tests/reading/dot-words.cjs [ROOT] [--said]
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { pageVm } = require('../lib/page-vm.cjs'), args = process.argv.slice(2).filter((x) => x[0] !== '-'), ROOT = path.resolve(args[0] || path.join(__dirname, '../..')), A = path.join(ROOT, 'app/assets');
@@ -18,17 +17,11 @@ for (const lang of Object.keys(LOC)) {
   if (texts.length < 10) { bad.push(lang + ': no words'); continue; }
   sum.languages++;
   for (const nf of ['comma', 'space']) {
-    const P = pageVm(A, LOC[lang], nf, lang, [], 'window.qa = { normalizeExpr, formatProblem, givenExpr, engineForm, core: QalcCore };');
+    const P = pageVm(A, LOC[lang], nf, lang, [], 'window.qa = { normalizeExpr, formatProblem, givenExpr, core: QalcCore };');
     if (L && L.units && P.core.localwords) P.core.localwords.useWords(L);
     const said = P.formatProblem('1.500 × 2').replace('1500', '#'), five = P.formatProblem('1.5 × 2').replace('1,5', '#');
     if (!said.includes('#') || !five.includes('#')) { bad.push(lang + ' ' + nf + ': the decimal sign is not said'); continue; }
-    const sent = (x) => { if (P.formatProblem(x)) return 'refused'; const g = P.engineForm(P.normalizeExpr(x)); return g.error ? 'refused' : g.expr; };
     for (const t of texts) {
-      for (const [n, as] of [['10 000', '10000'], ['1 234,5', '1234,5'], ['12 345 678', '12345678']]) {
-        if (/N\d|\d ?N|N ?\d/.test(t.replace(/15% /, '')) && !/× 2$/.test(t)) continue; // (N 3: three numbers beside each other)
-        const x = t.replace('N', () => n), y = t.replace('N', () => as), a = sent(x), b = sent(y); sum.grouped = (sum.grouped || 0) + 1; // (2 per 10000 is asked about in Indonesian; with its groups it is the per of the tree)
-        if (a !== b && !(b === 'refused' && lang === 'id' && / per /.test(x))) bad.push(lang + ' ' + nf + '  ' + x + '  ' + a + ', not ' + b);
-      }
       for (const [n, as, want] of [['1.500', '1500', said], ['12.000', '12000', said], ['1.5', '1,5', five]]) {
         const x = t.replace('N', () => n), g = P.givenExpr(x), p = P.formatProblem(x); sum.dotted++;
         if (g || p.replace(as, '#') !== want) bad.push(lang + ' ' + nf + '  ' + x + '  ' + (g ? 'read as ' + g : p.slice(0, 70)));

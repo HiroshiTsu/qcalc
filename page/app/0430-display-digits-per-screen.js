@@ -94,6 +94,7 @@
     return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
       : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }
+  QC.give.region = regionCurrency; // (the unit of an answer in money: 0100, US-1)
   // the decimals of a currency (its smallest unit): Intl's, the Taiwan dollar 0
   function currencyDecimals(c) {
     if (c === 'TWD') return 0;

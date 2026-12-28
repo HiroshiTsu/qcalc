@@ -6,9 +6,10 @@
 //   LO04 another function drawn, a slider moved, another range after "No zeros": the list of before is gone; the same function over a wider range keeps it
 //   LO-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-listorder231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open, engine } = require('./lib-invariants.js');
 const { seedOf, rng } = require('../lib/seeded.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('LO');
+const BASE = ARGS.base(8877), C = counter('LO');
 (async () => {
   const browser = await chromium.launch(), H = await open(browser, BASE, C, { settings: { angle: 'rad' }, h: 900 }), p = H.page;
   const R = rng(seedOf('listorder231')), I = (a, b) => a + Math.floor(R() * (b - a + 1)), bad = []; let both = 0;

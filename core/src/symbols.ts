@@ -638,6 +638,13 @@ let asOf: ((n: string) => string | undefined) | null = null;
 export const ownAs = (n: string): string | undefined => (asOf === null ? undefined : asOf(n));
 /** The value of a variable of the user's as the engine writes it to be read again (exact: √(2), 1/3), or null. */
 export const ownValue = (n: string): string | null => (valueOf === null ? null : valueOf(n));
+// (WR-13: whether d/2 h is by the 2 h, as 100 km/2 h, is known by the answer that ans or #12 is)
+let keptOf: ((n: string, line: unknown) => string | null) | null = null, lineNow: unknown = null;
+/** The page gives the answer that ans, ans2 … or #12 is, as text, for a new line or for the line given; null: there is none. */
+export function useKept(f: ((n: string, line: unknown) => string | null) | null): void { keptOf = f; }
+/** f, with ans as it is for this line of the history. */
+export function inLine<T>(line: unknown, f: () => T): T { const was = lineNow; lineNow = line; try { return f(); } finally { lineNow = was; } }
+export const keptValue = (n: string): string | null => (keptOf === null ? null : keptOf(n, lineNow));
 export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);
 // n nCr r and n nPr r (QRF-46, R-2; the owner 12-20 09:4x) are read only when both sides are numbers alone (digits and a decimal point), between the start or the end, a
 // space, + − × ÷ (+ - * /) or a bracket. Otherwise (2^5 nCr 2, 6 nCr 2², 10 nCr 3!, x1 nCr 2, #1 nCr 2, 1E3 nCr 2) calculators read it in different ways: it is stopped.

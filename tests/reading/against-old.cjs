@@ -179,7 +179,9 @@ function sameValue(a, b) {
   const inside = (v) => { const h = Math.hypot(...v); return h > 1e-300 && h < 1e300; };
   if (x && y && inside(x) && inside(y)) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
   // (the number before an E is one of them too: 1E400001 and 1.00000000000000E400001 are the same)
-  const cut = (t) => plain(t).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
+  // (512±1 is 512.0±1.0, ER-3)
+  const ends = (t) => (t.includes('±') ? t.replace(/(\.\d*?)0+(?!\d)/g, '$1').replace(/\.(?!\d)/g, '') : t);
+  const cut = (t) => ends(plain(t)).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
   return cut(a) === cut(b);
 }
 const sign = (t) => (/≈/.test(t) ? (/=/.test(t) ? '=≈' : '≈') : '=');
@@ -270,7 +272,7 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set.startsWith('base') && BY_VOLUME.test(q.t)) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
       // (no answer in 2.2.0 without the setting, and here the same with it and without it)
       if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
@@ -308,7 +310,10 @@ async function withSettings(T, sets, kept) {
 // ---------------------------------------------------------------- what 2.2.0 kept, opened by this version (--saved)
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
+// (2.3.2: a distance by a volume is shown as a fuel economy, 20 km/L; 20 mm⁻² is the same value: 100,000 m ÷ 0.005 m³ = 2 × 10⁷ m⁻². In hexadecimal the form of before stays)
+const BY_VOLUME = /^100 km \/ 5 L$/;
 const SAVED_OK = [
+  [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
   [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],
@@ -316,6 +321,8 @@ const SAVED_OK = [
   [/^\(1,458円\), the margin$/, 'D-184: a sentence; 2.2.0 kept the letters of margin as units'],
   [/^\(x\+1\)[²^2]+ to expand$/, 'D-184: 2.2.0 kept 1^(a·d) of the letters of expand'],
   [/^(?:2?sen(?:² ?|\s)?x|[sS]en(?:²)? 30°?|Rad|5 m en cm|multiply 3 and 4|a\.sh)$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units'],
+  [/^20 °C in F$/, 'kept as 20 °C × 1 in × 1 F: 20 K × 0.0254 m × F is 0.508; 2.2.0 added 273.15 to a part of it (typed today it is 68 °F)'],
+  [/^5'3''$/, '2.2.0 had no value for it, the text 5\'3\', and 15\'3\' as three times it; 5 ft 3 in now (VO-2c)'],
   [/^25 celsius to f$/, 'D-184: 2.2.0 kept 2.5 × 10¹⁶ f°C, a femto-degree; f°C is refused when it is typed'],
   [/^2 kasin\(x\)$/, 'D-184: 2.2.0 kept kilo-ares × sin(x); it is 2000 asin(x)'],
   [/^(?:3517 W to BTU\/h|1 L to pints)$/, 'D-184: 2.2.0 did not know the unit, and kept the letters that it had taken it apart into'],
@@ -366,6 +373,9 @@ async function saved(T, sets) {
     }
     O.E.p.kill(); W.E.p.kill();
   }));
+  // (the same value in another unit, or another currency by the rates of the engine: 3810 $·mm² and 0.5977 ¥·m²)
+  const bare = (t) => String(t).replace(/ {2}\{.*$/, '').replace(/^[=≈] /, ''), same = require('./against-right.cjs').worked(rows.map((r) => ({ now: bare(r.now), old: bare(r.old) })));
+  for (const [i, r] of rows.slice().entries()) if (same[i] === 'same') { rows.splice(rows.indexOf(r), 1); count[r.kind === 'line' ? 'LINE' : 'DEFINITION']--; add((r.kind === 'line' ? 'line' : 'definition') + ', the same value in another unit'); }
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SAVED ' + r.kind + (r.set ? ' [' + r.set + ']' : '') + ' ' + r.t + '   2.2.0: ' + String(r.old).slice(0, 90) + '   now: ' + String(r.now).slice(0, 90));
   console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took

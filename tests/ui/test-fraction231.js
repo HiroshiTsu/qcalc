@@ -3,8 +3,9 @@
 //   FR03 "Always exact", decimals only, fractions only, base 2      FR04 the next calculation: #n, ans, the value kept      FR05 edited in place, 30 digits
 //   FR06 copied, read aloud, the CSV of the history      FR07 the textbook input, the decimal comma
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fraction231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter('FR');
+const BASE = ARGS.base(8877), C = counter('FR');
 const type = (H, v) => H.page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v);
 const of = (h) => [h.result, h.approx, h.input];
 (async () => {

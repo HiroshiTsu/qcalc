@@ -5,8 +5,9 @@
 //   TW02 a word of no tool finds none
 //   TW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolwords231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('TW');
+const BASE = ARGS.base(8877), C = counter('TW');
 // tool: a word in en, ja, de, es, fr, ko, zh-TW, it, pt-BR, id
 const WORDS = {
   convert: 'convert 換算 umrechnen convertir convertir 변환 換算 convertire converter konversi', stats: 'statistics 統計 Verteilung distribución distribution 분포 統計 statistica estatística statistik',

@@ -3,8 +3,9 @@
 //   PH02 nothing comes into the history, and a message says why
 //   PH-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-phrases232.js [address]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, open, counter } = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 // each: what is typed, and the same in signs
 const YES = {
   en: [['8 hours at $15 an hour', '120 $'], ['20% off 100 dollars', '80 $'], ['$100 split 4 ways', '25 $'], ['$15 an hour for 8 hours', '120 $'], ['100 km at 50 km/h', '100 km ÷ (50 km/h)'], ['half a million', '500000'], ['2 million and a half', '2500000'], ['fifty dozen', '600'], ['100 usd in eur', '100 usd to eur']],

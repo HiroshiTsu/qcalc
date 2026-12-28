@@ -59,7 +59,6 @@
   // two fingers): an answer that fitted on one line at 100 % stuck out past the right edge at 180 % (266 px) until the app was
   // opened again. A moment after the last change, and with two fingers when they lift (refitLines))
   let fitScales = '', refitT = 0;
-  // ((2.3.2, item 46) while the first screen is put together nothing is measured: each measure made the browser lay the page out once more (7 times). Once at the end: boot, 0580)
   function applyTextSize() {
     document.documentElement.dataset.textSize = own(TEXT_SCALE, S.text_size) ? S.text_size : 'normal';
     document.documentElement.style.setProperty('--fs', String(textScale()));
@@ -67,7 +66,7 @@
     applyWrap(); // (1.16.3, F1)
     if (typeof placeNumbers === 'function') placeNumbers();
     document.documentElement.style.setProperty('--pfs', String(Math.min(1.15, SYS_FONT)));
-    if (!QC.start.on) autosize();
+    if (!QC.start.building) autosize();
     if (typeof applyCompactKeys === 'function') applyCompactKeys();
     const sc = [histScale(), textScale(), wrapMode(), wrapChars()].join('/');
     if (sc !== fitScales) {
@@ -112,6 +111,8 @@
   // ((2.3.1, D-196) the choice of Simple, Scientific and Conversion on the first screen: for those who install QCalc now, until something is worked out (historyChanged).
   // Decided once, at the first start (qalc.first231)
   if (store.get('qalc.first231', null) === null) store.persist('qalc.first231', store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null);
+  // ((2.3.2, feature/first-232) the help of the first ten calculations (0086, isNew): the errands of the first screen, Tools after an answer, "Leave box"
+  if (store.get('qalc.first232', null) === null) store.persist('qalc.first232', store.get('qalc.first231', false) === true);
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)

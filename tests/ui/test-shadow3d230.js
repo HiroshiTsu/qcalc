@@ -7,9 +7,10 @@
 //   SD06  no white dots where the surface goes through z = 0 (NG-154): white pixels with the solid on both sides of them
 //   SD--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-shadow3d230.js [--shots <folder>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', at = process.argv.indexOf('--shots'), SHOTS = at > 0 ? process.argv[at + 1] : '';
+const BASE = ARGS.base(8877), SHOTS = ARGS.opt('shots', '');
 const C = lib.counter('SD'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const browser = await chromium.launch();

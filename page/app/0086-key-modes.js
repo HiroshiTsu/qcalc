@@ -7,7 +7,7 @@
   // choice comes back after them (sync))
   // ((2.3.0, feature/mode-title-230, D-168, the owner of 12-24 13:48 "the input screen is narrow") the choice is at the top left, in the place of the name of
   // the app ("Scientific ▾"), and opens a list: the band of three above the keys took 48 px of the history and the field all the time)
-  const KM = { mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
+  const KM = { isNew: () => false, first: (chips, modes) => [chips, modes], last: () => null, mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
     alt: () => KM.now !== 'func',
     field: () => (KM.now === 'conv' && KM.pane ? KM.pane.field() : null) }; // the box of Convert the keys type into, or null
   const KM_NAMES = () => [['easy', tr('t.simple.de72ea', 'Simple', 'かんたん')], ['func', tr('t.scientific.f828e4 (keys)', 'Scientific', '関数電卓')], ['conv', tr('t.conversion.9151f8', 'Conversion', '換算')]];
@@ -41,6 +41,14 @@
     if (used) { store.persist('qalc.first231', false); return null; }
     return el('div', { class: 'first-modes', role: 'group', 'aria-label': kmTitle() }, ...KM_NAMES().map(([k, name]) => tapButton({ class: 'first-mode' + (k === KM.now ? ' on' : ''), 'data-mode': k, 'aria-pressed': String(k === KM.now), text: name }, () => kmSet(k))));
   }
+  // ((2.3.2, feature/first-232) who installs QCalc now, for the first ten calculations: nobody finds the tools behind ☰ in the first minute. Somebody who uses
+  // QCalc already never sees any of it
+  KM.isNew = () => {
+    if (store.get('qalc.first232', false) !== true) return false;
+    const h = KM.last();
+    if (h && h.n > 10) { store.persist('qalc.first232', false); return false; }
+    return true;
+  };
   const kmTitle = () => tr('t.what-the-keys-are-for.14c45b', 'What the keys are for', 'キーの使い方');
   async function kmChoose() {
     const what = { easy: tr('t.large-keys-for-everyday-sums.e977b8', 'large keys for everyday sums', '大きなキーで普段の計算'), func: tr('t.sin-calculus-matrices.126434', '√, sin, calculus, matrices …', '√・sin・微分積分・行列など'), conv: tr('t.units-and-money.2ab49e', 'units and money', '単位とお金') };
@@ -60,7 +68,7 @@
     if (now === 'conv' && !KM.pane) KM.pane = convertPane(document.querySelector('.entry'));
     if (now !== 'func' && document.body.classList.contains('kbd')) toggleKeyboard(false); // (the keyboard of the phone: its ⌨ is in Functions only)
     if (now === 'conv' && kept) releaseKept('clear'); // (the line after = goes back to the history: the field is not in sight)
-    const end = histPinned && !QC.start.on;
+    const end = histPinned && !QC.start.building;
     KM.now = now;
     root.classList.toggle('km-easy', now === 'easy');
     root.classList.toggle('km-conv', now === 'conv');

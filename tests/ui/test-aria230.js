@@ -6,12 +6,13 @@
 //   2. in ja and en the tree is as in tests/ui/aria/ (read the difference, then: node tests/ui/test-aria230.js --update).
 // And the buttons of a line of the history answer the keyboard (a plain click, as TalkBack and switch access send it): NG-630.
 // BASE: the server; LANGS=ja,en: those only.
+const ARGS = require('../lib/testrun.cjs');
 const { open, sleep } = require('./lib-invariants'), { keyMode } = require('./lib-review210.js');
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const scan = require('./lib-aria230');
-const UPDATE = process.argv.includes('--update'), DIR = path.join(__dirname, 'aria');
-const LANGS = (process.env.LANGS || 'ja,en,de,ko').split(',');
+const UPDATE = ARGS.flag('update'), DIR = path.join(__dirname, 'aria');
+const LANGS = ARGS.langs('ja,en,de,ko');
 const SAME = /button\.(geo-|it-)/; // (a table of the IT tools and its buttons under a heading of their own)
 const OWN = /option |WebGL/; // (names of languages and of the Japanese units in a list; "·" and the like)
 // what changes by itself: dates and times, the version of the engine
@@ -24,7 +25,7 @@ const steady = (s) => s.replace(/\d{4}(-\d\d-\d\d|年\d{1,2}月\d{1,2}日)( \d{1
   const C = { errors: [], unregistered: new Set() };
   if (UPDATE) fs.mkdirSync(DIR, { recursive: true });
   for (const lang of LANGS) {
-    const mk = (o) => open(b, process.env.BASE, C, Object.assign({ lang, numfmt: lang === 'de' ? 'comma' : 'dot', w: 411, h: 891, locale: { ja: 'ja-JP', de: 'de-DE', ko: 'ko-KR' }[lang] || 'en-US' /* (the country of the phone decides the buttons of the taxes, feature/next-14) */ }, o));
+    const mk = (o) => open(b, ARGS.base(8877), C, Object.assign({ lang, numfmt: lang === 'de' ? 'comma' : 'dot', w: 411, h: 891, locale: { ja: 'ja-JP', de: 'de-DE', ko: 'ko-KR' }[lang] || 'en-US' /* (the country of the phone decides the buttons of the taxes, feature/next-14) */ }, o));
     let H, p;
     const look = async (screen) => {
       const r = await p.evaluate(scan), at = lang + ' ' + screen;
@@ -91,6 +92,6 @@ const steady = (s) => s.replace(/\d{4}(-\d\d-\d\d|年\d{1,2}月\d{1,2}日)( \d{1
   is('no error of the page', !C.errors.length, C.errors.slice(0, 3).join(' / '));
   // (all of them ran: a screen that was not reached is not a pass)
   is('every screen was read', ['calculator', 'line-menu', 'keys-simple', 'keys-conversion', 'settings', 'tools', 'price', 'graph', 'graph3d', 'notes', 'rpn'].every((s) => LANGS.every((l) => met.has(l + ' ' + s + ' name'))));
-  console.log(`test-aria230: ${ok} OK, ${bad.length} NG`);
+  console.log(`test-aria230: ${ok} passed, ${bad.length} failed`);
   process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.log('NG', e); process.exit(1); });

@@ -16,8 +16,8 @@ function pageScripts(assets) {
   }
   // ((2.3.2, item 46) the app reads the page in two scripts, app-1.js and app-2.js; app.js is all of it in one, from the same parts: core/tools/build-app.mjs --check)
   if (out[out.length - 1] === 'app-1.js') out[out.length - 1] = 'app.js';
-  // (and the readers of words after the first screen: qalc-words.js, core/build-core.mjs)
-  if (!out.includes('qalc-words.js') && fs.existsSync(path.join(assets, 'qalc-words.js'))) out.splice(out.indexOf('qalc-core.js') + 1, 0, 'qalc-words.js');
+  // (and the readers of words after the first screen: qalc-voice.js, qalc-words.js and qalc-sayings.js, core/build-core.mjs)
+  for (const f of ['qalc-sayings.js', 'qalc-words.js', 'qalc-voice.js']) if (!out.includes(f) && fs.existsSync(path.join(assets, f))) out.splice(out.indexOf('qalc-core.js') + 1, 0, f);
   if (!out.length || out[out.length - 1] !== 'app.js') throw new Error('index.html: app.js is not the last script: ' + JSON.stringify(out));
   return out;
 }

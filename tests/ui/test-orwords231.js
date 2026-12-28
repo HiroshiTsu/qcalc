@@ -5,13 +5,14 @@
 //   OR05 an answer without them is as before
 //   OR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-orwords231.js [--langs en,ja]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', k = process.argv.indexOf('--langs');
+const BASE = ARGS.base(8877);
 const WORDS = { en: ['or', 'and', 'en-US'], ja: ['または', 'かつ', 'ja-JP'], de: ['oder', 'und', 'de-DE'], es: ['o', '∧', 'es-ES'], fr: ['ou', 'et', 'fr-FR'], it: ['oppure', 'e', 'it-IT'], 'pt-BR': ['ou', 'e', 'pt-BR'], id: ['atau', 'dan', 'id-ID'], ko: ['또는', '그리고', 'ko-KR'], 'zh-TW': ['或', '且', 'zh-TW'] };
 const C = counter(), plain = (t) => String(t).replace(/[\u00a0\u202f\u2009]/g, ' ').trim();
 (async () => {
   const browser = await chromium.launch();
-  for (const lang of k > 0 ? process.argv[k + 1].split(',') : Object.keys(WORDS)) {
+  for (const lang of ARGS.langs(Object.keys(WORDS))) {
     const [or, and, locale] = WORDS[lang], H = await open(browser, BASE, C, { lang, locale }), p = H.page;
     const seen = async (e) => { await H.calc(e); await sleep(300); return p.evaluate(() => ({ now: document.getElementById('preview').innerText.trim(), said: document.getElementById('status').textContent, kept: JSON.parse(localStorage.getItem('qalc.history').replace(/^\u0001g\d+\u0001/, '')).pop() })); };
     const a = await seen('x^2=4'), b = await seen('x^2 != 4'), two = 'x = 2 ' + or + ' x = −2', both = 'x ≠ 2 ' + and + ' x ≠ −2';

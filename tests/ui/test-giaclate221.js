@@ -12,6 +12,8 @@
 //   GL08 Giac quick (not held back): one answer, as before, in one step
 //   GL09 a line edited into an integral: its decimal first, then the exact form in the same line
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-giaclate221.js
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('the server with Giac, GIAC_BASE');
 const { chromium, counter, open, sleep } = require('./lib-invariants.js');
 const C = counter('GL'), IDS = ['GL01', 'GL02', 'GL03', 'GL04', 'GL05', 'GL06', 'GL07', 'GL08', 'GL09'];
 const A = 'integrate(x^4 (1-x)^5, 0, 1)', DEC = '0.000793650793650794', EXACT = '1/1260 ≈ ' + DEC, B = 'integrate(sin(x)/(x+1), 0, 1)', B_DEC = '0.284226985512411', B_EXACT = /^\(Ci\(1\).* ≈ 0\.284226985512411$/;

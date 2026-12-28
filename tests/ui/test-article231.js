@@ -6,8 +6,9 @@
 //   AR05 (MO-1) money and its cents: "5 dollars 50 cents" was the product of the two
 //   AR03 controls: the are, 5 cent, 2 um + 3 um, what was read before
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-article231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('AR');
 const T = {
   en: [['AR06', '60 miles an hour × 2.5 hours', '150 mi'], ['AR06', '8 hours a day × 5 days', '40 h'], ['AR06', '3 times a day × 4 days', '12'], ['AR06', '100 dollars divided by 20 dollars an hour', '5 h'], ['AR06', '$100 ÷ $20/h', '5 h'], ['AR06', '$100/$20/h', '5 h'], ['AR06', '$12 an hour times 8 hours / $1', '96'], ['AR06', 'what is 60 miles an hour in km/h', '96.56064 km/h'], ['AR06', 'an hour plus 5 minutes', '1 h + 5 min'], ['AR01', 'a thousand times 3', '3000'], ['AR01', 'a hundred plus 615', '715'], ['AR01', 'a dozen times 3', '36'], ['AR01', 'a hundred', '100'], ['AR01', 'a hundred kilometers to meters', '100000 m'], ['AR02', 'fifty point zero eight', '50.08'], ['AR02', 'two point five million', '2500000'], ['AR03', '10 a times 100', '1 ka'], ['AR03', 'two hundred and five plus 3', '208'], ['AR03', '2.5 million', '2500000'],

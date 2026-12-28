@@ -12,8 +12,9 @@
 // Before the fix (integration/2.2.0 cf0171c): TB01, TB03, TB04 and TB06 fail ("…" in Functions, Calculus; Bits under ⌄); TB02 and TB05
 // are the controls (pass before too).
 // Usage: node test-tabs220.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

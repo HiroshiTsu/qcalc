@@ -18,8 +18,9 @@
 //   EK16 an answer that comes late above the box: the box in sight again; not when scrolled by hand
 //   EK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-exprkeys230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('EK');
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW'];
 (async () => {

@@ -11,8 +11,9 @@
 //   UC05 (R6-15) the weights and the volumes as before: 298 for 500 g / 498 for 1 kg, 158 for 1 L / 98 for 500 mL
 //   UC--  no page errors
 // Usage: node tests/ui/test-unitcount210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const LOC = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', id: 'id-ID', it: 'it-IT', ko: 'ko-KR', 'pt-BR': 'pt-BR', 'zh-TW': 'zh-TW' };
 (async () => {

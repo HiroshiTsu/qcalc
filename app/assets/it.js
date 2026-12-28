@@ -5101,7 +5101,7 @@
       const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
       const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one per line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
       const [rD, inD] = field(T('t.start-date.ff99f5', 'Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD' });
-      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, YYYY-MM-DD' });
+      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, …' });
       let days = new Set(sv.days || [1, 2, 3, 4, 5]);
       const dayNames = [T('t.sun.48c98c', 'Sun', '日'), T('t.mon.24b2a0', 'Mon', '月'), T('t.tue.529541', 'Tue', '火'), T('t.wed.23408b', 'Wed', '水'), T('t.thu.3593cc', 'Thu', '木'), T('t.fri.bbd6e3', 'Fri', '金'), T('t.sat.6b782d', 'Sat', '土')];
       const dayRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.working-days-of-the-week.6cd6ad', 'Working days of the week', '稼働する曜日') }, ...[1, 2, 3, 4, 5, 6, 0].map((k) => {

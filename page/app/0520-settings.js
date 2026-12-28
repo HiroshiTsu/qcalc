@@ -363,7 +363,7 @@
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
     // ((2.2.1, WW-5) a graph made with other settings (the angle unit, complex numbers, units) is drawn again now, open or not
-    P.fresh(); Q3.fresh();
+    if (P.fresh) { P.fresh(); Q3.fresh(); } // (not read yet, at the start: no graph either)
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)
@@ -395,7 +395,7 @@
   const BAR_STEPS = ['modesmall', 'snug', 'modeicon', 'tight', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
-    if (!bar || QC.start.on) return;
+    if (!bar || QC.start.building) return;
     bar.classList.remove(...BAR_STEPS);
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }
@@ -430,6 +430,7 @@
       if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
       if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove(c); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px');
     }
+    if (kept && histEl.offsetParent && histEl.clientHeight < HIST_LEAST && previewEl.classList.contains('kept-math')) entryBox.classList.add('low-answer'); // ((2.3.2, SC-7) an answer of three large lines pushed the last line of its message, what to type instead, under the keys)
     if (hid && !entryBox.classList.contains('kept')) caretDown();
     const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural');
     if (beside) wide.forEach((x, i) => { if (x.scrollLeft !== left[i]) x.scrollLeft = left[i]; }); // (measured wider, it had moved to the right end)

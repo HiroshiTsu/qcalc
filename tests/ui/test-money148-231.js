@@ -5,8 +5,9 @@
 //   MY04 the gauge and the permutations as before: AWG(12), 12 AWG, 5 nPr 2, 5 to nPr
 //   MY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-money148-231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('MY');
+const BASE = ARGS.base(8877), C = counter('MY');
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE + '?pro=all', C, { lang: 'en', pro: true, store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' }, conv: { kind: 'Currency', a: 'USD', b: 'JPY', va: '3' } } }), p = H.page;
   const npr = await H.calc('100 USD to NPR'); C.check('MY01', 'dollars to Nepalese rupees', /^NPR \d{5}/.test(npr.result || ''), npr);

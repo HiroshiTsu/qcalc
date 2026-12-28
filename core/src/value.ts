@@ -8,7 +8,7 @@ import { unsure } from './asks.ts';
 import { asShown } from './pairs.ts';
 import { ansIn, fromAnswer } from './lex.ts';
 import { unitsKept } from './vars.ts';
-import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
+import { bare, ends, longIn, nearIn, padSure, spanOf, spreadOf } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
 export type Row = { readonly input?: unknown; readonly result?: unknown; readonly approx?: unknown; readonly base?: unknown; readonly cmp?: unknown; readonly prec?: unknown;
@@ -188,9 +188,10 @@ export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)
 // ((2.3.0, NG-234) two kinds of ± go to the engine: how far an approximate decimal is right, which the page adds (0.78±5E-9) and takes out of the answer again (settleUnc), and
 // the one that a value has of its own, 4.5±2.3 m, which is the answer. Until then nothing told them apart, and 4.5±2.3 m, then #1 × 3, had "no digit that is sure". The page's
 // own is written a±b, the value's uncertainty(a, b, 0): the same for the engine)
-const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)', 'g');
-/** A value kept (its ± is its own) for the engine. */
-export const ownSpread = (t: string): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
+const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0(?:E\\d+)?\\)', 'g');
+const OWN_SPREAD = new RegExp('([−-]?' + NUMBER + ')±(' + NUMBER + ')');
+/** A value kept (its ± is its own) for the engine; line: of which line, as 0E12, which is 0: the same line twice is one source of error (source.ts). */
+export const ownSpread = (t: string, line = 0): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0' + (line ? 'E' + line : '') + ')') : t);
 /** The value of a name without its ±, where that is only how far the digits of an approximate line are right (a := #1 of 0.84147): what uses it has no ± of its own (NG-578). */
 export const withoutWidth = (t: string): string => t.replace(SPREAD, '$1');
 /** An approximate value of the memory as it is shown: (5.81285627135378±5E-15) €/kg is 5.81285627135378 €/kg (MK-2: "M ≈ (5.81285627135378"); '' where it has no width, or one of its own. */
@@ -224,6 +225,9 @@ export function moneyShown(t: string): string {
   return m[2]!.split('.')[1]!.length <= d ? t : m[1]! + decNoEndZeros(roundSig(m[2]!, k).text);
 }
 
+/** The same of a price for each of something, worked out with a rate: 1568.81701529267 ¥/h is shown 1568.817 ¥/h (SC-1: its unit was cut off on a small screen). */
+export const priceShown = (t: string): string => t.replace(/^([−-]?)(\d+\.\d{5,}) (\p{Sc}|\p{Lu}{3})(?=\/\S)/u, (_, m: string, d: string, c: string) => m + moneyShown('¥' + d).slice(1) + ' ' + c);
+
 /** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
 export type Kept = { readonly text: string; readonly exact: boolean; readonly near: readonly string[]; readonly digits: number; readonly from: string };
 /** As a line of the history keeps it: input, and near where it is more than one decimal (1.13 m), or one that is known further than its digits. */
@@ -253,8 +257,9 @@ export function ofRow(h: Row): Kept | null {
 }
 /** What is kept of an answer whose exact form is not (own: that form, else ''): the decimal of "2 a ≈ 10.00±0.20", not the name in it; and whether it is approximate (NG-579). */
 export const shownForm = (result: string, own: string): { readonly result: string; readonly approx: boolean } => ({ result: own ? result : result.split(' ≈ ').pop()!, approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
-/** 5 m ± 1 cm: the engine's exact form of 5.000±0.010 m is 5.0 m, and M+ and #n had the 5 m as exact; the answer shown is kept then, as in 2.2.0 (NG-733). */
-export const widthLost = (result: unknown, input: string, base: unknown): boolean => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
+const widths = (t: string): number => t.split('±').length - 1;
+/** 5 m ± 1 cm: the engine's exact form of 5.000±0.010 m is 5.0 m, and M+ and #n had the 5 m as exact; the answer shown is kept then, as in 2.2.0 (NG-733). 10.00±0.20 + 6.00±0.40i with the form 10 + 6.00±0.40i too: each ± counts (ER-5). */
+export const widthLost = (result: unknown, input: string, base: unknown): boolean => (String(base || 10) === '10' && widths(String(result).split(' ≈ ').pop()!) > widths(input))
   // (5 °F², 66641.4225 K²: a power of °F is worked out from its zero, and 3 × 5 °F² is not 15 °F²; the answer is kept, NG-570)
   || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
 /**
@@ -263,10 +268,30 @@ export const widthLost = (result: unknown, input: string, base: unknown): boolea
  */
 export function solutions(result: unknown, input: string, base: unknown, prec: unknown): Fields | null {
   if (String(base || 10) !== '10' || !/[=≈≠<>≤≥]/.test(input)) return null;
-  const of = String(result).split(' or ').map((t) => /^(\S+) ([=≈]) ([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)$/.exec(t));
-  if (!of.every((m) => m && isName(m[1]!) && m[1] === of[0]![1] && (m[2] === '=' || sigDigits(m[3]!) > Number(prec) - 3))) return null; // num-ok: count
-  const near = of.filter((m) => m![2] === '≈').map((m) => m![3]!), text = of.map((m) => m![3]).join('  ');
+  const of = String(result).split(' or ').map((t) => /^(\S+) ([=≈]) ([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?(±\d+(?:\.\d+)?(?:E[−+-]?\d+)?)?)$/.exec(t));
+  if (!of.every((m) => m && isName(m[1]!) && m[1] === of[0]![1] && (m[2] === '=' || !!m[4] || sigDigits(m[3]!) > Number(prec) - 3))) return null; // num-ok: count
+  const near = of.filter((m) => m![2] === '≈' && !m![4]).map((m) => m![3]!), text = of.map((m) => m![3]).join('  ');
   return { input: of.length > 1 ? '[' + text + ']' : text, ...(near.length && of.length > 1 ? { near } : {}) };
+}
+const ONE = new RegExp('^[−-]?' + NUMBER + '(?=[^±\\d]*$)');
+/** 1 m of 1.67±0.12 m: the unit of an answer with one error of its own; '' for any other. shown: the answer in another base, 0x200.0±0x1.0, whose decimal form 5.1E2 has none. */
+export const oneSpread = (answer: string, shown = ''): string => (widths(answer) === 1 && OWN_SPREAD.test(answer) ? answer.replace(OWN_SPREAD, '1') : widths(shown) === 1 && !widths(answer) && ONE.test(answer) ? answer.replace(ONE, '1') : '');
+/** An answer with one error of its own, 1.67±0.12 m, with more of its digits (width.spreadOf); '' where the engine's value (the event "ans") does not have them. */
+export function spreadKept(answer: string, value: string): string {
+  const own = widths(answer) === 1 ? OWN_SPREAD.exec(answer) : null, known = own && value.length < 10000 ? /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value) : null, at = known && ends(known[1]!), full = at ? spreadOf(own![1]!, own![2]!, at) : '';
+  const bare = (t: string): string => t.replace(/(\.\d*?)0+(?=±|E|$)/g, '$1').replace(/\.(?=±|E|$)/g, '');
+  return full && (bare(full) === bare(own![0]) ? answer : answer.replace(own![0], full)); // (5.00±0.10 has all of its digits: as it is shown)
+}
+/** 5.1E2 or 1.5 km, the engine's decimal form of 0x200.0±0x1.0, with the error that value has: 512±1 (base 16: M+ of 512±1 was 510±5, ER-3). With a ± of its own: spreadKept. */
+export function spreadBack(input: string, value: string): string {
+  if (input.includes('±')) return spreadKept(input, value);
+  const m = ONE.exec(input), known = m && /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value), at = known && ends(known[1]!), full = at ? spreadOf(m![0], '', at) : '';
+  return full && input.replace(m![0], full);
+}
+/** The engine's form of an answer; where it has lost an error of it (widthLost), the answer shown with the digits of value, '' when there are none. */
+export function notLost(result: unknown, input: string, base: unknown, value: string): string {
+  const last = String(result).split(' ≈ ').pop()!;
+  return !input ? input : widthLost(result, input, base) ? spreadKept(last, value) : String(base || 10) !== '10' && widths(last) > widths(input) ? spreadBack(input, value) : input;
 }
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
@@ -274,6 +299,7 @@ export function solutions(result: unknown, input: string, base: unknown, prec: u
  */
 export function answered(input: string, value: string, h: Row, used: readonly Row[] = []): Fields {
   if (!h.approx) return { input };
+  const own = spreadKept(input, value); if (own) return { input: own };
   const sum = AMOUNT.exec(input); if (sum) return !byRate(sum[1]!, h.result) || sum[2]!.replace(/^0?\.0*|\./g, '').length < 12 ? { input } : { input, near: [sum[2]!] }; // (money by a rate: what is worked out of it is ≈, and shown as money is. One that ends, ¥220368.96, has all its digits: no width)
   const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
   if (d) {

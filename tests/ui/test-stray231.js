@@ -5,8 +5,9 @@
 //   SY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-stray231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
-// (an address may stand as the first argument, as ui-walk.sh gives it: it was taken for a language, and nothing was tested, ST-1)
-const ARGS = process.argv.slice(2), BASE = ARGS.find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), ONLY = ARGS.find((x) => !/^http/.test(x));
+// (an address may stand as the first argument, as ui-walk.sh gives it: it was taken for a language, and nothing was tested)
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8877), C = counter(), ONLY = ARGS.words()[0];
 const T = {
   'pt-BR': [['5 a hora em minutos', 'no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
   de: [['das 5 Meter in cm', 'um 5 Dollar in Euro'], [['5 Meter in cm', '500 cm']]],

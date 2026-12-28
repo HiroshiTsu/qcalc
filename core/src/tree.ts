@@ -2,7 +2,7 @@
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
 // tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
 import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
-import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, withTwins } from './symbols.ts';
+import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, ownValue, keptValue, withTwins } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { SPELT, schoolName, CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, CIRCULAR, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
@@ -10,7 +10,7 @@ import { badCut, gate, isStop } from './gate.ts';
 import type { Passed } from './gate.ts';
 import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, valuesThen, nameOf, ownTyped as typedName, decidedNames } from './vars.ts';
 import { EITHER, eitherScale, kiloOf, unitMeant, unitOf } from './spellings.ts';
-import { ALIAS, degreesIn, functionOf as fnOf, meaningOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
+import { ALIAS, degreesIn, functionOf, meaningOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
 import { runTogether } from './mixed.ts';
 import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
@@ -21,7 +21,7 @@ import { isUnits, measureOf, usualFor } from './measures.ts';
 /** [a, b): the place in the text that was typed. */
 export type At = { readonly a: number; readonly b: number; readonly plus?: true; readonly cut?: string }; // (plus: a + is typed before it, +5; cut, of the whole: the signs at its end that were left out, 5 +)
 export type Term = { readonly sign: '+' | '−'; readonly v: Tree };
-export type Factor = { readonly op: string; readonly v: Tree; readonly typed?: '÷' | '%' }; // (typed: the sign, where another one is meant too: ÷ for /, % for rem)
+export type Factor = { readonly op: string; readonly v: Tree; readonly typed?: '÷' | '%' | '·' }; // (typed: the sign, where another one is meant too: ÷ for /, % for rem, the · of a unit, N·m, for ×)
 export type Tree = At & (
   | { readonly k: 'num'; readonly text: string } // as typed, without the spaces of its groups; never a Number (200,000 digits)
   | { readonly k: 'name'; readonly name: string; readonly as: 'const' | 'unknown' | 'own' | 'word' | 'ans'; readonly quoted?: boolean; readonly unit?: true; readonly said?: string } // word: a unit, or letters the engine knows; said: the word typed was another one, gm, and what is told of it: g
@@ -74,7 +74,7 @@ type Kind = 'time' | 'frac' | 'num' | 'name' | 'fn' | 'sup' | 'text' | 'date' | 
 const shutOff = (c: Call, s: string): boolean => c.args.length === 1 && c.args[0].k !== 'hole' && /^[\p{L}\d_]+ +\($/u.test(s.slice(c.a, c.args[0].a).trimEnd()) && (takingOf(c.name) || { kind: '' }).kind === 'two';
 type Call = Extract<Tree, { readonly k: 'call' }>;
 // the factorial that e ends with, or that its power is of: 2!, -2!, 2^-1!, 2!², 2x!; null: none
-const factOf = (e: Tree): Extract<Tree, { readonly k: 'post' }> | null => (e.k === 'post' ? (/^!/.test(e.op) ? e : null) : e.k === 'neg' ? factOf(e.x) : e.k === 'pow' ? factOf(e.exp) || (e.base.k === 'post' ? factOf(e.base) : null) : e.k === 'prod' ? factOf(e.x[e.x.length - 1].v) : null);
+const factorialOf = (e: Tree): Extract<Tree, { readonly k: 'post' }> | null => (e.k === 'post' ? (/^!/.test(e.op) ? e : null) : e.k === 'neg' ? factorialOf(e.x) : e.k === 'pow' ? factorialOf(e.exp) || (e.base.k === 'post' ? factorialOf(e.base) : null) : e.k === 'prod' ? factorialOf(e.x[e.x.length - 1].v) : null);
 // the function without brackets in e that would take what stands after a comma behind e; null: none (all is in brackets, or no function there takes more than one value)
 function goesOn(e: Tree, s: string): Call | null {
   const last = (l: readonly Tree[]): Call | null => { for (const x of l) { const c = goesOn(x, s); if (c) return c; } return null; };
@@ -88,7 +88,7 @@ function goesOn(e: Tree, s: string): Call | null {
     default: return null;
   }
 }
-type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean; readonly unit?: boolean; readonly said?: string; readonly of?: true }; // (of: the word, as ×; mine: a name that the expression decides itself)
+type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; by?: boolean; readonly word?: boolean; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean; readonly unit?: boolean; readonly said?: string; readonly of?: true }; // (of: the word, as ×; mine: a name that the expression decides itself)
 
 const SUP: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s: string): string => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
@@ -115,10 +115,10 @@ export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(
 // … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
 // refused, as a function kWh with a power)
 const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
+// (a number is said with it: 4 million)
+const SCALE = /^(?:hundred|thousand|million|billion|trillion|quadrillion|dozen|lakh|crore)$/; // (√9 percent is 3 %)
 // functions of one number, without brackets only before a space or a number right after them (max2.5 may go on: max2.5, 3)
 /** The words that are a number and no unit: whole, whatever letters the user has given a value (a unit is kept by the number before it). */
-// (a number is said with it: 4 million)
-const SCALE = /^(?:hundred|thousand|million|billion|trillion|quadrillion|dozen|percent|lakh|crore)$/;
 const NUMBER_WORD = /^(?:inf|true|false|million|billion|trillion|percent)$/;
 const ONE_VALUE: ReadonlySet<string> = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
@@ -145,13 +145,22 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const row = (): boolean => nest[nest.length - 1] === '[' && !commas.has(line);
   let sp = false;
   const last = (): Tok | undefined => out[out.length - 1];
-  const ofPart = (): boolean => { const x = last(), o = out[out.length - 2]; return !!x && ((x.k === 'num' && !!o && isOp(o, '/')) || (x.k === 'name' && /^per(?:cent|mille)$/.test(x.v)) || isOp(x, '%')); }; // (2/3, 10 percent, 10%)
+  const ofPart = (): boolean => { const x = last(), o = out[out.length - 2]; return !!x && ((x.k === 'num' && !!o && isOp(o, '/')) || (x.k === 'name' && /^per(?:cent|mille)$/.test(x.v)) || isOp(x, '%') || (isOp(x, ')') && /\([^()]*(?:[%/½¼¾⅓⅔]|percent)[^()]*\)$/.test(s.slice(0, x.b)))); }; // (2/3, 10 percent, 10%, (8%) of 200)
   // (a Greek letter alone is an unknown, decided here or not)
   const markOf = (n: string): Partial<Tok> | undefined => (!dec.includes(n) ? undefined : /^[α-ορ-ωϕϑϵϱ]$/u.test(n) ? { mine: true, unk: true } : { mine: true });
+  const raising = { v: '', a: -1, b: -1 }; // (the square and the unit that it is of)
   const push = (k: Kind, v: string, a: number, b: number, more?: Partial<Tok>): void => { out.push(Object.assign({ k, v, a, b, sp }, more)); sp = false; };
   const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.k === 'op' && t.v === v;
   // the ^ of a function (sin^2 300: the number after it is not of its group)
   const ofPower = (): boolean => { const n = out.length - (isOp(last(), '−') ? 2 : 1), f = out[n - 1]; return n > 0 && isOp(out[n], '^') && f.k === 'fn'; };
+
+  // is a, an or each, which ends at b, for each of the unit after it? What is before it is a unit, money, a percentage, or a number of times
+  const perEach = (b: number): boolean => {
+    const w = /^[ \u00a0]+([a-z]{3,})(?![\p{L}\p{N}_(])/u.exec(s.slice(b, b + 40)), k = last()!.k === 'sup' ? out.length - 2 : out.length - 1, u = out[k], q = out[k - 1], coin = (x: Tok | undefined): boolean => !!x && x.k === 'name' && !own(x.v) && /^(?:\p{Sc}|[A-Z]{3})$/u.test(x.v) && isMeasure(x.v), money = (n: string): boolean => MONEY.has(n) || /^(?:\p{Sc}|[A-Z]{3})$/u.test(n);
+    if (!w || ownSet.has(w[1]) || meaningOf(w[1]).is !== 'unit' || manyOf(u.v, w[1])) return false;
+    if (u.k === 'name') return !u.unk && !u.mine && !own(u.v) && !CONST.has(u.v) && !'xyz'.includes(u.v) && u.v !== w[1] && (isMeasure(u.v) || MONEY.has(u.v.toLowerCase()) || /^per(?:cent|mille)$/.test(u.v)) && !(money(u.v) && money(w[1]));
+    return isOp(u, '%') || (/^(?:num|frac)$/.test(u.k) && coin(q) && !money(w[1])) || ((/^(?:num|frac)$/.test(u.k) || isOp(u, ')')) && /^(?:second|minute|hour|day|week|month|year)$/.test(w[1]));
+  };
 
   // letters typed on without a space, taken apart as they are meant: xln x, πr², 2xy, ln2.5x, log₂7log₂9
   // (and one at least here, the others the user's own: g = 4, then f(G) := Gg, NG-552; a longer name of the user's among them too: at1 where a = 3 is a · t1, nRT0, NG-553)
@@ -179,7 +188,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       runs = new Array<boolean>(w.length + 1).fill(false); ends = new Array<boolean>(w.length + 1).fill(false); ends[w.length] = true;
       for (let j = w.length - 1; j >= 0; j--) {
         const u = w.slice(j, j + 24), whole = w.length - j < 24, m = FACTORS.exec(u) || (letters().has(u[0]) ? /^./u.exec(u) : null), f = m !== null && FACTORS.test(u);
-        runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || fnOf(u) !== '')) || (next === '(' && functionsOwn && ownFn(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || decided(u) || (m !== null && runs[j + m[0].length]);
+        runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && usersFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || decided(u) || (m !== null && runs[j + m[0].length]);
         ends[j] = m !== null && f ? ends[j + m[0].length] : /[0-9]/.test(u[0]) && (j + 1 === w.length || (ends[j + 1] && /[0-9]/.test(w[j + 1])));
       }
     };
@@ -193,27 +202,27 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (USD100, EUR2 as EUR2.50: money written with its code first, where no number is before it. Refused as a word of 2.3.1's until its full test; try1 and all1 stay names that nobody gave)
       if (only && (m = /^(?:[A-Z]{3}|usd|eur|gbp|jpy)(?=\d+$)/.exec(r)) && isCode(m[0]) && !ownSet.has(r) && !dec.includes(r) && next !== '(' && !(last() && (/^(?:num|name|sup)$/.test(last()!.k) || /^[)\]!%]$/.test(last()!.v)))) { put('name', 3); continue; }
       // (a function of the user's before its bracket, or its power and bracket: before every word that the app knows, whatever comes to be known later. OF-1: sen(3) was the sine; OF-2: pct²(3) percent²)
-      if (only && /^(?:\^[-−]?\d+|[⁻¹²³⁰-⁹]+)?\(/.test(s.slice(a + r.length, a + r.length + 8)) && ownFn(r)) { put(next === '(' ? 'fn' : 'name', r.length, r, markOf(r)); continue; }
+      if (only && /^(?:\^[-−]?\d+|[⁻¹²³⁰-⁹]+)?\(/.test(s.slice(a + r.length, a + r.length + 8)) && usersFunction(r)) { put(next === '(' ? 'fn' : 'name', r.length, r, markOf(r)); continue; }
       if (only && NUMBER_WORD.test(r) && !ownSet.has(r)) { put('name', r.length); continue; } // (inf with variables n and f was i × n × f, 5 million with m, l, o and n seven letters)
       if (whole && /^ans[1-9]?$/.test(r) && !ownSet.has(r) && (i === 0 || (last() && last()!.k === 'fn') || /^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0, i)))) { put('name', r.length); continue; } // (the last answer, whatever the variables are: with n and s it was a × n × s; sinans, πans, xans)
       // (tg·t*price with t and g of the user's: t · g, as 2.2.0 had it; tg(2) is the tangent, and tg 2 may be either)
-      if (only && SPELT.has(r) && next !== '(' && !ownSet.has(r) && !ownFn(r) && !longUnit(r) && !isMeasure(r) && !(r in EITHER) && Array.from(r).every((c) => here(c) || letters().has(c))) {
+      if (only && SPELT.has(r) && next !== '(' && !ownSet.has(r) && !usersFunction(r) && !longUnit(r) && !isMeasure(r) && !(r in EITHER) && Array.from(r).every((c) => here(c) || letters().has(c))) {
         const l = Array.from(r);
         if (!NO_OPERAND.test(s.slice(a + r.length, a + r.length + 12))) refuse('bars', r, SPELT.get(r)!, l.join(' × '));
         l.forEach((c, k) => push('name', c, a + k, a + k + 1, markOf(c))); return;
       }
-      if (only && next === '(' && !ownSet.has(r) && !ownFn(r) && !dec.includes(r)) { const f = schoolName(r, s.slice(a + r.length)); if (f) { put('fn', r.length, f); continue; } } // (mcd(12, 8), raíz(9))
-      if (only && SPELT.has(r) && !ownSet.has(r) && !ownFn(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
+      if (only && next === '(' && !ownSet.has(r) && !usersFunction(r) && !dec.includes(r)) { const f = schoolName(r, s.slice(a + r.length)); if (f) { put('fn', r.length, f); continue; } } // (mcd(12, 8), raíz(9))
+      if (only && SPELT.has(r) && !ownSet.has(r) && !usersFunction(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
-      if (only && next === '(' && !ownSet.has(r) && !ownFn(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
+      if (only && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
       // (laplace(t, t, s), expand (x+1)^2, partfrac(…) with values for all of their letters: the functions of Giac, as until 2.3.0; a product, R-03)
       if (only && GIACS.test(r) && !/^(?:root4?|abs_)$/.test(r) && !ownSet.has(r) && (r === 'expand' ? /^ ?[^ =:]/ : /^ ?\(/).test(s.slice(a + r.length))) { put('name', r.length); continue; }
       // (7850 kg/m3, 9.8 m/s2, 5 m2 with an m or s of the user's: the square and the cube of the unit, as until 2.3.0; it was 7850 kg/(m × 3), without a word, R-01. m2 alone and 2m2 are asked, as x2 is)
-      if (only && /^[ms][23]$/.test(r) && !ownSet.has(r) && (unitAt(a) || isOp(last(), '/') || (sp && !!last() && last()!.k === 'num'))) { put('name', 2, undefined, { unit: true }); continue; }
+      if (only && POWERED.test(r) && !ownSet.has(r) && (unitAt(a) || isOp(last(), '/') || (sp && !!last() && last()!.k === 'num'))) { put('name', 2, undefined, { unit: true }); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) { put('fn', 2, 'ln'); continue; } // (LN(5), as a spreadsheet writes it; not LN01)
-      if ((whole || R !== r) && (ownSet.has(R) || ((next === '(' || (whole && fnOf(r) !== r && fnOf(r) !== '')) && ownFn(R)))) { // (sen(x) := x + 1 of the user's, sen²(3) and sen 3 too: it was the sine, OF-1)
-        put(ownFn(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
+      if ((whole || R !== r) && (ownSet.has(R) || ((next === '(' || (whole && functionOf(r) !== r && functionOf(r) !== '')) && usersFunction(R)))) { // (sen(x) := x + 1 of the user's, sen²(3) and sen 3 too: it was the sine, OF-1)
+        put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
       // (15% of (3), 2/3 of (9), square root of (9) with an o and an f of the user's: the word, as without them; it was o × f, W-8 of fix-last-4-231.md and D-204)
       if (/^of$/i.test(r) && only && sp && last() && /^\s+[^\s)\]},;]/.test(s.slice(a + 2))) {
         if (isOp(last(), '%')) { put('name', 2, 'of'); continue; }
@@ -222,7 +231,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74; hrs with hr, pts with pt, oRa with oR; NG-443)
-      const known = mine && ((whole && (fnOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);
+      const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);
       if (mine && !known) { put('name', mine.length, undefined, markOf(mine)); continue; }
       // (ansb, ans2m, ansx: the answer times what somebody gave, or x. Not answer)
       if (only && (m = /^(ans[1-9]?)([A-Za-z]+)$/.exec(r)) && (ownSet.has(m[2]) || Array.from(m[2]).every((c) => 'xyz'.includes(c) || letters().has(c)))) { put('name', m[1].length); continue; }
@@ -230,10 +239,24 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (only && /[α-ωΑ-Ω]/u.test(r) && ENGINE_GREEK.includes(r.replace('_', ''))) { put('name', r.length); continue; } // (sin2θ_W, NG-78)
       if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last()!.k === 'num' && (last()!.b === a || sp) && !(whole && longUnit(r))) { put('name', 1); continue; } // (2kx and 2 kx are 2000 x, NG-207; 2 kyd is the dollar of the Cayman Islands, NG-132)
       // (log3(9): the logarithm to the base 3, as log2(8) and log₃(9), not of 3 · 9, NG-224; log23, log3 x: the operand)
-      if (whole && next === '(' && !fnOf(r) && (m = /^log([1-9]\d*)$/.exec(r))) { put('fn', r.length, 'log', { base: m[1] }); continue; }
+      if (whole && next === '(' && !functionOf(r) && (m = /^log([1-9]\d*)$/.exec(r))) { put('fn', r.length, 'log', { base: m[1] }); continue; }
       // (erf2%, zeta2!, erf2.5: of the number, as sin2% and erf 2%; for the engine erf2 was one word, NG-319)
-      if (only && next !== '(' && !fnOf(r) && (m = /^([A-Za-z]{2,}?)\d+$/.exec(r)) && !longUnit(m[1])) { const f = fnOf(m[1]); if (ONE_VALUE.has(f)) { put('fn', m[1].length, f); continue; } }
+      if (only && next !== '(' && !functionOf(r) && (m = /^([A-Za-z]{2,}?)\d+$/.exec(r)) && !longUnit(m[1])) { const f = functionOf(m[1]); if (ONE_VALUE.has(f)) { put('fn', m[1].length, f); continue; } }
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
+      // (20 m÷1.2 square meters, 3 cubic feet: of the unit after it, as m² is; square(…) and square 5 stay the function, WR-11)
+      if (i === 0 && whole && !ownSet.has(r) && (m = /^(?:(square|sq)|cubic|cu)$/i.exec(r))) {
+        const u = /^[ \u00a0]+([A-Za-z]+)(?![\p{L}\p{N}_(])/u.exec(s.slice(a + r.length, a + r.length + 40));
+        if (u && !ownSet.has(u[1]) && isMeasure(u[1]) && !/^[ \u00a0]*(?:\^|[²³⁻])/.test(s.slice(a + r.length + u[0].length))) { raising.v = m[1] ? '2' : '3'; raising.a = a; raising.b = a + r.length + u[0].length; i += r.length; continue; }
+      }
+      // (4 L a minute, €10 a liter × 300 m², 5% a year, 5 a day: for each of them, wherever it stands; spoken.ts has them only where the whole text is words. 4 L × are × minute, without a word, WR-5)
+      if (i === 0 && whole && sp && last() && /^(?:an?|each|every)$/.test(r) && !ownSet.has(r) && perEach(a + r.length)) { put('op', r.length, '/'); continue; }
+      if (i === 0 && whole && sp && !ownSet.has(r) && (m = /^(?:(squared)|cubed)$/i.exec(r)) && last() && (/^(?:num|name|sup)$/.test(last()!.k) || isOp(last(), ')')) && !(out.length > 1 && out[out.length - 2].k === 'fn') && ONE_BEFORE.test(s.slice(0, a)) && !/^[ \u00a0]+(?:[\d.(]|(?!(?:plus|minus|times|divided|multiplied|per|to|in|where|mod|and|or)\b)\p{L})/u.test(s.slice(a + r.length, a + r.length + 14))) { put('sup', r.length, m[1] ? '2' : '3'); continue; } // (9.8 meters per second squared)
+      // (3 times (6), 100 minus (25%), 8 dollars divided by ½ hour: a bracket and a fraction after it as a number: 5 $ ÷ 3 times (6) was 5 $ ÷ (3 × 6), the others no word that is known, WR-4; ×(a, b) stays the function)
+      if (i === 0 && whole && !ownSet.has(r) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|(over)|(divided)|multiplied)$/i.exec(r)) && (last() || m[1] || m[2]) && !(last() && last()!.k === 'op' && !/^[)\]}!%°′″]$/.test(last()!.v) && !m[1] && !m[2])) {
+        const by = m[1] || m[2] || m[3] || m[4] ? /^\s*(?=\((?![^()]*[,;]))|^\s+(?=[^\s)\]},;])/.exec(s.slice(a + r.length, a + r.length + 400)) : /^\s+by(?:\s*(?=\()|\s+(?=[^\s)\]},;]))/i.exec(s.slice(a + r.length, a + r.length + 400));
+        if (by) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[4] || m[5] ? '÷' : '×', m[4] ? { word: true } : m[1] || m[2] || m[3] ? undefined : { by: true, word: !!m[5] }); continue; }
+      }
+      if (i === 0 && whole && /^by$/i.test(r) && last() && last()!.by) { last()!.b = a + r.length; delete last()!.by; i += r.length; continue; }
       // (5 by 3, 5 m by 3 m: times, or divided by; 5 per 3: for an Italian times. 5 km per h and 60 km per 2 h are a quotient; S-25, U-07)
       if (only && /^(?:by|per)$/i.test(r) && !ownSet.has(r)) {
         const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;])/u.exec(s.slice(a + r.length));
@@ -246,11 +269,11 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3); mln is a million, and m · ln where m is a variable and no number is before it, integrate(mln m, m))
       if (whole && r.length < 28 /* (ans and the longest name) */ && !CALLS.has(r)) {
         const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest); // (nsin²(2), nsin^2(2), nsin^(2)(3), nsin^{2}(3) too; 5 mpsi²(3) is the unit)
-        const alone = !call && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest) && !(unitMeant(r, '') && (!letters().has(r[0]) || (last() && (last()!.k === 'num' || /^[)\]!%]$/.test(last()!.v))))) && !longUnit(r) && !isConstant(r) && (!fnOf(r) || (r !== fnOf(r) && own(r[0])));
+        const alone = !call && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest) && !(unitMeant(r, '') && (!letters().has(r[0]) || (last() && (last()!.k === 'num' || /^[)\]!%]$/.test(last()!.v))))) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
         const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
         if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r)) && !(rest[0] !== '(' && /(?:min|psi|rem|arcsec)$/.test(r))) { word(r.slice(0, k), at, ' '); i += k; continue; }
       }
-      if (whole && fnOf(r) && !(next !== '(' && (r.length === 1 || (r !== fnOf(r) && longUnit(r))))) { put('fn', r.length, fnOf(r)); continue; }
+      if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
       // (NG-197) a unit as it is spelled stays whole, 5 Kg is 5 kg (D-147), also with one letter of it a variable: after a number or another value, (5) Ft, ans Ft, or in three letters or more. 5 mps with s := 3 was 5 mp · s, 5 ml with m := 2
       // 10 litres · 1, 5 Ft with t := 3 farads. Not where all its letters are (g = 4, f(G) := Gg), nor a pair of letters that
@@ -272,14 +295,14 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (one place for a unit with its power after it: second2, section3, abΩ2 are second², section³, abΩ², asked before a function or a Greek letter is taken out of the word (sec and
       // ond2, ab and Ω and 2, NG-567). Not where the unit is a function too, sec2 of 2, nor a letter that has a value)
       const u = only ? /^\p{L}{2,}(?=\d+$)/u.exec(r) : null;
-      if (u && !fnOf(u[0]) && isMeasure(u[0]) && (longUnit(u[0]) || !Array.from(u[0]).some((c) => letters().has(c)))) { unit(); continue; }
+      if (u && !functionOf(u[0]) && isMeasure(u[0]) && (longUnit(u[0]) || !Array.from(u[0]).some((c) => letters().has(c)))) { unit(); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
       const f = longest(r);
       if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
         // (Asinωt, AsinB: an amplitude times the sine, or asin as a keyboard begins it with a capital; it was asin(ωt), without a word. Asin 0.5 and Asin(0.5) are asin)
         if (r === 'loge') refuse('bars', r, 'ln', 'log(e)'); // (loge 2: ln 2, or log(e) × 2)
         if (/^A(?:sin|cos|tan)$/.test(f) && r.length > f.length && !/^\d/.test(r.slice(f.length))) refuse('bars', r, 'A × ' + r.slice(1), 'a' + r.slice(1));
-        put('fn', f.length, fnOf(f)); continue; }
+        put('fn', f.length, functionOf(f)); continue; }
       // x, y, z, e, i, π as factors: all that is left, or what is before a function or a number (x2 is x · 2)
       m = FACTORS.exec(r);
       if (!m && only && next !== '(' && letters().has(r[0]) && isEngineWord(r)) { unit(); continue; } // (5 are, 5 forint, score: NG-367)
@@ -319,7 +342,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     for (; q < L.length; q++) { const w = s.slice(L[q].a, L[q].b); if (bare) { if (/^(?:num|name)$/.test(L[q].k) || /^[%‰‱°′″]$/.test(w)) continue; break; } if ('([{'.includes(w)) deep++; else if (')]}'.includes(w) && deep-- === 0) break; else if (deep === 0 && (w === ',' || w === ';')) break; }
     while (q > n && L[q - 1].k === 'space') q--;
     const text = q > n ? s.slice(L[n].a, L[q - 1].b) : '';
-    return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && fnOf(text) === '') || oneCall(text) ? null : { n: q - 1, b: L[q - 1].b };
+    return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && functionOf(text) === '') || oneCall(text) ? null : { n: q - 1, b: L[q - 1].b };
   };
   // what was read ends at to: the last token that begins before it; what that one has after it is a word of its own (1.5ᴇ2ln(5): the ln, NG-142)
   const upTo = (n: number, to: number): number => { while (n + 1 < L.length && L[n + 1].a < to) n++; if (L[n].b > to) word(s.slice(to, L[n].b), to, s.charAt(L[n].b)); return n; };
@@ -359,6 +382,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       push('op', ')', L[n].b, L[n].b);
       continue;
     }
+    // (10 divided by 1/2 is 20, as by one half and by ½; 10 ÷ 1/2 stays from the left, WR-7)
+    if (t.k === 'num' && last() && last()!.word && /^\d+$/.test(v)) { const m = /^\d+\/\d+(?![\d./,\p{No}])/u.exec(s.slice(t.a, t.a + 40)); if (m) { push('frac', m[0], t.a, t.a + m[0].length); n = upTo(n, t.a + m[0].length); continue; } }
     if (t.k === 'num') {
       const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
       if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v)) refuse('unread', L1.v + ' ' + v); // (2 0xF, as 1 2; joined it is no number, and 20xF was offered: LF-1)
@@ -470,6 +495,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         continue;
       }
       word(v, t.a, c === ' ' || c === '\u00a0' ? (/^[ \u00a0]*\(/.test(s.slice(t.b, t.b + 8)) ? '(' : c) : c);
+      if (raising.v && last() && last()!.b === raising.b) { const u = out.pop()!; push(u.k, u.v, raising.a, u.b, { ...u, a: raising.a }); push('sup', raising.v, raising.b, raising.b); raising.v = ''; }
       continue;
     }
     // the signs, those of two characters together
@@ -605,7 +631,7 @@ function opened(t: Tok[], s: string): string {
 function digitsThen(w: string, call: boolean): string | null {
   for (let i = Math.min(w.length, 64) - 1; i > 0; i--) {
     const d = w.slice(0, i), r = w.slice(i);
-    if (/^[\dA-Fa-f]+$/.test(d) && (/\d/.test(d) || !/[a-f]/.test(d)) && (/^[xyzπ]+$/.test(r) || (call && (CALLS.has(r) || fnOf(r) !== '')))) return r;
+    if (/^[\dA-Fa-f]+$/.test(d) && (/\d/.test(d) || !/[a-f]/.test(d)) && (/^[xyzπ]+$/.test(r) || (call && (CALLS.has(r) || functionOf(r) !== '')))) return r;
   }
   return null;
 }
@@ -617,9 +643,11 @@ function seconds(t: Tok[], s: string): void {
     if (x.k === 'fn' && x.v === 'sec' && p && p.v === '/' && j > 1 && n && n.k === 'num' && n.a === x.b && /^[23]$/.test(n.v)) refuse('bars', s.slice(t[j - 2].a, n.b), s.slice(t[j - 2].a, p.b) + 's' + (n.v === '2' ? '²' : '³'), s.slice(t[j - 2].a, x.b) + '(' + n.v + ')');
     const pw = t[j + 2], over = !!n && n.v === '^' && !!pw && pw.k === 'num' && !(t[j + 3] && /^(?:name|num|fn)$/.test(t[j + 3].k)) && !(t[j + 3] && t[j + 3].v === '(');
     if (x.k === 'fn' && x.v === 'sec' && p && p.v === '/' && j > 1 && over) refuse('bars', s.slice(t[j - 2].a, pw!.b), s.slice(t[j - 2].a, p.b) + 's^' + pw!.v, s.slice(t[j - 2].a, x.b) + '(…)^' + pw!.v); // (m/sec^2)
-    if (x.k !== 'fn' || x.v !== 'sec' || !/^sec$/i.test(s.slice(x.a, x.b)) || !p || !(p.k === 'num' || (p.k === 'name' && isUnit(p.v)) || (p.k === 'op' && p.v === '/'))) return;
+    if (x.k !== 'fn' || x.v !== 'sec' || !/^sec$/i.test(s.slice(x.a, x.b)) || !p || !(p.k === 'num' || p.k === 'frac' || p.v === ')' || (p.k === 'name' && isUnit(p.v)) || (p.k === 'op' && p.v === '/'))) return;
     if (n && !(n.k === 'sup' && !(t[j + 2] && t[j + 2].v === '(')) && !(n.k === 'op' && !/^[([{√∛∜|‖⌊⌈^□]$/.test(n.v)) && !(n.k === 'name' && (n.v === 'to' || n.v === 'where' || INFIX.has(n.v)))) return;
-    const q = p.v === '/' && j > 1 ? t[j - 2] : p, b = s.slice(q.a, p.b), gap = p.v === '/' ? '' : ' ';
+    let k = p.v === '/' && j > 1 ? j - 2 : j - 1; // (½ sec was ½, 2½ sec, (3) sec too: WR-8)
+    if (t[k].v === ')') for (let d = 0; k > 0; k--) { if (t[k].v === ')') d++; else if (t[k].v === '(' && --d === 0) break; } else if (t[k].k === 'frac' && k > 0 && t[k - 1].k === 'num') k--;
+    const q = t[k], b = s.slice(q.a, p.b), gap = p.v === '/' ? '' : ' ';
     refuse('bars', s.slice(q.a, x.b), b + gap + 's', b + gap + 'sec(…)');
   });
 }
@@ -650,7 +678,7 @@ function commaRows(L: readonly { readonly k: string; readonly a: number; readonl
 }
 // the name of a function read without brackets that w starts with, the longest (ln of lnx, log2 of log2x)
 function longest(w: string): string {
-  for (let n = Math.min(w.length, 7); n > 1; n--) { const h = w.slice(0, n), f = fnOf(h); if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))) && !(SPELT.has(h) && (ownFn(h) || longUnit(h) || !/^[xyzπθ\d]/.test(w.slice(n))))) return h; } // (senx, tg2x; send and tgv are words)
+  for (let n = Math.min(w.length, 7); n > 1; n--) { const h = w.slice(0, n), f = functionOf(h); if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))) && !(SPELT.has(h) && (usersFunction(h) || longUnit(h) || !/^[xyzπθ\d]/.test(w.slice(n))))) return h; } // (senx, tg2x; send and tgv are words)
   return '';
 }
 
@@ -715,7 +743,7 @@ const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|
 // is it a unit, or a form of an answer: h + min, m/s, base 7, 1/8; not m + 3, m × 2 (NG-68). What is not read is left to the engine
 function target(t: readonly Tok[], to: string): boolean {
   if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v))) return true;
-  const n = once(to), unit = (x: Tree): boolean => (x.k === 'name' ? x.as !== 'const' : x.k === 'prod' ? x.x.some((q) => unit(q.v)) : x.k === 'pow' ? unit(x.base) : x.k === 'group' || x.k === 'neg' ? unit(x.x) : x.k !== 'num');
+  const n = readOnce(to), unit = (x: Tree): boolean => (x.k === 'name' ? x.as !== 'const' : x.k === 'prod' ? x.x.some((q) => unit(q.v)) : x.k === 'pow' ? unit(x.base) : x.k === 'group' || x.k === 'neg' ? unit(x.x) : x.k !== 'num');
   return n.k === 'sum' ? n.x.every((q) => unit(q.v)) : n.k === 'prod' && !n.side ? n.x.every((q, i) => !i || q.op !== '×' || unit(q.v)) : true;
 }
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
@@ -838,7 +866,7 @@ class Reader {
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
         const told: { word: string; read: string }[] = []; // (5 m to FT: the answer says ft; 5 J to KWH)
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => { const u = w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)); if (kiloOf(w)) told.push({ word: w, read: saidOf(w, u) }); return u || w; }).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(\/ ?)?(?<![\p{L}\p{N}_])([mµμ])(°[CF])(?![\p{L}\p{N}_])/gu, (w, bar, m, c, at, all) => (!perMetre(all, at + (bar || '').length) ? w : bar ? bar + '(' + m + '*' + c + ')' : m + '*' + c)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: raised(this.s.slice(x.b, end ? end.a : undefined).trim()).replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => { const u = w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)); if (kiloOf(w)) told.push({ word: w, read: saidOf(w, u) }); return u || w; }).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(\/ ?)?(?<![\p{L}\p{N}_])([mµμ])(°[CF])(?![\p{L}\p{N}_])/gu, (w, bar, m, c, at, all) => (!perMetre(all, at + (bar || '').length) ? w : bar ? bar + '(' + m + '*' + c + ')' : m + '*' + c)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (told.length) e = { ...e, said: told };
         { const z = own(e.to) ? undefined : ZONES.get(e.to); if (z && OF_TIME.test(this.s.slice(0, x.a))) refuse('bars', e.to, 'utc' + z[0], 'utc' + z[1]); } // (now to CST)
         if (e.to === '' && !this.holes) this.wrong('to');
@@ -884,14 +912,39 @@ class Reader {
     if (l.k === 'logic') { if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) { (l.x as Tree[]).push(r); (l as { b: number }).b = r.b; return l; } if (/^n/.test(l.op) || /^n/.test(op)) { if (this.holes) other('and or'); refuse('unread', this.s.slice(l.a, r.b)); } } // (nand and nor beside another: no order is known)
     return { k: 'logic', op, x: [l, r], a: from, b: r.b };
   }
-  private unit(n: number): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && (isMeasure(x.v) || MONEY.has(x.v.toLowerCase())); }
+  private unit(n: number): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && ((x.unit && (isMeasure(x.v) || POWERED.test(x.v))) || !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && (isMeasure(x.v) || MONEY.has(x.v.toLowerCase()))); }
   // a number (or a letter) and a unit after it, at p
   // (or after a sign: 6 m/s // -2 m/s, NG-550)
   // ($100 ÷ $20/h and 100 dollars ÷ 20 dollars/hour are 5 h, as 100 $ ÷ 20 $/h is; they were 5/h, VO-6)
+  // (USD 100 ÷ USD 20/h, 10 L ÷ ½ L/min and 2½ L/min too, WR-1)
   private quantity(): boolean {
     const n = this.op('−') || this.op('+') ? 1 : 0, x = this.peek(n), y = this.peek(n + 1);
     if (!x || !y) return false;
-    return x.k === 'name' && /^\p{Sc}$/u.test(x.v) ? y.k === 'num' : (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(n + 1);
+    if (x.k === 'num' && y.k === 'frac') return this.unit(n + 2);
+    if (x.k === 'num' && this.unitsIn(n + 1)) return true; // (2 (m/s))
+    // (100 km ÷ 60±5 km/h: by the 60±5 km/h together, as by 60 km/h; it was by 60±5 km and then by h, ER-6)
+    if (x.k === 'num' && y.v === '±') { const z = this.peek(n + 2); return !!z && (z.k === 'num' || z.k === 'frac') && (this.unit(n + 3) || this.unitsIn(n + 3)); }
+    if (this.op('(', n)) { let k = n + 1; for (; this.peek(k) && !this.op(')', k); k++) if (!/^(?:num|frac)$/.test(this.peek(k)!.k) && !/^[+−×/÷±%]$/.test(this.peek(k)!.v)) return false; return k > n + 1 && this.unit(k + 1); } // (10 m ÷ (1/2) m/s)
+    return x.k === 'name' && COIN.test(x.v) && this.unit(n) ? y.k === 'num' || y.k === 'frac' : (x.k === 'num' || x.k === 'frac' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(n + 1);
+  }
+  // 9 m and the ± at p, with what is after it
+  private spread(left: Made, from: number): Made {
+    this.p++;
+    const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && !q.l.side && q.l.x.length > 1;
+    let r = this.tens(this.expr(AFTER), AFTER);
+    if ((per || (r.k === 'prod' && !r.side && isQuantity(r))) && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r, true); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
+    this.unitless(q.l, r);
+    const n = this.put(uncertain(q.l, r), q.l.a);
+    return q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), from) as Made : n;
+  }
+  // 5 kg ± 0.1, 90 min ± 5: so many kg, or per cent of it? The engine had no value for it, "(5 kg)±0.1" (ER-8)
+  private unitless(l: Tree, r: Tree): void {
+    let n = l; if (n.k === 'sum') n = n.x[n.x.length - 1]!.v;
+    if (this.holes || r.k !== 'num' || n.k !== 'prod' || !isQuantity(n)) return;
+    while (n.k === 'prod') n = n.x[0]!.v;
+    if (n.k !== 'num') return;
+    const t = this.s.slice(l.a, l.b), by = t + ' ± ' + r.text, u = /\d[ \u00a0]*\p{L}+[ \u00a0]+[\d.,]+[ \u00a0]*(\p{L}+)$/u.exec(t); // (1 h 30 min ± 5: min)
+    refuse('bars', this.s.slice(l.a, r.b).trim(), by + ' ' + (u ? u[1]! : this.s.slice(n.b, l.b).trim()), by + '%', !this.peek());
   }
   // is it name²( or name^2( at p? (a power, then brackets)
   // (near: no space before the brackets, rydberg² (6π) is a product)
@@ -1200,7 +1253,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
     this.taking = was;
     // (log 8, 2! was log(8, 2)! in 2.2.0, and log 8! is log(8!); so -2!, 2^-1! and 2!², NG-425)
     const last = a[a.length - 1];
-    const f1 = a.length > 1 && !this.holes ? factOf(last) : null;
+    const f1 = a.length > 1 && !this.holes ? factorialOf(last) : null;
     if (f1) this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.a, f1.x.b)).join(', '), f1.x.b);
     if (a.length > 1) this.rowOf(a, from); // (log log 100, 10: of the first or of the second?)
     return a;
@@ -1222,11 +1275,30 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
     refuse('bars', s.trim(), name + '(' + s.slice(from, last.b) + ')' + rest, name + '(' + inner + ')' + s.slice(to, last.b) + rest);
   }
 
-  // 2 m and the /s after it
-  private perUnits(b: Made): Made {
-    // (÷ $1 is by a dollar, no unit after what is before it: $5/2 kg ÷ $1, 6 km/2 h ÷ $3)
-    const amount = (): boolean => { const x = this.peek(1), y = this.peek(2); return !!x && x.k === 'name' && /^\p{Sc}$/u.test(x.v) && !!y && y.k === 'num'; };
-    while ((this.op('/') || this.op('÷')) && this.unit(1) && !amount()) { const at = this.peek(-1)!.a; this.p++; b = product(b, '/', this.expr(24, true), false, at); }
+  // is there the · of a unit at p, N·m? * and × too, without a space, where the ÷ before the number has its spaces (tight): 10 J ÷ 2 N*m, but 10J÷2N×m from the left (WR-2)
+  private dot(tight: boolean): boolean { const x = this.peek(), y = this.peek(1); return !!x && !!y && this.op('×') && (/[·⋅∙]/.test(this.s.charAt(x.a)) || (tight && !x.sp && !y.sp)) && this.unit(1) && !this.money(1); }
+  // $ 20 at p + n (a unit before its number)
+  private money(n: number): boolean { const x = this.peek(n), y = this.peek(n + 1); return this.unit(n) && COIN.test(x!.v) && !!y && (y.k === 'num' || y.k === 'frac'); }
+  // x/5 s where x = 3 cm: is n, or a factor of it, a name that the where after it gives a number with a unit?
+  private given(n: Tree): boolean {
+    if (n.k === 'group') return this.given(n.x);
+    if (n.k === 'prod') return n.x.some((f) => this.given(f.v));
+    if (n.k !== 'name') return false;
+    const w = this.t.findIndex((x) => x.k === 'name' && x.v === 'where');
+    return w >= 0 && this.t.some((x, i) => i > w && x.k === 'name' && x.v === n.name && !!this.t[i + 1] && this.t[i + 1].v === '=' && this.sized(i + 2 - this.p));
+  }
+  // 3 cm, ½ h, $3 at p + n
+  private sized(n: number): boolean { const x = this.peek(n); return this.money(n) || (!!x && (x.k === 'num' || x.k === 'frac') && (this.unit(n + 1) || (!!this.peek(n + 1) && this.peek(n + 1)!.k === 'frac' && this.unit(n + 2)))); }
+  // is there a unit in brackets after the / at p, /(m·K)? (12 m ÷ 2 W/(m·K): by all of it, as W/m/K is; it was 12 m ÷ (2 W) ÷ (m·K), WR-10)
+  private unitsIn(at = 1): boolean {
+    if (!this.op('(', at)) return false;
+    let n = at + 1, some = false;
+    for (; !this.op(')', n); n++) { const x = this.peek(n); if (this.unit(n)) some = true; else if (!x || !(x.k === 'sup' || this.op('×', n) || this.op('/', n) || this.op('^', n) || (this.op('−', n) && this.op('^', n - 1)) || (x.k === 'num' && (this.op('^', n - 1) || this.op('^', n - 2))))) return false; }
+    return some;
+  }
+  // 2 m and the /s after it; 2 N and the ·m: 10 J ÷ 2 N·m is 5, as the app itself writes N·m (WR-2; × multiplies what was worked out before it)
+  private perUnits(b: Made, tight = false): Made {
+    for (let by; (by = (this.op('/') || this.op('÷')) && ((this.unit(1) && !this.money(1)) || this.unitsIn()) ? '/' : this.dot(tight) ? '×' : ''); ) { const at = this.peek(-1)!.a; this.p++; b = product(b, by, this.expr(24, true), false, at, by === '×' ? '·' : undefined); }
     return b;
   }
   // what stands after mod, rem, //: 7 m/s mod 2 m/s is of the 2 m/s (NG-520)
@@ -1326,13 +1398,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         // (5 ± 0.1 ± 0.02 m: a second one is of the number too, (5 ± 0.1 ± 0.02) m, as in 2.2.0, NG-819)
         // anything else it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510. 1.5×10^3 is one number)
         if (v === '±' && !isMeasuredNumber(left)) {
-          if (rbp >= AFTER || (rbp === UNDER && isUnitName(left))) break;
-          this.p++;
-          const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
-          let r = this.tens(this.expr(AFTER), AFTER);
-          if ((per || (r.k === 'prod' && !r.side && isQuantity(r))) && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
-          const n = this.put(uncertain(q.l, r), q.l.a);
-          left = q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), from) : n;
+          if (rbp >= AFTER || (rbp >= 20 && unitsOnly(left))) break; // (5 N·m ± 0.1 N·m: of the 5 N·m, not of the m; it was (5 J)±(500 W·g·m/s), ER-9)
+          left = this.spread(left, from);
           continue;
         }
         if (v === '±' || v === '…') { // (1…5: the numbers from 1 to 5)
@@ -1355,12 +1422,14 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         // (9//2 g is (9//2) g, as 9/2 g is (9/2) g, NG-314)
         if (v === '×' || v === '÷' || v === '/' || v === '//' || v === '\\') {
           if (rbp >= 20) break;
+          const dot = this.dot(true);
           this.p++;
-          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && (paid(left) || (isQuantity(left) && !timesNumber(left))))), was = left.spaced;
-          let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
-          if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
+          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || ((!left.lone || isMoney(left) || (left.k === 'prod' && isMoney(left.x[left.x.length - 1].v))) && (paid(left) || ((isQuantity(left) || this.given(left)) && !timesNumber(left))))), was = left.spaced;
+          const coin = this.money(0); // (100/USD 20: by the 20 USD)
+          let b = this.expr(v === '×' ? 20 : UNDER, !q && !coin && v !== '×' && !apart && (!left.wide || this.unit(0)));
+          if (q) { b = this.perUnits(b, apart); if (this.op('±') && isQuantity(b)) b = this.spread(b, b.a); } // (6 m / 2 m/s: the 2 m/s together, and 2 m/s ± 0.1 m/s)
           if (v !== '×') b = this.partOf(b);
-          left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
+          left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : dot ? '·' : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
           if (v === '×' && beginsMeasured(b)) left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
           continue;
         }
@@ -1380,7 +1449,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         if (rbp >= 25 || (tight && x.sp)) break;
         if (turn(x) && sine(left)) this.wrong(''); // (SD-1: sin(30) deg, sin 1/2 deg, sin 30 deg², (2 sin 30) deg: 0.5° or worse; it is said)
         const quotient = left.k === 'prod' && !left.side && /^\/\/?$/.test(left.x[left.x.length - 1].op), was = left.spaced, b = this.expr(25, false, root, false, radical);
-        left = over(product(left, '×', b, true, from), was || (x.sp && !quotient), x.sp && b.k === 'num' && /^\d+(?:[eE][+\-−]?\d+)?$/.test(b.text));
+        left = over(product(left, '×', b, true, from), was || (x.sp && !quotient && !isPercent(b)), x.sp && b.k === 'num' && /^\d+(?:[eE][+\-−]?\d+)?$/.test(b.text));
         continue;
       }
       break;
@@ -1410,14 +1479,46 @@ function truth(n: Tree): Tree {
   if (n.k === 'group') return { ...n, x: truth(n.x) };
   return n.k === 'logic' ? { ...n, x: n.x.map(truth) } : n;
 }
-// has a value a unit, 6 m, 6 m/s, 3 × 4 m² / 2? Not in brackets
+// (d/2 h where d is 100 km, ans/2 h and #1/2 h after 100 km: by the 2 h, as 100 km/2 h; it was half of it times an hour, WR-13)
+let inside = 0;
+function holdsQuantity(name: string): boolean {
+  const v = inside > 3 ? null : /^(?:#|ans\d?$)/.test(name) ? keptValue(name) : ownValue(name);
+  if (!v) return false;
+  inside++;
+  try { const t = readOnce(v.replace(/\d{40,}/g, '1'), true); return t.k !== 'other' && t.k !== 'refused' && isQuantity(t); } finally { inside--; }
+}
+const asksQuantity = (name: string): boolean => { const r = holdsQuantity(name); asking.push([name, r, holdsQuantity]); return r; };
+// has a value a unit, 6 m, 6 m/s, 3 × 4 m² / 2? (6 m + 2 m), (6 m)² and $6 too: (15 mL)/3 min was 5 mL × min (WR-3)
 export function isQuantity(n: Tree): boolean {
-  if (n.k === 'prod') return n.x.some((f, i) => (f.v.k === 'prod' ? isQuantity(f.v) : i > 0 && hasUnit(f.v) && !hasUnit(n.x[0].v)));
+  if (n.k === 'group') return isQuantity(n.x);
+  if (n.k === 'pow') return isQuantity(n.base);
+  if (n.k === 'sum') return n.x.some((q) => isQuantity(q.v));
+  if (n.k === 'neg') return isQuantity(n.x);
+  if (n.k === 'range' && n.op !== '…') return isQuantity(n.l);
+  if (n.k === 'call' && n.name === 'uncertainty') return n.args.length > 0 && isQuantity(n.args[0]!); // (12 m ± 1 m, as the page writes it)
+  if (n.k === 'ref') return asksQuantity(n.text);
+  if (n.k === 'name') return (n.as === 'own' || n.as === 'ans') && asksQuantity(n.name);
+  if (isMoney(n)) return true;
+  if (n.k === 'prod') return n.x.some((f, i) => (isQuantity(f.v) || (i > 0 && unitsOnly(f.v) && !hasUnit(n.x[0].v) && !isPercent(f.v))));
   return false;
 }
+// (15 percent of 1/4 MB is of the ¼ MB, as 15% is, WR-7)
+const isPercent = (n: Tree): boolean => n.k === 'name' && /^per(?:cent|mille|myriad)$/.test(n.name);
 // 60km/h × 1: a number after ×, no space in what is before it. 60km/h × 1/2 h is 60 km/h × (1/2 h), as in 2.2.0 (NG-547); with spaces, 60 km/h × 1/2 h, it is by the 2 h there and here
 // ($20: a quantity, as 20 $ is; $100/$20/h is 5 h, VO-6)
-const isMoney = (n: Tree): boolean => n.k === 'prod' && n.x.length === 2 && n.x[0].v.k === 'name' && /^\p{Sc}$/u.test(n.x[0].v.name) && n.x[1].v.k === 'num';
+// (5 m² to square feet, 5 L to cubic inches: ft^2, in^3, WR-11)
+// (what squared is of: one value that begins at a sign, a bracket or a word of one, or the unit after per. Not of the 4 of 2½ minus 3/4 squared, of the million of 3 million squared, of the km of 5 km squared nor of the h of 5 km/h squared, nor of the sine of 2sin(30) squared: the value beside a word is taken whole, spoken.ts, or refused, DW-3)
+const ONE_BEFORE = /(?:^|(?<!\^)[-+−×÷*=(,;][ \u00a0]*|(?<!\p{L})(?:plus|minus|times|by|over|of|where|and)[ \u00a0]+)(?!(?:thousand|[mbtr]+illion|dozen)(?!\p{L}))(?:π|[^\P{L}π]+|\([^()]*\)|[\d.]+|[¼-¾⅐-⅞])[ \u00a0]*$|(?:(?<!\p{L})per[ \u00a0]+\p{L}+|\/ ?\p{L}{4,})[ \u00a0]*$/iu;
+const raised = (t: string): string => t.replace(/(?<![\p{L}\p{N}_])(?:(square|sq)|cubic|cu)[ \u00a0]+([A-Za-z]+)(?![\p{L}\p{N}_(^²³])|(?<![\p{L}\p{N}_])([A-Za-z]+)[ \u00a0]+(?:(squared)|cubed)(?![\p{L}\p{N}_])/giu, (w, q: string | undefined, u: string | undefined, v: string | undefined, d: string | undefined) => (isMeasure((u || v)!) && !own((u || v)!) ? (u || v) + (q || d ? '^2' : '^3') : w));
+const POWERED = /^[ms][23]$/; // (m3, s2: the cube and the square of the unit, R-01)
+const COIN = /^(?:\p{Sc}|[A-Z]{3})$/u;
+/** m, m/s², (kg·m): nothing but units. */
+export const unitsOnly = (n: Tree): boolean => (n.k === 'group' ? unitsOnly(n.x) : n.k === 'prod' ? n.x.every((f) => unitsOnly(f.v)) : hasUnit(n));
+/** $, EUR: what is written before a number too. */
+export const isCoin = (n: Tree): boolean => n.k === 'name' && COIN.test(n.name) && hasUnit(n);
+const isMoney = (n: Tree): boolean => n.k === 'prod' && n.x.length === 2 && isCoin(n.x[0].v) && (n.x[1].v.k === 'num' || isShare(n.x[1].v));
+// ½, 2½
+const isShare = (n: Tree): boolean => n.k === 'group' && (properFraction(n.x) !== '' || (n.x.k === 'sum' && n.x.x.length === 2 && n.x.x[0].v.k === 'num' && isShare(n.x.x[1].v)));
 // (so many of a money at the end of it: 2×$2, 8 ÷ $5, 4 dollars)
 const paid = (n: Tree): boolean => n.k === 'prod' && (isMoney(n) || (n.x.length > 1 && (paid(n.x[n.x.length - 1].v) || ((u, k) => u.k === 'name' && u.as === 'word' && MONEY.has(u.name.toLowerCase()) && k.k === 'num')(n.x[n.x.length - 1].v, n.x[n.x.length - 2].v))));
 const timesNumber = (n: Made): boolean => { if (n.k !== 'prod' || n.side || n.spaced) return false; const f = n.x[n.x.length - 1]; return f.op === '×' && !hasUnit(f.v) && !isQuantity(f.v); };
@@ -1450,11 +1551,11 @@ function tenTimes(l: Tree, n: Tree): Tree | null {
   if (n.k === 'prod' && !n.side) { const q = tenTimes(l, u); return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null; }
   return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
-/** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
+/** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, of 3 × 2 N·m the 2 N·m, with what stands before it. */
 export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {
   if (n.k !== 'prod' || n.side) return { before: [], l: n };
   let k = n.x.length - 1;
-  while (k > 0 && n.x[k].op === '/' && isUnitName(n.x[k].v)) k--;
+  while (k > 0 && (n.x[k].op === '/' || n.x[k].op === '×') && unitsOnly(n.x[k].v)) k--;
   if (k <= 0 || n.x[k].op !== '×') return { before: [], l: n };
   const v = n.x[k].v;
   return { before: n.x.slice(0, k), l: k === n.x.length - 1 ? v : { k: 'prod', side: false, x: [{ op: '', v }, ...n.x.slice(k + 1)], a: v.a, b: n.b } };
@@ -1469,7 +1570,7 @@ export function properFraction(n: Tree): string {
 }
 function hasUnit(n: Tree): boolean {
   if (n.k === 'pow') return hasUnit(n.base);
-  return n.k === 'name' && n.as === 'word' && isMeasure(n.name);
+  return n.k === 'name' && n.as === 'word' && (isMeasure(n.name) || (!!n.unit && POWERED.test(n.name)) || MONEY.has(n.name.toLowerCase())); // (15 euros/25 euros/km, WR-1)
 }
 // 90° − 30′: beside an angle, ′ and ″ are its minutes and seconds, not feet and inches (NG-69)
 function angle(n: Tree): boolean {
@@ -1609,7 +1710,7 @@ const supOf = (x: Tok): Tree => {
 // the last factor is a whole number right after a space: x 9/x y is (x 9/x) · y (as mathview.js, MV-11, DR-2)
 function over(n: Made, spaced?: boolean, lone?: boolean): Made { n.spaced = !!spaced; n.lone = !!lone; n.wide = !!spaced && !lone; return n; }
 // l op r, added to the row of factors that l is (from the left), when it is of the same kind
-function product(l: Made, op: string, r: Made, side: boolean, from: number, typed?: '÷' | '%'): Made {
+function product(l: Made, op: string, r: Made, side: boolean, from: number, typed?: '÷' | '%' | '·'): Made {
   const f: Factor = typed ? { op, v: r, typed } : { op, v: r };
   if (l.k === 'prod' && l.side === side) { (l.x as Factor[]).push(f); (l as { b: number }).b = r.b; return l; }
   return { k: 'prod', side, x: [{ op: '', v: l }, f], a: from, b: r.b };
@@ -1620,19 +1721,19 @@ function product(l: Made, op: string, r: Made, side: boolean, from: number, type
  * nothing after it is letters, and no form is refused for having no value. */
 // ((2.2.1, NG-421) read once: the page asks for the same expression about ten times for one key and ten for = (what is said of it, its calls, the text for the engine, its
 // drawing), each time from its text. The last few are kept with all that the reading took from outside the text: the names of the user's variables, and what was asked of
-// the user's functions (asked). When one of these is another now, it is read again. A tree is not changed after it is read
-type Kept = { t: string; h: boolean; names: string; asked: [string, boolean][]; n: Tree | Unread | Refused };
+// the user's functions, and whether a name, ans or #1 holds a value with a unit (asked). When one of these is another now, it is read again. A tree is not changed after it is read
+type Kept = { t: string; h: boolean; names: string; asked: [string, boolean, (n: string) => boolean][]; n: Tree | Unread | Refused };
 let before: Kept[] = [], asking: Kept['asked'] = [];
-const ownFn = (n: string): boolean => { const r = ownFunction(n); asking.push([n, r]); return r; };
+const usersFunction = (n: string): boolean => { const r = ownFunction(n); asking.push([n, r, ownFunction]); return r; };
 export function parse(t: string, h = false): Tree | Unread | Refused {
   const names = Array.from(givenNames()).join();
-  let k = before.find((q) => q.t === t && q.h === h && q.names === names && q.asked.every(([n, r]) => ownFunction(n) === r));
-  if (!k) k = { t, h, names, asked: asking = [], n: once(t, h) };
+  let k = before.find((q) => q.t === t && q.h === h && q.names === names && q.asked.every(([n, r, f]) => f(n) === r));
+  if (!k) k = { t, h, names, asked: asking = [], n: readOnce(t, h) };
   before = [k, ...before.filter((q) => q !== k)].slice(0, 6);
   return k.n;
 }
 // (a reading inside another one, the unit after "to", is this: what it asks belongs to the one around it)
-function once(typed: string, holes = false): Tree | Unread | Refused {
+function readOnce(typed: string, holes = false): Tree | Unread | Refused {
   try {
     // (2 hours 15 dollars, 5 euros 5: what phrases.ts asks about)
     const m = typed.endsWith('ʼʼ') ? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed) : null;
@@ -1673,21 +1774,27 @@ function gated(t: Tok[], s: string, holes: boolean, names: readonly string[] = [
 // (the letters that stand in w beside x, y, z and those that somebody gave a value)
 const foreign = (w: string, mine: (c: string) => boolean): string => Array.from(new Set(w)).filter((c) => !/[xyz\d]/.test(c) && !mine(c)).join(''); // (axa: one)
 // (w is one letter and x, y, z: ax, kxy, xyt; no unit or value as it stands, lx, oz, but ys and zm, which are y · s and z · m where no number is before them)
-const inLetters = (w: string, mine: (c: string) => boolean): boolean => foreign(w, mine).length < 2 && isAlgebra(w, mine) && ((/^[yz].$/.test(w) && !SHORT.has(w)) || (!isEngineWord(w) && (Array.from(w).every(mine) || (w.length === 2 && !/^pi$/i.test(w) /* (3 Pi with a P: as a keyboard begins it) */ && Array.from(w).some(mine)))) || !(isWhole(w) || fnOf(w) !== '' || unitMeant(w, '') !== ''));
+const inLetters = (w: string, mine: (c: string) => boolean): boolean => foreign(w, mine).length < 2 && isAlgebra(w, mine) && ((/^[yz].$/.test(w) && !SHORT.has(w)) || (!isEngineWord(w) && (Array.from(w).every(mine) || (w.length === 2 && !/^pi$/i.test(w) /* (3 Pi with a P: as a keyboard begins it) */ && Array.from(w).some(mine)))) || !(isWhole(w) || functionOf(w) !== '' || unitMeant(w, '') !== ''));
 const newName = (n: string): boolean => { if (!isTypedName(n)) return false; if (SPELT.has(n)) return true; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const otherwise = (w: string): boolean => { const m = meaningOf(w, ''); return m.is === 'unit' && (m.said !== '' || w.startsWith('sq')); }; // (a unit that the engine does not know by this word)
-const knownCall = (w: string): boolean => fnOf(w) !== '' || CALLS.has(w);
+const knownCall = (w: string): boolean => functionOf(w) !== '' || CALLS.has(w);
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•ħ]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·').replace(/ħ/g, own('ħ') ? 'ħ' : 'ℏ')) : s); // (ħ, the letter of Maltese, for the ℏ of physics; ħω)
 // integral_0^1 x² dx, int₀¹ x dx, the word with its limits as the sign ∫ has them (NG-546's list, 2.3.0): the sign in its place, and spaces, so that every place in the text stays (integral_ was an unknown).
 // Not a name of the user's, int_0 := 5
 const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
 const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
+/** Is w more than one of a unit (miles, feet) that measures what u does? 5 km a miles is no "for each" but the "to" of Spanish, Italian and Portuguese. */
+export const manyOf = (u: string, w: string): boolean => {
+  if (!/^(?:feet|inches)$/.test(w) && !(/s$/.test(w) && w.length > 3 && meaningOf(w.slice(0, -1)).is === 'unit')) return false;
+  const [a, b] = [u, w].map((n) => { const t = readOnce('1 ' + n, true); return t.k === 'other' || t.k === 'refused' ? null : measureOf(t as Tree); });
+  return !!a && a === b;
+};
 // 9 to cm: 9 of what? It was 9 m, 900 cm, and 9 to kg was 9 kg, without a word. Asked: 9 m to cm, or 9 cm (D-181)
 function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): void {
   const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' || /^[kM]$/.test(n.name) /* (5k, 2M: a thousand, a million, S-16) */ : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) /* (√2, sin 1, ln 5 are numbers; dewpoint(20, 50) and uptime() have a unit, and f(2) of the user's may) */ && parts(n).every(plainNumber));
   if (/^[\d.]/.test(e.to) || !plainNumber(e.x)) return;
-  const u = once(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u as Tree), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;
+  const u = readOnce(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u as Tree), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;
   if (from) refuse('bars', x + ' to ' + e.to, v + ' ' + from + ' to ' + e.to, v + ' ' + e.to);
 }
 // A word that is meant otherwise than the engine has it, by what stands around it (D-181). 5 ft in cm: "in" between two amounts that measure the same is "to", not the inch (it was a volume;
@@ -1703,7 +1810,7 @@ const LAST = /(?:°[CF]|[\p{L}µ]+[23²³]?|[°\p{Sc}])(?:\/(?:[\p{L}µ]+[23²³
 const cash = (w: string): boolean => w !== 'all' && (/^\p{Sc}$/u.test(w) || FIXED.has(w) || (isCode(w) && !longUnit(w)) || MONEY.has(w.toLowerCase().replace(/s$/, ''))); // (5 dollars in all)
 /** Is the word between left and right "to"? 5 ft in cm, 100 usd in eur, 5 Liter in ml. */
 export function meantTo(left: string, right: string): boolean {
-  const w = right.trim(), a = LAST.exec(left.trim()), b = LAST.exec(w), l = read1(once(left, true)), r = read1(once(right, true));
+  const w = right.trim(), a = LAST.exec(left.trim()), b = LAST.exec(w), l = read1(readOnce(left, true)), r = read1(readOnce(right, true));
   // (Mbit, Ω and ° have no measure of their own in measures.ts)
   const of = (n: Tree, u: string): string | null => measureOf(n) || (/^[kMGTP]?i?bits?$/.test(u.split('/')[0]!) ? (u.includes('/') ? 'D T-1' : 'D') : null);
   if (!l) return false;
@@ -1714,7 +1821,7 @@ export function meantTo(left: string, right: string): boolean {
   if ((!m || m === '$') && ((a && cash(a[0])) || /^\s*[-−]?\p{Sc}/u.test(left))) return cash(w);
   if (/^°[cf]$/.test(w)) return m === 'K';
   if (w === '°') return !!a && /^(?:rad(?:ian)?s?|grad|gon|deg(?:ree)?s?|revolutions?)$/.test(a[0]);
-  const q = once(left + ' to ' + w, true), t = q.k === 'to' ? read1(once(q.to, true)) : null, n = t && of(t, w);
+  const q = readOnce(left + ' to ' + w, true), t = q.k === 'to' ? read1(readOnce(q.to, true)) : null, n = t && of(t, w);
   // (5 teaspoons in ml, 1 fathom in feet, 60 rpm in Hz: the measure of one of them is not in measures.ts, and it is a word of three letters or more. Of two that are known to be of different kinds it is an inch: 5 kg in cm, D-181)
   const long = (u: string): boolean => /^[\p{L}_]{3,}$/u.test(u), all = (u: string): boolean => u.split('/').every(known);
   return !!t && (m && n ? n === m || (m === 'L3' && w === 'oz') : !!a && isUnits(t) && l.k !== 'sum' && (m ? long(w) : (!n || long(/[\p{L}_]*$/u.exec(left.trim())![0])) && all(a[0])) && (!!n || all(q.k === 'to' ? q.to : '')));
@@ -1758,7 +1865,7 @@ function asMeant(t: Tok[], s: string): Tok[] {
   if (at.length && !t.some((x) => x.k === 'name' && x.v === 'to' && !x.unk && !x.mine)) for (const { a, b } of at.reverse()) {
     const i = t.findIndex((x) => x.a === a), k = i > 0 ? t.findIndex((x) => x.b === b) : -1;
     if (k < i || !t[k + 1] || t.slice(i, k + 1).some((x) => x.k !== 'name' || x.unk || x.mine)) continue;
-    if (MOLAR.test(s.slice(b).trim()) && /\d[ \u00a0]?M\s*$/.test(s.slice(0, a)) && !own('M')) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; } // (5 M a mol/L was 5 million ares × mol/L)
+    if (MOLAR.test(s.slice(b).trim()) && /\d[ \u00a0]*M\s*$/.test(s.slice(0, a)) && !own('M')) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; } // (5 M a mol/L was 5 million ares × mol/L)
     if (meantTo(s.slice(0, a), s.slice(b))) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; }
   }
   return t;
@@ -1808,7 +1915,7 @@ function parseIn(typed: string, holes: boolean): Tree {
     const y = t[j + 2], name = (q: Tok | undefined): boolean => !!q && q.k === 'name' && !q.unk && !q.mine;
     // (5 d/dx, d/dx + 1: the same beside something else, it was 5/x and 1/x + 1, NG-329)
     // (f'(2) where f is the user's: a derivative to the one who writes it, and f · 1 ft · 2 to the engine, without a word: said, NG-832)
-    if (x.k === 'name' && ownFn(x.v) && t[j + 1] && t[j + 1].k === 'op' && /^['′″]$/.test(t[j + 1].v) && y && y.k === 'op' && y.v === '(') refuse('unread', s.slice(x.a, t[j + 1].b));
+    if (x.k === 'name' && usersFunction(x.v) && t[j + 1] && t[j + 1].k === 'op' && /^['′″]$/.test(t[j + 1].v) && y && y.k === 'op' && y.v === '(') refuse('unread', s.slice(x.a, t[j + 1].b));
     if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), 'd/dx', '', !t[j + 3]);
   });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
@@ -1845,9 +1952,9 @@ function parseIn(typed: string, holes: boolean): Tree {
 // product is written as when it is short (k·w); and one that is written for two units is asked, 5 Mb. open: it stands at the end, more letters may come (5 gra).
 const NO_WORDS: ReadonlySet<string> = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
 const noFunction = (w: string, f: string, mine: (c: string) => boolean): boolean => {
-  if (fnOf(w) || CALLS.has(w) || TIMES.has(w) || valuesThen(w)) return false;
-  if (f) return !Array.from(w.slice(f.length)).every((c, _, l) => /[\d₀-₉⁰¹²³⁴-⁹⁻._xyzπα-ωϕϑϵϱ]/.test(c) || l.join('') === 'pi' || mine(c)) && !fnOf(w.slice(f.length));
-  const g = fnOf(w.slice(1)); // (one letter before it: of a formula with sin, ln, exp or a root only)
+  if (functionOf(w) || CALLS.has(w) || TIMES.has(w) || valuesThen(w)) return false;
+  if (f) return !Array.from(w.slice(f.length)).every((c, _, l) => /[\d₀-₉⁰¹²³⁴-⁹⁻._xyzπα-ωϕϑϵϱ]/.test(c) || l.join('') === 'pi' || mine(c)) && !functionOf(w.slice(f.length));
+  const g = functionOf(w.slice(1)); // (one letter before it: of a formula with sin, ln, exp or a root only)
   return /^[A-Za-z]/.test(w) && !/^[xyz]/.test(w) && !mine(w[0]) && !!g && (!isBare(g) || /^(?:abs|floor|ceil|round)$/.test(g));
 };
 // (the letters of a word that are the user's: 0 none, 1 some, 2 all)
@@ -1866,7 +1973,7 @@ const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|
 function strangers(n: Tree, s: string, names: readonly string[] = [], made = ''): void { // (made: the function that is defined, no factor of a word: the f of oft)
   const end = s.trimEnd().length, letters = new Set(decidedNames(s).concat(names)), given = new Set(letters).add(made), mine = (c: string): boolean => letters.has(c) || own(c); // (rate where rate = 3, diff(rate², rate))
   // (5 mil to mm, 5 ch to m: the length, by what it is converted to; U-03)
-  const goal = n.k === 'to' ? measureOf(once(n.to, true) as Tree) : null, told = goal !== null && measureOf((n as { x: Tree }).x) === goal;
+  const goal = n.k === 'to' ? measureOf(readOnce(n.to, true) as Tree) : null, told = goal !== null && measureOf((n as { x: Tree }).x) === goal;
   const look = (x: Tree, from: Tree | null): void => {
     if (x.k === 'name') {
       if (x.as === 'word' && !x.quoted && !given.has(x.name) && !ownRow(x.name) && isForeign(x.name)) {
@@ -1899,11 +2006,11 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
     }
     if (x.k === 'call' && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name) && (x.bare || (/^(?:num|sum|prod|pow|group|neg)$/.test(x.args[0].k) && s.charAt(x.b - 1) === ')'))) refuse('unread', s.slice(x.a, x.b)); // (add 5 and 6 cm, add (1+3) km and 7 km, which was 1: a sentence that spoken.ts has no reading of, not add(5))
     // (foo(3), sind(30): a name before a bracket that is no function. It was letters multiplied, which = told and a graph did not)
-    if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && (!isKnownName(x.name, false) || otherwise(x.name)) /* (ftlb(2) was ft · lb(2), a logarithm; sqm(2) 4 m²) */ && !ownFn(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
+    if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && (!isKnownName(x.name, false) || otherwise(x.name)) /* (ftlb(2) was ft · lb(2), a logarithm; sqm(2) 4 m²) */ && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
     // (what stands after it is read as anywhere, as the unit of a number: 1 MB to Mb and 3 m to dry are asked, 5 m to apples stops; not the forms of the engine)
     if (x.k === 'to' && !(x.to.match(/[A-Za-z_]\w*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {
-      const t = once((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
+      const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
       const to = (u: string): string => (t.k === 'refused' && t.why === 'bars' && u ? 'to ' : '') + u.replace(/^1 /, '');
       if (t.k === 'refused' && /^(?:word|bars|function)$/.test(t.why)) refuse(t.why, to(t.text), to(t.first), to(t.second), last);
     }
@@ -1941,4 +2048,21 @@ export function awaits(s: string): boolean {
   const look = (x: Tree): Tree => { if (x.k === 'call' && x.args.length === 1 && x.args[0].k === 'hole') empty = true; return mapped(x, look); };
   if (n.k !== 'other') look(n);
   return empty;
+}
+const LETTER = /[\p{L}\d_]/u;
+/**
+ * ((2.3.2, LO-1) The function that s ends with, with nothing after it: 9 square root, 100 log, 30 sin( as its key leaves it. It is no sign that is still to come (5 +, D-144): left out,
+ * 9 was the answer. name; cut: all that is left out (+ sin); way: how it is written when it is of the one value before it, square root(9), else ''. null: s ends otherwise.
+ */
+export function leftName(s: string): { readonly cut: string; readonly name: string; readonly way: string } | null {
+  const n = parse(s), cut = (n.k !== 'refused' && n.k !== 'other' && n.cut) || '';
+  if (n.k === 'refused' || n.k === 'other' || !cut || !s.endsWith(cut)) return null;
+  const c = cut.endsWith('(') ? cut.slice(0, -1).trimEnd() : cut, call = (f: string): boolean => parse(f + '(1)').k === 'call';
+  let i = c.length;
+  while (i > 0 && LETTER.test(c.charAt(i - 1))) i--;
+  const two = / root$/.test(c) ? c.slice(0, -5).search(/(?:square|cube)$/) : -1, name = c.slice(two >= 0 ? two : i < c.length ? i : Math.max(0, i - 1));
+  if (!name || INFIX.has(name) || /^n[CP]r$/.test(name) || !call(name)) return null;
+  const v = s.slice(0, s.length - cut.length).trim(), inner = n.k === 'group' ? v.slice(1, -1) : v, way = name + '(' + inner + ')';
+  const one = c === name && /^(?:num|name|ref|call|group|post|pow|matrix)$/.test(n.k) && (isBare(name) || two >= 0 || name === 'factorial' || !LETTER.test(name));
+  return { cut, name, way: one && parse(way).k === 'call' ? way : '' };
 }

@@ -9,9 +9,10 @@
 //        loan of the language, which opens the loan tool with its amount (ja: 30,000,000; en: 300,000)
 //   RT--  no page errors
 // Usage: node tests/ui/test-retention212.js http://127.0.0.1:8787/ [ja|en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787);
+const LANG = ARGS.lang('ja');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -49,9 +50,9 @@ const proPanel = (page) => page.evaluate(async () => {
   const browser = await chromium.launch();
   try {
     let { ctx, page } = await open(browser, false);
-    const chips = await page.evaluate(() => Array.from(document.querySelectorAll('.empty .ex-chip')).map((b) => b.textContent.trim()));
+    const chips = await page.evaluate(() => Array.from(document.querySelectorAll('.empty .ex-chip:not([data-task])')).map((b) => b.textContent.trim()));
     check('RT01', 'an empty history offers 3 examples: a fraction, a price with %, a graph', chips.length === 3 && /1\s*\/\s*3\s*\+\s*1\s*\/\s*4|^⅓/.test(chips[0]) && /%/.test(chips[1]) && /y\s*=/.test(chips[2]), chips);
-    await page.evaluate(() => document.querySelector('.empty .ex-chip').click());
+    await page.evaluate(() => document.querySelector('.empty .ex-chip:not([data-task])').click());
     await page.waitForFunction(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).length > 0; }, null, { timeout: 60000 }).catch(() => { });
     await sleep(800);
     const h = await page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a[a.length - 1] || null; });
@@ -64,7 +65,7 @@ const proPanel = (page) => page.evaluate(async () => {
     ({ ctx, page } = await open(browser, false));
     const ex = await page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.querySelector('.empty .ex-more').click(); await wait(800);
+      (document.querySelector('.empty .ex-more') || document.querySelector('#drawer [data-menu="examples"]')).click(); await wait(800);
       const p = Array.from(document.querySelectorAll('.panel.open')).pop();
       const g = p && p.querySelector('.ex-group');
       const rows = g ? Array.from(g.querySelectorAll('.ex-row')).map((r) => r.textContent.trim()) : [];

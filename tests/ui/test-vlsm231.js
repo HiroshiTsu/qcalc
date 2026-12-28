@@ -4,8 +4,9 @@
 //   VL03 (VL-3) the points of the interpolation and the rows of a matrix: 1,200 1 is refused (it was the point 1, 200); 1200 1 and 1,1 as before
 //   VL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-vlsm231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch();
   for (const lang of ['en', 'de']) {

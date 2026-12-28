@@ -6,9 +6,10 @@
 //   SP05 two by two: a derivative, an integral, a function of several values and what is beside or in it (fix/more-6f-231)
 //   SP04 a long formula is said in no time (the words of a part are made once)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-speak231.js [ja,en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
-const LANGS = (process.argv.slice(2).find((a) => !/^http/.test(a)) || 'ja,en,es,de,fr,it,pt-BR,id,ko,zh-TW').split(',');
+const BASE = ARGS.base(8877);
+const LANGS = ARGS.langs('ja,en,es,de,fr,it,pt-BR,id,ko,zh-TW');
 const C = counter('SP');
 const make = ([N, seed]) => { let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pick = (l) => l[Math.floor(rnd() * l.length)], at = () => pick(['2', '3', 'x', 'y', '5', 'a']);
       // a tree, written with every bracket that it needs and no other

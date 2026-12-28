@@ -4,8 +4,9 @@
 //   TD03  the step of the table of a tank, 1.250, read on a phone with the decimal comma is 1,250 (it stayed 1.250, and was read as 1250), and the other way round; a step kept by 2.3.1 as it was typed
 //   TD--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-textdot232.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('TD');
+const BASE = ARGS.base(8877), C = counter('TD');
 (async () => {
   const b = await chromium.launch();
   const start = async (lang, locale, raw) => {

@@ -1,6 +1,17 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
+    "t.leave-box.35f736": "칸 밖으로 ▶",
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "말하듯이 써서 계산할 수 있습니다: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "시급 10000원 곱하기 8시간",
+    "t.answers-per-unit-keep-the.327110": "단위당 답이 입력한 단위 그대로 나옵니다: 6 L/100 km × 1.2 = 7.2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "실수 값이 없는 식은 이유와 대신 입력할 식을 알려 줍니다: root(−16, 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "답을 바로잡았습니다: 12 $ ÷ 3 kg은 이제 4 $/kg입니다(이전에는 kg을 곱했습니다). 기록에 있는 답은 그대로입니다",
+    "t.also-new-in-2-3-1.2946db": "2.3.1의 새 기능도",
+    "t.1-column.47eb8c": "1열: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0}만으로는 계산할 수 없습니다. 미분할 식을 함께 쓰세요: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -2420,6 +2431,7 @@
     "t.add.61cc55": "추가",
     "t.a-cell-can-have-a-unit-or-a.769711": "셀에는 단위나 통화도 쓸 수 있습니다(3 kg, 120 JPY). 열 이름을 탭하면 식(‘수량 × 가격’), 행 번호나 열 이름으로 행·열 넣기·옮기기·삭제, 결과나 합계를 탭하면 세 가지 동작. 단어(품목 이름 등)는 합계에 들어가지 않습니다.",
     "t.a-value-is-missing-at.df56d7": "‘{0}’에 값이 빠져 있습니다",
+    "t.the-value-goes-after-type.58d003": "‘{0}’의 값은 뒤에 씁니다. {1}(으)로 입력하세요",
     "t.cannot-be-read-here-check.d4bce9": "‘{0}’ 부분을 읽을 수 없습니다. 쓰는 방법을 확인하세요",
     "t.is-not-a-known-unit-or-name.372fb9": "‘{0}’은(는) 알 수 없는 단위 또는 이름입니다. 철자를 확인하세요. 곱셈이면 {1}(으)로 입력하세요",
     "t.is-not-a-known-unit-or-name.644b98": "‘{0}’은(는) 알 수 없는 단위 또는 이름입니다. 철자를 확인하세요",
@@ -4848,6 +4860,8 @@
   messages: {
     "argument-rational": (p1, p2, p3) => p3 + "()의 " + p1 + "번째 인수는 유리수(또는 다항식)여야 합니다",
     "ambiguous": () => '식이 모호합니다. 기호 없는 곱셈을 나눗셈보다 먼저 계산합니다(6/2(1+2)는 6/(2(1+2))). 괄호를 쓰면 확실합니다',
+    "per-units": (p1, p2) => '"/' + p1 + '"에서는 ' + p2 + '(으)로만 나눕니다. 전체로 나누려면 /(' + p1 + ')를 입력하세요',
+    "errors-added": () => '값 뒤에 이어 쓴 오차는 더해서 계산합니다. 서로 독립적인 오차라면 5±1 + 0±2처럼 입력하세요',
     "probably-prime": () => '아마 소수이지만 확실하지는 않습니다(확률적 판정)',
     "exp-notation": (p1, p2, p3) => p1 + '은(는) 10^' + p2 + '(1' + p3 + ')로 계산했습니다',
     "zero-power-zero": () => '0^0은 1로 계산했습니다(정의되지 않는다고 볼 수도 있습니다)',
@@ -5135,7 +5149,7 @@
     cl_c: '센티리터', cuin: '세제곱인치', km_p_l: '리터당 킬로미터', UK_fl_oz: '영국 액량 온스', UK_gi: '영국 질', UK_pt: '영국 파인트', UK_qt: '영국 쿼트', UK_gal: '영국 갤런', UK_bu: '영국 부셸',
     fl_oz: '미국 액량 온스', gi: '미국 질', liq_pt: '미국 액량 파인트', liq_qt: '미국 액량 쿼트', dry_pt: '미국 건량 파인트', dry_qt: '미국 건량 쿼트', pk: '미국 펙', bu: '미국 부셸', bbl: '배럴(석유)', acre_ft: '에이커풋',
     US_teaspoon: '미국 작은술', US_tablespoon: '미국 큰술', cup_US: '미국 컵', '合': '홉(合, 일본)', '升': '되(升, 일본)', decare: '데카르', rood: '루드(1/4에이커)', sqin: '제곱인치', sqmi: '제곱마일',
-    '坪': '평(坪, 일본)', '反': '단(反, 일본)', oR: '랭킨도', nautical_mile_p_h: '시간당 해리', min_p_km: '킬로미터당 분', min_p_mile: '마일당 분', fortnight: '2주(14일)', Hz: '헤르츠' },
+    '坪': '평(坪, 일본)', '反': '단(反, 일본)', oR: '랭킨도', mpg: '갤런당 마일', nautical_mile_p_h: '시간당 해리', min_p_km: '킬로미터당 분', min_p_mile: '마일당 분', fortnight: '2주(14일)', Hz: '헤르츠' },
   functions: {
     montecarlo: '수치적분(몬테카를로)', mod: '모듈로(mod)',
     slice: '벡터의 일부 꺼내기', combine: '벡터 잇기', matrix2vector: '행렬을 벡터로 변환', replacePart: '행렬의 일부 바꾸기', elements: '원소의 개수', flip: '순서 뒤집기', circshift: '순환 이동', intersect: '교집합',
@@ -5290,6 +5304,7 @@
     "Ratio": "비율",
     "Frequency": "진동수",
     "Fuel Consumption": "연비",
+    "Fuel Economy": "연비",
     "Mechanics": "역학",
     "Thermodynamics": "열역학",
     "Algebra": "대수",

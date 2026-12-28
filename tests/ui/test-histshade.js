@@ -13,8 +13,9 @@
 //        back changes it twice
 //   SH--  no page errors
 // Usage: node tests/ui/test-histshade.js <url of the page> [ja|en]   (Playwright; the page from the dev server of the tests)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787), LANG = ARGS.lang('ja');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

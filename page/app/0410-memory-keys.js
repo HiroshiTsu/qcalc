@@ -51,6 +51,7 @@
       m = memValue();
       if (!m.v || m.v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
       if (m.error && !late) { toast(m.error, 3500); return Promise.resolve(); }
+      { const rest = engineReady ? null : QC.start.rest(); if (rest) { QC.turn.hold(rest); QC.turn.wait(() => memOp(op), op, true, true); return Promise.resolve(); } } // ((2.3.2, item 47) pressed before the engine is there: done then, before what is pressed after it)
       if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
     }
     const g = memGen.now();

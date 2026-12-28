@@ -3,10 +3,11 @@
 // button that does nothing because of an error said nothing: "Keep in the history" of the graphs had never worked.
 //   AB01 no error of the page, in any mode; AB02 each tap on "keep" adds a line with an input and an answer, no word of the program in it
 // Usage: node tests/ui/test-answerbars221.js [<url>] [--only <tool>]
+const ARGS = require('../lib/testrun.cjs');
 const lib = require('./lib-review210.js');
 const { chromium, sleep, counter, open } = lib;
-const args = process.argv.slice(2), only = args.includes('--only') ? args[args.indexOf('--only') + 1] : '';
-const BASE = args.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/';
+const only = ARGS.opt('only', '');
+const BASE = ARGS.base(8787);
 const C = counter();
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE, C, { lang: 'en', stack: true, w: 411, h: 891 }), p = H.page;

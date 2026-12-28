@@ -3,6 +3,7 @@
 //   node tests/ui/lib-regexfuzz.js http://127.0.0.1:8787/ [--from 1] [--n 200000] [--jobs 2]
 // Every expression has a seed of its own (from, from + 1, …) and its strings come from it: one that differs is made again alone, --from <seed> --n 1.
 // Two of five are with lazy quantifiers (a whole match only). fuzz() runs in the page, after seedPage (window.__rng).
+const ARGS = require('../lib/testrun.cjs');
 function fuzz({ from, n, most }) {
   const C = window.QIT._.conv, Au = window.QIT._.auto;
   const wide = ['a', 'b', '0', '1', '-', '\\d', '\\w', '\\s', '\\D', '.', '[ab]', '[^a]', '[0-1a]', '[a-c]', 'é', '\\.', ' '];
@@ -58,7 +59,7 @@ module.exports = { fuzz };
 if (require.main === module) (async () => {
   const { chromium } = require('playwright'), { seedPage } = require('../lib/seeded.js');
   const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : Number(args[i + 1]); };
-  const BASE = args.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/', from = opt('--from', 1), n = opt('--n', 200000), STEP = 500;
+  const BASE = args.find((a) => /^https?:/.test(a)) || ARGS.base(8787), from = opt('--from', 1), n = opt('--n', 200000), STEP = 500;
   const b = await chromium.launch(), left = []; for (let i = from; i < from + n; i += STEP) left.push(i);
   let done = 0, strings = 0, bad = 0, big = 0;
   await Promise.all(Array.from({ length: opt('--jobs', 2) }, async () => {

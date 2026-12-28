@@ -56,6 +56,9 @@ run datadefs230 node tests/ui/test-datadefs230.js
 run unitpick231 node tests/ui/test-unitpick231.js
 run curbig231 node tests/ui/test-curbig231.js
 run curfind232 node tests/ui/test-curfind232.js
+run findall232 node tests/ui/test-findall232.js
+run screens232 node tests/ui/test-screens232.js
+run first232 node tests/ui/test-first232.js
 # ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
 ui similar5-231
 ui physgate231
@@ -83,6 +86,10 @@ ui stray231
 ui wordsfile232
 # ((2.3.2, RU-1) so much for each of something: the unit as typed)
 ui rateunit232
+# ((2.3.2, WR-1 to WR-13) one meaning, written in other ways)
+ui ways232
+# ((2.3.2, ER) the errors of a ± b: one source each, all the digits in the next line, one unit)
+ui spread232
 ui phrases232
 # ((2.3.1, SC-1, PT-1) 1 juta 200 ribu, 2 mil 500: one number; um dólar em reais)
 ui scales231
@@ -93,6 +100,11 @@ ui savedwhat231
 # ((2.3.1, WA-11) the search of Tools in the 10 languages)
 ui toolwords231
 run fieldgate231 node tests/ui/test-fieldgate231.js "$BASE" --fmt dot --jobs "${UI_JOBS:-2}"
+# ((2.3.2) no job had run these: the tools of IT beside the app (shortest paths, floating point, and values at random worked out by Python), the examples of the dictionary of signs)
+run itgraph node tests/ci/counted.mjs tests/it-review/graph.cjs
+run itnum node tests/ci/counted.mjs tests/it-review/num.cjs
+run itpure bash -c 'set -o pipefail; node tests/it-review/pure.cjs --n 200 --seed 1 | node tests/ci/counted.mjs "${QCALC_CI_VENV:+$QCALC_CI_VENV/bin/}python3" tests/it-review/pure.py'
+run signs node tests/ci/counted.mjs tests/symbols/dict-examples.mjs "$BASE"
 run walk node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots"
 [ "$ran" -gt 0 ] || { echo "ui-walk: nothing was run (UI_PART=$PART)"; code=1; }
 echo "ui-walk: exit $code, part $PART, $ran of $at tests (logs and pictures in $OUT)"

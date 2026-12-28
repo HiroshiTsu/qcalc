@@ -21,17 +21,17 @@
 // From the seed 5600 (fix/walk-222): a line edited in its place (its number, the lines that use it, the others), the settings of an answer, and
 // every line of the history as it was after each start; the file, the starts, the languages and the kept answers more often.
 // Known and right as they are: KNOWN below, each with its reason. RW00: a fault of each kind put into the page is found.
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const path = require('path');
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
 const { still } = require('./lib-ui-screens.js');
 const { chromium, sleep } = lib;
-const args = process.argv.slice(2);
-const BASE = args.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/';
-const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
+const BASE = ARGS.base(8787);
+const opt = ARGS.opt;
 const [s0, s1] = String(opt('--seeds', '1-4')).split('-').map(Number), STEPS = Number(opt('--steps', 30)), JOBS = Number(opt('--jobs', process.env.UI_JOBS || 2));
-const LANG = opt('--lang', ''), ONLY = opt('--only', ''), SHOTS = opt('--shots', ''), TRACE = args.includes('--trace');
+const LANG = opt('--lang', ''), ONLY = opt('--only', ''), SHOTS = opt('--shots', ''), TRACE = ARGS.flag('trace');
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'], COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'];
 const SIZES = [[360, 740], [320, 640], [411, 891], [740, 360], [900, 1000]];
 const JUNK = ['abc', '1..2', '2 apples', '3 4x', '--', '(', '5 +', '#99999'];

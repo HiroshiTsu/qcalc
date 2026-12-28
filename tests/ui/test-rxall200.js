@@ -8,8 +8,9 @@
 //        (a+)+b with a look-ahead stopped after 2 seconds and said; \p{Foo}, \p{InGreek}, \2(a), \K said
 //   RX04 the code: grep -P for look-behind, (?=( ))\N for (?> ) in JavaScript, (?i) back reference as /…/ui
 //   RX05 German, 360 px, dark, large text: the notes in German, nothing wider than the screen
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8860/';
+const BASE = ARGS.base(8860);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

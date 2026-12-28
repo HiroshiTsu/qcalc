@@ -8,8 +8,9 @@
 //   IW04 the words in each of the 10 languages, with no English left
 //   IW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-intwords221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open, textOf } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('IW');
 const INT = 't.integrals-are-worked-out.4e7887', DIFF = 't.derivatives-are-worked-out.d654d2', UNIT = { deg: 't.degrees.a63788', gra: 't.gradians.252ace' };
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id'];

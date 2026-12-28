@@ -8,11 +8,12 @@
 //   SS00  the measure itself: a height that stays is found
 //   SS--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-staleshape222.js [--only <regexp of the screens> | --only more (SS03 alone)] [--part 1/2] [--lang de] [--show 40] [--fs 2] [--natural]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
-const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', ONLY = opt('only', ''), LANG = opt('lang', 'ja'), SHOW = Number(opt('show', 12)), DEEP = Number(opt('deep', 3)), BIG = Number(opt('fs', 1)), NATURAL = argv.includes('--natural');
+const opt = ARGS.opt;
+const BASE = ARGS.base(8877), ONLY = opt('only', ''), LANG = opt('lang', 'ja'), SHOW = Number(opt('show', 12)), DEEP = Number(opt('deep', 3)), BIG = Number(opt('fs', 1)), NATURAL = ARGS.flag('natural');
 const part = /^(\d+)\/(\d+)$/.exec(opt('part', process.env.UI_PART || ''));
 const FULL = [411, 926], AWAY = [[411, 470], [926, 411], [320, 640]], THERE = [[411, 470], [926, 411]];
 const C = lib.counter('SS');
@@ -80,6 +81,8 @@ async function more(browser) {
   const nat = (z) => lib.open(browser, BASE, C, { w: z[0], h: z[1], lang: LANG, numfmt: 'dot', store: { settings: { natural: true, auto_rates: false, numfmt: 'dot' } } });
   const N = await nat(FULL), T = [LOW, SIDE, [320, 640]], O = []; for (const z of T) O.push(await nat(z));
   const type = (h, t, eq) => h.page.evaluate(([t, eq]) => { const x = document.getElementById('expr'); x.focus(); x.value = t; x.setSelectionRange(t.length, t.length); x.dispatchEvent(new Event('input', { bubbles: true })); if (eq) document.querySelector('.key.eq').click(); }, [t, eq]);
+  // (the first answer waits for the engine to start: over the 1.3 s below on a busy computer, and the first screen was then compared without its answer)
+  for (const h of [N, ...O]) { await type(h, '12+34', 0); await h.page.waitForFunction(() => document.querySelector('#preview .r-line'), null, { timeout: 30000 }); }
   const bad = [];
   for (const [t, eq] of [['12345678+23456789+34567890+45678901', 0], ['sqrt(2)/3+(x^2+1)/(x+123456789)+sin(x)', 0], ['1234567^9/7+1/3', 0], ['100!/3^9', 1], ['[1, 2; 3, 4]*[5, 6; 7, 8]', 1]]) {
     const at = async (h) => { await type(h, t, eq); await sleep(1300); await still(h.page); };

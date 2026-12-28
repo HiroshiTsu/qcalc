@@ -17,7 +17,7 @@ if git merge-base --is-ancestor "$base" HEAD; then
   exit 0
 fi
 if ! git merge --no-ff --no-edit "$base" > /dev/null 2>&1; then
-  made=" handoff/refactor/function-map.md handoff/refactor/parts.md app/assets/app.js app/assets/app-1.js app/assets/app-2.js app/assets/qalc-core.js app/assets/qalc-words.js "
+  made=" handoff/refactor/function-map.md handoff/refactor/parts.md app/assets/app.js app/assets/app-1.js app/assets/app-2.js app/assets/qalc-core.js app/assets/qalc-voice.js app/assets/qalc-words.js app/assets/qalc-sayings.js "
   left=$(git diff --name-only --diff-filter=U)
   if [ -z "$left" ]; then echo "::error::git could not merge $INTEGRATION ($(git rev-parse --short "$base")) into this branch, and not for a conflict in a file"; exit 1; fi
   other=""

@@ -19,9 +19,10 @@
 //   CF09 (the same review) faces of points on their two edges only, as OCCT makes them (the cylinders of the CAx-IF file as1-oc-214):
 //        a half cylinder whose triangles lean is a cylinder r 5 with its exact area; a band of a cone is not taken for a sphere
 // Usage: node test-cadfix200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const L = require('./lib-cadfiles.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
 const num = (s) => { const m = String(s).replace(/[\s   ]/g, '').replace(/,(?=\d{3}(?!\d))/g, '').replace(/−/g, '-').match(/-?[\d.]+(e-?\d+)?/); return m ? Number(m[0]) : NaN; };

@@ -99,6 +99,9 @@ test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the wor
   all({ '八百八十四点八たす1': '884.8+1', '七百四点九〇足す1': '704.90+1', '五十点〇五かける2': '50.05×2', '1000¥の2割増し': '(1000¥+20%)', '200の15%増し': '(200+15%)', '1000¥の3割引き': '(1000¥−30%)', '3 分の 5': '(5/3)', '100 の 2 乗': '100^2', 'ルート 16 たす 9': '√(16)+9' });
   for (const [t, no] of [['1000¥の2割増し', '(1000¥−20%)'], ['八百八十四点八', '88.48'], ['五十点〇五', '50.5']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
 });
+test('SK23b rem after an a is the remainder, not one rem (2.3.2)', () => {
+  for (const t of ['A rem 2', 'a rem 3', '5 + a rem 3', '5 m a rem 3']) assert.ok(!/1 rem/i.test(String(spokenExpr(t) || t)) && !/\/rem/i.test(String(spokenExpr(t) || t)), t);
+});
 test('SK23 the number of a unit in words, and a question about a conversion (VO-4)', () => {
   all({ 'a mile in km': '1 mile in km', 'an hour in seconds': '1 hour in seconds', 'five miles in km': '5 miles in km', 'two hundred dollars to euros': '200 dollars to euros', 'what is a mile in km?': '1 mile in km', 'convert 5 miles to km': '5 miles to km', 'how much is 5 euros in yen': '5 euros in yen', 'three feet two inches to cm': '3 feet 2 inches to cm', 'half of a hundred': '(1/2)×100', 'half an hour in minutes': '0.5 hour in minutes', 'half a mile to km': '0.5 mile to km', 'two and a half hours in minutes': '(2+1/2) hours in minutes', 'an hour and a half in minutes': '(1+1/2) hour in minutes', '5 miles and a half': '(5+1/2) miles' });
   for (const t of ['a × 3', 'ten × 2', 'a', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
@@ -118,10 +121,37 @@ test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day
   assert.equal(spokenExpr('2 dollars a kilo', ['a']), '');
   assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
 });
+test('SK25 (WR, 2.3.2) a power is of the unit it stands on, and 1/4 m is a quarter of a metre: 6 m² divided by 2 m was (6 m)² ÷ 2 m', () => {
+  all({ '6 m² divided by 2 m': '6 m^2÷(2 m)', 'what is 5 m squared times 2 m': '(5 m)^2×2 m', '8 to the power of 1/3 plus 1': '8^((1/3))+1', '16 to the power of -1/4': '16^(−(1/4))', '10 divided by 1/2': '10÷(1/2)', '10割る1/2足す3': '10÷(1/2)+3', '100 divided by 1/4 m': '100÷((1/4) m)', '1/4 m divided by 30': '(1/4) m÷30' });
+  assert.notEqual(typeof ofVoice('8 to the power of 1/3', '8^(1)÷3'), 'string'); assert.notEqual(typeof ofVoice('6 m² divided by 2 m', '(6 m)^2÷(2 m)'), 'string');
+  for (const s of ['a  mol', 'a\u00a0mol']) assert.equal(spokenExpr(s), spokenExpr('a mol'), s);
+  assert.equal(spokenExpr('convert m  to\u00a0ft'), spokenExpr('convert m to ft')); assert.notEqual(spokenExpr('a mol'), '');
+});
 
-test('DW3: a fraction that is typed before a unit of Japanese is one amount: 1/2メートル is 500 mm (1 ÷ (2 m) in 2.3.1), 3/4時間 45 min; and before の 1/2の3倍 is 1.5', () => {
-  for (const [t, e] of [['1/2メートル', '1/2 m'], ['3/4時間', '3/4 h'], ['1/2ドル', '1/2 $'], ['5/2キログラム', '5/2 kg'], ['1/2リットル × 3', '1/2 L × 3'], ['2 + 1/2時間', '2 + 1/2 h'], ['100km/2時間', '100 km÷(2 h)'], ['1000円/2時間', '1000¥÷(2 h)']] as const) {
-    const flat = (x: string): string => x.replace(/ /g, '').replace(/USD|\$/g, '$').replace(/円/g, '¥'); assert.equal(flat(spokenExpr(t.replace(/円/g, '¥')) || t), flat(e), t);
+// (DW-3) a fraction typed without spaces is one value for the words beside it; not in 1/2/3, 3/4², 1 3/4, nor 10/2万, by the 20000. 0x1F is a number of base 16, not 0 × 1 F
+test('SK-R5 half of 3/4, 3/4の半分, 100割る3/4, 2 to the power of 1/2, 0x1F足す1', () => {
+  for (const [t, e] of Object.entries({ '3/4の半分': '(3/4)/2', 'half of 3/4': '(1/2)×(3/4)', '3/4 squared': '(3/4)^2', '100割る3/4': '100÷(3/4)', '10 divided by 3/4': '10÷(3/4)', '2 to the power of 1/2': '2^((1/2))', '5−3/4の半分': '5−(3/4)/2', '5×3/4の2倍': '5×(3/4)×2',
+    '1/2足す1/3': '(1/2)+(1/3)', '10/2万': '', '10/2万足す1': '10÷20000+1', '1/2/3足す1': '1÷2÷3+1', '2^1/2足す1': '2^(1)÷2+1', '3/4²足す1': '3÷4^2+1', '6時間/2': '6 h÷2', '10メートル/2秒': '10 m÷(2 s)', '(6時間+2時間)/2': '(6 h+2 h)÷2', '3x4の半分': '3×4/2', '10x5の半分': '10×5/2', '10^-3の平方根': '√(10^(−3))' })) {
+    assert.equal(spokenExpr(t), e, t); if (e) assert.equal(ofVoice(t, e), e, t);
   }
-  for (const t of ['100割る2時間', '10割る4の半分', '10/4の半分']) assert.match(spokenExpr(t), /÷ ?\(/, t);
+  for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分', '1/2/4の階乗', '6時間/2の2乗', '2^3/4メートル', '(1+3)/4時間', '/2時間']) assert.equal(spokenExpr(t), '', t);
+  assert.equal(typeof ofVoice('half of 3/4', '(1/2)×3÷4×2'), 'object');
+});
+
+// (DW-9) factorial after a power is of the power: the gate read 3^(2!) there and refused (3^2)!, and the engine answered 9
+test('3^2 factorial, x^2 factorial, 2 + 3^2 factorial: of the power', () => {
+  for (const [t, e] of Object.entries({ '3^2 factorial': '(3^(2))!', '3² factorial': '(3^2)!', 'x^2 factorial': '(x^(2))!', '2 + 3^2 factorial': '2+(3^(2))!', '2^-3 factorial': '(2^(−3))!', '3^2 factorial times 2': '(3^(2))!×2', '3 squared factorial': '(3^2)!' })) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t);
+  }
+  for (const [t, e] of [['3^2 factorial', '3^(2!)'], ['3^2 factorial', '3^2'], ['2 + 3^2 factorial', '(2+3^2)!']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
+});
+
+test('LP-1 a fraction in English words before percent is its value (it was refused in 2.3.1 only); 90分の15% is not 15/90 %', () => {
+  for (const [t, e] of Object.entries({ 'two and a half percent of 80': '(2+1/2)%×80', 'one half percent of 80': '(1/2)%×80', 'three quarters percent of 80': '(3/4)%×80', '80 plus two and a half percent': '80+(2+1/2)%' })) assert.equal(spokenExpr(t).replace(/\s/g, ''), e, t);
+  for (const t of ['90分の15%', '1時間30分パーセント']) assert.equal(spokenExpr(t), '', t);
+});
+
+test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.3.1 only); add 3 to 5 and the sum of 5 and 6 are read', () => {
+  for (const t of ['sum of 1 to 100', 'the sum of 1 to 10', 'sum of 1 to 10 times 2']) assert.equal(spokenExpr(t), '', t);
+  for (const [t, e] of Object.entries({ 'add 3 to 5': '3+5', 'the sum of 5 and 6': '5+6', 'sum of 1 and 2 and 3': '1+2+3', 'add 5 and 6': '5+6' })) assert.equal(spokenExpr(t), e, t);
 });

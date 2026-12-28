@@ -7,9 +7,10 @@
 //   WE-- no page errors
 // The seed also takes the input (natural, one line, textbook), the size of the letters, the language and 200,000 digits.
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-entrywalk221.js [url] [--seeds 1-6] [--steps 60]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const BASE = process.env.BASE || (argv[0] && !argv[0].startsWith('--') ? argv[0] : 'http://127.0.0.1:8877/');
+const opt = ARGS.opt;
+const BASE = ARGS.base(8877);
 const [FROM, TO] = opt('seeds', '1-6').split('-').map(Number), STEPS = Number(opt('steps', 60));
 let s = 1;
 const rnd = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; }, pick = (a) => a[rnd(a.length)];
@@ -62,7 +63,7 @@ async function walk(browser, SEED) {
 // ---- ((2.2.2, fix/entry-222) the second walk: the expression typed, erased, selected, composed, pasted, undone, sent and left as a person does it, with
 // real touches, keys, a composition (CDP) and the clipboard; --use 1-6: its seeds, --moves 60: its steps, --only use|size
 const E = require('./lib-entry222.js');
-const [UFROM, UTO] = opt('use', '1-3').split('-').map(Number), MOVES = Number(opt('moves', 60)), ONLY = opt('only', ''), VERBOSE = argv.includes('--say');
+const [UFROM, UTO] = opt('use', '1-3').split('-').map(Number), MOVES = Number(opt('moves', 60)), ONLY = opt('only', ''), VERBOSE = ARGS.flag('say');
 const faults = { sight: [], caret: [], text: [], sent: [] }, sentAll = [], conv = [];
 let moves = 0;
 const SNIPS = ['12+3', '2.5', 'sqrt(', '(1+2)*3', 'x', '<=', '^2', '/7', '-8', 'sin(30)', ' to cm', '3 m', '1/2', ')', '12345678901234567890', '5!', '=4', '%', 'ln 5', ', 2'];

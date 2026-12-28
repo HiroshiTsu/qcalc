@@ -4,8 +4,9 @@
 //   AP03 the answer is drawn 12.5%, without brackets around the decimal
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-aspercent231.js [languages]
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('AP'), only = process.argv.slice(2);
+const BASE = ARGS.base(8877), C = counter('AP'), only = ARGS.langs([]);
 const SAY = { en: ['1/8 to percent', '1/8 in percent', '1/8 in %', '1/8 as a percentage'], ja: ['1/8をパーセントに', '1/8は何%'], de: ['1/8 in Prozent', '1/8 als Prozentsatz', '1/8 in %'], es: ['1/8 en porcentaje', '1/8 en %'],
   fr: ['1/8 en pourcentage', '1/8 en %'], it: ['1/8 in percentuale', '1/8 in %'], 'pt-BR': ['1/8 em porcentagem', '1/8 em %'], id: ['1/8 dalam persen', '1/8 ke %'], ko: ['1/8을 퍼센트로', '1/8은 백분율로'], 'zh-TW': ['1/8 換成百分比', '1/8換算成%'] };
 (async () => {

@@ -10,8 +10,9 @@
 //   CS06 German at 360 px, dark, text 200 %: the plate's values and the face measured, nothing wider; no page errors
 //   CS07 the LGPL: About this app says it; the licenses: occt-import-js and Open CASCADE with the texts and where their source is
 // Usage: node test-cadstep200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
 const num = (s) => { const m = String(s).replace(/[  ]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(/−/g, '-').match(/-?[\d.]+(e-?\d+)?/); return m ? Number(m[0]) : NaN; };

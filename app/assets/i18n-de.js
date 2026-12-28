@@ -1,6 +1,17 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
+    "t.leave-box.35f736": "Feld verlassen ▶",
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "Gib Rechnungen so ein, wie du sie sagst: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "8 Stunden zu 15 Euro die Stunde",
+    "t.answers-per-unit-keep-the.327110": "Ergebnisse pro Einheit behalten die eingegebenen Einheiten: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "Hat ein Ausdruck keinen reellen Wert, nennt QCalc den Grund und schlägt eine andere Eingabe vor: root(−16; 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "Korrigiert: 12 $ ÷ 3 kg ergibt jetzt 4 $/kg; bisher wurde mit den kg multipliziert. Die Ergebnisse im Verlauf bleiben, wie sie sind",
+    "t.also-new-in-2-3-1.2946db": "Auch neu in 2.3.1",
+    "t.1-column.47eb8c": "1 Spalte: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} allein ist kein Wert. Schreibe, was abgeleitet werden soll: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -2173,7 +2184,7 @@
     "t.units-that-do-not-match-are.b09dbb": "Nicht zusammenpassende Einheiten werden addiert ({0} und {1}): Das Ergebnis ist keine einzelne Größe",
     "t.not-put-in-the-decimal-sign.290f98": "Nicht übernommen: Das Dezimaltrennzeichen ist „,“ in {0} und „.“ in {1}. Schreib die Zahlen zuerst einheitlich",
     "t.these-numbers-can-be-read-in.eedcfe": "Diese Zahlen lassen sich auf mehr als eine Weise lesen. Welche ist richtig?",
-    "t.columns.c53a13": "Spalten: {0} · {1}",
+    "t.columns.c53a13": "{0} Spalten: {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "„{0}“ wurde als Dezimaltrennzeichen gelesen",
     "t.absorbed-dose.136e5e": "Energiedosis",
     "t.equivalent-dose.eb3880": "Äquivalentdosis",
@@ -2420,6 +2431,7 @@
     "t.add.61cc55": "Hinzufügen",
     "t.a-cell-can-have-a-unit-or-a.769711": "Eine Zelle kann eine Einheit oder Währung haben (3 kg, 120 JPY). Tippe auf den Namen einer Spalte für ihre Formel („Menge × Preis“), auf eine Zeilennummer oder einen Spaltennamen zum Einfügen, Verschieben oder Löschen; auf ein Ergebnis oder eine Summe für die drei Aktionen. Wörter (der Name eines Artikels) zählen nicht zu den Summen.",
     "t.a-value-is-missing-at.df56d7": "Bei „{0}“ fehlt ein Wert",
+    "t.the-value-goes-after-type.58d003": "Der Wert steht hinter „{0}“: Gib {1} ein",
     "t.cannot-be-read-here-check.d4bce9": "„{0}“ kann hier nicht gelesen werden: Schreibweise prüfen",
     "t.is-not-a-known-unit-or-name.372fb9": "„{0}“ ist keine bekannte Einheit und kein bekannter Name. Schreibweise prüfen, für ein Produkt {1} eingeben",
     "t.is-not-a-known-unit-or-name.644b98": "„{0}“ ist keine bekannte Einheit und kein bekannter Name. Schreibweise prüfen",
@@ -4845,6 +4857,8 @@
   messages: {
     "argument-rational": (p1, p2, p3) => "Argument " + p1 + " von " + p3 + "() muss eine rationale Zahl (oder ein Polynom) sein",
     "ambiguous": () => 'Der Ausdruck ist mehrdeutig: Eine Multiplikation ohne Zeichen wird vor der Division berechnet (6/2(1+2) als 6/(2(1+2))). Mit Klammern ist er eindeutig',
+    "per-units": (p1, p2) => '„/' + p1 + '“ teilt nur durch ' + p2 + '. Um durch alles zu teilen, /(' + p1 + ') eingeben',
+    "errors-added": () => 'Die Fehler hinter einem Wert werden addiert. Für voneinander unabhängige Fehler 5±1 + 0±2 eingeben',
     "probably-prime": () => 'Wahrscheinlich eine Primzahl, aber nicht sicher (ein Wahrscheinlichkeitstest)',
     "exp-notation": (p1, p2, p3) => p1 + ' wurde als 10^' + p2 + ' (1' + p3 + ') gelesen',
     "zero-power-zero": () => '0^0 wurde als 1 angenommen (es kann auch als nicht definiert gelten)',
@@ -5138,7 +5152,7 @@
     UK_qt: 'Britisches Quart', UK_gal: 'Britische Gallone', UK_bu: 'Britischer Scheffel (Bushel)', fl_oz: 'US-Flüssigunze', gi: 'US-Gill', liq_pt: 'US-Flüssigpint',
     liq_qt: 'US-Flüssigquart', dry_pt: 'US-Trockenpint', dry_qt: 'US-Trockenquart', pk: 'US-Peck', bu: 'US-Scheffel (Bushel)', bbl: 'Barrel (Erdöl)', acre_ft: 'Acre-Fuß',
     US_teaspoon: 'US-Teelöffel', US_tablespoon: 'US-Esslöffel', cup_US: 'US-Tasse', '合': 'Gō (合, Japan)', '升': 'Shō (升, Japan)', decare: 'Dekar', rood: 'Rood (Viertelacre)',
-    sqin: 'Quadratzoll', sqmi: 'Quadratmeile', '坪': 'Tsubo (坪, Japan)', '反': 'Tan (反, Japan)', oR: 'Grad Rankine', nautical_mile_p_h: 'Seemeile pro Stunde',
+    sqin: 'Quadratzoll', sqmi: 'Quadratmeile', '坪': 'Tsubo (坪, Japan)', '反': 'Tan (反, Japan)', oR: 'Grad Rankine', mpg: 'Meile pro Gallone', nautical_mile_p_h: 'Seemeile pro Stunde',
     min_p_km: 'Minuten pro Kilometer', min_p_mile: 'Minuten pro Meile', fortnight: 'Vierzehn Tage', Hz: 'Hertz' },
   functions: {
     montecarlo: 'Numerische Integration (Monte Carlo)', mod: 'Modulo',
@@ -5346,6 +5360,7 @@
     "Ratio": "Verhältnis",
     "Frequency": "Frequenz",
     "Fuel Consumption": "Kraftstoffverbrauch",
+    "Fuel Economy": "Kraftstoffverbrauch",
     "Mechanics": "Mechanik",
     "Thermodynamics": "Thermodynamik",
     "Algebra": "Algebra",

@@ -1,6 +1,7 @@
 // How much of the one parser (core/src/tree.ts, write.ts, in app/assets/qalc-core.js) the expressions with a value worked out from outside go through (2.2.1, M1 of
 // handoff/plan/methods-221.md, after "expressions from what is not run yet"): the random trees and forms (tree-oracle.cjs) and the slightly broken ones (tree-broken.cjs), and the decided rows (reading-cross.cjs),
 // and the 11,000 answers read by eye (accepted.cjs, 2.2.1, D-155), and name a, b of every function that takes two values (bare-args.cjs, NG-235)
+// and one value written in many ways (same-ways.cjs, 2.3.2)
 // and the functions of the user's with an integral, a sum … in them (own-inside.cjs, NG-739) are run with V8's coverage. The shares may not go below those in cover.json; when they rise by a point, cover.json is to be raised (said here).
 //   node tests/reading/cover.cjs [--n 1500] [--seed 1] [--list DIR] [--set]
 //   --list DIR: the pieces never run, one file for each module (line of qalc-core.js, text)   --set: write the shares into cover.json
@@ -15,11 +16,11 @@ const ROOT = path.join(__dirname, '../..'), N = Number(opt('n', 1500)), SEED = S
 const MODULES = ['tree.ts', 'write.ts'];
 const { KINDS } = require('./tree-kinds.cjs');
 const src = fs.readFileSync(path.join(ROOT, 'app/assets/qalc-core.js'), 'utf8'), run = new Uint8Array(src.length), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cover-'));
-const RUNS = [['tree-oracle.cjs', '--n', String(2 * N)], ['own-inside.cjs', '--read']].concat(Object.keys(KINDS).map((k) => ['tree-oracle.cjs', '--kind', k, '--n', String(k === 'forms' ? 4 * N : N)]), [['tree-oracle.cjs', '--door', 'giac', '--n', String(Math.round(N / 2))], ['tree-broken.cjs', '--n', String(4 * N)], ['reading-cross.cjs', '--n', '100'], ['accepted.cjs'], ['bare-args.cjs'], ['own-units.cjs'], ['names-put.cjs'], ['sliders-drawn.cjs'], ['where-inside.cjs'], ['given-letters.cjs'], ['in-ways.cjs'], ['own-angles.cjs'], ['unit-names.cjs'], ['cell-texts.cjs', '--every', '3']]); // (reading-cross: the decided rows)
+const RUNS = [['tree-oracle.cjs', '--n', String(2 * N)], ['own-inside.cjs', '--read'], ['same-ways.cjs', '--n', '60']].concat(Object.keys(KINDS).map((k) => ['tree-oracle.cjs', '--kind', k, '--n', String(k === 'forms' ? 4 * N : N)]), [['tree-oracle.cjs', '--door', 'giac', '--n', String(Math.round(N / 2))], ['tree-broken.cjs', '--n', String(4 * N)], ['reading-cross.cjs', '--n', '100'], ['accepted.cjs'], ['bare-args.cjs'], ['own-units.cjs'], ['names-put.cjs'], ['sliders-drawn.cjs'], ['where-inside.cjs'], ['given-letters.cjs'], ['in-ways.cjs'], ['money-ways.cjs'], ['leftover-231.cjs'], ['words-signs.cjs', '--n', '500'], ['own-angles.cjs'], ['unit-names.cjs'], ['cell-texts.cjs', '--every', '3']]); // (reading-cross: the decided rows)
 let files = 0;
 for (const [i, a] of RUNS.entries()) {
   const d = path.join(dir, String(i)), r = spawnSync(process.execPath, [path.join(__dirname, a[0]), ...a.slice(1), '--seed', SEED], { cwd: ROOT, env: Object.assign({}, process.env, { NODE_V8_COVERAGE: d }), encoding: 'utf8', maxBuffer: 1 << 28 });
-  const sum = String(r.stdout).trim().split('\n').pop(), ok = (r.status === 0 || r.status === 1) && /"(?:compared|decided|asked|right|slider|checked)":[1-9{]|^[1-9]\d* looked at/.test(sum) && fs.existsSync(d);
+  const sum = String(r.stdout).trim().split('\n').pop(), ok = (r.status === 0 || r.status === 1) && /"(?:compared|decided|asked|right|slider|checked|rows)":[1-9{]|^[1-9]\d* looked at/.test(sum) && fs.existsSync(d);
   if (!ok) { console.error('no run: ' + a.join(' ') + ' (exit ' + r.status + ') ' + sum.slice(0, 200) + String(r.stderr).slice(0, 400)); process.exit(2); }
   for (const f of fs.readdirSync(d)) {
     for (const s of JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')).result) {
@@ -54,4 +55,5 @@ for (const name of MODULES) {
 }
 // (half a point below what was measured: another seed, another count of processors)
 if (argv.includes('--set')) fs.writeFileSync(FILE, JSON.stringify({ least: Object.fromEntries(MODULES.map((m) => [m, Math.round((now[m] - 0.5) * 10) / 10])), goal: least.goal || 95, why: least.why || [] }, null, 1) + '\n');
+console.log(JSON.stringify({ checked: MODULES.length, bad: Number(bad) })); // num-ok: count (counted.mjs reads how many were checked from it)
 process.exit(bad ? 1 : 0);

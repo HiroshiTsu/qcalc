@@ -2,9 +2,10 @@
 //   A Undo at once: what was there before     B something else done to it meanwhile: that stays, and it is said (or kept by the place itself)
 //   C the app opened again: the change stays, whole, and no Undo of it is offered     D tapped twice: once     E pressed while a calculation goes on
 // Usage: BASE=http://127.0.0.1:PORT/ node tests/ui/test-undo221.js [place …]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
-const C = counter('UU'), ONLY = process.argv.slice(3);
+const BASE = ARGS.base(8877);
+const C = counter('UU'), ONLY = ARGS.words();
 const CHANGED = 't.could-not-undo-something.ee89d4';
 const J = (t) => { const k = t && (t.charCodeAt(0) === 1 ? JSON.parse(t.slice(t.indexOf('\u0001', 2) + 1)) : JSON.parse(t)); return k && k.t || k; };
 const key = async (H, k) => J(await H.page.evaluate((k) => localStorage.getItem(k), k));

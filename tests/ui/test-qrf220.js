@@ -11,8 +11,9 @@
 //   Q50 (QRF-50) typed with the keyboard: 5 "a<=b" and 5 'a->b' stay as typed in the note; 2<=3 becomes 2≤3 outside; 5!=120 stays
 //   Q--  no page errors
 // Usage: node test-qrf220.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

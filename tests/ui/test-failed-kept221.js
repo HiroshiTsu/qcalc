@@ -8,9 +8,10 @@
 //        uses it, have their answers (until then the error stayed). A line that takes too long is asked twice, then kept
 //   FK-- no page errors
 // Usage: node test-failed-kept221.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { BARE_IN_PAGE } = require('../lib/sent.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/'; // (BASE: as tests/ci/invariants.sh gives it to every test of its list)
+const BASE = ARGS.base(8787); // (BASE: as tests/ci/invariants.sh gives it to every test of its list)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

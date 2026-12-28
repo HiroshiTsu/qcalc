@@ -25,8 +25,9 @@
 //   IA--  no page errors
 // (IA03's texts are the lines as integration ab2deaa0 keeps them: √2 as its decimal, 1/3 with its fraction since 2.3.1 (D-196), the sum as a mixed fraction)
 // Usage: node tests/ui/test-intervalanswer210.js <url> <url2> <url3>   (QCALC_TIME_LIMIT: the time limit in seconds, default the app's 20)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', SIM = process.argv[3] || '', SIMG = process.argv[4] || '';
+const BASE = ARGS.base(8787), SIM = ARGS.base2('', 1), SIMG = ARGS.base2('', 2);
 const LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 0;
 const C = counter(), check = C.check;
 // the true values (mpmath quad, 60 digits), with 15 significant digits and no 0 at the end

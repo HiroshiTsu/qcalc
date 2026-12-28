@@ -217,17 +217,18 @@
   // on another screen: onScreen, below; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
   const onSize = (() => {
     const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) for (const k of kept.get(x.target).values()) look(x.target, k); }) : null;
     const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
-    const look = (n) => {
-      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
-      if (!k || k.wait || !other()) return;
+    const look = (n, k) => {
+      const other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
+      if (k.wait || !other()) return;
       k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
     };
     // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
-    return (n, again, wide = false) => {
-      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
-      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
+    // (who: two parts of the page that watch the same box, each its own: the pane of Conversion took the place of the ridges beside the history, which then kept the height of before; GP-1, 2.3.2)
+    return (n, again, wide = false, who = '') => {
+      const all = kept.get(n) || new Map(), k = all.get(who) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
+      k.again = again; k.wide = wide; k.size = size(n, wide); all.set(who, k); kept.set(n, all);
       if (first && watch) watch.observe(n);
     };
   })();
@@ -284,8 +285,30 @@
     if (l.node.isConnected && l.node.contains(e.target)) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
-  // ((2.3.2, item 46) the start of the page: on: the first screen is being made (what is measured waits for the end of it); engine: what the engine answers to "init"; times: the steps in ms, for About)
-  QC.start = { on: false, engine: null, times: () => ({ app: 0, web: 0, page: 0, ui: 0, engine: 0 }) };
+  // The start of the page (2.3.2, item 46; until then in 0580-boot.js). mark(k): the time of a step, once (ui: the first screen is there, all: app-2.js too, engine: ready, first: the
+  // first answer), and one line of them in the console, which the app writes to its log (adb logcat -s QCalc); ui is told to the system as "fully drawn" (pageReady). times(): the steps of this start for About, in ms from the start of the app (of its process when that was started for it, else of its
+  // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
+  const steps = {};
+  // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
+  QC.give = { failed: false, tools: () => { }, lifted: () => { }, kept: () => { }, region: () => '' };
+  QC.start = {
+    building: false,
+    engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
+    lines: (all) => ('engine' in steps ? all : 12), // (the lines of the history drawn at once: at the start those that can be seen)
+    rest: () => null, // (the engine while it starts: = waits for it, commit)
+    mark(k) {
+      if (k in steps) return;
+      steps[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
+      if (k === 'ui') { try { if (window.QalcNative && QalcNative.pageReady) QalcNative.pageReady(); } catch (e) { } }
+      if (k === 'engine' || k === 'first') { try { console.info('QCalc startup: ' + Object.keys(steps).map((x) => x + ' ' + steps[x] + ' ms').join(', ')); } catch (e) { } }
+    },
+    times() {
+      let a = null;
+      try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
+      const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in steps ? Math.round(before + own + steps[k]) : 0);
+      return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
+    }
+  };
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
@@ -293,7 +316,7 @@
   // (NG-376) one that waited does what it did when it was pressed, in the field (field.go), whatever was opened meanwhile (Conversion, a form, a panel with formulas: aside, they keep
   // the focus). at: a step on the field, only while the field is what is typed into; put: waits, or is done at once. One that fails does not take the others with it. first: before those that wait
   QC.inTurn = (say) => {
-    let on = false, timer; const q = [];
+    let on = false, shut = false, timer; const q = [];
     // (led: one that waited opened another box itself, ∫ its form: those after it go there, as they would have)
     let led = false;
     const go = (x) => {
@@ -304,7 +327,11 @@
     const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
     const T = {
       field: null, type: null, aside: false, at: (f, name) => !!T.field && T.field.is() && T.wait(f, name), put: (f, name) => { if (!T.wait(f, name)) f(); },
-      busy: () => on, asked: () => q.length, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
+      busy: () => on, asked: () => q.length,
+      // ((2.3.2, item 47) at the start of the page. until: = waits for the engine or for the rest of the page before it has read the field: AC waits behind it too (shut; else AC is at once and
+      // took the expression away before it was worked out). hold: what was tapped needs the rest of the page: it, and all that is pressed after it, waits for p, whatever comes of p)
+      shut: () => shut, until: (p) => { shut = true; const open = () => { shut = false; }; return Promise.resolve(p).then(open, open); },
+      hold: (p) => { if (on) return; on = shut = true; const go = () => { shut = false; T.end(); }; Promise.resolve(p).then(go, go); }, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
       wait: (f, name, own, first) => { if (!on) return false; q[first ? 'unshift' : 'push']([f, String(name), own]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
       end: () => { on = false; clearTimeout(timer); while (!on && q.length) go(q.shift()); if (q.length) timer = setTimeout(tell, 500); else led = false; },
     };
@@ -423,7 +450,7 @@
     });
     box.addEventListener('scroll', soon, { passive: true });
     if (typeof MutationObserver === 'function') new MutationObserver(soon).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
-    onSize(box, soon); onScreen(10, soon);
+    onSize(box, soon, false, 'grip'); onScreen(10, soon);
     soon();
   }
   QC.grip = grip;

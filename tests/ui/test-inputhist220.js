@@ -14,8 +14,9 @@
 //             1.5 2 is still stopped, but the notice quotes the number typed ("1.5 2" would be 1.52), also with the decimal comma
 //   IH--      no page errors
 // Usage: node tests/ui/test-inputhist220.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

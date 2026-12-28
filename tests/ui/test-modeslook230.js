@@ -5,10 +5,11 @@
 //   WM03  the measures of lib-ui-audit.js: nothing wider than the screen, cut, split, or over something else, every text 4.5:1
 //   WM--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-modeslook230.js [--lang ja,de] [--shots <folder>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js'), { audit } = require('./lib-ui-audit.js'), { still } = require('./lib-ui-screens.js');
-const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', SHOTS = opt('shots', '');
+const opt = ARGS.opt;
+const BASE = ARGS.base(8877), SHOTS = opt('shots', '');
 const LANGS = opt('lang', 'ja,en,de,es,fr,it,pt-BR,id,ko,zh-TW').split(','), SIZES = [[411, 926], [360, 740], [320, 640], [320, 568], [411, 520], [411, 470], [411, 430], [740, 360], [926, 411], [640, 320]];
 const C = lib.counter('WM'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const bad = { WM00: new Map(), WM01: new Map(), WM02: new Map(), WM03: new Map() };

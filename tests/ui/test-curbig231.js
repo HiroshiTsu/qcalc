@@ -3,7 +3,8 @@
 //   CB01 es, de, fr, 320 × 640, text 200 %: no word broken that is no wider than the row, nothing over anything, nothing out of the row
 //   CB02 the same rows with the text as it is: the name beside the code in every row (as before)
 // Usage: node tests/ui/test-curbig231.js http://127.0.0.1:8791/
-const lib = require('./lib-review210.js'), { sleep } = lib, C = lib.counter('CB'), BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const ARGS = require('../lib/testrun.cjs');
+const lib = require('./lib-review210.js'), { sleep } = lib, C = lib.counter('CB'), BASE = ARGS.base(8877);
 const look = () => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), broken = [], over = [], under = []; let n = 0; const g = document.createRange();
   for (const e of P.querySelectorAll('.cur-row')) { n++; const [b, nm] = [e.querySelector('b'), e.querySelector('.cur-name')], q = b.getBoundingClientRect(), r = nm.getBoundingClientRect(), t = nm.childNodes[0], room = e.clientWidth - 24;
     if (r.top >= q.bottom - 1) under.push(e.dataset.code); else if (r.left < q.right) over.push(e.dataset.code);

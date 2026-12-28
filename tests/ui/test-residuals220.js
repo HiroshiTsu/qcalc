@@ -5,8 +5,9 @@
 //   RD03  German: the title and the note translated, the numbers with the decimal comma
 //   RD--  no page errors
 // Usage: node tests/ui/test-residuals220.js [url]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const stats = async (H, st) => {
   await H.page.evaluate((s) => localStorage.setItem('qalc.stats', JSON.stringify(s)), st);

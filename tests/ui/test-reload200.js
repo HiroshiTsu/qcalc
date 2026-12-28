@@ -9,8 +9,9 @@
 //   RL05 AR: the tool open, the page loaded again, the values come: the tool opens and shows them; a "cancelled" opens it too
 //   RL06 the dark theme of the phone changed (window.qalcTheme): the page follows; no page errors
 // Usage: node test-reload200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const DXF = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '10', '0', '20', '0', '11', '10', '21', '5', '0', 'CIRCLE', '10', '3', '20', '3', '40', '2', '0', 'ENDSEC', '0', 'EOF', ''].join('\n');
 (async () => {

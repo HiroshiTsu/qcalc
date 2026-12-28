@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <title>QCalc</title>
-<link rel="stylesheet" href="katex/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -64,8 +63,10 @@
 // (the texts of the language of the last start, read beside the scripts below: 0580-boot.js takes them up, or reads others when the language is another one now)
 try { (localStorage.getItem('qstart.files') || '').split(',').forEach(function (f) { if (/^(i18n|words)-[a-zA-Z-]+\.js$/.test(f)) { var s = document.createElement('script'); s.src = f; s.setAttribute('data-early', f); s.onerror = function () { s.remove(); }; document.head.appendChild(s); } }); } catch (e) { }
 </script>
-<script src="katex/katex.min.js"></script>
 <script src="qalc-core.js"></script>
+<script src="qalc-voice.js" onerror="this.remove()"></script>
+<script src="qalc-words.js" onerror="this.remove()"></script>
+<script src="qalc-sayings.js" onerror="this.remove()"></script>
 <script src="mathview.js"></script>
 <script src="qc-keys.js"></script>
 <script src="engine-bridge.js"></script>

@@ -3,8 +3,9 @@
 //   KD03 QCalc closed and opened again: m, g and the function are there, rate (not saved) is gone; the units are as they were (5 km)   KD04 the value changed again stays saved
 //   KD05 2 m/s says that m is the variable, in the ten languages; 2 m says nothing   KD-- no page errors
 // Usage: node tests/ui/test-keepdef230.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(-900))); }
 const errs = [];

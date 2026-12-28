@@ -4,6 +4,8 @@
 //   DS01 y(x0) = y0, x0 not 0      DS02 y(0) = y0      DS03 the general solution, its constant 0.7
 //   DS04 no solution (y′ = y/x, y(0) = 2): a message, no line      DS05 drawn and read out with y(1)
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-dsolve221.js
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('the server with Giac, GIAC_BASE');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const C = counter('DS'), IDS = ['DS01', 'DS02', 'DS03', 'DS04', 'DS05'];
 // [the right side of y′ = …, y0, x0, the points looked at]

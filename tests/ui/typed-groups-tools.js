@@ -1,8 +1,9 @@
 // QCalc 2.3.1 (fix/more-4b-231): the fields of every row of Tools that is not of IT (typed-groups.js has those), with a number typed with the sign between thousands (1,200; German 1.200), with a
 // space there (1 200) and without (1200). What the panel shows is the same, or the field says a word. A list for the eye, not a test.
 //   BASE=http://127.0.0.1:PORT/ node tests/ui/typed-groups-tools.js [en|de]        TOOLS=loan,split: only these;  NUM=12000: another number (two digits first)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', LANG = process.argv.slice(2).find((x) => /^[a-z]{2}$/.test(x)) || 'en', G = LANG === 'de' ? '.' : ',', NUM = process.env.NUM || '1200';
+const BASE = ARGS.base(8877), LANG = ARGS.lang('en'), G = LANG === 'de' ? '.' : ',', NUM = process.env.NUM || '1200';
 (async () => {
   const browser = await chromium.launch(), C = counter(); let asked = 0, same = 0, refused = 0, diff = 0;
   const { page } = await open(browser, BASE, C, { pro: true, w: 700, h: 1800, lang: LANG, locale: LANG === 'de' ? 'de-DE' : 'en-US', settings: { auto_rates: false } });

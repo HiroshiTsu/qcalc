@@ -6,8 +6,9 @@
 //        each other): no exception, nothing of JavaScript, and no answer beside a box that holds no number with nothing said of it
 //   TG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolgarbage221.js [--only <tool>] [--jobs 2]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('TG'), arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
+const BASE = ARGS.base(8877), C = counter('TG'), arg = ARGS.opt;
 const BAD = ['(', ')', ',', ';', '-', '=', '[', '{', '"', '100', '0', '-1', '1/0', '1e999', 'x', '1 2 3', 'a b', '→', '#1', '1\n(', '\n,\n'];
 (async () => {
   const browser = await chromium.launch(), found = new Map(), shown = new Map(); let asked = 0;

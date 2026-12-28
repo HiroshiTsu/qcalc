@@ -9,8 +9,9 @@
 //   WL08 5 dollars where the money of the device is another dollar (Canada, Australia): read as USD, and told; not in the USA, nor in Japan, nor 5 dollars to CAD
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordslang231.js [lang]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, open, counter } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), ONLY = process.argv.slice(2).find((x) => /^[a-z]{2}(?:-[A-Z]{2})?$/.test(x));
+const BASE = ARGS.base(8877), C = counter(), ONLY = ARGS.langs('')[0];
 // [typed, the end of the answer, the number format]
 const TEXTS = {
   es: { ok: [['15% de 200', '30'], ['5 pulgadas a cm', '12.7 cm'], ['10 entre 4', '2.5'], ['raíz cuadrada de 16 más 9', '13'], ['60 km por hora a m/s', '16.66666666666667 m/s'], ['2,5 más 3', '5,5', 'comma'], ['25 grados centígrados a grados Fahrenheit', '77 °F']], no: ['5 manzanas más 3', 'manzanas'] },

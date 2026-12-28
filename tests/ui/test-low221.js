@@ -6,8 +6,9 @@
 //   LO03 (MW-1) the words of a formula for a screen reader separate the arguments as the number format of now (max of 1.5, 2; 1,5; 2)
 //   LO-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-low221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LO');
 (async () => {
   const browser = await chromium.launch();

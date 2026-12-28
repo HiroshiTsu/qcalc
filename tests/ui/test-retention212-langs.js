@@ -10,10 +10,11 @@
 //   P4 the Pro panel when bought (?pro=all): no strip; the build without Google Play Billing (no ?pro): no Pro in the menu
 //   P5 no page errors
 // Usage: node tests/ui/test-retention212-langs.js http://127.0.0.1:8787/ [out.json]      exit code 0 only when every item passed
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const OUT = process.argv[3] || '';
+const BASE = ARGS.base(8787);
+const OUT = ARGS.words()[0] || '';
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
 const SIZES = [[360, 740], [320, 640]];
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
@@ -61,14 +62,14 @@ const WIDE = `(root, W) => {
       for (const [w, h] of SIZES) {
         const tag = lang + ' ' + w + '×' + h;
         let { ctx, page } = await open(browser, lang, w, h, 'play');
-        const first = await page.evaluate(`(() => { const W = innerWidth; const chips = Array.from(document.querySelectorAll('.empty .ex-chip'));
+        const first = await page.evaluate(`(() => { const W = innerWidth; const chips = Array.from(document.querySelectorAll('.empty .ex-chip:not([data-task])'));
           return { n: chips.length, texts: chips.map((c) => c.textContent.trim()), say: chips[0] ? chips[0].getAttribute('aria-label') || '' : '',
             wide: chips.filter((c) => { const r = c.getBoundingClientRect(); return r.right > W + 0.5 || r.left < -0.5; }).map((c) => c.textContent.trim()),
             emptyWide: (${WIDE})(document.querySelector('.empty') || document.body, W) }; })()`);
         const sayOk = lang === 'en' ? /Fractions stay exact/.test(first.say) : lang === 'ja' ? /分数のまま正確に/.test(first.say) : first.say && !/Fractions stay exact/.test(first.say);
         check('P1 ' + tag, 'first screen: 3 examples that fit, the fraction named in the language', first.n === 3 && !first.wide.length && !first.emptyWide.length && sayOk, first);
         const ex = await page.evaluate(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const W = innerWidth;
-          document.querySelector('.empty .ex-more').click(); await wait(900);
+          (document.querySelector('.empty .ex-more') || document.querySelector('#drawer [data-menu="examples"]')).click(); await wait(900);
           const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const g = p && p.querySelector('.ex-group');
           return { title: g ? g.querySelector('.ex-title').textContent : '', rows: g ? Array.from(g.querySelectorAll('.ex-row')).map((r) => r.textContent.trim().slice(0, 60)) : [],
             wide: p ? (${WIDE})(p, W) : ['no panel'] }; })()`);

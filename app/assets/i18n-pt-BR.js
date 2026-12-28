@@ -1,6 +1,17 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "Digite e toque em <b>=</b>, ou escolha abaixo",
+    "t.leave-box.35f736": "Sair da caixa ▶",
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "Digite as contas do jeito que você fala: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "3 quilos a 5 reais o quilo",
+    "t.answers-per-unit-keep-the.327110": "Os resultados por unidade mantêm as unidades que você digitou: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "Quando uma expressão não tem valor real, o QCalc explica o motivo e sugere o que digitar: root(−16; 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "Corrigido: 12 $ ÷ 3 kg agora dá 4 $/kg; antes, o cálculo multiplicava pelos kg. Os resultados do histórico não mudam",
+    "t.also-new-in-2-3-1.2946db": "Também novo na 2.3.1",
+    "t.1-column.47eb8c": "1 coluna: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} sozinho não é um valor. Escreva o que será derivado: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -328,7 +339,7 @@
     "t.put-into-the-field.341099": "Colocar {0} no campo",
     "t.less.526cb7": "Menos",
     "t.more-about-it.615e06": "Saiba mais",
-    "t.pseudo-language-trace-fe.5cab70": "Rastreio da pseudolinguagem (FE)",
+    "t.pseudo-language-trace-fe.5cab70": "Rastrear pseudolinguagem (FE)",
     "t.two-player-games-non-zero.139c48": "Jogos de dois jogadores (soma não zero)",
     "t.many-lines-at-once-in-the.e33c55": "Muitas linhas de uma vez nos cálculos práticos",
     "t.overflow.10e805": "estouro",
@@ -2166,7 +2177,7 @@
     "t.units-that-do-not-match-are.b09dbb": "Unidades que não combinam são somadas ({0} e {1}): o resultado não é uma só grandeza",
     "t.not-put-in-the-decimal-sign.290f98": "Não inserido: o separador decimal é “,” em {0} e “.” em {1}. Escreva antes os números de uma só forma",
     "t.these-numbers-can-be-read-in.eedcfe": "Estes números podem ser lidos de mais de uma forma. Qual é a certa?",
-    "t.columns.c53a13": "Colunas: {0} · {1}",
+    "t.columns.c53a13": "{0} colunas: {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "“{0}” foi lido como separador decimal",
     "t.absorbed-dose.136e5e": "dose absorvida",
     "t.equivalent-dose.eb3880": "dose equivalente",
@@ -2412,6 +2423,7 @@
     "t.add.61cc55": "Adicionar",
     "t.a-cell-can-have-a-unit-or-a.769711": "Uma célula pode ter uma unidade ou uma moeda (3 kg, 120 JPY). Toque no nome de uma coluna para a fórmula dela (“Qtd × Preço”), num número de linha ou num nome de coluna para inserir, mover ou excluir; toque num resultado ou num total para as três ações. As palavras (o nome de um item) ficam de fora dos totais.",
     "t.a-value-is-missing-at.df56d7": "Falta um valor em “{0}”",
+    "t.the-value-goes-after-type.58d003": "O valor vem depois de “{0}”: digite {1}",
     "t.cannot-be-read-here-check.d4bce9": "“{0}” não pode ser lido aqui: verifique como está escrito",
     "t.is-not-a-known-unit-or-name.372fb9": "“{0}” não é uma unidade nem um nome conhecido. Verifique a grafia ou, para um produto, digite {1}",
     "t.is-not-a-known-unit-or-name.644b98": "“{0}” não é uma unidade nem um nome conhecido. Verifique a grafia",
@@ -4836,6 +4848,8 @@
   messages: {
     "argument-rational": (p1, p2, p3) => "O argumento " + p1 + " de " + p3 + "() deve ser um número racional (ou um polinômio)",
     "ambiguous": () => 'A expressão é ambígua: a multiplicação sem sinal é calculada antes da divisão (6/2(1+2) como 6/(2(1+2))). Com parênteses fica claro',
+    "per-units": (p1, p2) => '“/' + p1 + '” divide só por ' + p2 + '. Para dividir por tudo, digite /(' + p1 + ')',
+    "errors-added": () => 'Os erros escritos depois de um valor são somados. Se forem independentes, digite 5±1 + 0±2',
     "probably-prime": () => 'Provavelmente é um número primo, mas não é certo (um teste probabilístico)',
     "exp-notation": (p1, p2, p3) => p1 + ' foi lido como 10^' + p2 + ' (1' + p3 + ')',
     "zero-power-zero": () => '0^0 foi considerado 1 (também pode ser considerado indefinido)',
@@ -5130,7 +5144,7 @@
     liq_pt: 'Pinta líquida (EUA)', liq_qt: 'Quarto líquido (EUA)', dry_pt: 'Pinta seca (EUA)', dry_qt: 'Quarto seco (EUA)', pk: 'Peck (EUA)', bu: 'Bushel (EUA)',
     bbl: 'Barril (petróleo)', acre_ft: 'Acre-pé', US_teaspoon: 'Colher de chá (EUA)', US_tablespoon: 'Colher de sopa (EUA)', cup_US: 'Xícara (EUA)', '合': 'Gō (合, Japão)',
     '升': 'Shō (升, Japão)', decare: 'Decare', rood: 'Rood (quarto de acre)', sqin: 'Polegada quadrada', sqmi: 'Milha quadrada', '坪': 'Tsubo (坪, Japão)',
-    '反': 'Tan (反, Japão)', oR: 'Grau Rankine', nautical_mile_p_h: 'Milha náutica por hora', min_p_km: 'Minutos por quilômetro', min_p_mile: 'Minutos por milha',
+    '反': 'Tan (反, Japão)', oR: 'Grau Rankine', mpg: 'Milha por galão', nautical_mile_p_h: 'Milha náutica por hora', min_p_km: 'Minutos por quilômetro', min_p_mile: 'Minutos por milha',
     fortnight: 'Quinzena (14 dias)', Hz: 'Hertz' },
   functions: {
     montecarlo: 'Integração numérica (Monte Carlo)', mod: 'Módulo (mod)',
@@ -5341,6 +5355,7 @@
     "Ratio": "Razão",
     "Frequency": "Frequência",
     "Fuel Consumption": "Consumo de combustível",
+    "Fuel Economy": "Consumo de combustível",
     "Mechanics": "Mecânica",
     "Thermodynamics": "Termodinâmica",
     "Algebra": "Álgebra",

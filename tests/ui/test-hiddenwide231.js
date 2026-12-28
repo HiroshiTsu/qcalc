@@ -4,8 +4,9 @@
 //   HW01 turned while a line is edited, then ✕: every answer within its place     HW02 the same, "never break": it scrolls, as before
 //   HW03 the screen made narrower while a line is edited (two apps side by side)     HW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-hiddenwide231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 const EXPRS = ['1+1', '62.1371192237334 mi * 2', '2^200', '[1.23456789; 2.3456789; 3.456789; 4.56789]*1.000001', '1+2'];
 async function go(b, what, o) {
   const H = await open(b, BASE, C, { lang: 'ja', locale: 'ja-JP', w: 360, h: 780, store: { settings: Object.assign({ natural: true, auto_rates: false, numfmt: 'dot' }, o.settings) } }), p = H.page;

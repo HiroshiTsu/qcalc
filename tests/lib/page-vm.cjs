@@ -52,7 +52,20 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   const js = read('app.js');
   assert(js.includes('\n  boot();'), 'app.js: boot() not found');
   run('app.js', js.replace('\n  boot();', () => '\n  {\n  ' + hook + '\n  }')); // (in a block: the line may stand under an else (2.3.2, item 46), where a hook that begins with let is no statement)
+  if (s.qa) for (const [k, f] of Object.entries(s.qa)) if (typeof f === 'function' && /^(?:normalize|format|engineForm)/.test(k)) s.qa[k] = watched(k, f);
   return s.qa;
+}
+
+// (LV-1, 2.3.1) The readers of the page refuse a text; they never fall over. "factorial of 5" was a TypeError in formatProblem, and the tests that catch what they ask counted it as refused:
+// a fault of the program in a reader is said, and the run does not end with 0 whatever the test makes of it
+const FAULT = /^(?:Type|Reference|Syntax|Range)Error$/; let faults = 0;
+function watched(name, f) {
+  return Object.assign(function (...a) {
+    try { return f.apply(this, a); } catch (e) {
+      if (e && FAULT.test(e.name)) { if (!faults++) process.on('exit', () => { console.error('PROGRAM FAULTS  ' + faults); process.exitCode = process.exitCode || 1; }); if (faults <= 20) console.error('PROGRAM FAULT  ' + name + '(' + JSON.stringify(String(a[0]).slice(0, 80)) + ')  ' + String(e.stack).split('\n').slice(0, 2).join(' ')); }
+      throw e;
+    }
+  }, f);
 }
 
 module.exports = { pageVm, FIXED, ZONE };

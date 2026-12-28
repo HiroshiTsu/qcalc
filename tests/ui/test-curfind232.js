@@ -2,13 +2,14 @@
 //   CF01 each language: every country the app has a currency for, typed whole in that language: its currency first, the country beside it     CF02 US$, HK$, NT$, ₵ …: that currency first (C$: also the córdoba's own sign, the Canadian dollar in the first two)
 //   CF03 in the list of lengths a country still finds its currency, below the units
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-curfind232.js [languages]
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright'), lib = require('./lib-review210.js'), { sleep, keyMode } = lib;
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = lib.counter('CF');
+const BASE = ARGS.base(8877), C = lib.counter('CF');
 const DIR = path.join(__dirname, '../../page/app/'), SRC = fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(DIR + f, 'utf8')).join('\n');
 const REGIONS_ALL = Array.from(/const REGION_CURRENCY = [\s\S]*?return m;/.exec(SRC)[0].matchAll(/\b([A-Z]{2}):([A-Z]{3})\b/g), (m) => [m[1], m[2]]);
 const SIGNS = { 'US$': 'USD', 'HK$': 'HKD', 'NT$': 'TWD', 'A$': 'AUD', 'AU$': 'AUD', 'CA$': 'CAD', 'NZ$': 'NZD', 'S$': 'SGD', 'R$': 'BRL', 'MX$': 'MXN', 'CN¥': 'CNY', RMB: 'CNY', '₫': 'VND', '€': 'EUR', '£': 'GBP', '₩': 'KRW', 'S/': 'PEN', '₵': 'GHS' };
-const LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), only = process.argv.slice(2).filter((a) => LANGS.includes(a));
+const LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), only = ARGS.langs([]);
 const setKind = async (p, k) => { await p.evaluate((k) => { const c = document.querySelector('#convpane [data-kind="' + k + '"]'); if (c) c.click(); else { const s = document.querySelector('#convpane .conv-kinds select'); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); } }, k); await sleep(700); };
 const openPick = async (p) => { await p.click('#convpane .cp-row:nth-child(1) .cur-btn'); await p.waitForSelector('.panel.open .cur-row'); await sleep(350); };
 // what is typed → the first row [code, the words beside its name], and the codes of the rows

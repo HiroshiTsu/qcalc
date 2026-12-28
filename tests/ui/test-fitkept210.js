@@ -8,8 +8,9 @@
 //   FK05 (R6-05, R6-03) a file whose line of the kind "formula" is not a formula (factorial(10^9)): not taken for #n (its answer is)
 //   FK--  no page errors
 // Usage: node tests/ui/test-fitkept210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -74,7 +75,7 @@ async function open(browser, o) {
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     await sleep(1200);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:it|them) at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1500);
   };
   return { ctx, page, hist, calc, keepFit, exportText, read };

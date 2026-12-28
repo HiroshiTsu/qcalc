@@ -8,8 +8,9 @@
 //   FV10  a value shown as a whole number rounded in its tens, 4912670 m² (NG-5)
 //   FV--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fullvalue221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('FV');
 const num = (t) => Number((/-?\d+(?:\.\d+)?/.exec(String(t).split('≈').pop().replace(/−/g, '-').replace(/[\u202f\u2009]/g, '')) || [])[0]);
 

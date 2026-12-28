@@ -4,8 +4,9 @@
 //   SC04 (SC-2) 一百二 is 120 and 一萬二 12000 in Chinese (they were 102 and 10002); 3千5 in Japanese is asked for, no 310005
 //   SC03 controls: a product that is written stays one
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-scales231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('SC');
 const T = {
   en: [['SC01', '2 million 500 thousand', '2500000'], ['SC01', '2 thousand 500', '2500'], ['SC01', '2 thousand 500 × 3', '7500'], ['SC03', '2 thousand × 500', '1000000'], ['SC03', '2.5 million', '2500000']],

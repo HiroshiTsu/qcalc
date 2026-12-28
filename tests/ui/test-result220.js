@@ -5,8 +5,9 @@
 //   RS02  the price tool with 2 significant digits (1,499 yen and 10 % tax: 1,648 shown 1,600円): its value before rounding as before
 //   RS--  no page errors
 // Usage: node tests/ui/test-result220.js [url]   (exit 0 only when every case ran and passed)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const tapRow = (H, re) => H.page.evaluate(async (src) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

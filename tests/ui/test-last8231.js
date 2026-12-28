@@ -3,8 +3,9 @@
 //   LE03 a value cut by its box ends in "…"     LE04 with ordinary text at 320 px nothing gave way: the whole notice is seen
 //   LE05 a value that can be whole in its box is whole, with no "…": 140468,2368 at 360 px ended in "…", 1 px too long     LE-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-last8231.js [languages]
+const ARGS = require('../lib/testrun.cjs');
 const lib = require('./lib-review210.js'), { chromium, sleep, keyMode, counter } = lib;
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('LE'), only = process.argv.slice(2).filter((a) => /^[a-z]{2}(-|$)/.test(a));
+const BASE = ARGS.base(8877), C = counter('LE'), only = ARGS.langs('');
 (async () => {
   const b = await chromium.launch(), nc = b.newContext.bind(b);
   b.newContext = async (o) => { const c = await nc(o); await c.clock.setSystemTime(new Date('2027-12-01T03:00:00Z')); return c; }; // (the rates that come with the app are old then, of whatever version they are)

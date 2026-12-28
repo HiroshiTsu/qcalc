@@ -4,8 +4,9 @@
 //   RR02 the setting off: after the reset the box is on and <= becomes ≤, also after a start again
 //   RR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-resetreplace221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('RR');
 (async () => {
   const browser = await chromium.launch();

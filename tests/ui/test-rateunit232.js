@@ -5,7 +5,8 @@
 //   RU06 the line that says what was read does not say the unit that was not typed     RU-- no page errors
 // Run: node tests/ui/test-rateunit232.js http://127.0.0.1:PORT/ [--n 24] [--seed 1]
 const { chromium, counter, open } = require('./lib-invariants.js'), { startLines } = require('./lib-histline.js');
-const BASE = /^http/.test(process.argv[2] || '') ? process.argv[2] : process.env.BASE || 'http://127.0.0.1:8787/', opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : Number(process.argv[i + 1]); };
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8787), opt = (k, d) => Number(ARGS.opt(k, d));
 const C = counter('RU'); let s = opt('seed', 1) * 7919 + 13; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = (l) => l[Math.floor(R() * l.length)];
 // the sizes: [unit typed, unit shown, the two parts and their sizes]
 const VOL = { L: 1, mL: 0.001, 'm^3': 1000 }, SMALL = { 'μL': 1e-6, 'μg': 1e-6 }, MASS = { g: 1, kg: 1000, mg: 0.001 }, TIME = { min: 60, h: 3600, day: 86400 }, SHOW = { day: 'd', 'm^3': 'm³' };

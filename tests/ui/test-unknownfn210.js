@@ -13,8 +13,9 @@
 // The engine's own path: on a test server with Giac (DEV_GIAC) Giac is hidden from the page; eigenvalues(…) with Giac: GC03 of
 // test-giac210.js.
 // Usage: node tests/ui/test-unknownfn210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

@@ -51,6 +51,37 @@ export function spanOf(dec: string, known: readonly [string, string], prec: numb
   return (sum < 0n ? '−' : '') + bare(m) + '±' + far + 'E' + x;
 }
 
+/** "[1.55  1.78]", the answer to [lowerEndpoint(x), upperEndpoint(x)], as the event "ans" has it: "interval(1.55, 1.78)"; '' for any other. */
+export function endsTold(answer: string): string { const m = /^\[(\S+)\s+(\S+)\]$/.exec(answer.trim()); return m ? 'interval(' + m[1] + ', ' + m[2] + ')' : ''; }
+/**
+ * a±b as an answer with an error of its own is shown, 1.67±0.12, with the digits the engine has of it (known: its two ends): 1.666667±0.116003, six digits of the width. The next calculation was
+ * worked out of the rounded one: (5±0.1)/(3±0.2), then #1 × 300 was 501±36, not 500±35 (ER-3). The ends are in m, g and s where the answer is in km, kg or min: up to a power of ten, and 60,
+ * 3600 or 86400. '' where they are not those of what is shown. far '': the width is not known, only its middle, 5.1E2 of 512±1 in base 16.
+ */
+export function spreadOf(mid: string, far: string, known: readonly [string, string]): string {
+  const p = parse(mid), w = far ? parse(far) : null, lo = parse(known[0]), hi = parse(known[1]);
+  if (!p || !lo || !hi || (far && !(w && w.d))) return '';
+  for (const f of [1n, 60n, 3600n, 86400n]) {
+    const by = (v: Dec): Dec => (f === 1n ? v : { d: (v.d * 10n ** 30n) / f, x: v.x - 30 }), a = by(lo), b = by(hi), x = Math.min(a.x, b.x);
+    if (a.x - x > 1e4 || b.x - x > 1e4) return '';
+    const wide = abs(up(b, x) - up(a, x)), two = abs(up(b, x) + up(a, x)) / 2n, by10 = w ? wide ? place(w) - ((wide / 2n || 1n).toString().length + x) : 0 : p.d && two ? place(p) - (two.toString().length + x) : 0;
+    for (const k of [0, by10, by10 - 1, by10 + 1]) { const t = shownBy(p, w, { d: a.d, x: a.x + k }, { d: b.d, x: b.x + k }, far || !/E\d$/.test(mid) ? (/E.*/.exec(mid) || [''])[0]! : ''); if (t) return t; }
+  }
+  return '';
+}
+// a±b with the ends lo and hi, six digits of its width and the exponent e, where p±w is that rounded ('': it is not)
+function shownBy(p: Dec, w: Dec | null, lo: Dec, hi: Dec, e: string): string {
+  const least = Math.min(lo.x, hi.x, p.x, w ? w.x : 0);
+  if ([lo, hi, p].some((v) => v.x - least > 1e4)) return '';
+  const two = up(lo, least) + up(hi, least), wide = abs(up(hi, least) - up(lo, least)), one = (v: Dec): bigint => 2n * 10n ** BigInt(v.x - least); // (in halves of 10^least)
+  if (abs(two - 2n * up(p, least)) > one(p) || (w && abs(wide - 2n * up(w, least)) > one(w)) || !wide) return '';
+  const drop = Math.max(0, (wide / 2n).toString().length - 6), q = 10n ** BigInt(drop), x = least + drop - Number(e.slice(1).replace('−', '-')), to = (v: bigint): string => { // num-ok: count (an exponent)
+    const n = ((abs(v) + q) / (2n * q)).toString(), s = n.padStart(-x + 1, '0');
+    return (x > 0 ? n + '0'.repeat(x) : bare(x ? s.slice(0, x) + '.' + s.slice(x) : s)) + e;
+  };
+  return (two < 0n ? '−' : '') + to(two) + '±' + to(wide);
+}
+
 /** A text with its decimals without the zeros at their end. */
 export const bareIn = (t: string): string => (/\d0(?!\d)/.test(t) ? t.replace(/(?<![\d.])\d+\.\d+/g, bare) : t);
 

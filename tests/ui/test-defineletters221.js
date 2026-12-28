@@ -4,8 +4,9 @@
 //   DL01  every letter, and longer names: f(L) := L² + 2L + L! + L(L+1) + √(L+1), f(3) = 35     DL02  two to six arguments     DL03  what stays as it was
 //   DL04  the message, the list, Undo     DL05  changed and renamed there, Undo     DL06  other letters in the body, a variable of its own, where     DL--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-defineletters221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, inPage, sleep } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('DL');
 (async () => {
   const browser = await chromium.launch();
