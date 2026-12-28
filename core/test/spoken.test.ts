@@ -181,3 +181,7 @@ test('SL-3 sine of 30 squared, サイン30の2乗, ルート16の階乗: of the 
   for (const [t, ...q] of [['sine of 30 squared', 'sine of 30 squared', 'sin(30)^2', 'sin(30^2)'], ['10足すサイン30の3乗', 'サイン30の3乗', 'sin(30)^3', 'sin(30^3)'], ['square root of 16 factorial', 'square root of 16 factorial', '√(16)!', '√(16!)'], ['ルート16の階乗', 'ルート16の階乗', '√(16)!', '√(16!)'],
     ['sine of  30 to the power of 2 plus 1', 'sine of 30 to the power of 2', 'sin(30)^2', 'sin(30^2)'], ['natural log of x cubed', 'natural log of x cubed', 'ln(x)^3', 'ln(x^3)']]) assert.deepEqual(spokenExpr(t!).split('ʼʼ'), [...q, ''], t);
 });
+test('AN-1 an answer before, #1 or ans, is one value beside the words; two values side by side, and more of a name, are none', () => {
+  all({ 'half of #1': '(1/2)×#1', 'square root of ans': '√(ans)', '#12 squared': '#12^2', 'ans divided by 4': 'ans÷4', '2 to the power of ans': '2^(ans)', '4 to the power of #1': '4^(#1)', '#1の2割': '#1×20%', 'ansの3割引': '(ans−30%)', 'ansの2乗': 'ans^2' });
+  for (const t of ['2 ans squared', 'ans 3 squared', '#1#2 squared', 'answer squared', 'ans2 squared', '#1.5 squared', 'xans squared']) assert.equal(spokenExpr(t), '', t);
+});

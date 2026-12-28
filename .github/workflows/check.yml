@@ -729,7 +729,10 @@ jobs:
           r node tests/reading/whole-value.cjs
           # (AD-1: add(5)(2) was 0, the guard of the word add took the function: every name that is called, in the forms of a call)
           r node tests/reading/function-calls.cjs
+          # (AN-1: half of #1, square root of ans, #1の2割: an answer before is what a number is, with every word of English and Japanese)
+          r node tests/reading/ans-words.cjs
           # (2.3.2: what 2.3.1 refused though it has one reading, a fraction and words in brackets, 2 horas 30 minutos/2, ルート5., with values decided by hand)
+          r node tests/reading/refs-words.cjs
           r node tests/reading/words-read.cjs
           # (SL-1: the same sentence in the ten languages has the same value; ルート9の2倍 was √18 in Japanese, 6 in Korean)
           r node tests/reading/same-languages.cjs

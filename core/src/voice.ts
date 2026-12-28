@@ -37,7 +37,7 @@ const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'tho
 const NUMBER = new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');
 // (each word and what it is in a line; a longer one before one that it begins with)
 const SPOKEN: readonly (readonly [string, string])[] = [['multiplied by|times|multiply|かけて|かける|掛けて|掛ける', '×'], ['divided by|divide|over|割って|割る|わって|わる', '/'], ['plus|add|足して|足す|たして|たす|プラス', '+'], ['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス', '-'],
-  ['squared', '^2 '], ['cubed', '^3 '], ['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])', '^'], ['factorial|階乗', '!'], ['(?:the )?cube root(?: of)?', '∛'], ['(?:the )?square root(?: of)?|ルート', '√'], ['(?:the )?(?:sine of|sin)|(?<!コ)サイン', ' sin '], ['(?:the )?(?:cosine of|cos)|コサイン', ' cos '],
+  ['squared', '^2 '], ['cubed', '^3 '], ['(?:raised )?to the power(?: of)?|raised to|to the(?= *(?:[-\\d]|[qwjkv](?![a-z])))', '^'], ['factorial|階乗', '!'], ['(?:the )?cube root(?: of)?', '∛'], ['(?:the )?square root(?: of)?|ルート', '√'], ['(?:the )?(?:sine of|sin)|(?<!コ)サイン', ' sin '], ['(?:the )?(?:cosine of|cos)|コサイン', ' cos '],
   ['(?:the )?(?:tangent of|tan)|タンジェント', ' tan '], ['(?:the )?natural log of', ' ln '], ['per ?cent|パーセント', '%'], ['degrees?|度', '°'], ['pi|円周率|パイ', 'π'], ['かっこ閉じる?|かっことじる|括弧閉じる?', ')'], ['かっこ|括弧', '('], ['what is|what.s|whats|how much is|convert|calculate|equals?|is|いくつ|イコール|は|[?=]', ' ']];
 const CALLS = SPOKEN.flatMap(([, to]) => (/^ [a-z]+ $/.test(to) ? [to.trim()] : [])).join('|'); // (sin, cos …)
 const WORDS_OF: readonly (readonly [RegExp, string])[] = SPOKEN.map(([w, to]) => [new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])', 'g'), to]);
@@ -87,7 +87,7 @@ export function lineOfVoice(said: string): string {
   s = s.replace(/(?<![a-z])pi(?![a-z])/g, 'π').replace(/ ?degrees?(?![a-z])/g, '°').replace(/ ?per ?cent(?![a-z])/g, '%');
   each('((?<![\\w.])(?:[\\d.]+|[a-z]|\\([^()]*\\))\\^(?:[−-]?[\\d.]+|\\([^()]*\\))) factorial(?![\\w.(])', (a) => '((' + a + ')!)'); // (3^2 factorial is of the 3^2, not 3^(2!): DW-9)
   for (let n = 0; n < 5; n++) { // ((half of 7) cubed: the powers, then of, and again for what was in brackets)
-  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')'); // (5 km squared is of the 5 km, as in 2.3.0 and 2.3.1)
+  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the(?: power(?: of)?)?)? (\\d+|[qwjkv]))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')'); // (5 km squared is of the 5 km, as in 2.3.0 and 2.3.1)
   // (the last of first, 20% of half of 200 is of the 100, and not before the power of what it is of: half of (half of 5) cubed)
   on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )', (p, a) => '(' + p + '×' + a + ')', false, '(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');
   on('(?:the )?(cube|square) root of ', (w, a) => (w === 'cube' ? '∛(' : '√(') + a + ')', false, '(?=\\))');
@@ -110,7 +110,7 @@ export function lineOfVoice(said: string): string {
 }
 /** The gate behind spoken.ts: made, when it is what was said. */
 export function ofVoice(said: string, made: string): Passed<string> | Stop {
-  // (ans, #1: each as one letter that no reader takes for a word or a name, RF-1)
-  const refs: string[] = [], plain = (t: string): string => t.toLowerCase().replace(/(?<![\p{L}\d_])(?:ans|#\d+)(?![a-z\d_])/gu, (r) => 'qwjkv'[refs.includes(r) ? refs.indexOf(r) : refs.push(r) - 1] || r);
-  return stopAt('voice', made, () => apart(lineOfVoice(plain(said)), plain(made), false));
+  // (ans and #1 are one value each, not a·n·s: as one letter that no reader takes for a word or a name; AN-1)
+  const refs: string[] = [], row = (t: string): string => t.toLowerCase().replace(/(?<![a-z\d_])(?:ans|#\d+)(?![a-z\d_])/g, (r) => 'qwjkv'[refs.includes(r) ? refs.indexOf(r) : refs.push(r) - 1] || r);
+  return stopAt('voice', made, () => apart(lineOfVoice(row(said)), row(made), false));
 }

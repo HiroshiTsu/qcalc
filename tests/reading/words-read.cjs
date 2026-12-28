@@ -39,7 +39,7 @@ function made(lang, words) {
     const a = pick(V), b = pick(V), o = pick(ops), p = pick(ops), c = pick(['3', '7', '2']), d = pick(lead), q = pick(post), t = `(${a[0]}${sp()}${o[0]}${sp()}${b[0]})`, s = `((${a[1]})${o[1]}(${b[1]}))`;
     out.set(t + sp() + p[0] + sp() + c, `${s}${p[1]}${c}`); out.set(c + sp() + p[0] + sp() + t, `${c}${p[1]}${s}`); out.set(d[0] + (gl ? '' : ' ') + t, of(d, s)); out.set(t + sp() + q[0], s + q[1]);
   }
-  for (const n of ['2', '4']) for (const [x, m] of [[`2${sp()}${h[0]} 30${sp()}${h[1]}`, '150 min'], [`10${sp()}${h[2]}`, '10 m']]) { out.set(`${x}/${n}`, `(${m})/${n}`); for (const d of lead) if (d[1] !== '√(') out.set(`${d[0]} ${x}/${n}`, `(1/2)×(${m})/${n}`); for (const o of ops) out.set(`7 ${o[0]} ${x}/${n}`, `7${o[1]}((${m})/${n})`); }
+  for (const n of ['2', '4']) for (const [x, m] of [[`2${sp()}${h[0]} 30${sp()}${h[1]}`, '150 min'], [`10${sp()}${h[2]}`, '10 m']]) { out.set(`${x}/${n}`, `(${m})/${n}`); for (const d of lead) if (d[1] !== '√(') out.set(`${d[0]} ${x}/${n}`, `(1/2)×(${m})/${n}`); for (const o of ops) if (o[1] !== '÷') /* (two readings: refused, ROWS) */ out.set(`7 ${o[0]} ${x}/${n}`, `7${o[1]}((${m})/${n})`); }
   for (const d of lead) out.set(d[0] + (gl ? '' : ' ') + '16.', of(d, '16')); for (const o of ops) out.set(`12${sp()}${o[0]}${sp()}5.`, `12${o[1]}5`);
   return out;
 }

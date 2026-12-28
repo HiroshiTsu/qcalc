@@ -113,8 +113,6 @@ const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(
 const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +(?!point(?![a-z]))([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
 const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
 const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|each|every|half|' + NUMBER_WORD + ')', 'i');
-/** The answer before, or a line of the history. */
-const REF = /^(?:ans|#\d+)(?![a-z\d_(])/i;
 const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
 /** 2.5 million: the point 6 places on. */
 const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).padEnd(n, '0')) + (b.length > n ? '.' + b.slice(n) : ''); };
@@ -137,7 +135,6 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
     else if (/^[\d.]+\/\d/.test(s) && after() !== 'num' && !/^[÷^]$/.test(typed) && fractionAt(s)) { const f = fractionAt(s); put('num', `(${f})`); s = s.slice(f.length).trimStart(); }
     else if (next(JA_NUMBER)) { const v = jaNumber(m![0]); if (!v) return null; put('num', v); }
     else if (after() === 'num' && next(PARTS)) { put('word', 'part'); put('num', m![1] ? String(at(ORDINALS, m![1].toLowerCase(), 2)) : '4'); spoken = true; }
-    else if (!own('ans') && next(REF)) put('name', m![0]); // (square root of ans, #1 squared, ansの平方根: the answer before and a line of the history, as in the other languages, RF-1)
     else if (next(EN_WORD)) {
       if (m![0].split(/ +/).some(own)) return null;
       const v = EN_WORDS.get(m![0].toLowerCase())!;
@@ -149,6 +146,8 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
     else if (next(JA_WORD)) { const v = JA_WORDS.get(m![0])!; put('word', v); spoken = true; said = said || !/^[+−×]$/.test(v); }
     else if (/^x[\da-f]/i.test(s) && after() === 'num' && l[l.length - 1]!.v === '0') return null; // (0x1F足す1: a number of base 16, it was 0 × 1 F + 1; DW-3)
     else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i)) put('word', '×');
+    // (half of #1, ans squared, #1の2割: an answer before is one value, as in the words of the other languages; AN-1)
+    else if (after() !== 'num' && next(/^(?:#\d+|ans)(?![A-Za-z\d_.])/)) put('name', m![0]);
     else if (next(/^[xyzπ](?![\p{L}\d_])/iu)) put('name', m![0]);
     else if (next(/^[$¥€£₩₹]/)) put('money', m![0]);
     else if (/^[\^²³]/.test(s) && after() === 'unit') return null; // (7掛けて5 m^2: 5 m² in signs)
@@ -238,7 +237,7 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
     if (held && (is('!') || (held === 'fn' && is('²', '³', '^'))) && /^\p{L}/u.test(src(p, p + 1))) return e; // (サイン3², サイン5!: typed on to the number, of it as in signs)
     if (take('²')) return after(one(e) + '^2');
     if (take('³')) return after(one(e) + '^3');
-    if (take('^')) { const sign = take('−'); return after(`${one(e)}^(${sign}${num()})`); }
+    if (take('^')) { const sign = take('−'); return after(`${one(e)}^(${sign}${p < l.length && /^[#a]/.test(l[p].v) ? kind('name') : num()})`); }
     if (take('!')) { if (is('!')) fail(); return after(one(e) + '!'); } // (3!! is 3 in signs)
     if (take('°')) return after(e + '°');
     // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %. two and a half percent, three quarters percent are read: LP-1)
