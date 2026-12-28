@@ -76,6 +76,9 @@ tests/reading/reading-cross.cjs --n 1500 --seed 1	1350
 tests/reading/reading-cross.cjs --names	9290
 tests/reading/same-doors.cjs	4175
 tests/reading/same-everywhere.cjs	2671
+tests/reading/same-ways.cjs --seed 1 --n 80	398
+tests/reading/same-ways.cjs --seed 2 --n 30 --comma	172
+tests/reading/same-ways.cjs --seed 3 --n 40 --tex	197
 tests/reading/shapes-sum.cjs --n 6 --seed 1	1846
 tests/reading/shown-again.cjs	10463
 tests/reading/sliders-drawn.cjs	2579

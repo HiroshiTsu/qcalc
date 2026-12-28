@@ -1399,7 +1399,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           if (rbp >= 20) break;
           const dot = this.dot(true);
           this.p++;
-          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || ((!left.lone || isMoney(left) || (left.k === 'prod' && isMoney(left.x[left.x.length - 1].v))) && (isQuantity(left) || this.given(left)) && !timesNumber(left))), was = left.spaced;
+          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || ((!left.lone || isMoney(left) || (left.k === 'prod' && isMoney(left.x[left.x.length - 1].v))) && (paid(left) || ((isQuantity(left) || this.given(left)) && !timesNumber(left))))), was = left.spaced;
           const coin = this.money(0); // (100/USD 20: by the 20 USD)
           let b = this.expr(v === '×' ? 20 : UNDER, !q && !coin && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b, apart); // (6 m / 2 m/s: the 2 m/s together)
@@ -1487,6 +1487,8 @@ export const isCoin = (n: Tree): boolean => n.k === 'name' && COIN.test(n.name) 
 const isMoney = (n: Tree): boolean => n.k === 'prod' && n.x.length === 2 && isCoin(n.x[0].v) && (n.x[1].v.k === 'num' || isShare(n.x[1].v));
 // ½, 2½
 const isShare = (n: Tree): boolean => n.k === 'group' && (properFraction(n.x) !== '' || (n.x.k === 'sum' && n.x.x.length === 2 && n.x.x[0].v.k === 'num' && isShare(n.x.x[1].v)));
+// (so many of a money at the end of it: 2×$2, 8 ÷ $5, 4 dollars)
+const paid = (n: Tree): boolean => n.k === 'prod' && (isMoney(n) || (n.x.length > 1 && (paid(n.x[n.x.length - 1].v) || ((u, k) => u.k === 'name' && u.as === 'word' && MONEY.has(u.name.toLowerCase()) && k.k === 'num')(n.x[n.x.length - 1].v, n.x[n.x.length - 2].v))));
 const timesNumber = (n: Made): boolean => { if (n.k !== 'prod' || n.side || n.spaced) return false; const f = n.x[n.x.length - 1]; return f.op === '×' && !hasUnit(f.v) && !isQuantity(f.v); };
 // ---- a ± b (the field and the notation, texread.ts)
 const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after the unit in 2 m/s ± 0.1 m/s is of all of it)

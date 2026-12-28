@@ -85,3 +85,13 @@
 - `5 W/mK` は、ミリケルビンと読む（SI のとおり）。`5 W/m²K`・`5 W/m°C` は分母が両方。
 - `× 1/4 m ÷ …` のように、量の後の空白のある `× 1/4 m` は 4 m で割る（NG-547 の決まり）。
 - エンジンが答えに `ka`（キロアール）と書くと（`50000 a × 3 s` = 150 ka·s）、その行を #1 で使えず「“ka” は知らない言葉」と断る（ans は使える）。前からある、低。`5 MB a second / 60` の 2.2.0 の答えがこの形なので、表には入れていない（core の試験にはある）。
+
+## feature/next-232 に合わせた枝：fix/more-3g-232（12-28）
+
+- 中身：feature/next-232（ab0baf8b、5 回目）＋ fix/more-3g-231（a7fb918e）＋ fix/more-6m-232（3979da9b、IN-1 を含む）＋ IN-1 と一緒に要る試験のファイル（fix/last-231 の 503db3e9・19f4a635 から against-right.json、test-inch200.js、in-ways.cjs、tree.test.ts、against-old.cjs、against-right.cjs、worked.py）。
+- ぶつかった所：tree.ts（÷ の後の「数と単位」。paid と given の両方）、spoken.ts（`a rem` の sign と EACH）、evidence.ts → voice.ts（lineOfVoice が移っていたので、私の差分を移った先へ）、people.txt・accepted.tsv・against-right.json（両方の行を残し、同じキーの 5 行は next-232 の側）。受け入れ済みの 12,676 式で、変わった答えは 0。
+- 合わせて直した物：`20  C  in  F`（空白が 2 つ）と、改行しない空白の `90 m in h` が、前のまま掛け算に読まれていた（explore が見つけた。低）。
+- 試験の側：cover.cjs は、数える仕組み（counted.mjs）の中では「何も確かめていない」と必ず落ちる形だった（next-232 でも同じ）。確かめた数を 1 行書くようにした。tree.ts の下限は 91.2 → 92.1（測った値 92.7）。shadow-why・SAVED_OK に理由を 1 つずつ。`5 a day × 7 days` は、スペイン語とイタリア語の a とぶつかるので people.txt から外した。
+- 流した物（手元）：core の試験 740 本、check の段 111 のうち 110 が合格。残りの 1 つは「仕事の時間」の段で、この PC でほかの試験と一緒に流したため 855 秒（上限 900 秒の 95 %）になった。読みの段は、3g-231 を合わせただけの形（6m-232 の前）で 78 段を全部流し、落ちた 7 段のうち 5 つ（shadow・words-lang・explore・cover・--saved）を直して、直した後の形（6m-232 も入った後）で流し直して、全部合格した：words-lang・words-said・in-ways・same-ways・evidence・read-twice・leftover・explore・tree-shadow・against-old の table と --saved・tree-oracle の 20,000 本と forms・accepted（cover は 6m-232 を入れる前の形で）。names（reading-cross --names）は、ほかの試験と重ならない時に流すと 0 件で合格（前の 9 件は時間切れ）。against-old の table には、6m-232 が足した式の正しい値を 22 個、手で計算して入れた。engine-rates の RE03 は next-232 でも同じに落ちる（為替のファイルの時刻。この枝とは関係が無い）。
+- 流していない物：mutate・walk・ui の仕事の全部、全体試験、実機。
+- 大きさ：core 533,767（上限 550,000）、qalc-words.js 51,479（6m-232 が決めた目安 52,000）。
