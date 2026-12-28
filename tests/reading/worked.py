@@ -242,7 +242,7 @@ def principal(*a): return loan(*a)[2]
 def binomcum(k, trials, p): return sum((M.binomial(trials, j) * p**j * (1 - p)**(trials - j) for j in range(0, min(int(k), int(trials)) + 1)), mpf(0))
 NAMES = dict(globals())
 NAMES.update({u: v for u, v in UNITS.items() if re.fullmatch(r'[A-Za-zΩμ]+', u) and u not in ('months', 'x', 'y', 'z', 't', 'n', 'a', 'D', 'F', 'M', 'in', 'letter', 'k', 'e')})
-NAMES.update(USD=MONEY['$'], EUR=MONEY['€'], INR=MONEY['₹'], deg=deg, cup=UNITS['cup'], pi=mp.pi, e=mp.e, i=mpc(0, 1), sqrt=M.sqrt, ln=M.log, sin=M.sin, cos=M.cos, log=lambda v, b: M.log(v) / M.log(b), q=mpf, pmv=lambda a, b: ('±', mpf(a) if not isinstance(a, mpf) else a, mpf(b)), are=100 * m**2, tonne=1000 * kg, farad=C / V, C=A * s, coulomb=A * s, var=letter, c0=299792458 * m / s, true='true', false='false')
+NAMES.update(BTC=MONEY['€'] * mpf('73439.7'), USD=MONEY['$'], EUR=MONEY['€'], INR=MONEY['₹'], deg=deg, cup=UNITS['cup'], pi=mp.pi, e=mp.e, i=mpc(0, 1), sqrt=M.sqrt, ln=M.log, sin=M.sin, cos=M.cos, log=lambda v, b: M.log(v) / M.log(b), q=mpf, pmv=lambda a, b: ('±', mpf(a) if not isinstance(a, mpf) else a, mpf(b)), are=100 * m**2, tonne=1000 * kg, farad=C / V, C=A * s, coulomb=A * s, var=letter, c0=299792458 * m / s, true='true', false='false')
 UNITS['C'] = A * s
 # the C of an integral: 2C is two times a constant, any constant
 def antiderivative(text, of, by):

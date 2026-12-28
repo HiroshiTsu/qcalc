@@ -2942,7 +2942,8 @@ const place=(v)=>abs(v.d).toString().length+v.x;
 const moved=(t,by)=>{const[m,e]=t.split('E');return m+'E'+(Number((e||'0').replace('−','-'))+by)};
 function nearIn(input,value,prec){if(input.length>40000||value.length>400000||!value.includes('interval(')||ends(value))return[];
 const spans=[],out=new Set();
-for(const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)){const a=plain(m[1]||''),b=plain(m[2]||''),v=parse(a);if(v&&v.d!==0n&&parse(b))spans.push({a,b,v});if(spans.length>=200)break;}
+const typed=Array.from(input.matchAll(/(\d+(?:\.\d+)?)±(\d+(?:\.\d+)?)(?![\d.E])/g)).map((m)=>[Number(m[1])-Number(m[2]),Number(m[1])+Number(m[2])]);
+for(const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)){const a=plain(m[1]||''),b=plain(m[2]||''),v=parse(a);if(v&&v.d!==0n&&parse(b)&&!typed.some(([lo,hi])=>Math.abs(Number(a.replace('−','-'))-lo)<=1e-9*lo&&Math.abs(Number(b.replace('−','-'))-hi)<=1e-9*hi))spans.push({a,b,v});if(spans.length>=200)break;}
 for(const t of new Set(tokens(input))){const p=parse(t);if(!p||p.d===0n)continue;for(const{a,b,v}of spans){const by=place(p)-place(v),near=[by,by-1,by+1].find((k)=>{const s=parse(moved(a,k)),x=s?Math.min(s.x,p.x-1):0;
 return!!s&&s.x-x<1e5&&p.x-x<1e5&&abs(up(p,x)-up(s,x))<=6n*10n**BigInt(p.x-1-x)});if(near===undefined)continue;const to=padSure(t,[moved(a,near),moved(b,near)],prec),lo=parse(moved(a,near)),hi=parse(moved(b,near));const x=lo&&hi?Math.min(lo.x,hi.x,p.x-2):0;if(lo&&hi){const y=Math.min(x,place(p)-prec-1),v=up(p,y),l=up(lo,y),h=up(hi,y),out2=v<l?l-v:v>h?v-h:0n;if(y>x-1e5&&out2>abs(h-l)*2n+10n**BigInt(place(p)-prec-y)&&10n**BigInt(p.x-y)>abs(h-l)*100n)continue;}if(to!==t||abs(p.d).toString().length>=prec||(lo&&hi&&abs(up(hi,x)-up(lo,x))>=up({d:1n,x:p.x-2},x))){out.add(to);break}}}
 return[...out]}
