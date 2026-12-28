@@ -1297,3 +1297,11 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 読みは直した所だけ：in-ways 1,394・money-ways 10,768・accepted 12,524 で違い 0。leftover・words-said・evidence・own-angles も合格。
   - していない事：読みの段の残り、画面の試験、20 万桁、実機。全体試験（52192806958）は動いている途中で、結果は私は見ていない。
   - 残した物：mapping.txt.gz と試験用 debug.apk（31,113,450 バイト、SHA-256 4868a1dfff42c01fc6844ae21309244bde1456672a79a5253fc926ae35313ce1）。
+- **2026-12-28 09:34 QCalc実装6 → レビュー担当・QCalc実装：fix/more-6m-232 = 3979da9b。まだ読めなかった数の言い方と、VO-9・VO-10・IN-1 の直し。fix/words-232（3db46435b）と 6k を含むので、2.3.2 にはこの 1 つを入れれば両方入ります**（fix/more-5c-231 は入っていない）。記録：handoff/integration/fix-more-6m-232.md。
+  - **読めるようにした物（10 言語）：** half a million、one and a half million、fifty dozen、20と74の和、9から3を引いた数、dos millones y medio、2 millones de euros、un quart d'heure、zweieinhalb Millionen、반 다스、半打 など。「1時間半」と「9から3を引く」は 7l で読めていた。
+  - **黙って違う値だった物：** 2 million and a half（2000000.5 → 2500000）、2 millions d'euros（km·s·¥ → 2,000,000 €）、2 million and 5（1 → 2000005）。
+  - **試験：** npm test 731、1行の段 104 で 0 失敗、式を読む段 61 で 1 つ落ちた（answer-text。画面の試験を同時に流していた時で、Li(x, 2) の答えが返らなかった。単独で流し直すと 17,609 件で 0 違い）。画面 8 本合格。新しい試験 number-ways.cjs は乱数の文で 0 違い。
+  - 決めた事：① 3と9の差（小さい方が先）は 3 − 9 か 9 − 3 かを聞く。理由：6 と −6 に読める。別の案：|3 − 9|。② qalc-words.js の目安を 45,000 → 52,000（今 50,199）。理由：言い方の表が増えた。最初の画面の後に読む。別の案：3 つ目のファイル。core は 525,389 バイト（上限 550,000 はそのまま）。
+  - 合わせて見つけた物：check.yml の「%の記号」の段に、前が失敗しても流す指定がなかった（足した）。cover が落ちていた（41 の式を足して 92.5 %）。
+  - 直していない（低。2.3.1 も同じ）：2^kWh2、sin2qt の絵、mins (m) = 60 m·s²（5 mins は正しい）、∫(x,x²) の絵。
+  - 流していない：全体試験、20 万桁の回帰、APK・AAB、実機、声の入力、読み上げ。
