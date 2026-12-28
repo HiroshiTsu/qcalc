@@ -5007,5 +5007,9 @@ V	をcmに
 V	サインA
 V	를 cm로
 V,	1,5 kWh^√4
+V,	MCD(12; 8)
+V,	MCM(4; 6)
+V,	ggT(12; 8)
+V,	kgV(4; 6)
 V,	runden(2,5)
 V,	∫(1,5x dx)

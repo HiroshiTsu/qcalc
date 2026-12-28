@@ -16,7 +16,7 @@ def letter(n):
 # ---- the units: the base ones are numbers of their own
 m, g, s, A, K, bit, cd, yen = (letter('unit ' + u) for u in 'm g s A K bit cd yen'.split())
 kg = 1000 * g; N = kg * m / s**2; J = N * m; W = J / s; V = W / A; C = A * s; Pa = N / m**2; L = m**3 / 1000; inch = m * mpf('0.0254'); ft = 12 * inch; yd = 3 * ft
-EUR = mpf('178.5') * yen
+MONEY = {'€': yen * mpf('178.5'), '$': yen * mpf('178.5') / mpf('1.1378')} # (the rates that the engine has when it starts, as in against-right.json: which of the three an amount is shown in differs from one processor to another)
 rad = mpf(1); deg = mp.pi / 180
 BASE = {'m': m, 'g': g, 's': s, 'A': A, 'K': K, 'bit': bit, 'B': 8 * bit, 'N': N, 'J': J, 'W': W, 'V': V, 'C': C, 'Pa': Pa, 'Ω': V / A, 'F': C / V, 'H': V * s / A, 'S': A / V, 'T': V * s / m**2, 'Wb': V * s,
  'Hz': 1 / s, 'Bq': 1 / s, 'Gy': J / kg, 'L': L, 'sr': rad**2, 'rad': rad, 't': 1000 * kg, 'P': Pa * s / 10, 'cal_th': mpf('4.184') * J, 'a': 100 * m**2}
@@ -135,7 +135,8 @@ class Shown:
         if c == '√': z.i += 1; return M.sqrt(z.atom())
         if z.t[z.i:z.i + 2] in ('°C', '°F', '°R'): z.i += 2 + (z.t[z.i + 2:z.i + 3] == 'a'); return K if 'C' in z.t[z.i - 2:z.i] else K * 5 / 9 # (15 °C/min: of the degrees)
         if c == '°': z.i += 1; return deg
-        if c in ('¥', '€', '$') and c: z.i += 1; return {'¥': yen, '€': EUR, '$': EUR / mpf('1.1378')}[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1) # (the rates that the engine has with it)
+        if c == '¥': z.i += 1; return yen * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
+        if c in '€$' and c: z.i += 1; return MONEY[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
         if c == '|':
             z.i += 1; z.bars += 1; v = z.sum(); z.need('|'); z.bars -= 1; return abs(v)
         if c in ('"', "'"):

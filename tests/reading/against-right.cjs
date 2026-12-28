@@ -115,6 +115,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   return Object.assign({ of: all.length }, count);
 };
 module.exports.faults = faults;
+module.exports.worked = (l) => python('worked.py', l); // (l: { now, old }: 'same' where it is the same value written another way)
 module.exports.calcOf = (r) => (TABLE[key(r)] || {}).calc;
 if (require.main === module) {
   const bad = faults(), l = Object.values(TABLE), read = python('worked.py', l.map((e) => ({ now: '0', calc: e.calc || e.memory || e.next }))).map((s, i) => (/^unread/.test(s) ? Object.keys(TABLE)[i] + ': ' + s : '')).filter(Boolean);

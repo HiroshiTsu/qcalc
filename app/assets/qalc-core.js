@@ -403,7 +403,8 @@ return Object.freeze({LONG,COMPOSITE,SHORT,FIXED,MONEY,K_WHOLE,LINED,LONG_PREFIX
 core.unitcase=(function(){var FIXED=core.units.FIXED,LINED=core.units.LINED;
 const LINES=new Set(),LOW=new Set();
 for(const g of LINED){const n=g.replace(/[!=]+$/,''),all=[n].concat(g.includes('!')||/_[A-Za-z]$|^c_/.test(n)?[]:[n.replace(/_/g,'')]);for(const w of all){LINES.add(w);if(!g.includes('='))LOW.add(w.toLowerCase());}}
-const isLined=(w)=>LINES.has(w)||LOW.has(w.toLowerCase());
+const CALORIES=/^[mkMG]cal_(?:th|IT|IUNS|mean|fifteen)$/;
+const isLined=(w)=>LINES.has(w)||LOW.has(w.toLowerCase())||CALORIES.test(w);
 const ANY_CASE=/^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
 const anyCase=(w)=>ANY_CASE.test(w);
 const isCode=(w)=>/^[A-Za-z]{3}$/.test(w)&&FIXED.has(w.toUpperCase());
