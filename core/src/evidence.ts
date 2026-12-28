@@ -281,11 +281,11 @@ const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'tho
 const NUMBER = new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');
 // (each word and what it is in a line; a longer one before one that it begins with)
 const SPOKEN: readonly (readonly [string, string])[] = [['multiplied by|times|multiply|かけて|かける|掛けて|掛ける', '×'], ['divided by|divide|over|割って|割る|わって|わる', '/'], ['plus|add|足して|足す|たして|たす|プラス', '+'], ['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス', '-'],
-  ['squared', '^2 '], ['cubed', '^3 '], ['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])', '^'], ['factorial|階乗', '!'], ['(?:the )?cube root(?: of)?', '∛'], ['(?:the )?square root(?: of)?|ルート', '√'], ['(?:the )?(?:sine of|sin)|(?<!コ)サイン', ' sin '], ['(?:the )?(?:cosine of|cos)|コサイン', ' cos '],
+  ['squared', '^2 '], ['cubed', '^3 '], ['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d#])', '^'], ['factorial|階乗', '!'], ['(?:the )?cube root(?: of)?', '∛'], ['(?:the )?square root(?: of)?|ルート', '√'], ['(?:the )?(?:sine of|sin)|(?<!コ)サイン', ' sin '], ['(?:the )?(?:cosine of|cos)|コサイン', ' cos '],
   ['(?:the )?(?:tangent of|tan)|タンジェント', ' tan '], ['(?:the )?natural log of', ' ln '], ['per ?cent|パーセント', '%'], ['degrees?|度', '°'], ['pi|円周率|パイ', 'π'], ['かっこ閉じる?|かっことじる|括弧閉じる?', ')'], ['かっこ|括弧', '('], ['what is|what.s|whats|calculate|equals?|is|いくつ|イコール|は|[?=]', ' ']];
 const WORDS_OF: readonly (readonly [RegExp, string])[] = SPOKEN.map(([w, to]) => [new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])', 'g'), to]);
 const TENTHS = /([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g, ORDER = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
-const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
+const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])|#\\d+))';
 /** What was said, as it would be typed. */
 export function lineOfVoice(said: string): string {
   // (3/4 typed without spaces is one value, half of 3/4, 3/4 squared; not in 1/2/3, 3/4², 1 3/4, nor 10/2万. DW-3)
@@ -318,7 +318,7 @@ export function lineOfVoice(said: string): string {
   s = s.replace(/(?<![a-z])pi(?![a-z])/g, 'π').replace(/ ?degrees?(?![a-z])/g, '°').replace(/ ?per ?cent(?![a-z])/g, '%');
   each('((?<![\\w.])(?:[\\d.]+|[a-z]|\\([^()]*\\))\\^(?:[−-]?[\\d.]+|\\([^()]*\\))) factorial(?![\\w.(])', (a) => '((' + a + ')!)'); // (3^2 factorial is of the 3^2, not 3^(2!): DW-9)
   for (let n = 0; n < 5; n++) { // ((half of 7) cubed: the powers, then of, and again for what was in brackets)
-  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')');
+  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the(?: power(?: of)?)?)? (#?\\d+))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')');
   on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )', (p, a) => '(' + p + '×' + a + ')', false);
   }
   for (const [r, to] of WORDS_OF) s = s.replace(r, to);
@@ -335,4 +335,6 @@ export function lineOfVoice(said: string): string {
   return s.replace(/([%)]) of /g, '$1×');
 }
 /** The gate behind spoken.ts: made, when it is what was said. */
-export const ofVoice = (said: string, made: string): Passed<string> | Stop => stopAt('voice', made, () => apart(lineOfVoice(said), made.toLowerCase(), false));
+export const ofVoice = (said: string, made: string): Passed<string> | Stop => stopAt('voice', made, () => apart(lineOfVoice(ansAsRow(said)), ansAsRow(made).toLowerCase(), false));
+// (ans is one value, as #1 is, not a·n·s: ansの2割, ans squared; AN-1)
+const ansAsRow = (t: string): string => t.replace(/(?<![A-Za-z\d_])ans(?![A-Za-z\d_])/g, '#0');

@@ -94,6 +94,8 @@ function tokens(t: string): readonly Tok[] | null {
     else if (next(JA_WORD)) { const v = JAW.get(m![0])!; put('word', v); spoken = true; said = said || !/^[+−×]$/.test(v); }
     else if (/^x[\da-f]/i.test(s) && after() === 'num' && l[l.length - 1]!.v === '0') return null; // (0x1F足す1: a number of base 16, it was 0 × 1 F + 1; DW-3)
     else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i)) put('word', '×');
+    // (half of #1, ans squared, #1の2割: an answer before is one value, as in the words of the other languages; AN-1)
+    else if (after() !== 'num' && next(/^(?:#\d+|ans)(?![A-Za-z\d_.])/)) put('name', m![0]);
     else if (next(/^[xyzπ](?![\p{L}\d_])/iu)) put('name', m![0]);
     else if (next(/^[$¥€£₩]/)) put('money', m![0]);
     else if (/^[\^²³]/.test(s) && after() === 'unit') return null; // (7掛けて5 m^2: 5 m² in signs)
@@ -115,7 +117,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   const take = (...v: readonly string[]): string => (is(...v) ? l[p++].v : '');
   const kind = (k: Tok['k']): string => (p < l.length && l[p].k === k ? l[p++].v : '');
   const num = (): string => kind('num') || fail();
-  const inner = (e: string): string => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e: string): string => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
+  const inner = (e: string): string => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e: string): string => (/^(?:[\d.]+|[a-zπ]|#\d+|ans|\([^()]*\))$/i.test(e) ? e : `(${e})`);
   function sum(): string {
     let out = fac();
     for (let o; (o = take('+', '−', '×', '÷') || infix());) { const f = fac(); out += o + (o === '÷' && /[×/]|\d |^ /.test(f.replace(/\([^()]*\)/g, '')) ? `(${f})` : f); } // (10割る200の10%: by 200×10%; 10割る4の半分 by 2: it was 10 ÷ 4 ÷ 2; 100割る2時間 and 100 divided by 2 hours by the 2 h: 100÷2 h is 50 h, W-5)
@@ -159,7 +161,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   function after(e: string): string {
     if (take('²')) return after(one(e) + '^2');
     if (take('³')) return after(one(e) + '^3');
-    if (take('^')) { const sign = take('−'); return after(`${one(e)}^(${sign}${num()})`); }
+    if (take('^')) { const sign = take('−'); return after(`${one(e)}^(${sign}${p < l.length && /^[#a]/.test(l[p].v) ? kind('name') : num()})`); }
     if (take('!')) { if (is('!')) fail(); return after(one(e) + '!'); } // (3!! is 3 in signs)
     if (take('°')) return after(e + '°');
     // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %. two and a half percent, three quarters percent are read: LP-1)

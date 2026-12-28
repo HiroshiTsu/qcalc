@@ -106,3 +106,7 @@ test('WV-5 サイン30度の2乗 is no sine of (30°)²; no の is of the 2π af
   for (const t of ['サイン30度の2乗', 'sine of 30 degrees squared', '2πの2乗']) assert.equal(spokenExpr(t), '', t);
   for (const [t, e] of Object.entries({ 'サイン30の2乗': 'sin(30^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)' })) assert.equal(spokenExpr(t), e, t);
 });
+test('AN-1 an answer before, #1 or ans, is one value beside the words; two values side by side, and more of a name, are none', () => {
+  all({ 'half of #1': '(1/2)×#1', 'square root of ans': '√(ans)', '#12 squared': '#12^2', 'ans divided by 4': 'ans÷4', '2 to the power of ans': '2^(ans)', '4 to the power of #1': '4^(#1)', '#1の2割': '#1×20%', 'ansの3割引': '(ans−30%)', 'ansの2乗': 'ans^2' });
+  for (const t of ['2 ans squared', 'ans 3 squared', '#1#2 squared', 'answer squared', 'ans2 squared', '#1.5 squared', 'xans squared']) assert.equal(spokenExpr(t), '', t);
+});

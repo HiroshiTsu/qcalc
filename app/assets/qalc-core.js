@@ -7395,6 +7395,8 @@ else if(/^x[\da-f]/i.test(s)&&after()==='num'&&l[l.length - 1].v==='0')
 return null;
 else if(/^x\s*\d/i.test(s)&&after()==='num'&&next(/^x/i))
 put('word','×');
+else if(after()!=='num'&&next(/^(?:#\d+|ans)(?![A-Za-z\d_.])/))
+put('name',m[0]);
 else if(next(/^[xyzπ](?![\p{L}\d_])/iu))
 put('name',m[0]);
 else if(next(/^[$¥€£₩]/))
@@ -7425,7 +7427,7 @@ const is=(...v)=>p < l.length&&l[p].k!=='num'&&v.includes(l[p].v);
 const take=(...v)=>(is(...v)? l[p++].v:'');
 const kind=(k)=>(p < l.length&&l[p].k===k ? l[p++].v:'');
 const num=()=>kind('num')||fail();
-const inner=(e)=>(/^\([^()]*\)$/.test(e)? e.slice(1,-1):e),one=(e)=>(/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e)? e:`(${e})`);
+const inner=(e)=>(/^\([^()]*\)$/.test(e)? e.slice(1,-1):e),one=(e)=>(/^(?:[\d.]+|[a-zπ]|#\d+|ans|\([^()]*\))$/i.test(e)? e:`(${e})`);
 function sum(){let out=fac();
 for(let o;(o=take('+','−','×','÷')||infix());){const f=fac();
 out += o +(o==='÷'&&/[×/]|\d |^ /.test(f.replace(/\([^()]*\)/g,''))? `(${f})`:f)
@@ -7487,7 +7489,7 @@ return after(one(e)+ '^2');
 if(take('³'))
 return after(one(e)+ '^3');
 if(take('^')){const sign=take('−');
-return after(`${one(e)}^(${sign}${num()})`)
+return after(`${one(e)}^(${sign}${p < l.length&&/^[#a]/.test(l[p].v)? kind('name'):num()})`)
 }
 if(take('!')){if(is('!'))
 fail();
@@ -7973,11 +7975,11 @@ return total / ONE +(rest ? '.' + String(rest).padStart(15,'0').replace(/0+$/,''
 const NUMBERS='(?:(?:' +[...VALUE_OF.keys(),'hundred','[mbtr]+illion','thousand'].join('|')+ ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
 const NUMBER=new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*','g');
 const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛ける','×'],['divided by|divide|over|割って|割る|わって|わる','/'],['plus|add|足して|足す|たして|たす|プラス','+'],['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス','-'],
-['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|(?<!コ)サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],
+['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d#])','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|(?<!コ)サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],
 ['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];
 const WORDS_OF=SPOKEN.map(([w,to])=>[new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])','g'),to]);
 const TENTHS=/([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g,ORDER='second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
-const ONE='((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
+const ONE='((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])|#\\d+))';
 function lineOfVoice(said){let s=said.toLowerCase().replace(/(?<![\w.,÷/^]|\d )(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|e[+−-]?\d)/g,'($1)').replace(/[\u00a0\s]+/g,' ').replace(/(\d) ?x ?(?=\d)/g,'$1×').replace(/²/g,'^2').replace(/³/g,'^3').trim();
 const each=(r,by)=>{s=s.replace(new RegExp(r,'g'),(_,...a)=>by(...a))};
 JA_UNITS.forEach((u,w)=>{if(/[ァ-ヶ]/.test(w))
@@ -8006,7 +8008,7 @@ s=s.replace(new RegExp(first ? KEPT + r:r + KEPT),(_,...a)=>{kept.push(by(...a))
 };
 s=s.replace(/(?<![a-z])pi(?![a-z])/g,'π').replace(/ ?degrees?(?![a-z])/g,'°').replace(/ ?per ?cent(?![a-z])/g,'%');
 each('((?<![\\w.])(?:[\\d.]+|[a-z]|\\([^()]*\\))\\^(?:[−-]?[\\d.]+|\\([^()]*\\))) factorial(?![\\w.(])',(a)=>'((' + a + ')!)');
-for(let n=0;n < 5;n++){on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])',(a,w,n)=>'((' + a + ')^' +(n||(w==='squared' ? '2':'3'))+ ')');
+for(let n=0;n < 5;n++){on(' ?(?:(squared|cubed)|(?:raised )?to(?: the(?: power(?: of)?)?)? (#?\\d+))(?![\\w.]| ?[%°])',(a,w,n)=>'((' + a + ')^' +(n||(w==='squared' ? '2':'3'))+ ')');
 on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'(' + p + '×' + a + ')',false)
 }
 for(const[r,to]of WORDS_OF)
@@ -8023,7 +8025,8 @@ for(const[r,to]of WORDS_OF)
 s=s.replace(r,to);
 return s.replace(/([%)]) of /g,'$1×')
 }
-const ofVoice=(said,made)=>stopAt('voice',made,()=>apart(lineOfVoice(said),made.toLowerCase(),false));
+const ofVoice=(said,made)=>stopAt('voice',made,()=>apart(lineOfVoice(ansAsRow(said)),ansAsRow(made).toLowerCase(),false));
+const ansAsRow=(t)=>t.replace(/(?<![A-Za-z\d_])ans(?![A-Za-z\d_])/g,'#0');
 return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,ofTeX,lineOfVoice,ofVoice})
 })();
 // ---- core/src/fit.ts
