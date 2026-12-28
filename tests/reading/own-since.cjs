@@ -23,7 +23,7 @@ const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 
       was.own(''); if (/^REFUSED/.test(was.ask(def))) continue; // (no name that could be made)
       was.own(w, kind === 'function'); now.own(w, kind === 'function');
       for (const p of list) {
-        const t = p.replaceAll('#', w), plain = (s) => s.replaceAll(w + '__v', w).replaceAll('kW*h', 'kWh').replace(/[\s()\\]/g, '').replace(/−/g, '-'), a = was.ask(t), b = now.ask(t); n.asked++;
+        const t = p.replaceAll('#', w), plain = (s) => s.replaceAll(w + '__v', w).replaceAll('kW*h', 'kWh').replace(/\byoctoares\b/g, 'ya').replace(/[\s()\\]/g, '').replace(/−/g, '-'), a = was.ask(t), b = now.ask(t); n.asked++;
         if (/^REFUSED/.test(a) || plain(a) === plain(b)) { n.same++; continue; }
         if (kind === 'variable' && plain(b).split(w).length === plain(t).split(w).length && !plain(a).includes(w)) { n.mended++; continue; }
         if (/^REFUSED/.test(b)) { n.refused++; if (ALL) console.log('REFUSED  ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b); continue; }

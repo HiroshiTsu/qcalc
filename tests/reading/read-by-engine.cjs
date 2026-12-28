@@ -54,5 +54,5 @@ if (require.main === module) (async () => {
     console.log((l.length ? 'FAIL ' : 'PASS ') + id + '  ' + what); for (const [w, x] of l.slice(0, show)) console.log('    ' + w + '  (' + x.length + ')  ' + x[0]);
   }
   const o = Object.entries(by.other); console.log('      in other letters (' + o.length + '): ' + o.map(([w, l]) => w + ' (' + l[0].split(' = ').pop() + ')').join(', ').slice(0, 6000));
-  console.log(JSON.stringify(n)); E.p.kill(); process.exit(n.lost || n.more ? 1 : 0);
+  console.log(JSON.stringify(n)); E.p.kill(); if (!n.sent) console.log('FAIL RE0  the engine said of no text what it read'); process.exit(n.lost || n.more || !n.sent ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

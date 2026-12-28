@@ -33,6 +33,7 @@ test('KN04 the unit that is meant: spellings, their squares, km h⁻¹ written t
   assert.deepEqual(['gm', 'GM', 'HP', 'mtr', 'cbm', 'btu', 'mln', 'Kg', 'lbs', 'kilos', 'cuin', 'Mm', 'ps', 'gn', 'Mb', 'Gal', 'kb', 'Kb', 'Rad'].map(meantBy), ['g', 'g', 'hp', 'm', 'm3', 'Btu', 'million', 'kg', 'lb', 'kg', 'in3', '', '', '', '', '', '', '', 'rad']);
   assert.deepEqual(['mtr2', 'cms3', 'lbs2', 'cbm2', 'cm2', 'gm', 'gm4'].map((w) => unitMeant(w, '')), ['m2', 'cm3', 'lb2', '', '', 'g', '']);
   assert.deepEqual(['Nm', 'kNm', 'VAh', 'mNs', 'daNm', 'kgfm', 'kgm', 'tm', 'gcm', 'kmh', 'pkm', 'Mm', 'mN', 'NmN', 'xNm'].map(isPairWord), [true, true, true, true, true, true, true, true, true, true, false, false, false, false, false]);
+  assert.deepEqual(['Th', 'kkgfm', 'Mkgfs', 'dakgfm', 'kgfm', 'kgfs', 'Tm', 'Ts', 'mTh'].map(isPairWord), [false, false, false, false, true, true, true, true, true]); // (MN-2: 3 kkgfm was 0 J, 3 Th was T·h)
 });
 test('KN05 what is said of a word that is not known, and of one that is written for two units; … it may go on', () => {
   all({

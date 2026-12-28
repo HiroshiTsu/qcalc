@@ -14,6 +14,8 @@ const kinds = (n) => { const out = []; const look = (x) => { if (x.k === 'name')
 const PLACES = { 'after a number': (w) => '3 ' + w, alone: (w) => w, 'in brackets': (w) => '2 (3 ' + w + ')', 'before a power': (w) => '3 ' + w + '^2', 'in a list': (w) => '[3 ' + w + ', 1]', 'in a function': (w) => 'abs(3 ' + w + ')', 'after :=': (w) => 'q9 := 3 ' + w, 'after where': (w) => 'x where x = 3 ' + w };
 // (left to the gate of words, tree.ts: two letters with a power behind them, d·z² or dz²; nox² with x)
 const LEFT = /^(?:to|TO|nox|toz|dz|try|ppq)$/;
+// (MN-1, decided 12-28: 5 gm is 5 g, 5 gm^2 is 5 g·m², as in 2.3.0. Nobody writes a gram to a power, and a small moment of inertia is written so; gms^2 the same)
+const GRAM = /^gms?$/;
 // (dz is the end of an integral, and no with an n or an o is a product: letters, D-189)
 const LETTERED = /^(?:dz|no|ans|pie|sinn|tant)$/i; // (and sin n, tan t, which words.ts tells)
 const wrong = [], seen = { unit: 0, value: 0, function: 0, two: 0, unknown: 0, own: 0 };
@@ -24,7 +26,7 @@ const test = (w, state) => {
     let n; try { n = f ? tree.parse(f(w)) : texread.readTeX('3\\mathrm{' + w + '}'); if (!f) n = tree.parse(P.core.typed.typedText(n)); } catch (e) { continue; } // (a stop)
     if (n.k === 'refused' || n.k === 'other' || n.cut || /"hole"/.test(JSON.stringify(n))) { if (!state && place === 'after a number' && (m.is === 'unit' || m.is === 'value')) wrong.push([w, state, place, m.is + ' ' + m.name, 'stops: ' + n.why + ' ' + (n.text || '')]); continue; }
     const k = kinds(n).filter((x) => !['x', 'abs(', 'q9'].includes(x) || x === w), ok = m.is === 'unit' || m.is === 'value' ? k.includes(m.name) : m.is === 'function' ? k.some((x) => x === m.name + '(') : m.is === 'unknown' ? meaning.isAlgebra(w) || /^(?:[xyzei]|pi)+$/.test(w) /* (letters of a formula) */ || (place === 'before a power' && /^[A-Za-z]e$/.test(w)) /* (Ae²) */ || (k.includes(w) && place === 'alone') : m.is === 'own' ? k.includes(w) : false;
-    if (!ok && !(place === 'alone' && /^[yz].$/.test(w)) /* (yr alone is y · r, D-189) */ && !(place === 'before a power' && (LEFT.test(w) || (w.length === 2 && (state || /[xyz]/i.test(w)))))) wrong.push([w, state, place, m.is + (m.name ? ' ' + m.name : ''), k.join(' · ')]);
+    if (!ok && !(place === 'alone' && /^[yz].$/.test(w)) /* (yr alone is y · r, D-189) */ && !(place === 'before a power' && (LEFT.test(w) || GRAM.test(w) || (w.length === 2 && (state || /[xyz]/i.test(w)))))) wrong.push([w, state, place, m.is + (m.name ? ' ' + m.name : ''), k.join(' · ')]);
   }
 };
 for (const w of words) test(w, '');
@@ -35,4 +37,5 @@ symbols.useDefined(null);
 console.log(words.size + ' words × ' + (Object.keys(PLACES).length + 1) + ' places: ' + JSON.stringify(seen) + ', ' + wrong.length + ' that differ');
 const by = new Map(); for (const x of wrong) { const key = x[3].split(' ')[0] + ' | ' + x[2] + ' | ' + (x[4].startsWith('stops') ? 'stops' : 'read'); by.set(key, (by.get(key) || []).concat([x])); }
 for (const [key, l] of [...by].sort((a, b) => b[1].length - a[1].length)) console.log(l.length + '\t' + key + '\t' + l.slice(0, show).map((x) => x[0] + ' [' + x[3].split(' ').slice(1).join(' ') + '→' + x[4] + ']').join(', '));
+console.log(JSON.stringify({ looked: words.size, wrong: wrong.length })); // num-ok: a count, for tests/ci/counted.mjs
 process.exit(wrong.length ? 1 : 0);
