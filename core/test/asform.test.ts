@@ -11,7 +11,7 @@ const ASKED: Record<string, string[]> = {
 };
 const HALF: Record<string, string[]> = {
   fraction: ['3/4 as a fraction', '3/4 in fractions', '3/4 als Bruch', '3/4 como fracción', '3/4 a fracción', '3/4 en fraction', '3/4 in frazione', '3/4 como fração', '3/4 em fração', '3/4 ke pecahan', '3/4を分数に', '3/4を分数で', '3/4를 분수로', '3/4換成分數'],
-  decimal: ['3/4 as a decimal', '3/4 in decimals', '3/4 als Dezimalzahl', '3/4 en decimal', '3/4 en décimal', '3/4 in decimale', '3/4 em decimal', '3/4 ke desimal', '3/4を小数に', '3/4를 소수로', '3/4換成小數'],
+  decimal: ['3/4 as a decimal', '3/4 in decimals', '3/4 als Dezimalzahl', '3/4 en decimales', '3/4 en décimal', '3/4 in decimale', '3/4 em decimal', '3/4 ke desimal', '3/4を小数に', '3/4를 소수로', '3/4換成小數'],
   roman: ['3/4 in roman numerals', '3/4 in römischen Zahlen', '3/4 en números romanos', '3/4 en chiffres romains', '3/4 in numeri romani', '3/4 em números romanos', '3/4 ke angka romawi', '3/4をローマ数字に', '3/4를 로마 숫자로', '3/4換成羅馬數字']
 };
 test('the form asked for, in the words of the ten languages', () => {
