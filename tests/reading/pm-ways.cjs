@@ -5,7 +5,7 @@
 'use strict';
 const path = require('node:path'), { execFileSync } = require('node:child_process'), { Version } = require('./against-old.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2);
-const list = JSON.parse(execFileSync('python3', ['-I', path.join(__dirname, 'pm-ways.py'), ...argv.filter((a) => a !== '--show')], { maxBuffer: 1 << 28 }).toString());
+const list = JSON.parse(execFileSync(process.env.QCALC_CI_VENV ? path.join(process.env.QCALC_CI_VENV, 'bin/python3') : 'python3', ['-I', path.join(__dirname, 'pm-ways.py'), ...argv.filter((a) => a !== '--show')], { maxBuffer: 1 << 28 }).toString());
 const TIME = argv[argv.indexOf('--time') + 1] !== '0' || !argv.includes('--time');
 const sup = (t) => t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, (c) => (c === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)));
 const numOf = (t) => { const m = /^([−-]?[\d,]*\.?\d+)(?:(?:E|×10\^?)\(?([−-]?\d+)\)?)?$/.exec(sup(t).replace(/−/g, '-')); return m ? Number(m[1].replace(/,/g, '') + 'e' + (m[2] || 0)) : NaN; };
