@@ -213,3 +213,17 @@ fix/more-3g-231 は、まだ枝が無い。IN-1（`100 usd in eur`）の直し�
 | `1 docena 5 euros × 3 docenas`（6 言語） | 断る | 15 € |
 | `½ a cup` | 0.012 m⁵（64 も、a をアールと読む） | 0.5 カップ |
 | tests/ci/scope.cjs | 新しいジョブ changed を知らず 27 不合格 | 0 |
+
+7 回目の先端（bff7a1d55）で流した check の全段：不合格は 5 段（GitHub の時刻の段を除くと 4 段）。どれも試験の側（qalc-tex.js を読まない試験 11 本、testrun.cjs を使わない画面の試験 4 本、順番で分ける試験 2 本、ジョブ changed を知らない scope.cjs）で、merge/d-232 で直した。読みの段は 60 まで流し、不合格の 6 つも同じ原因か、説明書の新しい例が「手で判断した表」に無かった物（number-words は 600 秒の上限）。画面：mathlive210 18、textbook222 6、textbookback230 3、english232 5、phrases232 4、wordsfile232 6、startsplit232 38、manual232 6、twomeanings232 6、inch200 5、algo232 7、equation232 16、curfind232 31 が合格。unitshown232 と ways232 は決まりが変わった例を直した（直した後は流していない）。early232・first232・findall232 は 290 秒で終わらず、結果なし。
+
+## 8 回目の合流（QCalc実装、2026-12-28。枝 merge/8-232、merge/c-232 を待っている所）
+
+入れた枝：fix/deep-232（c0e4c8f1b）、fix/memo-lang-232（36b8f513f、not-run-232 を含む）、fix/more-8b-232（0b45d3f03）、fix/test-base-232（38b65ac14）、merge/b-232（e3e92fe1e＝a-232 と 6n〜6q）、fix/merge7-232（eca192bbc）、test/own-since-232（4e9e3af84）、為替レート 2026-12-28。版は 2.3.1（65）。
+
+決めた事（理由、別の案）：
+
+1. LG-1 の関数は 0580 から 0090 へ移し、QC.give.notes で呼ぶ。理由：部品の行き来の上限 2,444。別の案：上限を上げる。
+2. `5 meters squared` は断る（64 と同じ）。理由：`5 m squared` は 25 m² で、5 m² とも読める。別の案：5 m²。
+3. `2 years 6 m` は「6 months か × 6 m」を聞く（木の聞き方を先にする）。
+4. qalc-voice.js は、表の Object.freeze を 2 つ外して 26,987 バイト（上限 27,000 のまま）。
+5. function-forms の最低数を 12 → 8。理由：読める式が増えて、聞かれる式が 10 に減った。
