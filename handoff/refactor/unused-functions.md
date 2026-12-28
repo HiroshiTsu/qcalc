@@ -8,20 +8,20 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11928 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39368 | 23 | 0580-boot.js | — |
+| escRe | 11958 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39398 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8203 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8424 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8456 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8613 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39137 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8234 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8455 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8487 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8644 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39167 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（217）
+## core の関数でページが呼ばないもの（218）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -185,6 +185,7 @@
 | QalcCore.answer.lastPlain | core の中で 2 回 | ある |
 | QalcCore.answer.isNote | core の中で 1 回 | ある |
 | QalcCore.answer.noted | core の中で 2 回 | ある |
+| QalcCore.answer.moneyIn | core の中で 2 回 | ある |
 | QalcCore.numbers.exactDec | core の中で 3 回 | ある |
 | QalcCore.numbers.decAdd | core の中で 8 回 | ある |
 | QalcCore.numbers.decMul | core の中で 7 回 | ある |

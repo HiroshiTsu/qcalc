@@ -212,8 +212,8 @@ export function inputKept(input: string, result: unknown, approx: boolean, prec:
   const m = approx ? AMOUNT_OF.exec(input) : null; if (m && byRate(m[1]!, result)) { const n = BigInt(m[2]!), d = BigInt(m[3]!), q = (n / d).toString(), k = 16 - (q === '0' ? 0 : q.length); if (d && k > 0) { const t = (n * 10n ** BigInt(k) / d).toString().padStart(k + 1, '0'); return m[1]! + decNoEndZeros(roundSig(t.slice(0, -k) + '.' + t.slice(-k), 15).text); } }
   const a = approx ? AMOUNT.exec(input) : null; return a && byRate(a[1]!, result) && toldDigits(a[2]!) >= Math.min(15, Number(prec) || 15) ? decNoEndZeros(input) : asShown(input, result); // num-ok: count
 }
-/** The amounts of money in an expression with 12 digits or more, "87.8889084197574": one of a line by a rate that was tapped or recalled is found by its digits. */
-export const moneyLong = (expr: string): string[] => [...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])/gu)].map((m) => decNoEndZeros(m[1]!)).filter((d) => d.replace(/^0?\.0*|\./g, '').length > 11);
+/** The amounts of money in an expression with 12 digits or more, "87.8889084197574": one of a line by a rate that was tapped or recalled is found by its digits. (11.3480052371202 (AWG): the money whose name is a function too) */
+export const moneyLong = (expr: string): string[] => [...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])|(\d+\.\d{3,}) ?\*?\(\p{Lu}{3}\)/gu)].map((m) => decNoEndZeros(m[1] || m[2]!)).filter((d) => d.replace(/^0?\.0*|\./g, '').length > 11);
 /** A sum of money in two currencies, as the engine writes its width: (¥3633.0263)±(¥0.000000000002321) is ¥3633.0263±0.000000000002321. */
 export const moneySpread = (t: string): string => t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u, '$1$2$3±$4');
 /** One amount of money without the width the page gives its decimal: €(87.8889084197574±5E-14) is €87.8889084197574. */

@@ -196,6 +196,12 @@
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
+          // ((D-226) $20 × 8 is $160: that is the answer, exactly, for the line, ans, #n, the memory and a copy. What it is in the money of the region, the first answer, is only shown beside it, a message of the type "near")
+          if (g.money) {
+            const own = Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }), said = r.messages || [];
+            if (o.store) ansAgain(r);
+            return asked(Object.assign({}, own, { expr: g.again })).then((x) => (came(x) ? Object.assign(x, { parsed: g.read, messages: (String(r.result).length <= 200 ? [{ type: 'near', text: String(r.result) }] : []).concat(said.filter((m) => !(x.messages || []).some((y) => y.text === m.text)), x.messages || []) }) : asked(own))); // reply-ok: a message that both have, once
+          }
           // (5 $/h shown as ≈ ¥784.41/h: only shown so. The line, ans and the memory have the first one, 5 $/h, exactly: from the second they had 784.408507646335 ¥/h, and three times it was "=", BR-4)
           if (g.read !== undefined && r.approx && QalcCore.value.otherMoney(r.result, Bridge.typedOf(o.expr))) {
             const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
