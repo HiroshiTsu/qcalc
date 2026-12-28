@@ -33,6 +33,10 @@ for p in "$P1" "$P2" ${S3:+"$P3"}; do for i in $(seq 1 60); do curl -s -o /dev/n
 V=${INV_VARIANT:+-$INV_VARIANT}
 echo "invariants: variant ${INV_VARIANT:-(none)}, Giac ${GIAC:-(none: I1-E5 未実施)}"
 fail=0
+# ((2.3.2) INV_PART=1/2: every second test, as UI_PART in ui-walk.sh; the job took 2,870 s of its 3,600)
+PART=${INV_PART:-1/1}; OF=${PART#*/}; NTH=$((${PART%/*} % OF)); at=0; ran=0
+mine() { at=$((at + 1)); [ $((at % OF)) = "$NTH" ] || return 1; ran=$((ran + 1)); began=$SECONDS; }
+said() { echo "invariants: $1 $((SECONDS - began)) s"; }
 # ((2.2.1, stage 4, K8) and the history file written and read back over every part of the table of a line
 # ((2.2.1, R2 of the review of 12-22) and a line with a superscript (bq², ans²) worked out again after an edit
 # ((T2, appendix C) and the table of the kinds of characters beside a name, ans and #n: the lexer against the engine
@@ -60,47 +64,73 @@ TESTS=(
   bars221
 )
 for t in "${TESTS[@]}"; do
+  mine || continue
   # (a test that takes its address only as an argument would ask a server that is not there: said here, not as "Error" in its log)
-  grep -q "process.env.BASE\|lib-invariants.js" "tests/ui/test-$t.js" || { echo "test-$t.js does not read BASE"; fail=1; continue; }
+  grep -q "process.env.BASE\|lib-invariants.js\|testrun.cjs" "tests/ui/test-$t.js" || { echo "test-$t.js does not read BASE"; fail=1; continue; }
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
   tail -4 "$OUT/$t$V.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true
+  said "$t"
 done
 # ((2.2.1, F-2, part 2) the settings changed all at once: what the statistics, the notes, the converter, the tools, the physics, the table of
 # values and the memory show, and what goes on to the next calculation (about 2 minutes, with settings of its own: in one variant only)
 if [ -z "$V" ]; then
-  BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep2-221.js > "$OUT/sweep2-221.log" 2>&1 || fail=1
-  tail -4 "$OUT/sweep2-221.log"
+  if mine; then
+    BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep2-221.js > "$OUT/sweep2-221.log" 2>&1 || fail=1
+    tail -4 "$OUT/sweep2-221.log"
+    said sweep2-221
+  fi
   # ((D-130) and #n of a row of the graphs, the shapes, the solids (2D and 3D), the sections and the statistics is the whole value
-  BASE="http://127.0.0.1:$P1/" node tests/ui/test-fullvalue221.js > "$OUT/fullvalue221.log" 2>&1 || fail=1
-  tail -4 "$OUT/fullvalue221.log"
-  BASE="http://127.0.0.1:$P1/" node tests/ui/test-rest221.js > "$OUT/rest221.log" 2>&1 || fail=1
-  tail -4 "$OUT/rest221.log"
+  if mine; then
+    BASE="http://127.0.0.1:$P1/" node tests/ui/test-fullvalue221.js > "$OUT/fullvalue221.log" 2>&1 || fail=1
+    tail -4 "$OUT/fullvalue221.log"
+    said fullvalue221
+  fi
+  if mine; then
+    BASE="http://127.0.0.1:$P1/" node tests/ui/test-rest221.js > "$OUT/rest221.log" 2>&1 || fail=1
+    tail -4 "$OUT/rest221.log"
+    said rest221
+  fi
   # ((2.2.1, refactor/calculus-sweep-221) where the variable stands in an expression: every function that takes one by every form (x, t and a long name
   # here, about 3 minutes; the whole of it in the full test)
-  QUICK=1 BASE="http://127.0.0.1:$P1/" node tests/ui/test-calculus-sweep221.js > "$OUT/calculus-sweep221.log" 2>&1 || fail=1
-  tail -4 "$OUT/calculus-sweep221.log"
+  if mine; then
+    QUICK=1 BASE="http://127.0.0.1:$P1/" node tests/ui/test-calculus-sweep221.js > "$OUT/calculus-sweep221.log" 2>&1 || fail=1
+    tail -4 "$OUT/calculus-sweep221.log"
+    said calculus-sweep221
+  fi
   # ((2.2.1) a letter read as a unit, a constant or a prefix is said, in those functions, the graphs and the table of values
-  BASE="http://127.0.0.1:$P1/" node tests/ui/test-letternotice221.js > "$OUT/letternotice221.log" 2>&1 || fail=1
-  tail -4 "$OUT/letternotice221.log"
+  if mine; then
+    BASE="http://127.0.0.1:$P1/" node tests/ui/test-letternotice221.js > "$OUT/letternotice221.log" 2>&1 || fail=1
+    tail -4 "$OUT/letternotice221.log"
+    said letternotice221
+  fi
 fi
 # ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
 # both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)
 if [ -z "$V" ]; then
   # ((2.2.1, F-2 of appendix F, type S) the values of the graphs, the solids, the shapes, the tanks and the sections with two mixes of the
   # settings (the full sweep, each setting alone, is in the full test); it sets the language and the format itself, so in one variant only
-  SWEEP=short BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep221.js > "$OUT/sweep221.log" 2>&1 || fail=1
-  tail -4 "$OUT/sweep221.log"
+  if mine; then
+    SWEEP=short BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep221.js > "$OUT/sweep221.log" 2>&1 || fail=1
+    tail -4 "$OUT/sweep221.log"
+    said sweep221
+  fi
   QALC_BIN="$ROOT/app/jniLibs/arm64-v8a/libqalcengine.so"; RUN=; [ "$(uname -m)" = aarch64 ] || RUN="$(command -v qemu-aarch64-static) "
-  if [ -n "$GIAC" ]; then
+  if ! mine; then :
+  elif [ -n "$GIAC" ]; then
     for t in engines transforms checks; do
       node "tests/cas-text/$t.cjs" --giac "$GIAC" --engine "${RUN}$QALC_BIN" > "$OUT/cas-text-$t.log" 2>&1 || fail=1
       cut -c1-1500 "$OUT/cas-text-$t.log"
     done
   else echo "cas-text: 未実施 (no Giac)"; fi
 fi
+if mine; then
 BASE="http://127.0.0.1:$P2/" node tests/ui/test-i3-lastwins.js > "$OUT/i3-lastwins$V.log" 2>&1 || fail=1
 tail -4 "$OUT/i3-lastwins$V.log"
 grep -m3 -E "Error:|Cannot find|not found" "$OUT/i3-lastwins$V.log" || true
+said i3-lastwins
+fi
+[ "$ran" -gt 0 ] || { echo "invariants: nothing was run (INV_PART=$PART)"; fail=1; }
+echo "invariants: part $PART, $ran of $at tests"
 echo "invariants: exit $fail (logs in $OUT)"
 exit $fail

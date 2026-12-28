@@ -100,3 +100,8 @@ test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $'
     useWords(wordsOf('es')); for (const [t, e] of [['5 mi en metros', '5 mi to m'], ['5 ha en metros', '5 ha to m'], ['sin 5 grados', 'sin 5 deg'], ['5 mA × 3 horas', '5 mA × 3 h']] as const) assert.equal(asked(t), e, t);
   } finally { useWords(null); }
 });
+test('HV-2: a part of a number is × it: viertel 8 Euro was 0.258 Euro', () => {
+  try {
+    for (const [lang, t] of [['de', 'viertel 8 Euro'], ['de', 'dreiviertel 8 Euro'], ['id', 'seperempat 8 kg'], ['id', 'tiga perempat 100']] as const) { useWords(wordsOf(lang)); const e = asked(t); assert.match(e, /^0\.[27]5 × \d/, lang + ' ' + t); assert.notEqual(parse(e).k, 'refused', e); }
+  } finally { useWords(null); }
+});
