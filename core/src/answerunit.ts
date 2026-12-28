@@ -110,8 +110,17 @@ function cashUnit(T: readonly Unit[] | null, A: readonly Unit[], mine: string): 
 /** The money that an answer is shown in when it is not the one that was typed (D-226, the owner's decision of 12-28): $20 × 8 is $160, and the page shows what it is in the money of the region beside it (it was
  * ¥25101.07 alone). '' when nothing is to be asked: another unit in the answer (3137 ¥/h), two moneys in the expression, a conversion, a name whose value is not known. result: the engine's text of the answer. */
 export function typedMoney(n0: Read, result: string, value: Value): string {
-  const got = onlyMoney(result);
-  if (!got || n0.k === 'other' || n0.k === 'refused') return '';
+  const got = onlyMoney(result), all = got ? moneysOf(n0, value) : null;
+  return all && all.size === 1 && !all.has(got) ? Array.from(all)[0]! : '';
+}
+/** Is the answer in a money that the expression does not have, worked out with a rate: ans × 3 with 5 $/h as ans, in ¥/h? It is shown with four decimals then, as 5 $/h × 3 is (SC-1). */
+export function byRate(n0: Read, result: string, value: Value): boolean {
+  const all = moneysOf(n0, value), got = moneyIn(result);
+  return !!all && all.size > 0 && got.some((c) => !all.has(c));
+}
+/** The moneys of an expression, with those of what a line, ans, a name and a function of the user stand for; null: a value that is not known, a conversion. */
+function moneysOf(n0: Read, value: Value): Set<string> | null {
+  if (n0.k === 'other' || n0.k === 'refused') return null;
   const all = new Set<string>();
   const walk = (n: Tree, deep: number): boolean => {
     if (n.k === 'to' || deep > 40) return false;
@@ -122,7 +131,7 @@ export function typedMoney(n0: Read, result: string, value: Value): string {
     if (body && body.k !== 'other' && body.k !== 'refused' && !walk(body, deep + 1)) return false;
     return parts(n).every((x) => walk(x, deep + 1));
   };
-  return walk(n0, 0) && all.size === 1 && !all.has(got) ? Array.from(all)[0]! : '';
+  return walk(n0, 0) ? all : null;
 }
 
 /** The unit to ask for, as after "to" (cm^3, ?Bq: with the prefix that suits); '' when the answer is well as it is. n0: what was typed; r: the answer; value: of ans and of a name of the user's. */
