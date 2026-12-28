@@ -4,7 +4,7 @@ import { own } from './symbols.ts';
 import { kindOf } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
 import { eitherScale } from './spellings.ts';
-import { UNREAD } from './tree.ts';
+import { parse, UNREAD } from './tree.ts';
 import { isCode } from './unitcase.ts';
 
 /** How a text is read: its expression, or '' when it is refused. */
@@ -22,12 +22,18 @@ function each(amount: string, price: string, read: Read): string {
   // (120 km at 60 km/h: the time that it takes)
   const v = /^\(?[\d.]+ ?([\p{L}]+)(?: ?\/ ?| per )([\p{L}]+)\)?$/u.exec(p);
   if (u && v && v[1] === u[1] && kindOf(v[1]!) === 'L' && kindOf(v[2]!) === 'T') return a + ' ÷ (' + p + ')';
+  // (350 km at 8 L/100 km, 40 hours a week for 4 weeks, 2 hours at 60 km/h: so much for each of them)
+  const r = /^\(?[\d.]+ ?([^\s\d()/]+) ?(?:\/| per ) ?\(?(?:[\d.]+ ?)?(\p{L}+)\)?$/u.exec(p);
+  if (u && r && kindOf(r[1]!) && kindOf(r[1]!) !== '$' && kindOf(r[2]!) && kindOf(r[2]!) === kindOf(u[1]!)) return a + ' × ' + p;
   if (!u || !c || !/[$€£¥₩]|[A-Z]{3}|dollar|euro|yen/.test(p)) return '';
   const k = kindOf(u[1]!);
   return u[1] === c[1] || (!!k && k === kindOf(c[1]!)) ? a + ' × ' + p : '';
 }
 /** X with something taken off or put on: X is read alone first. */
-const change = (x: string, sign: string, by: string, read: Read): string => { const v = read(x); return v && !/ to /.test(v) ? '(' + v + ') ' + sign + ' ' + by : ''; };
+const change = (x: string, sign: string, by: string, read: Read): string => {
+  const v = read(x), q = / (?:to|in) (\S+)$/.exec(v), to = !!q && parse(v).k === 'to'; // (half of 3/4 cup in ml: the half of it, in ml)
+  return !v || (!to && / to /.test(v)) ? '' : to ? '((' + v.slice(0, q!.index) + ') ' + sign + ' ' + by + ') to ' + q![1] : '(' + v + ') ' + sign + ' ' + by;
+};
 const clock = (n: string, h: string): string => (/^\d+$/.test(n) ? n + ' ' + h + ' + 30 min' : '');
 
 const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', C$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR' };
@@ -84,7 +90,7 @@ function together(op: string, list: readonly string[], read: Read, t: string): s
 const OPS = ['+', '−', '×', '÷', 'm', 'gcd', 'lcm', 'max', 'min'];
 function ofList(t: string, read: Read): string {
   let m = SAID.exec(t);
-  if (m) { const g = m, l = m[10]!.split(/ (?:and|und|y|e|et|dan|&) (?:de |di |von |aus )?/i), first = l[0]!.split(/[,;] ?/); return l.length === 2 || first.length === 1 ? together(OPS.find((_, i) => g[i + 1])!, l.length === 2 ? first.concat(l[1]!) : l, read, t) : ''; }
+  if (m) { const g = m, l = m[10]!.split(/ (?:and|und|y|e|et|dan|&) (?:de |di |von |aus )?/i), first = l[0]!.split(/[,;] ?/); return l.length === 2 || first.length === 1 || /^[^,;]+(?:[,;] [^,;]+)+$/.test(m[10]!) ? together(OPS.find((_, i) => g[i + 1])!, l.length === 2 ? first.concat(l[1]!) : first.length > 1 ? first : l, read, t) : ''; }
   m = SHOWN.exec(t);
   if (m) { const g = m, e = together(OPS.find((_, i) => g[i + 2])!, m[1]!.split(/と|、|,|與|和|跟|及|[과와] ?|하고 ?/), read, t); return !e || !m[11] || e.includes(UNREAD) ? e : read('(' + e + ')' + m[11]); }
   m = DONE.exec(t);
@@ -234,6 +240,8 @@ const kin = (u: string): string => kindOf(u === '坪' ? 'm^2' : u) || '';
 const asked = (x: string, u: string, read: Read): string => { const w = oneOf(u, read), e = read(x), l = e.split(' + '); return w && l.every((y) => ONE.test(y) && kin(unitIn(y)) === kin(w)) ? (l.length > 1 ? '(' + e + ')' : e) + ' to ' + w : ''; };
 // (in both units: the larger first)
 const inBoth: Rule[1] = (m, read) => { const e = read(m[1]!), a = oneOf(m[2]!, read), b = oneOf(m[3]!, read); return ONE.test(e) && a && b && a !== b && [a, b].every((x) => kin(x) === kin(unitIn(e))) ? e + ' to +' + a : ''; };
+const series = (s: string): Rule => rule(s, (m) => { const l = m.slice(1).filter((x) => /^\d+$/.test(x || '')), by = m.slice(1).some((x) => x && !/^\d+$/.test(x)); return Number(l[0]) < Number(l[1]) ? (by ? 'product' : 'sum') + '(x, ' + l[0] + ', ' + l[1] + ')' : ''; }); // num-ok: count
+const nth = (s: string): Rule => rule(s, (m, read) => { const l = m.slice(1), n = l.findIndex((x, i) => x !== undefined && /^\D+$/.test(x) && i < 5 && (l.length === 5)), v = read(l.find((x) => x !== undefined && /\d/.test(x)) || ''); return v ? 'root(' + v + ', ' + ((/^\d/.test(l[0] || '') ? n - 1 : n) + 3) + ')' : ''; }); // num-ok: index
 const MONEY_ONLY = (m: readonly string[], read: Read): boolean => [m[1]!, m[2]!].every((x) => { const e = read(x); return ONE.test(e) && isMoney(e); });
 // (dos tercios de 90, zwei Drittel von 90, dua pertiga dari 90, la tercera parte de 90)
 const ONES = ['(?:eine? |une? |una |um |uma |el |la |le |il |l.|o |a |das |die |se)?', 'zwei |dos |deux |due |dois |duas |dua ', 'drei |tres |trois |tre |três |tiga ', 'vier |cuatro |quatre |quattro |quatro |empat ', 'fünf |cinco |cinq |cinque |lima '];
@@ -261,6 +269,12 @@ const SAYS: readonly Rule[] = [
   // percent change from 50 to 60, variación porcentual de 50 a 60, 50から60への増加率
   say('(?:' + PC + ' (?:change|increase|decrease|growth)|(?:prozentuale )?(?:änderung|veränderung)|(?:variación|cambio|aumento|variação|variazione|variation|perubahan|kenaikan) ' + '(?:porcentual|percentual|percentuale|en pourcentage|persen(?:tase)?)) (?:from|von|de|da|du|dari) ' + V + ' (?:to|auf|a|à|para|ke) ' + V, '(B − A) ÷ A to %'),
   say(V + 'から' + V + '(?:へ|に)?の?(?:変化率|増加率|増減率|減少率|増えた割合|増えた率)', '(B − A) ÷ A to %'), say(V + '에서 ?' + V + '(?:으로|로)(?:의)? ?(?:변화율|증가율|감소율|증감률)', '(B − A) ÷ A to %'), say('從?' + V + '到' + V + '的?(?:變化率|成長率|增加率|減少率)', '(B − A) ÷ A to %'),
+  // the sum of 1 to 100, suma de 1 a 100, 1から100までの和
+  series('(?:the |la |die |a )?(?:(product|produkt|producto|produit|prodotto|produto|hasil kali)|sum|total|suma|summe|somme|somma|soma|jumlah)(?: (?:of|from|de|del|desde|von|da|dari|des|der|dei|dos|aller|all|the|los|les|integers|whole|natural|numbers|números|numeri|nombres|zahlen|bilangan))* (\\d+) (?:to|through|a|al|hasta|bis|à|até|sampai|hingga)(?: dengan)? (\\d+)'),
+  series('(\\d+)から(\\d+)(?:まで)?(?:の(?:整数|自然数|数)?の?(?:(積)|和|合計|総和)|(?:を?(?:全部|すべて))?足す?(?:と|した数)?)'), series('(\\d+)(?:부터|에서) ?(\\d+)까지(?:의)? ?(?:수의? ?|자연수의? ?)?(?:(곱)|합계?|더하기)'), series('從? ?(\\d+) ?加到 ?(\\d+)(?:的(?:總?和))?'), series('從? ?(\\d+) ?(?:到|至) ?(\\d+) ?的?(?:(乘積|積)|總?和|加總)'),
+  // 4th root of 16, raíz cuarta de 16, 16の4乗根
+  say('(?:the )?(\\d+)(?:st|nd|rd|th) root of ' + V, 'root(B, A)'), say(V + '(?:の|的|의) ?(\\d+) ?(?:乗根|次方根|제곱근)', 'root(A, B)'), nth('(?:the )?(?:(cube|third)|(fourth)|(fifth)|(sixth)) root of ' + V), nth('(?:l[ae] )?(?:raíz|racine|radice|raiz) (?:(cúbica|cubique|cubica)|(cuarta|quatrième|quarta)|(quinta|cinquième)|(sexta|sixième|sesta)) (?:de|di|da) ' + V),
+  nth('(?:die )?(?:(dritte)|(vierte)|(fünfte)|(sechste)) wurzel (?:aus|von) ' + V), nth('akar pangkat (?:(tiga)|(empat)|(lima)|(enam)) (?:dari )?' + V), nth(V + '(?:의 ?|的)(?:(세제곱|立)|(네제곱|四次)|(다섯제곱|五次)|(여섯제곱|六次))(?:方?根|근)'),
   // log base 2 of 8, logaritmo en base 2 de 8, 2を底とする8の対数
   say(BASE + V + ' (?:of|von|de|di|dari) ' + V, 'log(B, A)'), say(V + 'を底とする' + V + 'の対数', 'log(B, A)'), say(V + '(?:를|을) ?밑으로 ?하는 ?' + V + '의 ?로그', 'log(B, A)'), say('以' + V + '為底的?' + V + '的對數', 'log(B, A)'),
   // the rest of 17 by 5
@@ -323,7 +337,7 @@ const LENGTH = '(\\p{L}{2,}|m)(?![\\p{L}\\p{N}_(])', WHOLE_PART = /(?<![\p{L}\p{
 const AREA = new RegExp('(?<![\\p{L}_])(?:(square|sq\\.?)|cubic|cu\\.?) ' + LENGTH, 'gu');
 // (180 cm in feet and inches, 100 min to hours and minutes: the answer is given in both when it is asked for in the larger)
 const BOTH = new RegExp(' (?:to|in) (?:' + ['feet|foot|ft~inch(?:es)?|in', 'pounds?|lbs?~ounces?|oz', 'stones?~pounds?|lbs?', 'hours?|hrs?|h~min(?:ute)?s?', 'min(?:ute)?s?~sec(?:ond)?s?|s', 'days?~hours?', 'weeks?~days?', 'years?~months?|days?', 'months?~days?', 'yards?|yd~feet|ft', 'miles?|mi~yards?|feet|ft', 'meters?|metres?|m~cm|centimet(?:er|re)s?'].map((p) => p.replace(/^(.*)~(.*)$/, '($1),? (?:and |& ?)?(?:$2)(?:,? (?:and |& ?)?\\p{L}+)?')).join('|') + ')$', 'u');
-const MANY = /^(?:how many )?(\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu, PAIRED = /^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u, ROUNDED = /^(?:round(?:ed)? )?([\d.]+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
+const MANY = /^(?:how many )?((?:(?:square|cubic|sq\.?|cu\.?) )?\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu, PAIRED = /^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u, ROUNDED = /^(?:round(?:ed)? )?([\d.]+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
 const FORCE = 'L M T-2', NAMED = new Map('light year=ly|nautical mile=nmi|fluid ounce=fl_oz|metric ton=t|short ton=s_ton|long ton=l_ton|troy ounce=oz_t|watt hour=W h|kilowatt hour=kW h|megawatt hour=MW h'.split('|').map((x) => x.split('=') as [string, string])), TWO_WORDS = /(?<![\p{L}_])(light|nautical|fluid|metric|short|long|troy|(?:kilo|mega)?watt)[ -](\p{L}+)(?![\p{L}\p{N}_(])/giu;
 const HEAT = /^([−-]?[\d.]+) ?([cf]) (?:to|in|into) ([cf])$/, WARM = /^([−-]?[\d.]+) ?(?:deg|degrees?|°) (?:to|in) (?:°?([CF])|(c|f)[a-z]{6,})$/i, BY_X = /(?<=[\p{L}\p{N})²³$€£¥!%°]) x (?=[\d$€£¥(.√∛π]|pi(?!\p{L}))/gu;
 // (30 degrees 15 minutes, 30度15分20秒: the minutes of an angle; it was 30° × 15 min, 450 min·°)
@@ -334,7 +348,8 @@ function english(e: string): string {
   const s = e;
   // (feet in a mile was 1 ft × inch × are × mile; how many days in 3 weeks; 100 usd eur, two moneys one times the other; round 3.14159 to 2 decimals)
   const q = MANY.exec(e), two = PAIRED.exec(e), d = ROUNDED.exec(e);
-  if (q && kindOf(q[1]!) && kindOf(q[1]!) === kindOf(q[3]!) && ![q[1]!, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + q[1];
+  const qu = q ? q[1]!.replace(/^(?:(sq\w*\.?)|cu\w*\.?) (.+)$/u, (_, sq: string | undefined, u: string) => u + (sq ? '^2' : '^3')) : '';
+  if (q && kindOf(qu) && kindOf(qu) === kindOf(q[3]!) && ![qu, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + qu;
   if (two && two[2]!.toLowerCase() !== two[3]!.toLowerCase() && [two[2]!, two[3]!].every((x) => (isCode(x) || kindOf(x) === '$') && !own(x))) return two[1] + ' ' + two[2] + ' to ' + two[3];
   if (d) return 'round(' + d[1] + ', ' + d[2] + ')';
   e = e.replace(/(?<= )into(?= \p{L})/gu, 'to').replace(DMS, (_, a: string, b: string, c: string | undefined) => a + '° ' + b + '′' + (c ? ' ' + c + '″' : ''));
@@ -359,11 +374,14 @@ function english(e: string): string {
   return e === s ? s : e;
 }
 
+// (9:15 to 17:45 was 9.25 in units of 17.75, 0.52: from one time of day to another, over midnight too)
+const CLOCKS = /^(?:(?:from|von|de|desde|da|das|dalle|dari|從) ?)?(\d{1,2}:[0-5]\d) ?(?:to|until|till|bis|a|à|hasta|às|até|alle|sampai|から|부터|到) ?(\d{1,2}:[0-5]\d)(?:まで|까지)?$/i;
 /**
  * 2 hours 15 dollars, el kilo 5 euros, 1時間1200円, 5000원 3킬로: a price or a product (it was 30 $·h without a word), and 5 euros 5: 5.05 or 25. In words only; 2 h 15 $ is the product that it is typed as.
  * What is given back is refused by the tree, with the two ways to write it.
  */
 export function pairOf(e: string, t: string): string {
+  const c = CLOCKS.exec(e); if (c && !own('hour')) { const [a, b] = [c[1]!, c[2]!].map((x) => Number(x.split(':')[0]) * 60 + Number(x.split(':')[1])); if (a! < 1440 && b! < 1440 && a !== b) return '(' + c[2] + (b! < a! ? ' + 24' : '') + ' − ' + c[1] + ') hour'; } // num-ok: count (minutes)
   const plain = english(e); if (plain !== e) return pairOf(plain, plain) || plain;
   const rate = e.length < 200 && / in \d/.test(e) && !own('in') ? e.replace(IN_TIME, (all, a: string, b: string) => inTime(a, b) || all) : e; if (rate !== e) return rate;
   const p = priced(e); if (p !== e) return p;
