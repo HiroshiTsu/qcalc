@@ -430,6 +430,7 @@
       if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
       if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove(c); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px');
     }
+    if (kept && histEl.offsetParent && histEl.clientHeight < HIST_LEAST && previewEl.classList.contains('kept-math')) entryBox.classList.add('low-answer'); // ((2.3.2, SC-7) an answer of three large lines pushed the last line of its message, what to type instead, under the keys)
     if (hid && !entryBox.classList.contains('kept')) caretDown();
     const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural');
     if (beside) wide.forEach((x, i) => { if (x.scrollLeft !== left[i]) x.scrollLeft = left[i]; }); // (measured wider, it had moved to the right end)

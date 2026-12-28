@@ -268,8 +268,8 @@ export function doubleRoot(result: string, digits: number): string {
 }
 /** (2.3.0, NG-750) Whether an answer was worked out with a rate of exchange: two currencies in what was asked and in what came (100 USD to EUR = €87.89). */
 export function exchanged(expr: string, r: { result?: unknown }): boolean {
-  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY' }, names = new Set<string>();
-  for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
+  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY', '₩': 'KRW', '₹': 'INR', '₱': 'PHP', '₫': 'VND', '₺': 'TRY', '₪': 'ILS', '฿': 'THB', dollar: 'USD', dollars: 'USD', euro: 'EUR', euros: 'EUR', yen: 'JPY' }, names = new Set<string>(); // (SC-4: 10 dollars/hour was not taken for an exchange)
+  for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen)(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
   return names.size > 1;
 }
 

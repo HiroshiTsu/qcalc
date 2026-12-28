@@ -232,7 +232,7 @@ test('WD2: 1 kg e 200, 3 kg a 5 €/kg, 50 Euro im Monat are not worked out by a
       useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); }
     }
     for (const [lang, t, e] of [['it', '5 euro e 50', '5.50 EUR'], ['de', '50 Euro im Monat mal 12', '50 EUR/month × 12'], ['es', '5 euros y 50', '5.50 EUR'], ['it', '3 km e 2 m', '3 km + 2 m'], ['it', '5 km e 300 m in m', '5 km + 300 m to m'], ['es', '3 horas y 30 minutos', '3 h + 30 min'], ['it', '2 e', ''], ['it', '3 + e', ''], ['es', '5 m a cm', ''], ['de', 'im(3)', ''], ['es', 'sin 5 grados', 'sin 5 deg'], ['es', 'Si(5) más 3', 'Si(5) + 3']] as const) { useWords(wordsOf(lang)); assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
-    useWords(wordsOf('zh-TW')); assert.equal(localExpr('一小時5美元'), ''); assert.equal(localExpr('3公尺50公分').replace(/ +/g, ' '), '3 m 50 cm');
+    useWords(wordsOf('zh-TW')); assert.equal(localExpr('一小時5美元'), '1 h 5 USD'); /* (2.3.2, SC-2: the tree asks: × or for each; until then "小時" was said to be no unit) */ assert.equal(localExpr('2小時15美元'), '2 h 15 USD'); assert.equal(localExpr('3公尺50公分').replace(/ +/g, ' '), '3 m 50 cm');
   } finally { useWords(null); }
 });
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
