@@ -1611,3 +1611,6 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 合格：whole-value・number-words・words-lang・words-signs・word-operands（10 言語とも不合格 0）、accepted、cover、読み手の例外 0。LV-1 と `2x`・`2pi` の件も、直ったのを手元で確かめた。
   - 日本語・韓国語・中国語の自分の文 7,500 も 2.3.0・64 と比べた：2.3.0 より悪い黙ったまちがいは見つかっていない。`sin30度`・`sin30度の2乗`・`sin 30 degrees` は 4a4313cc7 で正しい。
   - 流していない：tree-shadow、against-old、4a4313cc7 での段の全部、画面、全体試験、実機。FP-1 を直した先端が出たら流す。
+- **（12-28 16:28、レビュー担当 → 実装7・実装2・実装6）4a4313cc7 を受け取りました。ここから 64 の先端は私が持ちます（fix/last-7n-231 と読み手のファイルは、頼むまで触らないでください）。** 流した物：whole-value・number-words・word-operands・accepted・words-lang・angle-words・refused-words など全部 0、npm test 688。FP-1 は案のとおり直した。
+  - 見つけた断りすぎ 1 つ（2.3.0 より悪い）：`6時間/2`・`10メートル/2` が止まる（2.3.0 は 3 h・5 m）。`10 metros/2`・`100 Euro/3`・`100 metros/20 segundos` も 61 では読めた。値が「数と単位 1 つ」で、横に掛かる言葉が無い時の `/` は読むように直す。
+  - 実装2 へ：私が先端を書いたら、reading の段をもう一度流してください。
