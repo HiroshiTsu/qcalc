@@ -6557,9 +6557,9 @@ factor x²−1	(x − 1)(x + 1)
 expand (x+1)²	x² + 2x + 1
 expand(x+1)²	1.0000000010000000005^(x^2 × a·d) × 1.0000000010000000005^(a·d) × 1.000000002000000002^(x a·d) { Did you mean "expinv" (instead of "expand")? }
 simplify (x²-1)/(x-1)	REFUSED “simplify” is not a known unit or name. Check the spelling
-solve x²=4	false
-solve x² = 4	false
-solve 2x+1=7	false
+solve x²=4	[2  −2]
+solve x² = 4	[2  −2]
+solve 2x+1=7	3
 derivative x²	2x
 derivative of x²	REFUSED “of” is not a known unit or name. Check the spelling
 diff x²	2x
