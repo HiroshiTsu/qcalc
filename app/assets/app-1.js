@@ -8915,8 +8915,10 @@
     markHistScrolled();
   }
   function drawOlderLater(job) {
-    if (window.requestIdleCallback) window.requestIdleCallback(() => drawOlder(job), { timeout: 400 });
-    else setTimeout(() => drawOlder(job), 30);
+    // ((2.3.2, item 47) not while keys are pressed: it goes on 400 ms after the last)
+    const go = () => { const wait = bindLongPress.up + 400 - performance.now(); if (wait > 0 && olderJob.current(job)) setTimeout(() => drawOlderLater(job), wait); else drawOlder(job); };
+    if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 400 });
+    else setTimeout(go, 30);
   }
   function drawOlder(job) {
     if (!olderJob.current(job) || olderLeft <= 0) return;
@@ -8925,8 +8927,11 @@
     for (let i = from; i < to; i++) if (!history[i].star) items.push(historyItem(history[i]));
     const fromBottom = histEl.scrollHeight - histEl.scrollTop;
     const firstItem = histEl.querySelector(':scope > .h-item');
-    for (const it of items) histEl.insertBefore(it, firstItem); // (below the pinned lines)
-    for (const it of items) fitMatrices(it);
+    // ((2.3.2, item 47) fitted all together, in a box of their own for a moment: one by one, the browser laid out the whole history for each line, and with 1,000 lines the keys waited up to a second at the start)
+    const box = el('div', {}, ...items);
+    histEl.insertBefore(box, firstItem); // (below the pinned lines)
+    fitMatrices(box);
+    box.replaceWith(...items);
     histEl.scrollTop = histEl.scrollHeight - fromBottom; // the lines on the screen stay where they were
     olderLeft = from;
     if (olderLeft) drawOlderLater(job);

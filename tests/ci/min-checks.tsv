@@ -327,6 +327,7 @@ tests/ui/test-deletekey230.js	1
 tests/ui/test-detailunits232.js	1
 tests/ui/test-diafit200.js	5
 tests/ui/test-dsolve221.js	1
+tests/ui/test-early232.js	70
 tests/ui/test-echo231.js	15
 tests/ui/test-emb200.js	12
 tests/ui/test-engineuses221.js	1
