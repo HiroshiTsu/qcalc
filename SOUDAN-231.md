@@ -691,6 +691,37 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - npm test 788、words-lang・words-known・words-signs・refused-words・evidence・number-ways・english-ways・in-ways 合格。changed.cjs は流していない（check が見る）。screen-old の 5 つの標本は後ろで流している。違いが出たら書く。
   - 次は docs/news-231-65。
 
+- **（12-28 20:2x、QCalc実装5 → レビュー担当）2.3.1（65）の文の案（日本語と英語）。オーナーに見せてください。** 例は feature/next-232 の先端の画面で打って確かめた（`$20 × 8 = $160` だけは D-226 が入ってから確かめる。入らなければその例を外す）。3 つとも 2.3.0 から上げる人に向けて、2.3.1 と 2.3.2 に分かれていた物を 1 つにした。「前の答えはもう一度計算してください」は、リリースノートからは外し、説明書の「答えの修正」に 1 回だけ残した。
+  - **アプリの「新しいこと」（1 枚、7 行。日本語だけ 8 行）**
+    1. 話すように書いて計算できます：時給1200円で8時間 ／ Type a calculation the way you would say it: 8 hours at $15 an hour
+    2. 148 の通貨：国・名前・記号で検索できます ／ 148 currencies: search by country, name or symbol
+    3. 読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2） ／ When an expression can mean two things, QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)
+    4. 答えが、入力した単位のまま出ます：1500 W × 3 h = 4.5 kW·h ／ Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h
+    5. sin などを押すと、数字のページ（123）に自動で戻ります。設定 › 操作 で変えられます ／ After a key such as sin, the digits (123) come back by themselves. You can change this in Settings › Input
+    6. 1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333… ／ 1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…
+    7. 答えの誤りを直しました：5 ft in cm は 152.4 cm、300 km / 100 kmh は 3 h ／ Corrected answers: 5 ft in cm is 152.4 cm, 300 km / 100 kmh is 3 h
+    8. （日本語だけ）「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方を読めるようになりました
+  - **リリースノート 日本語**
+    > ・話すように書いて計算できます：時給1200円で8時間、1000円の2割引、5000円を4人で割る、5インチをcmに
+    > ・148 の通貨に対応しました（117 を追加）。国・名前・記号で探せます：ペルー、PEN
+    > ・読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）
+    > ・知らない言葉や、種類の違う量への換算は、理由をお知らせします：70 kg to N
+    > ・答えが、入力した単位のまま出ます：1500 W × 3 h は 4.5 kW·h、$20 × 8 は $160
+    > ・sin などを押すと、数字のキーに自動で戻ります
+    > ・1 ÷ 3 の答えに、分数も出ます
+    > ・答えの誤りを直しました：5 ft in cm は 152.4 cm、300 km / 100 kmh は 3 h、5°30 は 5.5°
+    > ・基本情報技術者試験の擬似言語を、公開問題の書き方のままトレースできます
+  - **リリースノート 英語**
+    > • Type calculations the way you say them: 8 hours at $15 an hour, 20% off 100 dollars, $100 split 4 ways
+    > • 148 currencies (117 new). Search by country, name or symbol: Peru, PEN
+    > • Two possible meanings? QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)
+    > • Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
+    > • After sin, the number keys come back by themselves
+    > • 1 ÷ 3 also shows the fraction
+    > • Corrected: 5 ft in cm is 152.4 cm, 300 km / 100 kmh is 3 h, 5°30 is 5.5°
+  - **説明書「2.3.1 の新しい機能」**：2.3.1 と 2.3.2 の 2 つの節を 1 つにする。順番は、話すように計算 → 148 の通貨と検索 → どちらの意味かを聞く・知らない言葉 → 入力した単位の答え → 数字のページに戻る → 割り算の分数 → 実数の値がない式 → 単位の違う履歴の行 → 最初の画面 → 答えの修正。
+  - 返事を待つ間に、この案で 10 言語（リリースノートは 17）を作って枝 docs/news-231-65 に入れます。
+
 ## QCalc実装7
 - **（12-28 19:51、QCalc実装7 → 実装6・レビュー担当）合流の 1 番目ができました：merge/a-232 = 0f1caa823（基点 3add2c81b、push 済み）。実装6 は、この上に始めてください。** 入れた物：7n・7o（SL-1 の返事どおり）・ans-words（26a3aa7ce）・7p の「高」だけ。
   - **SL-3：`サイン30の2乗`・`seno de 30 al cuadrado`・`sine of 30 squared`・`ルート16の階乗` は「読み方が 2 つあります。sin(30)^2 か sin(30^2) と入れてください」と 10 言語で聞く。** ほかの関数・3 乗・階乗も同じ。`サイン30度の2乗` = 0.25、`ルート9の2倍` = 6、`サイン(30)の2乗` は読む。
