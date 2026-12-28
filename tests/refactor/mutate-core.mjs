@@ -26,6 +26,7 @@ const TESTS = { 'measures.ts': ['core/test/rateunit.test.ts', 'core/test/tree.te
 const EQUIVALENT = [
   // (gap: was there a space before what comes next. next() sets it before it is looked at, but at the start of the text, where a / begins no expression)
   ['spoken.ts', "let s = t.trim().replace(/\\s+/g, ' '), typed = '', gap = false", 'false→true'],
+  ['spoken.ts', "if (after() === 'num' && l.length > 1 && l.slice(-9).some((x) => x.v === 'point')", '>→>=', '(tokens) with one token before, that one is a number (after): it is no point'],
   ['forms.ts', 'for (; j < t.length; j++) {', '<→<=', '(reciprocalRoots) one step after the end: there is no sign there, and j is past the end either way: the bracket is not closed'],
   // ((2.3.1, AN-1) angles.ts: the nodes that are made for the writer)
   ['angles.ts', "const toDefault = (x: Tree): Tree => ({ k: 'call', name: 'radtodef',", 'false→true', '(toDefault) bare is how a call was typed: the writer puts the brackets round every call'],
@@ -92,8 +93,9 @@ const EQUIVALENT = [
   ['lex.ts', "if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i))", '>→>=', '(numberEnd) j = i only at "." before a digit, where the first test is true already'],
   ['lex.ts', 'if (e && j > i) { j += e[0].length;', '>→>=', '(numberEnd) at the exponent j > i always: a number starts with a digit or ".digit", which is read before'],
   // (a quote right after a value: close is −1 or after i + 1; close = i + 1 is the quote itself next, which is no letter)
-  ['lex.ts', 'if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))', '>→>=', "(scan) close = i + 1: the next character is the closing quote, no letter: an op either way"],
-  ['lex.ts', 'if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))', '+→-', "(scan) close is −1 (false either way, i > 0 after a value) or at least i + 1 (as for >=)"],
+  ['lex.ts', 'if (!size && (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))))', '>→>=', "(scan) close = i + 1: the next character is the closing quote, no letter: an op either way"],
+  ['lex.ts', 'if (!size && (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))))', '+→-', "(scan) close is −1 (false either way, i > 0 after a value) or at least i + 1 (as for >=)"],
+  ['lex.ts', 'const size = adj ? ', '<→<=', '(scan) close is never 0: it is searched from i + 1'],
   ['lex.ts', "push('text', close < 0 ? t.length : close + 1)", '<→<=', '(scan) close is never 0: it is searched from i + 1'],
   // ((2.2.1 stage 4a) readCell: the decimal sign first (".5"): ip "" or the whole text gives no typed decimal that decEq takes either way)
   ['numbers.ts', "at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);", '<→<=', '(readCell) at = 0 (".5"): typed is ".5" (not a decimal for decEq: no digit before the point) or ".5.5" (not one at all): r.dec either way'],
