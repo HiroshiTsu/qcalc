@@ -85,4 +85,6 @@ GitHub の mutate が落ちていたのは前からの抜けで（engine.ts の 
 8. 効果確認：前は欄が −865 px、後は画面の中。模擬の画面。
 9. 残存リスク：GitHub で落ちた時の「円の半径」「接線の x」そのものは、手元では再現できていない。同じ型を別の手順で再現して直した。
 
+GitHub の check で、道具の答えの控え（price-split 18、money-tools 113）が例の額の変化で落ちた。違うのは割り勘・ローン・積立の例から始まる分だけ、計算は同じと確かめ、理由 EXAMPLES-231（例の額を地域の通貨の大きさにした。D-227）を付けて控えに足した。
+
 流した物：npm test 820、型・ratchet・parts、first232（10 言語）、roundedvalues210（17）、deletekey230（教科書）、exprboxes230（グラフの画面だけ、3 つの大きさ）。solved231（59）、deletekey230（3 つの入力すべて）。流していない：exprboxes230 の全部の画面、20 万桁、実機。
