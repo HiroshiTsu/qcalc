@@ -220,6 +220,6 @@ test('MU-5 a scale after a number with a point is of the places, and only then; 
   for (const t of ['2.5 million', 'two plus 2.5 million', 'two squared plus pi/2', 'two squared + x/2', 'two percent plus one plus x/2']) assert.equal(spokenExpr(t), '', t);
 });
 test('MU-7 nine digits after the point and a scale: stopped by the gate, no value (what tokens makes of it is 2.1234567891000000; when it is read as 2123456.789 this line is to be changed)', () => {
-  const t = 'two point one two three four five six seven eight nine million'; assert.notEqual(typeof ofVoice(t, spokenExpr(t)), 'string');
+  const t = "two point one two three four five six seven eight nine million"; assert.notEqual(typeof ofVoice(t, spokenExpr(t)), 'string');
   assert.equal(ofVoice('two point one two three four five six seven eight million', '2123456.78'), '2123456.78');
 });
