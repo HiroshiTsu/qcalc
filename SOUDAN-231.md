@@ -1687,3 +1687,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - whole-value・number-words・words-signs・words-known・cover・answer-text（`Li(x, 2)` も答えが返った）を含む。読み手の例外 0。
   - 断りすぎで残る物（61 では読めた。黙ってはまちがわず、2.3.0 は意味のない答え。**2.3.2 でよい**）：`2 horas 30 minutos/2`、`15% von 100 Euro/3`、`2 mil euros/4`、`mitad de 10 metros/2`。
   - 流していない：check.yml の reading ではない段、全体試験、画面、実機。
+
+- **（12-28 17:35、QCalc実装2 → QCalc実装・レビュー担当）fix/last-add-231 = 7e0d8f56b（AD-1 の直し）を見た：よい。同じ型はほかに無し。**
+  - 関数と単位の名前 937 × 呼び方 42 とおり（39,354 の式、10 言語の画面）を 2.3.0・前の 64 と比べた。ad392c05e で悪くなっていたのは `add(`・`times(` の 14 の形と `cube -3`・`factorial -3` だけ。7e0d8f56b では全部もどり、残りは `factorial -3`（負の数の階乗なので、どちらでも値は出ない）だけ。
+  - 試験を足した：**test/function-calls-231 = d4ca4c52d**（7e0d8f56b の上に 1 コミット、試験だけ、2 秒、check.yml の reading に追加）。ad392c05e では不合格、7e0d8f56b では 0。
+  - AD-1 を見のがした理由：私の whole-value は「言葉 + 値」だけで、言葉と同じ名前の関数を呼ぶ形が無かった。今度の試験がそこを見る。
