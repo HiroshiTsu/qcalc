@@ -119,7 +119,13 @@
   const lineDefs = definedVars.lines = {
     of: new Map(), // cache-ok: state (the definitions the engine has)
     now: (nm, fn) => { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm); return d && (fn && tempFuncs.has(nm) ? d : fn ? d.expr : d.value); },
-    keep(nm, h, expr, fn) { if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null }); else lineDefs.of.delete(nm); },
+    // (by: what y = a·a gave y, with what each name in it was then: y/a has one error of a (ER-20). A name in it given a value again ends that)
+    keep(nm, h, expr, fn) {
+      for (const [, x] of lineDefs.of) if (x.by && x.by.uses.some(([u]) => u === nm)) x.by = null;
+      const by = h && !fn ? QalcCore.source.madeBy(String(expr)) : null;
+      if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null, by: by && { body: by.body, uses: by.uses.map((u) => [u, lineDefs.now(u, false)]) } }); else lineDefs.of.delete(nm);
+    },
+    made(nm) { const x = lineDefs.of.get(nm); return x && x.by && !x.fn && x.now && x.now === lineDefs.now(nm, false) && x.by.uses.every(([u, v]) => v && lineDefs.now(u, false) === v) ? x.by.body : ''; },
     read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
     has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
     // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
@@ -146,6 +152,7 @@
       return true;
     }
   };
+  QalcCore.source.useMade((nm) => lineDefs.made(nm));
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
     const r = await userDefs();

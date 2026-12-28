@@ -8,7 +8,7 @@ import { unsure } from './asks.ts';
 import { asShown } from './pairs.ts';
 import { ansIn, fromAnswer } from './lex.ts';
 import { unitsKept } from './vars.ts';
-import { bare, ends, longIn, nearIn, padSure, spanOf, spreadOf } from './width.ts';
+import { bare, bareIn, ends, longIn, nearIn, padSure, spanOf, spreadOf } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
 export type Row = { readonly input?: unknown; readonly result?: unknown; readonly approx?: unknown; readonly base?: unknown; readonly cmp?: unknown; readonly prec?: unknown;
@@ -288,6 +288,21 @@ export function spreadKept(answer: string, value: string): string {
   const bare = (t: string): string => t.replace(/(\.\d*?)0+(?=±|E|$)/g, '$1').replace(/\.(?=±|E|$)/g, '');
   return full && (bare(full) === bare(own![0]) ? answer : answer.replace(own![0], full)); // (5.00±0.10 has all of its digits: as it is shown)
 }
+const SPREADS = new RegExp('([−-]?' + NUMBER + ')±(' + NUMBER + ')', 'g'), INTERVALS = /interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g;
+/** The same of an answer with several, [1.234±0.012  2.00±0.46], 3.142±0.013 + 4i, the solutions of x² = 4±0.1: each with the interval of the value that is its own, in their order; and the value without
+ * these (rest): the 4 of 0.429±0.018 + (4/7) × i was taken for the approximate 0.411…0.446, and three times it had ±0.22i (ER-18). null: not each of them is found in the value. */
+function spreadsKept(answer: string, value: string): { readonly text: string; readonly rest: string } | null {
+  if (!answer.includes('±') || answer.length > 40000 || value.length > 400000) return null;
+  const all = [...value.matchAll(INTERVALS)], turned = (t: string): string => (/^[−-]/.test(t) ? t.slice(1) : '-' + t); let next = 0, rest = value, lost = all.length > 200 || widths(answer) > 200;
+  const text = lost ? '' : answer.replace(SPREADS, (own: string, mid: string, far: string) => {
+    for (let i = next; !lost && i < all.length; i++) {
+      const [whole, a, b] = [all[i]![0], all[i]![1]!, all[i]![2]!], full = spreadOf(mid, far, [a, b]) || spreadOf(mid, far, [turned(b), turned(a)]); // (3 − 4.0±0.2i: the sign stands before it)
+      if (full) { next = i + 1; rest = rest.replace(whole, '1'); return bareIn(full) === bareIn(own) || widths(full) !== 1 ? own : full; }
+    }
+    lost = true; return own;
+  });
+  return lost ? null : { text, rest };
+}
 /** 5.1E2 or 1.5 km, the engine's decimal form of 0x200.0±0x1.0, with the error that value has: 512±1 (base 16: M+ of 512±1 was 510±5, ER-3). With a ± of its own: spreadKept. */
 export function spreadBack(input: string, value: string): string {
   if (input.includes('±')) return spreadKept(input, value);
@@ -296,8 +311,8 @@ export function spreadBack(input: string, value: string): string {
 }
 /** The engine's form of an answer; where it has lost an error of it (widthLost), the answer shown with the digits of value, '' when there are none. */
 export function notLost(result: unknown, input: string, base: unknown, value: string): string {
-  const last = String(result).split(' ≈ ').pop()!;
-  return !input ? input : widthLost(result, input, base) ? spreadKept(last, value) : String(base || 10) !== '10' && widths(last) > widths(input) ? spreadBack(input, value) : input;
+  const all = solutions(result, '=', base, 0), last = all ? all.input : String(result).split(' ≈ ').pop()!; // (x² = 4±0.1: both of them; the engine's text of them is [2.0  −2.0], ER-18)
+  return !input ? input : widthLost(result, input, base) ? spreadKept(last, value) || (spreadsKept(last, value) || { text: '' }).text : String(base || 10) !== '10' && widths(last) > widths(input) ? spreadBack(input, value) : input;
 }
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
@@ -306,6 +321,7 @@ export function notLost(result: unknown, input: string, base: unknown, value: st
 export function answered(input: string, value: string, h: Row, used: readonly Row[] = []): Fields {
   if (!h.approx) return { input };
   const own = spreadKept(input, value); if (own) return { input: own };
+  const each = spreadsKept(input, value); if (each) { const near = used.flatMap((p) => (ofRow(p) || { near: [] }).near).concat(nearIn(each.text, each.rest, digitsOf(h) || 15)); return near.length || longIn(each.text, String(h.expr || ''), digitsOf(h) || 15).length ? { input: each.text, near } : { input: each.text }; }
   const sum = AMOUNT.exec(input); if (sum) return !byRate(sum[1]!, h.result) || sum[2]!.replace(/^0?\.0*|\./g, '').length < 12 ? { input } : { input, near: [sum[2]!] }; // (money by a rate: what is worked out of it is ≈, and shown as money is. One that ends, ¥220368.96, has all its digits: no width)
   // (5 $/kg to ¥/lb, 355.801714031464 ¥/lb: a price by a rate, in the money of the settings, where the engine has no rate left to say so: #n × 3 was "=", BR-4)
   const price = /^[−-]?(\d+\.\d+) (?:\p{Sc}|\p{Lu}{3})(?![\p{L}\p{N}_])/u.exec(input); if (price && toldDigits(price[1]!) > 11) return { input, near: [price[1]!] };
