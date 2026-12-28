@@ -22,17 +22,22 @@
 3. **`50 out of 200`・`50 von 200` は 50 ÷ 200。** 理由：割合の言い方。still-read の「読まない」の表から `30 von 120` を外した。別の案：止める。
 4. **`100の対数`・`log of 100` は、打った `log(100)` と同じ（自然対数で、注意が出る）。** `常用対数`・`common log` は lg。理由：同じ字で打った時とそろえる。別の案：いつも常用対数。
 5. **`sin(30) deg`・`sin 1/2 deg` は断る**（SD-1、2.3.1 と同じ）。
-6. 言葉の読みのファイル qalc-words.js の上限を 62,000 → 84,000 バイトにした（今 80,193）。理由：最初の画面の後に読むので、起動の画面には効かない見込み（起動の時間は測り直していない）。入力 1 回の読みは 1〜2 ms、初めの 1 回だけ数十 ms（この機械で）。文字の種類（漢字・かな・ハングルか、ほかか）で半分だけ使う。core は 539,127 バイト（オーナーの上限 550,000）。
+6. 言葉の読みのファイルは、合流（merge/b-232）で next-232 の 4 つの分け方に合わせた。answerunit.ts は qalc-words.js、毎日の言い方（phrases.ts）は qalc-phrases.js。qalc-phrases.js の上限を 40,000 → 52,000 バイトにした（今 48,835）。理由：10 言語の言い方が入った。qalc-words.js と同じ上限。
 
-## 64（2.3.1）と合わせる時
+## 合流（枝 merge/b-232、2026-12-28）
 
-基点は next-232 の形（3979da9b6）のまま。**7 回目の合流（64 を next-232 に入れる）の先端が出たら、こちらで取り込んで、ぶつかりを直してから渡す。** ぶつかる所：localwords.ts・spoken.ts・tree.ts・evidence.ts、dot-words.cjs、angle-words.cjs。DW-1〜DW-3 と SD-1 は 64 の方を取る。
+- next-232 の 7 回目（3add2c81b、64 が入っている）と、実装7 の merge/a-232（0f1caa823）の上に、6n・6o・6p・6q を合わせた。
+- ぶつかった所の決め方：
+  - `2 y 1/2` の形は next-232 の `(2+1/2)`。localwords.ts と spoken.ts は next-232 と a-232 の物をそのまま使う。
+  - 台湾の中国語の `1000元打8折` は聞かずに TWD で 800（BR-1 と同じ）。everyday-ways の表を直した。
+  - `255 in hex` の形を、遅くならない書き方に直した（regex-scan）。`ms for 16,000` は `for` を断る（still-read）。
+- `pi to 4 decimals` は `round(pi, 4)`（実装8 の頼み。単位の無い式だけ）。
+- 注意：qalc-voice.js は 26,997 バイトで、上限 27,000 まで 3 バイト。次に声の読みに足す時は、別のファイルへ移すか、上限を決め直す。
 
 ## 残る物
 
 - 止まる：`5に3を足して2を掛ける`（続けて行う計算）、`1000円の税込`（率が無い）、`area of a circle with radius 5`、`50 to 60 percent change`、`5カップをmlに`（日本の 200 mL か、アメリカの 237 mL かが決まらない）。
 - `asin 0.5 deg` は、RAD で 0.52°（2.3.0 と同じ）。
-- 64（fix/last-7n-231）の localwords.ts と合わせた後は、`2 sin 30度`・`100 tan30度` が `(2 sin 30) deg` と包まれて断られる。包まないように直せば、木が正しく読む。
 
 ## 流した試験
 
@@ -44,3 +49,5 @@
 - 画面（全部合格）：everyday232 4、english232 5、phrases232 3、unitshown232 17、rateunit232 6、detailunits232 4、wordsfile232 6、dotwords231 13、wordslang231 9、aspercent231 21、orwords231 41、intwords221 5、convertanswer221 7、keptunit231 4、article231 74、inch200 5、targetnote231 130、toolwords231 5、wordssaid221 7、csvkept210 7、convfirst230 6、last3-231 13、convwhole210 4、csvappend210 10、csvresults210 6、toolcsv210 6、histcsvrefs210 5、dataguide210 7、fitkept210 6、priceshown210 9、review6-top210 4。
 
 流していない：全体試験、20 万桁の回帰試験、起動の時間の測り直し、AAB・APK、実機、本物の音声入力、読み上げ、64 と合わせた形。
+
+合流した形（merge/b-232）で：npm test 797 合格・0 失敗、typecheck、型 200、ratchet、parts（cross 2,444）、unused、still-read、everyday-ways 1,783、english-ways 5,702、price-ways、scale-words 1,833、angle-words 10,256 は違い 0。ほかの読みの段・画面の試験・全体試験は、この形では流していない（GitHub の check と 8 回目で見る）。

@@ -169,7 +169,7 @@ return sayings(s,read,names)}
 const LENGTH='(\\p{L}{2,}|m)(?![\\p{L}\\p{N}_(])',WHOLE_PART=/(?<![\p{L}\p{N}_.,^/)] ?)(\d+) and (\d{1,3})\/(\d{1,3})(?![\d.,/^])/gu,PART_OF=/(?<![\p{L}\p{N}_.,^/)] ?)\(?(\d+\/\d+|[¼-¾⅐-⅞])\)? (?:of )?an? (?=(\p{L}{2,}))/gu;
 const AREA=new RegExp('(?<![\\p{L}_])(?:(square|sq\\.?)|cubic|cu\\.?) '+LENGTH,'gu');
 const BOTH=new RegExp(' (?:to|in) (?:'+['feet|foot|ft~inch(?:es)?|in','pounds?|lbs?~ounces?|oz','stones?~pounds?|lbs?','hours?|hrs?|h~min(?:ute)?s?','min(?:ute)?s?~sec(?:ond)?s?|s','days?~hours?','weeks?~days?','years?~months?|days?','months?~days?','yards?|yd~feet|ft','miles?|mi~yards?|feet|ft','meters?|metres?|m~cm|centimet(?:er|re)s?'].map((p)=>p.replace(/^(.*)~(.*)$/,'($1),? (?:and |& ?)?(?:$2)(?:,? (?:and |& ?)?\\p{L}+)?')).join('|')+')$','u');
-const MANY=/^(?:how many )?((?:(?:square|cubic|sq\.?|cu\.?) )?\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu,PAIRED=/^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u,ROUNDED=/^(?:round(?:ed)? )?([\d.]+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
+const MANY=/^(?:how many )?((?:(?:square|cubic|sq\.?|cu\.?) )?\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu,PAIRED=/^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u,ROUNDED=/^(?:round(?:ed)? )?((?:[\d.#√π()+−×÷*/^ -]|pi|e|sqrt|ans)+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
 const FORCE='L M T-2',NAMED=new Map('light year=ly|nautical mile=nmi|fluid ounce=fl_oz|metric ton=t|short ton=s_ton|long ton=l_ton|troy ounce=oz_t|watt hour=W h|kilowatt hour=kW h|megawatt hour=MW h'.split('|').map((x)=>x.split('='))),TWO_WORDS=/(?<![\p{L}_])(light|nautical|fluid|metric|short|long|troy|(?:kilo|mega)?watt)[ -](\p{L}+)(?![\p{L}\p{N}_(])/giu;
 const HEAT=/^([−-]?[\d.]+) ?([cf]) (?:to|in|into) ([cf])$/,WARM=/^([−-]?[\d.]+) ?(?:deg|degrees?|°) (?:to|in) (?:°?([CF])|(c|f)[a-z]{6,})$/i,BY_X=/(?<=[\p{L}\p{N})²³$€£¥!%°]) x (?=[\d$€£¥(.√∛π]|pi(?!\p{L}))/gu;
 const DMS=/(?<![\p{L}\p{N}_.,^])(\d+) ?(?:deg|degrees?|°) ?(?:and )?([1-5]?\d(?:\.\d+)?) ?(?:min|minutes?|arcmin|arcminutes?|′)(?: ?(?:and )?([1-5]?\d(?:\.\d+)?) ?(?:s|sec|seconds?|arcsec|arcseconds?|″))?(?![\p{L}\p{N}_(^²³/])/gu;
@@ -179,7 +179,7 @@ const q=MANY.exec(e),two=PAIRED.test(t.trim())?PAIRED.exec(e):null,d=ROUNDED.exe
 const qu=q?q[1].replace(/^(?:(sq\w*\.?)|cu\w*\.?) (.+)$/u,(_,sq,u)=>u+(sq?'^2':'^3')):'';
 if(q&&kindOf(qu)&&kindOf(qu)===kindOf(q[3])&&![qu,q[3],'in'].some((x)=>own(x)))return(/^\d/.test(q[2])?q[2]:'1')+' '+q[3]+' to '+qu;
 if(two&&two[2].toLowerCase()!==two[3].toLowerCase()&&[two[2],two[3]].every((x)=>(isCode(x)||kindOf(x)==='$')&&!own(x)))return two[1]+' '+two[2]+' to '+two[3];
-if(d)return'round('+d[1]+', '+d[2]+')';
+if(d&&d[1].split('(').length===d[1].split(')').length)return'round('+d[1]+', '+d[2]+')';
 const h2=/ in (hex|bin|oct)$/i.exec(e);
 if(h2&&!own(h2[1])&&/\d/.test(e))return e.slice(0,h2.index)+' to '+h2[1];
 e=e.replace(/(?<= )into(?= \p{L})/gu,'to').replace(DMS,(_,a,b,c)=>a+'° '+b+'′'+(c?' '+c+'″':''));

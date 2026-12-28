@@ -74,7 +74,7 @@ for (const [t, made, comma, all] of list) {
 // (the voice: every sentence of core/test/spoken.test.ts)
 let voices = 0;
 for (const m of fs.readFileSync(path.join(ROOT, 'core/test/spoken.test.ts'), 'utf8').matchAll(/'((?:[^'\\\n]|\\.)+)'/g)) {
-  const t = m[1].replace(/\\'/g, "'").replace(/\\u00a0/g, '\u00a0'), made = P.spoken.spokenExpr(t); if (!made) continue;
+  const t = m[1].replace(/\\'/g, "'").replace(/\\u00a0/g, '\u00a0'), made = P.spoken.spokenExpr(t); if (!made || made.includes(P.tree.UNREAD)) continue; // (asked, SL-3: it does not come to the gate)
   const on = (x) => { const p = VOICE.ofVoice(t, x); return typeof p === 'string' ? '' : p.what; };
   voices++; if (on(made)) wrong.push(on(made) + '\t' + t + '\t' + made); else changes(t, made, on, true);
 }
@@ -86,10 +86,10 @@ const JAPANESE = ['A足すB','A引くB','A掛けるB','A割るB','AたすBひく
 let sentences = 0, twice = 0; const stopped = [], same = [];
 const filled = (f, a, b) => f.replace(/A/g, a).replace(/B/g, b), value = (t) => { const n = P.tree.parse(t); return n.k === 'refused' || n.k === 'other' ? '' : String(P.write.forEngine(n)); };
 for (const [forms4, V] of [[ENGLISH, EN], [JAPANESE, JA]]) for (const f of forms4) for (const a of V) for (const b of f.includes('B') ? V : ['']) {
-  const t = filled(f, a, b), made = P.spoken.spokenExpr(t); if (!made) continue;
+  const t = filled(f, a, b), made = P.spoken.spokenExpr(t); if (!made || made.includes(P.tree.UNREAD)) continue; // (asked, SL-3: it does not come to the gate)
   sentences++; if (typeof VOICE.ofVoice(t, made) !== 'string') stopped.push(t + '\t' + made);
   if (!b || a === b) continue;
-  const other = P.spoken.spokenExpr(filled(f, b, a)); if (!other || value(other) === value(made) || !/[−÷^]/.test(made)) continue;
+  const other = P.spoken.spokenExpr(filled(f, b, a)); if (!other || other.includes(P.tree.UNREAD) || value(other) === value(made) || !/[−÷^]/.test(made)) continue;
   twice++; if (typeof VOICE.ofVoice(t, other) === 'string') same.push(t + '\t' + other);
 }
 const tell = (id, l, text) => { console.log((l.length ? 'FAIL ' : 'PASS ') + id + '  ' + text + l.length); l.slice(0, show).forEach((x) => console.log('    ' + x)); };

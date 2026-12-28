@@ -64,6 +64,7 @@ const FRACTION=/^\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐
 const fractionAt=(t)=>(FRACTION.exec(t)||[''])[0];
 const BEFORE='(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
 const GROUPS=new RegExp(BEFORE+'\\d{1,3}(?:[ \\u00a0\\u2009\\u202f]\\d{3})+(?!\\d)','gu'),MIXED=new RegExp(BEFORE+'\\d+[ \\u00a0\\u2009\\u202f]+\\d+ *[/÷] *\\d','u'),HALF=new RegExp(BEFORE+'(\\d+)[ \\u00a0\\u2009\\u202f]+(?=[¼-¾⅐-⅞])','gu');
+const withoutStop=(s)=>s.replace(/(?<=\d)[.。．](?=\s*(?:$|[^\d\s.\p{L}'"]|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]))/gu,'');
 function wholeNumbers(s){if(/\d\.\d*\.\d/.test(outsideTexts(s,'')))return'';
 if(s.includes('['))return s;
 const w=mapOutsideTexts(s,(p)=>p.replace(GROUPS,(n)=>n.replace(/\D/g,'')).replace(HALF,'$1'));
@@ -137,7 +138,7 @@ const m=/^(.*?)\s*[%‰]$/s.exec(t);
 return m&&(/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1])||inBrackets(m[1]))?t:''}
 function putValue(v,before,after){const p=percentOnly(v);
 return p&&/(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before)&&/^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after)?p:'('+v+')'}
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})})();
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})})();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
 const CIRCULAR=Object.freeze(['sin','cos','tan','sec','csc','cot']);
@@ -1302,6 +1303,7 @@ const cash=(w)=>w!=='all'&&(/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!long
 function meantTo(left,right){const w=right.trim(),a=LAST.exec(left.trim()),b=LAST.exec(w),l=read1(readOnce(left,true)),r=read1(readOnce(right,true));
 const of=(n,u)=>measureOf(n)||(/^[kMGTP]?i?bits?$/.test(u.split('/')[0])?(u.includes('/')?'D T-1':'D'):null);
 if(!l)return false;
+if(/^(?:ans|#\d+|\((?:ans|#\d+)\))$/.test(left.trim()))return!own('ans')&&!own(w)&&(cash(w)||(!!r&&isUnits(r)));
 const m=of(l,a?a[0]:''),known=(u)=>isUnit(u.replace(/[23²³]$/,''))||/^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
 if(m&&r&&isUnits(r)&&measureOf(r)===m)return true;
 if(/^l\/100 ?km$/i.test(w)||(w==='mpg'&&/l\/100 ?km$/i.test(left.trim())))return m==='L-2'||m==='L2';
