@@ -96,3 +96,8 @@ test('LP-1 a fraction in English words before percent is its value (it was refus
   for (const [t, e] of Object.entries({ 'two and a half percent of 80': '(2+1/2)%×80', 'one half percent of 80': '(1/2)%×80', 'three quarters percent of 80': '(3/4)%×80', '80 plus two and a half percent': '80+(2+1/2)%' })) assert.equal(spokenExpr(t).replace(/\s/g, ''), e, t);
   for (const t of ['90分の15%', '1時間30分パーセント']) assert.equal(spokenExpr(t), '', t);
 });
+
+test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.3.1 only); add 3 to 5 and the sum of 5 and 6 are read', () => {
+  for (const t of ['sum of 1 to 100', 'the sum of 1 to 10', 'sum of 1 to 10 times 2']) assert.equal(spokenExpr(t), '', t);
+  for (const [t, e] of Object.entries({ 'add 3 to 5': '3+5', 'the sum of 5 and 6': '5+6', 'sum of 1 and 2 and 3': '1+2+3', 'add 5 and 6': '5+6' })) assert.equal(spokenExpr(t), e, t);
+});
