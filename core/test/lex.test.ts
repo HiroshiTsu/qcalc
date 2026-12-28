@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop } from '../src/lex.ts';
+import { fractionAt, percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -211,4 +211,13 @@ test('LX-I a number in groups is one number before the words are read, one with 
 });
 test('LX-J the full stop of a sentence is no part of the number before it; a decimal point is (ルート5.)', () => {
   for (const [t, want] of [['ルート5.', 'ルート5'], ['三 割る 5. 足す 2', '三 割る 5 足す 2'], ['raíz de 16. ', 'raíz de 16 '], ['5。', '5'], ['1.5', '1.5'], ['1.5.', '1.5'], ['5. 3', '5. 3'], ['5.E3', '5.E3'], ['5. m', '5. m'], ['.5', '.5'], ['x.', 'x.']]) assert.equal(withoutStop(t!), want, t);
+});
+test('LX-K (MUTANTS-65) a quote after a number is feet or inches, also with a space between; before a name it begins a text', () => {
+  for (const [t, want] of [['6"x4"', 'num:6 op:" name:x4 op:"'], ['x"x4"', 'name:x text:"x4"'], ['6"abc"', 'num:6 text:"abc"'], ['6"x4', 'num:6 op:" name:x4'], ['x"a', 'name:x op:" name:a'], ['5""', 'num:5 op:" op:"'],
+    ['3 "', 'num:3 op:"'], ["5 ''", "num:5 op:' op:'"], ['3 "+4 "', 'num:3 op:" op:+ num:4 op:"'], ['3 " + 4 "', 'num:3 op:" op:+ num:4 op:"'], ['3 " + ab "', 'num:3 op:" op:+ name:ab text:"'], ['3 " x4"', 'num:3 op:" name:x4 op:"'], ['3 " 4', 'num:3 op:" num:4'], ['3 " abc', 'num:3 op:" name:abc'],
+    ['3 " abc"', 'num:3 text:" abc"'], ['3 "x4 "', 'num:3 text:"x4 "'], ['3 "abc"', 'num:3 text:"abc"'], ['6 "a', 'num:6 text:"a'], ['x "ab"', 'name:x text:"ab"'], ['abc def ghi 5 "+3 "', 'name:abc name:def name:ghi num:5 op:" op:+ num:3 op:"']] as const) assert.equal(kinds(t), want, t);
+  const far = 'a'.repeat(50); assert.equal(kinds(far + ' 6"x4"'), 'name:' + far + ' num:6 op:" name:x4 op:"'); assert.equal(kinds(far + ' 6 " x4"'), 'name:' + far + ' num:6 op:" name:x4 op:"');
+});
+test('LX-L (MUTANTS-65) fractionAt: 3/4 at the beginning, and nothing when there is none', () => {
+  for (const [t, want] of [['3/4 al cuadrado', '3/4'], ['1.5/2', '1.5/2'], ['x', ''], ['', ''], ['1/2/3', ''], ['3/4²', ''], ['a 3/4', '']] as const) assert.equal(fractionAt(t), want, t);
 });

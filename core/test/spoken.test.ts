@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { enNumber, jaNumber, spokenExpr } from '../src/spoken.ts';
 import { ofTeX } from '../src/evidence.ts';
 import { ofVoice } from '../src/voice.ts';
+import { useDefined } from '../src/symbols.ts';
 
 const all = (o: Record<string, string>) => { for (const [t, want] of Object.entries(o)) { assert.equal(spokenExpr(t), want, t); gated(t, want); } };
 // (the gate, evidence.ts: what was made has every mark of what was said; and with one of its digits, signs or letters out, or twice, it has not)
@@ -192,4 +193,33 @@ test("sine of (1+3)² is of the whole of it, サイン(1+3)² of the sine", () =
   for (const [t, e] of [["the sine of (1+3)²", "sin((1+3)^2)"], ["cosine of (1+3)!", "cos((1+3)!)"], ["natural log of (1+3)^2", "ln((1+3)^(2))"], ["サイン(1+3)²", "(sin(1+3))^2"]] as const) {
     assert.equal(spokenExpr(t), e, t); assert.equal(typeof ofVoice(t, e), t.startsWith("サ") ? "string" : "object", t);
   }
+});
+
+// ---- (2.3.1, MUTANTS-65: what the tests did not see of the new readers)
+const withOwn = (names: readonly string[], t: string): string => { useDefined(() => names, () => false, () => null); try { return spokenExpr(t); } finally { useDefined(null); } };
+test('MU-1 fifteen hundred and what comes after it; twenty-one hundred', () => {
+  for (const [t, e] of [['fifteen hundred', '1500'], ['twenty-one hundred', '2100'], ['twenty one hundred and five', '2105'], ['ninety-nine hundred ninety-nine', '9999'], ['fifteen hundred and two hundred', ''], ['twenty-ten hundred', '']] as const) assert.equal(enNumber(t), e, t);
+});
+test('MU-2 a day, an hour, a year: for each of them, only after an amount and before a unit that is another one', () => {
+  for (const [t, e] of Object.entries({ '3 times a day': '3/day', '5 a day': '5/day', '(2+3) an hour': '(2+3)/hour', '(5) an hour': '(5)/hour', '(2+3) kg a day': '(2+3) kg/day', '$12 an hour': '$12/hour', 'EUR 12.5 a liter': 'EUR 12.5/liter', '$5 a meter': '$5/meter',
+    '$2.5 million a year': '$2500000/year', '$3 billion a year': '$3000000000/year', '$2 thousand a day': '$2000/day', '$2.123 thousand a year': '$2123/year', '$2.123456789 million a day': '$2123456.789/day' })) assert.equal(spokenExpr(t), e, t);
+  // (half of an hour, a unit of the unit itself, a sign between two values, no unit, two moneys)
+  for (const t of ['1/2 an hour', '½ an hour', '(1/2) an hour', '5 day a day', '5 kg a rem', '5 kg a mod', '5 kg a xyzzy', '5 dollars a euro', '5 a meter', '5 km a miles', '5 feet a miles']) assert.ok(!spokenExpr(t).includes('/'), t + ' ' + spokenExpr(t));
+});
+test('MU-3 a name of the user in "half an hour", "3 times a day", "5 kg a day" is that name', () => {
+  for (const [own, t] of [['a', 'half an hour'], ['a', 'half a mile'], ['a', 'an hour and a half'], ['a', '3 times a day'], ['times', '3 times a day'], ['day', '3 times a day'], ['day', '5 kg a day'], ['day', '(2+3) a day'], ['day', '$5 a day'], ['hour', 'half an hour']] as const) assert.ok(!/\/|0\.5/.test(withOwn([own], t)), own + ': ' + t + ' ' + withOwn([own], t));
+  assert.equal(withOwn(['b'], '5 kg a day'), '5 kg/day'); assert.equal(spokenExpr('half an hour'), '0.5 hour');
+});
+test('MU-4 texts of 300 characters and more are not looked at for "a hundred" and "what is"; the question goes only from a conversion', () => {
+  const to = (t: string, n: number): string => t + ' '.repeat(n - t.length);
+  for (const [t, e] of [['a hundred plus 5', '100+5'], ['what is 5 km in miles', '5 km in miles']] as const) { assert.equal(spokenExpr(to(t, 299)).trim(), e, t); for (const n of [300, 301]) assert.equal(spokenExpr(to(t, n)), '', t + n); }
+  for (const t of ['what is 5 km → miles', 'what is 2 in 5']) assert.equal(spokenExpr(t), '', t);
+});
+test('MU-5 a scale after a number with a point is of the places, and only then; a value over a value beside words of one', () => {
+  for (const [t, e] of Object.entries({ 'two point five million': '2500000', 'two point one two three four five six seven eight million': '2123456.78', 'one plus pi/2': '1+π÷2', 'one plus two times x/2': '1+2×x÷2' })) assert.equal(spokenExpr(t), e, t);
+  for (const t of ['2.5 million', 'two plus 2.5 million', 'two squared plus pi/2', 'two squared + x/2', 'two percent plus one plus x/2']) assert.equal(spokenExpr(t), '', t);
+});
+test('MU-7 nine digits after the point and a scale: stopped by the gate, no value (what tokens makes of it is 2.1234567891000000; when it is read as 2123456.789 this line is to be changed)', () => {
+  const t = 'two point one two three four five six seven eight nine million'; assert.notEqual(typeof ofVoice(t, spokenExpr(t)), 'string');
+  assert.equal(ofVoice('two point one two three four five six seven eight million', '2123456.78'), '2123456.78');
 });

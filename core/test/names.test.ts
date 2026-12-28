@@ -88,3 +88,6 @@ test('LG-2 has a box of a tool a value in it, or a choice or a word?', () => {
   for (const t of ['12 mil', '#3', 'ans × 2', 'x + 1', 'pi', '三百', '½']) assert.equal(hasValue(t), true, t);
   for (const t of ['', 'metre', 'Brot', 'answer', 'xyz']) assert.equal(hasValue(t), false, t);
 });
+test('NA-MU (MUTANTS-65) namesAsRows: a name that ends in a character ends there, one that ends in a letter only where no letter follows', () => {
+  for (const [t, n, want] of [['距離の半分', '距離', '#900001の半分'], ['距離b', '距離', '#900001b'], ['x距離b', '距離', 'x#900001b'], ['a距b', 'a距', '#900001b'], ['2media + 1', 'media', '2#900001 + 1'], ['mediax + 1', 'media', null], ['media2 + 1', 'media', null], ['xmedia + 1', 'media', null]] as const) assert.equal((namesAsRows(t, [n]) || { text: null }).text, want, t);
+});

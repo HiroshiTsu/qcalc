@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { answerForm, perForm, undone } from '../src/answer.ts';
 import { notices, unitWord } from '../src/asks.ts';
-import { thinSettled, widthsGiven } from '../src/engine.ts';
+import { thinSettled, widthsGiven, withoutGiven } from '../src/engine.ts';
 import { bySides } from '../src/sides.ts';
 import { answered as shown, isWide, madeBy, onceEach, useMade } from '../src/source.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -84,4 +84,10 @@ test('UN1 hours (3), mins (m), with a space: times, as cm (3)', () => {
   assert.equal(sent('mins (m)'), 'min*(m)'); assert.equal(sent('5 mins (2)'), '5*min*(2)'); assert.equal(sent('lbs (3)'), 'lb*(3)'); assert.equal(sent('hours (3)'), 'hours*(3)'); assert.equal(sent('mins = 3'), 'mins = 3');
   for (const w of ['hours', 'mins', 'lbs', 'dollars', 'minutes']) assert.equal(unitWord(w), true, w); for (const w of ['foo', 'eigenvalues', 'x']) assert.equal(unitWord(w), false, w);
   assert.equal(notices('mins (3, 4)')!.calls.get('mins'), true); assert.equal(notices('mins (3)')!.calls.get('mins'), false);
+});
+test('MU-6 (MUTANTS-65) a width is the page\'s own by its form from 14 digits on, and not wider than one of the last place; what is settled keeps fewer than 10 digits as they are', () => {
+  for (const [t, own] of [['1.2345678901234±5E-13', true], ['12345678901234±5E0', true], ['12345678901234E3±5E3', true], ['1.2345678901234E5±5E-8', true], ['0.12345678901234±5E-14', true],
+    ['1.234567890123±5E-13', false], ['1.2345678901234±5E-12', false], ['1234567890123.4±5E0', false], ['1234567890123456±5E2', false], ['1.2345678901234E5±5E-7', false], ['0.1234567890123±5E-14', false]] as const) assert.equal(withoutGiven(t), own ? t.slice(0, t.indexOf('±')) : t, t);
+  const sent = '1.4142135623731±5E-14*3';
+  for (const [r, want] of [['3±0.3 + 1.234567890±0.000000001', '3±0.3 + 1.234567890±0.000000001'], ['3±0.3 + 1.2345678901±0.0000000001', '3±0.3 + 1.23456789']] as const) assert.equal(thinSettled({ result: r }, sent).result, want, r);
 });
