@@ -182,6 +182,8 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 2 horas 30 minutos/2, 60 km/2 horas are as in signs; mitad de 10 metros/2 and 15% de 100 euros/3 are the same either way)
     const free = !after && (!pre || /^of$|×$/.test(pre.v)) && /^(?:nb?u)+$/.test(run.map((z) => (z.k === 'num' && /^[\d.]+$/.test(z.v) ? 'n' : BIG.test(z.v) ? 'b' : real(z) ? 'u' : 'x')).join(''));
     if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && real(out[out.length - 2]))) || (after && p && p.v === 'and'))) return null;
+    // (raíz de 16 factorial is of the 16!, as in English; ルート16の階乗: SL-2)
+    if (pre && pre.v.endsWith('(') && after && after.v === '!' && !run.some(amount)) { const v = one1(run, read); if (!v) return null; out.push({ k: 'num', v: boxed(v) + '!', sp: x.sp }); i = e + 1; continue; }
     if (keep) {
       if (run.length < typed.length || f < 0) { if (f >= 0) return null; out.push(...run); i = e; } else for (const stop = i + f + 1; i < stop; ) out.push(l[i++]!);
       continue;

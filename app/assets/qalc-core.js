@@ -7416,6 +7416,7 @@ function spokenExpr(t,names=[]){if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((
 return '';
 if(names.some((n)=>(/^[a-z]/i.test(n)? t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))
 return '';
+let held=false;
 const l=(t.length < 300&&/[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t)&&tokens(t))||[];
 let p=0;
 if(!l.length)
@@ -7444,17 +7445,24 @@ return w==='from'||w==='into' ? one(b)+ VB[v][0]+ one(a):one(a)+ VB[v][0]+ one(b
 }
 function fac(){if(take('−'))
 return '−' + fac();
-if(p < l.length&&/.\($/.test(l[p].v)){const f=l[p++].v,e=inner(fac());
+if(p < l.length&&/.\($/.test(l[p].v)){const f=l[p++].v;
+const h=held;
+held=true;
+const e=inner(fac());
+held=h;
 if(/^[sct]/.test(f)&&/°\)\^\d+$/.test(e))
 fail();
-return f + e + ')'
+return after(f + e + ')')
 }
 if(take('½of'))
 return '(1/2)×' + fac();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
 if(part)
 return after(part);
-if(take('(')){const e=sum();
+if(take('(')){const h=held;
+held=false;
+const e=sum();
+held=h;
 if(!take(')')&&p < l.length)
 fail();
 return after(`(${e})`)
@@ -7503,7 +7511,7 @@ return take('of')? `${e}%×${fac()}`:after(e + '%')
 }
 if(/^\(\d+\/\d+\)$/.test(e)&&take('of'))
 return `${e}×${fac()}`;
-if(!take('no'))
+if((held&&!(p + 1 < l.length&&l[p + 1].v==='!'))||!take('no'))
 return e;
 if(take('half'))
 return after(one(e)+ '/2');
@@ -7999,7 +8007,7 @@ const v=/^(add|(?:the )?(?:sum of|difference (?:of|between)|product of)|subtract
 if(v){const sign=/add|sum/.test(v[1])? '+':/diff|sub/.test(v[1])? '-':/div/.test(v[1])? '/':'×',l=v[2].split(/ (?:and|to|by|from|into) (?!the )/),by=/ (from|into) /.test(v[2]);
 return '(' +(by ? l.reverse():l).map(lineOfVoice).join(')' + sign + '(')+ ')'
 }
-const kept=[],KEPT='([\uE100-\uE1FF]|(?:' + ONE.slice(1,-1).replace('[^()]*','(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]','|(?<![a-z])[a-z]')+ ')(?:\\^(?:[−-]?[\\d.]+|\\([^()]*\\)))?!?)';
+const kept=[],KEPT='((?:√ *| (?:sin|cos|tan) +)*[\uE100-\uE1FF]|(?:√ *| (?:sin|cos|tan) +)*(?:' + ONE.slice(1,-1).replace('[^()]*','(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]','|(?<![a-z])[a-z]')+ ')(?:\\^(?:[−-]?[\\d.]+|\\([^()]*\\)))?!?)';
 const on=(r,by,first=true)=>{for(let was='';was!==s&&kept.length < 200;){was=s;
 s=s.replace(new RegExp(first ? KEPT + r:r + KEPT),(_,...a)=>{kept.push(by(...a));return String.fromCharCode(0xE0FF + kept.length)})
 }
@@ -8014,6 +8022,7 @@ s=s.replace(r,to);
 s=s.replace(/ +/g,' ').replace(/(?<!分) (?=[の%°!])/g,'');
 each(ONE + '分の([\\d.]+|[a-z])',(a,b)=>'(' + b + '/' + a + ')');
 s=s.replace(/時間/g,' h ').replace(/(\d ?)分/g,'$1 min ').replace(/秒/g,' s ').replace(/ドル/g,'$').replace(/ユーロ/g,'€').replace(/ +(?=の)/g,'');
+each('(√| (?:sin|cos|tan) +)' + ONE + 'の!',(f,a)=>f + '((' + a + ')!)');
 on('の(?:' + ONE + ' ?乗|(!|平方根|半分)|' + ONE + ' ?倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))',(a,p,w,k,pc,off,f)=>(p ? '((' + a + ')^' + p + ')':w ?(w==='!' ? '((' + a + ')!)':w==='半分' ? '(' + a + '/2)':'√(' + a + ')'):'(' + a +(off ? '-':'×')+(k||pc||f)+ ')'));
 s=s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu,'($1)');
 each('([\\d.]+%) off ' + ONE,(p,a)=>'(' + a + '-' + p + ')');
@@ -8518,6 +8527,13 @@ return null;
 const free=!after&&(!pre||/^of$|×$/.test(pre.v))&&/^(?:nb?u)+$/.test(run.map((z)=>(z.k==='num'&&/^[\d.]+$/.test(z.v)? 'n':BIG.test(z.v)? 'b':real(z)? 'u':'x')).join(''));
 if((pre||after||run.some((z)=>z.local&&(z.v==='%'||real(z))))&&((on(n)&&!(n.v==='/'&&(free||(plain&&x.k==='name'&&!after&&pre.v!=='factorial('))))||(!x.sp&&on(p)&&!(free&&p.v==='/'&&real(out[out.length - 2])))||(after&&p&&p.v==='and')))
 return null;
+if(pre&&pre.v.endsWith('(')&&after&&after.v==='!'&&!run.some(amount)){const v=one1(run,read);
+if(!v)
+return null;
+out.push({k:'num',v:boxed(v)+ '!',sp:x.sp});
+i=e + 1;
+continue
+}
 if(keep){if(run.length < typed.length||f < 0){if(f >= 0)
 return null;
 out.push(...run);

@@ -17,7 +17,7 @@ const ROWS = [
   ['ja', 'サイン30度の2乗', '0.25'], ['ja', 'コサイン60度の2乗', '0.25'], ['ko', '사인 30도의 제곱', '0.25'], ['es', 'seno de 30 grados al cuadrado', '0.25'], ['ja', 'サイン30度の2乗足すコサイン30度の2乗', '1'],
   ['ja', 'コサイン3分の1', '0.999983076857744'], ['ja', '2 の10 乗', '1024'], ['ja', '90分 の3分の1', '1800 s'], ['ja', '三分の二の3乗 足す 2π', '6.579481603475883'],
   // (as before)
-  ['ja', 'サイン30の2乗', '0'], ['ja', '1/2の半分', '0.25'], ['es', '3/4 al cuadrado', '0.5625'],
+  ['ja', 'サイン30の2乗', '0.25'], ['ja', 'ルート16の半分', '2'], ['ko', '루트16의 절반', '2'], ['zh-TW', '根號16的一半', '2'], ['ja', 'ルート9の2倍', '6'], ['ja', 'サイン30度の2倍', '1'], ['ja', 'ルート(16の半分)', '2.82842712474619'], ['es', 'raíz de 4 factorial', '4.898979485566356'], ['ja', 'ルート4の階乗', '4.898979485566356'], ['en', 'square root of 4 factorial', '4.898979485566356'], ['ja', 'ルート100の3割引', '7'], ['ja', '10割るルート16の半分', '5'], ['ja', '1/2の半分', '0.25'], ['es', '3/4 al cuadrado', '0.5625'],
   // (two readings, or no value: refused)
   ['es', '10 entre 4 metros/2', ''], ['es', 'raíz de 16 metros/4', ''], ['es', '10 metros/2 al cuadrado', ''], ['ja', '10メートル/2の半分', ''], ['ja', '100tan30度の2乗', ''], ['es', '(√3/4 más 1) por 2', ''], ['es', '(2 3/4 más 1) por 2', ''],
   ['es', '(3/4 pi más 1) por 2', ''], ['es', '5 km al cuadrado', ''], ['es', '2x al cuadrado', ''], ['ja', '2π の3分の1', ''], ['en', 'sine of 30 degrees squared', ''],
@@ -48,8 +48,7 @@ function made(lang, words) {
     const P = pageVm(A, LOC[lang], 'auto', lang, [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, core: QalcCore };', {}), f = path.join(A, 'words-' + lang + '.js'), w = {};
     if (fs.existsSync(f)) { new Function('window', fs.readFileSync(f, 'utf8'))(w); P.core.localwords.useWords(w.QCALC_WORDS[lang]); }
     const read = (t) => { const u = P.normalizeJa(t); if (P.formatProblem(u)) return ''; const r = P.engineForm(P.normalizeExpr(u), 'deg'); return r.error ? '' : r.expr; };
-    // (sin(30²) is of a number: 900° is 0)
-    for (const [, t, v] of ROWS.filter((r) => r[0] === lang)) { count.rows++; const got = read(t), a = got && await answer(got); if (v ? !(a && near(a, v)) : got) bad.push(`${lang}  ${t}  ${got || 'refused'} = ${a}   not ${v || 'refused'}`); }
+      for (const [, t, v] of ROWS.filter((r) => r[0] === lang)) { count.rows++; const got = read(t), a = got && await answer(got); if (v ? !(a && near(a, v)) : got) bad.push(`${lang}  ${t}  ${got || 'refused'} = ${a}   not ${v || 'refused'}`); }
     if (!w.QCALC_WORDS) continue;
     let some = 0, no = 0;
     for (const [t, s] of made(lang, w.QCALC_WORDS[lang])) { count.made++; const got = read(t); if (!got) { count.refused++; no++; continue; } some++; count.read++; const a = await answer(got), b = await answer(read(s)); if (!near(a, b)) bad.push(`${lang}  ${t}  ${got} = ${a}   not ${s} = ${b}`); }

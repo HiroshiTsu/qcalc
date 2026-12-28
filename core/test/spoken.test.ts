@@ -102,7 +102,7 @@ test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.
   for (const [t, e] of Object.entries({ 'add 3 to 5': '3+5', 'the sum of 5 and 6': '5+6', 'sum of 1 and 2 and 3': '1+2+3', 'add 5 and 6': '5+6' })) assert.equal(spokenExpr(t), e, t);
 });
 
-test('WV-5 サイン30度の2乗 is no sine of (30°)²; no の is of the 2π after an operation', () => {
-  for (const t of ['サイン30度の2乗', 'sine of 30 degrees squared', '2πの2乗']) assert.equal(spokenExpr(t), '', t);
-  for (const [t, e] of Object.entries({ 'サイン30の2乗': 'sin(30^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)' })) assert.equal(spokenExpr(t), e, t);
+test('WV-5 SL-1 ルート9の2倍, サイン30度の2乗 are of the root and of the sine, as in the other languages; no の is of the 2π after an operation', () => {
+  for (const t of ['sine of 30 degrees squared', '2πの2乗']) assert.equal(spokenExpr(t), '', t);
+  for (const [t, e] of Object.entries({ 'サイン30の2乗': '(sin(30))^2', 'サイン30度の2乗': '(sin(30°))^2', 'ルート16の半分': '(√(16))/2', 'ルート(16の半分)': '√(16/2)', 'ルート9の2倍': '√(9)×2', 'square root of 16 squared': '√(16^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)' })) assert.equal(spokenExpr(t), e, t);
 });

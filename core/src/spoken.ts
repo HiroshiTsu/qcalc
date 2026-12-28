@@ -108,6 +108,7 @@ function tokens(t: string): readonly Tok[] | null {
 export function spokenExpr(t: string, names: readonly string[] = []): string {
   if (/illion/i.test(t) && t.split(/[^a-z]+/i).some((w) => eitherScale(w))) return ''; // (two billion plus one on a German page: asked by the tree, like 2 billion)
   if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
+  let held = false; // (in the value of a √ or a sine)
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || []; let p = 0;
   if (!l.length) return '';
   const NO = {}, fail = (): never => { throw NO; };
@@ -134,11 +135,11 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   }
   function fac(): string {
     if (take('−')) return '−' + fac();
-    if (p < l.length && /.\($/.test(l[p].v)) { const f = l[p++].v, e = inner(fac()); if (/^[sct]/.test(f) && /°\)\^\d+$/.test(e)) fail(); return f + e + ')'; } // (√(, sin(: in the tables; サイン30度の2乗 is no sine of (30°)², localwords.ts)
+    if (p < l.length && /.\($/.test(l[p].v)) { const f = l[p++].v; const h = held; held = true; const e = inner(fac()); held = h; if (/^[sct]/.test(f) && /°\)\^\d+$/.test(e)) fail(); return after(f + e + ')'); } // (√(, sin(: in the tables; sine of 30 degrees squared is no sine of (30°)²)
     if (take('½of')) return '(1/2)×' + fac();
     const part = ({ '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' } as Record<string, string>)[take('½', '⅓', '¼')];
     if (part) return after(part);
-    if (take('(')) { const e = sum(); if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
+    if (take('(')) { const h = held; held = false; const e = sum(); held = h; if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
     const letter = kind('name') || take('π');
     if (letter) return after(letter);
     const money = kind('money');
@@ -165,7 +166,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %. two and a half percent, three quarters percent are read: LP-1)
     if (take('%')) { if ((/分の/.test(t) ? / |\)$/ : / /).test(e)) fail(); if (take('enoff')) return `(${fac()}−${e}%)`; return take('of') ? `${e}%×${fac()}` : after(e + '%'); }
     if (/^\(\d+\/\d+\)$/.test(e) && take('of')) return `${e}×${fac()}`; // (two thirds of 9)
-    if (!take('no')) return e;
+    if ((held && !(p + 1 < l.length && l[p + 1].v === '!')) || !take('no')) return e; // (ルート16の階乗 is of the 16!, as it was; ルート9の2倍, サイン30度の2乗 are of the root and of the sine, as in the other languages: it was √18)
     // (の: 5の2乗, 10の半分, 200の10%, 1000円の3割引, 100の5分の3)
     if (take('half')) return after(one(e) + '/2');
     if (take('root')) return after(`√(${inner(e)})`); // (16の平方根の2倍)
