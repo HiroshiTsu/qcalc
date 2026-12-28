@@ -7,7 +7,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ?
 const BASE = arg('base', 'http://127.0.0.1:8877/'), RUNS = Number(arg('runs', 3)), ONLY = arg('only', '').split(',').filter(Boolean), C = counter('PERF'), LEAST = process.argv.includes('--least'); // (--least: the least of the runs, where the computer has other work)
 const T0 = Date.UTC(2026, 11, 21, 7, 0, 0), EX = ['7+0.5', '√(2)', '3 km + 200 m', 'sin(30)+1/3', '1/2+3/4'];
 const line = (i, result) => ({ n: i + 1, expr: EX[i % EX.length], result: result || (i + 1.5) + '', input: result || (i + 1.5) + '', base: 10, angle: 'rad', msgs: [], t: T0 + i * 60000, prec: 12 });
-const lines = (n, every) => Array.from({ length: n }, (_, i) => line(i, every && i % every === 0 ? '1.' + String(i % 9 + 1).repeat(200000) : ''));
+const lines = (n, longAt) => Array.from({ length: n }, (_, i) => line(i, longAt && i % longAt === 0 ? '1.' + String(i % 9 + 1).repeat(200000) : ''));
 const notes = (m, l) => ({ cur: 1, memos: Array.from({ length: m }, (_, i) => ({ id: i + 1, title: 'Note ' + (i + 1), lines: Array.from({ length: l }, (_, j) => (j % 5 === 0 ? 'Item ' + j + ': ' + (j + 1) + ' × 3' : j % 5 === 1 ? 'a' + j + ' = ' + j + ' + 1' : j % 5 === 2 ? '√(' + j + ')' : j % 5 === 3 ? '2 kg + 300 g' : 'a text only')) })) });
 const CASES = {
   lines0: { history: [], histno: 0 }, lines300: { history: lines(300), histno: 300 }, lines3000: { history: lines(3000), histno: 3000 },
