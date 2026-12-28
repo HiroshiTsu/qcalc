@@ -16,7 +16,8 @@ class Scripts(HTMLParser):
         options = dict(attrs)
         if 'async' in options or 'defer' in options or options.get('type') == 'module':
             raise ValueError('Unexpected asynchronous script')
-        self.sources.append(options['src'])
+        if 'src' in options:  # (the texts of the last language are asked for by a script in the page itself)
+            self.sources.append(options['src'])
 
 
 apk, source = sys.argv[1:]
