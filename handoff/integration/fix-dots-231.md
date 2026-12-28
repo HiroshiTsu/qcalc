@@ -40,6 +40,6 @@
 
 ## 流した試験（2026-12-28）
 
-- npm test 684 合格。check.yml の node の段 100 個で失敗 0（DW-2 の時。DW-3 の後は、終わったら板に書く）。dot-words 違い 0。test-dotwords231 13 合格（61 は 7 失敗）。
+- npm test 684 合格。check.yml の node の段 100 個で失敗 0（DW-3 の後）。dot-words 違い 0。test-dotwords231 13 合格（61 は 7 失敗）。
 - 読みの長い段 60 個（DW-1 の時）：57 合格、3 失敗。words-signs（pt-BR の「5 o minuto」709 件）と cover（tree.ts 91.5 %）は、直す前の fix/last-231 でも同じ数で落ちる。answer-text は `Li(x, 2)` の 2 件（数の打ち方に関係の無い式。ほかの試験といっしょに流した時の物で、単独では未確認）。
 - 流していない物：全体試験、20 万桁の回帰、AAB、実機、声の入力。エンジンと計算の部分には触れていない。
