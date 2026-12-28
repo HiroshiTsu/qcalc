@@ -3,7 +3,7 @@
 //   IN01 while typing and after =: 2.5 km in m = 2500 m, and how it was read     IN02 the history line
 //   IN03 10 in in cm = 25.4 cm, 2 ft in in = 24 in, 100 USD in JPY
 //   IN04 nothing said of 5 in, 3 in + 2 in, 2.5 km to m, sin(30°), nor a conversion offered that cannot be (5 kg in cm)
-//   IN05 5 furlong in fathom: the inch, with 5 furlong to fathom to tap, in the 10 languages; no page errors
+//   IN05 5 week in fortnight: the inch, with 5 week to fortnight to tap (5 furlong in fathom until IN-1: converted since, IN03), in the 10 languages; no page errors
 // Usage: node test-inch200.js <url>
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -24,7 +24,7 @@ const C = counter(), check = C.check;
   check('IN01', 'converted while typing and after =, and said', said.test(a.msg) && /= 2500 m/.test(a.pre) && said.test(b.msg) && /2500 m/.test(b.pre) && !a.chip, [a, b]);
   check('IN02', 'the history line: as typed, 2500 m', /2\.5 km in m/.test(hist) && /2,?500 m/.test(hist), hist);
   const r3 = [];
-  for (const [e, fix, ans] of [['10 in in cm', '10 in to cm', /= 25\.4 cm/], ['2 ft in in', '2 ft to in', /= 24 in/], ['100 USD in JPY', '100 USD to JPY', /JPY|¥/]]) {
+  for (const [e, fix, ans] of [['10 in in cm', '10 in to cm', /= 25\.4 cm/], ['2 ft in in', '2 ft to in', /= 24 in/], ['100 USD in JPY', '100 USD to JPY', /JPY|¥/], ['5 furlong in fathom', '5 furlong to fathom', /= 550/]]) {
     await typ(e); const s = await till((v) => ans.test(v.pre));
     r3.push([e, ans.test(s.pre) && s.msg.includes(e + ' は ' + fix + ' として計算しました'), s.msg, s.pre]);
   }
@@ -38,10 +38,10 @@ const C = counter(), check = C.check;
   for (const lang of ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
     H = await open(browser, BASE, C, { w: 360, h: 780, pro: true, lang });
     page = H.page;
-    await typ('5 furlong in fathom');
+    await typ('5 week in fortnight');
     const s = await till((v) => v.chip);
     const head = s.msg.slice(0, s.msg.length - s.chip.length);
-    r5.push([lang, s.chip === '5 furlong to fathom', head, WANT[lang] ? head === WANT[lang] : head !== WANT.en && head.length > 8]);
+    r5.push([lang, s.chip === '5 week to fortnight', head, WANT[lang] ? head === WANT[lang] : head !== WANT.en && head.length > 8]);
     await H.ctx.close();
   }
   check('IN05', 'the note in 10 languages; no page errors', r5.every((x) => x[1] && x[3]) && C.errors.length === 0, [r5, C.errors]);
