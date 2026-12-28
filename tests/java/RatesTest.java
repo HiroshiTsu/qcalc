@@ -59,6 +59,22 @@ public class RatesTest {
         n = RatesFiles.place(from(app), d);
         check("RT03", "what was downloaded later stays, an older one is replaced", n == 1 && read(new File(d, "rates.json")).equals("downloaded later") && new File(d, "btc.json").lastModified() == day);
 
+        // (FX-1: the file of the bank is of another day than rates.json)
+        File two = dir();
+        RatesFiles.place(from(app), two);
+        check("RT06", "files that agree are left as they are", !RatesFiles.agree(two) && read(new File(two, "rates.json")).equals(read(new File(app, "rates.json"))));
+        String xml = "<Cube><Cube time='2026-12-27'><Cube currency='USD' rate='1.1'/><Cube currency='JPY' rate=\"170.5\"/></Cube></Cube></gesmes:Envelope>";
+        String js = "{\n\t\"date\": \"2026-12-28\",\n\t\"eur\": {\n\t\t\"aed\": 3.6725,\n\t\t\"eur\": 1,\n\t\t\"jpy\": 160,\n\t\t\"shib\": 2.5e5,\n\t\t\"usd\": 1.0\n\t}\n}\n";
+        write(new File(two, "eurofxref-daily.xml"), xml, day);
+        write(new File(two, "rates.json"), js, day + H);
+        boolean did = RatesFiles.agree(two);
+        String now2 = read(new File(two, "rates.json"));
+        check("RT06", "the major ones are those of the bank, the others go with the dollar, the day and the time stay", did && now2.contains("\"aed\": 4.03975,") && now2.contains("\"jpy\": 170.5,")
+                && now2.contains("\"usd\": 1.1\n") && now2.contains("\"eur\": 1,") && now2.contains("\"shib\": 275000,") && now2.contains("2026-12-28") && new File(two, "rates.json").lastModified() == day + H);
+        check("RT06", "once", !RatesFiles.agree(two));
+        write(new File(two, "rates.json"), js.replace("160", "16000"), day);
+        check("RT06", "rates that are far apart, or no rates, are left", !RatesFiles.agree(two) && !RatesFiles.agree(dir()));
+
         File e = dir();
         check("RT04", "rates that are not in the app: nothing is put", RatesFiles.place(new RatesFiles.Source() {
             @Override

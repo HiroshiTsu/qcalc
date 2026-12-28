@@ -456,7 +456,7 @@ tests/ui/test-largetouch230.js	19
 tests/ui/test-last230.js	8
 tests/ui/test-last3-231.js	13
 tests/ui/test-last8231.js	49
-tests/ui/test-lastmem232.js	7
+tests/ui/test-lastmem232.js	11
 tests/ui/test-latex122.js en	10
 tests/ui/test-latex122.js ja	10
 tests/ui/test-latex200.js	4
@@ -483,7 +483,7 @@ tests/ui/test-mathlive210.js	18
 tests/ui/test-measure200.js	7
 tests/ui/test-mem-refs221.js	3
 tests/ui/test-memkeys221.js	10
-tests/ui/test-memolang232.js	14
+tests/ui/test-memolang232.js	19
 tests/ui/test-memoundo221.js	4
 tests/ui/test-memshown221.js	5
 tests/ui/test-memwidth232.js	5

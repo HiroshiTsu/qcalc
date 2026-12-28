@@ -289,10 +289,23 @@ final class Engine {
         }
     }
 
+    /**
+     * ((2.3.1, RV-3) the text of "ans" with the constant of an integral as 'C'. In "value" it is a bare C, which a new engine reads as
+     * a coulomb: ans of integrate(x^2) was x³/3 + 1 C after the engine was started again. "input" of the same event tells it from
+     * the unit: when every C of the value is the constant they are written 'C', and where both are there "input" itself is kept)
+     */
+    static String constantKept(String value, String input) {
+        int n = (input.length() - input.replace("'C'", "").length()) / 3;
+        if (n == 0) return value;
+        String kept = value.replaceAll("(?<![\\p{L}\\p{N}_'])C(?![\\p{L}\\p{N}_'])", "'C'");
+        return (kept.length() - kept.replace("'C'", "").length()) / 3 == n ? kept : input;
+    }
+
     /** An "ans" event from the engine: remember the value for the next engine process. */
     private void onAnswerEvent(String line) {
         try {
-            String value = new JSONObject(line).optString("value", "");
+            JSONObject o = new JSONObject(line);
+            String value = constantKept(o.optString("value", ""), o.optString("input", ""));
             if (value.length() == 0 || value.length() > MAX_SAVED_ANSWER) value = null;
             lastAnswer = value;
             prefs.edit().putString("ans", value).apply();
@@ -312,6 +325,7 @@ final class Engine {
                     return ctx.getAssets().open("rates/" + name);
                 }
             }, userDir());
+            RatesFiles.agree(userDir()); // (files of two hours, from an update of another day: FX-1)
         }
         File exe = new File(ctx.getApplicationInfo().nativeLibraryDir, "libqalcengine.so");
         ProcessBuilder pb = new ProcessBuilder(exe.getAbsolutePath());

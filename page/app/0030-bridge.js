@@ -202,14 +202,18 @@
           // ((D-226) $20 × 8 is $160: that is the answer, exactly, for the line, ans, #n, the memory and a copy. What it is in the money of the region, the first answer, is only shown beside it, a message of the type "near")
           if (g.money) {
             const own = Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }), said = r.messages || [];
+            // (#1 × 3 of an amount by a rate: ¥13.0669 beside it, as an amount is shown, not ¥13.0668628609471 with the width of the page's)
+            const t = String(r.result), beside = QalcCore.value.moneyShown(t.includes('±') && !QalcCore.asks.spreadShown(String(o.expr), String(o.expr)) ? t.replace(/±[\d.]+(?:E[−-]?\d+)?$/, '') : t);
             if (o.store) ansAgain(r);
-            return asked(Object.assign({}, own, { expr: g.again })).then((x) => (came(x) ? Object.assign(x, { parsed: g.read, messages: (String(r.result).length <= 200 ? [{ type: 'near', text: String(r.result) }] : []).concat(said.filter((m) => !(x.messages || []).some((y) => y.text === m.text)), x.messages || []) }) : asked(own))); // reply-ok: a message that both have, once
+            return asked(Object.assign({}, own, { expr: g.again })).then((x) => (came(x) ? Object.assign(x, { parsed: g.read, messages: (String(r.result).length <= 200 ? [{ type: 'near', text: beside }] : []).concat(said.filter((m) => !(x.messages || []).some((y) => y.text === m.text)), x.messages || []) }) : asked(own))); // reply-ok: a message that both have, once
           }
           // (5 $/h shown as ≈ ¥784.41/h: only shown so. The line, ans and the memory have the first one, 5 $/h, exactly: from the second they had 784.408507646335 ¥/h, and three times it was "=", BR-4)
           if (g.read !== undefined && r.approx && QalcCore.value.otherMoney(r.result, Bridge.typedOf(o.expr))) {
-            const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
+            const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)), body = QalcCore.asks.definedAs(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
             if (uses) ansAgain(r);
-            return asked(Object.assign({}, o, { expr: g.again, store: false, preview: true, opts: own })).then((x) => (x && x.ok && !x.approx ? (o.store && !uses ? ansAgain(r) : 0, asked(Object.assign({}, o, { expr: g.again, opts: own }))) : uses ? asked(Object.assign({}, o, { opts: own })) : Promise.resolve(r)).then((y) => { delete y.again; delete y.read; return x && x.ok && x.approx && y && y.ok ? Object.assign(y, { result: priced(x).result }) : y; }));
+            return asked(Object.assign({}, o, { expr: (body && QalcCore.asks.definedAs(g.again)) || g.again, store: false, preview: true, opts: own })).then((x) => (x && x.ok && !x.approx ? (o.store && !uses ? ansAgain(r) : 0, asked(Object.assign({}, o, { expr: g.again, opts: own }))) : uses ? asked(Object.assign({}, o, { opts: own })) : Promise.resolve(r)).then((y) => { delete y.again; delete y.read; return x && x.ok && x.approx && y && y.ok ? Object.assign(y, { result: priced(x).result }) : y; })
+              // (x := 5 $/h: the line has the value of what x is, 5 $/h too; the engine tells one of a definition in its own units, 0.2179 ¥/s, and so was the memory)
+              .then((y) => (!body || !came(y) ? y : asked(Object.assign({}, o, { expr: body, store: false, preview: true, input: true, opts: own })).then((z) => (came(z) && typeof z.input === 'string' && z.input ? Object.assign(y, { input: z.input, keptAs: z.input }) : y)))));
           }
           if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
           if (g.read === undefined) return asked(Object.assign({}, o, { expr: g.again }));
