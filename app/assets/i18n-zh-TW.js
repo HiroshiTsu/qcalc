@@ -2,6 +2,18 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
+    "t.leave-box.35f736": "離開此欄 ▶",
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "可以用說話的方式輸入計算：{0}",
+    "t.8-hours-at-15-an-hour.abc075": "500打85折",
+    "t.answers-per-unit-keep-the.327110": "「每單位」的答案會保留您輸入的單位：6 L/100 km × 1.2 = 7.2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "算式沒有實數值時，QCalc 會說明原因，並建議可以輸入什麼：root(−16, 4)",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "已修正：5°30 現在是 5.5°（2.3.1 是 150°）。歷史紀錄中的答案維持不變",
+    "t.what-is-new-in-2-3-2-user.dc0619": "2.3.2 的新功能（使用說明書）›",
+    "t.also-new-in-2-3-1.2946db": "2.3.1 的新功能",
+    "t.1-column.47eb8c": "1 欄：{0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "只有 {0} 無法計算。請寫出要微分的式子：d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -2421,6 +2433,7 @@
     "t.add.61cc55": "新增",
     "t.a-cell-can-have-a-unit-or-a.769711": "格子可寫單位或貨幣（3 kg、120 JPY）。點欄名稱可設定運算式（「數量 × 價格」），點列號或欄名稱可插入、移動、刪除；點結果或合計可進行三種操作。文字（品項名稱等）不計入合計。",
     "t.a-value-is-missing-at.df56d7": "「{0}」處缺少數值",
+    "t.the-value-goes-after-type.58d003": "「{0}」的數值要寫在後面，請輸入 {1}",
     "t.cannot-be-read-here-check.d4bce9": "無法讀取此處的「{0}」：請檢查寫法",
     "t.is-not-a-known-unit-or-name.372fb9": "「{0}」不是已知的單位或名稱。請檢查拼法；若是乘法，請輸入 {1}",
     "t.is-not-a-known-unit-or-name.644b98": "「{0}」不是已知的單位或名稱。請檢查拼法",
@@ -4852,6 +4865,8 @@
   messages: {
     "argument-rational": (p1, p2, p3) => p3 + "() 的第 " + p1 + " 個引數必須是有理數（或多項式）",
     "ambiguous": () => '算式有歧義：省略符號的乘法會先於除法計算（6/2(1+2) 視為 6/(2(1+2))）。加上括號就不會有歧義',
+    "per-units": (p1, p2) => '「/' + p1 + '」只除以 ' + p2 + '。要除以全部，請輸入 /(' + p1 + ')',
+    "errors-added": () => '接在數值後面的多個誤差會相加。若誤差彼此獨立，請輸入 5±1 + 0±2',
     "probably-prime": () => '可能是質數，但不確定（機率性判定）',
     "exp-notation": (p1, p2, p3) => p1 + ' 視為 10^' + p2 + '（1' + p3 + '）',
     "zero-power-zero": () => '0^0 視為 1（也可能被視為未定義）',
@@ -5138,7 +5153,7 @@
     l_ton: '長噸（英噸）', stone: '英石', carat: '克拉', u: '原子質量單位', Da: '道爾頓', kDa_c: '千道爾頓', slug: '斯勒格', '匁': '匁（日本）', '貫': '貫（日本）', cl_c: '公勺（厘升）', cuin: '立方英寸', km_p_l: '公里每公升',
     UK_fl_oz: '英制液體盎司', UK_gi: '英制吉耳', UK_pt: '英制品脫', UK_qt: '英制夸脫', UK_gal: '英制加侖', UK_bu: '英制蒲式耳', fl_oz: '美制液體盎司', gi: '美制吉耳', liq_pt: '美制液體品脫', liq_qt: '美制液體夸脫',
     dry_pt: '美制乾量品脫', dry_qt: '美制乾量夸脫', pk: '美制配克', bu: '美制蒲式耳', bbl: '桶（石油）', acre_ft: '英畝英尺', US_teaspoon: '美制茶匙', US_tablespoon: '美制湯匙', cup_US: '美制杯', '合': '合（日本）',
-    '升': '升（日本）', decare: '十公畝（decare）', rood: '路德（四分之一英畝）', sqin: '平方英寸', sqmi: '平方英里', '坪': '坪（日本）', '反': '反（日本）', oR: '蘭金度', nautical_mile_p_h: '海里每小時',
+    '升': '升（日本）', decare: '十公畝（decare）', rood: '路德（四分之一英畝）', sqin: '平方英寸', sqmi: '平方英里', '坪': '坪（日本）', '反': '反（日本）', oR: '蘭金度', mpg: '英里每加侖', nautical_mile_p_h: '海里每小時',
     min_p_km: '分鐘每公里', min_p_mile: '分鐘每英里', fortnight: '兩星期（14 天）', Hz: '赫茲' },
   functions: {
     montecarlo: '數值積分（蒙地卡羅法）', mod: '模除（mod）',
@@ -5287,6 +5302,7 @@
     "Ratio": "比率",
     "Frequency": "頻率",
     "Fuel Consumption": "油耗",
+    "Fuel Economy": "油耗",
     "Mechanics": "力學",
     "Thermodynamics": "熱力學",
     "Algebra": "代數",

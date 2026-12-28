@@ -10,6 +10,7 @@
 //   SILENT     an answer now, without a word; none with whole_words. The engine took a word apart: what it made of it is in "parsed"
 //   OTHER      an answer in both, and not the same one
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync, execFileSync } = require('node:child_process');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const sum = require('./whole-words-twin.cjs').install('');
@@ -46,7 +47,7 @@ function words() {
   if (WHICH.includes('accepted')) add('accepted', fs.readFileSync(path.join(__dirname, 'accepted.tsv'), 'utf8').split('\n').map((l) => l.split('\t')[0].replace(/\\(.)/g, (m, c) => (c === 't' ? '\t' : c === 'n' ? '\n' : c))).filter((t) => !/^TEX /.test(t)).map((t) => t.replace(/^COMMA /, ',\t')));
   if (WHICH.includes('names')) add('names', await names());
   if (WHICH.includes('words')) add('words', words());
-  const T = L.filter((q, i) => i % OF === PART - 1), t0 = Date.now(), rows = [], count = {}, texts = {}; let k = 0; // now-ok: the time it took
+  const T = L.filter((q) => inPart(q.t, PART, OF)), t0 = Date.now(), rows = [], count = {}, texts = {}; let k = 0; // now-ok: the time it took
   await Promise.all(Array.from({ length: T.length ? JOBS : 0 }, async () => {
     const V = await new Version(ROOT).start();
     while (k < T.length) {

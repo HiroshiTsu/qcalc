@@ -2,7 +2,7 @@
 // corrected; under them, for who did not see it, the row of 2.2.1: the readings of expressions that were corrected (the notes, the tables and the graphs keep only their
 // text, so their values change when they are opened, and nothing said why).
 //   NX01 the storage that 2.2.0 itself wrote (tests/compat/upgrade-2.2.0, "." Japanese and "," German): the card with its rows and the one of 2.2.1, no row nor link of 2.2;
-//        opened again: no card, qalc.news 2.3.1; the history as it was
+//        opened again: no card, qalc.news 2.3.2; the history as it was
 //   NX02 Try it: the list of the screens (top left); monthly savings drawn; the graph; the list of DEG; ∫x² dx where x = 2 (8/3); the row of 2.2.1: sin^2 30° in the field, 1/4 before "="; the card gone; the link: the section of the manual
 //   NX03 one who saw the card of 2.2.1: the rows of 2.3 alone; of 2.2 or older: the row of 2.2.1, the rows of 2.2 and those of 2.1 under them, each under its title
 //   NX04 a new phone: no card at the first start, nor at the second one when it has a history (until then the card came there); a phone with only
@@ -37,7 +37,7 @@ async function open(browser, o) {
   await page.goto(BASE + '?pro=play'); await P.ready();
   P.again = async () => { await page.evaluate(() => window.qalcPause && window.qalcPause()); await page.reload(); await P.ready(); };
   P.get = async (k) => { const t = J(await page.evaluate((k) => localStorage.getItem(k), k)); return t ? JSON.parse(t) : null; };
-  P.card = () => page.evaluate(() => { const c = document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)'); if (!c) return null; const t = (s) => Array.from(c.querySelectorAll(s)).map((x) => x.textContent); return { icons: t('.news-row .ico').join(' '), rows: t('.news-x-t'), subs: t('.news-sub'), links: t('.news-more') }; });
+  P.card = () => page.evaluate(() => { const c = document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)'); if (!c) return null; const t = (s) => Array.from(c.querySelectorAll(s)).map((x) => x.textContent); const own = document.documentElement.lang === 'ja' ? 5 : 4; /* ((2.3.2) its own rows are those of tests/ui/test-screens232.js, its link that of test-manual232.js: here what is under "Also new in 2.3.1") */ return { icons: t('.news-row .ico').slice(own).join(' '), rows: t('.news-x-t').slice(own), subs: t('.news-sub').slice(1), links: t('.news-more').slice(1) }; });
   // what of the card is outside the screen, cut, or too low for a finger
   P.fits = () => page.evaluate(() => {
     const c = document.querySelector('#history .news-card'), W = document.documentElement.clientWidth, bad = [];
@@ -64,24 +64,24 @@ async function open(browser, o) {
     const raw = L.inflate(JSON.parse(fs.readFileSync(path.join(__dirname, '../compat/upgrade-2.2.0', fm + '.json'), 'utf8'))), P = await open(browser, { raw, lang }), c = await P.card(), was = JSON.parse(J(raw['qalc.history']));
     const same = JSON.stringify((await P.get('qalc.history')).map((h) => [h.n, h.expr, h.result])) === JSON.stringify(was.map((h) => [h.n, h.expr, h.result]));
     await P.again(); const c2 = await P.card(), seen = await P.get('qalc.news'); await P.again();
-    check('NX01', 'the storage of 2.2.0 (' + fm + ', ' + lang + '): the rows of 2.3.1, 2.3 and 2.2.1, once; the history as it was', J(raw['qalc.news']) === '"2.2"' && !!c && c.icons === 'sin Aa ⅓ 💱 ✓ ▾ ↕ 📈 √ DEG ✓ ✓' && c.rows.length === 12 && c.subs.length === 2 && c.links.length === 2 && same && c2 === null && (await P.card()) === null && seen === '2.3.1', { c, same, c2, seen });
+    check('NX01', 'the storage of 2.2.0 (' + fm + ', ' + lang + '): the rows of 2.3.1, 2.3 and 2.2.1, once; the history as it was', J(raw['qalc.news']) === '"2.2"' && !!c && c.icons === 'sin Aa ⅓ 💱 ✓ ▾ ↕ 📈 √ DEG ✓ ✓' && c.rows.length === 12 && c.subs.length === 2 && c.links.length === 2 && same && c2 === null && (await P.card()) === null && seen === '2.3.2', { c, same, c2, seen });
     await P.ctx.close();
   }
   // NX02
   { const got = [];
     for (const [n, until] of [[0, () => document.querySelector('.ptab.on')?.id === 'tab-fn' && document.getElementById('expr').value === ''], [1, () => document.getElementById('expr').value === '1 ÷ 3' && /1 over 3/.test(document.getElementById('preview').textContent) && /0[.,]333/.test(document.getElementById('preview').textContent)], [2, () => !!document.querySelector('.panel.open .cur-row[data-code=PEN]')], [3, () => document.getElementById('expr').value === '5 ft in cm' && /152[.,]4/.test(document.getElementById('preview').textContent)], [4, () => !!document.querySelector('#sheet.open [data-key="mode-conv"]')], [5, () => /^#\d+$/.test(document.getElementById('expr').value.trim()) && document.getElementById('history').scrollTop < 2], [6, () => /savings/.test(document.querySelector('.panel.open canvas[data-lesson]')?.dataset.lesson || '')], [7, () => !!document.querySelector('.panel.open .plot-form')], [8, () => !!document.querySelector('#sheet.open [data-key="angle:deg"]')], [9, () => /^∫x² dx where x = 2$/.test(document.getElementById('expr').value) && /8\/3|38/.test(document.getElementById('preview').textContent)],
       [10, () => document.getElementById('expr').value === 'sin^2 30°' && /1\/4|0\.25/.test(document.getElementById('preview').textContent)]]) {
-      const P = await open(browser, { seen: '2.2' }); await P.page.evaluate((n) => document.querySelectorAll('.news-card .news-try')[n].click(), n); let ok = false;
+      const P = await open(browser, { seen: '2.2' }); await P.page.evaluate((n) => document.querySelectorAll('.news-card .news-try')[n + 4].click(), n); let ok = false;
       for (let i = 0; i < 60 && !ok; i++) { await sleep(200); ok = await P.page.evaluate(until); }
       got.push([n, ok, await P.card()]); await P.ctx.close();
     }
-    const P = await open(browser, { seen: '2.3' }); await P.page.evaluate(() => document.querySelector('.news-card .news-more .linkish').click()); await sleep(1500);
+    const P = await open(browser, { seen: '2.3' }); await P.page.evaluate(() => document.querySelectorAll('.news-card .news-more .linkish')[1].click()); await sleep(1500);
     const sec = await P.page.evaluate(() => { const x = document.querySelector('.panel.open [data-sec="new-2-3-1"]'); if (!x) return null; const r = x.getBoundingClientRect(); return { seen: r.top < innerHeight && r.bottom > 0, items: x.querySelectorAll('li').length }; }); await P.ctx.close();
     check('NX02', 'Try it of each row, and the link', got.every((g) => g[1] && !g[2]) && !!sec && sec.seen && sec.items === 10, { got, sec }); }
   // NX02 the row of everyday words, in the nine languages that have it: its example in the field, 12.7 cm in the preview
   { const got = [];
     for (const lang of Object.keys(LOCALE).filter((l) => l !== 'en')) {
-      const P = await open(browser, { seen: '2.3', lang }), c = await P.card(); await P.page.evaluate(() => document.querySelectorAll('.news-card .news-try')[1].click()); let r = null;
+      const P = await open(browser, { seen: '2.3', lang }), c = await P.card(); await P.page.evaluate(() => document.querySelectorAll('.news-card .news-try')[document.documentElement.lang === 'ja' ? 6 : 5].click()); let r = null;
       for (let i = 0; i < 60 && !(r && r.ok); i++) { await sleep(200); r = await P.page.evaluate(() => ({ e: document.getElementById('expr').value, p: document.getElementById('preview').textContent, ok: /12[.,]7/.test(document.getElementById('preview').textContent) })); }
       if (!r.ok || c.icons !== 'sin Aa ⅓ 💱 ✓' || !c.rows[1].endsWith(r.e)) got.push([lang, r, c.icons, c.rows[1]]); await P.ctx.close();
     }

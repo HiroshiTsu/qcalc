@@ -7,7 +7,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const file = process.env.SCOPE_YML || path.join(__dirname, '..', '..', '.github', 'workflows', 'check.yml');
 const [head, body] = fs.readFileSync(file, 'utf8').split('\njobs:\n');
-const QUICK = ['check', 'guard', 'merged', 'reading'], SLOW = ['mutate', 'invariants', 'walk', 'ui', 'shape'];
+const QUICK = ['check', 'guard', 'merged', 'changed', 'reading'], SLOW = ['mutate', 'invariants', 'walk', 'ui', 'shape'];
 const bare = (t) => String(t || '').replace(/\s+#.*$/, '').replace(/^\$\{\{\s*|\s*\}\}$/g, '');
 const one = (t, re) => (re.exec(t) || [])[1];
 const jobs = new Map(body.split(/\n(?= {2}[a-z]\w*:\n)/).map((t) => [one(t, /^\s*([a-z]\w*):\n/), {
@@ -32,7 +32,7 @@ for (const b of frames.concat(['feature/names-231', 'stage/2.3.2', 'integration/
 check('a branch of work with [all checks] in its message: all', same(at('fix/x', '', 'Fix [all checks]'), QUICK.concat(SLOW)), at('fix/x', '', 'Fix [all checks]'));
 check('a pull request: all but merged', same(at('12/merge', 'pull_request'), rest.concat(SLOW)), at('12/merge', 'pull_request'));
 check('the slow jobs have one and the same "if"', new Set(SLOW.map((j) => jobs.get(j) && jobs.get(j).if)).size === 1, SLOW.map((j) => jobs.get(j) && jobs.get(j).if).join(' | '));
-check('the names of the frames are the same in every list, and there is one', frames.length > 0 && new Set(lists).size === 1 && lists.length === SLOW.length + 2, lists.join(' '));
+check('the names of the frames are the same in every list, and there is one', frames.length > 0 && new Set(lists).size === 1 && lists.length === SLOW.length + 3, lists.join(' '));
 { const to = bare(one(jobs.get('merged').text, /\n {6}INTEGRATION: (.*)/)); check('merged puts the branch together with the frame of now', to === frames[frames.length - 1], to); }
 // what a push does to the push before it
 check('no concurrency of the whole run (it would stop the slow jobs too)', !/^concurrency:/m.test(head), 'there is one');
@@ -40,7 +40,7 @@ const groups = [...jobs].map(([, j]) => j.group);
 check('every job has a group of its own, for its branch', groups.every((g) => g.endsWith('-${{ github.ref }}')) && new Set(groups).size === jobs.size, groups.join(' | '));
 check('the parts of a job do not wait for each other', [...jobs].every(([, j]) => !j.matrix || j.group.includes('${{ strategy.job-index }}')), groups.join(' | '));
 for (const [n, j] of jobs) for (const b of ['fix/x', 'feature/names-231', frames[0]]) {
-  const want = SLOW.includes(n) || (n === 'reading' && b !== 'fix/x') ? false : true;
+  const want = SLOW.includes(n) || ((n === 'reading' || n === 'changed') && b !== 'fix/x') ? false : true;
   if (work(j.cancel, b) !== want) check(n + ' on ' + b + ': the next push ' + (want ? 'stops it' : 'lets it come to its end'), false, j.cancel);
 }
 // a step that fails does not hide the ones after it

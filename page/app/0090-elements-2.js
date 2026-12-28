@@ -65,20 +65,52 @@
       const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
-    const w = toInternal(normalizeJa(t)).trim();
-    if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
+    // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
+    if (dotInComma(t)) return '';
+    // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
+    const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
+    if (!w) return '';
+    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
+    if (partOnly(w)) return stopped(w);
+    let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
     const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
+    const form = QalcCore.asform.formAsked(w, names); if (form) return (givenExpr(form[0], names) || form[0]) + ' to ' + form[1]; // (255 in hex, 0.75 als Bruch, 255を2進数に: AF-1)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
-      const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e);
+      const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
       const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
-    // (8 hours at $15 an hour, 100 euros entre 4 personas: only what is refused as it is, PH-1)
+    // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
     const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
-    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    const made = ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |% (?:de |di )?[IT]VA|^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
+    if (!made && (gate ? gate === 'no' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
+    return made;
+  }
+  // (the word alone where a bracket is next to it: addʼ(5)(2) is a call, which the engine works out without the name: 0, AD-1)
+  const stopped = (w) => { const m = /\p{L}+(?=\P{L}*$)/u.exec(w), k = m ? m.index + m[0].length : 0; return !m ? w : (w.slice(k).trim()[0] === '(' ? m[0] : w.slice(0, k)) + QalcCore.tree.UNREAD + (w.slice(k).trim()[0] === '(' ? '' : w.slice(k)); };
+  // (what an English word takes is the whole value beside it, or the text is not read: 2π squared was 2 × π², 2 to the power of 10^-3 (2^10)^-3, 9% percent a remainder. 5 km squared and 3^2 factorial are read)
+  function partOnly(w) {
+    const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
+    for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
+      const v = m[1].split(/ [-+−×÷*=] ?|[,;]|\b(?!(?:thousand|million|billion|ans)\b)[a-z]{3,}\b/i).pop().trim(), kind = m[2].toLowerCase();
+      if (/\d ?(?:π|pi\b|e\b)|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
+      if (/^per ?cent$|^degree/.test(kind) && /[%‰]/.test(v)) return true;
+      if (/^(?:raised|to) /.test(kind) && /\dx$/.test(v)) return true;
+      if (kind === 'per cent' && !/^(?:\d[\d.,\s]*|\([^()]*\)|ans|#\d+)?$/.test(v)) return true;
+      if (kind === 'factorial' && (/\dx$|thousand|million|billion/i.test(v) || !/^(?:[\p{L}\d.,\s#]*(?:(?:\^\d+|[²³])$)?|\([^()]*\))$/u.test(v))) return true;
+    }
+    // (7 divided by 1/2/4, by 10^3/4, by 3/4°, over √3/4: more is typed on to it than one 3/4, and it would be by its first part)
+    if (/\b(?:divided by|over) (?!\d[\d.]*\/\d[\d.]*(?:$|[\s)\],;]))\S*\/\d/i.test(w)) return true;
+    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /(?:[^\s(+−×÷*/^=,;-]\s+times\b|\badd\b(?=.*\band\b)).*(?:±|\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
+  }
+  // (no reader has the text, and the engine would leave a word out or take it for another: |7| factorial was 7, 5 EUR per cent per a cent, 20% da 1:30 of decares, 3/4% acres a remainder)
+  function leftOver(w, names) {
+    const m = /(?<=[^\s(+−×÷*/^=,;-]\s*)\b(factorial|cube|per cent)(?=\s*(?:$|[-+−×÷*/=,)]|of\b))/i.exec(w) || /\b(factorial) of\b/i.exec(w) || /% ?(da) /.exec(w) || /(?:[\d.,][/:]\d+ ?%|[€$£¥][\d.,]+\/\d+) ?(?!(?:and|per|minus|plus|times|von|dari)\b)(\p{L}{3,})/u.exec(w);
+    return !!m && !(names || []).includes(m[1]); // (5 + cube −3, factorial −0.5 and times(5)(2) are functions)
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -147,11 +179,19 @@
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
+  asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
+    const l = QalcCore.tree.leftName(asRead(raw));
+    return !l ? '' : l.way ? trf('t.the-value-goes-after-type.58d003', 'The value goes after “{0}”: type {1}', '「{0}」の値は後ろに書きます。{1} と入れてください', l.name, toDisplay(l.way))
+      : trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', toDisplay(l.cut));
+  };
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
-  function treeProblem(raw, sent) { // (sent: already in the engine's form)
+  function treeProblem(raw, sent, typed) { // (sent: already in the engine's form; typed: what it was made from)
     const t = sent ? raw : asRead(raw);
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
+    const one = n.k !== 'refused' && /integrate|∫/.test(t) ? QalcCore.asks.oneLimit(t) : null; // (integrate(x^2, 0): the 0 was left out)
+    if (one) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...one.map(toDisplay));
     if (n.k !== 'refused') return '';
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.tree.UNREAD, ''));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
@@ -163,6 +203,9 @@
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
     // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
+    // ((2.3.2, SC-2) 15 l'heure, 15 all'ora: the word as it is typed, not « l », which is the litre)
+    const whole = /^\p{L}{1,4}$/u.test(a) ? new RegExp("(?<!\\p{L})" + a + "['’]\\p{L}+", 'iu').exec(typed || raw) : null; // regex-ok: the word of a message
+    if (n.why === 'word' && whole) return trf('t.is-not-a-known-unit-or-name.644b98', '“{0}” is not a known unit or name. Check the spelling', '「{0}」という単位や名前は見つかりません。つづりを確認してください', clip(whole[0], 40));
     if (n.why === 'word' && n.first) return trf('t.is-not-a-known-unit-or-name.372fb9', '“{0}” is not a known unit or name. Check the spelling, or type {1} for a product', '「{0}」という単位や名前は見つかりません。つづりを確認してください。掛け算なら {1} と書きます', a, b);
     if (n.why === 'word') return trf('t.is-not-a-known-unit-or-name.644b98', '“{0}” is not a known unit or name. Check the spelling', '「{0}」という単位や名前は見つかりません。つづりを確認してください', clip(a, 40));
     if (n.why === 'function') return trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', clip(a, 40));
@@ -1003,7 +1046,7 @@
   // of the app's own Java code and engine: [the English message, its Japanese text, the name of its
   // text in the files of the other languages (messages in i18n-es.js …)]
   const MESSAGES = [
-    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old'],
+    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old', (m, d) => 'The exchange rates are ' + d + (d === '1' ? ' day' : ' days') + ' old (Settings → “Update exchange rates now”)'],
     [/^Misplaced operator\(s\) "(.+)" ignored\.?$/, (m, o) => '余分な演算子「' + o + '」を無視しました', 'extra-operator'],
     [/^Misplaced '(.+)' ignored\.?$/, (m, o) => '余分な「' + o + '」を無視しました', 'extra-sign'],
     [/^Division by zero\.?$/, () => 'ゼロで割っています', 'division-by-zero'],
@@ -1090,6 +1133,9 @@
     [/^The middle of this long result is not shown$/, () => '長い結果のため、途中を省略しています', 'result-cut'],
     // (1.16.0, the review of 11-24, T7) more of the engine's messages that people see
     [/^The expression is ambiguous \(be careful when combining implicit multiplication and division\)\.?$/, (m) => '式があいまいです。省略した掛け算は割り算より先に計算します（6/2(1+2) は 6/(2(1+2))）。かっこで書くと確実です', 'ambiguous'],
+    // (the app's own, 2.3.2, WR-6) 5 W/m·K: W/(m·K) is another value
+    [/^“\/((.+?)·.+)” divides by .+ only\. To divide by all of it, type .+$/, (m, all, first) => '「/' + all + '」は ' + first + ' だけで割っています。全部で割る時は /(' + all + ') と入れてください', 'per-units'],
+    [/^The errors after a value are added up\. For errors that are independent, type 5±1 \+ 0±2$/, () => '続けて書いた誤差は、足し合わせています。別々の誤差なら 5±1 + 0±2 のように入れてください', 'errors-added'],
     [/^The (?:returned )?value is probably a prime number, but it is not (?:completely )?certain\.?$/, (m) => 'おそらく素数ですが、確実ではありません（確率的な判定です）', 'probably-prime'],
     [/^(.+) interpreted as 10\^(.+) \(1(.+)\)\.?$/, (m, p1, p2, p3) => p1 + ' は 10^' + p2 + '（1' + p3 + '）として計算しました', 'exp-notation'],
     [/^0\^0 was assumed equal to 1, but might be considered undefined\.?$/, (m) => '0^0 は 1 として計算しました（定義されないと考えることもあります）', 'zero-power-zero'],
@@ -1313,7 +1359,7 @@
     if (typeof text !== 'string') return text;
     if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
-    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) if (en && re.test(text)) return en(); return text; }
+    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) { const m = en ? re.exec(text) : null; if (en && m) return en(...m); } return text; }
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;

@@ -575,7 +575,7 @@
   }
   const OF_UNITS = { approx: 'auto' }; // (what a unit measures is asked with decimals allowed, whatever is set: with "Always exact" the engine tells no dimension of one with π in it, and 3 pc to km, 60 rpm to Hz were refused)
   async function targetOf(to) {
-    if (targets.has(to)) return targets.get(to);
+    if (to[0] === '+' || targets.has(to)) return to[0] === '+' ? targetOf(to.slice(1)) : targets.get(to); // (180 cm to +ft: in feet and inches, EN-1)
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
     // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. So it is asked in the engine's own words, where the variable has another name, L__v. One made in an older version may
@@ -626,8 +626,8 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
-    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1) 10 USD/h, 6 L/100 km × 1.2, 100 MB / 8 s: in the unit as it was typed, asked once more; it came in ¥/s, μm², kB/ms)
-      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.measures.rateUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
+    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
+      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
@@ -691,7 +691,7 @@
     // (an approximate value with 10 significant digits at most: the line is for the units, and stays on one line)
     if (units.approx) base = base.replace(/^([−-]?)(\d+(?:\.\d+)?)/, (all, sg, num) => (num.replace(/[.0]/g, '').length > 10 ? sg + String(Number(Number(num).toPrecision(10))) : all));
     const same = base.replace(/\s/g, '') === res.replace(/\s/g, '');
-    if (same && !q) return;
+    if ((same && !q) || (/^m-?2$/.test(String(units.dim)) && res.includes('/'))) return; // ((2.3.2, SC-3) 7.2 L / (100 km), 12.5 km/L: "area · SI: 0.000 000 072 m²" says nothing of a consumption)
     if (q) unitEl.append(el('span', { class: 'u-q', text: q }));
     if (same) unitEl.append(tr('t.si-units.e388b9', ' (SI units)', '（SI の単位）'));
     else {
@@ -926,11 +926,11 @@
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
-    if (!engineReady) { commitWaiting = true; if (!engineError) previewEl.textContent = STARTING(); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
+    if (!engineReady) { commitWaiting = true; if (!QC.give.failed) previewEl.textContent = STARTING(); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
     const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     // ((2.3.1, D-189) 5 km to, and =: the unit is still to be typed. The preview shows 5 km meanwhile; = kept 5 km as the answer, without a word)
-    const fp = formatProblem(raw) || (normalizeExpr(raw) !== expr ? trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', raw.trim().slice(raw.trim().lastIndexOf(' ') + 1)) : '');
+    const fp = formatProblem(raw) || asRead.left(raw) || (normalizeExpr(raw) !== expr ? trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', raw.trim().slice(raw.trim().lastIndexOf(' ') + 1)) : '');
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) {
       selectBox(false);
@@ -1211,8 +1211,8 @@
   }
   // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
   // fraction written as text because the screen was low: it stayed text when the screen was high again)
-  function keptShow(first) {
-    const h = kept.h;
+  QC.give.kept = () => keptShow();
+  function keptShow(first) { const h = kept.h;
     if (first || previewEl.matches('.kept-cut, .kept-text')) {
       let t = displayResult(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
@@ -1335,7 +1335,7 @@
     if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
     // ((2.0.0, the review of 12-07 15:52, 13) an answer in math notation (11/12 drawn as a fraction) has the height it needs: the history
     // gives the room, keeping KEPT_HIST px; when that is not enough, the answer is one line of text instead ("= 11/12 ≈ 0.9166…", cut with …)
-    if (previewEl.querySelector(':scope > .r-line.math')) {
+    if (previewEl.querySelector(':scope > .r-line.math') || (previewEl.classList.contains('two') && previewEl.scrollHeight > previewEl.clientHeight + 2)) { // ((2.3.2, FM-1) or an exact answer in letters with its decimal under it, 25π ≈ 78.539…: the decimal was cut, "= 25π …")
       previewEl.classList.add('kept-math');
       const room = previewEl.clientHeight + histEl.clientHeight - KEPT_HIST;
       if (previewEl.scrollHeight <= room + 1) return;
@@ -1488,7 +1488,7 @@
   }
   function setInput(h, input, value) {
     if (value) Bridge.innerAns.set(h, value);
-    if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
+    if (typeof input !== 'string' || !(input = QalcCore.value.notLost(h.result, input, h.base, String(value || '')))) return;
     const used = [];
     input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;

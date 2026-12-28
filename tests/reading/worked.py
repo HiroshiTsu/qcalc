@@ -16,6 +16,7 @@ def letter(n):
 # ---- the units: the base ones are numbers of their own
 m, g, s, A, K, bit, cd, yen = (letter('unit ' + u) for u in 'm g s A K bit cd yen'.split())
 kg = 1000 * g; N = kg * m / s**2; J = N * m; W = J / s; V = W / A; C = A * s; Pa = N / m**2; L = m**3 / 1000; inch = m * mpf('0.0254'); ft = 12 * inch; yd = 3 * ft
+MONEY = {'€': yen * mpf('178.5'), '$': yen * mpf('178.5') / mpf('1.1378')} # (the rates that the engine has when it starts, as in against-right.json: which of the three an amount is shown in differs from one processor to another)
 rad = mpf(1); deg = mp.pi / 180
 BASE = {'m': m, 'g': g, 's': s, 'A': A, 'K': K, 'bit': bit, 'B': 8 * bit, 'N': N, 'J': J, 'W': W, 'V': V, 'C': C, 'Pa': Pa, 'Ω': V / A, 'F': C / V, 'H': V * s / A, 'S': A / V, 'T': V * s / m**2, 'Wb': V * s,
  'Hz': 1 / s, 'Bq': 1 / s, 'Gy': J / kg, 'L': L, 'sr': rad**2, 'rad': rad, 't': 1000 * kg, 'P': Pa * s / 10, 'cal_th': mpf('4.184') * J, 'a': 100 * m**2}
@@ -109,12 +110,13 @@ class Shown:
             # (9.000±0.010 m: the unit is of both)
             m1 = re.match(r'±([\d.]+(?:E[−-]?\d+)?)(?!\d)', z.t[z.i:])
             if m1 and not isv(v): z.i += m1.end(); v = z.width(v, mpf(m1[1].replace('−', '-'))); continue
-            if c and (c.isalpha() or c in '([\'"°√¥' or (c == '|' and not z.bars)) and not (re.match(r'(?:and|or)\b', z.t[z.i:])):
+            if c and (c.isalpha() or c in '([\'"°√¥€$' or (c == '|' and not z.bars)) and not (re.match(r'(?:and|or)\b', z.t[z.i:])):
                 q = z.power(); v = each(mul, v, q)
             else: z.i = k; return v
     def power(z):
         v = z.atom()
         while True:
+            if z.at() == '%' and not isv(v): z.i += 1; v = mul(v, mpf(1) / 100); continue # ((25/2)%: a percentage as it is shown)
             m1 = re.match('[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+', z.t[z.i:])
             if m1: z.i += m1.end(); e = mpf(''.join(SUP[c] for c in m1[0]))
             elif z.at() == '^':
@@ -134,6 +136,7 @@ class Shown:
         if z.t[z.i:z.i + 2] in ('°C', '°F', '°R'): z.i += 2 + (z.t[z.i + 2:z.i + 3] == 'a'); return K if 'C' in z.t[z.i - 2:z.i] else K * 5 / 9 # (15 °C/min: of the degrees)
         if c == '°': z.i += 1; return deg
         if c == '¥': z.i += 1; return yen * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
+        if c in '€$' and c: z.i += 1; return MONEY[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
         if c == '|':
             z.i += 1; z.bars += 1; v = z.sum(); z.need('|'); z.bars -= 1; return abs(v)
         if c in ('"', "'"):
@@ -152,7 +155,7 @@ class Shown:
                 if z.at() == ';': z.i += 1; rows.append([]); continue
                 if not g0: raise No('in a row: ' + z.t[z.i:][:30])
             return rows if len(rows) > 1 else rows[0]
-        m1 = re.match(r'cal_th|a_j|R_☉|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
+        m1 = re.match(r'[a-zA-Zμ]?cal_th|a_j|R_☉|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
         if not m1: raise No('%r at %d of %s' % (c, z.i, z.t[:60]))
         w = m1[0]
         if w in FN and z.t[z.i + len(w):z.i + len(w) + 1] == '(':

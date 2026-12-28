@@ -30,7 +30,7 @@
   // did not see the card of 2.2 its rows are under it, as they were
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
-  const NEWS_VERSION = '2.3.1';
+  const NEWS_VERSION = '2.3.2';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -40,6 +40,18 @@
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
+  // ((2.3.2, a draft of QCalc実装8, 12-28: only what is in feature/next-232) the example is one that the language reads; Try it: the example in the field, its answer in the preview
+  const NEWS_232 = () => {
+    const put = (e) => () => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); }, said = tr('t.8-hours-at-15-an-hour.abc075', '8 hours at $15 an hour', '時給1200円で8時間');
+    return [
+      ['Aa', trf('t.type-a-calculation-the-way.ddea3f', 'Type a calculation the way you would say it: {0}', '話すように書いて計算できます：{0}', said), put(said.replace(/’/g, "'"))],
+      ['/', tr('t.answers-per-unit-keep-the.327110', 'Answers per unit keep the units you typed: 6 L/100 km × 1.2 = 7.2 L / (100 km)', '「〜あたり」の答えが、入力した単位のまま出ます：6 L/100 km × 1.2 = 7.2 L / (100 km)'), put('6 L/100 km × ' + toDisplay('1.2'))],
+      ['?', tr('t.when-an-expression-has-no.6f9802', 'When an expression has no real value, QCalc says why and suggests what to type instead: root(−16, 4)', '実数の値がない式は、理由と、代わりに何と入れればよいかをお知らせします：root(−16, 4)'), put('root(-16' + argSep() + '4)')],
+      // ((fix/manual-232) an answer that is not the one of 2.3.1: $12 ÷ 3 kg, here before, was already $4/kg in 2.3.1 (61))
+      ['✓', tr('t.corrected-5-30-is-now-5-5-2.e475aa', 'Corrected: 5°30 is now 5.5° (2.3.1 gave 150°). The answers in the history stay as they are', '答えを直しました：5°30 は 5.5° です（2.3.1 では 150°）。履歴の答えはそのままです'), put('5°30')],
+      ...(JA ? [['※', 'IT の道具「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
+    ];
+  };
   const NEWS_231 = () => [
     // ((D-196) Try it: the page Functions, where sin is)
     ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
@@ -111,7 +123,8 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
+    { v: '2.3.2', rows: NEWS_232(), long: true, more: [tr('t.what-is-new-in-2-3-2-user.dc0619', 'What is new in 2.3.2 (user manual) ›', '2.3.2 の新しい機能（説明書）›'), 'new-2-3-2'] },
+    { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
     { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },

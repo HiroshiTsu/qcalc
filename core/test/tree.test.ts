@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
-import { parse, takesAnswer, type Tree } from '../src/tree.ts';
+import { leftName, parse, takesAnswer, type Tree } from '../src/tree.ts';
 import { measureOf } from '../src/measures.ts';
 import { typedText } from '../src/typed.ts';
 import { forEngine, hundreds, letters, slidersPut, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
-import { useDefined } from '../src/symbols.ts';
+import { inLine, useDefined, useKept } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
 const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(sent(t), want, t); };
@@ -239,7 +239,7 @@ test('TR27 a minus before °C and °F goes with its number, with its spread too 
 });
 test('TR28 degrees celsius, deg F and ° C are the units °C and °F, not an angle times them (NG-165)', () => {
   all({ '5 degrees celsius': '5*°C', '−5 degrees Celsius + 1 K': '((-5)*°C)+(1*K)', '98.6 degrees fahrenheit to degrees celsius': '(98.6*°F) to °C', '98.6 deg F to deg C': '(98.6*°F) to °C', '25 ° C to ° F': '(25*°C) to °F', '5degC': '5*°C', '5 °celsius': '5*°C', '5 ° C, 3 ° F': '[5*°C, 3*°F]',
-    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30)*deg', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': 'word: CO2', '1 rad to degrees': '(1*rad) to degrees' });
+    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30*deg)', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': 'word: CO2', '1 rad to degrees': '(1*rad) to degrees' });
 });
 test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
   for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
@@ -526,6 +526,7 @@ test('TR68 what an expression measures: every part must be known, and the terms 
   assert.deepEqual(['5 ft + 3 in', '100 km/h', '5', '2 m^2', '3 m^-1', '1 h 30 min', '1:30', '(5 kg m)/s²', '4 m³ / 2 m'].map(of), ['L', 'L T-1', '', 'L2', 'L-1', 'T', 'T', 'L M T-2', 'L2']);
   assert.deepEqual(['5 ft + 3 kg', 'x + 3 ft', '3 ft + x', 'x^2', '2 x^2 m', '5 m^x', '5 furlong', '100 km/1:30', 'sin(3 m)'].map(of), Array(9).fill(null));
   assert.deepEqual(['5 s2', '5 kg3', '5 x2'].map(of), [null, null, null]); // (a power is written so of a length only: cm2, ft3)
+  assert.deepEqual(['5 cm2', '2 ft3', '3 mm2', '4 m3'].map(of), ['L2', 'L3', 'L2', 'L3']);
   all({ '5 ft + 3 kg in cm': '(5*ft)+(3*kg*in*cm)' });
   // (plural names, ′ and ″, the names that the reading itself gives: a pint is liq_pt, and pt the point)
   all({ '5 meters in cm': '(5*meters) to cm', '3 pounds in kg': '(3*pounds) to kg', '5′ in cm': '(5*ft) to cm', '6″ in cm': '(6*in) to cm', '2 pints in L': '(2*liq_pt) to L', '2 qt in L': '(2*liq_qt) to L', '12 pt in mm': '(12*pt) to mm', '2 cups in mL': '(2*cups) to mL' });
@@ -538,7 +539,7 @@ test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a 
 test('TR81 the target of a conversion is meant by what is converted (S-14, S-16, S-23)', () => {
   const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
   assert.deepEqual(['5k to cm', '2M to km', '5 M to L', '1.5k + 2 to cm'].map(ask), ['5k m to cm | 5k cm', '2M m to km | 2M km', '5 M mL to L | 5 M L', '(1.5k + 2) m to cm | (1.5k + 2) cm']);
-  all({ '20 °C to F': '(20*°C) to °F', '68 °F to C': '(68*°F) to °C', '25 celsius to f': '(25*celsius) to °F', '300 K to c': '(300*K) to °C', '5 V to F': '(5*V) to F', '20 C to F': '(20*°C) to °F' });
+  all({ '20 °C to F': '(20*°C) to °F', '68 °F to C': '(68*°F) to °C', '25 celsius to f': '(25*celsius) to °F', '300 K to c': '(300*K) to °C', '5 V to F': '(5*V) to F', '20  C  in  F': '(20*°C) to °F', '90\u00a0m\u00a0in\u00a0h': '(90*min) to h', '20 C to F': '(20*°C) to °F' });
   all({ '3000 rpm to Hz': '(3000*(1/min)) to Hz', '3000 RPM to kHz': '(3000*(1/min)) to kHz', '5 rev/s to Hz': '((5*1)/s) to Hz', '50 Hz to rpm': '((50*Hz)*rev) to rpm', '3000 rpm to rad/s': '(3000*rpm) to rad/s', '60 rpm to rev/s': '(60*rpm) to rev/s' });
 });
 test('TR84 the words found by the tests of the reading on 12-26: LN(5), aπ, lim x→0 …, and a name with a digit beside another of the user\'s, gm2', () => {
@@ -588,6 +589,70 @@ test('money by money for each hour is as metres by metres a second (VO-6): $100 
     ['100 USD ÷ 20 USD/h', '100 USD ÷ (20 USD/h)']] as const) assert.equal(sent(t), sent(want), t);
   all({ '$100 ÷ $20 × 3': '($*100)/($*20)*3', '$100/4': '($*100)/4', '1/2 dollars': '(1/2)*dollars', '10/2 dollars': '(10/2)*dollars', '$5/2': '($*5)/2' });
   // (÷ $1 is by a dollar: it went into what was before it, 6 km/2 h ÷ $3 was 6 km ÷ (2 h ÷ $3), 2.3.0 too)
-  all({ '$5/2 kg ÷ $1': '($*5)/(2*kg)/($*1)', '6 km/2 h ÷ $3': '(6*km)/(2*h)/($*3)', '10 kg ÷ 2 kg/$': '(10*kg)/((2*kg)/$)', '$6/2 h/$3': '($*6)/(2*h)/($*3)', '$12/3 kg': '($*12)/(3*kg)', '2×$2/2 h': '2*($*2)/(2*h)', '4 dollars/4 dollars/h': '(4*dollars)/((4*dollars)/h)', '8 ÷ $5/3 km': '8/($*5)/(3*km)' });
+  all({ '$5/2 kg ÷ $1': '($*5)/(2*kg)/($*1)', '6 km/2 h ÷ $3': '(6*km)/(2*h)/($*3)', '10 kg ÷ 2 kg/$': '(10*kg)/((2*kg)/$)', '$6/2 h/$3': '($*6)/(2*h)/($*3)', '$12/3 kg': '($*12)/(3*kg)', '2×$2/2 h': '2*($*2)/(2*h)', '4 dollars/4 dollars/h': '(4*dollars)/((4*dollars)/h)', ['8 ÷ $5/3 ' + 'km']: '8/($*5)/(3*km)' });
 });
 
+// (WR, 2.3.2) one meaning written in several ways is one value: handoff/integration/fix-more-3g-231.md
+test('WR01 the number and its unit after ÷ are one, however they are written: $, the letters of a money before it, a fraction, brackets before', () => {
+  for (const [t, want] of [['USD 100 ÷ USD 20/h', '(USD 100) ÷ ((USD 20)/h)'], ['USD 100/USD 20/h', '(USD 100) ÷ ((USD 20)/h)'], ['15 euros/25 euros/km', '(15 euros) ÷ ((25 euros)/km)'], ['100 USD/USD 20', '(100 USD) ÷ (USD 20)'], ['100/USD 20', '100 ÷ (USD 20)'], ['75 W × EUR 15÷0.75€/km', '75 W × (EUR 15) ÷ ((0.75 €)/km)'],
+    ['10 L ÷ ½ L/min', '10 L ÷ ((½ L)/min)'], ['10 L ÷ 1½ L/min', '10 L ÷ ((1½ L)/min)'], ['USD ½ ÷ USD ½/h', '(USD ½) ÷ ((USD ½)/h)'], ['(15 mL)÷3 min', '(15 mL) ÷ (3 min)'], ['($3 + $5)/$2/h', '($3 + $5) ÷ (($2)/h)'], ['(3 km + 5 km)/2 km/h', '(3 km + 5 km) ÷ ((2 km)/h)'], ['(6 m)²/2 m', '(6 m)² ÷ (2 m)'],
+    ['12 m ÷ 2 m ÷ $ 4', '(12 m) ÷ (2 m) ÷ ($ 4)']] as const) assert.equal(sent(t).replace(/[()]/g, ''), sent(want).replace(/[()]/g, ''), t);
+  all({ 'USD 100/USD 20/h': '(USD*100)/((USD*20)/h)', '(15 mL)÷3 min': '(15*mL)/(3*min)', '10 L ÷ ½ L/min': '(10*L)/(((1/2)*L)/min)', '100/USD 20': '100/(USD*20)', '(9)/2 g': '((9)/2)*g', '9/2 g': '(9/2)*g', '60km/h × 1/2 h': '((60*km)/h*1/2)*h', '(4 m)×3/2 s': '((4*m)*3/2)*s', '(6 m)²/2 m': '((6*m)^2)/(2*m)' });
+});
+test('WR02 the unit after ÷ is all of it: N·m, kg·m/s², MB·s⁻¹, W/(m·K), kg/m3', () => {
+  all({ '10 J ÷ 2 N·m': '(10*J)/((2*N)*m)', '10 J ÷ 2 N*m': '(10*J)/((2*N)*m)', '10 J ÷ 2 N×m': '(10*J)/((2*N)*m)', '10J÷2N×m': '(10*J)/(2*N)*m', '10J/2N*m': '(10*J)/(2*N)*m', '10J/2N·m': '(10*J)/((2*N)*m)', '10 J ÷ 2 N × m': '(10*J)/(2*N)*m', '10 J ÷ 2 N * m': '(10*J)/(2*N)*m', '10 J ÷ 2 N·3 m': '(10*J)/(2*N)*(3*m)', '10 N ÷ 2 kg·m/s²': '(10*N)/((2*kg)*m/(s^2))', '10 MB ÷ 200 MB·s⁻¹': '(10*MB)/((200*MB)*(s^(-1)))',
+    '20 GB ÷ 120 MB/s · $ 15/s': '(20*GB)/((120*MB)/s)*($*15)/s', '12 m ÷ 2 W/(m·K)': '(12*m)/((2*W)/(m*K))', '12 m ÷ 2 W/(3 m)': '(12*m)/(2*W)/(3*m)', '12 m ÷ 2 W/(x)': '(12*m)/(2*W)/(x)', '2 m³ ÷ 2 kg/m3': '(2*(m^3))/((2*kg)/m3)', '10/5 N·m': '((10/5)*N)*m' });
+});
+test('WR03 for each of them, wherever it stands: 4 L a minute, EUR 12.5 a liter, 5 a day; miles, feet are "to"', () => {
+  all({ '4 L a minute': '(4*L)/minute', '30L a minute × 60 s': '(30*L)/minute*(60*s)', '¾ L a minute': '((3/4)*L)/minute', 'EUR 12.5 a liter': '(EUR*12.5)/liter', '€10 a liter × 300 m²': '(€*10)/liter*(300*(m^2))', '100 L ÷ 4 L a minute': '(100*L)/((4*L)/minute)', '15 USD a day × 5 percent': '(15*USD)/day*(5*percent)', '5 MB a second / 60': '(5*MB)/second/60',
+    '5 a day × 7 days': '5/day*(7*days)', '5 m² a day': '(5*(m^2))/day', '(2+3) L each minute': '((2+3)*L)/minute', '2 dollars a kilos': '(2*dollars)/kg', '5 a meter': '5*a*meter', '3 a + 2': '(3*a)+2', '3 m a': '3*m*a', '5 a': '5*a' });
+  for (const t of ['5 km a miles', '5 m a feet', '100 dollars a euros']) assert.equal(parse(t).k, 'to', t);
+});
+test('WR04 the words of the signs before a bracket, a fraction and a root; ×(a, b) stays the function', () => {
+  all({ '5 $ ÷ 3 times (6)': '(5*$)/3*(6)', '3 times(6)': '3*(6)', '2 times(3, 4)': '2*times(3, 4)', 'times(2, 3)': 'times(2, 3)', '30 MB minus (25 MB)': '(30*MB)-(25*MB)', '100 plus (3)': '100+(3)', '8 dollars divided by ¾ minutes': '(8*dollars)/((3/4)*minutes)', '0.5$ divided by 1.2 hr': '(0.5*$)/(1.2*hr)', '8 multiplied by √4': '8*sqrt(4)', '2.5 euros over 8': '(2.5*euros)/8',
+    '(8%) of 200': '(8/(10^2))*200', '15 percent of 1/4 MB': '((15*percent)*1/4)*MB' });
+  for (const t of ['60 km/h by 2 h', '5 divided', '5 minus', 'over 8', '(x) of 3', '½ sec', '2½ sec + 1 s', '(3 + 2) sec']) assert.equal(parse(t).k, 'refused', t);
+});
+test('WR05 square meters, cubic feet, meters squared: the power is of the unit', () => {
+  all({ '4 square meters': '4*(meters^2)', '20m÷1.2 square meters': '(20*m)/(1.2*(meters^2))', '100 sq ft': '100*(ft^2)', '3 cubic meters to L': '(3*(meters^3)) to L', '5 m² to square feet': '(5*(m^2)) to feet^2', '5 L to cu in': '(5*L) to in^3', '5 kg per square meter': '(5*kg)/(meter^2)', '9.8 meters per second squared': '(9.8*meters)/(second^2)', '(3+2) squared': '(3+2)^2', 'x squared plus 2': '(x^2)+2',
+    'square 5': 'square(5)', 'square(3) m': 'square(3)*m', '2 square x': '2*square(x)' });
+  for (const t of ['4 squared meters', '5 m squared', '2sin(30) squared', '3 ft 2 in squared', '2½ minus 3/4 squared', 'x + 3 million squared', 'sin 30 squared', '5 squared 3', 'cubic x']) assert.equal(parse(t).k, 'refused', t);
+});
+test('WR06 5 W/m·K is by the m alone, as it was, and it is said', () => {
+  const per = (t: string): string | undefined => { const said: Said = { read: [], variable: [], large: false, infinite: false }; forEngine(parse(t) as Tree, said); return said.per; };
+  for (const [t, want] of [['5 W/m·K', 'm·K'], ['5 W/m K', 'm·K'], ['5 W/m*K', 'm·K'], ['5 W/m²·K·s', 'm²·K·s'], ['10 W ÷ 2 W/m·K', 'm·K'], ['5 W/m × K', undefined], ['5 W/(m·K)', undefined], ['60 km/h h', undefined], ['5 N·m/s', undefined], ['5 kg·m/s²', undefined]] as const) assert.equal(per(t), want, t);
+  all({ '5 W/m·K': '(5*W)/m*K', '5 J/kg K': '((5*J)/kg)*K' });
+});
+test('WR07 a name, ans and #1 that hold a value with a unit are divided as it is: F/2 h after F := 100 km is by the 2 h, and half of it in hours after F := 9 (WR-13)', () => {
+  const values: Record<string, string> = { F: '100 km', k: '9', w: '100 km ± 1 km', '#1': '100 km', '#2': '9', ans: '100 km', ans2: '9' };
+  try {
+    useDefined(() => ['F', 'k', 'w'], () => false, () => null, (n) => values[n] ?? null); useKept((n, line) => (line === 7 ? '9' : values[n] ?? null));
+    all({ 'F/2 h': 'F__v/(2*h)', '2F/2 h': '(2*F__v)/(2*h)', 'k/2 h': '(k/2)*h', 'w/2 h': 'w/(2*h)', 'ans/2 h': 'ans/(2*h)', 'ans2/2 h': '(ans2/2)*h', 'ans/50 km/h': 'ans/((50*km)/h)', 'F ÷ 2 h': 'F__v/(2*h)' });
+    values.F = '9'; values.ans = '9'; all({ 'F/2 h': '(F__v/2)*h', 'ans/2 h': '(ans/2)*h' }); values.F = '100 km'; values.ans = '100 km'; all({ 'F/2 h': 'F__v/(2*h)', 'ans/2 h': 'ans/(2*h)' }); // (the last readings are kept)
+    assert.equal(inLine(7, () => sent('ans/2 h')), '(ans/2)*h');
+    for (const [t, half] of [['#1/2 h', false], ['#2/2 h', true]] as const) { const n = parse(t); assert.equal(n.k === 'prod' && n.side, half, t); } // (half of it, times h)
+  } finally { useDefined(null); useKept(null); }
+  all({ 'x/5 s where x = 3 cm': '(x/(5*s)) where x = (3*cm)', 'x/5 s where x = 3': '((x/5)*s) where x = 3', '2x/5 s where y = 1 and x = ½ m': '((2*x)/(5*s)) where y = 1 and x = ((1/2)*m)' });
+});
+
+test('LO-1 a function at the end with nothing after it, and how it is written (9 square root was 9)', () => {
+  for (const [t, name, way] of [['9 square root', 'square root', 'square root(9)'], ['100 log', 'log', 'log(100)'], ['30 sin(', 'sin', 'sin(30)'], ['9√(', '√', '√(9)'], ['(2+3) sqrt', 'sqrt', 'sqrt(2+3)'], ['sqrt(9) factorial', 'factorial', 'factorial(sqrt(9))'],
+    ['2+3 sin', 'sin', ''], ['5 root', 'root', ''], ['2+√(', '√', ''], ['5 km sqrt', 'sqrt', '']]) { const l = leftName(t); assert.ok(l, t); assert.deepEqual([l.name, l.way], [name, way], t); }
+  for (const t of ['5 +', '2 × (', '5 mod', '5 nCr', 'sin', 'sin(', 'sin 5', '5 pi', '100 to', '9', '']) assert.equal(leftName(t), null, t);
+});
+
+test('SD1 the unit of an angle after a function without brackets is of the angle: sin 30 degrees was sin(30) × 1°, 0.5°', () => {
+  all({
+    'sin30 degrees': 'sin(30*degrees)', 'cos² 60 deg + 1': '(cos(60*deg)^2)+1', '2 sin 30 deg cos 60 deg': '2*sin(30*deg)*cos(60*deg)', 'tan x rad': 'tan(x*rad)', 'sin 30 deg × 2': 'sin(30*deg)*2', 'sin 30°': 'sin(30*deg)',
+    'sin 30 km': 'sin(30)*km', 'asin 0.5 deg': 'asin(0.5)*deg', 'sin⁻¹ 0.5 deg': 'arcsin(0.5)*deg', 'sin 2 x': 'sin(2)*x', '0.4 sin(2x) rad': '0.4*sin(2*x)*rad',
+    // (what cannot be meant is not worked out)
+    'sin(30) deg': 'unread: deg', 'sin 1/2 deg': 'unread: deg', 'sin 30 deg²': 'unread: deg', '(2 sin 30) deg + 1': 'unread: deg', 'sin 30 deg 15': 'unread: 15'
+  });
+});
+
+test('LN1 2 hours 30, 5 feet 6, 6 foot 2, 5 pounds 3 are asked about as 2 h 30 and 5 ft 6 are (2 hours 30 was 60 hours, without a word)', () => {
+  for (const [t, a, b] of [['2 hours 30', '2 hours 30 min', '2 hours × 30'], ['1 hour 15', '1 hour 15 min', '1 hour × 15'], ['5 feet 6', '5 feet 6 in', '5 feet × 6'], ['6 foot 2', '6 foot 2 in', '6 foot × 2'], ['5 pounds 3', '5 pounds 3 oz', '5 pounds × 3'], ['1 meter 80', '1 meter 80 cm', '1 meter × 80'], ['1 kilo 500', '1 kilo 500 g', '1 kilo × 500'], ['3 days 4', '3 days 4 h', '3 days × 4'], ['10 minutes 30', '10 minutes 30 s', '10 minutes × 30']] as const) {
+    const n = parse(t); assert.deepEqual(n.k === 'refused' && [n.why, n.first, n.second], ['bars', a, b], t);
+  }
+  for (const t of ['2 hours 30 minutes', '5 feet 6 inches', '2 hours × 30', '2 hours 30%', '3 dollars 5', '5 miles 3', '1 meter 5']) { const n = parse(t); assert.ok(n.k !== 'refused' || n.why !== 'bars', t); }
+});

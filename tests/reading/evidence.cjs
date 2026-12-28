@@ -9,7 +9,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const ROOT = path.join(__dirname, '../..'), P = pages(ROOT).dot.core, show = Number((/--show (\d+)/.exec(process.argv.join(' ')) || [])[1] || 30);
 const lines = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').filter(Boolean);
 const W = { console }; W.window = W; vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets', f), 'utf8'), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets', f), 'utf8'), W);
 const read = (t, comma) => P.typed.typedText(P.texread.readTeX(t, undefined, comma)), list = [], why = new Set();
 for (const [f, comma] of [['people-tex.txt', false], ['people-tex-comma.txt', true]]) for (const t of lines(f)) try { list.push([t, read(t, comma), comma, true]); } catch (e) { /* (refused: nothing is handed on) */ }
 const typed = new Set(lines('accepted.tsv').map((l) => l.split('\t')[0]).filter((t) => !/^(?:COMMA|TEX) /.test(t)));

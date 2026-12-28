@@ -37,7 +37,7 @@ const open = () => {
     let H = await start(), P = H.page;
     const tools = await P.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 600)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
     await home(P);
-    const list = screens(tools).filter((s) => !ONLY || new RegExp(ONLY).test(s.id)).filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1);
+    const list = screens(tools).filter((s) => !ONLY || new RegExp(ONLY).test(s.id)).filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1); // part-ok: every part is run each time
     const go = async (s) => { await home(P); if (await s.run(H) === false) return false; await still(P); return true; };
     for (const s of list) {
       try {

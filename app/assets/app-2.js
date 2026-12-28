@@ -2,7 +2,7 @@
 'use strict';
 window.QCALC_LATER = (function later(_$) {
   const { $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSearch, closeHistSelect, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, foldKeys, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode } = _$;
-  _$.$take({ openCard, convertPane, updateItBand, itPreview, unitSheet, itCommit, importArrived, cadArrived, realArrived, loadAR, arApi, openNotesTool, openPlotWith, openPlot3dWith, loadIT, itApi, openToolLine, openConverter, openSplitTool, openPriceTool, saveTableCsv, tablePng, howRow, openLearn, openTools, openPlot, openShapes, openToolId, openLoanTool, fxRateText, openAutoCard, openStatsTool, digitsChanged, digitsGroupRows, openTech, numFmtTools, draw, openImportFile, importCsvRows, importFailText, draw3d });
+  _$.$take({ openCard, convertPane, updateItBand, itPreview, unitSheet, itCommit, importArrived, cadArrived, realArrived, loadAR, arApi, openNotesTool, openPlotWith, openPlot3dWith, loadIT, itApi, openToolLine, openConverter, openSplitTool, openPriceTool, saveTableCsv, tablePng, howRow, openLearn, openTools, openPlot, openShapes, openLoanTool, fxRateText, openAutoCard, openIT, openStatsTool, digitsChanged, digitsGroupRows, openTech, numFmtTools, draw, openImportFile, importCsvRows, importFailText, draw3d });
   // -------------------------------------------------------------- plot
   const COLORS = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2'];
   // ---- (1.15.0, feature/graph-kinds) four kinds of lines in the 2D graph, each line of the box told from its form:
@@ -15677,7 +15677,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
-    const put = keys.map((k) => String(k === 'ans' && !(k in names) ? prev : names[k]));
+    const put = keys.map((k) => QalcCore.source.marked(String(k === 'ans' && !(k in names) ? prev : names[k]), k)); // ((2.3.2, ER) a value with an error, put in twice, is one)
     while (i < s.length) {
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
@@ -18740,7 +18740,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       .appendChild(el('span', { class: 'ico', text: t[2] })).parentNode
       .appendChild(el('span', { class: 'tool-t' }, el('span', { class: 'n', text: t[3] }), el('span', { class: 'd', text: t[4] }))).parentNode;
   }
+  QC.give.tools = () => openTools();
   function openTools() {
+    const left = document.querySelector('.panel[data-panel="tools"]:not(.open) input.search'); if (left instanceof HTMLInputElement) left.value = ''; // ((2.3.2, SC-5) opened again from the menu: the whole list, not what was searched for before)
     const p = panel('tools', tr('t.tools.4fa8cc', 'Tools', '道具'), (p) => {
       const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', spellcheck: 'false',
         placeholder: tr('t.what-do-you-want-to-do.8d4f6e', 'What do you want to do?', 'やりたいことで探す'), 'aria-label': tr('t.find-a-tool-by-what-you-want.4e2066', 'Find a tool by what you want to do', 'やりたいことで道具を探す') });
@@ -20455,6 +20457,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // have a small mark "Pro" and nothing more.
   const newestLine = () => (_$.history.length ? _$.history[_$.history.length - 1] : null);
   function openToolId(id) { const T = TOOLS.find((t) => t[0] === id); if (T) T[6](); }
+  QC.now.io.tool = (id) => openToolId(id); QC.now.io.card = (id) => openCard(id); // (opened again after the page's process was gone: qc-gone.js)
+  // the first screen of somebody new: one line, the examples, the errands (a tap opens the tool) and the choice of the screen, all in sight at 360 × 740
+  KM.first = (chips, modes) => [el('div', { class: 'empty-t', html: tr('t.type-and-press-or-tap-one-of.243574', 'Type and press <b>=</b>, or tap one of these', '入力して <b>=</b> を押すか、下から選んでください') }), chips,
+    el('div', { class: 'ex-chips first-tasks', role: 'group', 'aria-label': tr('t.tools.4fa8cc', 'Tools', '道具') }, ...[
+      ['split', '👥 ' + tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), () => openToolId('split')], ['date', '📅 ' + tr('t.dates.842b7b', 'Dates', '日付'), () => openToolId('date')],
+      ['loan', '🏠 ' + tr('t.loan.36c71e', 'Loan', 'ローン'), () => openToolId('loan')], ['solve', '𝑥 ' + tr('t.solve-equations.c5cff4', 'Solve equations', '方程式を解く'), () => openForm('solve', {})],
+      ['tools', '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具'), () => QC.give.tools()]
+    ].map(([id, text, go]) => tapButton({ class: 'ex-chip ex-open', 'data-task': id, text }, go))), modes];
   function open3dTry() {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;

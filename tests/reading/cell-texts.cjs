@@ -3,6 +3,7 @@
 //   node tests/reading/against-old.cjs DIR --texts cells
 //   node tests/reading/cell-texts.cjs [--every 5] [--seed 1]   each beside the same with every cell in brackets of its own: the same value (or refused, and said)
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const CELLS = {
   time: ['1:30', '9:00', '1:30:15', '-1:30', '1:30 + 1', '2 × 1:30'],
   percent: ['10%', '5 + 10%', '-10%', '10% + 5', '2.5%', '5‰', '10%²'],
@@ -37,9 +38,8 @@ if (require.main === module) (async () => {
   const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : Number(argv[i + 1]); }, EVERY = opt('every', 5), SEED = opt('seed', 1); // num-ok: index
   const P = pages(ROOT).dot, E = new Engine(engineOf(ROOT)), count = { compared: 0, refused: 0, noValue: 0, looked: 0, wrong: 0 }, bad = []; await E.send({ cmd: 'init' });
   const value = async (t) => { t = P.normalizeJa(t); const no = P.formatProblem(t); if (no) return { no }; const e = P.engineForm(P.normalizeExpr(t)); if (e.error) return { no: e.error }; const r = await E.ask({ cmd: 'calc', expr: e.expr, opts: P.optsFor(e.expr), store: false, timeout: 4000 }); return r && r.ok && !r.timeout ? { v: String(r.result) } : {}; };
-  let i = SEED % EVERY;
   for (const q of texts()) {
-    if (i++ % EVERY || !q.br) continue;
+    if (!eachOf(q.t, EVERY, SEED) || !q.br) continue;
     // (decided: a space or a "," in a cell parts it, [7 4 3 -1], [1 234, 7], max(1,234, 7); a time alone in its row is a range, D-138)
     if (looked(q.t) || /[ ,\u202f]/.test(q.cell.replace(/\([^()]*\)|\[[^[\]]*\]/g, '')) || (q.kind === 'time' && q.n === 'one')) { count.looked++; continue; }
     const a = await value(q.t); if (a.no) { count.refused++; continue; }

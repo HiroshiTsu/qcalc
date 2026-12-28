@@ -1024,8 +1024,8 @@
 (9) xor 10 °C	(10 °C) xor 9
 (9) xor 2 min	(2 min) xor 9
 (9) xor 2i	9 xor (2i)
-9 m ± 2	(9 m)±2
-9 m ± 2.5	(9 m)±2.5
+9 m ± 2	REFUSED 9 m ± 2 can be read in two ways: type 9 m ± 2 m or 9 m ± 2%
+9 m ± 2.5	REFUSED 9 m ± 2.5 can be read in two ways: type 9 m ± 2.5 m or 9 m ± 2.5%
 9 m ± (2)	(9 m)±2
 9 m ± 2 cm	9.000±0.020 m
 9 m ± 2 g	(9 m)±(2 g)
@@ -1038,13 +1038,13 @@
 9 m ± √2	(9 m)±1.4142135623730950488
 9 m ± π	(9 m)±3.1415926535897932385
 9 m ± 2²	(9 m)±4
-9 m ± 2e-3	(9 m)±0.002
+9 m ± 2e-3	REFUSED 9 m ± 2e-3 can be read in two ways: type 9 m ± 2e-3 m or 9 m ± 2e-3%
 9 m ± 3 in	9.000±0.076 m
 9 m ± 10 °C	(9 m + 0 °C)±(10 °C)
 9 m ± 2 min	(9 m)±(2 min)
 9 m ± 2i	(9 m)±(2i)
-9 m±2	(9 m)±2
-9 m±2.5	(9 m)±2.5
+9 m±2	REFUSED 9 m±2 can be read in two ways: type 9 m ± 2 m or 9 m ± 2%
+9 m±2.5	REFUSED 9 m±2.5 can be read in two ways: type 9 m ± 2.5 m or 9 m ± 2.5%
 9 m±(2)	(9 m)±2
 9 m±2 cm	9.000±0.020 m
 9 m±2 g	(9 m)±(2 g)
@@ -1057,7 +1057,7 @@
 9 m±√2	(9 m)±1.4142135623730950488
 9 m±π	(9 m)±3.1415926535897932385
 9 m±2²	(9 m)±4
-9 m±2e-3	(9 m)±0.002
+9 m±2e-3	REFUSED 9 m±2e-3 can be read in two ways: type 9 m ± 2e-3 m or 9 m ± 2e-3%
 9 m±3 in	9.000±0.076 m
 9 m±10 °C	(9 m + 0 °C)±(10 °C)
 9 m±2 min	(9 m)±(2 min)
@@ -1366,8 +1366,8 @@
 9 m xor 10 °C	(10 °C) xor (9 m)
 9 m xor 2 min	(9 m) xor (2 min)
 9 m xor 2i	(9 m) xor (2i)
-9 kg ± 2	(9 kg)±2
-9 kg ± 2.5	(9 kg)±2.5
+9 kg ± 2	REFUSED 9 kg ± 2 can be read in two ways: type 9 kg ± 2 kg or 9 kg ± 2%
+9 kg ± 2.5	REFUSED 9 kg ± 2.5 can be read in two ways: type 9 kg ± 2.5 kg or 9 kg ± 2.5%
 9 kg ± (2)	(9 kg)±2
 9 kg ± 2 cm	(9 kg)±(20 mm)
 9 kg ± 2 g	9.0000±0.0020 kg
@@ -1380,13 +1380,13 @@
 9 kg ± √2	(9 kg)±1.4142135623730950488
 9 kg ± π	(9 kg)±3.1415926535897932385
 9 kg ± 2²	(9 kg)±4
-9 kg ± 2e-3	(9 kg)±0.002
+9 kg ± 2e-3	REFUSED 9 kg ± 2e-3 can be read in two ways: type 9 kg ± 2e-3 kg or 9 kg ± 2e-3%
 9 kg ± 3 in	(9 kg)±(3 in)
 9 kg ± 10 °C	(9 kg + 0 °C)±(10 °C)
 9 kg ± 2 min	(9 kg)±(2 min)
 9 kg ± 2i	(9 kg)±(2i)
-9 kg±2	(9 kg)±2
-9 kg±2.5	(9 kg)±2.5
+9 kg±2	REFUSED 9 kg±2 can be read in two ways: type 9 kg ± 2 kg or 9 kg ± 2%
+9 kg±2.5	REFUSED 9 kg±2.5 can be read in two ways: type 9 kg ± 2.5 kg or 9 kg ± 2.5%
 9 kg±(2)	(9 kg)±2
 9 kg±2 cm	(9 kg)±(20 mm)
 9 kg±2 g	9.0000±0.0020 kg
@@ -1399,7 +1399,7 @@
 9 kg±√2	(9 kg)±1.4142135623730950488
 9 kg±π	(9 kg)±3.1415926535897932385
 9 kg±2²	(9 kg)±4
-9 kg±2e-3	(9 kg)±0.002
+9 kg±2e-3	REFUSED 9 kg±2e-3 can be read in two ways: type 9 kg ± 2e-3 kg or 9 kg ± 2e-3%
 9 kg±3 in	(9 kg)±(3 in)
 9 kg±10 °C	(9 kg + 0 °C)±(10 °C)
 9 kg±2 min	(9 kg)±(2 min)
@@ -4786,8 +4786,8 @@ x xor 2i	x xor (2i)
 2e3 xor 10 °C	(10 °C) xor 2000
 2e3 xor 2 min	(2 min) xor 2000
 2e3 xor 2i	2000 xor (2i)
-5 ft ± 2	(5 ft)±2
-5 ft ± 2.5	(5 ft)±2.5
+5 ft ± 2	REFUSED 5 ft ± 2 can be read in two ways: type 5 ft ± 2 ft or 5 ft ± 2%
+5 ft ± 2.5	REFUSED 5 ft ± 2.5 can be read in two ways: type 5 ft ± 2.5 ft or 5 ft ± 2.5%
 5 ft ± (2)	(5 ft)±2
 5 ft ± 2 cm	1.524±0.020 m
 5 ft ± 2 g	(5 ft)±(2 g)
@@ -4800,13 +4800,13 @@ x xor 2i	x xor (2i)
 5 ft ± √2	(5 ft)±1.4142135623730950488
 5 ft ± π	(5 ft)±3.1415926535897932385
 5 ft ± 2²	(5 ft)±4
-5 ft ± 2e-3	(5 ft)±0.002
+5 ft ± 2e-3	REFUSED 5 ft ± 2e-3 can be read in two ways: type 5 ft ± 2e-3 ft or 5 ft ± 2e-3%
 5 ft ± 3 in	5 ft + 0.0±3.0 in
 5 ft ± 10 °C	(5 ft + 0 °C)±(10 °C)
 5 ft ± 2 min	(5 ft)±(2 min)
 5 ft ± 2i	(5 ft)±(2i)
-5 ft±2	(5 ft)±2
-5 ft±2.5	(5 ft)±2.5
+5 ft±2	REFUSED 5 ft±2 can be read in two ways: type 5 ft ± 2 ft or 5 ft ± 2%
+5 ft±2.5	REFUSED 5 ft±2.5 can be read in two ways: type 5 ft ± 2.5 ft or 5 ft ± 2.5%
 5 ft±(2)	(5 ft)±2
 5 ft±2 cm	1.524±0.020 m
 5 ft±2 g	(5 ft)±(2 g)
@@ -4819,7 +4819,7 @@ x xor 2i	x xor (2i)
 5 ft±√2	(5 ft)±1.4142135623730950488
 5 ft±π	(5 ft)±3.1415926535897932385
 5 ft±2²	(5 ft)±4
-5 ft±2e-3	(5 ft)±0.002
+5 ft±2e-3	REFUSED 5 ft±2e-3 can be read in two ways: type 5 ft ± 2e-3 ft or 5 ft ± 2e-3%
 5 ft±3 in	5 ft + 0.0±3.0 in
 5 ft±10 °C	(5 ft + 0 °C)±(10 °C)
 5 ft±2 min	(5 ft)±(2 min)
@@ -5128,8 +5128,8 @@ x xor 2i	x xor (2i)
 5 ft xor 10 °C	(10 °C) xor (5 ft)
 5 ft xor 2 min	(5 ft) xor (2 min)
 5 ft xor 2i	(5 ft) xor (2i)
-20 °C ± 2	(20 °C)±2
-20 °C ± 2.5	(20 °C)±2.5
+20 °C ± 2	REFUSED 20 °C ± 2 can be read in two ways: type 20 °C ± 2 °C or 20 °C ± 2%
+20 °C ± 2.5	REFUSED 20 °C ± 2.5 can be read in two ways: type 20 °C ± 2.5 °C or 20 °C ± 2.5%
 20 °C ± (2)	(20 °C)±2
 20 °C ± 2 cm	(20 °C)±(20 mm)
 20 °C ± 2 g	(20 °C)±(2 g)
@@ -5142,13 +5142,13 @@ x xor 2i	x xor (2i)
 20 °C ± √2	(20 °C)±1.4142135623730950488
 20 °C ± π	(20 °C)±3.1415926535897932385
 20 °C ± 2²	(20 °C)±4
-20 °C ± 2e-3	(20 °C)±0.002
+20 °C ± 2e-3	REFUSED 20 °C ± 2e-3 can be read in two ways: type 20 °C ± 2e-3 °C or 20 °C ± 2e-3%
 20 °C ± 3 in	(20 °C)±(3 in)
 20 °C ± 10 °C	20±10 °C
 20 °C ± 2 min	(20 °C)±(2 min)
 20 °C ± 2i	(20 °C)±(2i)
-20 °C±2	(20 °C)±2
-20 °C±2.5	(20 °C)±2.5
+20 °C±2	REFUSED 20 °C±2 can be read in two ways: type 20 °C ± 2 °C or 20 °C ± 2%
+20 °C±2.5	REFUSED 20 °C±2.5 can be read in two ways: type 20 °C ± 2.5 °C or 20 °C ± 2.5%
 20 °C±(2)	(20 °C)±2
 20 °C±2 cm	(20 °C)±(20 mm)
 20 °C±2 g	(20 °C)±(2 g)
@@ -5161,7 +5161,7 @@ x xor 2i	x xor (2i)
 20 °C±√2	(20 °C)±1.4142135623730950488
 20 °C±π	(20 °C)±3.1415926535897932385
 20 °C±2²	(20 °C)±4
-20 °C±2e-3	(20 °C)±0.002
+20 °C±2e-3	REFUSED 20 °C±2e-3 can be read in two ways: type 20 °C ± 2e-3 °C or 20 °C ± 2e-3%
 20 °C±3 in	(20 °C)±(3 in)
 20 °C±10 °C	20±10 °C
 20 °C±2 min	(20 °C)±(2 min)
@@ -5470,8 +5470,8 @@ x xor 2i	x xor (2i)
 20 °C xor 10 °C	(20 °C) xor (10 °C)
 20 °C xor 2 min	(20 °C) xor (2 min)
 20 °C xor 2i	(20 °C) xor (2i)
-9 h ± 2	(9 h)±2
-9 h ± 2.5	(9 h)±2.5
+9 h ± 2	REFUSED 9 h ± 2 can be read in two ways: type 9 h ± 2 h or 9 h ± 2%
+9 h ± 2.5	REFUSED 9 h ± 2.5 can be read in two ways: type 9 h ± 2.5 h or 9 h ± 2.5%
 9 h ± (2)	(9 h)±2
 9 h ± 2 cm	(9 h)±(20 mm)
 9 h ± 2 g	(9 h)±(2 g)
@@ -5484,13 +5484,13 @@ x xor 2i	x xor (2i)
 9 h ± √2	(9 h)±1.4142135623730950488
 9 h ± π	(9 h)±3.1415926535897932385
 9 h ± 2²	(9 h)±4
-9 h ± 2e-3	(9 h)±0.002
+9 h ± 2e-3	REFUSED 9 h ± 2e-3 can be read in two ways: type 9 h ± 2e-3 h or 9 h ± 2e-3%
 9 h ± 3 in	(9 h)±(3 in)
 9 h ± 10 °C	(9 h + 0 °C)±(10 °C)
 9 h ± 2 min	9 h + 0.0±2.0 min
 9 h ± 2i	(9 h)±(2i)
-9 h±2	(9 h)±2
-9 h±2.5	(9 h)±2.5
+9 h±2	REFUSED 9 h±2 can be read in two ways: type 9 h ± 2 h or 9 h ± 2%
+9 h±2.5	REFUSED 9 h±2.5 can be read in two ways: type 9 h ± 2.5 h or 9 h ± 2.5%
 9 h±(2)	(9 h)±2
 9 h±2 cm	(9 h)±(20 mm)
 9 h±2 g	(9 h)±(2 g)
@@ -5503,7 +5503,7 @@ x xor 2i	x xor (2i)
 9 h±√2	(9 h)±1.4142135623730950488
 9 h±π	(9 h)±3.1415926535897932385
 9 h±2²	(9 h)±4
-9 h±2e-3	(9 h)±0.002
+9 h±2e-3	REFUSED 9 h±2e-3 can be read in two ways: type 9 h ± 2e-3 h or 9 h ± 2e-3%
 9 h±3 in	(9 h)±(3 in)
 9 h±10 °C	(9 h + 0 °C)±(10 °C)
 9 h±2 min	9 h + 0.0±2.0 min
@@ -6204,7 +6204,7 @@ log100	ln(100) ≈ 4.605170185988091368 { log() with a single argument is consid
 1.2×10^−3	0.0012
 1.2·10^3	1200
 １２＋３	15
-3 x 4	12x
+3 x 4	12
 3X4	REFUSED “X4” is not a known unit or name. Check the spelling
 3x4	REFUSED 3x4 can be read in two ways: type 3x^4 or 3 × 4
 3 X 4	12 { "X" is not a valid variable/function/unit. }
@@ -10963,7 +10963,7 @@ x eV	(801088317/5000000)x zJ
 5 N·m/2	2.5 J
 10/5 N·m	2 J
 5 N·m + 1 N·m	6 J
-5 N·m / 2 N·m	2.5 m²
+5 N·m / 2 N·m	5/2 = 2 + 1/2 = 2.5
 (5 N·m)²	25 J·W·s
 5 N·m^2	5 J·m
 √(4 N·m)	63.24555320336758664 × √(g) m/s
@@ -11141,7 +11141,7 @@ g × 10 kg	10000 g²
 1/3 + 1/6	1/2 = 0.5
 0.333…	333/1000
 2 to the 3	8
-five	REFUSED “five” is not a known unit or name. Check the spelling
+five	5
 1 dozen	12
 1 ly	9460730472580.8 km
 50 m ÷ 10 m/s	5 s
@@ -11482,6 +11482,118 @@ sin 5°30	sin((11/360) × π) ≈ 0.095845752520223989589
 2 m x 3 m	6 m²
 0.5 M to m	REFUSED 0.5 M to m can be read in two ways: type 0.5 M km to m or 0.5 M m
 A rem 123	rem(1 A, 123)
+2 h 30' 15"	2 h + 30 min + 15 s
+5°30'20	5.5055555555555555556°
+30 C° to °F	86 °F
+90 m to s	5400 s
+20 C to K	293.15 K
+5 km in %	500% km
+$5B ÷ $1000	5000000
+500 °R to K	277.77777777777777778 K
+5 m 30 s	REFUSED 5 m 30 s can be read in two ways: type 5 min 30 s or 5 m × 30 s
+3 h 20 m	3 h + 20 min
+3 d 20 m	REFUSED 3 d 20 m can be read in two ways: type 3 d 20 min or 3 d × 20 m
+500 mA in A	0.5 A
+100 Mbit/s in MB/s	12.5 MB/s
+180 deg in rad	3.1415926535897932385 rad
+2 rad in °	114.59155902616464175°
+20 °C in f	68 °F
+5 L in oz	169.07011350921498584 fl_oz
+5 mol in mmol	5000 mmol
+5 kg in cm	1.27 g·m²
+4 kΩ in Ω	4000 Ω
+5 m to apples	REFUSED “apples” is not a known unit or name. Check the spelling
+3 of 5% of 200	REFUSED “of” is not a known unit or name. Check the spelling
+5 ft 6 in + 2 in in cm	172.72 cm
+[1…3]	[1  2  3]
+5 choose 2 × 3	30
+half a million	500000
+2 million and a half	2500000
+fifty dozen	600
+two and three quarters	11/4 = 2.75
+the sum of 3, 4 and 5	12
+fifteen hundred	1500
+a million and a half	1500000
+2 million and 5	2000005
+12 m ÷ 2 m ÷ 4	3/2 = 1 + 1/2 = 1.5
+10 L ÷ ½ L/min	20 min
+10 L ÷ 1½ L/min	6 min + 40 s
+10 L ÷ (1/2) L/min	20 min
+(15 mL)÷3 min	5 mL/min
+(3 km + 5 km)/2 km/h	4 h
+(6 m)²/2 m	18 m
+-(6 m)/2 s	−3 m/s
+5 (m/s)/2 s	2.5 m/s²
+10 m÷2 (m/s)	5 s
+10 J ÷ 2 N·m	5
+10 J ÷ 2 N*m	5
+10 J ÷ 2 N×m	5
+10J÷2N×m	5 m²
+10J/2N·m	5
+10 J ÷ 2 N × m	5 m²
+10 N ÷ 2 kg·m/s²	5
+10 MB ÷ 200 MB·s⁻¹	50 ms
+12 m ÷ 2 W/(m·K)	6 K·s/(A·T)
+12 m ÷ 2 W/(3 m)	2 A^−1·V^−1
+200 kg ÷ 30 kg/m3	6.6666666666666666667 m³
+5 W/m·K	5 K·N/s
+5 W/m K	5 K·N/s
+5 W/(m·K)	5 W/(K·m)
+5 J/kg·K × 2 kg	10 J·K
+60 km/h h	60 km
+5 m² each day	57.87037037037037037 mm²/s
+5% a year × 2 years	1/10 = 0.1
+5 km a miles	3 mi + 188 yd + 2.3937007874015748031 in
+3 times (6)	18
+2 times(3, 4)	24
+100 minus (25)	75
+100 plus (3)	103
+(8%) of 200	16
+(x) of 3	REFUSED “of” is not a known unit or name. Check the spelling
+8 divided by ¾	32/3 = 10 + 2/3 ≈ 10.666666666666666667
+8 multiplied by √4	16
+12 over 8	3/2 = 1 + 1/2 = 1.5
+10 divided by 1/2	20
+100 divided by 1/4 m	400 m^−1
+5 divided	REFUSED “divided” is not a known unit or name. Check the spelling
+½ sec	REFUSED ½ sec can be read in two ways: type ½ s or ½ sec(…)
+2½ sec	REFUSED 2½ sec can be read in two ways: type 2½ s or 2½ sec(…)
+(3) sec	REFUSED (3) sec can be read in two ways: type (3) s or (3) sec(…)
+4 square meters	4 m²
+20m÷1.2 square meters	16.666666666666666667 m^−1
+3 cubic meters to L	3000 L
+5 m² to square feet	53.819552083548611542 ft²
+5 L to cu in	305.11872047366141976 in³
+5 meters squared	5 m²
+9.8 meters per second squared	9.8 m/s²
+4 squared meters	REFUSED “squared” is not a known unit or name. Check the spelling
+x squared + 2	x² + 2
+sin 30 squared	REFUSED “squared” is not a known unit or name. Check the spelling
+6 m² divided by 2 m	3 m
+8 to the power of 1/3	2
+x/5 s where x = 3 cm	6 mm/s
+x/5 s where x = 3	600 ms
+2x/5 s where x = ½ m	200 mm/s
+√16 divided by 1/2	8
+x/5 s where x = 2½ m	500 mm/s
+75 W × EUR 15÷0.75€/km	1.5 MW·m
+9.8 m/sec2	REFUSED m/sec2 can be read in two ways: type m/s² or m/sec(2)
+9.8 m/sec^2	REFUSED m/sec^2 can be read in two ways: type m/s^2 or m/sec(…)^2
+10 ÷ 1/3 of 9	10/3 = 3 + 1/3 ≈ 3.3333333333333333333
+10/10 percent of 200	2
+5'2	5 ft + 2 in
+5'11 to cm	180.34 cm
+5′2 m	REFUSED “2” cannot be read here: check how it is written
+20 °F to C	−6.6666666666666666667 °C
+5 M to mol/L	5 mol/L
+5 M a mol/L	5 mol/L
+x½	x / 2
+2x½ + 1	x + 1
+cos²(x)½	cos(x)² / 2
+log(8, 2)½	3/2 = 1 + 1/2 = 1.5
+5 Kg to Lbs	11 lb + 0.36980974790206457838 oz
+(2)½	1
+gcd 12 + 6, 18	18
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

@@ -16,6 +16,7 @@
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { engineOf, Engine, valueOf } = require('./engine.cjs');
@@ -46,7 +47,7 @@ function corpus() {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name), rel = path.relative(ROOT, p);
       if (f.isDirectory()) { if (!/node_modules|bench|fuzz-corpus/.test(p)) walk(p); continue; }
-      if (/^against-|^still-read|^bare-args/.test(f.name)) continue; // (bare-args.cjs asks 2.2.0 and this version itself)
+      if (/^against-|^still-read|^bare-args|^changed\.cjs|^since-230/.test(f.name)) continue; // (bare-args.cjs asks 2.2.0 and this version itself)
       if (/\.(?:js|cjs|mjs|ts)$/.test(f.name) && fs.statSync(p).size < 1500000) (function w(n) { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) add(n.text, rel); ts.forEachChild(n, w); })(ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), 99, true, ts.ScriptKind.JS));
       else if (/\.json$/.test(f.name) && fs.statSync(p).size < 400000) { let v; try { v = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { continue; } (function w(x) { if (typeof x === 'string') add(x, rel); else if (x && typeof x === 'object') Object.values(x).forEach(w); })(v); }
     }
@@ -179,7 +180,9 @@ function sameValue(a, b) {
   const inside = (v) => { const h = Math.hypot(...v); return h > 1e-300 && h < 1e300; };
   if (x && y && inside(x) && inside(y)) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
   // (the number before an E is one of them too: 1E400001 and 1.00000000000000E400001 are the same)
-  const cut = (t) => plain(t).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
+  // (512±1 is 512.0±1.0, ER-3)
+  const ends = (t) => (t.includes('±') ? t.replace(/(\.\d*?)0+(?!\d)/g, '$1').replace(/\.(?!\d)/g, '') : t);
+  const cut = (t) => ends(plain(t)).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
   return cut(a) === cut(b);
 }
 const sign = (t) => (/≈/.test(t) ? (/=/.test(t) ? '=≈' : '≈') : '=');
@@ -319,6 +322,9 @@ const SAVED_OK = [
   [/^\(1,458円\), the margin$/, 'D-184: a sentence; 2.2.0 kept the letters of margin as units'],
   [/^\(x\+1\)[²^2]+ to expand$/, 'D-184: 2.2.0 kept 1^(a·d) of the letters of expand'],
   [/^(?:2?sen(?:² ?|\s)?x|[sS]en(?:²)? 30°?|Rad|5 m en cm|multiply 3 and 4|a\.sh)$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units'],
+  [/^\d+ (?:h|min|hours) (?:a (?:day|week|year)|at \$)/, 'the "a" was the are in 2.2.0: 105 ka·h² is no amount of time; #n of it is refused, and said'], [/^5'3''./, "2.2.0 kept 5 × an unknown called 3: refused, and said"], [/^Raiz \(9\) \+ 1$|^\\ln[ {]/, '2.2.0 kept the letters of the name as units (9iz Ra, l n): refused, and said'],
+  [/^20 °C in F$/, 'kept as 20 °C × 1 in × 1 F: 20 K × 0.0254 m × F is 0.508; 2.2.0 added 273.15 to a part of it (typed today it is 68 °F)'],
+  [/^5'3''$/, '2.2.0 had no value for it, the text 5\'3\', and 15\'3\' as three times it; 5 ft 3 in now (VO-2c)'],
   [/^25 celsius to f$/, 'D-184: 2.2.0 kept 2.5 × 10¹⁶ f°C, a femto-degree; f°C is refused when it is typed'],
   [/^2 kasin\(x\)$/, 'D-184: 2.2.0 kept kilo-ares × sin(x); it is 2000 asin(x)'],
   [/^(?:3517 W to BTU\/h|1 L to pints)$/, 'D-184: 2.2.0 did not know the unit, and kept the letters that it had taken it apart into'],
@@ -369,6 +375,9 @@ async function saved(T, sets) {
     }
     O.E.p.kill(); W.E.p.kill();
   }));
+  // (the same value in another unit, or another currency by the rates of the engine: 3810 $·mm² and 0.5977 ¥·m²)
+  const bare = (t) => String(t).replace(/ {2}\{.*$/, '').replace(/^[=≈] /, ''), same = require('./against-right.cjs').worked(rows.map((r) => ({ now: bare(r.now), old: bare(r.old) })));
+  for (const [i, r] of rows.slice().entries()) if (same[i] === 'same') { rows.splice(rows.indexOf(r), 1); count[r.kind === 'line' ? 'LINE' : 'DEFINITION']--; add((r.kind === 'line' ? 'line' : 'definition') + ', the same value in another unit'); }
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SAVED ' + r.kind + (r.set ? ' [' + r.set + ']' : '') + ' ' + r.t + '   2.2.0: ' + String(r.old).slice(0, 90) + '   now: ' + String(r.now).slice(0, 90));
   console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
@@ -403,7 +412,7 @@ if (require.main === module) (async () => {
   for (const q of L.slice()) if (q.from !== 'table' && q.from !== 'cells' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
-  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
+  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q) => inPart((q.comma ? ',' : '.') + (q.first ? q.first + ' ⏎ ' : '') + q.t, PART, OF)), kept = new Map();
   if (opt('list', '')) { fs.writeFileSync(opt('list', ''), Array.from(new Set(T.map((q) => (q.comma ? ',\t' : '') + (q.first ? q.first + ' ⏎ ' : '') + q.t))).join('\n') + '\n'); return; } // (the texts alone: what a test added since a version is asked by --also)
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
   if (argv.includes('--saved')) { await saved(T, opt('set', '') ? opt('set', '').split(',').filter((x) => x !== 'comma') : []); return; }
@@ -441,6 +450,8 @@ if (require.main === module) (async () => {
   Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17, (r) => judge.calcOf(r)));
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
+  // (2.3.2: another value, and right; but its next line, #n × 3, is refused, where that of 2.2.0 had an answer: 1 kcal_th/d for kcal/day was an answer that the page itself could not read)
+  for (const r of rows) if (r.why && /^(?:value|sign|form|word)/.test(r.d) && /^no: /.test(r.now.next || '') && r.old.next && !/^(?:no: |NONE)/.test(r.old.next) && !/[=<>≠≤≥]/.test(r.now.text.replace(/^[=≈] /, '').replace(/ [=≈] /g, ' '))) { r.why = ''; r.not = 'the next line, #n × 3: ' + r.now.next; r.unproved = false; }
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
     const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;

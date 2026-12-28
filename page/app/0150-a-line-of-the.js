@@ -404,6 +404,12 @@
   }
   // the index of the line that is ans (d = 1), ans2 … of line j, or −1
   const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
+  // ((2.3.2, WR-13) the answer that ans, ans2 … or #12 is, as text: of the line given or edited, that line's own; null: there is none)
+  QalcCore.symbols.useKept((n, line) => {
+    const h = line || (histEdit && histEdit.h), i = h ? history.indexOf(h) : -1, d = n.length > 3 ? '12345'.indexOf(n[3]) + 1 : 1; // num-ok: index
+    const k = n[0] === '#' ? history.findIndex((x) => !!x && '#' + x.n === n) : i >= 0 ? ansIdx(i, d) : ansNowAt(d), v = k >= 0 ? QalcCore.value.ofRow(history[k]) : null;
+    return v && v.text;
+  });
   // ((2.2.0, ChatGPT's 2nd review, QRF-53) the references (#n, ans … ans5) of an expression worked out as line h, or as a new line (h null):
   // the preview of a line being edited, its = , "Work it out with other digits" and the decimal of the programmer's view all read them as the
   // line's own (ansAt, its approximate decimals: unc), and an ans whose line is gone stops them ("#5: that line is no longer in the
@@ -564,7 +570,7 @@
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
     const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
-      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
+      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000, String(r.result)); // ((2.2.1, NG-97)
       if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
@@ -1321,8 +1327,8 @@
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
   // ((2.3.2, fix/gone-232) what comes back when the page's process was gone (qc-gone.js), and how a panel is opened again: the way it was opened, else that of its name
   const WAYS = { plot: 'menu', settings: 'menu', about: 'menu', examples: 'menu', learn: 'menu', tools: 'menu', pro: 'menu', defs: 'menu', rates: 'menu', notes: 'tool memo', convert: 'tool convert', shapes: 'tool flat', stats: 'tool stats', physics: 'tool physics', practice: 'tool practice', profile: 'tool profile', sections: 'tool sections' };
-  QC.now.io = {
-    read: (k) => store.get(k, null), write: (k, v) => store.persist(k, v), stack: () => panelStack, form: () => CF.id || null, openForm: (id) => openForm(id),
+  Object.assign(QC.now.io, {
+    read: (k) => store.get(k, null), write: (k, v) => store.persist(k, v), stack: () => panelStack,
     edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
     texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
     startEdit(e) {
@@ -1333,7 +1339,7 @@
     open(way, id) {
       const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);
       QC.now.way(kind, k); // (before: the panel that is made takes it, for the next time)
-      if (kind === 'tool') openToolId(k); else if (kind === 'menu') menuAction(k); else if (kind === 'card') openCard(k); else return false;
+      if (kind === 'menu') menuAction(k); else if (kind === 'tool' || kind === 'card') QC.now.io[kind](k); else return false;
       return true;
     },
     tell(asText, again, more) {
@@ -1341,7 +1347,7 @@
       toast(asText ? tr('t.the-screen-had-stopped-what.f82118', 'The screen had stopped. What you were typing is back; formulas are shown as text this time.', '画面が止まったので、打っていた内容を戻しました。今回は数式を文字で出します') : tr('t.the-screen-had-stopped-what.6ee567', 'The screen had stopped. What you were typing is back.', '画面が止まったので、打っていた内容を戻しました'),
         again ? 15000 : 4000, again ? [tr('t.open-the-tool-again.4a1fda', 'Open the tool again', '道具を開き直す'), again] : undefined);
     }
-  };
+  });
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)

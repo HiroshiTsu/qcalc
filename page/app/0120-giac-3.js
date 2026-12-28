@@ -214,7 +214,7 @@
   nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
   nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
-  function updateNextBox() { nextBoxEl.hidden = exprEl.value.indexOf('□') < 0 && !beforeClose(); }
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); }
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -473,10 +473,16 @@
   // exact or how far right, is told in one place, QalcCore.value (Kept: ofRow, ofItem; answered, replied: what a line keeps of an answer; forEngine: what the
   // engine is given of it). Here is only what has to be asked of the engine
   // an answer that came without its two ends (nothing kept as ans): how far the value of ex may be from dec is asked, when dec has fewer digits than asked for
-  async function sureZeros(dec, ex, opts, ms) {
+  async function sureZeros(dec, ex, opts, ms, shown) {
     const row = { approx: true, prec: Number(opts.precision) || curPrecision() }; // num-ok: count
+    const one = ms >= 200 ? QalcCore.value.oneSpread(dec, shown) : ''; if (one) return QalcCore.value.spreadBack(dec, await endsOf(one, ex, opts, ms)) || dec;
     if (!QalcCore.value.asksFar(dec, row) || ms < 200) return dec;
     return QalcCore.value.replied(dec, await farFrom(dec, ex, opts, ms), row).input;
+  }
+  // ((2.3.2, ER-3) the two ends of the value of ex, 1.67±0.12 m, as the event "ans" tells them: in the unit of what is kept (one: 1 m)
+  async function endsOf(one, ex, opts, ms) {
+    const u = Bridge.treeForm(one), e = u && !u.refused ? '((' + ex + ')/(' + u.expr + '))' : '', r = e ? await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms) : null;
+    return came(r) ? QalcCore.width.endsTold(lastForm(String(r.result))) : '';
   }
   // how far the value of ex may be from the decimal dec, both its ends taken: a decimal, or '' when the engine does not say
   async function farFrom(dec, ex, opts, ms) {
@@ -502,7 +508,7 @@
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
     const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
-    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
+    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000, String(r.result)) : r.input }) : row);
     // (money by a rate with every digit, and no ±: a rate has six digits, and MR would put ($(113.78±5E-13)) into the field)
     const t = k ? QalcCore.value.moneyBare(QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1')) : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
@@ -716,7 +722,7 @@
   // #n of an approximate line: { text: "0.7834305107±5E-11", plain, label, p, low } or null (exact: as it is)
   function refApprox(h, prec) {
     const k = isSure(h) ? null : QalcCore.value.ofRow(h);
-    const own = k && QalcCore.value.measured(k); if (own) return Object.assign({ label: '#' + h.n, measured: true }, own, { text: QalcCore.value.ownSpread(own.text) }); // ((NG-734) 5 ± 0.1; as NG-234 writes it: (512±1)*3 is 1.5 × 10³ to the engine, NG-905
+    const own = k && QalcCore.value.measured(k); if (own) return Object.assign({ label: '#' + h.n, measured: true }, own, { text: QalcCore.value.ownSpread(own.text, h.n) }); // ((NG-734) 5 ± 0.1; as NG-234 writes it: (512±1)*3 is 1.5 × 10³ to the engine, NG-905
     if (!k || k.exact) return null;
     if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
     return Object.assign({ label: '#' + h.n }, QalcCore.value.forEngine(k, prec, hpGet(h, prec) || ''));
@@ -784,7 +790,7 @@
     // (F7-4: whether the line gives the answer shown is asked with 20 digits at least: with the digits set to 5, 3 pc to km, 92570327000000, was not kept, compared with 9.2570E13)
     const o = x.near ? Object.assign({}, o0, { precision: Math.max(Number(o0.precision) || 0, 20) }) : o0, r = x.ask ? await lineAgain(x.ask, o, 4000) : null; // num-ok: count
     const given = came(r) && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
-    const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
+    const input = approxDecimal(given, r && r.approx) || QalcCore.value.oneSpread(given) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
     // (F7-5: a tool that does not say in which base its number is shows it as it is set, or with decimals: it is another number only where it is one in both. With base 2, π r² ≈ 1.00111 was not kept)
     let agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
     if (agrees === false && !x.base && now.base && String(now.base) !== '10') agrees = await sameAsShown(input, text, now.base);
@@ -1005,7 +1011,7 @@
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
       for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
-      histEl.append(el('div', { class: 'empty' },
+      histEl.append(KM.isNew() ? el('div', { class: 'empty first' }, ...KM.first(chips, firstModes())) : el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップすると式に挿入、長押しするとコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
@@ -1254,6 +1260,7 @@
   // (up: when a finger last left the page, anywhere: the click after it is of that touch, whichever line has moved under it meanwhile)
   bindLongPress.up = -1e9;
   for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { bindLongPress.up = performance.now(); }, true);
+  QC.give.lifted = () => { bindLongPress.up = 0; }; KM.last = () => history[history.length - 1];
   function bindLongPress(node, onLong, onTap) {
     let timer = null, sx = 0, sy = 0, long = false;
     node.addEventListener('pointerdown', (e) => {
@@ -1475,9 +1482,8 @@
       historyChanged();
     }
   }
-  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers,
-  // equations, comparisons, matrices or results that cannot be inserted. "+ C" of an indefinite
-  // integral is left out.
+  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers, equations, comparisons, matrices or
+  // results that cannot be inserted. "+ C" of an indefinite integral is left out.
   function functionOfX(h) {
     if (h.cmp || h.cut) return null;
     let t = insertText(h);
@@ -1489,10 +1495,6 @@
   // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
   function outerParens(t) {
     if (t[0] !== '(' || t[t.length - 1] !== ')') return false;
-    let d = 0;
-    for (let i = 0; i < t.length; i++) {
-      if (t[i] === '(') d++;
-      else if (t[i] === ')' && --d === 0) return i === t.length - 1;
-    }
+    for (let i = 0, d = 0; i < t.length; i++) if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1;
     return false;
   }

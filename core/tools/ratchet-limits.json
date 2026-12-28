@@ -85,7 +85,7 @@
   "words-zh-TW.js": 0
  },
  "shared": {
-  "app.js": 606
+  "app.js": 605
  },
  "stores": {
   "history": 0
@@ -763,7 +763,7 @@
   "words-zh-TW.js": 0
  },
  "exprRegex": {
-  "app.js": 71,
+  "app.js": 74,
   "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,

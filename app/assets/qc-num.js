@@ -289,6 +289,8 @@
   // first answer), and one line of them in the console, which the app writes to its log (adb logcat -s QCalc); ui is told to the system as "fully drawn" (pageReady). times(): the steps of this start for About, in ms from the start of the app (of its process when that was started for it, else of its
   // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
   const steps = {};
+  // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
+  QC.give = { failed: false, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { } };
   QC.start = {
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
@@ -307,7 +309,7 @@
       return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
     }
   };
-  QC.now = { io: null, way() { }, made() { }, touch() { }, begin() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
+  QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:

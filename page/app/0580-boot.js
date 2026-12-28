@@ -252,13 +252,17 @@
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-words.js: in index.html already, on its way)
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-phrases.js: in index.html already, on their way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    L.words = QalcCore.localwords ? Promise.resolve(true) : script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3); // (there already: useWords was called before start())
+    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); };
+    // (one after the other: each needs those before it; one may have come meanwhile. All there already: useWords was called before start())
+    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases]]);
+    L.words = QalcCore.phrases ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
+    QC.give.words = () => L.words;
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
       await L.words;
@@ -277,7 +281,7 @@
       const t = e.target; if (free(t)) return;
       e.stopImmediatePropagation(); e.preventDefault();
       QC.turn.hold(LATER.ready());
-      QC.turn.wait(() => { bindLongPress.up = 0; if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, (t.closest('button') || t).textContent.trim().slice(0, 16), true);
+      QC.turn.wait(() => { QC.give.lifted(); if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, (t.closest('button') || t).textContent.trim().slice(0, 16), true);
     };
     for (const k of EVENTS) window.addEventListener(k, down, true);
     window.addEventListener('click', click, true);
@@ -300,7 +304,7 @@
       if (finger) { finger = again; return; } // (a line drawn again under the finger would not feel it lifted)
       const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
       if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
-      if (kept) keptShow(); else if (exprEl.value.trim() && !QC.turn.busy()) exprChanged();
+      if (kept) QC.give.kept(); else if (exprEl.value.trim() && !QC.turn.busy()) exprChanged();
       window.removeEventListener('pointerdown', down, true); for (const k of ['pointerup', 'pointercancel']) window.removeEventListener(k, up, true);
     };
     s.onload = again;
@@ -355,7 +359,7 @@
     if (LATER) await LATER.words; // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
     setTimeout(afterStart, 0);
     previewEl.textContent = '';
-    engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
+    engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); QC.give.failed = !!engineError; // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
       commitWaiting = false;
       msgEl.textContent = (localMessage(r.error) || tr('t.could-not-start-the.05fbc7', 'Could not start the calculation engine', '計算エンジンを起動できませんでした')) + tr('t.tap-here-to-try-again.aa8d8b', ' (tap here to try again)', '（ここをタップすると、もう一度試します）');

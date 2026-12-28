@@ -26,7 +26,7 @@ permissions:
 
 # (item 38 of QUEUE-231.md, 12-27; measured on the 1,283 runs of 12-20 to 12-27, handoff/integration/feature-next-38.md) one push started 22 jobs, 7 hours of runners, and the last full test
 # waited 45 minutes behind them. Now:
-#   a branch of work (feature/, fix/, refactor/, test/, docs/, plan/, spike/, store/, build/, perf/): the quick jobs: check, guard, merged, reading
+#   a branch of work (feature/, fix/, refactor/, test/, docs/, plan/, spike/, store/, build/, perf/): the quick jobs: check, guard, merged, changed, reading
 #   where branches are put together or released (feature/names-…, the frame feature/next-232, and every other name: stage/, review/, integration/, release/, main), and a pull request: all
 #   a branch of work whose last commit says [all checks] in its message: all, for that push
 # The slow jobs (mutate, invariants, walk, ui, shape) have one and the same "if". A new frame of the next version is named stage/<version>, or its name is put in the lists here; tests/ci/scope.cjs
@@ -224,7 +224,7 @@ jobs:
         run: node tests/ci/counted.mjs tests/reading/still-read.cjs && node tests/ci/counted.mjs tests/refactor/giac-own-221.cjs && node tests/ci/counted.mjs tests/refactor/listing-230.cjs
       - name: Every test is run by a job or says why not, and none passes with nothing checked (2.3.2, tests/lib/testrun.cjs, tests/ci/counted.mjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs tests/refactor/parts-by-text.cjs
       - name: Tests that no job had run (2.3.2) - the replies of the engine by their kind, Undo, the decimals of the tools, the quantiles
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs --test tests/refactor/reply-kinds-221.cjs tests/refactor/undo-221.cjs && node tests/ci/counted.mjs tests/refactor/tools-decimal.cjs . && node tests/ci/counted.mjs tests/stats/quantile-check.cjs
@@ -549,6 +549,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # (2.3.2) a text whose answer this version changes, without a reason, and the tests that hold it: known here in minutes, not at the end of the full test
+  changed:
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: quick-changed-${{ github.ref }}
+      cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
+        run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
+      # (2.3.2, fix/more-5e-232) with if: a text without a reason in the step before does not hide these
+      - name: The examples in the texts of the app, the release notes and the store, typed in their language (tests/reading/text-examples.cjs)
+        if: ${{ !cancelled() }}
+        run: node tests/ci/counted.mjs tests/reading/text-examples.cjs
+
   # ((2.2.1, the reviewer 12-23) the readers of an expression and the patches to the engine, until then the last steps of the plain "invariants": with the
   # tests of the one parser the job was over its 45 minutes, and what came last was not run. The app's engine as there; the same safety
   reading:
@@ -658,6 +682,10 @@ jobs:
         if: always()
         run: |
           bad=0; r() { if [ "$1" = node ]; then shift; fi; node tests/ci/counted.mjs "$@" || { bad=1; echo "::error::failed: $*"; }; }
+          # (IN-1) 100 usd in eur, 20 °C in F, 5 V in mV: "in" is "to" for every unit of the same kind
+          r node tests/reading/in-ways.cjs
+          # (SD-1) sin 30 degrees, sin30度, sen 30 grados: the unit is of the angle, in the ten languages
+          r node tests/reading/angle-words.cjs
           r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
           for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
@@ -683,15 +711,37 @@ jobs:
           r python3 tests/ans-precision/set-ans.py
           r node tests/engine/whole-words-digits.cjs --digits 20000
           r node tests/reading/words-said.cjs
+          # (LO-1: 9 square root was 9, 30sin( was 30: a function left at the end of what was typed)
+          r node tests/reading/after-name.cjs
           # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)
           r node tests/reading/evidence.cjs
           # (VO-6, VO-8: $5, 5 $, 5$, 5 USD and 5 dollars are one value in any expression)
           r node tests/reading/money-ways.cjs
+          # (VO-9, VO-10: half a million, 2 million and a half, the sum of 20 and 74, 20と74の和 in the ten languages, from numbers drawn at random)
+          r node tests/reading/number-ways.cjs
+          # (DW-9: 3^2 factorial was 9: words that were read and then refused by the gate went to the engine as they were typed)
+          r node tests/reading/refused-words.cjs
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs
           r node tests/reading/words-signs.cjs --n 8000
+          # (DW-1 to DW-8: a word takes the whole value beside it, 2 ¼, 10⁻³, 2 mil 500, or the text is refused; every word of the ten languages with every form of a value)
+          r node tests/reading/whole-value.cjs
+          # (AD-1: add(5)(2) was 0, the guard of the word add took the function: every name that is called, in the forms of a call)
+          r node tests/reading/function-calls.cjs
           r node tests/reading/words-known.cjs
+          # (DW-1: 19% von 1.500 was 0.285 with a decimal comma: a point between digits is said with every word of the languages too)
+          r node tests/reading/dot-words.cjs
+          # (DW-2: racine carrée de 1 500 was √(1) × 500: a number in groups is one number with every word of the languages)
+          r node tests/reading/number-words.cjs
+          # (DW-3: raíz cuadrada de 3/4 was √(3)/4, 3/4 Milliarden 3 ÷ 4000000000: each word with an operand of each kind)
+          r node tests/reading/word-operands.cjs
+          # (US-1: the unit an answer is shown in, for every unit with every prefix, alone and three times, and 359 everyday sums read by eye)
+          r node tests/reading/unit-shown.cjs
+          # (PA-1: 1 hour $20 × 8 hours, 100グラム200円 × 350グラム: a price for an amount × an amount, every unit word of the ten languages with the others of its kind)
+          r node tests/reading/price-ways.cjs
+          # (EN-1: square feet, 2 and 1/2 cups, 1/2 a cup, in feet and inches, 3 x 4: English as it is said is what it is in signs)
+          r node tests/reading/english-ways.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
           # (an expression as it is shown, with the point and with the comma, typed again: NG-614; no engine)
@@ -718,6 +768,13 @@ jobs:
           r node tests/reading/answer-text.cjs
           # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
           r node tests/reading/accepted.cjs
+          # (2.3.2, WR: one meaning written in many ways, $100 ÷ $20/h and 100 dollars divided by 20 dollars an hour: one value; a decimal comma; the textbook input's LaTeX)
+          r node tests/reading/same-ways.cjs --seed 1 --n 80
+          r node tests/reading/same-ways.cjs --seed 2 --n 30 --comma
+          r node tests/reading/same-ways.cjs --seed 3 --n 40 --tex
+          # (2.3.2, ER) a ± b at random: the value and its error by the propagation of errors, worked out by Python
+          r node tests/reading/pm-ways.cjs --seed 1 --n 150
+          r node tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1
           # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table and what people type.
           # All that the tests, the manual and the problems hold is listed by the full test (EN-against-old)
           sh tests/reading/old220.sh "$RUNNER_TEMP/old220" || bad=1
@@ -759,6 +816,8 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4
           # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
           r node tests/reading/manual-answers.cjs
+          # (2.3.2, fix/manual-232) what the hints, the messages and the card of what is new say of an expression, typed in each language
+          r node tests/reading/app-says.cjs
           r python3 tests/rates/engine-rates.py
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti

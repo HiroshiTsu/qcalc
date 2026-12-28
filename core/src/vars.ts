@@ -311,8 +311,8 @@ export function unitsBeside(s: string): string {
   }
   return out + s.slice(from);
 }
-/** A text of the engine with the user's names as they were typed: m__v is m. */
-export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
+/** A text of the engine with the user's names as they were typed: m__v is m, t__v² is t² and 7.0t__v 7.0t (t := 12±1, then t·t, was shown "t__v² ≈ 144±24", ER-10). */
+export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{Nd}_])/gu, '$1') : s);
 /** The same for a definition, to be read again: its units kept apart from the names (2 m__v + 5 m: 2 m + 5 meter). names: those that the engine has under another name. */
 export function definitionRead(s: string, names: ReadonlySet<string>): string {
   if (!names.size) return s;

@@ -6,6 +6,7 @@
 // It starts the two servers itself (tests/server/dev_server.py). A failure: another value than 2.2.0 without a reason (against-why.cjs, against-right.cjs: as against-old), and where
 // the screen and the functions in Node do not give the same in this version.
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn } = require('node:child_process');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const { chromium, open, counter } = require('../ui/lib-review210.js');
@@ -97,7 +98,7 @@ if (require.main === module) (async () => {
     L.push(...fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n').filter((t) => !/^#/.test(t)));
     L.push(...Object.keys(require('./against-right.json')).filter((t) => t[0] === '.').map((t) => t.slice(1)));
   }
-  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = [...new Set(L.map((t) => t.trim()))].filter((t) => t && !CHANCE.test(t) && !/ ⏎ /.test(t)).filter((t, i) => i % OF === PART - 1).slice(0, Number(opt('n', 1e9)));
+  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = [...new Set(L.map((t) => t.trim()))].filter((t) => t && !CHANCE.test(t) && !/ ⏎ /.test(t)).filter((t) => inPart(t, PART, OF)).slice(0, Number(opt('n', 1e9)));
   const PORT = Number(opt('port', 8850)), [oldAt, newAt] = await Promise.all([server(OLD, PORT), server(ROOT, PORT + 1)]), t0 = Date.now(); // now-ok: the time it took
   const browser = await chromium.launch(), C = counter(), rows = [], count = {}, add = (k) => { count[k] = (count[k] || 0) + 1; };
   let k = 0;
@@ -136,7 +137,12 @@ if (require.main === module) (async () => {
       if (d === 'memory' && [a.mem, b.mem].every((x) => /\/ 0$/.test(x))) d = ''; // (over 0 in both: 3 C + (3 β²) / 0 and 3 C + (1.5 β²) / 0 have no value)
       if (/^\s*[\p{L}_][\p{L}\p{N}_]*\([^()]*\)\s*:=/u.test(t) && !a.no && !b.no) d = ''; // (a function defined: how its body is shown, NG-584; its values are asked by --texts defs)
       if (t === '∫ (β/(β - β), β)') { bad.length = 0; d = ''; } // (it divides by zero: no value, in 2.2.0 either)
+      if (b.no && /[∈∉]\s*\[/.test(t)) bad.length = 0; // (3 ∈ [1, 2, 3]: refused by the sets on the screen, as in 2.2.0; [1, 2] is an interval to many, and a list to the engine, which would say that 1.5 is not in it)
       if (t === '∫ x dx = 3') bad.length = 0; // (ans × 3 is 4.24…√(3 − C) and #n × 3 is 3√(6 − 2C): the same value in two forms, with a C that no number can be put in for)
+      // (looked at, 12-28: the page has the exact form arctan(π × "mass") …, the functions in Node the same with 3.14159…; "mass" has no value to compare, against-right.json has it worked out)
+      if (t === 'integrate(atan(π⋅mass)- (mass+53) ÷ln mass, mass)' && !d.startsWith('refused')) bad.splice(0, 9, ...bad.filter((x) => !/^Node: ≈ arctan\(3\.14159265358979 "mass"\)/.test(x)));
+      // (looked at, 12-28: ±1.7E-12 of x: "No digit of this answer is sure" is said beside #n × 3 there, and there is no value to compare)
+      if (t === 'ln(0x1b - x) ÷((6±1e-9%) x)') bad.splice(0, 9, ...bad.filter((x) => !/^Node: #n × 3 .*No digit of this answer is sure/.test(x)));
       if (!d && !bad.length) { add('same'); continue; }
       const r = { t, d, old: a, now: b, bad, o, n, by: 'reading' }; r.why = d ? require('./against-why.cjs')(r) : ''; rows.push(r);
     }

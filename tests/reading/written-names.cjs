@@ -5,6 +5,7 @@
 //       the user is not told and the table is right (the engine has a currency of these letters, whatever their case: uAh, UAH), or it is a word whose meaning the table changes and does not say, which is somebody's decision
 //   node tests/reading/written-names.cjs [--every n]     (the words of 3 letters: each nth; 1: all of them)      READ_ENGINE=… another engine
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const { Engine, engineOf, OPTS } = require('./engine.cjs'), { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), { meaning } = pages(ROOT).dot.core, every = Number((process.argv.join(' ').match(/--every (\d+)/) || [])[1] || 1);
@@ -16,8 +17,8 @@ function words() {
   const W = new Set(['units', 'currencies', 'variables', 'functions'].flatMap((f) => Array.from(data(f).matchAll(/<_?names[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^[^:]*:/, ''))).filter((n) => /^[\p{L}\p{M}_°%‰℃℉]/u.test(n) && !/["'\\;\s]/.test(n)));
   for (const w of read('names-elsewhere.txt').join(' ').split(/\s+/)) if (w) W.add(w);
   for (const l of read('spellings.tsv')) W.add(l.split('\t')[0]);
-  const L = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZµ'; let i = 0;
-  for (const a of L) for (const b of L) { W.add(a); W.add(a + b); for (const c of L) if (i++ % every === 0) W.add(a + b + c); }
+  const L = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZµ';
+  for (const a of L) for (const b of L) { W.add(a); W.add(a + b); for (const c of L) if (eachOf(a + b + c, every)) W.add(a + b + c); }
   for (const p of ['', 'da', ...'kMGTmcnuµμ']) for (const u of ['N', 'J', 'V', 'A', 'W', 'C', 'T', 'Pa', 'VA', 'VAr', 'kgf', 'gf', 'dyn', 'g', 'kg', 't']) for (const v of ['m', 'cm', 'mm', 'km', 'nm', 'um', 'µm', 'μm', 'dm', 's', 'h', 'd', 'r', 'hr']) W.add(p + u + v);
   return Array.from(W);
 }

@@ -3,6 +3,7 @@
 //   node tests/reading/gate-quantity.cjs [--every N] [--from K]   (every N-th pair; all of them are about 200,000)     --only TEXT    --jobs N
 // GQ1 a pair that measures the same: nothing is said, and the answer is in v    GQ2 a pair that does not: no answer, both quantities named (r.gate); one over it, or E = hν and E = kT: said what was done (r.notThat)    GQ3 no door of the page goes round the gate
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const path = require('node:path'), fs = require('node:fs'), { pages } = require('./tree-doors.cjs'), { engineOf, Engine, OPTS } = require('./engine.cjs'), ROOT = path.join(__dirname, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; }, EVERY = Number(opt('every', 1)), FROM = Number(opt('from', 0)), ONLY = opt('only', ''), JOBS = Number(opt('jobs', 2));
 // (one dimension, another quantity: a frequency, a radioactivity, an absorbed dose and an equivalent dose; written down here by hand, not taken from the page)
@@ -19,7 +20,7 @@ const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelv
   for (const u of names) { let c = -1; for (let i = 0; i < firsts.length && c < 0; i++) if (await raw('(1 (' + u + ')) / (1 (' + firsts[i] + '))')) c = i; if (c < 0) { c = firsts.length; firsts.push(u); } cls.set(u, c); }
   for (let i = 0; i < firsts.length; i++) for (let j = 0; j < firsts.length; j++) if (i !== j && await raw('(1 (' + firsts[i] + ')) × (1 (' + firsts[j] + '))')) over.add(i + ' ' + j);
   E.p.kill();
-  const pairs = names.flatMap((u) => names.map((v) => [u, v])).filter(([u, v], i) => (ONLY ? (u + ' to ' + v).includes(ONLY) : i % EVERY === FROM % EVERY)), bad = [], n = { same: 0, over: 0, other: 0, refused: 0, noAnswer: 0 };
+  const pairs = names.flatMap((u) => names.map((v) => [u, v])).filter(([u, v]) => (ONLY ? (u + ' to ' + v).includes(ONLY) : eachOf(u + ' to ' + v, EVERY, FROM))), bad = [], n = { same: 0, over: 0, other: 0, refused: 0, noAnswer: 0 };
   let next = 0;
   await Promise.all(Array.from({ length: JOBS }, async () => {
     const P = pages(ROOT).dot, D = new Engine(at); await D.send({ cmd: 'init' }); P.connect((q) => D.ask(q));

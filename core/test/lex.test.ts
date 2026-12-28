@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
+import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -204,3 +204,8 @@ test('NG-625 a percentage that a name, #n or ans stands for: a term of a sum as 
     ['10%', '(1200) + ', '*2', '(10%)'], ['10%', '(1200) × ', '', '(10%)'], ['10%', '2', '', '(10%)'], ['10%', '(1200) + ', ' tons', '(10%)'], ['10', '5 + ', '', '(10)'], ['10%', '2^-', '', '(10%)'], ['10%', 'e^ − ', '', '(10%)'], ['10%', '-', '', '10%']] as const) assert.equal(putValue(v, a, b), want, a + '#' + b);
 });
 test('LX-H ½ is no part of a name (NG-352)', () => { assert.deepEqual(namesIn('a½ + b²'), ['a', 'b']); });
+test('LX-I a number in groups is one number before the words are read, one with two decimal signs none (DW-2)', () => {
+  for (const [t, want] of [['racine carrée de 1 500', 'racine carrée de 1500'], ['1 500の平方根', '1500の平方根'], ['12\u00a0000 000.5 の半分', '12000000.5 の半分'], ['2 mil 500', '2 mil 500'], ['1 5000', '1 5000'], ['[1 500; 2 300]', '[1 500; 2 300]'], ['#3 500', '#3 500'], ['x1 500', 'x1 500'],
+    ['2^2 500', '2^2 500'], ['a "1 500" b', 'a "1 500" b'], ['√1.500.000', ''], ['1.5.3 の半分', ''], ['1.5, 2.5', '1.5, 2.5'], ['ルート1 500', 'ルート1500'], ['7割る1 500の平方根', '7割る1500の平方根'], ['루트1 500', '루트1500'], ['é1 500', 'é1 500'],
+    ['raíz de 2 ¼', 'raíz de 2¼'], ['1,500円足す20', ''], ['(1,500 + 3)の半分', ''], ['max(1,500)の半分', 'max(1,500)の半分'], ['1,5の半分', '1,5の半分'], ['2 ½ horas y 30 minutos', '2½ horas y 30 minutos'], ['raíz de 1\u202f500', 'raíz de 1500'], ['raíz de 1\u2009500 ½', 'raíz de 1500½'], ['x1 ½', 'x1 ½'], ['raíz de 2 1/4', ''], ['ルート2 1/4', ''], ['3 500/2 の半分', '3500/2 の半分'], ['#2 1/4', '#2 1/4'], ['', '']]) assert.equal(wholeNumbers(t!), want, t);
+});

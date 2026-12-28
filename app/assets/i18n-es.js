@@ -13,6 +13,18 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "Escribe y pulsa <b>=</b>, o elige abajo",
+    "t.leave-box.35f736": "Salir de la casilla ▶",
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "Escribe los cálculos tal como los dirías: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "8 horas a 15 euros la hora",
+    "t.answers-per-unit-keep-the.327110": "Los resultados por unidad conservan las unidades que escribes: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "Si una expresión no tiene valor real, QCalc explica por qué y sugiere qué escribir: root(−16; 4)",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Corregido: 5°30 ahora da 5,5° (en la 2.3.1 daba 150°). Los resultados del historial no cambian",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Novedades de 2.3.2 (manual) ›",
+    "t.also-new-in-2-3-1.2946db": "También nuevo en 2.3.1",
+    "t.1-column.47eb8c": "1 columna: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} solo no es un valor. Escribe lo que se deriva: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -2185,7 +2197,7 @@
     "t.units-that-do-not-match-are.b09dbb": "Se suman unidades que no coinciden ({0} y {1}): el resultado no es una sola magnitud",
     "t.not-put-in-the-decimal-sign.290f98": "No se ingresó: el separador decimal es «,» en {0} y «.» en {1}. Escribe primero todos los números con el mismo separador",
     "t.these-numbers-can-be-read-in.eedcfe": "Estos números se pueden leer de más de una forma. ¿Cuál es la correcta?",
-    "t.columns.c53a13": "Columnas: {0} · {1}",
+    "t.columns.c53a13": "{0} columnas: {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "«{0}» se leyó como separador decimal",
     "t.absorbed-dose.136e5e": "dosis absorbida",
     "t.equivalent-dose.eb3880": "dosis equivalente",
@@ -2432,6 +2444,7 @@
     "t.add.61cc55": "Agregar",
     "t.a-cell-can-have-a-unit-or-a.769711": "Una celda puede tener una unidad o una moneda (3 kg, 120 JPY). Toca el nombre de una columna para su fórmula («Cantidad × Precio»), un número de fila o un nombre de columna para insertar, mover o eliminar; un resultado o un total para las tres acciones. Las palabras (el nombre de un artículo) no entran en los totales.",
     "t.a-value-is-missing-at.df56d7": "Falta un valor en «{0}»",
+    "t.the-value-goes-after-type.58d003": "El valor va después de «{0}»: escribe {1}",
     "t.cannot-be-read-here-check.d4bce9": "«{0}» no se puede leer aquí: comprueba cómo está escrito",
     "t.is-not-a-known-unit-or-name.372fb9": "«{0}» no es una unidad ni un nombre conocido. Comprueba cómo está escrito o, para un producto, escribe {1}",
     "t.is-not-a-known-unit-or-name.644b98": "«{0}» no es una unidad ni un nombre conocido. Comprueba cómo está escrito",
@@ -3243,7 +3256,7 @@
     "t.differential-equation-y-2y.b790a7": "Ecuación diferencial y′ = −2y con y(0) = 5 (tecla dsolve)",
     "t.differentiate.b1ed3c": "Derivar",
     "t.digit-and-arithmetic-keys.9b437d": "Teclas de dígitos y operaciones",
-    "t.digit-grouping-1-000.ce93f5": "Separador de miles (1,000)",
+    "t.digit-grouping-1-000.ce93f5": "Separador de miles (1.000)",
     "t.direction.fd8e45": "Dirección",
     "t.disk.ef9952": "Disco",
     "t.display.574ff9": "Presentación",
@@ -4860,6 +4873,8 @@
   messages: {
     "argument-rational": (p1, p2, p3) => "El argumento " + p1 + " de " + p3 + "() debe ser un número racional (o un polinomio)",
     "ambiguous": () => 'La expresión es ambigua: la multiplicación sin signo se calcula antes que la división (6/2(1+2) como 6/(2(1+2))). Con paréntesis queda claro',
+    "per-units": (p1, p2) => '«/' + p1 + '» divide solo entre ' + p2 + '. Para dividir entre todo, escribe /(' + p1 + ')',
+    "errors-added": () => 'Los errores escritos tras un valor se suman. Si son independientes, escribe 5±1 + 0±2',
     "probably-prime": () => 'Probablemente es un número primo, pero no es seguro (una prueba probabilística)',
     "exp-notation": (p1, p2, p3) => p1 + ' se leyó como 10^' + p2 + ' (1' + p3 + ')',
     "zero-power-zero": () => '0^0 se tomó como 1 (también puede considerarse indefinido)',
@@ -5155,7 +5170,7 @@
     gi: 'Gill (EE. UU.)', liq_pt: 'Pinta líquida (EE. UU.)', liq_qt: 'Cuarto líquido (EE. UU.)', dry_pt: 'Pinta seca (EE. UU.)', dry_qt: 'Cuarto seco (EE. UU.)',
     pk: 'Peck (EE. UU.)', bu: 'Bushel (EE. UU.)', bbl: 'Barril (petróleo)', acre_ft: 'Acre-pie', US_teaspoon: 'Cucharadita (EE. UU.)', US_tablespoon: 'Cucharada (EE. UU.)',
     cup_US: 'Taza (EE. UU.)', '合': 'Gō (合, Japón)', '升': 'Shō (升, Japón)', decare: 'Decárea', rood: 'Rood (cuarto de acre)', sqin: 'Pulgada cuadrada',
-    sqmi: 'Milla cuadrada', '坪': 'Tsubo (坪, Japón)', '反': 'Tan (反, Japón)', oR: 'Grado Rankine', nautical_mile_p_h: 'Milla náutica por hora',
+    sqmi: 'Milla cuadrada', '坪': 'Tsubo (坪, Japón)', '反': 'Tan (反, Japón)', oR: 'Grado Rankine', mpg: 'Milla por galón', nautical_mile_p_h: 'Milla náutica por hora',
     min_p_km: 'Minutos por kilómetro', min_p_mile: 'Minutos por milla', fortnight: 'Quincena (14 días)', Hz: 'Hercio' },
   functions: {
     montecarlo: 'Integración numérica (Montecarlo)', mod: 'Módulo (mod)',
@@ -5366,6 +5381,7 @@
     "Ratio": "Proporción",
     "Frequency": "Frecuencia",
     "Fuel Consumption": "Consumo de combustible",
+    "Fuel Economy": "Consumo de combustible",
     "Mechanics": "Mecánica",
     "Thermodynamics": "Termodinámica",
     "Algebra": "Álgebra",

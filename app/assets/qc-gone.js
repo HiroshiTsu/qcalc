@@ -70,6 +70,7 @@
     } finally { filling = false; take(); }
   }
   QC.now = {
+    io: {}, // (what the page gives: 0110, 0150, 0490)
     // the way a panel was opened: a tool, a row of the menu, a card
     way: (kind, id) => { way = { kind, id, at: performance.now() }; },
     made(p) { if (way && performance.now() - way.at < 5000) p.way = [way.kind, way.id]; way = null; later(); },
