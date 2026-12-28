@@ -112,6 +112,7 @@ export function undone(result: string, asked: Asked = {}): Undone {
   const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
   if (/\]\s*[+−-]\s*\[/.test(t)) return { why: 'sizes' };
   if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return { why: 'negfact' };
+  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last)) return { why: 'zero' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15)
   if (hasZeroPow(last)) return { why: 'zeropow' };
   if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return { why: 'notdefined' };
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)

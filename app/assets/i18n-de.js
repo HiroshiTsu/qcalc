@@ -6,12 +6,10 @@
     "t.leave-box.35f736": "Feld verlassen ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "Gib Rechnungen so ein, wie du sie sagst: {0}",
+    "t.when-an-expression-can-mean.70b057": "Wenn eine Rechnung zweierlei bedeuten kann, fragt QCalc nach: 6:2 (6:02 oder 6 ÷ 2)",
+    "t.answers-keep-the-units-you.52c6b2": "Ergebnisse behalten die eingegebenen Einheiten: 1500 W × 3 h = 4,5 kW·h",
+    "t.corrected-answers-5-ft-in-cm.63316a": "Korrigierte Ergebnisse: 5 ft in cm ist 152,4 cm, 300 km / 100 kmh ist 3 h",
     "t.8-hours-at-15-an-hour.abc075": "8 Stunden zu 15 Euro die Stunde",
-    "t.answers-per-unit-keep-the.327110": "Ergebnisse pro Einheit behalten die eingegebenen Einheiten: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
-    "t.when-an-expression-has-no.6f9802": "Hat ein Ausdruck keinen reellen Wert, nennt QCalc den Grund und schlägt eine andere Eingabe vor: root(−16; 4)",
-    "t.corrected-5-30-is-now-5-5-2.e475aa": "Korrigiert: 5°30 ergibt jetzt 5,5° (in 2.3.1 waren es 150°). Die Ergebnisse im Verlauf bleiben, wie sie sind",
-    "t.what-is-new-in-2-3-2-user.dc0619": "Neu in 2.3.2 (Handbuch) ›",
-    "t.also-new-in-2-3-1.2946db": "Auch neu in 2.3.1",
     "t.1-column.47eb8c": "1 Spalte: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} allein ist kein Wert. Schreibe, was abgeleitet werden soll: d/dx (x^2)",
@@ -31,11 +29,8 @@
     "t.africa.1d3511": "Afrika",
     "t.oceania.364295": "Ozeanien",
     // 2.3.1: the card of what is new
-    "t.5-inches-to-cm.2cedf8": "5 Zoll in cm",
-    "t.everyday-words-can-be-typed.1770f1": "Alltagswörter kannst du auch auf Deutsch in Rechnungen tippen: {0}",
     "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 zeigt jetzt auch den Bruch: 1/3 ≈ 0,333…",
     "t.148-currencies-from-every.0307a3": "148 Währungen aus aller Welt. Währungen und Einheiten findest du über Land, Name oder Zeichen",
-    "t.in-between-two-amounts.1353f0": "„in“ zwischen zwei Angaben rechnet um: 5 ft in cm ist 152,4 cm. Bei 6:2 und 9 to cm fragt QCalc, was gemeint ist. Auch korrigiert: 0,5 °C/W + 1,2 K/W ist 1,7 K/W. Die Ergebnisse im Verlauf bleiben unverändert",
     "t.what-is-new-in-2-3-1-user.dce172": "Neu in 2.3.1 (Handbuch) ›",
     "t.also-new-in-2-3.1d6be1": "Auch neu in 2.3",
     // 2.3.0 (docs/230): the card of what is new
@@ -4863,6 +4858,7 @@
     "ambiguous": () => 'Der Ausdruck ist mehrdeutig: Eine Multiplikation ohne Zeichen wird vor der Division berechnet (6/2(1+2) als 6/(2(1+2))). Mit Klammern ist er eindeutig',
     "per-units": (p1, p2) => '„/' + p1 + '“ teilt nur durch ' + p2 + '. Um durch alles zu teilen, /(' + p1 + ') eingeben',
     "errors-added": () => 'Die Fehler hinter einem Wert werden addiert. Für voneinander unabhängige Fehler 5±1 + 0±2 eingeben',
+    "error-points": (b, a) => '±' + b + ' % bedeutet hier ' + b + ' % von ' + a + ' %. Für Prozentpunkte (' + a + '±' + b + ')% eingeben',
     "probably-prime": () => 'Wahrscheinlich eine Primzahl, aber nicht sicher (ein Wahrscheinlichkeitstest)',
     "exp-notation": (p1, p2, p3) => p1 + ' wurde als 10^' + p2 + ' (1' + p3 + ') gelesen',
     "zero-power-zero": () => '0^0 wurde als 1 angenommen (es kann auch als nicht definiert gelten)',

@@ -30,7 +30,7 @@
   // did not see the card of 2.2 its rows are under it, as they were
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
-  const NEWS_VERSION = '2.3.2';
+  const NEWS_VERSION = '2.3.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -39,33 +39,22 @@
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
-  // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
-  // ((2.3.2, a draft of QCalc実装8, 12-28: only what is in feature/next-232) the example is one that the language reads; Try it: the example in the field, its answer in the preview
-  const NEWS_232 = () => {
+  // ((D-225, docs/news-231-65) one card for who comes from 2.3.0: what is most of use first; the examples are those that the language reads. put: the example in the field, its answer in the preview)
+  const NEWS_231 = () => {
     const put = (e) => () => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); }, said = tr('t.8-hours-at-15-an-hour.abc075', '8 hours at $15 an hour', '時給1200円で8時間');
     return [
       ['Aa', trf('t.type-a-calculation-the-way.ddea3f', 'Type a calculation the way you would say it: {0}', '話すように書いて計算できます：{0}', said), put(said.replace(/’/g, "'"))],
-      ['/', tr('t.answers-per-unit-keep-the.327110', 'Answers per unit keep the units you typed: 6 L/100 km × 1.2 = 7.2 L / (100 km)', '「〜あたり」の答えが、入力した単位のまま出ます：6 L/100 km × 1.2 = 7.2 L / (100 km)'), put('6 L/100 km × ' + toDisplay('1.2'))],
-      ['?', tr('t.when-an-expression-has-no.6f9802', 'When an expression has no real value, QCalc says why and suggests what to type instead: root(−16, 4)', '実数の値がない式は、理由と、代わりに何と入れればよいかをお知らせします：root(−16, 4)'), put('root(-16' + argSep() + '4)')],
-      // ((fix/manual-232) an answer that is not the one of 2.3.1: $12 ÷ 3 kg, here before, was already $4/kg in 2.3.1 (61))
-      ['✓', tr('t.corrected-5-30-is-now-5-5-2.e475aa', 'Corrected: 5°30 is now 5.5° (2.3.1 gave 150°). The answers in the history stay as they are', '答えを直しました：5°30 は 5.5° です（2.3.1 では 150°）。履歴の答えはそのままです'), put('5°30')],
-      ...(JA ? [['※', 'IT の道具「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
+      ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'), () => QC.findCurrency()],
+      ['?', tr('t.when-an-expression-can-mean.70b057', 'When an expression can mean two things, QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)', '読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）'), put('6:2')],
+      ['kW', tr('t.answers-keep-the-units-you.52c6b2', 'Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h', '答えが、入力した単位のまま出ます：1500 W × 3 h = 4.5 kW·h'), put('1500 W × 3 h')],
+      // ((D-196) Try it: the page Functions, where sin is)
+      ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+        () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
+      ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'), put('1 ÷ 3')],
+      ['✓', tr('t.corrected-answers-5-ft-in-cm.63316a', 'Corrected answers: 5 ft in cm is 152.4 cm, and 300 km / 100 kmh is 3 h', '答えの誤りを直しました：5 ft in cm は 152.4 cm、300 km / 100 kmh は 3 h'), put('5 ft in cm')],
+      ...(JA ? [['※', '「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
     ];
   };
-  const NEWS_231 = () => [
-    // ((D-196) Try it: the page Functions, where sin is)
-    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
-      () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
-    // ((D-195) not in English, whose words were read before; Try it: the example of the language in the field, its answer in the preview)
-    ...(document.documentElement.lang === 'en' ? [] : [['Aa', tr('t.everyday-words-can-be-typed.1770f1', 'Everyday words can be typed in calculations, in the language of the app: {0}', 'ふだんの言葉でも計算できます：{0}').replace('{0}', tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')),
-      () => { if (kept) releaseKept('clear'); setExpr(tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')); focusExpr(); }]]),
-    ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'),
-      () => { if (kept) releaseKept('clear'); setExpr('1 ÷ 3'); focusExpr(); }],
-    ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'),
-      () => QC.findCurrency()],
-    ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
-      () => { if (kept) releaseKept('clear'); setExpr('5 ft in cm'); focusExpr(); }]
-  ];
   const NEWS_23 = () => [
     // (Try it: the list of the three screens, as a tap on the button at the top left)
     ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is visible', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
@@ -123,8 +112,7 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.3.2', rows: NEWS_232(), long: true, more: [tr('t.what-is-new-in-2-3-2-user.dc0619', 'What is new in 2.3.2 (user manual) ›', '2.3.2 の新しい機能（説明書）›'), 'new-2-3-2'] },
-    { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
+    { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
     { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },
