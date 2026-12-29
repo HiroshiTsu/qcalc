@@ -7,6 +7,7 @@
 //   git archive 730dbd4f app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/since-230.cjs DIR [--every N] [--from K] [--only TEXT] [--jobs 2] [--out FILE] [--show 60] [--accept]
 'use strict';
+require('../lib/whole-output.cjs');
 const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path'), ROOT = path.join(__dirname, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };

@@ -28,6 +28,7 @@ function* texts(only) {
 // of against-why.cjs are not enough for a cell: "h:min is a time" excused [9:00, 17:30] = 9 8 7 …
 const LOOKED = [
   [/^mean [^(]/, 'a function without its brackets takes both values: mean ½, 7 is 3.75 (2.2.0: a row, or the row 1 to 30 of a time)'],
+  [/^max\(\[5 ft 3 in\]\)$/, '5 ft is the larger of 5 ft and 3 in, and 3 times it is 15 ft: the 5 yd of 2.2.0, in the unit that was typed (US-1)'],
   [/^\[\[[^\],]* [^\],]*\], \[7\]\]$/, 'a row in brackets is read as it is alone: [3 -1] is 3 and −1, [5 ft 3 in] 5 ft and 3 in (alone so in 2.2.0 too)'],
   [/∪/, 'the union is one row, in order; 1,234 are two of it'], [/^\[1,234\.5 7; 4 2\]$/, '2.2.0 joined 4 and 2'], [/^\[\[1, 2\],? \[1, 2\]\]$/, 'two rows, as [[1, 2], [1, 2]]']
 ];

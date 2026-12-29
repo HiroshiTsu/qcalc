@@ -7,6 +7,7 @@
 //   --list DIR: the pieces never run, one file for each module (line of qalc-core.js, text)   --set: write the shares into cover.json
 // Exit codes: 0; 1 a share fell; 2 a run could not be measured. The runs' own failures are not judged here (they have their own steps in the CI).
 'use strict';
+require('../lib/whole-output.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

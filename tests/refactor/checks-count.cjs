@@ -49,7 +49,7 @@ test('CC03 counted.mjs', () => {
 test('CC04 fewer than the row', () => {
   const { rows } = require('../lib/checks.cjs'), key = 'tests/refactor/tools-decimal.cjs .'; assert.ok(rows().get(key) >= 4, 'the row of ' + key);
   const dir = path.join(DIR, 'tree'); for (const d of ['tests/lib', 'tests/ci', 'tests/refactor']) fs.mkdirSync(path.join(dir, d), { recursive: true });
-  for (const f of ['tests/lib/checks.cjs', 'tests/lib/per-file.mjs', 'tests/ci/counted.mjs', 'tests/ci/min-checks.tsv']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  for (const f of ['tests/lib/checks.cjs', 'tests/lib/per-file.mjs', 'tests/lib/whole-output.cjs', 'tests/ci/counted.mjs', 'tests/ci/min-checks.tsv']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   fs.writeFileSync(path.join(dir, 'tests/refactor/tools-decimal.cjs'), "console.log('1 passed, 0 failed')");
   const r = spawnSync(process.execPath, ['tests/ci/counted.mjs', 'tests/refactor/tools-decimal.cjs', '.'], { cwd: dir, encoding: 'utf8', env }); assert.equal(r.status, 1); assert.match(r.stdout, /only 1 were checked/);
 });

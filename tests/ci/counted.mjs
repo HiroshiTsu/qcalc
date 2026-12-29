@@ -10,7 +10,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-const { counter, keyOf, rowOf } = createRequire(import.meta.url)('../lib/checks.cjs');
+const need = createRequire(import.meta.url), { counter, keyOf, rowOf } = need('../lib/checks.cjs'), WHOLE = need.resolve('../lib/whole-output.cjs'); need(WHOLE); // (what a test wrote last is not lost when it ends by process.exit, nor here)
 let argv = process.argv.slice(2), learn = '';
 if (argv[0] === '--learn') { learn = argv[1]; argv = argv.slice(2); }
 else if (process.env.QCALC_LEARN) learn = process.env.QCALC_LEARN;
@@ -19,7 +19,7 @@ const isNode = argv[0] === '--test' || /\.[cm]?js$/.test(argv[0]), nodeTest = ar
 const files = nodeTest ? argv.slice(1).filter((a) => !a.startsWith('-')) : [], tmp = nodeTest ? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'counted-')), 'tests.jsonl') : '';
 const cmd = isNode ? process.execPath : argv[0];
 const args = nodeTest ? ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=' + path.resolve('tests/lib/per-file.mjs'), '--test-reporter-destination=' + tmp, ...argv.slice(1)] : isNode ? argv : argv.slice(1);
-const child = spawn(cmd, args, { stdio: ['inherit', 'pipe', 'inherit'] }), seen = counter();
+const child = spawn(cmd, args, { stdio: ['inherit', 'pipe', 'inherit'], env: { ...process.env, NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require=' + JSON.stringify(WHOLE)).trim() } }), seen = counter();
 child.stdout.setEncoding('utf8'); child.stdout.on('data', (t) => { process.stdout.write(t); if (!nodeTest) seen.add(t); });
 child.on('error', (e) => { console.log('FAIL counted.mjs  ' + e.message); process.exit(2); });
 child.on('close', (code, signal) => {
