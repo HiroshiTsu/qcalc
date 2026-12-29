@@ -338,11 +338,11 @@
   // 't.share.09ca55 (part)': that text first, then the one of the ID)
   // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
   // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
-  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  const tr = (id, en, ja) => QC.said.keep(JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en, [id, en, ja]);
   QC.PCT = QC.percentSign(LANG); // (5 % or 5%: qc-one.js)
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
-  const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
+  const trf = (id, en, ja, ...parts) => QC.said.keep(QC.one(LANG, id, tr(id, en, ja), parts), [id, en, ja, ...parts]); // ("1 row", not "1 rows": qc-one.js)
   // "Language" for the menu and the settings: in the language of the page, and in English beside it,
   // so that it is found whatever the language
   const LANG_TITLE = LANG === 'en' ? 'Language' : tr('t.language.89b86a', 'Language', '言語') + ' / Language';
@@ -1923,7 +1923,7 @@
     } finally { asking.uses = false; }
   }
   const askUsesSoon = debounce(() => { askUses(); }, 1000);
-  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); askUsesSoon(); knowSure(history[history.length - 1]); }
+  function saveHistoryNow() { keptStillNewest(); numberLines(); QC.said.mark(history); store.persist('qalc.history', trimHistory(history)); syncWidget(); askUsesSoon(); knowSure(history[history.length - 1]); }
   const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
@@ -5046,7 +5046,10 @@
   }
   // (the bounds of a 32- or 64-bit integer in "must be an integer >= -9223372036854775808 and <= …" say nothing to a person)
   const NO_BOUNDS = / (?:and )?(?:>= -(?:9223372036854775808|2147483648)|<= (?:9223372036854775807|18446744073709551615|2147483647|4294967295))\b/g;
-  function localMessage(text) {
+  // (the note of a line, in the language of now: qc-one.js)
+  const lineMessage = (m) => QC.said.again(m, trf, localMessage);
+  function localMessage(text) { const t = engineMessage(text); return t !== text ? QC.said.keep(t, text) : t; }
+  function engineMessage(text) {
     if (typeof text !== 'string') return text;
     if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
@@ -6322,7 +6325,7 @@
     keptShow(true);
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
     setTimeout(() => { if (kept && kept.h === h) keptShow(); }, 220);
-    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
+    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => lineMessage(m));
     const ign = ignoredNote(h.msgs, h.ign);
     if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
     if (notes.length) { msgEl.append(notes.join(' ')); if (!ign) msgEl.className = 'msg'; }
@@ -6569,6 +6572,7 @@
   function setInput(h, input, value) {
     if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !(input = QalcCore.value.notLost(h.result, input, h.base, String(value || '')))) return;
+    if (Bridge.spreadLost(h, input)) input = QalcCore.value.spreadBack(input, String(value || '')) || input;
     const used = [];
     input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;
@@ -9196,7 +9200,7 @@
     if (tapMarks.length) paintTapMark(item);
     if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
-    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: lineMessage(m) }));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
@@ -12087,7 +12091,7 @@
     rx.own = async () => { // (DL-b)
       const a = rx.hidden ? await ownAns(expr, h, prec) : null;
       if (a === false || !rx.past) return a;
-      const named = async (f) => { const was = new Map(); try { if (await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was, h)) return { ok: false, error: '' }; return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
+      const named = async (f) => { const was = new Map(); try { const no = await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was, h); if (no) return { ok: false, error: no }; return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
       return a ? (f) => a(() => named(f)) : (f) => heldFor(() => named(f));
     };
     return rx;
@@ -12190,8 +12194,9 @@
     try {
       // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
       if (!past.read) { past.read = true; await definedVars.lines.again(); }
+      await ownNames(target, i);
       const gone = await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past, target);
-      if (gone) return { error: goneMessage(gone) };
+      if (gone) return { error: gone };
       if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
       return await recalcNamed(history.indexOf(target), expr, soon, target, past);
     } finally { if (!was) await namesBack(past); }
@@ -12230,6 +12235,7 @@
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
+    if (inp && r.approx) inp = await spreadAsked(inp, ex, opts, target.expr === expr ? target : { expr, ansAt: target.ansAt, n: target.n });
     const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
       if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000, String(r.result)); // ((2.2.1, NG-97)
@@ -12239,6 +12245,22 @@
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
     if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
     return s;
+  }
+  // ((2.4.0) with few digits set (5), the answer of 5.123456±0.000001 is shown 5.1235, and #n × 3 of it was 15.37, with the width of what is shown: is there a ± of its own in what line h was made of
+  // (typed, of a line or a name in it), and none in the text input of its answer? The two ends of the value have it then (spreadBack)
+  const ownSpreadLost = Bridge.spreadLost = (h, input) => {
+    if (!h.approx || input.includes('±') || Number(h.base || 10) !== 10) return false; // num-ok: count (a base)
+    const e = String(h.expr), i = h.n ? history.findIndex((x) => x && x.n === h.n) : -1, at = i < 0 ? history.length : i, own = (x) => { const k = x && QalcCore.value.ofRow(x); return !!k && !!QalcCore.value.measured(k); };
+    return QalcCore.asks.spreadShown(normalizeExpr(e)) || lineRefs(e).some((n) => own(history.find((x) => x && x.n === n))) || QalcCore.lex.ansIn(e).some((d) => own(history[ansIdx(at, d)]))
+      || (definedVars.spread && QalcCore.lex.namesIn(e).some((n) => !definedVars.near.has(n) && /±|uncertainty/.test(String(definedVars.values.get(n))))); // regex-ok: a value of the engine
+  };
+  // (the same for a line worked out again, which has no value beside its answer: its two ends asked, of ex over its unit)
+  async function spreadAsked(input, ex, opts, h) {
+    if (!ownSpreadLost(Object.assign({ approx: true }, h), input)) return input;
+    const u = QalcCore.arith.unitTail(input)[1], e = u ? '((' + ex + ')/(1 ' + u + '))' : '(' + ex + ')';
+    const r = await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', precision: Math.max(20, curPrecision()), base: 10 }), 3000);
+    const m = came(r) ? /^\[\s*(\S+)\s+(\S+)\s*\]$/.exec(String(r.result)) : null; // reply-ok: two numbers asked for
+    return (m && QalcCore.value.spreadBack(input, 'interval(' + m[1] + ', ' + m[2] + ')')) || input;
   }
   // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) whether count new lines can be put into the history (replacing: the history is replaced,
   // so its ★ lines do not stay; last: the last number given): not when their numbers would go past MAX_LINE_NO (no number is given twice,
@@ -12266,34 +12288,56 @@
   const LN = QalcCore.linenames, defAbove = (nm, to) => LN.above(history, nm, to), usedNames = LN.used, isFunction = LN.isFunction;
   const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
   const usedInDef = (k, nm) => LN.inDefinition(history, k, nm), namesPast = (i, used) => LN.past(history, i, used, definedVars.lines), nameGone = (i, used, h) => LN.gone(history, i, used, h, definedVars.lines);
+  // ((2.4.0) a line of 2.3 or before does not say which of its names the user had defined. c := 3 and c × 2, QCalc closed: the engine told c alone for the line; where c is the speed of light it tells
+  // that name too. So the names of the line are asked once more, each alone, when no line defines it and the engine has none: one with another name beside it now, which the line has not, was the user's
+  const told = new Map(); // cache-ok: constant (the names of the engine's own, asked once)
+  async function ownNames(h, i) {
+    const u = h.uses;
+    if (!u || u.own || h.own || !Array.isArray(u.names)) return;
+    const own = [];
+    for (const nm of u.names) {
+      if (defAbove(nm, i) >= 0 || definedVars.lines.known(nm)) continue;
+      if (!told.has(nm)) { const r = await Bridge.send('uses', { expr: nm, opts: engineOpts.value({}), timeout: 5000 }); if (!r || !r.ok || !Array.isArray(r.names)) return; told.set(nm, r.names); } // await-ok: the same for every asking
+      if (told.get(nm).some((x) => u.names.indexOf(x) < 0)) own.push(nm);
+    }
+    if (h.uses === u) u.own = own; // await-ok: of the very text it was asked for
+  }
+  const staleNote = () => ({ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }); // (also of a line of a history file that says so: 0550)
   const goneMessage = (nm) => trf('t.no-line-above-this-one-sets.328e93', 'No line above this one sets {0} any more', '{0} を決めた行が、この行より上の履歴にありません', nm);
   // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave
   // (until then it was worked out from the a of now, which is that line's own: 5, a := a + 1 and line 1 edited to 50 left a at 52)
-  async function giveLine(nm, k, was) {
+  // ((2.4.0, R05, ChatGPT's review of 2.3.1) gives '' when the engine has it, else why not, and who asked works nothing out: price := #1, price × 3, price := 200, and #1 deleted: price × 3
+  // edited was 600, the price of the line below, since nobody looked at whether price := #1 could be given. shown: for the new lines typed after it (engineAsHistory), a variable made
+  // of answers and numbers alone is what its line shows, 100; one with a name in it is not: that name may be another one now
+  async function giveLine(nm, k, was, shown) {
     const h = history[k], fn = isFunction(h.expr);
     if (!was.has(nm)) was.set(nm, definedVars.lines.had(nm, fn));
     let e = String(h.expr), at = /** @type {any} */ ({ h });
     if (!fn && usedNames(h).indexOf(nm) >= 0) {
       const up = defAbove(nm, k);
-      if (up >= 0) { if (!definedVars.lines.has(nm, history[up])) await giveLine(nm, up, was); } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
+      if (up >= 0) { const no = definedVars.lines.has(nm, history[up]) ? '' : await giveLine(nm, up, was); if (no) return no; } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
     }
-    const rx = resolveRefs(e, at);
+    let rx = resolveRefs(e, at);
     // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-    if (rx.error || !history.includes(h)) return;
+    if (rx.error && shown && !fn && !usedInDef(k, nm).length && !usedNames(h).length && lineUsable(h)) { const own = resolveRefs(nm + ' := #' + h.n, { own: h.n + 1 }); if (!own.error) rx = own; }
+    if (rx.error) return rx.error;
+    if (!history.includes(h)) return goneMessage(nm);
     await definedVars.lines.by(await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(h), timeout: timeLimit() * 1000 }), String(h.expr), rx.expr, h);
+    return definedVars.lines.has(nm, h) ? '' : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした');
   }
-  // the names used at place i given to the engine as they are there; the name whose definition is gone (nothing is given then), or ''
+  // the names used at place i given to the engine as they are there: '', or why one of them cannot be (its definition is gone, or cannot be worked out)
   async function giveNames(i, used, was, h) {
     const gone = nameGone(i, used, h);
-    if (!gone) for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was);
-    return gone;
+    if (gone) return goneMessage(gone);
+    for (const [nm, k] of namesPast(i, used)) { const no = definedVars.lines.has(nm, history[k]) ? '' : await giveLine(nm, k, was); if (no) return no; }
+    return '';
   }
   // the names of was as they were before (one the engine did not have, or cannot be given so: as its newest line has it)
   async function namesBack(was) {
     for (const [nm, w] of Array.from(was)) {
       was.delete(nm);
       const k = (await definedVars.lines.back(nm, w)) ? -1 : defAbove(nm, history.length);
-      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map());
+      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map(), true);
     }
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
@@ -12345,7 +12389,7 @@
     if (names.size || was.size) await definedVars.lines.again(); // (the engine may have started again: Stop)
     for (const nm of names) {
       const k = defAbove(nm, history.length), had = was.get(nm) || (k >= 0 ? definedVars.lines.had(nm, isFunction(history[k].expr)) : null);
-      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was); // (a function is in no list of the engine: always)
+      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was, true); // (a function is in no list of the engine: always)
       if (had && had.d && !had.fn && !had.temp) await definedVars.lines.saved(nm); // ((2.3.1, LB-1) a saved one stays saved, with the value of the line, as after =)
       was.delete(nm);
     }
@@ -12486,7 +12530,7 @@
       }
       for (const d of depLines) {
         before.set(d, snapEntry(d));
-        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]);
       }
     }
     const made = new Map((a === 'all' ? depLines : []).map((x) => [x, madeOf(x)])); // cache-ok: work (one edit); before the line has its new answer
@@ -12528,7 +12572,7 @@
           if (!d || j < 0) continue;
           if (stop) {
             if (!before.has(d)) before.set(d, snapEntry(d));
-            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]);
             stopped++;
             continue;
           }
@@ -12552,7 +12596,7 @@
           // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
           // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
           if (d.expr !== e0) { before.delete(d); continue; }
-          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
+          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const other = stop ? null : await readingNote(made.get(d), n);
           if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }
@@ -38037,7 +38081,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
   // ((2.2.1, ChatGPT's 3rd review, A6) and "cut": an answer cut with … (fitHistory, an answer too long), which #n cannot use (read back, a
   // file without the word, written before 2.2.1, is known by its …)
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
+  // ((2.4.0, R06, ChatGPT's review of 2.3.1) and "stale": the line says that its answer may be out of date, or that it was not worked out again. Read back it had no such word: 3, of #1 + 1
+  // with #1 edited to 4, was a good answer. (A word of this column that a version does not know is passed over by it, 2.1 to 2.3; a sign in the context column would have the file refused.)
+  // The words of the note are made again in the language of now; the reason of the one not worked out again is not in the file
+  const histStale = (h) => (h.msgs || []).some((m) => m && (m.stale || m.notAgain));
+  // ((2.4.0) and "own:a:b", the names in it that the user had defined: read back without the line of a := 5, a × b worked out again was "2 a", two ares, on a phone that has no a
+  const histOwn = (h) => { const l = [...new Set(((h.uses && h.uses.own) || []).concat(h.own || []))].filter((x) => /^[\p{L}\p{N}_]+$/u.test(x)).sort(); return l.length ? 'own:' + l.join(':') : ''; }; // regex-ok: the letters of a name
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : '', histStale(h) ? 'stale' : '', histOwn(h)].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -38290,6 +38340,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
         if (kinds.indexOf('cmp') >= 0) h.cmp = true;
         if (kinds.indexOf('cut') >= 0) h.cut = true; // ((2.2.1, A6)
+        if (kinds.indexOf('stale') >= 0) h.msgs = [staleNote()]; // ((R06)
+        const own = kinds.find((x) => /^own:/.test(x)); if (own) h.own = own.slice(4).split(':').slice(0, 200);
         if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
@@ -38330,7 +38382,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     note: (h) => String(h.note || '').trim(),
     no: (h) => h.n || h.old || 0,
     value: (h) => (h.tool ? histValueCell(h) : h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
-    context: (h) => csvContext(h)
+    context: (h) => csvContext(h) + (histStale(h) ? '|stale' : '') + '|' + (h.tool ? '' : histOwn(h)) // ((R06) lost, it is said before the file is written
   });
   const histCsvKey = (h) => JSON.stringify(QalcCore.history.FILE_KEY.map((c) => KEY_CELL[c](h)).concat([QalcCore.history.lossOf(h)]));
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)

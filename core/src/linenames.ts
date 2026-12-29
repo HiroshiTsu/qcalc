@@ -6,7 +6,7 @@ import type { HistoryRow } from './history.ts';
 import { defName, lineUses } from './lex.ts';
 import { argsOf, defines, rightOf } from './names.ts';
 
-type Row = Pick<HistoryRow, 'expr' | 'uses' | 'n'>;
+type Row = Pick<HistoryRow, 'expr' | 'uses' | 'n' | 'own'>;
 type Rows = readonly Row[];
 /** What the engine has of a name now. has: the definition of that line. line: the line it is of (null: of none that is known). known: it is a name of the user. ready: the names were read once. */
 export type Now = { has(nm: string, h: Row): boolean; line(nm: string): { h: Row } | null; known: ((nm: string) => boolean) & { ready?: boolean } };
@@ -51,13 +51,13 @@ export const past = (rows: Rows, i: number, names: readonly string[], now: Now):
 export function gone(rows: Rows, i: number, names: readonly string[], h: Row | undefined, now: Now): string {
   const row = rows[i], seen = new Set<string>();
   if (!row || !now.known.ready) return '';
-  const was = row === h ? used(row) : names, u = (row.uses || {}) as { names?: string[]; own?: string[] }, n = Number(row.n); // num-ok: count
+  const was = row === h ? used(row) : names, u = (row.uses || {}) as { names?: string[]; own?: string[] }, mine = (u.own || []).concat(row.own || []), n = Number(row.n); // num-ok: count
   const lost = (nm: string): boolean => {
     const x = now.line(nm);
     if (x) { const j = rows.indexOf(x.h); return j < 0 ? Number(x.h.n) > n : j >= i; } // num-ok: count
     if (rows.some((y, j) => j >= i && defName(String(y.expr)) === nm)) return true;
     // (own: the names of the user when the line was made; a line of 2.3 has none, and the engine names no unit there: a was no are)
-    return !now.known(nm) && ((u.own || []).indexOf(nm) >= 0 || ((u.names || []).indexOf(nm) >= 0 && unitWord(nm)));
+    return !now.known(nm) && (mine.indexOf(nm) >= 0 || ((u.names || []).indexOf(nm) >= 0 && unitWord(nm)));
   };
   const look = (l: readonly string[]): string => {
     for (const nm of l) {
