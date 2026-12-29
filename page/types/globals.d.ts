@@ -52,6 +52,7 @@ type QcDec = { m: bigint; e: number };
 declare const QC: {
   wide: { on: boolean; menu: () => void; days(still?: boolean): void; open(): void; close(line?: any): boolean; toggle(): void; start(parts: any): void }; // ((2.4.0, K-4) the history over the whole screen: qc-wide.js)
   one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
+  said: { keep<T>(t: T, w: unknown): T; mark(lines: any[]): void; again(m: any, trf: any, engine: (s: string) => string): string }; // ((2.4.0) what a text of the page was made of: qc-one.js)
   inFormat: { (lang: string, text: string, en: string): string; dot: boolean }; // (qc-one.js)
   percentSign(lang: string): ' %' | '%'; PCT: ' %' | '%'; // (qc-one.js: the sign of per cent after a number shown, of the language of the page)
   equationNote(expr: string, result: string): string; // (page/app/0030-bridge.js)

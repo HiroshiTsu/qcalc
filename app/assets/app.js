@@ -16555,6 +16555,7 @@
   }
   // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
   // is exact when a simple number lies there, else the number on the real side)
+  /** @param {string} e @param {number} xn @param {number} xr @returns {Promise<{ v: any, text: string, near?: boolean }>} */
   async function realEdge(e, xn, xr) {
     for (let round = 0; round < 10; round++) {
       if (Math.abs(xr - xn) <= 1e-13 * Math.max(1, Math.abs(xr))) break;
