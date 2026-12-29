@@ -1,6 +1,7 @@
 // QCalc 2.4.0 (K-2, D-236): the menu of a line of the history: six buttons at the top, the list under them, the rarest behind "Others".
 //   LM01 every choice there was before is there (by its key), the six at the top, the rest of them under "Others"   LM02 360 x 740: the six and five more or more in sight without scrolling; 48 px to touch
 //   LM03 ten languages at 360, German and French at 320, text 200 %, a phone on its side: no word cut or over its button, names for a screen reader that hold the word seen
+//   LM13 a message still shown when the menu opens is above it
 //   LM04 Edit   LM05 Copy: the answer   LM06 #n into the expression   LM07 Choose   LM08 Pin, then "Unpin" with the star filled   LM09 Delete and Undo   LM10 "Others" opens in place, and each of it works   LM11 a line of a tool   LM12 a definition, a matrix   LM-- no page errors
 // Usage: node tests/ui/test-linemenu240.js http://127.0.0.1:8787/
 const ARGS = require('../lib/testrun.cjs');
@@ -79,6 +80,20 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   else check('LM11', 'a line of a tool', false, 'no such line');
   const kinds = []; for (const n of [4, 5]) { await menu(p, n); const x = await look(p); if (x.top.length !== 6 || x.out.length || x.wide > 1) kinds.push([n, x]); await shut(p); }
   check('LM12', 'a matrix and a definition', !kinds.length, kinds);
+  // ((D-238) "Pinned at the top", "Deleted  Undo" and the like were in the middle of the screen, over the first choices of the menu opened next)
+  const over = [];
+  for (const o of [{}, { lang: 'ja' }, { lang: 'de', w: 320, h: 640, big: true }, { lang: 'fr', w: 740, h: 360 }]) {
+    const q = await open(o); await calc(q, ['1+1', '2+2', '3+3']);
+    for (const k of ['star', 'del']) {
+      await menu(q, k === 'star' ? 2 : 1); await q.locator('#sheet.open button[data-key="' + k + '"]').tap(); await sleep(500);
+      await line(q, 3).locator('.h-more').tap(); await q.waitForSelector('#sheet.open'); await sleep(260);
+      const g = await q.evaluate(() => { const t = document.getElementById('toast'), x = t.getBoundingClientRect(), y = document.getElementById('sheet').getBoundingClientRect(); return { up: t.classList.contains('show') && !!t.textContent, top: x.top, foot: x.bottom, sheet: y.top }; });
+      if (!g.up || g.top < 0 || g.foot > g.sheet + 0.5) over.push([o, k, g]);
+      await shut(q);
+    }
+    await q.context().close();
+  }
+  check('LM13', 'a message is above the menu opened next, not over its choices', !over.length, over);
   check('LM--', 'no page errors', errs.length === 0, errs);
   await browser.close(); console.log(passed + ' passed, ' + failed + ' failed'); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log('FAIL ' + e.message); process.exit(1); });
