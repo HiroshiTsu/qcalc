@@ -199,6 +199,7 @@ R	2x2y3
 R	2x3
 R	2xy3
 R	2π の3分の1
+R	3 " x4"
 R	3 + 10% de 200
 R	3 + save(kk; q9)
 R	3 Kid
@@ -342,6 +343,7 @@ R	5plus3
 R	5pulgadas a cm
 R	5sind
 R	5sind 30
+R	6 " x4"
 R	6 buah
 R	6 minus 2 per 4
 R	6 pcs
@@ -4028,6 +4030,8 @@ V	#1 million
 V	#1をcmに
 V	#1換成cm
 V	#1을 cm로
+V	$5 a day
+V	$5 a meter
 V	$\big(2+3\big)^2$
 V	(#1 + 1) million
 V	((3-1)*percent) to hex
@@ -4038,6 +4042,7 @@ V	(100 kmh)^2
 V	(100 kmh)^2/(1 m/s)^2
 V	(16^2)*percent
 V	(2 + 3) Ft to in
+V	(2+3) an hour
 V	(2^(3^2)) × percent
 V	(2^factorial(3)) × percent
 V	(2^−3) × percent
@@ -4049,6 +4054,7 @@ V	(5 m) a cm
 V	(5 m) in cm
 V	(5 m°C)/W
 V	(5) Ft to in
+V	(5) an hour
 V	(5) mln
 V	(5*mil) to mm
 V	(a ∧ b) ∨ (c ⊕ d) → (e ↔ f)
@@ -4262,6 +4268,8 @@ V	2x*sine(y)
 V	2xa (3)
 V	2∫(x dx)
 V	2∫(x² dx)+1
+V	3 " x4"
+V	3 "+4 "
 V	3 + 10% de 200
 V	3 Aum
 V	3 HP
@@ -4339,6 +4347,7 @@ V	4 db
 V	4 mh
 V	45 degs
 V	45 secs
+V	5 ''
 V	5 + (3 percent)
 V	5 + (3 percent)^2
 V	5 + 2 × 3 percent
@@ -4364,6 +4373,7 @@ V	5 N m in J
 V	5 VA^max(1, 2)
 V	5 VAr
 V	5 Zoll in cm
+V	5 a day
 V	5 a in m²
 V	5 aN fois 2
 V	5 add 6
@@ -4453,6 +4463,7 @@ V	5 teaspoons in ml
 V	5 uAh
 V	5 xW
 V	5 yrs
+V	5 € 50 cent
 V	5 ⊕ 3
 V	5*gn
 V	5*kWh
@@ -4486,6 +4497,7 @@ V	5インチをcmに
 V	5㎝をmmに
 V	5換成cm
 V	5를 cm로
+V	6 " x4"
 V	6 Fuß in Meter
 V	6 minus 2 per 4
 V	6 pies
@@ -5068,6 +5080,7 @@ V	x in cm = 5 ft
 V	x million
 V	x sen(x)
 V	x to cm = 5 ft
+V	x to cm where x = 5 ft in m
 V	x where x = 10 K/W + 1 °C/W
 V	x where x = 100 F to C
 V	x where x = 1:30:00 to s
