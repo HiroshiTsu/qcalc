@@ -34,7 +34,7 @@ const EQUIVALENT = [
   ['mixed.ts', 'if (i > 1 && i % 2 === 0 && !follows(unit, name)) return null;', '>→>=', '(runTogether) i is even too, so 1 is none of them'],
   ['mixed.ts', '(w.length < 40 &&', '<→<=', '(runTogether) a guard against long words before a slow pattern: no unit has 40 letters, and one more or less is no matter'],
   ['mixed.ts', "terms.push({ sign: '+', v: { k: 'prod', side: false,", 'false→true', '(mixed) each part is one number and its unit: looked at again for amounts side by side, there is one, and it stays a product'],
-  // ((2.3.1, D-229) measures.ts: rateUnit)
+  // ((2.3.1) measures.ts: rateUnit)
   ['measures.ts', "if (n0.k === 'other' || n0.k === 'refused' || r.k === 'other' || r.k === 'refused') return '';", '||→&&', "(rateUnit) the line is there for the types: what is not read has no units (unitsIn of other and refused: null), and '' is given for that below (!t || !c)"],
   ['measures.ts', "const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0)", '>→>=', '(rateUnit) l has no unit with the power 0: those are left out just before'],
   ['measures.ts', "const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0)", '<→<=', '(rateUnit) as >→>=: l has no unit with the power 0'],

@@ -22,7 +22,7 @@ test('RU-BR3 the calorie as the engine writes it, 5 kcal_th/d, is read again and
   assert.deepEqual([u('5 kcal_th/d × 3', '726.4 mW'), u('3 kcal_IT/h', '3.49 W')], ['kcal_th/d', 'kcal_IT/h']);
   assert.deepEqual(['5 kcal_th', '5 kcal_th/d × 3', '2 kcal_IT', '5 xcal_th'].map((t) => parse(t).k === 'refused'), [false, false, false, true]);
 });
-// ((2.3.1, D-229) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
+// ((2.3.1) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
 test('RU3 the unit that was typed, with its power, a percentage and a sum of its own kind', () => {
   for (const [t, came, want] of [['10 USD/m^2 × 2', '0.314 ¥/cm²', '¥/m^2'], ['3 gal/km', '7.1 mm²', 'gal/km'], ['3 L/mi', '1.86 mm²', 'L/mi'], ['3 L/km', '3 mm²', 'L/100km'], ['3 L/h × 200%', '1.6 mm³/s', 'L/h'], ['3 L/h + 10%', '0.9 mm³/s', 'L/h'], ['3 L/h + 1 gal/h', '1.9 mm³/s', 'L/h'],
     ['2 × 3 L/h', '1.6 mm³/s', 'L/h'], ['-(3 L/h)', '−0.8 mm³/s', 'L/h'], ['5 m^3 h^(-1)', '1.38 mm³/μs', 'm^3/h'], ['p := 10 USD/h', '0.4357 ¥/s', '¥/h'], ['3 L/h where x = 2', '833.3 mm³/s', 'L/h'], ['5 USD/mph × 2', '3509 s·¥/m', '¥/mph']] as const) assert.equal(u(t, came), want, t);

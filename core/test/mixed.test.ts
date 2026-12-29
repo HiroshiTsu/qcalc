@@ -8,7 +8,7 @@ test('MX-1 the parts of one value whose units are in words: 2 meters 50 centimet
   for (const [a, b] of [['meter', 'cm'], ['meters', 'centimeters'], ['m', 'centimetres'], ['kilometers', 'm'], ['liter', 'ml'], ['litres', 'millilitres'], ['kilogram', 'grams'], ['kg', 'grams'], ['quart', 'cups'], ['seconds', 'milliseconds'], ['degrees', 'arcminutes']] as const) assert.ok(follows(a, b), a + ' ' + b);
   for (const [a, b] of [['cm', 'meters'], ['meters', 'liters'], ['meters', 'inches'], ['meter', 'metre'], ['grams', 'kg']] as const) assert.ok(!follows(a, b), a + ' ' + b);
 });
-// ((2.3.1, D-229) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
+// ((2.3.1) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
 test('MX-2 an amount of money and its cents: whose hundredth it is, wherever the amount stands', () => {
   for (const [a, b, is] of [['USD', 'cent', true], ['$', '¢', true], ['dollars', 'cents', true], ['€', 'cent', true], ['euros', 'cents', true], ['EUR', 'cents', true], ['CAD', 'cents', true], ['ZAR', 'cent', true], ['JPY', 'cent', false], ['m', 'cent', false], ['€', 'eurocent', true], ['USD', 'eurocent', false]] as const) assert.equal(follows(a, b), is, a + ' ' + b);
   for (const [unit, next, want] of [['h', 'm', 'min'], ['hours', 'm', 'min'], ['km', 'm', 'm'], ['h', 's', 's'], ['€', 'cent', 'eurocent'], ['EUR', '¢', 'eurocent'], ['EUR', 'USD', 'USD'], ['USD', 'cent', 'cent']] as const) assert.equal(unitAfter(unit, next), want, unit + ' ' + next);

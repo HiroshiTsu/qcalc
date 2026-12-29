@@ -213,7 +213,7 @@ test('AK-S2 solve … in words: all of it is solved', () => {
   for (const [t, want] of [['solve x^2-5x+6=0', 'solve(x^2-5x+6=0)'], ['solve 3t=6 for t', 'solve(3t=6, t)'], ['solve 3x=6 for x', 'solve(3x=6)'], ['solve (x+1)(x-2)=0', 'solve((x+1)(x-2)=0)'], ['solve x+y=3, x-y=1', 'multisolve([x+y=3, x-y=1], [x, y])'], ['solve x+y=3 and x-y=1 for y, x', 'multisolve([x+y=3, x-y=1], [y, x])'],
     ['solve x+y+z=3, x-y=1', 'solveʼ x+y+z=3, x-y=1'], ['solve (x^2=4)', ''], ['solve(x^2=4) + 1', ''], ['solve 5', ''], ['solver x=3', '']]) assert.equal(solveSaid(t, none), want, t);
 });
-// ((2.3.1, D-229) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
+// ((2.3.1) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
 test('US-3 an integral with one limit alone: what is typed, without the limit and with the other', () => {
   for (const [t, whole, without, both] of [['∫(x, x²)', '∫(x, x²)', '∫(x)', '∫(x, x², □)'], ['integrate(x^2, 0)', 'integrate(x^2, 0)', 'integrate(x^2)', 'integrate(x^2, 0, □)'], ['1 + integrate((x+1)(x+2), -1)·2', 'integrate((x+1)(x+2), -1)', 'integrate((x+1)(x+2))', 'integrate((x+1)(x+2), -1, □)'], ['integral(x^2, sin(1))', 'integral(x^2, sin(1))', 'integral(x^2)', 'integral(x^2, sin(1), □)']] as const) assert.deepEqual(oneLimit(t), [whole, without, both], t);
   // both limits, none, the variable, a list, a text; without its brackets, or not closed yet; no integral
