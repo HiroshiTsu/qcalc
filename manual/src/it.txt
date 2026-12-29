@@ -302,7 +302,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 - `10/4` → `= 5/2 = 2,5` (al massimo due forme)
 :step: [[Exact or approximate]] nelle [[Settings]] fa scegliere automatico, esatto o approssimato. Se non è l’impostazione iniziale, il suo pulsante è anche in alto.
 :step: [[Precision (significant digits)]] nelle [[Settings]] cambia la precisione (15 cifre in modo predefinito). In alto compare allora un pulsante con il numero di cifre, per esempio «30 cif.», che offre 10, 15, 20, 30, 50, 100 e Altro… (scrivi un numero). La risposta dell’espressione che stai scrivendo viene subito ricalcolata, e le risposte nella cronologia restano come sono. I risultati si mostrano con le cifre in gruppi di tre ([[Digit grouping (1,000)]] lo disattiva).
-:step: Per vedere una riga della cronologia con più cifre, scegli 30, 50, 100 o Altro… nel suo ⋯ → [[Work it out with other digits]]. La risposta compare in un foglio con [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. La precisione delle impostazioni e la riga restano come sono.
+:step: Per vedere una riga della cronologia con più cifre, scegli 30, 50, 100 o Altro… nel suo ⋯ → **Altro** → [[Work it out with other digits]]. La risposta compare in un foglio con [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. La precisione delle impostazioni e la riga restano come sono.
 :pro: Fino a 1000 cifre è gratis. Oltre 1000, fino a 200000 cifre, è una funzione di QCalc Pro.
 :tip: Una risposta molto lunga scorre nella cronologia così che ogni cifra si possa leggere; copiarla copia tutte le cifre, senza separatori delle migliaia.
 :step: Sotto la risposta più recente, pulsanti per ciò che si fa spesso dopo (al massimo 6): per un'espressione in x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; per un numero [[Details]], [[As a fraction]], [[Scientific]] (un intero: [[Prime factors]], [[In hex]]); per il denaro [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (si aprono con l'importo inserito); con un'unità [[Convert…]] (la conversione si apre con il valore e l'unità); per una matrice [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. Il calcolo di un pulsante diventa una nuova riga della cronologia.
@@ -338,6 +338,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :shot: history | Il menu della cronologia di 🕘
 :tip: Per muoverti in fretta in una cronologia lunga, gira con il dito la rotella sul bordo destro in su o in giù. Con una spinta continua a girare; toccandola si ferma. Appare quando le righe non ci stanno tutte; lo scorrimento sulle righe funziona come prima.
 :tip: Le righe fissate con una stella restano quando la cronologia è piena.
+:tip: ⋯ a sinistra di una riga apre il suo menu. Con i sei pulsanti in alto modifichi la riga, copi la sua risposta, metti il suo numero (#12) nell’espressione, la scegli, la fissi o la elimini. Sotto trovi [[Details]], [[View in full]], [[Copy expression]] e altro; in **Altro** ci sono [[Copy as LaTeX]], [[Work it out with other digits]] e la dimensione del testo.
 :tip: Un calcolo breve la cui espressione e risposta stanno in una riga alla dimensione del testo attuale si mostra in una riga: «#12  12 × 7 = 84». Una riga che non ci sta, una matrice, le risposte esatta e approssimata, una riga con una nota e la riga in modifica tengono due righe. Anche in una riga, un tocco sull'espressione modifica la riga, un tocco sulla risposta la inserisce, e il numero, la pressione prolungata e ⋯ funzionano come prima.
 
 ## tap-insert | Toccare per inserire un risultato
@@ -349,11 +350,11 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Le righe usate nell'espressione ricevono segni colorati; cancellare la risposta dal campo toglie il suo segno.
 :example: Tocca la riga `120`, tocca ×, tocca la riga `3` → il campo contiene `120 × 3`, e la risposta è `= 360`
 :tip: Le risposte con √ o π entrano nella loro forma esatta, non come decimali arrotondati: la risposta di `sqrt(8)` entra come `(2 × √(2))`, così il suo quadrato è `= 8`. Una risposta senza forma esatta entra con tutte le cifre della precisione.
-:tip: Per usare una riga con il suo numero, scegli «Inserisci #12» nel suo ⋯; per copiare una risposta, [[Copy result]] nel ⋯ (copiata senza separatori delle migliaia).
+:tip: Per usare una riga con il suo numero, scegli [[Insert]] nel suo ⋯; per copiare una risposta, [[Copy]] nel ⋯ (copiata senza separatori delle migliaia).
 :tip: Un tocco sul numero a sinistra di una riga (#12) mette #12 nell'espressione al posto del valore, come indicare una cella in un foglio di calcolo ([Numeri delle righe e #12](#hist-refs)).
 
 ## edit-line | Modificare una riga della cronologia
-:what: Tocca l'espressione di una riga (quella piccola sopra la risposta), o [[Edit expression]] nel suo ⋯, per modificare quella riga. L'espressione va nel campo di inserimento, con sopra il numero della riga (#12) e i pulsanti [[Replace]], [[!Nuova riga]] e [[Cancel]]. La cronologia scorre così che la riga resti in vista.
+:what: Tocca l'espressione di una riga (quella piccola sopra la risposta), o [[!Modifica]] nel suo ⋯, per modificare quella riga. L'espressione va nel campo di inserimento, con sopra il numero della riga (#12) e i pulsanti [[Replace]], [[!Nuova riga]] e [[Cancel]]. La cronologia scorre così che la riga resti in vista.
 :step: Cambia l'espressione e tocca [[Replace]] (o [[!=]]). La riga riceve la nuova espressione e la nuova risposta nello stesso posto. ★ e la breve nota restano, e il menu ⋯ mostra l'ora della modifica accanto all'ora della riga.
 :step: Mentre scrivi, la riga mostra al suo posto un riquadro con l'espressione, e sotto la riga com'era in piccoli caratteri grigi («Prima: …»). La nuova risposta compare sotto il campo di inserimento. Una riga si può modificare nella riga stessa o nel campo sotto: tocca l'espressione nella riga per mettervi il cursore, e i tasti, ◀ ▶, ⌫, ⌨, l'incolla e i tocchi su altre risposte funzionano lì; tocca il campo per continuare a scrivere lì. Ciò che scrivi in uno compare subito nell'altro. La cronologia cambia solo quando tocchi [[Replace]] o [[!=]].
 :step: Per qualche secondo compaiono «[[Edited]]» e [[Undo]]. [[Undo]] riporta l'espressione e la risposta com'erano.
@@ -366,8 +367,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Mentre le righe sotto vengono ricalcolate, lo stato mostra l’avanzamento. [[Stop]] lo ferma: le righe non raggiunte tengono il loro risultato, con la nota che potrebbe non essere aggiornato. [[Undo]] annulla tutto.
 
 ## hist-refs | Numeri delle righe e #12
-:what: Ogni riga della cronologia ha un numero (il piccolo «#12» sotto il suo ⋯). `#12` in un'espressione è la risposta della riga 12, come un riferimento a una cella in un foglio di calcolo. È il valore con tutte le cifre, non quelle mostrate: se la riga 12 è 1/7, mostrata come 0,14, `#12 × 7` è 1. Lo stesso vale per un valore conservato da un grafico o da una figura.
-:step: Scegli «Inserisci #12 (questa riga con il suo numero)» nel ⋯ di una riga: `#12` va nel campo di inserimento. Funziona anche scrivere `#` e il numero.
+:what: Ogni riga della cronologia ha un numero («#12», accanto al suo ⋯). `#12` in un'espressione è la risposta della riga 12, come un riferimento a una cella in un foglio di calcolo. È il valore con tutte le cifre, non quelle mostrate: se la riga 12 è 1/7, mostrata come 0,14, `#12 × 7` è 1. Lo stesso vale per un valore conservato da un grafico o da una figura.
+:step: Scegli [[Insert]] nel ⋯ di una riga: `#12` va nel campo di inserimento. Funziona anche scrivere `#` e il numero.
 :step: La risposta con `#12` compare sotto il campo mentre scrivi.
 :step: Un numero appartiene alla sua riga: eliminare altre righe non lo cambia, e nessun numero viene dato due volte.
 :step: [[Clear the whole history]] in 🕘 fa ripartire i numeri: la riga successiva è #1. [[Undo]] subito dopo riporta le vecchie righe con i loro numeri; le righe calcolate nel frattempo prendono i numeri dopo di esse, e il loro #2 cambia di conseguenza. Un #12 rimasto prima nel campo di inserimento diventa #? (quella riga non è più nella cronologia), così non usa mai per sbaglio una nuova riga.
@@ -378,16 +379,16 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 
 ## latex | Copia come LaTeX
 :what: Copia una riga della cronologia come LaTeX, per una relazione o un articolo: frazioni, radici, potenze, integrali e matrici come nella visualizzazione matematica, con = e ≈ come mostrati.
-:step: Tocca ⋯ su una riga della cronologia e scegli [[Copy as LaTeX]].
+:step: Tocca ⋯ su una riga della cronologia e scegli **Altro** → [[Copy as LaTeX]].
 :example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
 :tip: Le unità si scrivono come \mathrm{…}; con la virgola decimale, i numeri hanno {,}.
 
 ## pins-notes | Righe fissate, note e ricerca
-:step: Scegli [[☆ Pin at the top]] nel ⋯ di una riga: sale insieme alle altre righe fissate.
+:step: Scegli [[!Fissa]] nel ⋯ di una riga: sale insieme alle altre righe fissate.
 :step: Scegli [[Add a short note]] nel ⋯ e scrivi una breve nota. Compare sopra l'espressione.
 :step: In 🕘, [[Search the history]] mostra solo le righe la cui espressione, risposta o nota contiene le parole che scrivi.
 :example: Una riga con la nota «affitto» si trova cercando «affitto».
-:tip: Allarga o stringi due dita sulla cronologia o sul campo di inserimento per ingrandirne o rimpicciolirne il testo (ciascuno per conto suo; [[Text size: history]] e [[Text size: input field and result]] nelle impostazioni lo riportano come prima). Per una sola riga, [[Text size of this line]] nel suo ⋯.
+:tip: Allarga o stringi due dita sulla cronologia o sul campo di inserimento per ingrandirne o rimpicciolirne il testo (ciascuno per conto suo; [[Text size: history]] e [[Text size: input field and result]] nelle impostazioni lo riportano come prima). Per una sola riga, **Altro** → [[Text size of this line]] nel suo ⋯.
 :step: Durante la ricerca, [[Select]] (con il numero trovato) sceglie tutte le righe trovate e ne mostra somma e media.
 
 ## select-sum | Sommare righe

@@ -302,7 +302,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - `10/4` → `= 5/2 = 2,5` (paling banyak dua bentuk)
 :step: [[Exact or approximate]] di [[Settings]] memilih otomatis, eksak, atau perkiraan. Jika bukan pengaturan awal, tombolnya juga ada di atas.
 :step: [[Precision (significant digits)]] di [[Settings]] mengubah presisi (bawaannya 15 digit). Tombol dengan jumlah digit, misalnya “30 dig”, lalu tampil di atas, dengan pilihan 10, 15, 20, 30, 50, 100, dan Lainnya… (ketik angka). Jawaban ekspresi yang sedang diketik langsung dihitung ulang, dan jawaban di riwayat tetap seperti semula. Hasil ditampilkan dengan digit dalam kelompok tiga ([[Digit grouping (1,000)]] mematikannya).
-:step: Untuk melihat satu baris riwayat dengan lebih banyak digit, pilih 30, 50, 100, atau Lainnya… di ⋯ baris itu → [[Work it out with other digits]]. Jawabannya tampil di lembar dengan [[Put the expression into the input field]], [[Keep it in the history]], dan [[Copy the result]]. Presisi di setelan dan barisnya tetap seperti semula.
+:step: Untuk melihat satu baris riwayat dengan lebih banyak digit, pilih 30, 50, 100, atau Lainnya… di ⋯ baris itu → **Lainnya** → [[Work it out with other digits]]. Jawabannya tampil di lembar dengan [[Put the expression into the input field]], [[Keep it in the history]], dan [[Copy the result]]. Presisi di setelan dan barisnya tetap seperti semula.
 :pro: Sampai 1000 digit gratis. Lebih dari 1000, sampai 200000 digit, adalah fitur QCalc Pro.
 :tip: Jawaban yang sangat panjang bisa digulir di riwayat sehingga setiap digit terbaca; menyalinnya menyalin semua digit, tanpa pemisah ribuan.
 :step: Di bawah jawaban terbaru ada tombol untuk hal yang sering dilakukan berikutnya (paling banyak 6): untuk ekspresi dalam x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; untuk bilangan [[Details]], [[As a fraction]], [[Scientific]] (bilangan bulat: [[Prime factors]], [[In hex]]); untuk uang [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (terbuka dengan jumlahnya sudah terisi); dengan satuan [[Convert…]] (konversi terbuka dengan nilai dan satuannya); untuk matriks [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. Perhitungan sebuah tombol menjadi baris baru di riwayat.
@@ -338,6 +338,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :shot: history | Menu riwayat di 🕘
 :tip: Untuk bergerak cepat di riwayat yang panjang, putar roda di tepi kanan ke atas atau ke bawah dengan jari. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat; mengusap baris tetap seperti biasa.
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
+:tip: ⋯ di kiri baris membuka menunya. Enam tombol di atas dipakai untuk mengedit baris, menyalin jawabannya, memasukkan nomornya (#12) ke ekspresi, memilihnya, menyematkannya, atau menghapusnya. Di bawahnya ada [[Details]], [[View in full]], [[Copy expression]], dan lainnya; **Lainnya** berisi [[Copy as LaTeX]], [[Work it out with other digits]], dan ukuran teks.
 :tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan perkiraan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.
 
 ## tap-insert | Ketuk untuk menyisipkan hasil
@@ -349,11 +350,11 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Baris yang dipakai dalam ekspresi mendapat tanda berwarna; menghapus jawaban dari kolom menghapus tandanya.
 :example: Ketuk baris `120`, tekan ×, ketuk baris `3` → kolom berisi `120 × 3`, dan jawabannya `= 360`
 :tip: Jawaban dengan √ atau π masuk dalam bentuk eksaknya, bukan sebagai desimal yang dibulatkan: jawaban `sqrt(8)` masuk sebagai `(2 × √(2))`, sehingga kuadratnya `= 8`. Jawaban tanpa bentuk eksak masuk dengan semua digit presisinya.
-:tip: Untuk memakai baris lewat nomornya, pilih “Sisipkan #12” di ⋯ baris itu; untuk menyalin jawaban, [[Copy result]] di ⋯ (disalin tanpa pemisah ribuan).
+:tip: Untuk memakai baris lewat nomornya, pilih [[Insert]] di ⋯ baris itu; untuk menyalin jawaban, [[Copy]] di ⋯ (disalin tanpa pemisah ribuan).
 :tip: Ketukan pada nomor di kiri baris (#12) menaruh #12 ke ekspresi sebagai pengganti nilainya, seperti menunjuk sel di spreadsheet ([Nomor baris dan #12](#hist-refs)).
 
 ## edit-line | Mengedit baris riwayat
-:what: Ketuk ekspresi suatu baris (yang kecil di atas jawabannya), atau [[Edit expression]] di ⋯ baris itu, untuk mengeditnya. Ekspresi masuk ke kolom input, dengan nomor baris (#12) dan tombol [[Replace]], [[!Baris baru]], dan [[Cancel]] di atasnya. Riwayat digulir sehingga baris itu tetap terlihat.
+:what: Ketuk ekspresi suatu baris (yang kecil di atas jawabannya), atau [[!Edit]] di ⋯ baris itu, untuk mengeditnya. Ekspresi masuk ke kolom input, dengan nomor baris (#12) dan tombol [[Replace]], [[!Baris baru]], dan [[Cancel]] di atasnya. Riwayat digulir sehingga baris itu tetap terlihat.
 :step: Ubah ekspresi lalu tekan [[Replace]] (atau [[!=]]). Baris mendapat ekspresi dan jawaban baru di tempat yang sama. ★ dan catatan singkat tetap ada, dan menu ⋯ menampilkan waktu perubahan di samping waktu baris itu.
 :step: Selama Anda mengetik, di tempat baris itu tampil kotak berisi ekspresi, dengan baris semula dalam huruf abu-abu kecil di bawahnya (“Sebelumnya: …”). Jawaban barunya tampil di bawah kolom input. Baris bisa diedit di baris itu sendiri atau di kolom di bawah: ketuk ekspresi di baris untuk menaruh kursor di sana, dan tombol, ◀ ▶, ⌫, ⌨, menempel, serta ketukan pada jawaban lain bekerja di sana; ketuk kolom untuk melanjutkan mengetik di sana. Yang diketik di satu tempat langsung tampil di tempat lain. Riwayat sendiri baru berubah saat Anda menekan [[Replace]] atau [[!=]].
 :step: “[[Edited]]” dan [[Undo]] tampil selama beberapa detik. [[Undo]] mengembalikan ekspresi dan jawaban seperti semula.
@@ -366,8 +367,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Selama baris di bawah dihitung ulang, status menunjukkan kemajuannya. [[Stop]] menghentikannya: baris yang belum tercapai tetap dengan hasilnya, dengan catatan bahwa mungkin sudah usang. [[Undo]] mengembalikan semuanya.
 
 ## hist-refs | Nomor baris dan #12
-:what: Setiap baris riwayat punya nomor (“#12” kecil di bawah ⋯-nya). `#12` dalam ekspresi adalah jawaban baris 12, seperti rujukan ke sel di spreadsheet. Yang dipakai adalah nilai lengkapnya, bukan digit yang ditampilkan: bila baris 12 adalah 1/7 yang ditampilkan 0,14, `#12 × 7` adalah 1. Nilai yang disimpan dari grafik atau bangun juga lengkap.
-:step: Pilih “Sisipkan #12 (baris ini lewat nomornya)” di ⋯ suatu baris: `#12` masuk ke kolom input. Mengetik `#` dan nomornya juga bisa.
+:what: Setiap baris riwayat punya nomor (“#12” di samping ⋯-nya). `#12` dalam ekspresi adalah jawaban baris 12, seperti rujukan ke sel di spreadsheet. Yang dipakai adalah nilai lengkapnya, bukan digit yang ditampilkan: bila baris 12 adalah 1/7 yang ditampilkan 0,14, `#12 × 7` adalah 1. Nilai yang disimpan dari grafik atau bangun juga lengkap.
+:step: Pilih [[Insert]] di ⋯ suatu baris: `#12` masuk ke kolom input. Mengetik `#` dan nomornya juga bisa.
 :step: Jawaban dengan `#12` tampil di bawah kolom input selama Anda mengetik.
 :step: Nomor melekat pada barisnya: menghapus baris lain tidak mengubahnya, dan tidak ada nomor yang diberikan dua kali.
 :step: [[Clear the whole history]] di 🕘 memulai nomor dari awal: baris berikutnya adalah #1. [[Undo]] tepat setelahnya mengembalikan baris-baris lama dengan nomornya; baris yang dihitung di antaranya mendapat nomor sesudahnya, dan #2 di dalamnya ikut berubah. #12 yang tersisa di kolom input dari sebelumnya menjadi #? (baris itu sudah tidak ada di riwayat), agar tidak pernah memakai baris baru secara keliru.
@@ -378,16 +379,16 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 
 ## latex | Salin sebagai LaTeX
 :what: Menyalin satu baris riwayat sebagai LaTeX, untuk laporan atau makalah: pecahan, akar, pangkat, integral, dan matriks seperti di tampilan matematika, dengan = dan ≈ seperti yang tampil.
-:step: Ketuk ⋯ pada baris riwayat dan pilih [[Copy as LaTeX]].
+:step: Ketuk ⋯ pada baris riwayat dan pilih **Lainnya** → [[Copy as LaTeX]].
 :example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
 :tip: Satuan ditulis sebagai \mathrm{…}; dengan koma desimal, angka memakai {,}.
 
 ## pins-notes | Sematan, catatan, dan pencarian
-:step: Pilih [[☆ Pin at the top]] di ⋯ suatu baris: baris itu naik bersama baris lain yang disematkan.
+:step: Pilih [[!Sematkan]] di ⋯ suatu baris: baris itu naik bersama baris lain yang disematkan.
 :step: Pilih [[Add a short note]] di ⋯ dan tulis catatan singkat. Catatan tampil di atas ekspresi.
 :step: Di 🕘, [[Search the history]] hanya menampilkan baris yang ekspresi, jawaban, atau catatannya memuat kata yang Anda ketik.
 :example: Baris dengan catatan “sewa” ditemukan dengan mencari “sewa”.
-:tip: Rentangkan atau cubit dua jari pada riwayat atau kolom input untuk memperbesar atau memperkecil teksnya (masing-masing sendiri; [[Text size: history]] dan [[Text size: input field and result]] di setelan mengembalikannya). Untuk satu baris, [[Text size of this line]] di ⋯ baris itu.
+:tip: Rentangkan atau cubit dua jari pada riwayat atau kolom input untuk memperbesar atau memperkecil teksnya (masing-masing sendiri; [[Text size: history]] dan [[Text size: input field and result]] di setelan mengembalikannya). Untuk satu baris, **Lainnya** → [[Text size of this line]] di ⋯ baris itu.
 :step: Saat mencari, [[Select]] (dengan jumlah yang ditemukan) memilih semua baris yang ditemukan dan menampilkan jumlah serta rata-ratanya.
 
 ## select-sum | Menjumlahkan baris
