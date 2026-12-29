@@ -93,5 +93,5 @@ test('NA-MU (MUTANTS-65) namesAsRows: a name that ends in a character ends there
 });
 
 test('AN-1 the names in a text: all that has the form of one, in their order; none where there is none', () => {
-  assert.deepEqual(nameWords('3 m a s + x₁2'), ['m', 'a', 's', 'x₁2']); assert.deepEqual(nameWords('3 + 4'), []);
+  assert.deepEqual(nameWords('a raiz de 16'), ['a', 'raiz', 'de']); assert.deepEqual(nameWords('3/2'), []);
 });
