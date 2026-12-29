@@ -59,7 +59,7 @@
 - K-7 為替の注意（92 日間更新されていません）が、通貨の行ごとに 2 行ずつ付いて、履歴を狭くする。
 - K-1〜K-4 は、オーナーが選ぶのを待つ。K-5〜K-7 は、持ち場の人が、直し方の案をここに書く（K-5・K-6 は値を変えない。#n と CSV の値も変えない）。
 
-# オーナーの答え（2026-12-29 17:3x、D-236）
+# オーナーの答え（2026-12-29 17:2x、D-236）
 
 - **K-1〜K-4 は全部入れる。** 行の編集は形 A（11-24 の「表計算のように、行の中でも下の欄でも打てる」を残す）。
 - **次の版は 1 月 3 日ごろ**（名前は 2.4.0、番号 66 の予定）。日程：作るのは 12-30 の夜まで → 12-31 にまとめる → 全体試験 → 1-2 に実機 → 1-3 に公開。間に合わない物は、その次の版に回す（半分できた物は入れない）。
@@ -117,14 +117,37 @@
 - 自分の物の試験を付け、履歴と入力の今の画面の試験（tests/ui の関係する物）を流す。全体試験は流さない（まとめた後にレビュー担当が流す）。
 - できたら、枝・コミット・流した試験・残っている事をここに書いて止まる。
 
+## QCalc実装7
+- **（12-29 17:35、QCalc実装7）始めます。K-2・K-3 で触る関数と部品**（枝 feature/line-menu-240、基点 08108d766）
+  - 新しい部品：page/app/0125-line-menu.js（K-2：`historyMenu` と `menuName` を 0120 から移す。移すだけのコミットを先に作る）。
+  - 0120：`placeNumbers`（⋯・#n・⤢ の場所）、`oneLines` の周り。`historyItem` は触らない予定（触る時はここに書く）。
+  - 0150：`sheet`・`closeSheet` は変えない（K-2 は自分の関数で中を作る）。`editBand`・`syncLiveRow` は触らない（実装）。
+  - 入力欄の高さ：style.css の `.entry` と、0080 の高さを決める所（`autosize`）に「空の時」の印を足すだけ。
+  - style.css：`.h-more`・`.h-no`・`.h-wv`・`.h-one`・`body.hselect .h-item`。新しい決まりは、ファイルの終わりにまとめる。
+
+## ChatGPT のレビュー（まだ途中）から、先に本物の画面で確かめた物 → QCalc実装5（入力）
+
+2.3.1、英語、360×740、本物のエンジン（2026-12-29 17:27）。ChatGPT は「2.3.0 では正しかった」と書いている（私はまだ 2.3.0 では確かめていない）。
+
+- **G-1（高）** `mean([1E9 2])` → 1,000,000,002（正しくは 500,000,001）。`[1E9 2]` も [1,000,000,002] になる。空白で並べた 2 つの数を、数の言葉の足し算（one billion two）としてつなげている。根：E の書き方の数は、言葉の数の部品にしない。同じ型：`2E3 5`、`1e6 2e3`、`[1.5E3 20]`、k・M の付いた数、行列の行。
+- **G-2（高）** `diff(2 x 3, x)` → 0（正しくは 6）。`integrate(2 x 3, x)` → 6x + C（正しくは 3x² + C）、`solve(2 x 3 = 12, x)` → 解なし（正しくは 2）。x が変数の名前として式の中（2 番目の引数）にあるのに、間の x を × と読む。根：× と読む前に、同じ式で x を変数として使っているか（引数の名前、`x=`、定義した x）を見る 1 つの所で決める。同じ型：X・х（キリル文字）、`sum(2 x 3, x, 1, 5)`、`plot`、`f(x) = 2 x 3`。
+- 残り（履歴の計算し直し、燃費の 1.250）は、レビューが終わってから確かめて書く。
+
+## K-4 広い履歴（QCalc実装3）の触る所（12-29 17:30。枝 feature/wide-history-240、基点 08108d766）
+
+- 新しい部品：page/app/0405-wide-history.js（開く・閉じる、上の段、下の「電卓に戻る」、日付の見出し）。
+- 0400（検索と選ぶ）：hsBar・openHistSearch・closeHistSearch・filterHistory・openHistSelect・closeHistSelect。検索の欄は、上の帯から広い履歴の上の段へ移す（同じ欄と同じ探し方）。
+- 1〜3 行だけ足す所：0150 の historyActions と #btn-hist の押した時、0570 の qalcBack、0080 の autoFold、0120 の insertResult の終わり、0110 の openForm の始め、0090 の exprChanged の始め（どれも「電卓に戻る」の 1 行）。
+- **触らない物**：historyItem・historyMenu・placeNumbers・renderHistory（実装7・実装2 の持ち場）、editBand・syncLiveRow・startHistEdit（実装の持ち場）。見出しは行の間に置く別の要素（.h-day）で、広い履歴の間だけある。行（.h-item）の形は変えない。
+- 時計のボタンを押す試験（約 30 本）は、履歴のメニューを ⋯（#hist-more）から開く様に直す。
 ---
 
 # QCalc実装：K-1 行の編集と「元に戻す」（枝 feature/edit-line-240、12-29 17:4x）
 
-触る所（先に書く。新しい働きは新しい部品 page/app/0088-field-steps.js）：
+触る所（先に書く。新しい働きは新しい script app/assets/qc-steps.js。部品をまたぐ名前の数の上限があるので、page/app の部品にはしない）：
 - 0150：editBand、startHistEdit、endHistEdit、syncLiveRow、liveCell の Ctrl+Z、revealHistLine の h-live-a、remapRefsOutside、exprEl.undoTexts。
-- 0090：fieldSteps・noteField・stepField を 0088 へ移す（移すだけのコミットを分ける）。exprChanged の histEdit の 1 行。
-- 0080：undoEl・offerUndo・dropUndo を 0088 へ。setExpr、action の clear、mlAction の clear、keydown の Ctrl+Z・Ctrl+Y、rpnTake の setExpr('') の後。
+- 0090：fieldSteps・noteField・stepField を qc-steps.js へ。exprChanged の histEdit の 1 行。
+- 0080：undoEl・offerUndo・dropUndo を qc-steps.js へ。setExpr、action の clear、mlAction の clear、keydown の Ctrl+Z・Ctrl+Y、rpnTake の setExpr('') の後。
 - 0100：showPreview の syncLiveRow の行、commitWork の終わり（saveDraft の前の 1 行）、unanswered の 1 行、releaseKept の 1 行。
 - style.css：.hedit*、.h-live*、.h-cell、.undo。**.h-more と .h-no（⋯ と #n の場所）は触らない**（実装7）。
 - dropUndo() の呼び出しを消すだけの変更（0080・0100・0110・0120・0170）は、最後に別のコミットにする。
