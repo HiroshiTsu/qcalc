@@ -1,5 +1,5 @@
   // ------------------------------------------- history: search, selection (1.12.0)
-  // The box to search in (at the top of the wide history, 0405; until 2.3.1 in the top bar, from the
+  // The box to search in (at the top of the wide history, qc-wide.js; until 2.3.1 in the top bar, from the
   // history's menu) shows only the lines whose expression, result or note has the words; "Select" lets
   // lines be tapped to choose them, and a bar at the bottom gives their sum and average (with the unit
   // when they have the same kind of unit) and copies them.
@@ -30,7 +30,7 @@
   // the wide history with the caret in its box to search in
   function openHistSearch() {
     if (!proGate('history_tools')) return;
-    openHistWide();
+    QC.wide.open();
     closeHistSelect();
     setTimeout(() => hsInput.focus(), 50);
   }
@@ -73,7 +73,7 @@
     hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
     if (words.length && !n) { hsNone.textContent = trf('t.no-line-contains.bc4f40', 'No line contains “{0}”', '「{0}」を含む行はありません', clip(histQuery.trim(), 40)); histEl.append(hsNone); } else hsNone.remove();
     refreshSteps(); // (1.15.0: no next steps while searching)
-    markDays(); // (2.4.0, K-4)
+    QC.wide.days(); // (2.4.0, K-4)
   }
   const selBar = el('div', { class: 'hselbar', hidden: true, role: 'region', 'aria-label': tr('t.selected-lines.dab2e3', 'Selected lines', '選んだ行') });
   const selInfo = el('div', { class: 'hs-info', 'aria-live': 'polite' });
@@ -124,7 +124,7 @@
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
     refreshSteps();
     document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) and as wide as before)
-    if (histWide) hsSel.focus({ preventScroll: true }); else focusExpr();
+    if (QC.wide.on) hsSel.focus({ preventScroll: true }); else focusExpr();
     return true;
   }
   function toggleSelected(item) {

@@ -4110,7 +4110,7 @@
     "t.e-g-rent-of-march.3533ed": "mis. sewa bulan Maret",
     "t.search-the-history.7d2510": "Cari riwayat",
     "t.expression-answer-or-note.4daa68": "Ekspresi, hasil, atau catatan",
-    "t.search.bce064": "Cari",
+    "t.search.f54fbc": "Cari…",
     "t.clear-the-search.a260c6": "Hapus pencarian",
     "t.no-line-contains.bc4f40": "Tidak ada baris yang berisi “{0}”",
     "t.back-to-the-calculator.e381e8": "Kembali ke kalkulator",

@@ -50,6 +50,7 @@ declare const QalcCore: {
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
+  wide: { on: boolean; menu: () => void; days(still?: boolean): void; open(): void; close(line?: any): boolean; toggle(): void; start(parts: any): void }; // ((2.4.0, K-4) the history over the whole screen: qc-wide.js)
   one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
   inFormat: { (lang: string, text: string, en: string): string; dot: boolean }; // (qc-one.js)
   percentSign(lang: string): ' %' | '%'; PCT: ' %' | '%'; // (qc-one.js: the sign of per cent after a number shown, of the language of the page)

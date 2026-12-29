@@ -64,7 +64,7 @@
     if (id) kmSet(id.slice(5));
   }
   function kmSet(id) {
-    closeHistWide(); // (2.4.0, K-4: the keys chosen are seen)
+    QC.wide.close(); // (2.4.0, K-4: the keys chosen are seen)
     if (KM.mode !== id) { KM.mode = id; store.persist('qalc.keymode', id); }
     kmSync();
   }

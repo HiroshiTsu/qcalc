@@ -1933,8 +1933,8 @@
     let drop = extra;
     return list.filter((h) => { if (drop > 0 && !(h && h.star)) { drop--; return false; } return true; }).slice(-300);
   }
-  // the history's search words, the lines chosen to add up (a Set while choosing), the history over the whole screen (0405), the card of what is new
-  let histQuery = '', histSel = null, histWide = false, newsCard = null; const selGen = QalcCore.async.latest('selection');
+  // the history's search words, the lines chosen to add up (a Set while choosing), the card of what is new
+  let histQuery = '', histSel = null, newsCard = null; const selGen = QalcCore.async.latest('selection');
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';
@@ -2033,14 +2033,14 @@
   // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
   // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
   // keys stay folded at the end of the history, as before.
-  let autoFolded = false, histWheel = false, histWheelT = 0;
+  let autoFolded = false, histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (autoFolded && keysFolded) foldKeys(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
   histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
   function autoFold(down) {
     const d = histToEnd();
     // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
     if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || histWide || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
     if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
     // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
     // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
@@ -3569,7 +3569,7 @@
     if (id) kmSet(id.slice(5));
   }
   function kmSet(id) {
-    closeHistWide(); // (2.4.0, K-4: the keys chosen are seen)
+    QC.wide.close(); // (2.4.0, K-4: the keys chosen are seen)
     if (KM.mode !== id) { KM.mode = id; store.persist('qalc.keymode', id); }
     kmSync();
   }
@@ -3796,7 +3796,7 @@
   const widthsNow = (now, was) => { const l = now.includes('±') ? QalcCore.engine.widthsTyped(toInternal(now), toInternal(was)) : null; if (l) store.persist('qalc.widths', l); };
   document.addEventListener('focusin', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string') typedWas.field = f.value; });
   document.addEventListener('input', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string' && f.value.length < 5000) { widthsNow(f.value, typedWas.field); typedWas.field = f.value; } }, true);
-  function exprChanged(typed) { closeHistWide(); // ((2.4.0, K-4) something was put into the field: the calculator is back before it is drawn)
+  function exprChanged(typed) { QC.wide.close(); // ((2.4.0, K-4) something was put into the field: the calculator is back before it is drawn)
     { const now = exprEl.value, was = typedWas.line; typedWas.line = now; if ((typed === true && !ML.sync) || Math.abs(now.length - was.length) < 4) widthsNow(now, was); }
     if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
     syncTyping();
@@ -6896,7 +6896,7 @@
   QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
-    init = init || {}; closeHistWide(); // (2.4.0, K-4)
+    init = init || {}; QC.wide.close(); // (2.4.0, K-4)
     if (CF.id) closeForm();
     CF.id = id;
     CF.boxes = {};
@@ -9034,7 +9034,7 @@
     tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
-    closeHistWide(h); targetChanged(); // (2.4.0, K-4)
+    QC.wide.close(h); targetChanged(); // (2.4.0, K-4)
     if (f === exprEl) {
       if (replaced && replaced !== h) dropTapMark(replaced);
       addTapMark(h, text);
@@ -12709,7 +12709,7 @@
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
   }
-  $('#btn-hist').addEventListener('click', () => { if (!closeHistWide()) openHistWide(); }); // ((2.4.0, K-4) the history over the whole screen; this menu is its ⋯)
+  $('#btn-hist').addEventListener('click', () => QC.wide.toggle()); QC.wide.menu = historyActions; histEl.reveal = revealHistLine; // ((2.4.0, K-4) the history over the whole screen (qc-wide.js); this menu is its ⋯)
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
@@ -14159,7 +14159,7 @@
   function argContext() {
     const v = exprEl.value, s = exprEl.selectionStart;
     if (s === undefined || s === null || s !== exprEl.selectionEnd || s > 2000) return null;
-    const sep = commaMode ? ';' : ',';
+    const sep = argSep().trim();
     let depth = 0, commas = 0;
     for (let i = s - 1; i >= 0; i--) {
       const c = v[i];
@@ -14747,7 +14747,7 @@
 
 
   // ------------------------------------------- history: search, selection (1.12.0)
-  // The box to search in (at the top of the wide history, 0405; until 2.3.1 in the top bar, from the
+  // The box to search in (at the top of the wide history, qc-wide.js; until 2.3.1 in the top bar, from the
   // history's menu) shows only the lines whose expression, result or note has the words; "Select" lets
   // lines be tapped to choose them, and a bar at the bottom gives their sum and average (with the unit
   // when they have the same kind of unit) and copies them.
@@ -14778,7 +14778,7 @@
   // the wide history with the caret in its box to search in
   function openHistSearch() {
     if (!proGate('history_tools')) return;
-    openHistWide();
+    QC.wide.open();
     closeHistSelect();
     setTimeout(() => hsInput.focus(), 50);
   }
@@ -14821,7 +14821,7 @@
     hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
     if (words.length && !n) { hsNone.textContent = trf('t.no-line-contains.bc4f40', 'No line contains “{0}”', '「{0}」を含む行はありません', clip(histQuery.trim(), 40)); histEl.append(hsNone); } else hsNone.remove();
     refreshSteps(); // (1.15.0: no next steps while searching)
-    markDays(); // (2.4.0, K-4)
+    QC.wide.days(); // (2.4.0, K-4)
   }
   const selBar = el('div', { class: 'hselbar', hidden: true, role: 'region', 'aria-label': tr('t.selected-lines.dab2e3', 'Selected lines', '選んだ行') });
   const selInfo = el('div', { class: 'hs-info', 'aria-live': 'polite' });
@@ -14872,7 +14872,7 @@
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
     refreshSteps();
     document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) and as wide as before)
-    if (histWide) hsSel.focus({ preventScroll: true }); else focusExpr();
+    if (QC.wide.on) hsSel.focus({ preventScroll: true }); else focusExpr();
     return true;
   }
   function toggleSelected(item) {
@@ -15200,127 +15200,12 @@
   }
 
   // ------------------------------------------- the wide history (2.4.0, K-4, D-236)
-  // 🕘 opens the history over the whole screen: the keys and the field make room for it, the box to search in, "Select" and ⋯ (what
-  // the menu of 🕘 had until 2.3.1) stand above it, and "Back to the calculator" under it (beside ⋯ where the screen is low). The lines
-  // are those of the history as they are drawn already (nothing is drawn again), with the day of their calculation between them. A tap on
-  // a line does what it does in the calculator, and the calculator comes back with it: what was typed and its caret are as they were.
-  // What puts something into the field or a box of a form closes it first (exprChanged, insertResult, openForm).
-  const wide = { timer: 0, dates: null }; // (timer: the next midnight)
-  const WIDE_KEYS = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.500 6h17a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 16.500v-9A1.500 1.500 0 0 1 3.500 6zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14.500h8" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-  const wideBackText = tr('t.back-to-the-calculator.e381e8', 'Back to the calculator', '電卓に戻る');
-  const wideBackBtn = (cls) => el('button', { class: 'btn primary ' + cls, type: 'button', 'aria-label': wideBackText, onclick: () => closeHistWide() }, el('span', { class: 'wh-ico', 'aria-hidden': 'true', html: WIDE_KEYS }), el('span', { class: 'wh-t', text: wideBackText }));
-  const wideFoot = el('div', { class: 'wh-foot', hidden: true }, wideBackBtn('wh-back'));
-  hsBar.append(el('button', { class: 'btn wh-more', id: 'hist-more', type: 'button', text: '⋯', 'aria-haspopup': 'dialog', 'aria-label': tr('t.history-menu.957d3d', 'History menu', '履歴のメニュー'), onclick: () => historyActions() }), wideBackBtn('wh-low'));
-  histEl.before(hsBar);
-  $('#status').before(wideFoot);
-  $('#btn-hist').setAttribute('aria-expanded', 'false');
-  // (the box of the line being edited touched: its keys)
-  histEl.addEventListener('focusin', (e) => { if (histWide && e.target.closest('.h-live')) closeHistWide(); });
-  function openHistWide() {
-    if (histWide) return;
-    closeHistSelect();
-    if (kept) releaseKept('clear');
-    if (exprEl.inputMode === 'text') toggleKeyboard(false);
-    if (!varPopEl.hidden) closeVarPop();
-    const end = histPinned;
-    histWide = true;
-    if (end) markDays(true); // (the headings before the change of size, so that the lines are laid out once: 300 lines, on a phone)
-    document.body.classList.add('hwide');
-    $('#btn-hist').setAttribute('aria-expanded', 'true');
-    hsBar.hidden = wideFoot.hidden = false;
-    wideLook();
-    histEl.tabIndex = -1; // (a screen reader starts at the history, not at a field that is not there; the arrow keys scroll it)
-    histEl.focus({ preventScroll: true });
-    if (end) histEl.scrollTop = histEl.scrollHeight;
-  }
-  // back to the calculator. line: the line whose answer or expression was taken (it stays in sight; else the end of the history)
-  function closeHistWide(line) {
-    if (!histWide) return false;
-    closeHistSelect();
-    histWide = false;
-    wideWatch.disconnect();
-    clearTimeout(wide.timer);
-    closeHistSearch();
-    markDays(true);
-    document.body.classList.remove('hwide');
-    $('#btn-hist').setAttribute('aria-expanded', 'false');
-    hsBar.hidden = wideFoot.hidden = true;
-    histEl.removeAttribute('tabindex');
-    window.dispatchEvent(new Event('resize')); // (the field and the keys have a size again: fitted, as the phone may have been turned, or the size of the text changed, meanwhile)
-    if (autoFolded && keysFolded) foldKeys(false);
-    if (line || histEdit) revealHistLine(line || histEdit.h);
-    else { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
-    focusExpr();
-    return true;
-  }
-  // what can be looked for, in the box, or only "Search" where it would be cut (320 px, a long language)
-  function wideHint() {
-    if (!histWide || !hsInput.offsetWidth) return;
-    const long = tr('t.expression-answer-or-note.4daa68', 'Expression, answer or note', '式・答え・メモを検索'), s = getComputedStyle(hsInput), c = document.createElement('canvas').getContext('2d');
-    if (c) c.font = s.fontWeight + ' 15px ' + s.fontFamily;
-    hsInput.placeholder = c && c.measureText(long).width > hsInput.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4 ? tr('t.search.bce064', 'Search', '検索') : long; // num-ok: draw
-  }
-  onScreen(9.5, wideHint);
-  // ---- the days: a heading before the first line of each day, only while the wide history is open. The days are those of the phone's clock
-  // and time zone now: worked out again at midnight and when the app comes back. A line without a time (of an old version, or of a file) has
-  // no heading; the pinned lines are in their own place, without days
-  const dayNo = (t) => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }; // num-ok: count (days)
-  function dayText(t, today) {
-    const back = today - dayNo(t);
-    if (back === 0) return tr('t.today.24345a', 'Today', '今日');
-    if (back === 1) return tr('t.yesterday.da2483', 'Yesterday', '昨日');
-    const d = new Date(t), other = d.getFullYear() !== new Date(clock.now()).getFullYear();
-    try {
-      // (in the language of the app, as "Today"; the order of the day and the month of the phone's region where it has that language: en-GB)
-      const F = wide.dates || (wide.dates = [false, true].map((y) => new Intl.DateTimeFormat((navigator.language || '').split('-')[0] === LANG ? navigator.language : LANG, /** @type {any} */ (Object.assign({ weekday: 'short', month: 'long', day: 'numeric', timeZone: 'UTC' }, y ? { year: 'numeric' } : {})))));
-      return F[Number(other)].format(new Date(dayNo(t) * 864e5)); // num-ok: index (the day as it is here: a format made before the time zone changed keeps the one of then)
-    } catch (e) { return fmtTime(t / 1000).replace(/\s*\d+[:.]\d+$/, ''); }
-  }
-  // still: whoever asks puts the history in its place
-  function markDays(still) {
-    const want = new Map(), today = dayNo(clock.now()); // cache-ok: work (one drawing)
-    if (histWide) {
-      let last = NaN;
-      for (const it of histEl.querySelectorAll(':scope > .h-item')) {
-        const t = it._h && !it.hidden ? Number(it._h.t) : 0; // num-ok: count (ms)
-        if (!(t > 0) || Number.isNaN(dayNo(t)) || dayNo(t) === last) continue;
-        last = dayNo(t);
-        want.set(it, dayText(t, today));
-      }
-    }
-    const had = Array.from(histEl.querySelectorAll(':scope > .h-day'));
-    if (!want.size && !had.length) return;
-    // (the line at the top of the screen stays where it is when a heading comes above it)
-    const end = histPinned, top = end ? 0 : histEl.getBoundingClientRect().top;
-    const at = end ? null : Array.from(histEl.querySelectorAll('.h-item')).find((x) => x.getBoundingClientRect().bottom > top), y = at ? at.getBoundingClientRect().top : 0;
-    let moved = want.size !== had.length;
-    for (const x of had) {
-      const it = x.nextElementSibling;
-      if (it && want.has(it)) { if (x.textContent !== want.get(it)) x.textContent = want.get(it); want.delete(it); } else { x.remove(); moved = true; }
-    }
-    for (const [it, text] of want) histEl.insertBefore(el('div', { class: 'h-day', role: 'heading', 'aria-level': '2', text }), it);
-    if (still || !moved) return;
-    if (end) histEl.scrollTop = histEl.scrollHeight;
-    else if (at) histEl.scrollTop += at.getBoundingClientRect().top - y;
-  }
-  // what stands above the lines, for the lines there are now. Also after the history was drawn again (a line deleted, pinned, undone,
-  // the older lines): the words of the search go on for the new lines
-  function wideLook() {
-    wideWatch.disconnect();
-    if (!histWide) return;
-    if (!history.length) closeHistSearch();
-    hsInput.disabled = !history.length;
-    hsSel.disabled = !history.length;
-    wideHint();
-    if (histFiltered()) { drawAllOlder(); filterHistory(); } else markDays();
-    wideWatch.observe(histEl, { childList: true });
-    clearTimeout(wide.timer);
-    const now = clock.now(), d = new Date(now);
-    wide.timer = setTimeout(wideLook, Math.max(1000, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now + 500));
-  }
-  // (not for the headings and "No line contains …", which are put there by this part itself)
-  const wideWatch = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((x) => x.nodeType === 1 && !x.matches('.h-day, .h-nohit, .h-steps')))) wideLook(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wideLook(); });
+  // 🕘 opens the history over the whole screen: the script qc-wide.js, which takes from the page what it needs here. Its other places in the page: 0150 (🕘 and the menu of ⋯, a line brought into
+  // sight), 0080 (the keys), 0570 (back), and what puts something into the field or a box, which closes it first (exprChanged, insertResult, openForm, kmSet)
+  QC.wide.start({ el, box: histEl, bar: hsBar, input: hsInput, select: hsSel, lines: () => history, filtered: histFiltered, filter: filterHistory, clear: closeHistSearch, all: drawAllOlder,
+    unselect: closeHistSelect, unkeep: () => { if (kept) releaseKept('clear'); }, focus: focusExpr, now: () => clock.now(),
+    say: { back: tr('t.back-to-the-calculator.e381e8', 'Back to the calculator', '電卓に戻る'), menu: tr('t.history-menu.957d3d', 'History menu', '履歴のメニュー'), hint: tr('t.expression-answer-or-note.4daa68', 'Expression, answer or note', '式・答え・メモを検索'),
+      search: tr('t.search.f54fbc', 'Search…', '検索…'), today: tr('t.today.24345a', 'Today', '今日'), yesterday: tr('t.yesterday.da2483', 'Yesterday', '昨日') } });
   // -------------------------------------------------------- memory keys
   // M+, M−, MR and MC (1.12.0; setting "Show the memory keys", off at first): a row above the keys.
   // M+ and M− add the value of the expression in the field (or else of the newest result) to the
@@ -17985,7 +17870,7 @@
   window.qalcOpen = function (what) {
     if (!varPopEl.hidden) closeVarPop();
     if ($('#sheet').classList.contains('open')) closeSheet(null);
-    closeHistSelect(); closeHistWide();
+    closeHistSelect(); QC.wide.close();
     if ($('#drawer').classList.contains('open')) closeDrawer();
     for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
     if (what === 'tools') openTools();
@@ -18095,7 +17980,7 @@
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
     // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)
     const over = $('#drawer').classList.contains('open') || panelStack.length > 0;
-    if (!over && histWide) { if (!closeHistSelect()) closeHistWide(); return true; }
+    if (!over && QC.wide.on) { if (!closeHistSelect()) QC.wide.close(); return true; }
     if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
     if (!over && closeHistSelect()) return true;
     if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
@@ -19034,7 +18919,7 @@
   /** @type {null | { ready: () => Promise<void>, there: Promise<void>, words: Promise<boolean>, done: boolean }} */
   // (made by core/tools/split-start.mjs: the names of app-2.js, and those it is given)
   let openCard = (...a) => LATER.there.then(() => openCard(...a)), openToolId = (...a) => LATER.there.then(() => openToolId(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openIT = (...a) => LATER.there.then(() => openIT(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
-  const LATER = laterScript('app-2.js', () => ({ $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, EK, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSelect, closeHistWide, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, foldKeys, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode,
+  const LATER = laterScript('app-2.js', () => ({ $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, EK, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSelect, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, foldKeys, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode,
     get NF() { return NF; }, set NF(v) { NF = v; }, get PRO() { return PRO; }, set PRO(v) { PRO = v; }, get S() { return S; }, set S(v) { S = v; }, get casUsed() { return casUsed; }, set casUsed(v) { casUsed = v; }, get commaMode() { return commaMode; }, set commaMode(v) { commaMode = v; }, get committing() { return committing; }, set committing(v) { committing = v; }, get engineError() { return engineError; }, set engineError(v) { engineError = v; }, get engineName() { return engineName; }, set engineName(v) { engineName = v; }, get engineReady() { return engineReady; }, set engineReady(v) { engineReady = v; }, get histImport() { return histImport; }, set histImport(v) { histImport = v; }, get history() { return history; }, set history(v) { history = v; }, get kept() { return kept; }, set kept(v) { kept = v; }, get ratesTime() { return ratesTime; }, set ratesTime(v) { ratesTime = v; }, get sheetResolve() { return sheetResolve; }, set sheetResolve(v) { sheetResolve = v; }, get statsFmtTo() { return statsFmtTo; }, set statsFmtTo(v) { statsFmtTo = v; },
     $take(o) { ({ openCard = openCard, openToolId = openToolId, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openIT = openIT, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
   function laterScript(file, names) {

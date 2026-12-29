@@ -4110,7 +4110,7 @@
     "t.e-g-rent-of-march.3533ed": "ex.: aluguel de março",
     "t.search-the-history.7d2510": "Buscar no histórico",
     "t.expression-answer-or-note.4daa68": "Expressão, resultado ou nota",
-    "t.search.bce064": "Buscar",
+    "t.search.f54fbc": "Buscar…",
     "t.clear-the-search.a260c6": "Limpar a busca",
     "t.no-line-contains.bc4f40": "Nenhuma linha contém “{0}”",
     "t.back-to-the-calculator.e381e8": "Voltar à calculadora",

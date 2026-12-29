@@ -4122,7 +4122,7 @@
     "t.e-g-rent-of-march.3533ed": "예: 3월 집세",
     "t.search-the-history.7d2510": "기록 검색",
     "t.expression-answer-or-note.4daa68": "식·답·메모 검색",
-    "t.search.bce064": "검색",
+    "t.search.f54fbc": "검색…",
     "t.clear-the-search.a260c6": "검색어 지우기",
     "t.no-line-contains.bc4f40": "“{0}”이(가) 있는 줄이 없습니다",
     "t.back-to-the-calculator.e381e8": "계산기로 돌아가기",

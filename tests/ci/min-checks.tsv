@@ -737,6 +737,7 @@ tests/ui/test-walkfix221.js	21
 tests/ui/test-walklast221.js	10
 tests/ui/test-watools231.js	37
 tests/ui/test-ways232.js	7
+tests/ui/test-widehist240.js	11
 tests/ui/test-wordsfile232.js	6
 tests/ui/test-wordslang231.js	9
 tests/ui/test-wordssaid221.js	7
