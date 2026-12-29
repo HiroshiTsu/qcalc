@@ -1487,10 +1487,13 @@
         try {
           const mt = mintermsOf(inEx.value);
           if (mt) {
-            vars = inV.value.split(/[,、\s]+/).map((x) => x.trim()).filter(Boolean);
+            vars = Array.from(new Set(inV.value.split(/[,、\s]+/).map((x) => x.trim()).filter(Boolean)));
             const top = Math.max(0, ...mt.list, ...mt.dcs);
             const need = Math.max(2, Math.ceil(Math.log2(top + 1)));
-            if (vars.length < need) vars = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].slice(0, Math.max(need, vars.length));
+            // ((2.4.0, fix/review-graph-240) the names typed stay, and the ones added are told: P, Q for Σm(1, 7) became A, B, C without a word)
+            const given = vars.length, more = 'ABCDEFGH'.split('').filter((x) => vars.indexOf(x) < 0).slice(0, Math.max(0, need - given));
+            vars = vars.concat(more);
+            if (given && more.length) out.append(el('div', { class: 'it-note', role: 'status', text: TF('t.not-enough-variable-names.29a52f', 'Not enough variable names: {0} added', '変数の名前が足りないので、{0} を足しました', more.join(', ')) }));
             n = vars.length;
             if (n > LOG_MAXV) throw SetErr('t.up-to-variables-this-has.29b950', 'Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, n);
             if (mt.list.concat(mt.dcs).some((x) => x >= 1 << n)) throw SetErr('t.a-number-is-too-large-for.823a94', 'A number is too large for {0} variables', '{0} 変数には大きすぎる番号があります', n);
@@ -1519,7 +1522,7 @@
         out.append(block(T('t.smallest-sum-of-products.1c01b4', 'Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, sopDom), check(okS)),
           el('div', { class: 'it-note', text: TF('t.terms-letters.671b84', '{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('t.the-smallest-by-an-exact.b4e5c9', 'the smallest, by an exact search', '全探索で最小を確認') : T('t.found-by-a-long-search.4ed051', 'found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('t.checked-on-every-row.ba538f', 'checked on every row', '全行で確認') })));
         out.append(block(T('t.smallest-product-of-sums.24dcbb', 'Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
-        out.children[0].append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('t.simplified.f965b5', 'Simplified', '簡略化'),
+        out.querySelector('.it-ans').parentNode.append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('t.simplified.f965b5', 'Simplified', '簡略化'),
           memo: () => ['# ' + inEx.value.trim(), '# = ' + logShow(sop), '# = ' + logShow(pos)] }));
         out.append(block(T('t.canonical-forms.7566ef', 'Canonical forms', '標準形'), table(null, [
           [T('t.sum-of-minterms.aac0e7', 'Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],

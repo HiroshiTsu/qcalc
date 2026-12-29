@@ -184,6 +184,7 @@
         let x = numberOr(numberOf(kindOf(r)), NaN, () => NaN); // (then the place of the largest value drawn)
         // ((2.3.0, NG-247) a root of f′ in the bracket: an extremum, when f′ is 0 there. Else f′ has none (a corner, |x|) or f breaks (1/x at 0, whose two
         // samples beside 0 were its "min" and "max"; floor(x)): looked at closer
+        if (ext.length && Math.abs(ext[ext.length - 1].x - x) <= 1e-6 * (hi - lo)) x = NaN; // ((2.4.0, R10) the root of the one before, in both brackets: a max and a min cannot be at one x)
         x = await P.lineShape.topIn(f.expr, df, x, lo, hi, d0 > 0);
         if (!live()) { gone(); return; }
         if (x !== null) ext.push({ x: Math.abs(x) < 1e-5 * (hi - lo) ? 0 : x, max: d0 > 0 }); // (the 0 of sin(x)/x, where the engine divides by 0)

@@ -3250,6 +3250,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: tidak bisa digabung lagi, jadi implikan prima. Di tabel: ◎ satu-satunya prima untuk angka 1 itu (esensial, ditandai), ○ prima lain yang juga mencakupnya.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Paling banyak {0} variabel (ini punya {1})",
+    "t.not-enough-variable-names.29a52f": "Nama variabel kurang: {0} ditambahkan",
     "t.bit-strings-and-names-cannot.677afd": "String bit dan nama tidak bisa dicampur",
     "t.bit-strings-of-up-to-64-bits.946ed6": "String bit paling banyak 64 bit",
     "t.if-and-only-if.988c76": "jika dan hanya jika",
