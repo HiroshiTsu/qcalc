@@ -303,3 +303,5 @@ export function wholly<T>(t: string, read: () => T): T {
 export const letterX = (t: string): boolean => (whole ? letter : xIsLetter(t));
 /** (IP-7) The key of the decimal comma tapped twice before a digit, outside of a text: 1,,5. */
 export const commaTwice = (t: string): boolean => /,,[0-9]/.test(outsideTexts(t, '_'));
+/** (Q-1, 2.4.0) The ÷ of the key, typed without spaces, as the / that the readers of words know: 1÷2ドル, 1÷2の半分, 1÷2 an hour are of the half as 1/2 is; it was 1 ÷ (2 $). 1 ÷ 2 with its spaces divides by all that comes after it. */
+export const oneSlash = (t: string): string => t.replace(/(?<=[^\s×÷*/+−-])[÷∕⁄](?=[^\s×÷*/+−-])/gu, '/');

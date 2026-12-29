@@ -3677,7 +3677,7 @@
     // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
     if (dotInComma(t)) return '';
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
-    const typed = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
+    const typed = QalcCore.lex.oneSlash(QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' ')); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!typed) return / for (?!\()/.test(t) && !QalcCore.symbols.own('for') ? 'for' + QalcCore.tree.UNREAD : ''; // (ms for 16,000 is no for(16, 0))
     // ((2.3.1, D-228) solve x^2 − 5x + 6 = 0, solve 3x = 6 for x: all of it is what is solved. The engine took solve(x^2), without a word, and then − 5x + 6 = 0: x = 6/5 (2.3.0 too))
     const eq = QalcCore.asks.solveSaid(typed, (x) => givenExpr(x, names)); if (eq) return eq;
@@ -3710,7 +3710,7 @@
     const made = ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |% (?:de |di )?[IT]VA|^(?:total \d|trois quarts|[\d.]+ ?% off |twice |double )/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
     // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
     if (!made && (gate ? gate === 'no' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
-    return made || (w === typed ? '' : w);
+    return made || (w === typed && !(/ by \S+\//.test(w) && !/ by \S+\//.test(t)) ? '' : w); // (√16 divided by 1÷2: by all of the half, as by 1/2, Q-1)
   }
   // (the word alone where a bracket is next to it: addʼ(5)(2) is a call, which the engine works out without the name: 0, AD-1)
   const stopped = (w) => { const m = /\p{L}+(?=\P{L}*$)/u.exec(w), k = m ? m.index + m[0].length : 0; return !m ? w : (w.slice(k).trim()[0] === '(' ? m[0] : w.slice(0, k)) + QalcCore.tree.UNREAD + (w.slice(k).trim()[0] === '(' ? '' : w.slice(k)); };
@@ -37453,11 +37453,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS); if (hid) autosize(); // (the field, worked out while it was out of sight, had the height of a column of letters)
     if (ans && !kept) fitMatrices(previewEl); // ((2.3.0, NG-859) and a notation fitted while it was out of sight went past the edge)
     // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
-    const besideRow = () => { if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove('low-row'); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px'); };
+    const besideRow = (most = 0.45) => { if (row.offsetWidth > entryBox.clientWidth * most) entryBox.classList.remove('low-row'); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px'); };
     if (!entryBox.classList.contains('kept') && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
       if (histEl.clientHeight >= HIST_LEAST) break;
       entryBox.classList.add(c);
       if (c === 'low-row' && row) besideRow();
+      // ((2.4.0) and a little wider, ⤢ and ↶ at 320 px with the text at 200 %, where all of the steps leave the history less than a line: 13 px)
+      if (c === 'low-tight' && row && histEl.clientHeight < HIST_LEAST && !entryBox.classList.contains('low-row')) { entryBox.classList.add('low-row'); besideRow(0.55); }
     }
     // ((2.4.0, K-3) and while nothing is typed, on every screen: "Variables 1" beside the empty field, which is one row high)
     else if (!kept && !exprEl.value.trim() && row && row.offsetHeight && !entryBox.matches('.natural, .textbook')) { entryBox.classList.add('low-row'); besideRow(); }

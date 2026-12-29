@@ -162,7 +162,8 @@ whole++;
 try{return read()}finally{whole--}}
 const letterX=(t)=>(whole?letter:xIsLetter(t));
 const commaTwice=(t)=>/,,[0-9]/.test(outsideTexts(t,'_'));
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,keepTexts,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice})})();
+const oneSlash=(t)=>t.replace(/(?<=[^\s×÷*/+−-])[÷∕⁄](?=[^\s×÷*/+−-])/gu,'/');
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,keepTexts,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice,oneSlash})})();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
 const CIRCULAR=Object.freeze(['sin','cos','tan','sec','csc','cot']);

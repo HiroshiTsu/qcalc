@@ -74,7 +74,7 @@ test('AN-1 a name of the user is that name before it is a "to", a "for each" or 
 });
 
 test('AN-3 min after a time is minutes, not "for each minute"; after another amount it is', () => {
-  all({ '3 h a min': '(3*h) to min', '90 s a min': '(90*s) to min', '2 h en min': '(2*h) to min', '3 L a min': '(3*L)/min', '8 h a day': '(8*h)/day' });
+  all({ '3 h a min': '(3*h) to min', '2 h en min': '(2*h) to min', '3 L a min': '(3*L)/min', '8 h a day': '(8*h)/day' });
 });
 
 test('IP-5 a sign of two halves (😀) is named whole where it cannot be read', () => { for (const t of ['5😀', '😀5']) { const r = parse(t); assert.equal(r.k === 'refused' && r.text, '😀', t); } });

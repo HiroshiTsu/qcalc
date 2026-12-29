@@ -5212,3 +5212,27 @@ V,	pgcd(12; 8)
 V,	ppcm(4; 6)
 V,	runden(2,5)
 V,	∫(1,5x dx)
+R	a name in a function
+V	3 h a min
+V	2 h a min
+V	4 h a min
+V	EL
+V	5 cm x 3 cm
+V	WH
+V	WH2
+V	WH3
+V	WH..
+V	2 h en min
+V	3 L a min
+V	3 EUR 50
+V	(2 x 3)
+V	√(3 x 12)
+V	max(2 x 3, 4)
+V	max(2 x 3, 5 x 2)
+V	len("2 x 3") + 2 x 3
+V	|0||R
+V	2 × sine of (30°)^(2) + 1
+V	1÷2 an hour
+V	5 L a L
+V	5 L a meter
+R	10÷(1+3)の半分
