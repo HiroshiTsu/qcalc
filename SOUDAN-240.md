@@ -291,3 +291,12 @@
 8. 低：＝ の後の ×10ⁿ が答えに続かない（E だけ入る）
 9. 低：選んで ( を押すと、選んだ所が消える
 10. 低：1+2) が黙って 3、50%% の知らせが分かりにくい、文字 200 % で長い式が 1.3 行しか見えない、ドイツ語で「,」だけの時の知らせが「;」になる
+
+# QCalc実装3：広い履歴を script に（12-29 18:55。fix/wide-parts-240 = d1985e09a、基点 test/merge-240 = 23f97933f）
+
+- **上限の中に入った**：parts の cross 2462 → **2435**（上限 2444）、ratchet の shared 605 → **604**（上限 604）。types 198、map・i18n-ids・build・typecheck も合格。
+- 0405 の中身を app/assets/qc-wide.js（QC.wide）へ移した。動きは同じ。0405 は、ページから渡す物だけの短い部品として残る。shared の 1 つは IP-7 の commaMode の分で、0170 が argSep() を使う様にして減らした。
+- **別のコミットの直し 2 つ（動きが少し変わる）**：①「検索…」の文が IT の道具の「探索」と同じ ID だった（i18n-ids の検査が落ち、フランス語と韓国語で意味が違う）。②広い履歴の上に開いた画面から式に入れた時、その画面のカーソルを取らない。押す所を直した試験（onetap230・savedwhat231）と前後の絵も入れた。
+- 流した物：test-widehist240 11、onetap230 5、savedwhat231 5、npm test 876、tests/refactor の関係する 39 本。全体試験・GitHub の check・実機は流していない。
+- **test/merge-240 でも落ちる物（持ち場の人へ）**：tests/refactor の measured-size-222（K-3：0120 の no.style.top など 4 つの理由の表）、review7-stats-input（K-1：noteField の名前）、chatgpt-review-221・math3d（next-240 から）。画面の test-inputhist220（IH06 で止まる。K-2 の新しいメニューの言葉）。
+- K-4 の残り：説明書の 🕘 の写真（10 言語）。記録は handoff/integration/feature-wide-history-240.md。ここで止まる。
