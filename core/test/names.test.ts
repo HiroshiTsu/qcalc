@@ -5,7 +5,7 @@ import * as functions from '../src/functions.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
 import { readFileSync, readdirSync } from 'node:fs';
-import { hasValue, namesAsRows, usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed } from '../src/names.ts';
+import { hasValue, namesAsRows, usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed, nameWords } from '../src/names.ts';
 
 test('NM01 the beginning of a definition, as it was typed', () => {
   assert.deepEqual(headOf(' f(p, q) := p² + q '), { head: ' f(p, q) :=', name: 'f', args: 'p, q', sign: ':=', body: ' p² + q ' });
@@ -90,4 +90,8 @@ test('LG-2 has a box of a tool a value in it, or a choice or a word?', () => {
 });
 test('NA-MU (MUTANTS-65) namesAsRows: a name that ends in a character ends there, one that ends in a letter only where no letter follows', () => {
   for (const [t, n, want] of [['距離の半分', '距離', '#900001の半分'], ['距離b', '距離', '#900001b'], ['x距離b', '距離', 'x#900001b'], ['a距b', 'a距', '#900001b'], ['2media + 1', 'media', '2#900001 + 1'], ['mediax + 1', 'media', null], ['media2 + 1', 'media', null], ['xmedia + 1', 'media', null]] as const) assert.equal((namesAsRows(t, [n]) || { text: null }).text, want, t);
+});
+
+test('AN-1 the names in a text: all that has the form of one, in their order; none where there is none', () => {
+  assert.deepEqual(nameWords('3 m a s + x₁2'), ['m', 'a', 's', 'x₁2']); assert.deepEqual(nameWords('3 + 4'), []);
 });
