@@ -16,6 +16,7 @@
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
+require('../lib/whole-output.cjs');
 const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -223,7 +224,7 @@ function agrees(n, n0, set) {
   return sure ? 'yes' : '';
 }
 // (looked at and worked out, 12-24)
-const SET_OK = [['alwaysexact', /^\(inverse\(\[err1, 2; 3, 4\]\)\) where err1 = \(1±0\.1\)$/, '4/(4 err1 − 6) is from −2.5 to −1.6667, so −2.083333±0.416667 (by hand): kept with more digits than the −2.08±0.42 of 2.2.0, and 3 times it is nearer'], ['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
+const SET_OK = [['base2', /^\(npsi\^2\)\*\(3\)$/, 'kept as 0.000000000000000003 psi², as in 2.2.0; 3 npsi² without the setting: 3 × (10⁻⁹)² is 3E−18, the same value'], ['base16', /^\(0\.814920390890472±5E-16\)i \/ \(\(16±5E-14\) s²\)$/, '0.814920390890472/16 × 10⁶ is 50932.5244306545 (by hand): kept with all of its digits and its ±, where 2.2.0 kept 50932.52443065'], ['alwaysexact', /^\(inverse\(\[err1, 2; 3, 4\]\)\) where err1 = \(1±0\.1\)$/, '4/(4 err1 − 6) is from −2.5 to −1.6667, so −2.083333±0.416667 (by hand): kept with more digits than the −2.08±0.42 of 2.2.0, and 3 times it is nearer'], ['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
   ...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
   ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
   ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
@@ -316,6 +317,7 @@ async function withSettings(T, sets, kept) {
 // (2.3.2: a distance by a volume is shown as a fuel economy, 20 km/L; 20 mm⁻² is the same value: 100,000 m ÷ 0.005 m³ = 2 × 10⁷ m⁻². In hexadecimal the form of before stays)
 const BY_VOLUME = /^100 km \/ 5 L$/;
 const SAVED_OK = [
+  [/^5quarts$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, 5 q·u·a·r·t·s; the same value: 8.6135797E−71 s·g² × (0.000946352946 m³)^(2/3) is 8.3026953E−73 s·g²·m², 8.3026953E−77 ha·s·g² (by hand). Typed today it is 5 quarts'],
   [/^\((?:npsi|mmin)\^2\)\*\(3\)$/, 'the same value: 3 npsi² is 3E−18 psi², 3 mmin² is 0.000003 min² (worked.py)'],
   [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],

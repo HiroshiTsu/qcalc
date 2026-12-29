@@ -64,12 +64,16 @@ def count(text, code, name=''):
     return n, 0, 'OK'
 
 
+# (what a tool of node wrote last is not lost when it ends by process.exit)
+WHOLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib', 'whole-output.cjs')
+
+
 def run(job, out):
     name, cmd, env, cwd, limit = job
     log = os.path.join(out, 'logs', re.sub(r'[^A-Za-z0-9._-]', '_', name) + '.log')
     t0 = time.time()
     try:
-        r = subprocess.run(cmd, shell=True, cwd=cwd, env=dict(os.environ, **env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)
+        r = subprocess.run(cmd, shell=True, cwd=cwd, env=dict(os.environ, NODE_OPTIONS=(os.environ.get('NODE_OPTIONS', '') + ' --require=' + json.dumps(WHOLE)).strip(), **env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)
         text, code = r.stdout.decode('utf-8', 'replace'), r.returncode
     except subprocess.TimeoutExpired as e:
         text, code = (e.stdout or b'').decode('utf-8', 'replace') + '\n[stopped by the time limit %d s]\n' % limit, 124

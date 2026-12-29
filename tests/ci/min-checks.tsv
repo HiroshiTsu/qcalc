@@ -291,6 +291,7 @@ tests/refactor/undo-221.cjs	1
 tests/refactor/undo-defs-221.cjs	9
 tests/refactor/undo-format-221.cjs	4
 tests/refactor/vars-names-221.cjs	4
+tests/refactor/whole-output.cjs	3
 tests/retention/review-rules.cjs .	15
 tests/review6/check6-strict.cjs .	2
 tests/stats/quantile-check.cjs	4

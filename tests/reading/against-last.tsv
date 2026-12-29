@@ -52,3 +52,6 @@ value|gained	mended	names of units in words (square meters, cubic meters, cu in,
 next, and nothing is worked out of it	neither	fix/more-2c-231 (± and a bare number after a unit, in what was kept of 9 m ± (2) too: asked)	^\d+ ?(?:m|kg|ft|°C|°|h) ?± ?\S	
 value	mended	solve in words solves all that is after it (51f237c60)	^solve (?:x² ?= ?4|2x\+1=7)$	
 value|gained	mended	SD-12 (the unit of what is put in is read: 5 ft in m is 1.524 m, not 5 ft × in × m)	^x to cm where x = 5 ft in m$	
+value	mended	VO-2 (degrees in words are °: 1/2, where 2.3.1 took 30 rad)	^sin 30 degrees$	
+value|gained	mended	SD-12 (the unit of what is put in is read: 100 °F is 37.78 °C)	^x where x = 100 F to C$	
+value	mended	√(9 m²) is 3 m, 300 cm (2.3.1 read "in cm" as inch × cm: 3 m × 25.4 mm × 10 mm is 762000 mm³)	^√\(9 m²\) in cm$	

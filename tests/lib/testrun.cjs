@@ -15,6 +15,7 @@
 //   - it checked fewer than its row of tests/ci/min-checks.tsv says (PASS, FAIL and SKIP together: the parts for Giac are skipped without its server)
 //   - it wrote a line FAIL that is not "[known: …]"
 'use strict';
+require('./whole-output.cjs');
 const fs = require('fs'), path = require('path');
 const LANGS = new Set(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
 const main = require.main && require.main.filename || process.argv[1] || '';

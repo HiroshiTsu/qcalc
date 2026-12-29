@@ -6,6 +6,7 @@
 //   node tests/reading/against-last.cjs DIR FILE… [--part 1/4] [--jobs 2] [--out FILE] [--show 60] [--every N]
 // FILE: texts, one a line, as --list of against-old.cjs writes them (",\t" first: the decimal comma; "a ⏎ b": b after a); accepted.tsv and manual-examples.tsv as they are (deg in the second column).
 'use strict';
+require('../lib/whole-output.cjs');
 const fs = require('node:fs'), path = require('node:path'), ROOT = path.join(__dirname, '../..');
 const { Version, differ } = require('./against-old.cjs');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };

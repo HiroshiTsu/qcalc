@@ -9,6 +9,7 @@
 // 3  TEST    the tests that hold such a text, or words of the app that are gone from it: their expected values may have changed. A list, to be run: no failure by itself
 // Exit code 1: a text without a reason; 2: it could not be asked.
 'use strict';
+require('../lib/whole-output.cjs');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync, execFileSync } = require('node:child_process');
 const { inPart } = require('../lib/part.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };

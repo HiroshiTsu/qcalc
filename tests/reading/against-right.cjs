@@ -7,6 +7,7 @@
 //   D-144                a sign, a point or a name at the end is left out and said: what 2.2.0 itself answers without it
 //   node tests/reading/against-right.cjs --check    the table alone: every entry has its calc, every "why" is one of these (a second; in the tests of core/)
 'use strict';
+require('../lib/whole-output.cjs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { OPTS, valueOf } = require('./engine.cjs');
