@@ -44,7 +44,7 @@ async function open(browser, history, settings) {
   H.hist = () => page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
   H.menu = (re) => page.evaluate(async (src) => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    document.getElementById('btn-hist').click(); await wait(500);
+    (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
     const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => new RegExp(src).test(x.textContent)); if (b) b.click(); return !!b;
   }, re.source);
   H.export = async () => {

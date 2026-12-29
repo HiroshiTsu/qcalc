@@ -274,7 +274,7 @@ async function walk(browser, seed, plan) {
     // the history written to a file and read back (in its place)
     async file() {
       const h0 = await p.evaluate(() => window.__rw.hist()); if (h0.length < 2 || h0.length > 60) return DO.calc(); log.push('the history as a file'); await home();
-      const sheet = (k) => p.evaluate(async (k) => { document.getElementById('btn-hist').click(); await new Promise((r) => setTimeout(r, 600)); const b = document.querySelector('#sheet.open button[data-key="' + k + '"]'); if (b) b.click(); return !!b; }, k);
+      const sheet = (k) => p.evaluate(async (k) => { (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await new Promise((r) => setTimeout(r, 600)); const b = document.querySelector('#sheet.open button[data-key="' + k + '"]'); if (b) b.click(); return !!b; }, k);
       const [dl, a] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }).catch(() => null), sheet('export')]); if (!dl && h0.some((x) => (x.base && x.base !== 10) || x.unc || /\[[^\]]*,/.test(x.expr)) && await p.evaluate(() => !!document.querySelector('#sheet.open'))) { log[log.length - 1] += ' (said: a line not the same)'; await p.evaluate(() => { const b = document.querySelectorAll('#sheet.open button'); b[b.length - 1].click(); }); return; } // (an answer in another base without its prefix, ± (2.2.1, A5); [1,2,3] with the decimal comma: NG-619)
       if (!dl) return fault('file', 'nothing written ' + a);
       const text = fs.readFileSync(await dl.path(), 'utf8'); await settle(); const i = Math.floor(R() * h0.length), look = !(h0[i].cut || h0[i].big || h0[i].tool); if (look) await home(); const x = look ? await valueOf(h0[i].n) : '';

@@ -11,7 +11,7 @@ const line = (n, o) => Object.assign({ expr: '1+1', result: '2', base: 10, angle
     await p.goto((ARGS.base(8787)) + '?pro=all');
     await p.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
     await p.waitForTimeout(800);
-    await p.evaluate(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); document.getElementById('btn-hist').click(); await w(500); Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history|履歴を書き出す/.test(x.textContent)).click(); });
+    await p.evaluate(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await w(500); Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history|履歴を書き出す/.test(x.textContent)).click(); });
     await p.waitForTimeout(900);
     await p.screenshot({ path: require('path').join(__dirname, '..', '..', 'ui-review', 'histexport-ask-360-') + lang + '.png' });
     await ctx.close();

@@ -31,7 +31,7 @@ async function exportCsv(H) {
   const [dl] = await Promise.all([H.page.waitForEvent('download', { timeout: 30000 }), H.page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
-    document.getElementById('btn-hist').click(); await wait(600);
+    (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(600);
     document.querySelector('#sheet.open button[data-key="export"]').click();
     await wait(1200);
     const anyway = document.querySelector('#sheet.open button[data-key="anyway"]');

@@ -19,7 +19,7 @@ const lineMenu = async (H, no, act) => {
   await H.page.locator('#history .h-more').nth(at).tap();
   await H.page.locator('#sheet.open button[data-key="' + act + '"]').click({ timeout: 15000 });
 };
-const clear = (H) => H.page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('#btn-hist').click(); await wait(400); document.querySelector('#sheet.open button[data-key="clear"]').click(); await wait(500); document.querySelector('#sheet.open button').click(); });
+const clear = (H) => H.page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); (document.querySelector('#hist-more') || document.querySelector('#btn-hist')).click(); await wait(400); document.querySelector('#sheet.open button[data-key="clear"]').click(); await wait(500); document.querySelector('#sheet.open button').click(); });
 // each: before: what is there; change: with its Undo; state; meddle: something else done to it; kept: what the state then is (null: as the meddling left it)
 const typeIn = async (H, sel, k, v) => { await H.page.evaluate(([sel, k, v]) => { const x = Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll(sel)[k]; x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); }, [sel, k, v]); await sleep(400); };
 const PLACES = {

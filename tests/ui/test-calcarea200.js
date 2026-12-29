@@ -73,7 +73,7 @@ const C = counter(), check = C.check;
   H = await page0();
   await H.typ('12345/7'); await H.eq(); await H.typ('2+3'); await H.eq();
   const i1 = await H.m();
-  await H.page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(900);
+  await H.page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(900);
   const i2 = await H.m(), i2e = await H.page.evaluate(() => [document.getElementById('expr').value, document.body.classList.contains('typing-next')]);
   check('CA07', 'after =, the field emptied as 🕘 opens: the next steps still there', i1.steps && i2.steps && i2e[0] === '' && !i2e[1], [i1.steps, i2.steps, i2e]);
   await H.ctx.close();

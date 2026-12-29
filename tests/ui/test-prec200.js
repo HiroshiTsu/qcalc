@@ -154,7 +154,7 @@ const agrees = (got, ref) => {
     const P = await open(browser, { settings: { rpn: true } });
     await P.type('rand()'); await sleep(300); await P.key('ENTER'); await sleep(1800);
     const st0 = await P.page.evaluate(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []));
-    await P.page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(500);
+    await P.page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(500);
     await P.page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(400);
     await P.page.locator('#sheet.open button', { hasText: 'Clear' }).first().click(); await sleep(800);
     await P.digits(40);

@@ -105,7 +105,7 @@ async function sel(P, ns) {
   await sleep(900);
   return (await selInfo(P)).replace(/Copy.*$/, '');
 }
-const openSearch = async (P) => { await P.page.evaluate(() => document.getElementById('btn-hist').click()); await P.waitSheet(); await P.clickSheet(/Search the history/); await sleep(700); };
+const openSearch = async (P) => { await P.page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await P.waitSheet(); await P.clickSheet(/Search the history/); await sleep(700); };
 const find = async (P, q) => {
   await P.page.evaluate((q) => { const i = document.querySelector('.hs-input'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }, q); await sleep(400);
   return P.page.evaluate(() => Array.from(document.querySelectorAll('.h-item')).filter((x) => !x.hidden).map((x) => x._h.n));
@@ -158,7 +158,7 @@ const find = async (P, q) => {
   let bar = '';
   for (let i = 0; i < 24; i++) { await sleep(300); bar = await selInfo(P); if (/Sum/.test(bar)) break; }
   const chosen = await P.page.evaluate(() => Array.from(document.querySelectorAll('.h-item.sel')).map((x) => x._h.n).sort());
-  const searching = await P.page.evaluate(() => document.body.classList.contains('hsearching'));
+  const searching = await P.page.evaluate(() => !!document.querySelector('.hsearch').getClientRects().length);
   check('IH07', 'found by "00+1": ' + JSON.stringify(f3) + '; button ' + btn + '; selected ' + JSON.stringify(chosen) + '; ' + bar.slice(0, 40) + '; search still open: ' + searching,
     JSON.stringify(f3) === '[2,3]' && btn && JSON.stringify(chosen) === '[2,3]' && /2 selected/.test(bar) && /Sum\s*=\s*302/.test(bar) && !searching, { f3, chosen, bar });
   await P.ctx.close();

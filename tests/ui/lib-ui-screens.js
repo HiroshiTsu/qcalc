@@ -60,6 +60,8 @@ const equals = async (page) => {
   }
   await sleep(800); await settle(page);
 };
+// the menu of the history (2.4.0: ⋯ of the wide history, which 🕘 opens)
+const histMenu = async (H) => { await tap(H.page, '#btn-hist', 0, true); if (await H.page.evaluate(() => !!document.getElementById('hist-more'))) { await sleep(250); await tap(H.page, '#hist-more', 0, true); } };
 const press = async (H, sel, ms) => { await tap(H.page, sel); await sleep(ms || 500); };
 const seg = (i, ms) => async (H) => { await tap(H.page, '.seg button', i); await sleep(ms || 1500); };
 // the empty boxes of a tool filled with the number of their own example ("e.g. 1000"), or 12
@@ -89,8 +91,9 @@ function screens(tools) {
   for (let i = 0; i < 6; i++) add('keys-' + (i + 1), async (H) => { const ok = await go(H.page, (i) => { const b = document.querySelectorAll('#pages .ptab')[i]; if (b) b.click(); return !!b; }, i); if (!ok) return false; await sleep(250); });
   add('keys-first', async (H) => { await go(H.page, () => document.querySelectorAll('#pages .ptab')[0].click()); }, { quiet: true });
   add('menu', async (H) => { await tap(H.page, '#btn-menu', 0, true); await sleep(350); });
-  add('hist-menu', async (H) => { await tap(H.page, '#btn-hist', 0, true); await sleep(350); });
-  for (const k of ['h-search', 'h-select', 'clear']) add('hist-' + k.replace('h-', ''), async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="' + k + '"]', 0, true); await sleep(400); if (k === 'h-select') for (let i = 0; i < 3; i++) { const it = H.page.locator('#history .h-item').filter({ visible: true }).nth(-1 - i); await it.scrollIntoViewIfNeeded(); await still(H.page); await it.tap(); if (!await it.evaluate((x) => x.classList.contains('sel') || /true/.test(x.getAttribute('aria-selected') || ''))) throw new Error('a line tapped is not chosen'); } await sleep(500); });
+  add('hist-wide', async (H) => { await tap(H.page, '#btn-hist', 0, true); await sleep(350); }); // (2.4.0, K-4: the history over the whole screen; its ⋯ is the menu that 🕘 had)
+  add('hist-menu', async (H) => { await histMenu(H); await sleep(350); });
+  for (const k of ['h-search', 'h-select', 'clear']) add('hist-' + k.replace('h-', ''), async (H) => { await histMenu(H); await tap(H.page, '#sheet.open button[data-key="' + k + '"]', 0, true); await sleep(400); if (k === 'h-select') for (let i = 0; i < 3; i++) { const it = H.page.locator('#history .h-item').filter({ visible: true }).nth(-1 - i); await it.scrollIntoViewIfNeeded(); await still(H.page); await it.tap(); if (!await it.evaluate((x) => x.classList.contains('sel') || /true/.test(x.getAttribute('aria-selected') || ''))) throw new Error('a line tapped is not chosen'); } await sleep(500); });
   add('line-menu', async (H) => { await H.page.locator('#history .h-more').filter({ visible: true }).last().tap(); await H.page.waitForFunction(() => document.querySelector('#sheet.open'), null, { timeout: 20000 }); await sleep(500); });
   for (const c of ['angle', 'approx', 'base']) add('chip-' + c, async (H) => { await go(H.page, () => { window.__chips = window.__chips || ['chip-angle', 'chip-approx', 'chip-base'].map((k) => [k, document.getElementById(k).textContent]); }); const ok = await go(H.page, (c) => { const b = document.getElementById('chip-' + c); if (!b || !b.offsetParent) return false; b.click(); return !!document.querySelector('#sheet.open'); }, c); await sleep(350); if (ok) return true; await go(H.page, () => { for (const [k, v] of window.__chips || []) { const b = document.getElementById(k); for (let i = 0; i < 6 && b && b.textContent !== v; i++) b.click(); } }); return false; });
   for (const k of ['examples', 'tools', 'pro', 'settings', 'language', 'about']) add(k, menu(k));
@@ -143,7 +146,7 @@ const STARTS = [
   ['chip-list-easy', { store: { keymode: 'easy', settings: { precision: 1234, natural: false, auto_rates: false } }, run: async (H) => { await go(H.page, () => { document.getElementById('chip-angle').click(); }); await sleep(500); } }],
   ['calc-paste', { run: async (H) => { await go(H.page, () => { window.__clip = { stamp: Date.now(), text: '1980' }; window.qalcClip(); }); await sleep(400); } }],
   ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }],
-  ['pro-prompt', { lines: true, url: '?pro=play', opens: ['proPrompt', 'exportHistory'], run: async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="export"]', 0, true); await sleep(700); } }]
+  ['pro-prompt', { lines: true, url: '?pro=play', opens: ['proPrompt', 'exportHistory'], run: async (H) => { await histMenu(H); await tap(H.page, '#sheet.open button[data-key="export"]', 0, true); await sleep(700); } }]
 ];
 // Giac's answers (only with a test server that has Giac, DEV_GIAC): what it works out, its details, one it cannot
 const GIAC = [['giac-answer', 'laplace(sin(a*t),t,s)'], ['giac-integral', 'integrate(1/(x^4+1),x)'], ['giac-ilaplace', 'ilaplace(1/(s^2+1),s,t)'], ['giac-none', 'integrate(x^x,x)']]

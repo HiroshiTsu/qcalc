@@ -104,7 +104,7 @@ const C = counter('I1');
       fs.writeFileSync(file, '#,expression,result\n1,"save(sqrt(2), ""i1m"")",≈ 1.414213562\n');
       const H = await open(browser, BASE, C, {});
       await H.calc('1 + 1');
-      await H.page.click('#btn-hist'); await sleep(800);
+      await H.page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(800);
       const [chooser] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null), H.sheetKey('import')]);
       if (chooser) await chooser.setFiles(file);
       await sleep(4000);

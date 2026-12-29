@@ -33,7 +33,7 @@ const flat = (t) => String(t).replace(/[\u202f\u2009\s]+/g, ' ').trim();
       const fill = (sel, v) => page.evaluate(([sel, v]) => { const x = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll(sel)).filter((q) => q.offsetParent)[0]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, [sel, v]);
       // VO01, VO08
       G.lines = []; for (const e of ['1/7', '1/300', '2.123456789', 'besselj(1, 2.5)/7']) G.lines.push((await H.calc(e)).result);
-      await page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(800);
+      await page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(800);
       await H.sheetKey('h-select'); await sleep(800);
       for (const i of [0, 1, 2]) { await page.locator('#history .h-item').nth(i).tap({ position: { x: 60, y: 12 } }); await sleep(400); }
       await page.evaluate(() => document.querySelector('.hs-more').click()); await sleep(800);

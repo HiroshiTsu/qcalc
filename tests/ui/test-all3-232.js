@@ -27,7 +27,7 @@ const C = counter('AL'), norm = (t) => String(t).replace(/[\u202f\u2009]/g, '').
     C.check('AL5', 'the answer (12±1)% tapped has its value', !bad.length && /^0\.120±0\.010$/.test(r5), [bad, put, r5]);
     bad = await lines([['stdev(5±0.1, 6±0.2, 7)', '1.000±0.050'], ['det([1±0.1, 2; 3, 4])', '−2.00±0.40'], ['5±0.1', '5.00±0.10'], ['6', '6']]);
     const L = await q.lines(), of = (t) => String(L.filter((x) => x[1] === t).pop()[0]);
-    await p.evaluate(() => { document.getElementById('expr').value = ''; document.getElementById('btn-hist').click(); }); await sleep(800);
+    await p.evaluate(() => { document.getElementById('expr').value = ''; (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); }); await sleep(800);
     await p.evaluate(() => { const x = Array.from(document.querySelectorAll('#sheet button, .sheet button')).find((e) => /Select lines/.test(e.textContent)); if (x) x.click(); }); await sleep(800); // text-ok: the page is in English here
     await p.evaluate((ns) => { for (const it of document.querySelectorAll('#history .h-item')) if (ns.includes(it.querySelector('.h-no').textContent.replace(/\D/g, ''))) it.dataset.pick = '1'; }, [of('5±0.1'), of('6')]); // text-ok: the number of a line
     for (const h of await p.locator('[data-pick]').all()) { await h.tap({ position: { x: 60, y: 12 } }); await sleep(400); }
