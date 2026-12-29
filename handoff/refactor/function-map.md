@@ -83,7 +83,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | savingWhat | 38528 | 1 | 2 | fileSaved, saveText |
 | S | 966 | 80 | 1 | openSettings |
 | NF | 1035 | 46 | 1 | applyNumFmt |
-| commaMode | 1035 | 32 | 1 | applyNumFmt |
+| commaMode | 1035 | 31 | 1 | applyNumFmt |
 | engineReady | 3747 | 13 | 1 | tryEngine |
 | ansNos | 1794 | 10 | 1 | setAnsNos |
 | PRO | 1334 | 6 | 1 | proChanged |
