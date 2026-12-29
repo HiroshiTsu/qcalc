@@ -1983,8 +1983,7 @@
   // ((1.18.2) the keys just brought back at the end of the history (autoFold): the history grows shorter by their room, and the scroll
   // of the finger or of its fling, still going on in the browser, kept its place (the end of the history as it was, 337 px from the
   // new end on 360 × 740), over the app's move to the end. The history stays at its end until that scroll is over: histStickTill,
-  // longer with each scroll of it; given up when the finger goes back (down by 16 px from where it was, histStickY), a new touch, or
-  // the wheel going back)
+  // longer with each scroll of it; given up when the finger goes back (down by 16 px from where it was, histStickY), a new touch, or the wheel going back)
   let histStickTill = 0, histStickY = null, histStickT = 0, histFingerY = null, histScrollAt = 0;
   // (to the end once that scroll is over, no finger on the history and no scroll for 100 ms: not against the browser's scroll)
   function stickEnd() {
@@ -2453,8 +2452,7 @@
   // ((1.17.1, the owner's request of 11-29 16:03 (C③)) A large screen (a tablet, a foldable opened, a wide window of a Chromebook):
   // 840 dp wide or more, the keys beside the history, and room for two pages of keys with every key 48 dp or more: "123" and the
   // page of functions chosen (Functions, Calculus, Matrix) side by side; the tabs change the functions side only. Otherwise as
-  // before. The field and the history stay as they are when the width changes (a split screen, folding): only the keys are drawn
-  // again
+  // before. The field and the history stay as they are when the width changes (a split screen, folding): only the keys are drawn again
   let page2 = 'fn', dualKeys = false;
   const DUAL_PAD = 79; // (the padding of the keypad 16, its border 1, the gap between the pages 14, the gaps between the keys 8 × 6)
   function applyDualKeys(again) {
@@ -3046,8 +3044,7 @@
   // plain: the expression is one that the math-field cannot hold (NG-640): it is typed in the field, as without the textbook input, until it can
   const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null, key: null, seen: '', typed: null, drawn: null, text: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error && !ML.plain;
-  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
-  // closed)
+  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was closed)
   const mlLoad = QalcCore.async.once(() => {
       ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });

@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 12002 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39650 | 23 | 0580-boot.js | — |
+| escRe | 11999 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39647 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8329 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8550 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8583 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8740 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39417 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8326 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8547 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8580 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8737 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39414 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（231）
 
