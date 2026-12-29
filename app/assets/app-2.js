@@ -15616,11 +15616,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
   function statModels(xs, ys) {
-    const out = [], N = (v) => statNum(v), E = approxExpr; // ((2.2.0, D-060【３】) the coefficients found in floating point
+    const D = QalcCore.numbers.decOf, XD = xs.map(D), YD = ys.map(D), poly = (d) => (XD.concat(YD).every(Boolean) ? QalcCore.fit.polyFit(XD, YD, d) : null), atText = (F) => (x) => { const X = D(x); return X ? F.at(X) : ''; };
+    const out = [], N = (v, n) => statNum(v, n), E = (v, n) => (n ? String(v).replace('-', '−') : approxExpr(v)); // num-ok: approx (n: with all their digits) ((2.2.0, D-060【３】) the coefficients found in floating point
     // (a term that is 0 is left out: y = 2x², y = 3x; 1.16.0: a coefficient 1 too, y = x² rather than y = 1x²)
-    const co = (f, v, t) => { const c = f(v); return t && c === '1' ? t.trim() : t && c === '−1' ? '−' + t.trim() : c + t; };
-    const signed = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(N, -v, t) : ' + ' + co(N, v, t)), signedE = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(E, -v, t) : ' + ' + co(E, v, t));
-    const lead = (v, t, rest, restE) => (v === 0 ? [(rest.replace(/^ \+ /, '').replace(/^ − /, '−') || '0'), (restE.replace(/^ \+ /, '').replace(/^ − /, '−') || '0')] : [co(N, v, t) + rest, co(E, v, t) + restE]);
+    const co = (f, v, t, n) => { const c = f(v, n); return t && c === '1' ? t.trim() : t && c === '−1' ? '−' + t.trim() : c + t; };
+    const signedBy = (f) => (v, t, n) => (v === 0 ? '' : v < 0 ? ' − ' + co(f, -v, t, n) : ' + ' + co(f, v, t, n)), signed = signedBy(N), signedE = signedBy(E);
+    const lead = (v, t, rest, restE, n, nE) => (v === 0 ? [(rest.replace(/^ \+ /, '').replace(/^ − /, '−') || '0'), (restE.replace(/^ \+ /, '').replace(/^ − /, '−') || '0')] : [co(N, v, t, n) + rest, co(E, v, t, nE) + restE]);
     // a coefficient that is only rounding (its term below 1e-10 of the spread of the y) is 0 in the equation shown and in the expression
     // (the history, the graph): y = 2x², not 2x² + 3.1 × 10^−15. ((2.1.0, fix/stats-numbers, B-10 R4-06) the spread of the y, not the
     // largest y: y = x + 10¹¹ on x = 1, 2, 3 had its slope taken away (y = 100,000,000,000, R² −6, 100000000000 at x = 4); and the values
@@ -15632,8 +15633,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (12 digits) give the same values at the data, else in (x − the first x): the large x lost the prediction, also in the history)
     if (L) {
       const c = [L0.c0, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
-      const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
-      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
+      const [sh, ex] = L0.flat ? [N(L0.b, 17), E(L0.b, 17)] : lead(L.a, 'x', signed(L.b, ''), signedE(L.b, '')), F = L0.flat ? null : poly(1), cx = [L.b, L.a];
+      // (P, Q-4: y = 2⁵² + x had its constant written with 12 digits, 370,496 less than the prediction)
+      const P = F && { f, c: cx, text: (k, n) => (cx[k] === 0 ? '0' : F.coef(k, D(0), n)) };
+      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true, P)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b), false, P), f, statR2(xs, ys, f), L, F && atText(F)]);
     }
     // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
     // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
@@ -15647,7 +15650,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.3.1, T-15) seen: the equation shown (10 digits), asked the same: near x = 1000002 the constant 500,000,300,005 was shown 500,000,300,000, and the
     // equation gave 0.2 at a point of 5.2; then it is shown in (x − m) too
     // ((fix/more-7-231) P: a polynomial worked out exactly (QalcCore.fit). Neither form gives its values with the digits as written when one x is far from the others (x = 1, 2, 3, 4, 1000):
-    // then the one in x, with as many digits as its largest term needs)
+    // then the one in x, each coefficient with the digits its term needs)
     function polyExpr(b, m, exX, fx, seen, P) {
       const f = P ? P.f : centered(b, m), tol = (seen ? 1e-6 : 1e-9) * yr, ok = (g) => xs.every((x) => Math.abs(g(x) - f(x)) <= tol);
       if (ok(fx)) return exX;
@@ -15661,8 +15664,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const power = (sh) => (j) => (j === 0 ? '' : j === 1 ? sh : sh + (seen ? ['', '', '²', '³', '⁴'][j] : '^' + j));
       if (P && !ok(centered(b.map(seen ? digits10 : written), m))) {
-        const most = Math.max(...P.c.map((v, j) => Math.abs(v) * Math.pow(xmax, j))), n = Math.min(40, Math.max(12, Math.ceil(Math.log10(most / tol)) + 2)); // num-ok: count (digits)
         return sum(power('x'), (j) => {
+          const n = Math.min(40, Math.max(seen ? 10 : 12, Math.ceil(Math.log10(Math.abs(P.c[j]) * Math.pow(xmax, j) / tol)) + 2)) || 12; // num-ok: count (the digits its own term needs)
           const t = P.text(j, n), s = t.replace('-', ''), z = /^0\.(0{5,})([1-9])(\d*)$/.exec(s); // (0.00000785… is 7.85… × 10^−6)
           return [t[0] === '-', s === '0' ? '' : !seen ? s : z ? toDisplay(z[2] + (z[3] ? '.' + z[3] : '')) + ' × 10^−' + (z[1].length + 1) : toDisplay(s)];
         });
@@ -15670,9 +15673,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return sum(power('(x − ' + (seen ? toDisplay(String(m)) : String(m)).replace('-', '−') + ')'), (j) => [b[j] < 0, b[j] === 0 ? '' : seen ? N(Math.abs(b[j])) : approxExpr(Math.abs(b[j]))]);
     }
     // polynomials of degree 2, and (1.16.0) 3 and 4 (choosing those above the results is QCalc Pro: PRO_GATES.stats_fit), worked out exactly (QalcCore.fit); written in x, or in x − mean
-    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'], distinct = new Set(xs).size, D = QalcCore.numbers.decOf, XD = xs.map(D), YD = ys.map(D);
+    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'], distinct = new Set(xs).size;
     for (const [key, d, name] of [['quad', 2, tr('t.quadratic.0691e7', 'Quadratic', '2 次式')], ['cubic', 3, tr('t.cubic.7a120f', 'Cubic', '3 次式')], ['quartic', 4, tr('t.quartic.71eb48', 'Quartic', '4 次式')]]) {
-      const F = distinct > d && XD.concat(YD).every(Boolean) ? QalcCore.fit.polyFit(XD, YD, d) : null;
+      const F = distinct > d ? poly(d) : null;
       const mid = xs.reduce((s, x) => s + x, 0) / xs.length, at = (m) => Array.from({ length: d + 1 }, (_, k) => Number(F.coef(k, D(m), 25))); // num-ok: approx (a coefficient, from its exact value)
       const c0 = F ? at(0) : [NaN], inU = F && isFinite(mid) ? at(mid) : [NaN];
       if (!c0.concat(inU).every(isFinite)) { out.push([key, name, distinct > d ? tr('t.cannot-be-worked-out-for.b425a0', 'cannot be worked out for these values', 'この値では求められません') : d === 2 ? tr('t.needs-three-different-x.d2b57b', 'needs three different x', '異なる x が 3 つ必要です') : trf('t.needs-different-x.9c15dc', 'needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
@@ -15681,7 +15684,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f)]);
+      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f), null, atText(F)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
@@ -15689,31 +15692,36 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the factor in front, e^(ȳ' − b x̄), was 0 (e^−1403), its product with e^(0.69 x) (∞) NaN, and the prediction and R² NaN. The equation
     // shown, the expression of the history, the copy and the graph are y = a e^(bx) (y = a x^b) when that form, as written (12 digits),
     // gives the same values at the data; else around the x of the data nearest the centre: y = 2 e^(0.6931471806 (x − 2025)), y = A (x/m)^b
+    const pw = (t) => (/ × /.test(t) ? '(' + t + ')' : t); // (x^(5.4 × 10^−15))
     const nearX = (c) => xs.reduce((p, x) => (Math.abs(x - c) < Math.abs(p - c) ? x : p), xs[0]);
     // the x it is centred on, in the equation shown: as typed, without the separators of thousands (x − 2025, not x − 2,025)
     const atX = (m) => (/e/.test(String(m)) ? N(m) : toDisplay(String(m)).replace('-', '−'));
     const sameAt = (g, f) => xs.every((x) => { const u = g(x), v = f(x); return isFinite(u) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(v), yr); });
-    const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
+    // ((2.4.0, Q-4) y far larger than the differences between them (2⁵², 2⁵² + 1): their logarithms are the same number, so those of y / Y0 are taken, and
+    // the coefficients are written with all their digits when 12 (10 in the equation shown) do not give the values within the spread of the y: wide
+    const Y0 = ypos && yr < 1e-6 * ymax ? ys[0] : 1, ln = ypos ? ys.map((y) => (Y0 === 1 ? Math.log(y) : Math.log1p((y - Y0) / Y0))) : [];
+    const wide = (g, f) => [[digits10, 1e-6], [written, 1e-9]].map(([r, t]) => (xs.every((x) => Math.abs(g(r, x) - f(x)) <= t * yr) || yr > 1e-6 * ymax ? 0 : 17));
+    const Le = ypos ? statLine(xs, ln) : null;
     if (Le) {
-      const b = Le.a, f = (x) => Math.exp(Le.c0 + b * (x - Le.u0)), a = Math.exp(Le.b);
-      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
+      const b = Le.a, f = (x) => Y0 * Math.exp(Le.c0 + b * (x - Le.u0)), a = Y0 * Math.exp(Le.b), [n, nE] = wide((r, x) => r(a) * Math.exp(r(b) * x), f);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x', n) + ')', n), co(E, a, ' e^(' + co(E, b, 'x', nE) + ')', nE), f, statR2(xs, ys, f)]);
       else {
-        const m = nearX(Le.mu), A = Math.exp(Le.c0 + b * (m - Le.u0)), sm = String(m).replace('-', '−');
-        const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
-        out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
+        const m = nearX(Le.mu), A = Y0 * Math.exp(Le.c0 + b * (m - Le.u0)), sm = String(m).replace('-', '−');
+        const eb = E(b, nE), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
+        out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')', n) + ')', n), co(E, A, ' e^(' + be + ')', nE), f, statR2(xs, ys, f)]);
       }
     }
     else out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
-    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
+    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0), [n, nE] = wide((r, x) => r(a) + r(b) * Math.log(x), f); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x', n), '', n)[0], lead(a, '', '', signedE(b, ' ln(x)', nE), 0, nE)[1], f, statR2(xs, ys, f)]); }
     else out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), xpos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-must-be-above-0.f125f5', 'every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
-    const Lp = xpos && ypos ? statLine(xs.map(Math.log), ys.map(Math.log)) : null;
+    const Lp = xpos && ypos ? statLine(xs.map(Math.log), ln) : null;
     if (Lp) {
-      const b = Lp.a, f = (x) => Math.exp(Lp.c0 + b * (Math.log(x) - Lp.u0)), a = Math.exp(Lp.b);
-      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      const b = Lp.a, f = (x) => Y0 * Math.exp(Lp.c0 + b * (Math.log(x) - Lp.u0)), a = Y0 * Math.exp(Lp.b), [n, nE] = wide((r, x) => r(a) * Math.pow(x, r(b)), f);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, a, ' x^' + pw(N(b, n)), n), co(E, a, ' x^(' + E(b, nE) + ')', nE), f, statR2(xs, ys, f)]);
       else {
-        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.c0 + b * (Math.log(m) - Lp.u0)), sm = String(m);
-        out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + N(b)), co(E, A, ' (x / ' + sm + ')^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+        const m = nearX(Math.exp(Lp.mu)), A = Y0 * Math.exp(Lp.c0 + b * (Math.log(m) - Lp.u0)), sm = String(m);
+        out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + pw(N(b, n)), n), co(E, A, ' (x / ' + sm + ')^(' + E(b, nE) + ')', nE), f, statR2(xs, ys, f)]);
       }
     }
     else out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), xpos && ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-and-y-must-be-above.93ed1d', 'every x and y must be above 0', 'x と y がすべて 0 より大きいときだけ使えます')]);
@@ -17550,6 +17558,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (sel === lin) row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? approxExpr(L.r) : '');
         row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? approxExpr(sel[5]) : '');
         const pxv = statVal(D.px);
+        // ((2.4.0, Q-4) from the exact value (m[7]: of the line and the polynomials) when a JavaScript number has not the digits shown: 2⁵² + 0.5)
+        const AP = (m) => { const v = m[4](pxv), t = m[7] && Math.log10(Math.abs(v)) + dy + 2 > 14 ? QalcCore.numbers.parseDec(m[7](pxv)) : null; return t ? fmtDigits('stats', /** @type {any} */ (t), { m: 'dec', n: dy + 2, zeros: true }) : A(v, dy); }; // num-ok: count (the digits shown)
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
         if (isFinite(pxv)) {
           // ((2.1.0, feature/stats-range, B-10 I-05, D-036) a prediction outside the x of the data (an extrapolation) is said to be so, in
@@ -17557,7 +17567,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           let x0 = Infinity, x1 = -Infinity;
           for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
           const outside = pxv < x0 || pxv > x1;
-          const pr = row(outs, trf('t.predicted-y-at-x.1f8bd2', 'Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('t.outside-the-observed-range-x.9deed5', 'outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
+          const pr = row(outs, trf('t.predicted-y-at-x.1f8bd2', 'Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('t.outside-the-observed-range-x.9deed5', 'outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', AP(sel), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
           if (outside) pr.querySelector('.geo-name small').classList.add('warn');
         }
         row(outs, tr('t.rows.52d0b3', 'Rows', '行の数'), 'n', String(xs.length), String(xs.length));
@@ -17573,7 +17583,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             continue;
           }
           if (m.length === 3) { row(moreOut, m[1], '', m[2], ''); continue; }
-          const at = isFinite(pxv) ? '  ' + trf('t.x.2aa78c', '(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), A(m[4](pxv), dy)) : '';
+          const at = isFinite(pxv) ? '  ' + trf('t.x.2aa78c', '(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), AP(m)) : '';
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
