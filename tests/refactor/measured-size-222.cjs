@@ -27,6 +27,7 @@ const AGAIN = {
     'box.style.minHeight': 'onScreen: fitText',
     'box.style.height': 'onScreen: fitText',
     'exprEl.style.height': 'onScreen: autosize',
+    'exprEl.style.maxHeight': 'onScreen: autosize, from the field with nothing set',
     'ta.style.width': 'onScreen: wrapWidth, from autosize and syncLiveRow',
   },
   'page/app/0090': {

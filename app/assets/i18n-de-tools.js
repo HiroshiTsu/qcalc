@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "In einer Liste gibt es keine Tausendertrennzeichen: Für eine Zahl {1} eingeben, nicht {0} (mehrere Zahlen: ein Leerzeichen dazwischen)",
     "t.a-number-is-needed.460f44": "{0}: Bitte eine Zahl eingeben",
-    "t.not-a-number.4172e2": "{0}: keine Zahl: {1}",
     "t.too-large.b2eb6a": "{0}: zu groß",
     "t.at-least.814e2a": "{0}: mindestens {1}",
     "t.at-most.839543": "{0}: höchstens {1}",

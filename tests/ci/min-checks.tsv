@@ -445,7 +445,10 @@ tests/ui/test-histcheck231.js	13
 tests/ui/test-histcsvdates.js	4
 tests/ui/test-histcsvrefs210.js	5
 tests/ui/test-histexport220.js	6
+tests/ui/test-histfind240.js	15
 tests/ui/test-histgrip230.js	11
+tests/ui/test-histlow240.js	9
+tests/ui/test-histnames240.js	61
 tests/ui/test-histreview220.js	8
 tests/ui/test-histshade.js	1
 tests/ui/test-histshade.js en	6
@@ -456,9 +459,6 @@ tests/ui/test-histtop.js	1
 tests/ui/test-histtop.js en	10
 tests/ui/test-histtop.js ja	10
 tests/ui/test-histundo231.js	7
-tests/ui/test-histfind240.js	15
-tests/ui/test-histlow240.js	9
-tests/ui/test-histnames240.js	61
 tests/ui/test-histwalk231.js	7
 tests/ui/test-hp200k.js	6
 tests/ui/test-i1-noeffects.js	20
@@ -470,6 +470,7 @@ tests/ui/test-i4-fresh.js	10
 tests/ui/test-ihlow220.js	14
 tests/ui/test-inch200.js	5
 tests/ui/test-input200.js	10
+tests/ui/test-input240.js	17
 tests/ui/test-inputhist220.js	9
 tests/ui/test-interiorpole210.js	5
 tests/ui/test-intervalanswer210.js	13
@@ -507,6 +508,8 @@ tests/ui/test-letternotice221.js	8
 tests/ui/test-lexkinds221.js	46
 tests/ui/test-lexsup221.js	2
 tests/ui/test-limitsides210.js	5
+tests/ui/test-linemenu240.js	14
+tests/ui/test-lineplace240.js	10
 tests/ui/test-link200.js	9
 tests/ui/test-listing230.js	9
 tests/ui/test-listorder231.js	5
@@ -564,6 +567,7 @@ tests/ui/test-notesd035210.js	9
 tests/ui/test-novalue221.js	6
 tests/ui/test-nt200.js	10
 tests/ui/test-num200.js	12
+tests/ui/test-oldkept240.js	4
 tests/ui/test-oneref221.js	6
 tests/ui/test-onetap230.js	5
 tests/ui/test-onevalue221.js	5
@@ -615,10 +619,12 @@ tests/ui/test-reuse200.js	9
 tests/ui/test-review201.js	1
 tests/ui/test-review201.js en	10
 tests/ui/test-review201.js ja	10
+tests/ui/test-review240.js	19
 tests/ui/test-review5-top210.js	5
 tests/ui/test-review5tools210.js	9
 tests/ui/test-review6-top210.js	4
 tests/ui/test-review8graph.js	10
+tests/ui/test-reviewgraph240.js	9
 tests/ui/test-roundedrefs221.js	16
 tests/ui/test-roundedvalues210.js	17
 tests/ui/test-rpn122.js	14
@@ -658,6 +664,7 @@ tests/ui/test-statguard210.js	11
 tests/ui/test-statnum210.js	9
 tests/ui/test-statprop210.js	9
 tests/ui/test-statrange210.js	5
+tests/ui/test-statslarge240.js	6
 tests/ui/test-statsreview6.js	8
 tests/ui/test-statstol210.js	6
 tests/ui/test-statswith220.js	1
@@ -743,5 +750,3 @@ tests/ui/test-widehist240.js	14
 tests/ui/test-wordsfile232.js	6
 tests/ui/test-wordslang231.js	9
 tests/ui/test-wordssaid221.js	7
-tests/ui/test-reviewgraph240.js	9
-tests/ui/test-statslarge240.js	6

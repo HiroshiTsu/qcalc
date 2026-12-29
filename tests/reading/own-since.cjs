@@ -32,6 +32,8 @@ const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 
         if (kind === 'variable' && plain(b).split(w).length === plain(t).split(w).length && !plain(a).includes(w)) { n.mended++; continue; }
         if (/\bans\b/.test(t) && !/\bans\b/.test(a) && /\bans\b/.test(b) && b.includes(w)) { n.mended++; continue; } // (ans an km with an: 2.3.0 had an × s × an × km)
         if (/^REFUSED/.test(b)) { n.refused++; if (ALL) console.log('REFUSED  ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b); continue; }
+        // (2.4.0, AN-4: a name of the user that a code of money begins with, US beside USD and EUR: the code is whole again; 2.3.0 had 100 USD as 100 × US × D)
+        if (kind === 'variable' && /\b[A-Z]{3}\b/.test(t) && a.includes(w + '*') && !b.replace(/\s/g, '').includes(w + '*' + (/\b([A-Z]{3})\b/.exec(t)[1].slice(w.length))) && plain(t).includes(plain(b).replace(/\*/g, ''))) { n.mended++; continue; }
         const calls = (s) => s.replace(/ /g, '').split(new RegExp('(?<![\\p{L}_])' + w + '(?:²|\\^2)?\\(', 'u')).length; // (counted with the brackets: plain() has none)
         if (kind === 'function' && calls(b) >= calls(t) && calls(a) < calls(t)) { n.mended++; continue; } // (it is called now; the version before read something else there)
         n.wrong++; console.log('OTHER    ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b);

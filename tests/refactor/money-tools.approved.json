@@ -80036,12 +80036,46 @@
    "table": null
   }
  },
- "en-comma/possize.stop/10%": {
+ "en-comma/possize.stop/0.1": {
   "reasons": [
-   "FP2"
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 0.1",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 1.2.3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/1.5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 1.5",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/10%": {
+  "reasons": [
+   "FP2",
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 10%",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -80049,10 +80083,33 @@
  },
  "en-comma/possize.stop/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 100株",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 10⁹⁰",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 1e-3",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -80060,10 +80117,22 @@
  },
  "en-comma/possize.stop/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 2 3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 2個3個",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -80071,11 +80140,89 @@
  },
  "en-comma/possize.stop/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 3割",
    "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.stop/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: abc",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/0.1": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 0.1",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 1.2.3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/1.5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 1.5",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/10%": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 10%",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/100株": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 100株",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 10⁹⁰",
+   "bad": "tp",
    "rows": [],
    "table": null
   }
@@ -80172,6 +80319,61 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 1e-3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/2 3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 2 3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 2個3個",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/3割": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 3割",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/possize.tp/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: abc",
+   "bad": "tp",
+   "rows": [],
    "table": null
   }
  },
@@ -177096,12 +177298,35 @@
    "table": null
   }
  },
- "en-dot/possize.stop/10%": {
+ "en-dot/possize.stop/1,5": {
   "reasons": [
-   "FP2"
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 1,5",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 1.2.3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/10%": {
+  "reasons": [
+   "FP2",
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 10%",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -177109,10 +177334,33 @@
  },
  "en-dot/possize.stop/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 100株",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 10⁹⁰",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 1e-3",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -177120,10 +177368,22 @@
  },
  "en-dot/possize.stop/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 2 3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: 2個3個",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -177131,11 +177391,78 @@
  },
  "en-dot/possize.stop/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "TL-1"
   ],
   "value": {
-   "msg": "The stop must be a price other than the entry",
+   "msg": "Stop (loss cut): not a number: 3割",
    "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.stop/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Stop (loss cut): not a number: abc",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/1,5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 1,5",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 1.2.3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/10%": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 10%",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/100株": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 100株",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 10⁹⁰",
+   "bad": "tp",
    "rows": [],
    "table": null
   }
@@ -177232,6 +177559,61 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 1e-3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/2 3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 2 3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 2個3個",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/3割": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: 3割",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/possize.tp/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "Take profit (optional): not a number: abc",
+   "bad": "tp",
+   "rows": [],
    "table": null
   }
  },
@@ -253192,12 +253574,46 @@
    "table": null
   }
  },
- "ja-comma/possize.stop/10%": {
+ "ja-comma/possize.stop/0.1": {
   "reasons": [
-   "FP2"
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：0.1",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1.2.3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/1.5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1.5",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/10%": {
+  "reasons": [
+   "FP2",
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：10%",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -253205,10 +253621,33 @@
  },
  "ja-comma/possize.stop/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：100株",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：10⁹⁰",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1e-3",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -253216,10 +253655,22 @@
  },
  "ja-comma/possize.stop/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：2 3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：2個3個",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -253227,11 +253678,89 @@
  },
  "ja-comma/possize.stop/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：3割",
    "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.stop/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：abc",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/0.1": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：0.1",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1.2.3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/1.5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1.5",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/10%": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：10%",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/100株": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：100株",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：10⁹⁰",
+   "bad": "tp",
    "rows": [],
    "table": null
   }
@@ -253328,6 +253857,61 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1e-3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/2 3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：2 3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：2個3個",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/3割": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：3割",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/possize.tp/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：abc",
+   "bad": "tp",
+   "rows": [],
    "table": null
   }
  },
@@ -329710,12 +330294,35 @@
    "table": null
   }
  },
- "ja-dot/possize.stop/10%": {
+ "ja-dot/possize.stop/1,5": {
   "reasons": [
-   "FP2"
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：1,5",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1.2.3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/10%": {
+  "reasons": [
+   "FP2",
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：10%",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -329723,10 +330330,33 @@
  },
  "ja-dot/possize.stop/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：100株",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：10⁹⁰",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1e-3",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -329734,10 +330364,22 @@
  },
  "ja-dot/possize.stop/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：2 3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：2個3個",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -329745,11 +330387,78 @@
  },
  "ja-dot/possize.stop/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：3割",
    "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.stop/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：abc",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/1,5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1,5",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1.2.3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/10%": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：10%",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/100株": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：100株",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：10⁹⁰",
+   "bad": "tp",
    "rows": [],
    "table": null
   }
@@ -329846,6 +330555,61 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1e-3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/2 3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：2 3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：2個3個",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/3割": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：3割",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/possize.tp/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：abc",
+   "bad": "tp",
+   "rows": [],
    "table": null
   }
  },
@@ -399097,12 +399861,46 @@
    "table": null
   }
  },
- "ja-space/possize.stop/10%": {
+ "ja-space/possize.stop/0.1": {
   "reasons": [
-   "FP2"
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：0.1",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1.2.3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/1.5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1.5",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/10%": {
+  "reasons": [
+   "FP2",
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：10%",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -399110,10 +399908,33 @@
  },
  "ja-space/possize.stop/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：100株",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：10⁹⁰",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：1e-3",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -399121,10 +399942,22 @@
  },
  "ja-space/possize.stop/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：2 3",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：2個3個",
    "bad": "stop",
    "rows": [],
    "table": null
@@ -399132,11 +399965,89 @@
  },
  "ja-space/possize.stop/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "TL-1"
   ],
   "value": {
-   "msg": "損切りは、エントリーと違う株価にしてください",
+   "msg": "損切りの株価：数として読めません：3割",
    "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.stop/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "損切りの株価：数として読めません：abc",
+   "bad": "stop",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/0.1": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：0.1",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/1.2.3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1.2.3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/1.5": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1.5",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/10%": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：10%",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/100株": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：100株",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/10⁹⁰": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：10⁹⁰",
+   "bad": "tp",
    "rows": [],
    "table": null
   }
@@ -399233,6 +400144,61 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/1e-3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：1e-3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/2 3": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：2 3",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/2個3個": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：2個3個",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/3割": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：3割",
+   "bad": "tp",
+   "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/possize.tp/abc": {
+  "reasons": [
+   "TL-1"
+  ],
+  "value": {
+   "msg": "利確の株価（なくても可）：数として読めません：abc",
+   "bad": "tp",
+   "rows": [],
    "table": null
   }
  },

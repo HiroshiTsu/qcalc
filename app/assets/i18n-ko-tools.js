@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "목록에서는 천 단위 구분 기호를 쓸 수 없습니다. 한 개의 수는 {0} 대신 {1}로, 여러 개의 수는 사이에 공백을 넣어 입력하세요",
     "t.a-number-is-needed.460f44": "{0}: 숫자를 입력하세요",
-    "t.not-a-number.4172e2": "{0}: 숫자로 읽을 수 없습니다: {1}",
     "t.too-large.b2eb6a": "{0}: 너무 큽니다",
     "t.at-least.814e2a": "{0}: {1} 이상으로 하세요",
     "t.at-most.839543": "{0}: {1} 이하로 하세요",

@@ -82,7 +82,7 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     C.check('U201', 'offered, not read', !s0.on && s1.on && s1.h >= 48 && s1.top === s0.top && s1.reads === 0, { s0, s1 });
     const s2 = await tap(); await p.evaluate(() => window.qalcClip()); const s2b = await st();
     await p.evaluate(() => { const e = document.getElementById('expr'); e.value = ''; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(300); const s2c = await st();
-    C.check('U202', 'in the field, read once, not offered again', s2.v === '1,234.5' && s2.reads === 1 && !s2.on && !s2b.on && !s2c.on, { s2, s2b, s2c });
+    C.check('U202', 'in the field, read once, not offered again', s2.v === '1234.5' && s2.reads === 1 && !s2.on && !s2b.on && !s2c.on, { s2, s2b, s2c });
     await copy('１２＋３'); const s3 = await tap();
     C.check('U202b', 'full-width', /^12\s*\+\s*3$/.test(s3.v), s3);
     await copy('7'); const s4 = await st();

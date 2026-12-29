@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "Une liste n’a pas de séparateur de milliers : écrivez {1} pour un seul nombre, pas {0} (plusieurs nombres : un espace entre eux)",
     "t.a-number-is-needed.460f44": "{0} : un nombre est nécessaire",
-    "t.not-a-number.4172e2": "{0} : pas un nombre : {1}",
     "t.too-large.b2eb6a": "{0} : trop grand",
     "t.at-least.814e2a": "{0} : au moins {1}",
     "t.at-most.839543": "{0} : au plus {1}",
