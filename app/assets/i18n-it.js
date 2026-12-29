@@ -2366,6 +2366,7 @@
     "t.the-angle-unit-of-this-line.c5faa5": "L’unità degli angoli di questa riga non è stata conservata: viene calcolata in {0}, come impostato ora",
     "t.nothing-changed-still.47ff6e": "Niente è cambiato: sto ancora modificando la riga",
     "t.a-line-above-was-edited-this.48c949": "Una riga sopra è stata modificata: questo risultato potrebbe non essere aggiornato",
+    "t.no-line-above-this-one-sets.328e93": "Nessuna riga sopra questa definisce più {0}",
     "t.that-line-is-no-longer-in.4ab28b": "#{0}: quella riga non è più nella cronologia",
     "t.the-answer-of-cannot-be-used.9e0bd0": "Il risultato di #{0} non si può usare in un calcolo (troppo lungo, o testo)",
     "t.is-no-longer-in-the-history.f7943d": "#{0} non è più nella cronologia: questo risultato è quello di prima",

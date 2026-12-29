@@ -77,6 +77,8 @@ ui histcsvdates
 # (after 2.3.1, NT-1) the answers of the calculation notes in the forms of the field
 ui noteforms
 run histwalk231 node tests/ui/test-histwalk231.js "$BASE" --seeds "${HW_SEEDS:-1-6}"
+run histnames240 node tests/ui/test-histnames240.js "$BASE"
+run histfind240 node tests/ui/test-histfind240.js "$BASE"
 ui namerace231
 ui bigicons231
 ui hiddenwide231

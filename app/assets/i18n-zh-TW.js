@@ -2369,6 +2369,7 @@
     "t.the-angle-unit-of-this-line.c5faa5": "這一行沒有保留角度單位，因此以目前的設定（{0}）計算",
     "t.nothing-changed-still.47ff6e": "沒有任何變更（回到修改中的狀態）",
     "t.a-line-above-was-edited-this.48c949": "上方的行已修改，此結果可能已過時",
+    "t.no-line-above-this-one-sets.328e93": "此行上方已沒有設定 {0} 的行",
     "t.that-line-is-no-longer-in.4ab28b": "#{0}：該行已不在歷史紀錄中（已刪除）",
     "t.the-answer-of-cannot-be-used.9e0bd0": "#{0} 的結果無法用於計算（太長或為文字）",
     "t.is-no-longer-in-the-history.f7943d": "#{0} 這一行已刪除（此結果為刪除前的值）",

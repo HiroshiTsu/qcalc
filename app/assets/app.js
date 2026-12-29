@@ -9135,7 +9135,6 @@
     histEl.scrollTop = histEl.scrollHeight - fromBottom; // the lines on the screen stay where they were
     olderLeft = from;
     if (olderLeft) drawOlderLater(job);
-    if (histFiltered()) filterHistory();
   }
   // all lines drawn now (to search them)
   function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob.now()); }
@@ -9170,6 +9169,7 @@
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
     if (h.n > 9) item.style.setProperty('--nd', String(h.n).length); placeNumbers(); // (2.4.0, K-3: the room of its number, style.css; 1.16.2, R4)
+    if (histFiltered()) filterSoon(); // ((2.4.0, H-3) every line drawn while the search is open, whoever draws it
     if (histEdit && histEdit.h === h) queueLive(); // (1.16.2, E)
     // (1.16.0, feature/hist-excel) its number, and a line it refers to (#12) that is no longer in the history
     if (!h.n) numberLines();
@@ -12004,7 +12004,10 @@
     usesTries.set(h, { e, n });
     let r = null;
     try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(e), opts: optsFor(e, lineOpts(h)), timeout: 5000 }); } catch (x) { r = null; }
-    if (r && r.ok && Array.isArray(r.names)) return { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) };
+    if (r && r.ok && Array.isArray(r.names)) {
+      const names = r.names.filter((n) => typeof n === 'string').slice(0, 200), own = names.filter((n) => definedVars.lines.known(n)); // (own: the user's, G-3)
+      return Object.assign({ names, ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) }, own.length ? { own } : {});
+    }
     return kindOf(r).kind !== 'absent' || n >= 3 ? false : undefined;
   }
   // ((2.2.1, T2b-2 and T2b-3 of QCalc実装2's review 221b) a word of the core's reading in which the engine may read more: a name of names
@@ -12072,11 +12075,13 @@
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
     // ((2.3.1, LB-3) past: a name in it has another definition now than at the line (price := 200 below it, or QCalc was closed since)
-    rx.past = i >= 0 && namesPast(i, namesOf(expr, i)).length > 0;
+    const used = i >= 0 ? namesOf(expr, i) : [], gone = rx.error ? '' : nameGone(i, used, h);
+    if (gone) rx.error = goneMessage(gone);
+    rx.past = i >= 0 && namesPast(i, used).length > 0;
     rx.own = async () => { // (DL-b)
       const a = rx.hidden ? await ownAns(expr, h, prec) : null;
       if (a === false || !rx.past) return a;
-      const named = async (f) => { const was = new Map(); try { await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was); return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
+      const named = async (f) => { const was = new Map(); try { if (await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was, h)) return { ok: false, error: '' }; return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
       return a ? (f) => a(() => named(f)) : (f) => heldFor(() => named(f));
     };
     return rx;
@@ -12179,7 +12184,8 @@
     try {
       // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
       if (!past.read) { past.read = true; await definedVars.lines.again(); }
-      await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past);
+      const gone = await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past, target);
+      if (gone) return { error: goneMessage(gone) };
       if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
       return await recalcNamed(history.indexOf(target), expr, soon, target, past);
     } finally { if (!was) await namesBack(past); }
@@ -12250,26 +12256,11 @@
   // ((2.3.1, LB-3 to LB-5, the reviewer's rule of 12-27 14:1x) a line worked out again has the names as they were at that line: price := 100, n := 3, price × n, price := 200, and n
   // edited to 4: the line is 400, not the 800 of the price of now. The engine has one definition of a name, so it is given those that the lines above have, and after it the ones of
   // before. Until then the names of now were taken, or, when QCalc had been closed since, none (a × n was "4 a", four ares), with no word
-  // the newest line above place `to` that defines nm, or −1; the names a line goes on from
-  const defAbove = (nm, to) => { for (let j = to - 1; j >= 0; j--) if (defName(history[j].expr) === nm) return j; return -1; };
-  const usedNames = (h) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(h.expr)), h.uses).names;
+  // ((2.4.0, G-3) which definition a line goes on from is decided in the core: core/src/linenames.ts)
+  const LN = QalcCore.linenames, defAbove = (nm, to) => LN.above(history, nm, to), usedNames = LN.used, isFunction = LN.isFunction;
   const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
-  const isFunction = (e) => { const d = QalcCore.names.defines(String(e)); return !!d && d.args !== null; };
-  // ((2.3.1, HC-2) the names in the definition of line k; of one that goes on from itself (total := total + 1) also those of the definition above it, total := rate × 2: the engine
-  // has it as rate × 2 + 1. Until then rate was not seen in it: total × 10 above rate := 8, edited, was worked out with 8, and a line below was not asked about when rate := 8 was edited
-  function usedInDef(k, nm) {
-    const u = usedNames(history[k]).slice(), up = u.indexOf(nm) >= 0 ? defAbove(nm, k) : -1;
-    return u.filter((x) => x !== nm).concat(up >= 0 ? usedInDef(up, nm) : []);
-  }
-  // the names used at place i, also by the definitions above it (b := a + 1 is that a), as [name, the line that defines it there], what a definition needs before it
-  function namesAt(i, used) {
-    const seen = new Set(), out = []; // cache-ok: work (one line)
-    const add = (l) => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = defAbove(nm, i); if (k >= 0) { add(usedInDef(k, nm)); out.push([nm, k]); } } };
-    add(used);
-    return out;
-  }
-  // (the names whose definition at place i is another one than the engine has now)
-  const namesPast = (i, used) => namesAt(i, used).filter(([nm, k]) => !definedVars.lines.has(nm, history[k]));
+  const usedInDef = (k, nm) => LN.inDefinition(history, k, nm), namesPast = (i, used) => LN.past(history, i, used, definedVars.lines), nameGone = (i, used, h) => LN.gone(history, i, used, h, definedVars.lines);
+  const goneMessage = (nm) => trf('t.no-line-above-this-one-sets.328e93', 'No line above this one sets {0} any more', '{0} を決めた行が、この行より上の履歴にありません', nm);
   // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave
   // (until then it was worked out from the a of now, which is that line's own: 5, a := a + 1 and line 1 edited to 50 left a at 52)
   async function giveLine(nm, k, was) {
@@ -12285,7 +12276,12 @@
     if (rx.error || !history.includes(h)) return;
     await definedVars.lines.by(await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(h), timeout: timeLimit() * 1000 }), String(h.expr), rx.expr, h);
   }
-  const giveNames = async (i, used, was) => { for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was); };
+  // the names used at place i given to the engine as they are there; the name whose definition is gone (nothing is given then), or ''
+  async function giveNames(i, used, was, h) {
+    const gone = nameGone(i, used, h);
+    if (!gone) for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was);
+    return gone;
+  }
   // the names of was as they were before (one the engine did not have, or cannot be given so: as its newest line has it)
   async function namesBack(was) {
     for (const [nm, w] of Array.from(was)) {
@@ -12360,7 +12356,6 @@
     }
     if (put.length > 8) fitMatrices(histEl); else put.forEach((n) => fitMatrices(n));
     markEditing();
-    if (histFiltered()) filterHistory();
   }
   // (1.16.0, fix/hist-edit-scroll) Keeps line h of the history in sight for a moment (1.5 s, or until a finger is put on the
   // history): all of it inside the history's box with a margin (its top when it is taller than the box), and above the toast
@@ -28250,7 +28245,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null, by: by && { body: by.body, uses: by.uses.map((u) => [u, lineDefs.now(u, false)]) } }); else lineDefs.of.delete(nm);
     },
     made(nm) { const x = lineDefs.of.get(nm); return x && x.by && !x.fn && x.now && x.now === lineDefs.now(nm, false) && x.by.uses.every(([u, v]) => v && lineDefs.now(u, false) === v) ? x.by.body : ''; },
-    read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    read() { lineDefs.known.ready = true; for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    // ((2.4.0, G-3) is it a name of the user in the engine now (ready: its names were read once); and the line its definition is of, when that is known)
+    known: Object.assign((nm) => definedVars.has(nm) || definedVars.funcs.has(nm) || tempFuncs.has(nm), { ready: false }),
+    line(nm) { const x = lineDefs.of.get(nm); return x && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn) ? x : null; },
     has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
     // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
     // that of the edit, in new lines and in lines worked out again, under a history that looked as before)
@@ -28549,6 +28547,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     histEl.scrollTop = histEl.scrollHeight;
     return true;
   }
+  // ((2.4.0, H-3) once before the next picture, after the lines are in: an = with the search open drew the history again with every line, under the words still in the box)
+  const filterJob = QalcCore.async.latest('histFilter');
+  function filterSoon() {
+    const job = filterJob.next();
+    Promise.resolve().then(() => { if (filterJob.current(job) && histFiltered()) filterHistory(); });
+  }
   function filterHistory() {
     const words = toolNorm(histQuery).split(' ').filter(Boolean);
     let n = 0;
@@ -28556,9 +28560,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const h = it._h;
       if (!h) continue;
       // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
-      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + displayResult(h, true) + ' ' + (h.note || ''));
-      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
-      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
+      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too. (2.4.0, H-1) and as the line shows it: core/src/find.ts
+      const texts = [h.tool ? String(h.tin || '') : toDisplay(h.expr), displayResult(h), displayResult(h, true), h.note || ''].map(toolNorm);
+      const ok = !words.length || QalcCore.find.found(words, { n: h.n, expr: h.tool ? '' : String(h.expr) }, texts, ungroupText);
       it.hidden = !ok;
       if (ok) n++;
     }

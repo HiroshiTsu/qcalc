@@ -64,8 +64,8 @@ export type HistoryRow = {
   shownHow?: 'down' | 'up';
   formula?: boolean;
   round?: { m: string; step: string; cur: string };
-  /** (2.2.1, T2b) the names and ans the engine read in it when it was kept (lex.lineUses); false: it gave none */
-  uses?: { names: string[]; ans: number[] } | false;
+  /** (2.2.1, T2b) the names and ans the engine read in it when it was kept (lex.lineUses); own: those of them the user had defined (2.4.0, G-3); false: it gave none */
+  uses?: { names: string[]; ans: number[]; own?: string[] } | false;
   /** (2.3.0, NG-323) the way of reading expressions it was worked out with (READING); none: 2.2.1 or before */
   read?: number;
   /** a line of a tool of IT (2.0.0): its name, icon, input, state and small picture */

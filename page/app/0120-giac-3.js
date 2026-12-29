@@ -1062,7 +1062,6 @@
     histEl.scrollTop = histEl.scrollHeight - fromBottom; // the lines on the screen stay where they were
     olderLeft = from;
     if (olderLeft) drawOlderLater(job);
-    if (histFiltered()) filterHistory();
   }
   // all lines drawn now (to search them)
   function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob.now()); }
@@ -1097,6 +1096,7 @@
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
     if (h.n > 9) item.style.setProperty('--nd', String(h.n).length); placeNumbers(); // (2.4.0, K-3: the room of its number, style.css; 1.16.2, R4)
+    if (histFiltered()) filterSoon(); // ((2.4.0, H-3) every line drawn while the search is open, whoever draws it
     if (histEdit && histEdit.h === h) queueLive(); // (1.16.2, E)
     // (1.16.0, feature/hist-excel) its number, and a line it refers to (#12) that is no longer in the history
     if (!h.n) numberLines();

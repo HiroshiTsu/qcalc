@@ -42,6 +42,12 @@
     histEl.scrollTop = histEl.scrollHeight;
     return true;
   }
+  // ((2.4.0, H-3) once before the next picture, after the lines are in: an = with the search open drew the history again with every line, under the words still in the box)
+  const filterJob = QalcCore.async.latest('histFilter');
+  function filterSoon() {
+    const job = filterJob.next();
+    Promise.resolve().then(() => { if (filterJob.current(job) && histFiltered()) filterHistory(); });
+  }
   function filterHistory() {
     const words = toolNorm(histQuery).split(' ').filter(Boolean);
     let n = 0;
@@ -49,9 +55,9 @@
       const h = it._h;
       if (!h) continue;
       // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
-      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + displayResult(h, true) + ' ' + (h.note || ''));
-      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
-      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
+      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too. (2.4.0, H-1) and as the line shows it: core/src/find.ts
+      const texts = [h.tool ? String(h.tin || '') : toDisplay(h.expr), displayResult(h), displayResult(h, true), h.note || ''].map(toolNorm);
+      const ok = !words.length || QalcCore.find.found(words, { n: h.n, expr: h.tool ? '' : String(h.expr) }, texts, ungroupText);
       it.hidden = !ok;
       if (ok) n++;
     }
