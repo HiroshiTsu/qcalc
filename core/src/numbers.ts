@@ -114,7 +114,7 @@ export function cutZeros(t: string, also = '0'): string {
   while (k > 0 && also.includes(t.charAt(k - 1))) k--;
   return k === t.length ? t : t.slice(0, k);
 }
-/** ".500" → ".5", ".00" → "": the decimals of a number, for replace(/\.\d+(?=E|$)/, cutPoint). */
+/** ".500" → ".5", ".00" → "": the decimals of a number, for replace(/\.\d*0(?=E|$)/, cutPoint): the first ones that end with a 0, 0.50 of 5.1E3±0.50 (with \d+ it was the .1, and no more). */
 export const cutPoint = (x: string): string => { const y = cutZeros(x); return y === '.' ? '' : y; };
 
 /** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */

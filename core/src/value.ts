@@ -186,7 +186,7 @@ export function decAgree(a: string, b: string): boolean {
 }
 
 /** Without the zeros at its end. */
-export const decNoEndZeros = (d: unknown): string => String(d).replace(/\.\d+(?=E|$)/, cutPoint).replace(/\.(?=E|$)/, '');
+export const decNoEndZeros = (d: unknown): string => String(d).replace(/\.\d*0(?=E|$)/, cutPoint).replace(/\.(?=E|$)/, '');
 
 // ((2.3.0, NG-234) two kinds of ± go to the engine: how far an approximate decimal is right, which the page adds (0.78±5E-9) and takes out of the answer again (settleUnc), and
 // the one that a value has of its own, 4.5±2.3 m, which is the answer. Until then nothing told them apart, and 4.5±2.3 m, then #1 × 3, had "no digit that is sure". The page's
@@ -288,7 +288,7 @@ export const oneSpread = (answer: string, shown = ''): string => (widths(answer)
 /** An answer with one error of its own, 1.67±0.12 m, with more of its digits (width.spreadOf); '' where the engine's value (the event "ans") does not have them. */
 export function spreadKept(answer: string, value: string): string {
   const own = widths(answer) === 1 ? OWN_SPREAD.exec(answer) : null, known = own && value.length < 10000 ? /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value) : null, at = known && ends(known[1]!), full = at ? spreadOf(own![1]!, own![2]!, at) : '';
-  const bare = (t: string): string => t.replace(/\.\d+(?=±|E|$)/g, cutPoint).replace(/\.(?=±|E|$)/g, '');
+  const bare = (t: string): string => t.replace(/\.\d*0(?=±|E|$)/g, cutPoint).replace(/\.(?=±|E|$)/g, '');
   return full && (bare(full) === bare(own![0]) ? answer : answer.replace(own![0], full)); // (5.00±0.10 has all of its digits: as it is shown)
 }
 const SPREADS = new RegExp('([−-]?' + NUMBER + ')±(' + NUMBER + ')', 'g'), INTERVALS = /interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g;

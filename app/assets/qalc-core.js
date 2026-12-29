@@ -3232,7 +3232,7 @@ if(!A||!B||Math.abs(A.x-B.x)>4000)return false;
 const x=Math.min(A.x,B.x)-1,k=(v,vx)=>v*10n**BigInt(vx-x);
 const diff=k(A.d,A.x)-k(B.d,B.x);
 return(diff<0n? -diff:diff)<=k(5n,A.x-1)+k(5n,B.x-1)}
-const decNoEndZeros=(d)=>String(d).replace(/\.\d+(?=E|$)/,cutPoint).replace(/\.(?=E|$)/,'');
+const decNoEndZeros=(d)=>String(d).replace(/\.\d*0(?=E|$)/,cutPoint).replace(/\.(?=E|$)/,'');
 const NUMBER='\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?',SPREAD=new RegExp('(?<![\\p{L}\\p{N}_.])('+NUMBER+')±('+NUMBER+')','gu'),OWN=new RegExp('uncertainty\\(('+NUMBER+'), ('+NUMBER+'), 0(?:E\\d+)?\\)','g');
 const OWN_SPREAD=new RegExp('([−-]?'+NUMBER+')±('+NUMBER+')');
 const ownSpread=(t,line=0)=>(t.includes('±')&&!t.includes('"')?t.replace(SPREAD,'uncertainty($1, $2, 0'+(line?'E'+line:'')+')'):t);
@@ -3282,7 +3282,7 @@ return{input:of.length>1?'['+text+']':text,...(near.length&&of.length>1?{near}:{
 const ONE=new RegExp('^[−-]?'+NUMBER+'(?=[^±\\d]*$)');
 const oneSpread=(answer,shown='')=>(widths(answer)===1&&OWN_SPREAD.test(answer)&&!/\d/.test(answer.replace(OWN_SPREAD,'').replace(/[\^²³][−-]?\d*/g,''))?answer.replace(OWN_SPREAD,'1'):widths(shown)===1&&!widths(answer)&&ONE.test(answer)?answer.replace(ONE,'1'):'');
 function spreadKept(answer,value){const own=widths(answer)===1?OWN_SPREAD.exec(answer):null,known=own&&value.length<10000? /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value):null,at=known&&ends(known[1]),full=at?spreadOf(own[1],own[2],at):'';
-const bare=(t)=>t.replace(/\.\d+(?=±|E|$)/g,cutPoint).replace(/\.(?=±|E|$)/g,'');
+const bare=(t)=>t.replace(/\.\d*0(?=±|E|$)/g,cutPoint).replace(/\.(?=±|E|$)/g,'');
 return full&&(bare(full)===bare(own[0])?answer:answer.replace(own[0],full))}
 const SPREADS=new RegExp('([−-]?'+NUMBER+')±('+NUMBER+')','g'),INTERVALS=/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g;
 function spreadsKept(answer,value){if(!answer.includes('±')||answer.length>40000||value.length>400000)return null;

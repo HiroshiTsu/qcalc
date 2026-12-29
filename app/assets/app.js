@@ -12251,7 +12251,7 @@
   // ((2.4.0) with few digits set (5), the answer of 5.123456±0.000001 is shown 5.1235, and #n × 3 of it was 15.37, with the width of what is shown: is there a ± of its own in what line h was made of
   // (typed, of a line or a name in it), and none in the text input of its answer? The two ends of the value have it then (spreadBack)
   const ownSpreadLost = Bridge.spreadLost = (h, input) => {
-    if (!h.approx || input.includes('±') || Number(h.base || 10) !== 10) return false; // num-ok: count (a base)
+    if (!h.approx || input.includes('±')) return false; // (in base 2, 8 and 16 too: what is kept does not go by the base of the display)
     const e = String(h.expr), i = h.n ? history.findIndex((x) => x && x.n === h.n) : -1, at = i < 0 ? history.length : i, own = (x) => { const k = x && QalcCore.value.ofRow(x); return !!k && !!QalcCore.value.measured(k); };
     return QalcCore.asks.spreadShown(normalizeExpr(e)) || lineRefs(e).some((n) => own(history.find((x) => x && x.n === n))) || QalcCore.lex.ansIn(e).some((d) => own(history[ansIdx(at, d)]))
       || (definedVars.spread && QalcCore.lex.namesIn(e).some((n) => !definedVars.near.has(n) && /±|uncertainty/.test(String(definedVars.values.get(n))))); // regex-ok: a value of the engine

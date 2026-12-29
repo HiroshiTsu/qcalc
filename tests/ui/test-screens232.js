@@ -79,6 +79,7 @@ const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry 
       for (let i = 0; i < n; i++) {
         const K = await open(b, BASE, C, { lang, numfmt: nf, w: 360, h: 740, store: seen }), q = K.page, j = i - N24; await sleep(400);
         await q.evaluate((i) => document.querySelectorAll('.news-card .news-try')[i].click(), i); await sleep(j === 7 ? 2500 : 2200);
+        if (j < 0 && i === N24 - 1) await q.waitForFunction(() => /\d/.test(document.getElementById('preview').textContent), null, { timeout: 20000 }).catch(() => 0); // (the answer comes when the engine is there)
         const r = await q.evaluate(() => ({ e: document.getElementById('expr').value, a: document.getElementById('preview').textContent, m: document.getElementById('msg').textContent, t: (document.querySelector('.panel.open .it-form:not([hidden])') || { dataset: {} }).dataset.mode || '',
           at: [!!document.querySelector('.h-item.editing'), !!document.querySelector('#sheet.open')] }));
         // (the rows of 2.4: the steps typed, the line edited, the history on the whole screen, the menu of a line, the answer that was corrected)

@@ -8,7 +8,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const assert = require('node:assert/strict');
 const args = process.argv.slice(2), controls = args.includes('--controls');
-const root = path.resolve(args.filter(x => !x.startsWith('--'))[0] || '.');
+const root = require('../lib/tree.cjs').treeOf(args.filter(x => !x.startsWith('--'))[0]).root;
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const list = folder => fs.readdirSync(path.join(root, folder)).sort();
 const bad = new Set(), ran = new Set();
