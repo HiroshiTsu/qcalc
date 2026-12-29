@@ -109,8 +109,10 @@ const agrees = (got, ref) => {
     const x = a.input || a.result;
     const ref = await P.calc('2 × ' + x, 45);
     const shown = await P.shown();
+    // (rc66-8: 2 × rand() was 0.8851894821870…: the 0 at the 13th digit is not shown, as at the end of any answer, and 12 digits are left. What is missing up to 13 has to be 0, or 9 rounded up)
+    const all = String(ref).replace(/[^\d.].*$/, '').replace('.', '').replace(/^0+/, '').padEnd(13, '0'), ends = sig(c.result) >= 13 || /^(?:0+|9+)$/.test(all.slice(sig(c.result), 13));
     check('PB02', 'rand() with 15 digits, #1 × 2 with 40 → ≈ ' + c.result + ' (at most 15 digits, right), the note "' + (c.msgs[0] || '') + '"',
-      a.approx && c.approx && sig(c.result) <= 15 && sig(c.result) >= 13 && agrees(c.result, ref) && c.msgs.some((m) => /^#1 was worked out with 15 digits, so the answer is right to about \d+ digits$/.test(m)) && /^≈/.test(shown), { a, c, ref, shown });
+      a.approx && c.approx && sig(c.result) <= 15 && ends && agrees(c.result, ref) && c.msgs.some((m) => /^#1 was worked out with 15 digits, so the answer is right to about \d+ digits$/.test(m)) && /^≈/.test(shown), { a, c, ref, shown });
     await P.ctx.close();
   }
   // PB03
