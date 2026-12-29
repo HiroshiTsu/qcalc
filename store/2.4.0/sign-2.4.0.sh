@@ -1,5 +1,5 @@
 #!/bin/bash
-# QCalc 2.4.0（66）の署名。弘さんの Fedora の PC、フォルダ ~/QCalc で使います。
+# QCalc 2.4.0（66）の署名。弘さんの PC、フォルダ ~/QCalc で使います。
 #
 #   今すぐできる確認：  bash ~/QCalc/sign-2.4.0.sh check
 #   当日の署名：        bash ~/QCalc/sign-2.4.0.sh <お知らせする 64 文字の番号>
@@ -18,7 +18,7 @@ bad() { echo "✗ $1"; echo "ここで止めました。この画面をチャッ
 ok() { echo "✓ $1"; }
 
 # ---- 道具と鍵があるか（鍵の中身は見せません）
-command -v jarsigner > /dev/null && command -v keytool > /dev/null || bad "jarsigner がありません（sudo dnf install java-latest-openjdk-devel）"
+command -v jarsigner > /dev/null && command -v keytool > /dev/null || bad "jarsigner がありません（Ubuntu：sudo apt install default-jdk-headless ／ Fedora：sudo dnf install java-latest-openjdk-devel）"
 [ -f "$KEY" ] || bad "鍵のファイル $KEY が ~/QCalc にありません"
 [ -f "$PASS" ] || bad "パスワードのファイル $PASS が ~/QCalc にありません"
 HAVE=$(LC_ALL=C keytool -list -v -keystore "$KEY" -storepass:file "$PASS" -alias upload 2> /dev/null | grep -m 1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ' \r')
