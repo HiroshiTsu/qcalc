@@ -146,7 +146,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 ## new-1-17 | Nouveautés de la 1.17.1
 - **Après =, le calcul et sa réponse restent dans le champ** : [[!=]] laisse le calcul dans le champ sur une ligne grise (précédé du numéro de sa ligne, comme « #12 ») et sa réponse en grand dessous. La ligne entre aussitôt dans l'historique et apparaît à sa fin quand on quitte le champ. Un nombre ou une fonction tapé ensuite commence un nouveau calcul ; + − × ÷ et les autres continuent depuis la réponse (ans). Modifié avec ⌫ ou en touchant le calcul, [[!=]] crée une nouvelle ligne. Désactivez [[After =, keep the expression in the field with its answer]] dans les réglages pour que le champ se vide comme avant ([Vos trois premiers calculs](#first-steps)).
 - **Plus de place à l'écran** : un calcul court dont le calcul et la réponse tiennent sur une rangée s'affiche sur une rangée dans l'historique (#12  12 × 7 = 84) ([Historique et mémoire](#history)). Dans un outil avec une carte de résultats, la réponse principale s'affiche sur une ligne en bas de l'écran tant que la carte n'est pas visible (un toucher mène à la carte ; [Trouver un outil](#find-tools)). En remontant l'historique d'un écran ou plus avec le doigt, les touches se masquent ([[Hide the keys when scrolling back the history]] dans les réglages). Sur un grand écran de 840 dp de large ou plus, « 123 » et une page de fonctions s'affichent côte à côte ([Les pages de touches](#key-pages)).
-- **Lire un fichier d'historique (CSV)** (QCalc Pro) : [[Import a history file (CSV file)]] dans 🕘 lit un fichier exporté, et vous choisissez d'ajouter ses lignes à la fin ou de les mettre à la place de l'historique. Le fichier exporté a aussi des colonnes pour ★, les notes et # (le numéro de la ligne) ([Exporter et lire l'historique (CSV)](#export)).
+- **Lire un fichier d'historique (CSV)** (QCalc Pro) : [[Import a history file (CSV file)]] dans 🕘 → ⋯ lit un fichier exporté, et vous choisissez d'ajouter ses lignes à la fin ou de les mettre à la place de l'historique. Le fichier exporté a aussi des colonnes pour ★, les notes et # (le numéro de la ligne) ([Exporter et lire l'historique (CSV)](#export)).
 - **Arrêter de modifier une ligne** : [[Cancel]] en toutes lettres à droite de la bande. Le bouton Retour, AC et Échap l'arrêtent aussi (l'historique reste comme il était ; [Modifier une ligne de l’historique](#edit-line)).
 - **Corrigé** : dans les lieux avec un décalage horaire et l'heure d'été, un calcul d'heures pouvait être décalé d'une heure. Avec TalkBack, la relecture de l'historique pouvait revenir à la fin. Avec des réponses de 200 000 chiffres dans l'historique, changer la taille du texte à deux doigts était lent. Avec une virgule décimale, la somme des lignes choisies s'affichait comme « 8;25 ». Un exemple du premier écran touché au milieu d'un autre calcul pouvait donner la réponse suivante en décimal.
 - **Ce qui est arrivé avec la 1.17.0** :
@@ -228,7 +228,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | N° | Nom | À quoi ça sert |
 | 1 | ☰ (menu) | Ouvre les outils, les graphiques, les listes, les réglages et plus |
 | 2 | Boutons | « RAD · 15 ch. ▾ » indique l’unité d’angle et la précision actuelles. Un toucher ouvre une liste avec l’unité d’angle, exact ou approché, la base et la précision ; elle se ferme dès que vous choisissez. Dans [[Simple]] et [[Conversion]], il n’affiche que les chiffres. Les boutons exact ou approché et décimal ou hexadécimal ne s’affichent que si vous les avez changés par rapport au réglage initial |
-| 3 | 🕘 (menu de l'historique) | Rechercher dans l'historique, choisir des lignes, exporter, effacer |
+| 3 | 🕘 (historique) | Rechercher dans l'historique, choisir des lignes, exporter, effacer |
 | 4 | Historique | Les calculs et leurs résultats, le plus récent en bas |
 | 5 | Champ de saisie | Là où vous saisissez ; dessous, le résultat pendant la saisie (l'aperçu) |
 | 6 | Pages de touches | Passent d'une des cinq pages 123, Fonctions, Analyse, Matrice et ≦∈α (symboles) à l'autre |
@@ -323,8 +323,8 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :what: Les calculs et les résultats restent dans l'historique, jusqu'à 300 lignes. 🕘 en haut à droite recherche, additionne les lignes choisies, exporte et efface.
 :step: Une ligne réagit selon l’endroit touché : **toucher son résultat** pour utiliser la valeur ([[!=]] crée une nouvelle ligne ; [Insérer un résultat d'un toucher](#tap-insert)) ; **toucher son expression** pour modifier la ligne ([[!=]] la remplace ; [Modifier une ligne de l’historique](#edit-line)).
 :step: ⋯ à gauche d'une ligne propose [[☆ Pin at the top]] et [[Add a short note]].
-:step: 🕘 propose [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]] et [[Clear the whole history]].
-:shot: history | Le menu de l'historique de 🕘
+:step: 🕘 ouvre l'historique sur tout l'écran, avec les lignes sous [[Today]], [[Yesterday]] et leur date. Cherchez dans le champ du haut ; [[Select]] donne la somme et la moyenne des lignes choisies et les copie ; ⋯ contient [[Export the history (CSV file)]], [[Import a history file (CSV file)]] et [[Clear the whole history]]. Toucher une ligne fait la même chose que dans l'historique habituel. [[Back to the calculator]] (ou 🕘, ou le bouton Retour du téléphone) vous ramène, et ce que vous étiez en train de taper est toujours là.
+:shot: history | L'historique ouvert avec 🕘
 :tip: Pour parcourir vite un long historique, tournez du doigt la molette au bord droit vers le haut ou le bas. Lancée, elle continue de tourner ; un toucher l’arrête. Elle s’affiche quand toutes les lignes ne tiennent pas ; le balayage des lignes fonctionne comme avant.
 :tip: Les lignes épinglées avec une étoile restent même quand l'historique est plein.
 :tip: Un calcul court dont le calcul et la réponse tiennent sur une rangée à la taille de texte actuelle s'affiche sur une rangée : « #12  12 × 7 = 84 ». Une ligne qui ne tient pas, une matrice, les réponses exacte et approchée, une ligne avec une note et la ligne en cours de modification gardent deux rangées. Sur une rangée aussi, toucher le calcul modifie la ligne, toucher la réponse la met dans le champ, et le numéro, l'appui long et ⋯ marchent comme avant.
@@ -359,7 +359,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Choisissez « Insérer #12 (cette ligne par son numéro) » dans le ⋯ d'une ligne : `#12` entre dans le champ de saisie. Taper `#` et le numéro marche aussi.
 :step: Pendant la saisie, le résultat avec `#12` s'affiche sous le champ de saisie.
 :step: Un numéro appartient à sa ligne : supprimer d'autres lignes ne le change pas, et aucun numéro n'est donné deux fois.
-:step: [[Clear the whole history]] dans 🕘 fait recommencer les numéros : la ligne suivante est #1. [[Undo]] juste après ramène les anciennes lignes avec leurs numéros ; les lignes calculées entre-temps prennent les numéros suivants, et leur #2 est ajusté. Un #12 d’avant resté dans le champ de saisie devient #? (cette ligne n’est plus dans l’historique), pour ne jamais utiliser une nouvelle ligne par erreur.
+:step: [[Clear the whole history]] dans 🕘 → ⋯ fait recommencer les numéros : la ligne suivante est #1. [[Undo]] juste après ramène les anciennes lignes avec leurs numéros ; les lignes calculées entre-temps prennent les numéros suivants, et leur #2 est ajusté. Un #12 d’avant resté dans le champ de saisie devient #? (cette ligne n’est plus dans l’historique), pour ne jamais utiliser une nouvelle ligne par erreur.
 :step: Quand la ligne 12 est modifiée, l'application demande s'il faut recalculer les lignes en dessous qui utilisent `#12` ([Modifier une ligne de l’historique](#edit-line)).
 :example: La ligne 12 est `= 250` et la ligne 13 est `= 3` : `#12 × #13` → `= 750`
 :mistake: Le numéro d'une ligne supprimée, ou d'une ligne en dessous de celle en cours de modification, ne peut pas servir ; un message le dit. Quand une ligne utilisée est supprimée, une note sous la ligne le dit.
@@ -374,13 +374,13 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 ## pins-notes | Épingles, notes et recherche
 :step: Choisissez [[☆ Pin at the top]] dans le ⋯ d'une ligne : elle monte avec les autres lignes épinglées.
 :step: Choisissez [[Add a short note]] dans ⋯ et écrivez une note courte. Elle s'affiche au-dessus du calcul.
-:step: Dans 🕘, [[Search the history]] n'affiche que les lignes dont le calcul, le résultat ou la note contient les mots tapés.
+:step: Dans 🕘, tapez dans le champ du haut : seules les lignes dont le calcul, le résultat ou la note contient ces mots s'affichent.
 :example: Une ligne avec la note « loyer » apparaît quand vous cherchez « loyer ».
 :tip: Écartez ou rapprochez deux doigts sur l’historique ou sur le champ de saisie pour agrandir ou réduire son texte (chacun à part ; [[Text size: history]] et [[Text size: input field and result]] dans les réglages le remettent). Pour une seule ligne, [[Text size of this line]] dans son ⋯.
 :step: Pendant la recherche, [[Select]] (avec le nombre trouvé) choisit toutes les lignes trouvées et montre leur somme et leur moyenne.
 
 ## select-sum | Additionner des lignes
-:step: Choisissez [[Select lines: sum, average, copy]] dans 🕘. [[Select: sum and average]] dans le ⋯ d'une ligne commence avec cette ligne choisie et affiche la somme tout de suite.
+:step: Choisissez [[Select]] dans 🕘. [[Select: sum and average]] dans le ⋯ d'une ligne commence avec cette ligne choisie et affiche la somme tout de suite.
 :step: Touchez les lignes à additionner. Un appui long sur une ligne choisit toutes les lignes depuis la dernière choisie jusqu'à elle.
 :step: La somme et la moyenne s'affichent en bas, avec leur unité si les unités concordent. Des lignes affichées en décimales donnent une somme décimale. [[Copy]] copie les lignes (sans séparateurs de milliers).
 :step: [[Copy as a table]] copie les expressions et les résultats des lignes choisies en deux colonnes séparées par une tabulation : collées dans un tableur, elles forment une colonne d'expressions et une colonne de résultats.
@@ -393,9 +393,9 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 ## export | Exporter et lire l'historique (CSV)
 :pro:
 :what: Enregistre l'historique dans un fichier CSV que les tableurs ouvrent.
-:step: Choisissez [[Export the history (CSV file)]] dans 🕘.
+:step: Choisissez [[Export the history (CSV file)]] dans 🕘 → ⋯.
 :step: Choisissez où l'enregistrer dans l'écran d'enregistrement d'Android.
-:step: Pour relire un fichier exporté, choisissez [[Import a history file (CSV file)]] dans 🕘 puis le fichier. Choisissez d'ajouter ses lignes à la fin (une ligne de même heure et de même calcul qu'une ligne de l'historique n'est pas ajoutée) ou [[Replace the history with them]]. Même alors, [[Undo]], affiché aussitôt, revient en arrière. Les réponses arrivent telles qu'elles sont dans le fichier (elles ne sont pas recalculées).
+:step: Pour relire un fichier exporté, choisissez [[Import a history file (CSV file)]] dans 🕘 → ⋯ puis le fichier. Choisissez d'ajouter ses lignes à la fin (une ligne de même heure et de même calcul qu'une ligne de l'historique n'est pas ajoutée) ou [[Replace the history with them]]. Même alors, [[Undo]], affiché aussitôt, revient en arrière. Les réponses arrivent telles qu'elles sont dans le fichier (elles ne sont pas recalculées).
 :step: En plus de l'heure, du calcul et de la réponse, le fichier a des colonnes pour ★, les notes et # (le numéro de la ligne) ; ★ et les notes reviennent à la lecture. Les lignes lues reçoivent de nouveaux numéros, et #12 dans leurs calculs passe au nouveau numéro de cette ligne (#12 d'une ligne absente du fichier, ou d'un ancien fichier sans la colonne #, devient #?).
 :tip: Pour coller seulement les lignes choisies dans un tableur, utilisez [[Copy as a table]] ([Additionner des lignes](#select-sum)).
 :tip: Pour protéger aussi les notes et les paramètres, pas seulement l’historique, utilisez [[Export data…]] (gratuit ; [Protéger vos données](#backup)).

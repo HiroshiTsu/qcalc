@@ -145,7 +145,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 ## new-1-17 | New in 1.17.1
 - **After =, the expression and its answer stay in the field**: [[!=]] leaves the expression in the field as one gray line (with the number of its line before it, such as "#12") and its answer large under it. The line goes into the history at once and shows at the end of the history when the field is left. A number or a function typed then starts a new calculation; + − × ÷ and the like go on from the answer (ans). Changed with ⌫ or a tap on the expression, [[!=]] makes a new line. Turn [[After =, keep the expression in the field with its answer]] off in the settings to have the field emptied as before ([Your first three calculations](#first-steps)).
 - **More room on the screen**: a short calculation whose expression and answer fit in one row shows in one row in the history (#12  12 × 7 = 84) ([History and memory](#history)). In a tool with a card of results, the main answer shows in one line at the bottom of the screen while the card is out of sight (a tap goes to the card; [Finding a tool](#find-tools)). Scrolling the history back a screen or more with a finger hides the keys ([[Hide the keys when scrolling back the history]] in the settings). On a large screen 840 dp wide or more, "123" and a page of functions show side by side ([The pages of keys](#key-pages)).
-- **Reading a history file (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 reads a file you exported, and you choose to add its lines at the end or to use them in place of the history. The exported file has columns for ★, notes and # (the number of the line) too ([Exporting and reading the history (CSV)](#export)).
+- **Reading a history file (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 → ⋯ reads a file you exported, and you choose to add its lines at the end or to use them in place of the history. The exported file has columns for ★, notes and # (the number of the line) too ([Exporting and reading the history (CSV)](#export)).
 - **Stopping the editing of a line**: [[Cancel]] in words at the right end of the band. The back button, AC and Esc stop it too (the history stays as it was; [Editing a line of the history](#edit-line)).
 - **Fixed**: in places with a time difference and summer time, a calculation of times could be one hour off. With TalkBack, reading back the history could jump back to its end. With answers of 200,000 digits in the history, two fingers changing the text size were slow. With a decimal comma, the sum of the lines selected showed like "8;25". An example of the first screen tapped in the middle of another calculation could make the next answer a decimal.
 - **What came in 1.17.0**:
@@ -227,7 +227,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 | No. | Name | What it is for |
 | 1 | ☰ (menu) | Opens the tools, the graphs, the lists, the settings and more |
 | 2 | Chips | “RAD · 15 dig ▾” is the angle unit and the precision now. A tap opens a list with the angle unit, exact or approximate, the base and the precision; it closes when you choose. In [[Simple]] and [[Conversion]] it shows the digits alone. The chips for exact or approximate and decimal or hexadecimal are shown only when changed from the first setting |
-| 3 | 🕘 (history menu) | Search the history, select lines, export, clear |
+| 3 | 🕘 (history) | Search the history, select lines, export, clear |
 | 4 | History | The expressions and their answers, the newest at the bottom |
 | 5 | Input field | Where you type. The answer while you type (the preview) shows under it |
 | 6 | Key pages | Switch between the five pages 123, Functions, Calculus, Matrix and ≦∈α (symbols) |
@@ -322,8 +322,8 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: The expressions and answers stay in the history, up to 300 lines. 🕘 at the top right searches, adds up chosen lines, exports and clears.
 :step: A line works in two ways, by where you tap it: **tap its answer** to use the value ([[!=]] makes a new line; [Tap to insert a result](#tap-insert)); **tap its expression** to edit the line ([[!=]] replaces it; [Editing a line of the history](#edit-line)).
 :step: ⋯ at the left of a line offers [[☆ Pin at the top]] and [[Add a short note]].
-:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]] and [[Clear the whole history]].
-:shot: history | The history menu of 🕘
+:step: 🕘 opens the history over the whole screen, its lines under [[Today]], [[Yesterday]] and their dates. Search in the box at the top; [[Select]] gives the sum and average of the lines you choose and copies them; ⋯ has [[Export the history (CSV file)]], [[Import a history file (CSV file)]] and [[Clear the whole history]]. Touching a line does the same as in the calculator. [[Back to the calculator]] (or 🕘, or the Back button of the phone) brings you back, and what you were typing is still there.
+:shot: history | The history opened with 🕘
 :tip: To move quickly through a long history, turn the wheel at its right edge up or down with a finger. Flick it and it goes on turning; touch it and it stops. It shows when there are more lines than fit; a swipe on the lines works as before.
 :tip: Lines pinned with a star stay when the history is full.
 :tip: A short calculation whose expression and answer fit in one row at the text size of now shows in one row: "#12  12 × 7 = 84". A line that does not fit, a matrix, the exact and the approximate answers, a line with a note and the line being edited keep two rows. In one row too, a tap on the expression edits the line, a tap on the answer puts it in, and the number, touching and holding and ⋯ work as before.
@@ -358,7 +358,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Choose "Insert #12 (this line by its number)" in the ⋯ of a line: `#12` goes into the input field. Typing `#` and the number works too.
 :step: The answer with `#12` shows under the input field while you type.
 :step: A number belongs to its line: deleting other lines does not change it, and no number is given twice.
-:step: [[Clear the whole history]] in 🕘 starts the numbers again: the next line is #1. [[Undo]] right after brings the old lines back with their numbers; the lines worked out in the meantime get the numbers after them, and their #2 changes to match. A #12 left in the input field from before becomes #? (that line is no longer in the history), so that it never uses a new line by mistake.
+:step: [[Clear the whole history]] in 🕘 → ⋯ starts the numbers again: the next line is #1. [[Undo]] right after brings the old lines back with their numbers; the lines worked out in the meantime get the numbers after them, and their #2 changes to match. A #12 left in the input field from before becomes #? (that line is no longer in the history), so that it never uses a new line by mistake.
 :step: When line 12 is edited, the app asks whether to work out again the lines below that use `#12` ([Editing a line of the history](#edit-line)).
 :example: Line 12 is `= 250` and line 13 is `= 3`: `#12 × #13` → `= 750`
 :mistake: The number of a deleted line, or of a line below the one being edited, cannot be used; a message says so. When a line used is deleted, a note under the line says so.
@@ -373,13 +373,13 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 ## pins-notes | Pins, notes and search
 :step: Choose [[☆ Pin at the top]] in the ⋯ of a line: it moves up with the other pinned lines.
 :step: Choose [[Add a short note]] in ⋯ and write a short note. It shows above the expression.
-:step: In 🕘, [[Search the history]] shows only the lines whose expression, answer or note has the words you type.
+:step: In 🕘, type in the box at the top: only the lines whose expression, answer or note has those words are shown.
 :example: A line noted "rent" is found by searching for "rent".
 :tip: Spread or pinch two fingers on the history or on the input field to make its text larger or smaller (each on its own; [[Text size: history]] and [[Text size: input field and result]] in the settings set it back). For one line, [[Text size of this line]] in its ⋯.
 :step: While searching, [[Select]] (with the number found) chooses all the lines found and shows their sum and average.
 
 ## select-sum | Adding up lines
-:step: Choose [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] in the ⋯ of a line starts with that line chosen and shows the sum at once.
+:step: Choose [[Select]] in 🕘. [[Select: sum and average]] in the ⋯ of a line starts with that line chosen and shows the sum at once.
 :step: Tap the lines to add up. Touching and holding a line chooses all the lines from the one chosen last to it.
 :step: The sum and the average show below, with their unit when the units agree. Lines shown as decimals add up to a decimal. [[Copy]] copies the lines (without digit grouping).
 :step: [[Copy as a table]] copies the expressions and answers of the chosen lines in two columns, with a tab between them: pasted into a spreadsheet, they make a column of expressions and a column of answers.
@@ -392,9 +392,9 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 ## export | Exporting and reading the history (CSV)
 :pro:
 :what: Saves the history as a CSV file that spreadsheets can open.
-:step: Choose [[Export the history (CSV file)]] in 🕘.
+:step: Choose [[Export the history (CSV file)]] in 🕘 → ⋯.
 :step: Choose where to save it on Android's save screen.
-:step: To read an exported file back, choose [[Import a history file (CSV file)]] in 🕘 and the file. Choose to add its lines at the end (a line with the same time and expression as one in the history is not added) or [[Replace the history with them]]. Even then, [[Undo]] shown at once takes it back. The answers come as they are in the file (they are not worked out again).
+:step: To read an exported file back, choose [[Import a history file (CSV file)]] in 🕘 → ⋯ and the file. Choose to add its lines at the end (a line with the same time and expression as one in the history is not added) or [[Replace the history with them]]. Even then, [[Undo]] shown at once takes it back. The answers come as they are in the file (they are not worked out again).
 :step: Besides the time, the expression and the answer, the file has columns for ★, notes and # (the number of the line); ★ and notes come back when it is read. The lines read get new numbers, and #12 in their expressions is changed to the new number of that line (#12 of a line not in the file, or of an older file without the column #, becomes #?).
 :tip: To paste only the chosen lines into a spreadsheet, use [[Copy as a table]] ([Adding up lines](#select-sum)).
 :tip: To keep the notes and the settings too, not only the history, use [[Export data…]] (free; [Keeping your data](#backup)).
