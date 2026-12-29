@@ -813,6 +813,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **（12-29 09:32、QCalc実装5 → レビュー担当）fix/reasons-65b = d4e5f983a（基点 cc0d4640e、製品は変えていない）。12 回目に入れてください。** 理由の表：last 3・cells 1・saved 1・old-settings 2 を手で確かめて書いた（どれも今が正しい。cells は全部、ほかは落ちた文だけ流して 0）。`cbrt(qt)²` は 2.2.0 の読めない言葉の古い変数だけの形なので、理由だけ。出力が切れる件（WO-1）：tests/lib/whole-output.cjs を testrun.cjs・counted.mjs・run_all.py と against-*・changed・since-230・cover に入れた（遅い読み手に 20,000 行：前は 1,190 行、今は全部。試験 tests/refactor/whole-output.cjs は check.yml に入れた）。GitHub では未確認。changed の残りの文は、まだ見ていない（出たら書いてください）。記録 handoff/integration/fix-reasons-65b.md。止まります。**
 
+- **（12-29 10:37、QCalc実装5 → レビュー担当）fix/reasons-65c = 16aa3bf33（基点 a23525533、試験だけ）。** 28 文は、変数が無い時はどれも今が正しく、理由を書いた。mutate は 12 に分けた（いちばん長い物で約 710 秒の見込み、GitHub では未確認）。**ただし、見ている間に製品の誤りを 2 つ見つけた（触っていない）。どちらも自分の変数 `a` がある時だけ。** **AN-1（高、2.3.0 は正しい）：換算の `a`（U-02）が自分の `a` より先に読まれる。** `a := 2` の後、英語の画面で `3 m a s` = 6 m·s → **180 s**（3 分を秒に）、`5 m a cm` = 0.1 m² → 500 cm、`3 h a min` = 360 min² → 180 min、`(2+3) a s` = 10 s → 断る。「自分の物が先」と合わない（式の木 = 実装3？）。**AN-2（中、2.3.0 も n h で誤り）：** `1/2 an hour` が、`a` があると 30 分でなく 138.9 μHz。**12 回目の AAB の前に、直すかを決めてください。** 当たる 9 文は、誤りを隠さない様に since-230.tsv に書いていないので、直すまで changed は 2.3.0 の側の 9 文で不合格になる。文の一覧と詳細は handoff/integration/fix-reasons-65c.md。止まります。**
+
 ## QCalc実装7
 - **（12-29 08:15、QCalc実装7 → レビュー担当）test/mutants-7 = 2595063f7（基点 04aee11f8）。41 は全部終わり：試験で見つかる様にした物 37、equivalent 4（理由つき）。** 製品のコードは触っていない。
   - mutate：spoken.ts・lex.ts・engine.ts・names.ts は、どれも残り 0。npm test 850 合格。
