@@ -34,6 +34,11 @@ const EQUIVALENT = [
   ['mixed.ts', 'if (i > 1 && i % 2 === 0 && !follows(unit, name)) return null;', '>→>=', '(runTogether) i is even too, so 1 is none of them'],
   ['mixed.ts', '(w.length < 40 &&', '<→<=', '(runTogether) a guard against long words before a slow pattern: no unit has 40 letters, and one more or less is no matter'],
   ['mixed.ts', "terms.push({ sign: '+', v: { k: 'prod', side: false,", 'false→true', '(mixed) each part is one number and its unit: looked at again for amounts side by side, there is one, and it stays a product'],
+  // ((2.3.1, D-229) measures.ts: rateUnit)
+  ['measures.ts', "if (n0.k === 'other' || n0.k === 'refused' || r.k === 'other' || r.k === 'refused') return '';", '||→&&', "(rateUnit) the line is there for the types: what is not read has no units (unitsIn of other and refused: null), and '' is given for that below (!t || !c)"],
+  ['measures.ts', "const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0)", '>→>=', '(rateUnit) l has no unit with the power 0: those are left out just before'],
+  ['measures.ts', "const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0)", '<→<=', '(rateUnit) as >→>=: l has no unit with the power 0'],
+  ['measures.ts', "[b, q] = down[0] || ['', -1]", '-→', "(rateUnit) the −1 beside '': with no unit under the line b is '', no unit of the answer has that name, and per and q are looked at only after !b has gone back. (The other −→ of the line, '^' + -q, is killed by RU3: 10 USD/m^2.)"],
   ['vars.ts', "if (l.length > 1 && !value && !isFunction(w) && !given(w) && l.every((c) => one.includes(c))) return l.map((name, at) =>", '>→>=', '(namesIn) a word of one letter that is one of the names: the line below gives it at 0 as well (inWord of a letter in itself)'],
   ['asks.ts', "for (const at of inWord(n.name, name, t[n.b] || ''))", '||→&&', '(lettersAt) what is after the name matters to inWord only for "(" after a function\'s name with letters before it (afib(3)), and that is a call in the tree, no name'],
   ['asks.ts', "if (n.k !== 'other' && n.k !== 'refused') look(n, false);", '&&→||', '(converted) always true: what is not read has no parts (parts), so nothing is found in it; the line is there for the types'],

@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solutions, solveSaid, unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders } from '../src/asks.ts';
+import { solutions, solveSaid, unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders, oneLimit } from '../src/asks.ts';
 import { widthsGiven, widthsKept, widthsTyped } from '../src/engine.ts';
 import { useDefined } from '../src/symbols.ts';
 import { typedText, sameText } from '../src/typed.ts';
@@ -212,4 +212,23 @@ test('AK-S2 solve … in words: all of it is solved', () => {
   const none = (): string => '';
   for (const [t, want] of [['solve x^2-5x+6=0', 'solve(x^2-5x+6=0)'], ['solve 3t=6 for t', 'solve(3t=6, t)'], ['solve 3x=6 for x', 'solve(3x=6)'], ['solve (x+1)(x-2)=0', 'solve((x+1)(x-2)=0)'], ['solve x+y=3, x-y=1', 'multisolve([x+y=3, x-y=1], [x, y])'], ['solve x+y=3 and x-y=1 for y, x', 'multisolve([x+y=3, x-y=1], [y, x])'],
     ['solve x+y+z=3, x-y=1', 'solveʼ x+y+z=3, x-y=1'], ['solve (x^2=4)', ''], ['solve(x^2=4) + 1', ''], ['solve 5', ''], ['solver x=3', '']]) assert.equal(solveSaid(t, none), want, t);
+});
+// ((2.3.1, D-229) what the mutation test found that no test asked: MUTANTS-65.txt of coord/2.2.0)
+test('US-3 an integral with one limit alone: what is typed, without the limit and with the other', () => {
+  for (const [t, whole, without, both] of [['∫(x, x²)', '∫(x, x²)', '∫(x)', '∫(x, x², □)'], ['integrate(x^2, 0)', 'integrate(x^2, 0)', 'integrate(x^2)', 'integrate(x^2, 0, □)'], ['1 + integrate((x+1)(x+2), -1)·2', 'integrate((x+1)(x+2), -1)', 'integrate((x+1)(x+2))', 'integrate((x+1)(x+2), -1, □)'], ['integral(x^2, sin(1))', 'integral(x^2, sin(1))', 'integral(x^2)', 'integral(x^2, sin(1), □)']] as const) assert.deepEqual(oneLimit(t), [whole, without, both], t);
+  // both limits, none, the variable, a list, a text; without its brackets, or not closed yet; no integral
+  for (const t of ['integrate(x^2, 0, 1)', 'integrate(x^2)', 'integrate(t^2, t)', 'integrate(x^2, x)', 'integrate(x^2, a)', 'integrate(x^2, [1])', 'integrate(x^2, "x")', 'integrate x^2, 0', 'integrate x^2, (0)', 'integrate(x^2, 0', 'sin(3)', '2 + 3', 'x = = 3']) assert.equal(oneLimit(t), null, t);
+});
+test('EQ1 a unit in an equation is no unknown of it; what cannot be read is no equation', () => {
+  for (const [t, ask] of [['x^2 + 1 m^2 = 0', 'solve(x^2 + 1 m^2 = 0)'], ['y^2 + 3 = 0 kg', 'solve(y^2 + 3 = 0 kg, y)']] as const) assert.deepEqual(unsolved(t, 'false'), { why: 'none', ask }, t);
+  for (const [t, r] of [['x = = 3', 'false'], ['2 +* 3 = x', 'false'], ['x^2+1 = 0', 'x = = 3']] as const) assert.equal(unsolved(t, r), null, t + ' | ' + r);
+  // (an answer with an "or" in it is taken for solutions, x = 2 or x = −2: nothing is offered, not where the engine left an "or" of the equation's own either, as it does here)
+  assert.equal(unsolved('x + (x > 2 or x < 1) = 5', 'x + (x > 2 or x < 1) = 5'), null); assert.deepEqual(unsolved('x + (x > 2) = 5', 'x + (x > 2) = 5'), { why: 'left', ask: 'solve(x + (x > 2) = 5)' });
+});
+test('EQ2 two equations have one other order', () => {
+  assert.deepEqual(otherOrders('multisolve([x+y = 3, x-y = 1], [x, y])'), ['multisolve([x-y = 1, x+y = 3], [x, y])']); assert.deepEqual(otherOrders('multisolve([x = 1], [x])'), []);
+});
+test('AK-N the name that a function is asked for by: the engine’s of a word of another language, the typed one when only its capitals differ; an integral is not asked for', () => {
+  for (const [t, name] of [['mcd(12, 8)', 'gcd'], ['choose(5, 2)', 'comb'], ['sin(3)', 'sin'], ['SIN(3)', 'SIN'], ['Sqrt(4)', 'Sqrt']] as const) assert.deepEqual(Array.from(notices(t)!.calls), [[name, true]], t);
+  assert.equal(notices('integrate(x^2)')!.calls.size, 0);
 });
