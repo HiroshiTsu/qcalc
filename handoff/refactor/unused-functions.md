@@ -21,7 +21,7 @@
 | decParts | 8737 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 39416 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（231）
+## core の関数でページが呼ばないもの（232）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -162,7 +162,7 @@
 | QalcCore.tree.properFraction | core の中で 5 回 | ない |
 | QalcCore.tree.angles | core の中で 3 回 | ある |
 | QalcCore.tree.letter | core の中で 49 回 | ある |
-| QalcCore.tree.uses | core の中で 25 回 | ある |
+| QalcCore.tree.uses | core の中で 27 回 | ある |
 | QalcCore.tree.variableFirst | core の中で 4 回 | ない |
 | QalcCore.tree.valued | core の中で 8 回 | ない |
 | QalcCore.tree.single | core の中で 5 回 | ない |
@@ -215,9 +215,10 @@
 | QalcCore.history.TRANSIENT | — | ある |
 | QalcCore.history.FORMAT | — | ある |
 | QalcCore.linenames.above | core の中で 12 回 | ある |
+| QalcCore.linenames.namesOf | core の中で 5 回 | ある |
 | QalcCore.linenames.used | core の中で 23 回 | ある |
 | QalcCore.linenames.isFunction | core の中で 6 回 | ない |
-| QalcCore.linenames.inDefinition | core の中で 2 回 | ある |
+| QalcCore.linenames.inDefinition | core の中で 3 回 | ある |
 | QalcCore.linenames.at | core の中で 325 回 | ある |
 | QalcCore.linenames.past | — | ある |
 | QalcCore.linenames.gone | core の中で 3 回 | ある |
