@@ -53,7 +53,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   }));
   const wv = (await places(p)).find((x) => x.n === '#6');
   check('LP03', '48 x 48 to touch', touch.every((x) => x[1] >= 46 && x[2] >= 46 && x[3] >= -4 && x[4] >= -2 && x[5] >= 48 && x[6] >= 38) && wv.wv, { touch, wv });
-  await p.locator('#btn-hist').tap(); await sleep(400); await p.locator('[data-key="h-select"]').first().tap(); await sleep(800);
+  await p.locator('#btn-hist').tap(); await sleep(500); await p.locator('#hist-more').tap(); await sleep(500); await p.locator('[data-key="h-select"]').first().tap(); await sleep(800);
   const sel = await places(p), box = await p.evaluate(() => { const i = document.querySelector('#history .h-item'), s = getComputedStyle(i, '::before'), no = i.querySelector('.h-no').getBoundingClientRect(), t = i.getBoundingClientRect(); return { right: parseFloat(s.left) + parseFloat(s.width), mid: parseFloat(s.top) + parseFloat(s.height) / 2, no: no.left - t.left, noMid: (no.top + no.bottom) / 2 - t.top, edge: no.left }; });
   check('LP04', 'choosing: the box, then the number', one(sel.map((x) => ({ ...x, mx: 0 }))) && box.right <= box.no && Math.abs(box.mid - box.noMid) <= 1 && box.edge >= 0 && !sel.some((x) => x.under.length || x.cut), { sel, box });
   await p.context().close();
@@ -74,7 +74,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   check('LP07', '320 x 640 after =: the line before in sight', after.lastIn && after.whole >= 1 && after.keys, after); await p.context().close();
   const hints = [];
   for (const w of [320, 360]) for (const lang of ['en', 'de', 'es', 'fr', 'it', 'id', 'pt-BR', 'ja', 'ko', 'zh-TW']) {
-    const q = await open({ w, h: 640, lang }); await calc(q, ['rate := 7', '1+1']); await clear(q);
+    const q = await open({ w, h: 640, lang }); await calc(q, ['rate := 7', '1+1']); await q.locator('.key').filter({ hasText: /^AC$/ }).first().tap(); await sleep(500); // (AC after =: emptied by typing, K-1 has "Undo" there too, and the two are in the row above)
     const x = await q.evaluate(() => { const e = document.querySelector('#expr'), c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(e, '::placeholder'), v = document.querySelector('#varsbtn').getBoundingClientRect(), b = e.getBoundingClientRect(); c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; return { text: Math.round(c.measureText(e.placeholder).width), room: e.clientWidth, h: Math.round(document.querySelector('.entry').getBoundingClientRect().height), beside: v.height > 0 && v.left >= b.right - 1 && v.top >= b.top && v.bottom <= b.bottom }; });
     if (x.text > x.room || x.h > 64 || !x.beside) hints.push([w, lang, x]); await q.context().close();
   }
