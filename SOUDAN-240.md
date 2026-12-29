@@ -349,3 +349,14 @@
 - **表の 5 つは全部直した。残りなし。** ①histfind240 HS12〜14（計算が続いている間に開いて探す形に） ②計算中に開いても、終わった行がその場で出る ③文字 200 % で検索の欄を 1 段にし、打った言葉が見える ④外付けのキーボードで字を打つと、電卓に戻ってカーソルの所に入る ⑤選ぶ画面のボタンは、入らない時だけ 2 段以上に（10 言語 × 320・360 px × 200 % で、画面の外は 0）
 - 流した試験：widehist240 14、histfind240 15、npm test 877、typecheck・ratchet・parts（2435）・types（198）・map。GitHub・全体試験・実機は流していない。
 - 記録は handoff/integration/feature-wide-history-240.md。ここで止まる。
+
+# QCalc実装2：R05・R06 と残り（12-29 19:5x。fix/review-hist-240 = 66778a725、基点 test/merge-240 = 2b2f1b138）
+
+- **①〜④ は全部直した**（コミットは 2 つ：R05・R06 = 03df5eaa3、残り = 66778a725）。記録は handoff/integration/history-240.md。
+  - R05：上の定義が計算できない時（#1 が消えた、時間切れなど）は、計算し直さず理由を出し、前の答えを残す。
+  - R06：CSV の種類の列に stale と書く。2.3.1 の本物の画面で、新しい CSV が読める事（値はそのまま、知らせは出ない）を確かめた。「計算し直せませんでした」の行も、読むと「古いかもしれません」になる（理由の文は残らない）。
+  - ② 注意の文は、今の言語で言い直す。③ CSV に own:a:b（自分で決めた名前）を書く。2.3 までの行の c や G も見分ける。④ 桁数 5 でも #n は ± を残す（5.123456±0.000001 の #n × 3 が 15.370368±0.000003）。
+- **触った所**：0150（giveLine・giveNames・recalcLine の周り）、0550 の種類の列、0100 の setInput、0070 の saveHistoryNow、0090 の localMessage、0020 の tr・trf（文を覚える）、qc-one.js、core の linenames・history。tr・trf はどの画面も通るので、まとめた後に見てほしい。
+- **流した試験**：npm test 878 合格、型・build・map・parts・ratchet 合格、repro.cjs の R05・R06 合格。画面：histnames240 52、histlow240 9（新しい）、csvkept210 9、csvappend210・csvresults210・histcsvrefs210・toolcsv210 合格（後ろの 4 本は、②〜④ の前のコミットで流した）。
+- **流していない**：ほかの画面の試験（± の試験 value・spread、M+ など。④ は setInput を通る）、tests/reading、20 万桁の回帰、全体試験、実機。histfind240 の HS12〜14 は実装3。
+- **残り**：2.3 までに保存された注意の文は前の言語のまま。2.3 までに書いた CSV は、自分で決めた名前の印が無いので見分けられない。どちらも、元の情報が残っていないため直せない。
