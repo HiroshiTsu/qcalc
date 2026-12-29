@@ -4119,7 +4119,7 @@
     "t.e-g-rent-of-march.3533ed": "z. B. Miete März",
     "t.search-the-history.7d2510": "Verlauf durchsuchen",
     "t.expression-answer-or-note.4daa68": "Ausdruck, Ergebnis, Notiz",
-    "t.search.bce064": "Suchen",
+    "t.search.f54fbc": "Suchen …",
     "t.clear-the-search.a260c6": "Suche leeren",
     "t.no-line-contains.bc4f40": "Keine Zeile enthält „{0}“",
     "t.back-to-the-calculator.e381e8": "Zurück zum Rechner",

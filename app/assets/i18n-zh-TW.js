@@ -4123,7 +4123,7 @@
     "t.e-g-rent-of-march.3533ed": "例：三月房租",
     "t.search-the-history.7d2510": "搜尋歷史紀錄",
     "t.expression-answer-or-note.4daa68": "搜尋算式、答案、備註",
-    "t.search.bce064": "搜尋",
+    "t.search.f54fbc": "搜尋…",
     "t.clear-the-search.a260c6": "清除搜尋文字",
     "t.no-line-contains.bc4f40": "沒有包含「{0}」的行",
     "t.back-to-the-calculator.e381e8": "回到計算機",

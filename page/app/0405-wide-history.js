@@ -57,7 +57,7 @@
     if (!histWide || !hsInput.offsetWidth) return;
     const long = tr('t.expression-answer-or-note.4daa68', 'Expression, answer or note', '式・答え・メモを検索'), s = getComputedStyle(hsInput), c = document.createElement('canvas').getContext('2d');
     if (c) c.font = s.fontWeight + ' 15px ' + s.fontFamily;
-    hsInput.placeholder = c && c.measureText(long).width > hsInput.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4 ? tr('t.search.bce064', 'Search', '検索') : long; // num-ok: draw
+    hsInput.placeholder = c && c.measureText(long).width > hsInput.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4 ? tr('t.search.f54fbc', 'Search…', '検索…') : long; // num-ok: draw
   }
   onScreen(9.5, wideHint);
   // ---- the days: a heading before the first line of each day, only while the wide history is open. The days are those of the phone's clock

@@ -4115,7 +4115,7 @@
     "t.e-g-rent-of-march.3533ed": "es. affitto di marzo",
     "t.search-the-history.7d2510": "Cerca nella cronologia",
     "t.expression-answer-or-note.4daa68": "Espressione, risultato o nota",
-    "t.search.bce064": "Cerca",
+    "t.search.f54fbc": "Cerca…",
     "t.clear-the-search.a260c6": "Cancella la ricerca",
     "t.no-line-contains.bc4f40": "Nessuna riga contiene “{0}”",
     "t.back-to-the-calculator.e381e8": "Torna alla calcolatrice",
