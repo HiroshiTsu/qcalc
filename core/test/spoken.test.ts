@@ -187,11 +187,11 @@ test('AN-1 an answer before, #1 or ans, is one value beside the words; two value
   for (const t of ['2 ans squared', 'ans 3 squared', '#1#2 squared', 'answer squared', 'ans2 squared', '#1.5 squared', 'xans squared']) assert.equal(spokenExpr(t), '', t);
 });
 
-// (CL-2: of the whole of it, as "sine of 5²". The gate of the voice still stops them, so that the page says the word is not known, and no wrong value: EV-5, for the next version. In "" so that
-// evidence.cjs, which reads the sentences in '' here, does not count them among those that pass)
-test("sine of (1+3)² is of the whole of it, サイン(1+3)² of the sine", () => {
-  for (const [t, e] of [["the sine of (1+3)²", "sin((1+3)^2)"], ["cosine of (1+3)!", "cos((1+3)!)"], ["natural log of (1+3)^2", "ln((1+3)^(2))"], ["サイン(1+3)²", "(sin(1+3))^2"]] as const) {
-    assert.equal(spokenExpr(t), e, t); assert.equal(typeof ofVoice(t, e), t.startsWith("サ") ? "string" : "object", t);
+// (CL-2, EV-5: of the whole of it, as "sine of 5²" and as in 2.3.0; the gate reads it so too, and stops the other way round)
+test('EV-5 sine of (1+3)² is of the whole of it, サイン(1+3)² of the sine', () => {
+  for (const [t, e, no] of [['the sine of (1+3)²', 'sin((1+3)^2)', '(sin(1+3))^2'], ['cosine of (1+3)!', 'cos((1+3)!)', '(cos(1+3))!'], ['tangent of (1+3)³ + 1', 'tan((1+3)^3)+1', '(tan(1+3))^3+1'], ['natural log of (1+3)^2', 'ln((1+3)^(2))', '(ln(1+3))^(2)'],
+    ['the square root of (1+3)²', '√((1+3)^2)', '√((1+3)^3)'], ['2 times the sine of (1+3)²', '2×sin((1+3)^2)', '2×(sin(1+3))^2'], ['サイン(1+3)²', '(sin(1+3))^2', 'sin((1+3)^2)'], ['サイン(30)²', '(sin(30))^2', 'sin((30)^2)']] as const) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t); assert.equal(typeof ofVoice(t, no), 'object', t + ' ' + no);
   }
 });
 
@@ -219,7 +219,8 @@ test('MU-5 a scale after a number with a point is of the places, and only then; 
   for (const [t, e] of Object.entries({ 'two point five million': '2500000', 'two point one two three four five six seven eight million': '2123456.78', 'one plus pi/2': '1+π÷2', 'one plus two times x/2': '1+2×x÷2' })) assert.equal(spokenExpr(t), e, t);
   for (const t of ['2.5 million', 'two plus 2.5 million', 'two squared plus pi/2', 'two squared + x/2', 'two percent plus one plus x/2']) assert.equal(spokenExpr(t), '', t);
 });
-test('MU-7 nine digits after the point and a scale: stopped by the gate, no value (what tokens makes of it is 2.1234567891000000; when it is read as 2123456.789 this line is to be changed)', () => {
-  const t = "two point one two three four five six seven eight nine million"; assert.notEqual(typeof ofVoice(t, spokenExpr(t)), 'string');
-  assert.equal(ofVoice('two point one two three four five six seven eight million', '2123456.78'), '2123456.78');
+test('MU-7 EV-6 a scale after any number of digits after the point (nine and more were stopped)', () => {
+  for (const [t, e] of [['two point one two three four five six seven eight million', '2123456.78'], ['two point one two three four five six seven eight nine million', '2123456.789'], ['one plus two point one two three four five six seven eight nine million', '1+2123456.789'],
+    ['three point one four one five nine two six five three five billion', '3141592653.5'], ['three point one four one five nine two six five three thousand', '3141.592653']] as const) { assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t); }
+  for (const t of ['two point five plus one plus two plus three plus four plus 3.5 million', 'two plus 2.5 million']) assert.equal(spokenExpr(t), '', t);
 });

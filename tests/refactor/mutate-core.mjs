@@ -26,7 +26,7 @@ const TESTS = { 'measures.ts': ['core/test/rateunit.test.ts', 'core/test/tree.te
 const EQUIVALENT = [
   // (gap: was there a space before what comes next. next() sets it before it is looked at, but at the start of the text, where a / begins no expression)
   ['spoken.ts', "let s = t.trim().replace(/\\s+/g, ' '), typed = '', gap = false", 'false→true'],
-  ['spoken.ts', "if (after() === 'num' && l.length > 1 && l.slice(-9).some((x) => x.v === 'point')", '>→>=', '(tokens) with one token before, that one is a number (after): it is no point'],
+  ['spoken.ts', "if (after() === 'num' && l.some((x) => x.v === 'point') && next(SCALE))", '===→!==', '(tokens) without a point before, a scale after a number is a second number (1000000) or an E6 that only the point takes: the sentence is left either way'],
   ['forms.ts', 'for (; j < t.length; j++) {', '<→<=', '(reciprocalRoots) one step after the end: there is no sign there, and j is past the end either way: the bracket is not closed'],
   // ((2.3.1, AN-1) angles.ts: the nodes that are made for the writer)
   ['angles.ts', "const toDefault = (x: Tree): Tree => ({ k: 'call', name: 'radtodef',", 'false→true', '(toDefault) bare is how a call was typed: the writer puts the brackets round every call'],
