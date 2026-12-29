@@ -1,0 +1,28 @@
+REASON (2.2.0) [value, engine] $5 a day   2.2.0: = 5 a·$·d   now: ≈ 784.4085 ¥/d
+REASON (2.2.0) [value, engine] $5 a meter   2.2.0: = 500 $·m³   now: ≈ 784.4085 ¥/m
+REASON (2.2.0) [value, reading] (1/2) an hour   2.2.0: = 500n ma·h   now: = 30 min
+REASON (2.2.0) [value, engine] (2+3) a day   2.2.0: = 5 a·d   now: ≈ 57.8703703703704 μHz
+REASON (2.2.0) [value, engine] (2+3) an hour   2.2.0: = 5n a·h   now: ≈ 1.38888888888889 mHz
+REASON (2.2.0) [value, engine] (2+3) kg a day   2.2.0: = 5 ka·g·d   now: = 5 kg/d
+REASON (2.2.0) [value, engine] (5) an hour   2.2.0: = 5n a·h   now: ≈ 1.38888888888889 mHz
+REASON (2.2.0) [value, engine] 0.12345678901234±5E-14   2.2.0: ≈ 0.123456789012340±0.000000000000050   now: ≈ 0.123456789012
+REASON (2.2.0) [value, engine] 1.2345678901234E5±5E-8   2.2.0: ≈ 123456.789012340±0.000000050   now: ≈ 123456.789012
+REASON (2.2.0) [value, engine] 1.2345678901234±5E-13   2.2.0: ≈ 1.23456789012340±0.00000000000050   now: ≈ 1.23456789012
+REASON (2.2.0) [value, reading] 1.4142135623731±5E-14*3   2.2.0: ≈ 4.24264068711930±0.00000000000015   now: ≈ 4.242640687119
+REASON (2.2.0) [value, reading] 1/2 an hour   2.2.0: = 500n ma·h   now: = 30 min
+REASON (2.2.0) [value, engine] 10 Mbps   2.2.0: = 10 μs·b   now: = 10 Mbit/s
+REASON (2.2.0) [value, engine] 10 Mbps/h   2.2.0: ≈ 0.00000000277777777777778 b   now: ≈ 2.77777777777778 kbit/s²
+REASON (2.2.0) [value, engine] 3 " x4"   2.2.0: = 3 " x4"   now: = 12 in²
+REASON (2.2.0) [value, engine] 3 "+4 "   2.2.0: = 3 "+4 "   now: = 7 in
+REASON (2.2.0) [value, engine] 5 ''   2.2.0: = 5""   now: = 127 mm
+REASON (2.2.0) [value, engine] 5 a day   2.2.0: = 43200000 s·m²   now: ≈ 57.8703703703704 μHz
+REASON (2.2.0) [value, engine] 5 day a day   2.2.0: = 5 a·d²   now: = 5 d
+REASON (2.2.0) [value, engine] 5 feet a miles   2.2.0: = 245264.0256 m⁴   now: ≈ 0.000946969696969697 mi
+REASON (2.2.0) [value, engine] 5 kg a day   2.2.0: = 5 ka·g·d   now: = 5 kg/d
+REASON (2.2.0) [value, engine] 5 kg a rem   2.2.0: = 5 J·m²   now: = 5 kg/rem
+REASON (2.2.0) [value, reading] 5 € 50 cent   2.2.0: ≈ 70008.4593074354 ¥²   now: = €5.5
+REASON (2.2.0) [value, engine] 5""   2.2.0: = 5""   now: = 5 in²
+REASON (2.2.0) [value, engine] 6 " x4"   2.2.0: = 6 " x4"   now: = 24 in²
+REASON (2.2.0) [value, engine] integrate(x^2, a)   2.2.0: = x³ / 3 + C   now: = ax² + C
+REASON (2.2.0) [value, reading] ½ an hour   2.2.0: = 500n ma·h   now: = 30 min
+REASON (2.3.0) value [none ] x to cm where x = 5 ft in m   2.3.0: x where x = (5*ft*in*m) to cm = 38709.6 cm³   now: x where x = (5*ft) to cm = 152.4 cm
