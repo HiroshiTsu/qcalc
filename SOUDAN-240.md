@@ -132,3 +132,11 @@
 - **G-1（高）** `mean([1E9 2])` → 1,000,000,002（正しくは 500,000,001）。`[1E9 2]` も [1,000,000,002] になる。空白で並べた 2 つの数を、数の言葉の足し算（one billion two）としてつなげている。根：E の書き方の数は、言葉の数の部品にしない。同じ型：`2E3 5`、`1e6 2e3`、`[1.5E3 20]`、k・M の付いた数、行列の行。
 - **G-2（高）** `diff(2 x 3, x)` → 0（正しくは 6）。`integrate(2 x 3, x)` → 6x + C（正しくは 3x² + C）、`solve(2 x 3 = 12, x)` → 解なし（正しくは 2）。x が変数の名前として式の中（2 番目の引数）にあるのに、間の x を × と読む。根：× と読む前に、同じ式で x を変数として使っているか（引数の名前、`x=`、定義した x）を見る 1 つの所で決める。同じ型：X・х（キリル文字）、`sum(2 x 3, x, 1, 5)`、`plot`、`f(x) = 2 x 3`。
 - 残り（履歴の計算し直し、燃費の 1.250）は、レビューが終わってから確かめて書く。
+
+## K-4 広い履歴（QCalc実装3）の触る所（12-29 17:30。枝 feature/wide-history-240、基点 08108d766）
+
+- 新しい部品：page/app/0405-wide-history.js（開く・閉じる、上の段、下の「電卓に戻る」、日付の見出し）。
+- 0400（検索と選ぶ）：hsBar・openHistSearch・closeHistSearch・filterHistory・openHistSelect・closeHistSelect。検索の欄は、上の帯から広い履歴の上の段へ移す（同じ欄と同じ探し方）。
+- 1〜3 行だけ足す所：0150 の historyActions と #btn-hist の押した時、0570 の qalcBack、0080 の autoFold、0120 の insertResult の終わり、0110 の openForm の始め、0090 の exprChanged の始め（どれも「電卓に戻る」の 1 行）。
+- **触らない物**：historyItem・historyMenu・placeNumbers・renderHistory（実装7・実装2 の持ち場）、editBand・syncLiveRow・startHistEdit（実装の持ち場）。見出しは行の間に置く別の要素（.h-day）で、広い履歴の間だけある。行（.h-item）の形は変えない。
+- 時計のボタンを押す試験（約 30 本）は、履歴のメニューを ⋯（#hist-more）から開く様に直す。
