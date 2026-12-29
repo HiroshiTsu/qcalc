@@ -5,6 +5,8 @@
 //   IP04 the app started again while an expression is typed: the caret where it was, in a box □ too; it was at the end
 //   IP05 a sign of two halves (😀) is named whole in the message
 //   IP06 3 h a min is 180 min (AN-3): the unit was lost, 180
+//   IP07 two values side by side in a row, one of them 1E9, stay two (G-1): mean([1E9 2]) was 1,000,000,002
+//   IP08 x is a letter in all of an expression (G-2): diff(2 x 3, x) was 0, the integral 6x, solve without an answer; 2 x 3 alone is 6
 //   IP-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-input240.js
 const ARGS = require('../lib/testrun.cjs');
@@ -34,6 +36,8 @@ const BASE = ARGS.base(8877), C = counter();
       C.check('IP04', 'the caret after a start', !four.length, four);
       const five = []; for (const t of ['5😀', '😀5']) { await put(p, t, t.length); await sleep(700); const m = await p.evaluate(() => document.getElementById('msg').textContent); if (!m.includes('😀')) five.push([t, m]); }
       C.check('IP05', 'the sign that is not read, whole', !five.length, five);
+      const rows2 = [['IP07', 'mean([1E9 2])', /500,?000,?001/], ['IP07', '[1E9 2]', /1,?000,?000,?000[ ,;]+2/], ['IP08', 'diff(2 x 3, x)', /^= 6$/], ['IP08', 'integrate(2 x 3, x)', /^=\s*3\s*x(?:²|\^2|2)/], ['IP08', 'solve(2 x 3 = 12, x)', /= 2$/], ['IP08', 'sum(2 x 3, x, 1, 5)', /^= 90$/], ['IP08', '2 x 3', /^= 6$/], ['IP08', '5 cm x 3 cm', /15 cm(?:²|\^2)/]];
+      for (const [id, t, want] of rows2) { const z = await H.calc(t); C.check(id, t, want.test(z.shown), z.shown); }
       const r = await H.calc('3 h a min'); C.check('IP06', '3 h a min', /^= 180 min$/.test(r.shown), r);
     }
     await H.ctx.close();

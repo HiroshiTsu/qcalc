@@ -1276,7 +1276,7 @@
   // ((AN-1, 2.3.2) what is given in words, as an expression (givenRead, 0090), where the names of the user's stay names: asked by all)
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const e = givenRead(s, names);
+    const e = QalcCore.lex.wholly(String(s), () => givenRead(s, names)); // (G-2: what x is, is asked of the whole and not of a part of it)
     return !e || !definedVars.size || QalcCore.asks.namesFirst(toInternal(normalizeJa(String(s))).trim(), e, definedVars) ? e : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
@@ -3698,7 +3698,7 @@
     const words = (w) => {
       const e = QalcCore.spoken.spokenExpr(w, names); if (e.includes(QalcCore.tree.UNREAD)) return e; // (sine of 30 squared: asked, SL-3)
       const passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
-      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w, w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w, names) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)

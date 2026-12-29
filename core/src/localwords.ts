@@ -420,7 +420,7 @@ export function percentAsked(t: string, names: readonly string[] = []): string {
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */
 export function toldOf(t: string, comma = true): { readonly word: string; readonly say: string }[] {
-  const e = oneAmount(localExpr(t) || t); // (5 ans en jours is 5 years: nothing to say)
+  const e = oneAmount(localExpr(t) || t, t); // (5 ans en jours is 5 years: nothing to say)
   return Object.keys(says).filter((w) => !mine(w) && new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' + (w === 'ans' ? '[ \u00a0]+' : '[ \u00a0]*') + w + '(?![\\p{L}\\d_(])', 'u').test(e)).map((word) => ({ word, say: comma ? says[word] : says[word].replace(/(\d),(?=\d)/g, '$1.') }));
 }
 const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, million: 6, billion: 9, trillion: 12 });
@@ -428,10 +428,12 @@ const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, mi
  * t with its numbers in words of size as one number each: 2 million 500 thousand and 2 thousand 500 are 2500000 and 2500, as people say an amount of money (1 millón 200 mil, 1 juta 200 ribu, which are
  * read as 1 million 200 thousand). They stood side by side, so that they were multiplied: 200,000,000,000 (SC-1). Each part has to fit into the zeros of the one before it: 3 thousand 2 million is left.
  */
-export function oneAmount(t: string): string { return coins(scales(t)); }
-function scales(t: string): string {
+export function oneAmount(t: string, typed = ''): string { return coins(scales(t, /\dE(?:9|12)(?!\d)/i.test(typed))); }
+// (G-1, 2.4.0: 1E9 that was typed is a number, not the billion of the words, and the cells of a row stand side by side: mean([1E9 2]) was that of 1000000002, [2 million 5] one cell)
+function scales(t: string, typed: boolean): string {
   if (!/\d(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12) )/i.test(t) || Object.keys(PLACES).some((w) => own(w))) return t;
-  return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|(?:m|b|tr)illion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|(?:m|b|tr)illion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string) => {
+  return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|(?:m|b|tr)illion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|(?:m|b|tr)illion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string, i: number) => {
+    if ((typed && /\dE/i.test(all)) || t.lastIndexOf('[', i) > t.lastIndexOf(']', i)) return all;
     let places = w ? PLACES[w.toLowerCase()]! : Number(e), sum = BigInt(n) * 10n ** BigInt(places); // num-ok: index (9 or 12)
     for (const m of rest.matchAll(/ +(\d+)(?: +(thousand|(?:m|b|tr)illion)|E(9|12))?/gi)) {
       const at = m[2] ? PLACES[m[2].toLowerCase()]! : m[3] ? Number(m[3]) : 0, v = BigInt(m[1]!) * 10n ** BigInt(at); // num-ok: index

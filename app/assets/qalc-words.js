@@ -301,12 +301,13 @@ let i=x.length;
 while(i&&isNoteChar(x[i-1]))i--;
 const w=x.slice(i);
 return(isTypedName(w)?own(w)||names.includes(w)||/^(?:ans|pi|π|e)$/.test(w):/[\d)\]²³!%‰]$/.test(x))?x:''}
-function toldOf(t,comma=true){const e=oneAmount(localExpr(t)||t);
+function toldOf(t,comma=true){const e=oneAmount(localExpr(t)||t,t);
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d'+(w==='ans'?'[ \u00a0]+':'[ \u00a0]*')+w+'(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma?says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))}
 const PLACES=Object.freeze({thousand:3,million:6,billion:9,trillion:12});
-function oneAmount(t){return coins(scales(t))}
-function scales(t){if(!/\d(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))return t;
-return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|(?:m|b|tr)illion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|(?:m|b|tr)illion|\^|!))))+)/giu,(all,n,w,e,rest)=>{let places=w?PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)*10n**BigInt(places);
+function oneAmount(t,typed=''){return coins(scales(t,/\dE(?:9|12)(?!\d)/i.test(typed)))}
+function scales(t,typed){if(!/\d(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))return t;
+return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|(?:m|b|tr)illion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|(?:m|b|tr)illion|\^|!))))+)/giu,(all,n,w,e,rest,i)=>{if((typed&&/\dE/i.test(all))||t.lastIndexOf('[',i)>t.lastIndexOf(']',i))return all;
+let places=w?PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)*10n**BigInt(places);
 for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|(?:m|b|tr)illion)|E(9|12))?/gi)){const at=m[2]?PLACES[m[2].toLowerCase()]:m[3]?Number(m[3]):0,v=BigInt(m[1])*10n**BigInt(at);if(places===0||v>=10n**BigInt(places)||v===0n)return all;sum+=v;places=at}
 return String(sum)})}
 const SMALL='(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])',COINS=new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?'+SMALL+'|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))','gu');

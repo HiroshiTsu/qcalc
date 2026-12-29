@@ -1,7 +1,7 @@
 // QCalc core: an expression as it is typed, read once, from the left, into one tree (2.2.1, D-133, handoff/plan/one-parser-221.md). What goes to the engine
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
 // tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
-import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
+import { fromAnswer, mapOutsideTexts, scan, letterX } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, ownValue, keptValue, withTwins } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { SPELT, schoolName, CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, CIRCULAR, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
@@ -1927,7 +1927,7 @@ function asMeant(t: Tok[], s: string): Tok[] {
     if (e && n.k === 'num' && /^[\d.]+$/.test(n.v) && m.k === 'name' && /^[€$£]$/.test(m.v) && m.b === n.a && !(t[j + 1] && t[j + 1].k !== 'op')) t.splice(--j, 2, { ...n, v: n.v + e, b: x.b });
   }
   // (6" x 4", 3 m x 4 m: between two sizes the letter is the sign of a product; it was 24x)
-  if (!own('x')) for (let j = 1; j < t.length - 1; j++) {
+  if (!own('x') && !letterX(s)) for (let j = 1; j < t.length - 1; j++) {
     const x = t[j], size = (q: Tok | undefined): boolean => !!q && ((q.k === 'op' && /^[′″]$/.test(q.v)) || (q.k === 'name' && !q.mine && !own(q.v) && OF_LENGTH.test(q.v)));
     if (x.k === 'name' && x.v === 'x' && !x.mine && t[j + 1].k === 'num' && size(t[j - 1]) && size(t[j + 2])) t[j] = { ...x, k: 'op', v: '×' };
   }

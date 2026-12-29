@@ -147,7 +147,16 @@ const m=/^(.*?)\s*[%‰]$/s.exec(t);
 return m&&(/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1])||inBrackets(m[1]))?t:''}
 function putValue(v,before,after){const p=percentOnly(v);
 return p&&/(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before)&&/^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after)?p:'('+v+')'}
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})})();
+function xIsLetter(t){if(!/x/.test(t))return false;
+if(/(?<![\p{L}\p{N}_])(?:diff|derivative|integrate|integral|solve2?|multisolve|dsolve|plot|limit|lim|extremum|taylor|series|romberg) ?\(|∫|(?<![\p{L}\p{N}_])dx(?![\p{L}\p{N}_])/u.test(t))return true;
+for(const m of t.matchAll(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu)){const a=t.slice(0,m.index),b=t.slice(m.index+1);if(!/[^\s\u00a0([{,;:=<>≤≥≠≈+−\-*/^×÷·⋅|∈→][ \u00a0]+$/u.test(a)||!/^[ \u00a0]+(?:[\d.($€£¥√∛π]|pi(?!\p{L}))/u.test(b))return true;}
+return false}
+let whole=0,letter=false;
+function wholly(t,read){if(!whole)letter=xIsLetter(t);
+whole++;
+try{return read()}finally{whole--}}
+const letterX=(t)=>(whole?letter:xIsLetter(t));
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX})})();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
 const CIRCULAR=Object.freeze(['sin','cos','tan','sec','csc','cot']);
@@ -757,7 +766,7 @@ if(x&&/^[kMGT]?B$/.test(a))return x+'/s';
 return(A==='D'&&came(/^[mµμn]s$/))||(/^k?cal(?:_|$)/.test(a)&&!came(/^k?cal/))||((A==='M'||A==='L3'||A==='L2'||(A==='L'&&(p===2||p===3)))&&!/^s(?:econds?)?$/.test(b)&&came(/^[mµμn]?s$/))?a+(p===1?'':'^'+p)+per:''}
 return Object.freeze({measureOf,isUnits,usualFor,radiansOver,rateUnit})})();
 // ---- core/src/tree.ts
-core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
+core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan,letterX=core.lex.letterX;
 var ENGINE_GREEK=core.symbols.ENGINE_GREEK,GREEK_FN=core.symbols.GREEK_FN,barsOf=core.symbols.barsOf,givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction,ownValue=core.symbols.ownValue,keptValue=core.symbols.keptValue,withTwins=core.symbols.withTwins;
 var unclearInverse=core.forms.unclearInverse;
 var SPELT=core.functions.SPELT,schoolName=core.functions.schoolName,CALL_NAMES=core.functions.CALL_NAMES,REST_NAMES=core.functions.REST_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,TEXT_NAMES=core.functions.TEXT_NAMES,TEXT_GIVING=core.functions.TEXT_GIVING,NUMBER_TEXTS=core.functions.NUMBER_TEXTS,DIGIT_NAMES=core.functions.DIGIT_NAMES,OBJECT_NAMES=core.functions.OBJECT_NAMES,CIRCULAR=core.functions.CIRCULAR,isBare=core.functions.isBare,isOfExpression=core.functions.isOfExpression,isOther=core.functions.isOther,isPowered=core.functions.isPowered,takingOf=core.functions.takingOf;
@@ -1360,7 +1369,7 @@ return t}
 function asMeant(t,s){oneMoney(t,s);
 for(let j=2;j<t.length;j++){const x=t[j],p=t[j-1],q=t[j-2],u=t[j-3],after=(n)=>p.k==='num'&&q.k==='name'&&!q.mine&&!own(q.v)&&n.test(q.v)&&!!u&&u.k==='num';if(x.k!=='op')continue;if(x.v==='′'&&p.k==='name'&&p.v==='min'&&p.a===p.b)t.splice(j--,1);else if(x.v==='′'&&after(/^(?:h|hrs?|hours?)$/))t[j]={...x,k:'name',v:'min'};else if(x.v==='″'&&after(/^min$/))t[j]={...x,k:'name',v:'s'};else if(x.v==='°'&&x.a===p.b&&p.k==='name'&&/^[CF]$/.test(p.v)&&!p.mine&&!own(p.v)&&q.k==='num'&&!(t[j+1]&&t[j+1].k==='num'))t.splice(--j,2,{...p,v:'°'+p.v,b:x.b});}
 for(let j=2;j<t.length;j++){const x=t[j],n=t[j-1],m=t[j-2],e=x.k==='name'&&x.a===n.b&&!x.mine&&!own(x.v)?BIG[x.v]:undefined;if(e&&n.k==='num'&&/^[\d.]+$/.test(n.v)&&m.k==='name'&&/^[€$£]$/.test(m.v)&&m.b===n.a&&!(t[j+1]&&t[j+1].k!=='op'))t.splice(--j,2,{...n,v:n.v+e,b:x.b});}
-if(!own('x'))for(let j=1;j<t.length-1;j++){const x=t[j],size=(q)=>!!q&&((q.k==='op'&&/^[′″]$/.test(q.v))||(q.k==='name'&&!q.mine&&!own(q.v)&&OF_LENGTH.test(q.v)));if(x.k==='name'&&x.v==='x'&&!x.mine&&t[j+1].k==='num'&&size(t[j-1])&&size(t[j+2]))t[j]={...x,k:'op',v:'×'};}
+if(!own('x')&&!letterX(s))for(let j=1;j<t.length-1;j++){const x=t[j],size=(q)=>!!q&&((q.k==='op'&&/^[′″]$/.test(q.v))||(q.k==='name'&&!q.mine&&!own(q.v)&&OF_LENGTH.test(q.v)));if(x.k==='name'&&x.v==='x'&&!x.mine&&t[j+1].k==='num'&&size(t[j-1])&&size(t[j+2]))t[j]={...x,k:'op',v:'×'};}
 const edge=(x)=>(x.k==='op'?(/^[([{]$/.test(x.v)?1:/^[)\]}]$/.test(x.v)?2:/^(?:[,;<>≤≥≠≈]|[=!<>]?=)$/.test(x.v)?3:0):x.k==='name'&&!x.mine&&/^(?:where|and|or)$/.test(x.v)?3:0);
 for(let i=t.length-1;--i>0;){if(i>=t.length||t[i].k!=='name'||!IS_TO.test(s.slice(t[i].a,t[i].a+5))||own(/^[^\s\u00a0]+/.exec(s.slice(t[i].a,t[i].a+5))[0])||/^[-+−×÷*/]$/.test(t[i-1].v))continue;let l=i,r=i+1,d=0,e;for(;l&&(e=edge(t[l-1]),d||!(e%2));l--)d+=e===2?1:e===1? -1:0;for(d=0;r<t.length&&(e=edge(t[r]),d||e<2);r++)d+=e===1?1:e===2? -1:0;const from=l?t[l-1].b:0;t.splice(l,r-l,...converts(t.slice(l,r),' '.repeat(from)+s.slice(from,t[r]?t[r].a:undefined)))}
 return t}
