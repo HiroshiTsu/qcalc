@@ -33,7 +33,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   }, [no, other]);
   const was = await chosen(); await by(2, 1); await sleep(500);
   check('OT02', 'the click that comes to another line does nothing', JSON.stringify((await chosen()).sort()) === JSON.stringify(was.concat('#2').sort()), { was, now: await chosen() });
-  await sleep(900); await page.locator('.hselbar .btn.primary').tap(); await sleep(900);
+  await sleep(900); await page.locator('.hselbar .btn.primary').tap(); await sleep(900); await page.locator('.wh-back, .wh-low').filter({ visible: true }).tap(); await sleep(900); // (2.4.0: Done goes back to the wide history)
   await page.locator('#expr').fill(''); await sleep(300);
   await by(1, 3); await sleep(700);
   const field = await page.locator('#expr').inputValue();
