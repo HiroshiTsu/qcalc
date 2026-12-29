@@ -4073,11 +4073,12 @@ html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) *
 /* (K-2, D-236) the menu of a line (qc-linemenu.js): six buttons with a picture and a word at the top, the rest under them, the rarest behind "Others" */
 .sheet .lm-top { display: flex; gap: 5px; padding: 0 2px 8px; }
 .sheet .lm-top.lm-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sheet button.lm-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1 1 auto; width: auto; min-width: 48px; min-height: 62px; padding: 7px 3px 6px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 12px; }
+.sheet button.lm-b { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1 1 auto; width: auto; min-width: 48px; min-height: 62px; padding: 7px 3px 6px; text-align: center; background: var(--accent-soft); color: var(--accent); border-radius: 12px; }
 .sheet button.lm-b.danger { color: var(--danger); }
 .sheet button.lm-b:active { background: var(--surface-2); }
 .sheet .lm-pic { display: flex; align-items: center; height: 24px; }
 .sheet .lm-pic.lm-no { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sheet :is(.lm-w, .lm-no)::after { content: attr(data-w); }
 .sheet .lm-w { font-size: 11.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .sheet .lm-three .lm-b { min-width: 0; }
 .sheet .lm-three .lm-w { max-width: 100%; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }

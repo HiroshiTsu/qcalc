@@ -29,7 +29,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     const box = (e) => e.getBoundingClientRect(), sh = box(document.querySelector('#sheet')), top = [...document.querySelectorAll('#sheet .lm-b')];
     return { keys: [...document.querySelectorAll('#sheet button')].map((b) => b.dataset.key), top: top.map((b) => b.dataset.key), rest: [...document.querySelectorAll('#sheet .lm-rest button')].map((b) => b.dataset.key),
       small: top.filter((b) => box(b).width < 47.5 || box(b).height < 47.5).length, out: top.filter((b) => { const x = box(b.querySelector('.lm-w')), y = box(b); return x.left < y.left - 0.5 || x.right > y.right + 0.5 || y.right > sh.right || y.left < sh.left; }).map((b) => b.textContent),
-      name: top.filter((b) => !b.getAttribute('aria-label').toLowerCase().includes(b.querySelector('.lm-w').textContent.toLowerCase())).length,
+      name: top.filter((b) => !b.querySelector('.sr-only').textContent.toLowerCase().includes(b.querySelector('.lm-w').dataset.w.toLowerCase())).length,
       seen: [...document.querySelectorAll('#sheet > button')].filter((b) => box(b).height && box(b).bottom <= innerHeight + 1).length, wide: document.querySelector('#sheet').scrollWidth - document.querySelector('#sheet').clientWidth };
   });
   const p = await open();
@@ -58,7 +58,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   check('LM07', 'Choose', await p.evaluate(() => document.body.classList.contains('hselect') && document.querySelectorAll('#history .h-item.sel').length === 1), 0);
   await p.locator('.hselbar .btn.primary').tap(); await sleep(700);
   await menu(p, 2); await key(p, 'star'); await menu(p, 2);
-  const star = await p.evaluate(() => { const b = document.querySelector('#sheet button[data-key="star"]'); return [b.textContent, b.querySelector('path').getAttribute('fill')]; });
+  const star = await p.evaluate(() => { const b = document.querySelector('#sheet button[data-key="star"]'); return [b.querySelector('.lm-w').dataset.w, b.querySelector('path').getAttribute('fill')]; });
   await key(p, 'star');
   check('LM08', 'Pin, then Unpin', star[0] === 'Unpin' && star[1] === 'currentColor' && !(await line(p, 2).evaluate((x) => x.classList.contains('starred'))), star);
   await menu(p, 3); await key(p, 'del'); const gone = await line(p, 3).count();

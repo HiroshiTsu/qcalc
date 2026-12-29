@@ -23,13 +23,13 @@
     for (const k of TOP) {
       const b = by(k);
       if (!b || !words[k]) continue;
-      const long = b.textContent.replace(/^[★☆]\s*/, ''), w = make('span', 'lm-w'), pic = make('span', 'lm-pic');
-      w.textContent = words[k];
-      if (k === 'ins-ref') { pic.classList.add('lm-no'); pic.textContent = no; }
+      const long = b.textContent.replace(/^[★☆]\s*/, ''), w = make('span', 'lm-w'), pic = make('span', 'lm-pic'), name = make('span', 'sr-only');
+      w.dataset.w = words[k]; w.setAttribute('aria-hidden', 'true'); pic.setAttribute('aria-hidden', 'true'); // (drawn by style.css: the text of the button stays its whole name)
+      if (k === 'ins-ref') { pic.classList.add('lm-no'); pic.dataset.w = no; }
       else pic.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="' + PIC[k] + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="' + (k === 'star' && pinned ? 'currentColor' : 'none') + '"/></svg>';
       // (the whole name for a screen reader, with the word that is seen in it: voice control finds a button by what it shows)
-      b.setAttribute('aria-label', long.toLowerCase().includes(words[k].toLowerCase()) ? long : words[k] + ': ' + long);
-      b.textContent = ''; b.append(pic, w); b.classList.add('lm-b');
+      name.textContent = long.toLowerCase().includes(words[k].toLowerCase()) ? long : words[k] + ': ' + long;
+      b.textContent = ''; b.append(pic, w, name); b.classList.add('lm-b');
       row.append(b);
     }
     const rest = REST.map(by).filter(Boolean), cancel = by('cancel');
