@@ -1223,7 +1223,7 @@
   }
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
-    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
+    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() }; saveDraft(); // (IP-3: the line is done: started again, the field held 1+1 as being typed, and 5 made it 1+15)
     // ((2.2.1, NG-613) nothing is typed in the notation now: with it the field was out of sight (nat-same, x + 1), and after = the answer stood alone, with no expression and no #n)
     entryEl.classList.remove('natural', 'nat-same');
     entryEl.classList.add('kept');

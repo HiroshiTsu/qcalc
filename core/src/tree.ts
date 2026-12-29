@@ -1,7 +1,7 @@
 // QCalc core: an expression as it is typed, read once, from the left, into one tree (2.2.1, D-133, handoff/plan/one-parser-221.md). What goes to the engine
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
 // tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
-import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
+import { fromAnswer, mapOutsideTexts, scan, letterX } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, ownValue, keptValue, withTwins } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { SPELT, schoolName, CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, CIRCULAR, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
@@ -1769,6 +1769,7 @@ function readOnce(typed: string, holes = false): Tree | Unread | Refused {
   } catch (e) {
     const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
     if (w) return { k: 'refused', why: 'name', text: w, first: '', second: '' };
+    if (n.k === 'refused' && /[\ud800-\udbff]$/.test(n.text)) return { ...n, text: n.text + String(typed).charAt(String(typed).indexOf(n.text) + n.text.length) }; // (IP-5: half of 😀 was named, a box with a question mark)
     return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
 // (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5, sin2x = 0.5 and ln2 = 1 stay equations: NG-828. expense = 5, expert, second1, cost_1 are names, as in 2.2.0: the x of exp is no x: NG-627)
@@ -1810,9 +1811,9 @@ const plain = (s: string): string => (/[“”„‟«»‘’‚‛•ħ]/.test
 // Not a name of the user's, int_0 := 5
 const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
 const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
-/** Is w more than one of a unit (miles, feet) that measures what u does? 5 km a miles is no "for each" but the "to" of Spanish, Italian and Portuguese. */
+/** Is w more than one of a unit (miles, feet, and min, AN-3) that measures what u does? 5 km a miles is no "for each" but the "to" of Spanish, Italian and Portuguese. */
 export const manyOf = (u: string, w: string): boolean => {
-  if (!/^(?:feet|inches)$/.test(w) && !(/s$/.test(w) && w.length > 3 && meaningOf(w.slice(0, -1)).is === 'unit')) return false;
+  if (!/^(?:feet|inches|min)$/.test(w) && !(/s$/.test(w) && w.length > 3 && meaningOf(w.slice(0, -1)).is === 'unit')) return false;
   const [a, b] = [u, w].map((n) => { const t = readOnce('1 ' + n, true); return t.k === 'other' || t.k === 'refused' ? null : measureOf(t as Tree); });
   return !!a && a === b;
 };
@@ -1926,7 +1927,7 @@ function asMeant(t: Tok[], s: string): Tok[] {
     if (e && n.k === 'num' && /^[\d.]+$/.test(n.v) && m.k === 'name' && /^[€$£]$/.test(m.v) && m.b === n.a && !(t[j + 1] && t[j + 1].k !== 'op')) t.splice(--j, 2, { ...n, v: n.v + e, b: x.b });
   }
   // (6" x 4", 3 m x 4 m: between two sizes the letter is the sign of a product; it was 24x)
-  if (!own('x')) for (let j = 1; j < t.length - 1; j++) {
+  if (!own('x') && !letterX(s)) for (let j = 1; j < t.length - 1; j++) {
     const x = t[j], size = (q: Tok | undefined): boolean => !!q && ((q.k === 'op' && /^[′″]$/.test(q.v)) || (q.k === 'name' && !q.mine && !own(q.v) && OF_LENGTH.test(q.v)));
     if (x.k === 'name' && x.v === 'x' && !x.mine && t[j + 1].k === 'num' && size(t[j - 1]) && size(t[j + 2])) t[j] = { ...x, k: 'op', v: '×' };
   }

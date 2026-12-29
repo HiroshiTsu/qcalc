@@ -272,12 +272,14 @@
   // ((AN-1, 2.3.2) what is given in words, as an expression (givenRead, 0090), where the names of the user's stay names: asked by all)
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const e = givenRead(s, names);
+    const e = QalcCore.lex.wholly(String(s), () => givenRead(s, names)); // (G-2: what x is, is asked of the whole and not of a part of it)
     return !e || !definedVars.size || QalcCore.asks.namesFirst(toInternal(normalizeJa(String(s))).trim(), e, definedVars) ? e : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
     if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // regex-ok: digits and a point only, in the engine's form (a plain number, ans at the start: nothing to look for)
+    // ((2.4.0, IP-7) the key of the decimal comma tapped twice: 1,,5 was the two values 1 and 0,5 without a word; with the decimal point 1,,5 is refused so already)
+    if (commaMode && QalcCore.lex.commaTwice(raw)) return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', ',,');
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
     if (given) return barsProblem(given) || treeProblem(given, true, raw);
     const r0 = dotInComma(raw);

@@ -1,7 +1,7 @@
 // QCalc core: what a voice says and what is written in words (2.3.0, NG-342), as it is typed: 5足す3 → 5+3, 五分の三 → (3/5), 1000円の3割引 → (1000¥−30%), 2 to the
 // power of 3 → 2^(3), half of 10 → (1/2)×10, square root of 16 plus 9 → √(16)+9. All of the text is read, or nothing: a word that is not known here leaves the text as it is,
 // for the tree, which says so. Words that the tree reads itself (plus, times, percent) do not make a text a spoken one. A name of the user's own is never a word of it.
-import { fractionAt } from './lex.ts';
+import { fractionAt, letterX } from './lex.ts';
 import { INFIX_NAMES } from './functions.ts';
 import { eitherScale } from './spellings.ts';
 import { meaningOf } from './meaning.ts';
@@ -141,11 +141,11 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
       put('word', v); said = true; hard = hard || !/^[+−×π]$/.test(v); spoken = spoken || !TREES.test(m![0]);
       if (v === 'point') while (next(POINT_DIGIT)) put('num', String(at('zero|' + ONES, m![1].toLowerCase(), 0)));
     }
-    else if (after() === 'num' && /^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s) && !/^x/i.test(s) && isUnit(/^[A-Za-zµμΩ]+/.exec(s)![0])) { next(/^[A-Za-zµμΩ]+/); put('unit', m![0]); }
+    else if (after() === 'num' && /^(?![xX])[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s) && isUnit(/^[A-Za-zµμΩ]+/.exec(s)![0])) { next(/^[A-Za-zµμΩ]+/); put('unit', m![0]); }
     else if (next(JA_UNIT)) { put('unit', JA_UNITS.get(m![0])!); spoken = true; }
     else if (next(JA_WORD)) { const v = JA_WORDS.get(m![0])!; put('word', v); spoken = true; hard = hard || !/^[+−×π]$/.test(v); }
     else if (/^x[\da-f]/i.test(s) && after() === 'num' && l[l.length - 1]!.v === '0') return null; // (0x1F足す1: a number of base 16, it was 0 × 1 F + 1; DW-3)
-    else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i)) put('word', '×');
+    else if (after() === 'num' && !letterX(t) && next(/^x(?=\s*\d)/i)) put('word', '×');
     // (half of #1, ans squared, #1の2割: an answer before is one value, as in the words of the other languages; AN-1)
     else if (after() !== 'num' && next(/^(?:#\d+|ans)(?![A-Za-z\d_.])/)) put('name', m![0]);
     else if (next(/^[xyzπ](?![\p{L}\d_])/iu)) put('name', m![0]);

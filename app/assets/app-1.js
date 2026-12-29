@@ -1277,12 +1277,14 @@
   // ((AN-1, 2.3.2) what is given in words, as an expression (givenRead, 0090), where the names of the user's stay names: asked by all)
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const e = givenRead(s, names);
+    const e = QalcCore.lex.wholly(String(s), () => givenRead(s, names)); // (G-2: what x is, is asked of the whole and not of a part of it)
     return !e || !definedVars.size || QalcCore.asks.namesFirst(toInternal(normalizeJa(String(s))).trim(), e, definedVars) ? e : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
     if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // regex-ok: digits and a point only, in the engine's form (a plain number, ans at the start: nothing to look for)
+    // ((2.4.0, IP-7) the key of the decimal comma tapped twice: 1,,5 was the two values 1 and 0,5 without a word; with the decimal point 1,,5 is refused so already)
+    if (commaMode && QalcCore.lex.commaTwice(raw)) return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', ',,');
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
     if (given) return barsProblem(given) || treeProblem(given, true, raw);
     const r0 = dotInComma(raw);
@@ -3334,7 +3336,7 @@
     if (/[\r\n]/.test(exprEl.value)) {
       const hadEnd = /[\r\n]\s*$/.test(exprEl.value);
       exprEl.value = exprEl.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-      if (hadEnd) { commit(); return; }
+      if (hadEnd && !/^insertFrom/.test(e.inputType || '')) { commit(); return; } // (IP-2: a cell copied in a spreadsheet ends with a line break: pasted into 5 × it was worked out at once, before the rest was typed)
     }
     // ((2.2.0, D-054 ⑥ S2) typed with the keyboard: <= >= != -> become ≤ ≥ ≠ → (not 5!=120; Settings › Input: qalc.symreplace)
     if (e.inputType === 'insertText' && store.get('qalc.symreplace', true) !== false && exprEl.selectionStart === exprEl.selectionEnd) {
@@ -3696,7 +3698,7 @@
     const words = (w) => {
       const e = QalcCore.spoken.spokenExpr(w, names); if (e.includes(QalcCore.tree.UNREAD)) return e; // (sine of 30 squared: asked, SL-3)
       const passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
-      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w, w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w, names) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
@@ -3745,7 +3747,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
   // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
@@ -6297,7 +6299,7 @@
   }
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
-    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
+    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() }; saveDraft(); // (IP-3: the line is done: started again, the field held 1+1 as being typed, and 5 made it 1+15)
     // ((2.2.1, NG-613) nothing is typed in the notation now: with it the field was out of sight (nat-same, x + 1), and after = the answer stood alone, with no expression and no #n)
     entryEl.classList.remove('natural', 'nat-same');
     entryEl.classList.add('kept');
@@ -18796,7 +18798,7 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value); QC.now.leave();
+    draftNow(); QC.now.leave();
   };
 
   // ---------------------------------------------------------------- boot
@@ -19152,8 +19154,9 @@
       const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
-        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
-        QC.steps.begin();
+        const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
+        exprEl.setSelectionRange(n, n);
+          QC.steps.begin();
       }
     });
     step('field', () => { autosize(); focusExpr(); });

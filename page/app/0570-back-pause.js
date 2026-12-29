@@ -690,6 +690,6 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value); QC.now.leave();
+    draftNow(); QC.now.leave();
   };
 

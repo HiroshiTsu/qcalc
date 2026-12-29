@@ -291,10 +291,22 @@ export function moneyIn(t: string): string[] {
 }
 
 /**
+ * One number pasted as it was copied elsewhere, its digits in groups: 1,234.5 and ¥1,234 where the decimal mark is ".", 1’234.5, 1.234,50 €. Typed, a "," between values separates them ([1 234.5]); a text that is one
+ * number and nothing else is that number, written for the mark of now without its groups (IP-1, 2.4.0). null: any other text (1,2,3 and 1,23 are values; 1,234 where "," is the decimal mark is 1.234).
+ */
+export function pastedNumber(text: string, mark: string): string | null {
+  const m = /^\s*([−+-]?)\s*((?:\p{Sc}|\p{Lu}{3}(?=[ \u00a0\d]))?)[ \u00a0]?([−-]?)([1-9]\d{0,2}(?:([,.'’\u202f\u2009\u00a0 ])\d{3}(?:\5\d{3})*)?)(?:([.,])(\d+))?((?:\s?(?:[^\s\d.,;=+×÷*/^()[\]{}<>−-]|(?<=\p{L})(?:[²³]|\/(?=\p{L})))+)?)\s*$/u.exec(text);
+  if (!m || !m[5] || (m[1] && m[3]) || m[6] === m[5]) return null;
+  if (!m[6] && m[5] === mark) return null; // (1,234 where "," is the decimal mark)
+  if ((m[5] === '.' ? mark === ',' : /\s/.test(m[5])) && (!m[6] || m[6] === mark)) return null; // (1.234,5 where "," is the decimal mark, 1 234.5: read as it is)
+  return m[1]! + m[3]! + m[2]! + (/\p{Lu}/u.test(m[2]!) ? ' ' : '') + m[4]!.replace(/\D/g, '') + (m[6] ? mark + m[7]! : '') + m[8]!;
+}
+/**
  * An answer of QCalc in its two forms, copied and pasted back (AS-1): "27/32 = 0.84375" is 27/32, "7/12 ≈ 0.583333333333333" 7/12, "1 + 27/64 = 1.421875" 1 + 27/64. As they stand they are a
  * comparison (= true), or refused (≈). null for any other text: x = 5, 1/2 = 0.6, 3 + 4 = 7, two of them. With "=" only a fraction whose decimal is that number; mark: the decimal mark of now.
  */
 export function pastedAnswer(text: string, mark: string): string | null {
+  const one = pastedNumber(text, mark); if (one !== null) return one;
   const m = /^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
   if (!m || /[=≈<>≤≥≠"]/.test(m[4]!)) return null;
   const first = m[1]!.trim(), unit = m[4]!.trim();

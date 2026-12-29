@@ -273,4 +273,24 @@ export function putValue(v: string, before: string, after: string): string {
   const p = percentOnly(v);
   return p && /(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
 }
-
+/** (G-2, 2.4.0) Is the x of an expression a letter in it? diff(2 x 3, x), solve(2 x 3 = 12, x), sum(2 x 3, x, 1, 5), f(x) = 2 x 3, 2 x 3 + x, and what has x where none is said, plot(2 x 3), d/dx (2 x 3): then every x of it is, and
+ * none the sign of a product. In 3 x 4 and 10 ft x 12 ft each x stands between two amounts. Asked of the whole text, before its brackets and sides are read one by one: that was where it was lost. */
+export function xIsLetter(t: string): boolean {
+  if (!/x/.test(t)) return false;
+  if (/(?<![\p{L}\p{N}_])(?:diff|derivative|integrate|integral|solve2?|multisolve|dsolve|plot|limit|lim|extremum|taylor|series|romberg) ?\(|∫|(?<![\p{L}\p{N}_])dx(?![\p{L}\p{N}_])/u.test(t)) return true;
+  for (const m of t.matchAll(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu)) {
+    const a = t.slice(0, m.index), b = t.slice(m.index + 1);
+    if (!/[^\s\u00a0([{,;:=<>≤≥≠≈+−\-*/^×÷·⋅|∈→][ \u00a0]+$/u.test(a) || !/^[ \u00a0]+(?:[\d.($€£¥√∛π]|pi(?!\p{L}))/u.test(b)) return true;
+  }
+  return false;
+}
+let whole = 0, letter = false;
+/** What read gives, with the x of all that it reads part by part known from t, the whole. */
+export function wholly<T>(t: string, read: () => T): T {
+  if (!whole) letter = xIsLetter(t);
+  whole++; try { return read(); } finally { whole--; }
+}
+/** Is x a letter in this text, a part of the one that is being read or one by itself? */
+export const letterX = (t: string): boolean => (whole ? letter : xIsLetter(t));
+/** (IP-7) The key of the decimal comma tapped twice before a digit, outside of a text: 1,,5. */
+export const commaTwice = (t: string): boolean => /,,[0-9]/.test(outsideTexts(t, ''));

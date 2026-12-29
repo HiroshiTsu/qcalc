@@ -377,3 +377,8 @@ test('BR5 a length in words is no minutes, and 5 por mil is per mille or × 1000
     useWords(wordsOf('es')); assert.equal(localExpr('5 metros a cm'), '5 m to cm'); for (const t of ['5 por mil', '5 € por millón']) assert.ok(!/thousand|million/.test(localExpr(t)) || parse(localExpr(t)).k === 'refused', t); assert.equal(localExpr('5 por 3 metros'), '5 × 3 m');
   } finally { useWords(null); }
 });
+test('G-1 (2.4.0): 1E9 that is typed is a number and no word, and the cells of a row stay side by side (mean([1E9 2]) was that of 1000000002)', () => {
+  for (const t of ['mean([1E9 2])', '[1E9 2]', '1E9 2', '[1e12 5; 3 4]', '1E12 2E9', '[2 million 5]', '[2 thousand 500; 3 4]', 'sum([1 billion 2 3])']) assert.equal(oneAmount(t, t), t);
+  for (const [t, want] of [['1 billion 2', '1000000002'], ['2 million 500 thousand', '2500000'], ['[1 2] + 2 thousand 500', '[1 2] + 2500']] as const) assert.equal(oneAmount(t, t), want);
+  assert.equal(oneAmount('1E9 200', 'mil millones 200'), '1000000200'); // (the E9 that the words were written as)
+});
