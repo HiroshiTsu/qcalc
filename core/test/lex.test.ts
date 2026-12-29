@@ -222,6 +222,6 @@ test('LX-L (MUTANTS-65) fractionAt: 3/4 at the beginning, and nothing when there
   for (const [t, want] of [['3/4 al cuadrado', '3/4'], ['1.5/2', '1.5/2'], ['x', ''], ['', ''], ['1/2/3', ''], ['3/4²', ''], ['a 3/4', '']] as const) assert.equal(fractionAt(t), want, t);
 });
 test('R04 (2.4.0): what is in quotes is what was typed, however the rest is read (len("2 million 500") was len("2000500"))', () => {
-  for (const [from, to, want] of [['len("2 million 500")', 'len("2000500")', 'len("2 million 500")'], ['"2 x 3" + 2 x 3', '"2 × 3" + 2 × 3', '"2 x 3" + 2 × 3'], ["'a  b'+1", "'a b'+1", "'a  b'+1"], ['half of len("a")', '(len("a")) ÷ 2', '(len("a")) ÷ 2'], ['concat("1 x 2", "b")', 'concat("1 × 2", "b")', 'concat("1 x 2", "b")'],
-    ['concat("a", "b")', '"b" "a"', '"b" "a"'], ['len("a")', 'len(1)', null], ['len("a")', '', null], ['6" x 4"', '6″ × 4″', '6″ × 4″'], ['2 x 3', '2 × 3', '2 × 3']] as const) assert.equal(keepTexts(from, to), want, from);
+  for (const [from, to, want] of [['len("2 million 500")', 'len("2000500")', 'len("2 million 500")'], ['len("2 x 3") + 2 x 3', 'len("2 × 3") + 2 × 3', 'len("2 x 3") + 2 × 3'], ["'a  b'+1", "'a b'+1", "'a  b'+1"], ['half of len("a")', '(len("a")) ÷ 2', '(len("a")) ÷ 2'], ['len("1 x 2") × len("b")', 'len("1 × 2") × len("b")', 'len("1 x 2") × len("b")'],
+    ['len("a") − len("b")', 'len("b") − len("a")', 'len("b") − len("a")'], ['len("a")', 'len(1)', null], ['len("a")', '', null], ['6" x 4"', '6″ × 4″', '6″ × 4″'], ['2 x 3', '2 × 3', '2 × 3']] as const) assert.equal(keepTexts(from, to), want, from);
 });

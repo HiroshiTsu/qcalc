@@ -361,7 +361,7 @@ function sayings(t: string, read: Read, names: readonly string[]): string {
   return '';
 }
 
-const SINE_OF = /(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+|\([−-]?\d+\))|[²³]))(?![\d.^(!²³])/giu;
+const SINE_OF = /(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+(?:\.\d+)?|\([−-]?\d+(?:\.\d+)?\))|[²³]))(?![\d.^(!²³])/giu;
 /** The expression of a saying, or ''. read: as the page reads a text, '' when it is refused. */
 export function phraseExpr(t: string, read: Read, names: readonly string[] = []): string {
   if (t.length > 120 || !/[^\d\s.,+\-×÷*/^()=]/.test(t) || /[=<>≤≥≠≈]/.test(t)) return ''; // (each side of a sign is read by itself, sides.ts: cube root of A > 7 was cbrt(A > 7))
