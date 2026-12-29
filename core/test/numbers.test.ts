@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { exactDec, roundExact, decOf, frac, dec , sliderText, sliderShort } from '../src/numbers.ts';
+import { exactDec, roundExact, decOf, frac, dec , sliderText, sliderShort, cutPoint, cutZeros } from '../src/numbers.ts';
 import { readAmount } from '../src/numbers.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
@@ -467,4 +467,10 @@ test('a box of a tool: no counting words or signs of money in it, the decimals i
   for (const t of ['5株', '5万', '5円', '5%']) assert.deepEqual(readField(t, dot), { kind: 'bad', why: 'chars' }, t);
   assert.deepEqual(readField(',333 3', comma), { kind: 'num', dec: '0.3333' }); assert.deepEqual(readField('.333 333 3', dot), { kind: 'num', dec: '0.3333333' });
   for (const [t, want] of [['5.0', 'num'], ['5.5', 'bad'], ['1.5e1', 'num'], ['.5', 'bad'], ['0', 'num']] as const) assert.equal(readField(t, dot, { int: true }).kind, want, t);
+});
+test('cutZeros, cutPoint (Q-8, 2.4.0): the zeros at the end, counted from the end', () => {
+  for (const [t, want] of [['100', '1'], ['000', ''], ['', ''], ['1001', '1001'], ['0', ''], ['10010', '1001'], ['7', '7']] as const) assert.equal(cutZeros(t), want, t);
+  assert.equal(cutZeros('5 0 0 ', '0 '), '5'); assert.equal(cutZeros('5 0 0 '), '5 0 0 ');
+  for (const [t, want] of [['.500', '.5'], ['.00', ''], ['.05', '.05'], ['.', '']] as const) assert.equal(cutPoint(t), want, t);
+  const long = '1' + '0'.repeat(199998) + '1', at = Date.now(); assert.equal(cutZeros(long + '00'), long); assert.ok(Date.now() - at < 1000);
 });

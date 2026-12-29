@@ -311,7 +311,7 @@ let places=w?PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)*10n**BigInt(places)
 for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|(?:m|b|tr)illion)|E(9|12))?/gi)){const at=m[2]?PLACES[m[2].toLowerCase()]:m[3]?Number(m[3]):0,v=BigInt(m[1])*10n**BigInt(at);if(places===0||v>=10n**BigInt(places)||v===0n)return all;sum+=v;places=at}
 return String(sum)})}
 const SMALL='(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])',COINS=new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?'+SMALL+'|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))','gu');
-const WHOLE=/^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+const PER_IT=/(?:^|[-+−×*=(,;]) *\d+(?:\.\d+)? *[/÷∕⁄] +$/,WHOLE=/^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
 const withCents=(v,cents)=>'('+v+'+0.'+cents.padStart(2,'0')+')';
 const PART='\\d+(?:\\.\\d+)?[/÷∕⁄]\\d+(?:\\.\\d+)?|[#√]\\d+|ans|\\d+!|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)',PART_COINS=new RegExp('(?<![\\p{L}\\p{N}_.,^/÷∕⁄:#√)!%°²³¼-¾⅐-⅞])(?:('+PART+') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?('+PART+'))(?: and)? +(\\d{1,2}) ?'+SMALL,'gu');
 const noCents=(money)=>!!money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money)));
@@ -320,7 +320,8 @@ if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))return t;
 let both='';
 const said=t.replace(COINS,(all,n,money,sign,m,cents,two,i)=>{if(noCents(money))return all;
 const c=(cents||two).padStart(2,'0'),v=(n||m)+'.'+c;
-if(n&&/[/÷∕⁄:#√]/.test(t.charAt(i-1)))both||(both=[t,t.slice(0,i)+`${n} ${money} + 0.${c} ${money}`+t.slice(i+all.length),t.slice(0,i)+`(${v} ${money})`+t.slice(i+all.length),''].join(UNREAD+UNREAD));
+const apart=n&&PER_IT.test(t.slice(0,i));
+if(n&&(apart||/[/÷∕⁄:#√]/.test(t.charAt(i-1))))both||(both=[t,(apart?t.slice(0,i).replace(/ *([/÷∕⁄]) +$/,'$1'):t.slice(0,i))+`${n} ${money} + 0.${c} ${money}`+t.slice(i+all.length),t.slice(0,i)+`(${v} ${money})`+t.slice(i+all.length),''].join(UNREAD+UNREAD));
 return sign?sign+v:v+' '+money});
 return both||said}
 const plainOf=(t)=>{for(let was='';was!==t;){was=t;t=t.replace(/\([^()]*\)/g,'')}return t};

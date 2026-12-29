@@ -179,3 +179,6 @@ test('R12 (2.4.0): odd, even, whole, one and zero are told on the digits of a nu
     ['beta(2, −1)', 'pole'], ['beta(2, −1.00000000000000000001)', ''], ['digamma(−3)', 'pole'], ['digamma(−3.00000000000000000001)', ''], ['digamma(−6 / 2)', 'pole'], ['digamma(−7 / 2)', ''],
     ['erfinv(1.0000000000000001)', 'pole'], ['erfinv(1)', ''], ['erfinv(0.5)', ''], ['erfinv(−3 / 2)', 'pole'], ['erfinv(−1000)', 'pole'], ['erfinv(1E−400)', ''], ['mod(5, 0)', 'zero'], ['mod(5, 1E−400)', ''], ['arg(0)', 'pole'], ['arg(1E−400)', '']] as const) assert.equal(why(t), want, t.slice(0, 60));
 });
+test('A14 (2.4.0): a tangent near a pole and not at it has a value', () => {
+  for (const [t, angle, w] of [['tan(89.99999999)', 'deg', ''], ['tan(90)', 'deg', 'pole'], ['tan(270)', 'deg', 'pole'], ['tan(180)', 'deg', ''], ['cot(180)', 'deg', 'pole'], ['cot(90)', 'deg', ''], ['sec(−90)', 'deg', 'pole'], ['tan(99.9999999999)', 'gra', ''], ['tan(100)', 'gra', 'pole'], ['csc(200)', 'gra', 'pole'], ['tan(1.570796326)', 'rad', ''], ['tan(π / 2)', 'rad', 'pole'], ['tan(1.5707963267949)', 'rad', 'pole']] as const) assert.equal(undone(t, { exact: true, angle }).why, w, t + ' ' + angle);
+});

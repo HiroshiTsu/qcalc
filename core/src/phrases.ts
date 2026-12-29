@@ -431,7 +431,7 @@ function english(e: string, t = e): string {
   // (20 degrees in fahrenheit, 20度を華氏に: of the other scale; an angle has none)
   const g = WARM.exec(e); if (g) { const to = (g[2] || g[3])!.toUpperCase(); e = g[1] + ' °' + (to === 'C' ? 'F' : 'C') + ' to °' + to; }
   // (3 x 4 was 12x: every x stands between two amounts, and none is a value)
-  if (/ x /.test(e) && !own('x') && !letterX(e) && !/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g, ''))) { const y = e.replace(BY_X, (all, at: number) => { const w = /\p{L}+$/u.exec(e.slice(0, at)); return !w || /^(?:pi|π)$/.test(w[0]) || kindOf(w[0]) ? ' × ' : all; }); // (not ln x (2), max x 2)
+  if (/ x /.test(e) && !own('x') && !letterX(e) && !/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex|"[^"]*"/g, ''))) { const y = e.replace(BY_X, (all, at: number) => { const w = /\p{L}+$/u.exec(e.slice(0, at)); return !w || /^(?:pi|π)$/.test(w[0]) || kindOf(w[0]) ? ' × ' : all; }); // (not ln x (2), max x 2)
     if (!/ x /.test(y)) e = y; }
   return e === s ? s : e;
 }

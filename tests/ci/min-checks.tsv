@@ -177,6 +177,7 @@ tests/refactor/by-hand.cjs	100
 tests/refactor/cad-cylinder-221.cjs	6
 tests/refactor/cad-section-221.cjs	3
 tests/refactor/chatgpt-review-221.mjs	37
+tests/refactor/chatgpt-review-240.cjs .	57
 tests/refactor/checks-count.cjs	4
 tests/refactor/codec-tools.cjs .	27
 tests/refactor/convert-ans-230.cjs	3

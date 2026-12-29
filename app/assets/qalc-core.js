@@ -62,6 +62,7 @@ return out}
 function outsideTexts(s,by=' '){const t=String(s==null?'':s);
 if(!/["']/.test(t))return t;
 return scan(t).map((k)=>(k.k==='text'?by:t.slice(k.a,k.b))).join('')}
+function typedTexts(typed,plain){return plain===typed||plain.length!==typed.length||!/["']/.test(plain)?plain:scan(plain).map((k)=>(k.k==='text'?plain[k.a]+typed.slice(k.a+1,k.b-1)+plain[k.b-1]:plain.slice(k.a,k.b))).join('')}
 function mapOutsideTexts(s,f){const t=String(s==null?'':s),out=[];
 if(!/["']/.test(t))return f(t);
 let part='';
@@ -152,7 +153,8 @@ const m=/^(.*?)\s*[%‰]$/s.exec(t);
 return m&&(/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1])||inBrackets(m[1]))?t:''}
 function putValue(v,before,after){const p=percentOnly(v);
 return p&&/(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before)&&/^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after)?p:'('+v+')'}
-function xIsLetter(t){if(!/x/.test(t))return false;
+function xIsLetter(typed){const t=/x/.test(typed)?outsideTexts(typed,'_'):'';
+if(!/x/.test(t))return false;
 if(/(?<![\p{L}\p{N}_])(?:diff|derivative|integrate|integral|solve2?|multisolve|dsolve|plot|limit|lim|extremum|taylor|series|romberg) ?\(|∫|(?<![\p{L}\p{N}_])dx(?![\p{L}\p{N}_])/u.test(t))return true;
 for(const m of t.matchAll(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu)){const a=t.slice(0,m.index),b=t.slice(m.index+1);if(!/[^\s\u00a0([{,;:=<>≤≥≠≈+−\-*/^×÷·⋅|∈→][ \u00a0]+$/u.test(a)||!/^[ \u00a0]+(?:[\d.($€£¥√∛π]|pi(?!\p{L}))/u.test(b))return true;}
 return false}
@@ -163,7 +165,7 @@ try{return read()}finally{whole--}}
 const letterX=(t)=>(whole?letter:xIsLetter(t));
 const commaTwice=(t)=>/,,[0-9]/.test(outsideTexts(t,'_'));
 const oneSlash=(t)=>t.replace(/(?<=[^\s×÷*/+−-])[÷∕⁄](?=[^\s×÷*/+−-])/gu,'/');
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,keepTexts,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice,oneSlash})})();
+return Object.freeze({scan,outsideTexts,typedTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,keepTexts,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice,oneSlash})})();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
 const CIRCULAR=Object.freeze(['sin','cos','tan','sec','csc','cot']);
@@ -1911,8 +1913,10 @@ if(f==='factorial')return down(x0)&&x0.sign<0;
 if(f==='zeta')return!!x0&&x0.one;
 if(f==='beta')return down(x0)||down(x1);
 if(!/^(?:tan|sec|cot|csc)$/.test(f))return false;
-const u=/°/.test(arg)||(angle==='deg')?Math.PI/180:angle==='gra'?Math.PI/200:1,x=a*u;
-return Math.abs(/^(?:tan|sec)$/.test(f)?Math.cos(x):Math.sin(x))<1e-9&&Math.abs(x)<1e6}
+const turn=/°/.test(arg)||angle==='deg'?180:angle==='gra'?200:0,half=/^(?:tan|sec)$/.test(f),n=turn?exactly(arg.replace(/\s*°\s*$/,'')):null;
+if(n&&Math.abs(a)<1e15)return n.whole&&Math.abs(a)%turn===(half?turn/2:0);
+const x=a*(turn?Math.PI/turn:1);
+return Math.abs(half?Math.cos(x):Math.sin(x))<1e-12*Math.max(1,Math.abs(x))&&Math.abs(x)<1e6}
 const OUTSIDE=/^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
 const outside=(f,a,b)=>(f==='root'&&!!a&&a.sign<0&&!!b&&b.sign!==0&&b.even?'evenroot':(f==='arg'&&!!a&&!a.sign)||(f==='erfinv'&&!!a&&a.over)||(f==='bessely'&&!!b&&!b.sign)?'pole':'');
 function undone(result,asked={}){const all=withoutPolar(result),t=all.split(' ≈ ')[0]||'',last=lastForm(all),exact=!!asked.exact,angle=asked.angle||'rad';

@@ -2006,7 +2006,7 @@
     if (!user && histEl.scrollHeight === histLastH && histEl.clientHeight === histLastCH && histEl.scrollTop < histLastTop - 1) user = true;
     histLastH = histEl.scrollHeight; histLastCH = histEl.clientHeight; histLastTop = histEl.scrollTop;
     if (performance.now() < histStickTill) { histScrollAt = performance.now(); histStickTill = Math.max(histStickTill, histScrollAt + 400); histPinned = true; stickEnd(); return; }
-    if (histToEnd() < 24) { histPinned = true; if (!real && !histReveal && !histEl.gripped && histToEnd() > 0.5) histEl.scrollTop = histEl.scrollHeight; } // (2.4.0: a line measured, for a moment 2 px lower, moved the end 2 px out of sight; nobody had scrolled)
+    if (histToEnd() < 24) { histPinned = true; if (!real && !histReveal && !histEl.gripped && histToEnd() > 0.5 && histToEnd() < 4) histEl.scrollTop = histEl.scrollHeight; } // (2.4.0: a line measured, for a moment 2 px lower, moved the end 2 px out of sight; nobody had scrolled)
     else if (user) histPinned = false;
     if (user && !histTouching) histUserTill = Math.max(histUserTill, performance.now() + 400); // (a fling goes on after the finger)
     // ((1.18.2, RM08, the owner's request of 12-01 09:34) the fling after a finger that moved the history: the history goes on by
@@ -3330,7 +3330,7 @@
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
     const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
-    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) return;
+    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) { if (/[\r\n\t]/.test(text)) { e.preventDefault(); pasteText(text); } return; } // (A05: one cell copied in a spreadsheet ends with a line break: in at the caret, which stays after it)
     e.preventDefault();
     pasteChoice(P);
   });
@@ -3338,9 +3338,9 @@
     if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     if (!e.isComposing) normalizeField();
     if (/[\r\n]/.test(exprEl.value)) {
-      const hadEnd = /[\r\n]\s*$/.test(exprEl.value);
-      exprEl.value = exprEl.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-      if (hadEnd && !/^insertFrom/.test(e.inputType || '')) { commit(); return; } // (IP-2: a cell copied in a spreadsheet ends with a line break: pasted into 5 × it was worked out at once, before the rest was typed)
+      const hadEnd = /[\r\n]\s*$/.test(exprEl.value), put = /^insertFrom/.test(e.inputType || ''), at = exprEl.selectionStart, a = exprEl.value.slice(0, at), line = (t) => t.replace(/\s*[\r\n]+\s*/g, ' ');
+      const left = line(put ? a.replace(/[\r\n]\s*$/, '') : a).trimStart(); exprEl.value = (left + line(exprEl.value.slice(at))).trim(); exprEl.setSelectionRange(left.length, left.length);
+      if (hadEnd && !put) { commit(); return; } // (IP-2: a cell copied in a spreadsheet ends with a line break: pasted into 5 × it was worked out at once, before the rest was typed)
     }
     // ((2.2.0, D-054 ⑥ S2) typed with the keyboard: <= >= != -> become ≤ ≥ ≠ → (not 5!=120; Settings › Input: qalc.symreplace)
     if (e.inputType === 'insertText' && store.get('qalc.symreplace', true) !== false && exprEl.selectionStart === exprEl.selectionEnd) {
@@ -3625,7 +3625,7 @@
       .replace(/[\uFFE5円]/g, '¥')
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
       .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−'); // (one character for one: the texts in quotes stay as long as they are)
-    return QalcCore.lex.mapOutsideTexts(one, (p) => p.replace(/\+\/[-−]/g, '±')); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2; not in quotes, R04)
+    return QalcCore.lex.mapOutsideTexts(QalcCore.lex.typedTexts(s, one), (p) => p.replace(/\+\/[-−]/g, '±')); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2; not in quotes, R04)
   }
   // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
   // read as n·P·r (units and constants) and nCr as an unknown r)
@@ -11994,7 +11994,7 @@
     editBand.hidden = true;
     markEditing();
     refreshSteps();
-    if (!asNew) { exprEl.value = keep || ''; QC.steps.give(steps); exprChanged(); }
+    if (!asNew) { exprEl.value = keep || ''; QC.steps.give(steps); if (!QC.steps.show()) exprChanged(); } // (A08: the caret where it was)
     $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '編集をやめました（何も変わりません）');
     return true;
   }

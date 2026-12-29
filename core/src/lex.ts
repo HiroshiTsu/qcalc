@@ -61,6 +61,11 @@ export function outsideTexts(s: string, by = ' '): string {
   return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
 
+/** plain, typed written another way sign for sign, with its texts as they are in typed: code("円") was code("¥"), and code("Ａ") code("A") (A03, 2.4.0). The quotes are those of plain. */
+export function typedTexts(typed: string, plain: string): string {
+  return plain === typed || plain.length !== typed.length || !/["']/.test(plain) ? plain : scan(plain).map((k) => (k.k === 'text' ? plain[k.a] + typed.slice(k.a + 1, k.b - 1) + plain[k.b - 1] : plain.slice(k.a, k.b))).join('');
+}
+
 /** f on each part outside the texts. */
 export function mapOutsideTexts(s: string, f: (part: string) => string): string {
   const t = String(s == null ? '' : s), out: string[] = [];
@@ -284,7 +289,8 @@ export function putValue(v: string, before: string, after: string): string {
 }
 /** (G-2, 2.4.0) Is the x of an expression a letter in it? diff(2 x 3, x), solve(2 x 3 = 12, x), sum(2 x 3, x, 1, 5), f(x) = 2 x 3, 2 x 3 + x, and what has x where none is said, plot(2 x 3), d/dx (2 x 3): then every x of it is, and
  * none the sign of a product. In 3 x 4 and 10 ft x 12 ft each x stands between two amounts. Asked of the whole text, before its brackets and sides are read one by one: that was where it was lost. */
-export function xIsLetter(t: string): boolean {
+export function xIsLetter(typed: string): boolean {
+  const t = /x/.test(typed) ? outsideTexts(typed, '_') : ''; // (A02: the x of len("x") says nothing of the one in 4 x 5)
   if (!/x/.test(t)) return false;
   if (/(?<![\p{L}\p{N}_])(?:diff|derivative|integrate|integral|solve2?|multisolve|dsolve|plot|limit|lim|extremum|taylor|series|romberg) ?\(|∫|(?<![\p{L}\p{N}_])dx(?![\p{L}\p{N}_])/u.test(t)) return true;
   for (const m of t.matchAll(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu)) {

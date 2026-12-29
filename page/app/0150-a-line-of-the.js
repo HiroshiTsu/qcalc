@@ -311,7 +311,7 @@
     editBand.hidden = true;
     markEditing();
     refreshSteps();
-    if (!asNew) { exprEl.value = keep || ''; QC.steps.give(steps); exprChanged(); }
+    if (!asNew) { exprEl.value = keep || ''; QC.steps.give(steps); if (!QC.steps.show()) exprChanged(); } // (A08: the caret where it was)
     $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '編集をやめました（何も変わりません）');
     return true;
   }

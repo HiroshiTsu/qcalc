@@ -85,6 +85,8 @@
     // the steps put aside while a line of the history is edited, and back when it is stopped
     take() { const x = { past: S.past, future: S.future, last: S.last }; S.past = []; S.future = []; S.last = blank(); S.out = null; return x; },
     give(x) { S.out = null; if (x) { S.past = x.past; S.future = x.future; S.last = x.last; } paint(); },
+    // what the last step holds is put in the field, with its caret; false: the field holds something else
+    show() { if (!io || S.last.v !== io.field.value || !S.last.v) return false; quiet = true; try { io.put(S.last); } finally { quiet = false; } paint(); return true; },
     // where the caret is now, before a press changes the field: ↶ puts it there
     caret() {
       if (!io || S.last.v !== io.field.value) return;

@@ -123,8 +123,11 @@ function pole(f: string, a: number, x0: Exact | null, x1: Exact | null, arg: str
   if (f === 'zeta') return !!x0 && x0.one;
   if (f === 'beta') return down(x0) || down(x1);
   if (!/^(?:tan|sec|cot|csc)$/.test(f)) return false;
-  const u = /°/.test(arg) || (angle === 'deg') ? Math.PI / 180 : angle === 'gra' ? Math.PI / 200 : 1, x = a * u;
-  return Math.abs(/^(?:tan|sec)$/.test(f) ? Math.cos(x) : Math.sin(x)) < 1e-9 && Math.abs(x) < 1e6;
+  // ((A14, 2.4.0) a number of degrees is 90 + 180 k or it is not: tan(89.99999999°) is 5729577951.3 and was "a point with no value". Of radians, whose poles have π in them, the decimals to 13 digits)
+  const turn = /°/.test(arg) || angle === 'deg' ? 180 : angle === 'gra' ? 200 : 0, half = /^(?:tan|sec)$/.test(f), n = turn ? exactly(arg.replace(/\s*°\s*$/, '')) : null;
+  if (n && Math.abs(a) < 1e15) return n.whole && Math.abs(a) % turn === (half ? turn / 2 : 0);
+  const x = a * (turn ? Math.PI / turn : 1);
+  return Math.abs(half ? Math.cos(x) : Math.sin(x)) < 1e-12 * Math.max(1, Math.abs(x)) && Math.abs(x) < 1e6;
 }
 
 // (2.3.2, EQ-1) functions that came back as they were typed, root(−16, 4) = root(−16, 4), and were a line: why there is no value, '' where "Always exact" keeps the one that there is

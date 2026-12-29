@@ -220,7 +220,9 @@
     const isZero = async (x, text) => {
       const h = text ? step : 1e-3 * step, [y, a, b] = await Promise.all([text || engineNum(x), engineNum(x - h), engineNum(x + h)].map(async (t) => numberOr(await askNumber(`(${f.expr}) where x = ${t}`), NaN, () => NaN)));
       const by = Math.max(...[a, b].filter(isFinite).map(Math.abs));
-      return Math.abs(y) <= (text ? 1e-14 : 1e-4) * by;
+      if (!(Math.abs(y) <= (text ? 1e-14 : 1e-4) * by) || !text || !y) return Math.abs(y) <= (text ? 1e-14 : 1e-4) * by;
+      // (A13: 10¹²x² + 0.000001 is 10⁹ a step away. What is only rounding goes away with more digits)
+      return Math.abs(numberOr(QalcCore.answer.numberOf(await askEngine(`(${f.expr}) where x = ${text}`, engineOpts.value({ approx: 'approx', precision: 40, grouping: false, fraction: 'decimal' }), 1500)), 0, () => 0)) < 1e-6 * Math.abs(y);
     };
     const size = f.y.reduce((m, y) => (y !== null && isFinite(y) ? Math.max(m, Math.min(Math.abs(y), 1e6)) : m), 0), more = [], on = (i) => f.y[i] !== null && isFinite(f.y[i]);
     for (let k = 0; k < ext.length; k++) {

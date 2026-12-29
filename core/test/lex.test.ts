@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fractionAt, percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop, keepTexts, oneSlash } from '../src/lex.ts';
+import { fractionAt, percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop, keepTexts, oneSlash, typedTexts, xIsLetter } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -227,4 +227,8 @@ test('R04 (2.4.0): what is in quotes is what was typed, however the rest is read
 });
 test('Q-1 (2.4.0): the ÷ of the key without spaces is the / of a fraction for the readers of words; with spaces it stays', () => {
   for (const [t, want] of [['1÷2 USD and 50 cents', '1/2 USD and 50 cents'], ['x÷2÷3', 'x/2/3'], ['(1+3)÷2', '(1+3)/2'], ['1÷$2', '1/$2'], ['1⁄2', '1/2'], ['1 ÷ 2 USD', '1 ÷ 2 USD'], ['÷2', '÷2'], ['5×÷3', '5×÷3'], ['2÷×3', '2÷×3'], ['2÷', '2÷']] as const) assert.equal(oneSlash(t), want, t);
+});
+test('A02, A03 (2.4.0): what is in quotes says nothing of the x outside, and stays as it was typed', () => {
+  assert.equal(xIsLetter('(4 x 5) + len("x")'), false); assert.equal(xIsLetter('(4 x 5) + len("diff(")'), false); assert.equal(xIsLetter('diff(2 x 3, x)'), true); assert.equal(xIsLetter('len("a") + x'), true);
+  assert.equal(typedTexts('code("円") + ５円', 'code("¥") + 5¥'), 'code("円") + 5¥'); assert.equal(typedTexts('code(＂Ａ＂)', 'code("A")'), 'code("Ａ")'); assert.equal(typedTexts('５円', '5¥'), '5¥'); assert.equal(typedTexts('ab', 'abc'), 'abc');
 });

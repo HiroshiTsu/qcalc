@@ -449,7 +449,7 @@ function scales(t: string, typed: boolean): string {
 // 5 dollars 50 cents, 3 EUR 50, 5 dollars and 50 cents, $5 and 50 cents: 5.50 of that money (they were multiplied: 5 dollars 50 cents was 2.5 $², 3 Euro 50 mal 2 was 300 €; MO-1). Two digits, unless cents
 // is said; what has no cents (yen, rupiah) is left, and pounds, which are a weight too
 const SMALL = '(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])', COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?' + SMALL + '|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))', 'gu');
-const WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+const PER_IT = /(?:^|[-+−×*=(,;]) *\d+(?:\.\d+)? *[/÷∕⁄] +$/, WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
 // (R03, 2.4.0: an amount that is no whole number has the cents added, 1/2 USD and 50 cents; the 2 alone took them, 1/2.50. In x/2 USD and 50 cents both are said)
 const withCents = (v: string, cents: string): string => '(' + v + '+0.' + cents.padStart(2, '0') + ')';
 const PART = '\\d+(?:\\.\\d+)?[/÷∕⁄]\\d+(?:\\.\\d+)?|[#√]\\d+|ans|\\d+!|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)', PART_COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷∕⁄:#√)!%°²³¼-¾⅐-⅞])(?:(' + PART + ') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(' + PART + '))(?: and)? +(\\d{1,2}) ?' + SMALL, 'gu');
@@ -461,7 +461,8 @@ function coins(t: string): string {
   const said = t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined, i: number) => {
     if (noCents(money)) return all;
     const c = (cents || two)!.padStart(2, '0'), v = (n || m) + '.' + c;
-    if (n && /[/÷∕⁄:#√]/.test(t.charAt(i - 1))) both ||= [t, t.slice(0, i) + `${n} ${money} + 0.${c} ${money}` + t.slice(i + all.length), t.slice(0, i) + `(${v} ${money})` + t.slice(i + all.length), ''].join(UNREAD + UNREAD);
+    const apart = n && PER_IT.test(t.slice(0, i)); // (1 / 2 USD and 50 cents: half a dollar and 50 cents, or 1 for each 2.50; it was the second with no word. 10 EUR / 2 EUR 50 is by 2.50)
+    if (n && (apart || /[/÷∕⁄:#√]/.test(t.charAt(i - 1)))) both ||= [t, (apart ? t.slice(0, i).replace(/ *([/÷∕⁄]) +$/, '$1') : t.slice(0, i)) + `${n} ${money} + 0.${c} ${money}` + t.slice(i + all.length), t.slice(0, i) + `(${v} ${money})` + t.slice(i + all.length), ''].join(UNREAD + UNREAD);
     return sign ? sign + v : v + ' ' + money;
   });
   return both || said;
