@@ -65,7 +65,7 @@ test('LA6 5 M to mol/L is molar, and told; elsewhere M is a million', () => {
 
 test('AN-1 a name of the user is that name before it is a "to", a "for each" or a number, in the tree and in what any reader of words made', () => {
   const mine = (names: readonly string[], f: () => void): void => { useDefined(() => names, () => false, () => null); try { f(); } finally { useDefined(null); } };
-  for (const w of ['a', 'à', 'en', 'em', 'para', 'zu', 'nach', 'ke', 'in']) for (const [u, v] of [['5 m', 'cm'], ['3 h', 's'], ['3 m', 's'], ['20 °C', '°F'], ['(5 m)', 'cm']] as const) {
+  for (const w of 'a à en em para zu nach ke in'.split(' ')) for (const [u, v] of [['5 m', 'cm'], ['3 h', 's'], ['3 m', 's'], ['20 °C', '°F'], ['(5 m)', 'cm']] as const) {
     const t = u + ' ' + w + ' ' + v; mine([w], () => assert.notEqual(parse(t).k, 'to', t)); mine(['b'], () => assert.equal(parse(t).k, 'to', t));
   }
   mine(['a'], () => { all({ '5 m in cm': '(5*m) to cm', '(1/2) an hour + 1 h': got('(1/2) an hour + 1 h') }); assert.ok(!/\/hour/.test(got('1/2 an hour')), got('1/2 an hour')); });

@@ -322,7 +322,7 @@ const SAVED_OK = [
   [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
-  [/^(?:one|two|six|nine|ten|zero|one plus pi\/2|ten \+ 1|時給1200円で8時間|1時間1200円|1時間1000円 × 8時間|2 years 6 m)$/, 'VO-1, PH-1: 2.2.0 kept the letters of the words as units, t·e·n and ¥·間; typed today they are read'],
+  [/^(?:one|two|six|nine|ten|zero|one plus pi\/2|ten \+ 1|時給1200円で8時間|1時間1200円|1時間1000円 × 8時間|2 years 6 m|3 h ten min)$/, 'VO-1, PH-1: 2.2.0 kept the letters of the words as units, t·e·n and ¥·間; typed today they are read'],
   [/^LaTeX and$|^5 (?:hectares|litres) en (?:a|l)$/, 'D-184: 2.2.0 kept the letters of and, en as units, 3 na·d and e·n·a'],
   [/ a (?:year|day|second)(?: |$)/, 'WR-5: the "a" was the are in 2.2.0, 5% × are × year'], [/^5'6''$/, "2.2.0 kept 5 × an unknown called 6: refused, and said"],
   [/^x \+ y where x = 1\/8 to % and y = 1$/, '2.2.0 kept a fraction over the equation y = 1, and warned of a division by zero: refused, and said (typed today it is 1.125)'],
