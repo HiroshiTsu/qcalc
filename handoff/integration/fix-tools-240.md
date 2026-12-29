@@ -38,5 +38,6 @@
 
 ## 流した試験（流した物だけ）
 - npm test 862 合格。check:app、ratchet、typecheck、check:types、i18n-ids、parts、function-map：合格。
-- 画面（直した後）：tools240 15、loan210 5、datetool210 6、toolfields221 4、toolgarbage221 4、toolkeep221 7、toolnum210 5、toolopts221、toolsjump221 9、toolwords231 5、convertanswer221 7、fuelexpr210 4、convwhole210 4、conv200 13、sets200 9、logic200 9、vlsm231 9：不合格 0。
+- 画面（直した後）：tools240 15、loan210 5、datetool210 6、toolfields221 4、toolgarbage221 4、toolkeep221 7、toolnum210 5、toolsjump221 9、toolwords231 5、convertanswer221 7、fuelexpr210 4、convwhole210 4、conv200 13、sets200 9、logic200 9、vlsm231 9：不合格 0。
+- 終わらなかった：toolopts221（ここの機械では時間切れ。直した後は 280 秒、直す前の版も 420 秒で終わらない）。GitHub で流す。
 - 未実施：全体試験、tests/reading、道具の例の全部（toolexamples221）、20 万桁の回帰試験（エンジンは変えていない）、実機、AAB。
