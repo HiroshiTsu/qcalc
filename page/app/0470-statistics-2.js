@@ -656,6 +656,8 @@
         if (sel === lin) row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? approxExpr(L.r) : '');
         row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? approxExpr(sel[5]) : '');
         const pxv = statVal(D.px);
+        // ((2.4.0, Q-4) from the exact value (m[7]: of the line and the polynomials) when a JavaScript number has not the digits shown: 2⁵² + 0.5)
+        const AP = (m) => { const v = m[4](pxv), t = m[7] && Math.log10(Math.abs(v)) + dy + 2 > 14 ? QalcCore.numbers.parseDec(m[7](pxv)) : null; return t ? fmtDigits('stats', /** @type {any} */ (t), { m: 'dec', n: dy + 2, zeros: true }) : A(v, dy); }; // num-ok: count (the digits shown)
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
         if (isFinite(pxv)) {
           // ((2.1.0, feature/stats-range, B-10 I-05, D-036) a prediction outside the x of the data (an extrapolation) is said to be so, in
@@ -663,7 +665,7 @@
           let x0 = Infinity, x1 = -Infinity;
           for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
           const outside = pxv < x0 || pxv > x1;
-          const pr = row(outs, trf('t.predicted-y-at-x.1f8bd2', 'Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('t.outside-the-observed-range-x.9deed5', 'outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
+          const pr = row(outs, trf('t.predicted-y-at-x.1f8bd2', 'Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('t.outside-the-observed-range-x.9deed5', 'outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', AP(sel), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
           if (outside) pr.querySelector('.geo-name small').classList.add('warn');
         }
         row(outs, tr('t.rows.52d0b3', 'Rows', '行の数'), 'n', String(xs.length), String(xs.length));
@@ -679,7 +681,7 @@
             continue;
           }
           if (m.length === 3) { row(moreOut, m[1], '', m[2], ''); continue; }
-          const at = isFinite(pxv) ? '  ' + trf('t.x.2aa78c', '(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), A(m[4](pxv), dy)) : '';
+          const at = isFinite(pxv) ? '  ' + trf('t.x.2aa78c', '(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), AP(m)) : '';
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
