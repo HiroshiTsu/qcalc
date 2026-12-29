@@ -1036,7 +1036,7 @@
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
   }
-  $('#btn-hist').addEventListener('click', () => { if (!closeHistWide()) openHistWide(); }); // ((2.4.0, K-4) the history over the whole screen; this menu is its ⋯)
+  $('#btn-hist').addEventListener('click', () => QC.wide.toggle()); QC.wide.menu = historyActions; histEl.reveal = revealHistLine; // ((2.4.0, K-4) the history over the whole screen (qc-wide.js); this menu is its ⋯)
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {

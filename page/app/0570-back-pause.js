@@ -7,7 +7,7 @@
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
     // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)
     const over = $('#drawer').classList.contains('open') || panelStack.length > 0;
-    if (!over && histWide) { if (!closeHistSelect()) closeHistWide(); return true; }
+    if (!over && QC.wide.on) { if (!closeHistSelect()) QC.wide.close(); return true; }
     if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
     if (!over && closeHistSelect()) return true;
     if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }

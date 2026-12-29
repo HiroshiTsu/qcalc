@@ -51,7 +51,7 @@
   window.qalcOpen = function (what) {
     if (!varPopEl.hidden) closeVarPop();
     if ($('#sheet').classList.contains('open')) closeSheet(null);
-    closeHistSelect(); closeHistWide();
+    closeHistSelect(); QC.wide.close();
     if ($('#drawer').classList.contains('open')) closeDrawer();
     for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
     if (what === 'tools') openTools();
