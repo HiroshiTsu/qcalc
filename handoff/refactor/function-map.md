@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 39,765、ページの関数の一番上の関数 1,825、共有の変数（let）124。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 39,769、ページの関数の一番上の関数 1,825、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -11,66 +11,66 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 部分 | ファイル |
 |---|---|---|---|---|
-| draw3d | 25077 | 786 | 3D plot | 0320-3d-plot-4.js |
-| openStatsTool | 33306 | 750 | statistics (1.12.0, C4) | 0470-statistics-2.js |
-| openNotesTool | 32301 | 708 | statistics (1.12.0, C4) | 0460-statistics-1.js |
-| openShapes | 26497 | 534 | shapes: area, length, volume | 0330-shapes-area-length-volume.js |
+| draw3d | 25072 | 786 | 3D plot | 0320-3d-plot-4.js |
+| openStatsTool | 33310 | 750 | statistics (1.12.0, C4) | 0470-statistics-2.js |
+| openNotesTool | 32305 | 708 | statistics (1.12.0, C4) | 0460-statistics-1.js |
+| openShapes | 26492 | 534 | shapes: area, length, volume | 0330-shapes-area-length-volume.js |
 | commitWork | 6011 | 270 | Giac (2.1.0, feature/cas-giac, D-018 to D-020) | 0100-giac-1.js |
-| buildConverter | 34229 | 258 | statistics (1.12.0, C4) | 0470-statistics-2.js |
-| modelOverlay | 24821 | 251 | 3D plot | 0310-3d-plot-3.js |
-| openSections | 27952 | 247 | volume from measured values (1.11.0) | 0370-volume-from-measured-values.js |
-| simpleTool | 30086 | 220 | everyday calculations (1.12.0, C1) | 0440-everyday-calculations.js |
-| openPlot | 15144 | 213 | sliders (1.15.0) | 0190-sliders.js |
-| openSettings | 37091 | 208 | settings | 0520-settings.js |
-| curveSolidShape | 18529 | 204 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
-| openProfileTool | 27167 | 202 | solid from a profile (1.12.0, D2; QCalc Pro) | 0340-solid-from-a-profile.js |
-| liquidPaint | 23906 | 196 | 3D plot | 0310-3d-plot-3.js |
+| buildConverter | 34233 | 258 | statistics (1.12.0, C4) | 0470-statistics-2.js |
+| modelOverlay | 24816 | 251 | 3D plot | 0310-3d-plot-3.js |
+| openSections | 27947 | 247 | volume from measured values (1.11.0) | 0370-volume-from-measured-values.js |
+| simpleTool | 30090 | 220 | everyday calculations (1.12.0, C1) | 0440-everyday-calculations.js |
+| openPlot | 15139 | 213 | sliders (1.15.0) | 0190-sliders.js |
+| openSettings | 37095 | 208 | settings | 0520-settings.js |
+| curveSolidShape | 18524 | 204 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
+| openProfileTool | 27162 | 202 | solid from a profile (1.12.0, D2; QCalc Pro) | 0340-solid-from-a-profile.js |
+| liquidPaint | 23901 | 196 | 3D plot | 0310-3d-plot-3.js |
 | openWhole | 9998 | 191 | next steps and details (1.15.0) | 0130-next-steps-and-details-1.js |
-| build3d | 21212 | 189 | 3D plot | 0290-3d-plot-1.js |
-| openPhysicsTool | 35380 | 189 | tools | 0480-tools-1.js |
-| surfacePaint | 22899 | 177 | 3D plot | 0300-3d-plot-2.js |
-| compute3d | 21984 | 170 | 3D plot | 0290-3d-plot-1.js |
-| computeCurveSolid | 18752 | 163 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
-| applyHistEdit | 12522 | 161 | a line of the history edited in place (1.15.0) | 0150-a-line-of-the.js |
-| liquidMesh | 23698 | 161 | 3D plot | 0300-3d-plot-2.js |
-| notePasteRead | 31894 | 155 | statistics (1.12.0, C4) | 0460-statistics-1.js |
-| openDefs | 28388 | 154 | user definitions | 0380-user-definitions.js |
-| buildVolume3d | 19316 | 146 | volume (3D graph) | 0260-volume.js |
-| PHYS | 35075 | 146 | tools | 0480-tools-1.js |
-| revShells | 18008 | 145 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
-| buildRevolution | 18272 | 143 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
+| build3d | 21207 | 189 | 3D plot | 0290-3d-plot-1.js |
+| openPhysicsTool | 35384 | 189 | tools | 0480-tools-1.js |
+| surfacePaint | 22894 | 177 | 3D plot | 0300-3d-plot-2.js |
+| compute3d | 21979 | 170 | 3D plot | 0290-3d-plot-1.js |
+| computeCurveSolid | 18747 | 163 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
+| applyHistEdit | 12517 | 161 | a line of the history edited in place (1.15.0) | 0150-a-line-of-the.js |
+| liquidMesh | 23693 | 161 | 3D plot | 0300-3d-plot-2.js |
+| notePasteRead | 31898 | 155 | statistics (1.12.0, C4) | 0460-statistics-1.js |
+| openDefs | 28386 | 154 | user definitions | 0380-user-definitions.js |
+| buildVolume3d | 19311 | 146 | volume (3D graph) | 0260-volume.js |
+| PHYS | 35079 | 146 | tools | 0480-tools-1.js |
+| revShells | 18003 | 145 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
+| buildRevolution | 18267 | 143 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
 | casTry | 5307 | 142 | Giac (2.1.0, feature/cas-giac, D-018 to D-020) | 0100-giac-1.js |
-| setupPlotGestures | 15848 | 134 | sliders (1.15.0) | 0190-sliders.js |
+| setupPlotGestures | 15843 | 134 | sliders (1.15.0) | 0190-sliders.js |
 
 ## 共有の変数（書く関数の多い順、上位 60）
 
 | 変数 | 宣言の行 | 読む関数 | 書く関数 | 書く関数（10 まで） |
 |---|---|---|---|---|
-| sheetResolve | 12692 | 20 | 18 | backupSheet, closeSheet, digitsSheet, lineSizeSheet, messageSheet, openDetails, openQuickSheet, openStatsTool, openSteps, openStlSheet |
+| sheetResolve | 12687 | 20 | 18 | backupSheet, closeSheet, digitsSheet, lineSizeSheet, messageSheet, openDetails, openQuickSheet, openStatsTool, openSteps, openStlSheet |
 | histPinned | 1953 | 8 | 10 | addToolLine, commitWork, keepResultLine, keysBackAtEnd, openSteps, pinHistHere, readHistoryFile, renderHistory, revealCaret, revealHistLine |
 | editTarget | 2948 | 17 | 9 | buildEquations, buildMatrixGrid, closeForm, focusBox, formCalculate, formClear, makeFormBox, openForm, setMatrixCells |
 | histNo | 1774 | 10 | 4 | clearAllHistory, numberLines, renumberRead, resetAll |
 | histEdit | 11740 | 40 | 3 | applyHistEdit, endHistEdit, startHistEdit |
 | tapMarks | 1960 | 6 | 3 | dropTapMark, keepLine, pruneTapMarks |
 | page2 | 2453 | 5 | 3 | applyDualKeys, setPage, settingsChanged |
-| ratesTime | 28569 | 5 | 3 | autoUpdateRates, openRates, tryEngine |
+| ratesTime | 28567 | 5 | 3 | autoUpdateRates, openRates, tryEngine |
 | olderLeft | 9106 | 4 | 3 | commitWork, drawOlder, renderHistory |
 | undoText | 2915 | 2 | 3 | dropUndo, offerUndo, remapRefsOutside |
-| selLast | 28682 | 1 | 3 | openHistSelect, selectRange, toggleSelected |
-| statImport | 32173 | 1 | 3 | importArrived, openNotesTool, openStatsTool |
+| selLast | 28686 | 1 | 3 | openHistSelect, selectRange, toggleSelected |
+| statImport | 32177 | 1 | 3 | importArrived, openNotesTool, openStatsTool |
 | kept | 1957 | 61 | 2 | keepLine, releaseKept |
 | histSel | 1934 | 13 | 2 | closeHistSelect, openHistSelect |
 | liveCellOn | 1962 | 8 | 2 | liveCell, liveCellOff |
 | page | 2244 | 8 | 2 | setPage, settingsChanged |
-| sugData | 13884 | 6 | 2 | buildSugData, invalidateCatalogs |
+| sugData | 13879 | 6 | 2 | buildSugData, invalidateCatalogs |
 | memory | 1936 | 5 | 2 | memAdd, memOp |
-| backupTip | 39291 | 5 | 2 | closeBackupTip, maybeBackupTip |
+| backupTip | 39295 | 5 | 2 | closeBackupTip, maybeBackupTip |
 | newsCard | 1934 | 4 | 2 | closeNews, showNews |
 | fromBand | 1963 | 4 | 2 | hideFromBand, showFromBand |
 | committing | 5933 | 4 | 2 | commit, commitWork |
 | stopping | 5933 | 4 | 2 | commit, commitWork |
 | ansLater | 584 | 3 | 2 | ansAgain, ansBack |
-| skinTip | 39356 | 3 | 2 | closeSkinTip, maybeSkinTip |
+| skinTip | 39360 | 3 | 2 | closeSkinTip, maybeSkinTip |
 | toastTimer | 352 | 2 | 2 | hideToast, toast |
 | histQuery | 1934 | 2 | 2 | closeHistSearch, openHistSearch |
 | liveComposing | 1962 | 2 | 2 | liveCell, liveCellOff |
@@ -80,10 +80,10 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | livePending | 1961 | 1 | 2 | exprChanged, showPreview |
 | previewAgain | 3748 | 1 | 2 | runPreview, stopPreview |
 | commitWaiting | 5933 | 1 | 2 | commitWork, tryEngine |
-| nextOpts | 13205 | 1 | 2 | runStarter, takeNextOpts |
-| sugLoading | 13884 | 1 | 2 | invalidateCatalogs, loadSugData |
-| histImport | 37985 | 1 | 2 | clearHistImport, importHistory |
-| savingWhat | 38599 | 1 | 2 | fileSaved, saveText |
+| nextOpts | 13200 | 1 | 2 | runStarter, takeNextOpts |
+| sugLoading | 13879 | 1 | 2 | invalidateCatalogs, loadSugData |
+| histImport | 37989 | 1 | 2 | clearHistImport, importHistory |
+| savingWhat | 38603 | 1 | 2 | fileSaved, saveText |
 | S | 966 | 81 | 1 | openSettings |
 | NF | 1035 | 46 | 1 | applyNumFmt |
 | commaMode | 1035 | 31 | 1 | applyNumFmt |
@@ -94,10 +94,10 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | keysFolded | 2497 | 6 | 1 | foldKeys |
 | rpnKeys | 2408 | 5 | 1 | buildKeypad |
 | histTouching | 1976 | 4 | 1 | histTouchEnd |
-| digitsSeen | 29502 | 4 | 1 | digitsMark |
+| digitsSeen | 29506 | 4 | 1 | digitsMark |
 | histReveal | 1966 | 3 | 1 | revealHistLine |
 | pinch | 2093 | 3 | 1 | bindPinch |
-| engineName | 37497 | 3 | 1 | tryEngine |
+| engineName | 37501 | 3 | 1 | tryEngine |
 | ansFromPage | 594 | 2 | 1 | setAnsFromPage |
 | liveRes | 1961 | 2 | 1 | showPreview |
 | progEl | 2625 | 2 | 1 | progBand |
@@ -105,7 +105,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | previewTimer | 3748 | 2 | 1 | exprChanged |
 | busyTimer | 5933 | 2 | 1 | commitWork |
 | flashTimer | 6304 | 2 | 1 | flashRecorded |
-| iRad | 16262 | 2 | 1 | computeCurveSolid |
+| iRad | 16257 | 2 | 1 | computeCurveSolid |
 
 ## 部分ごとの関数
 
@@ -699,10 +699,10 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | paintTapMarks | 9099 | 1 | — | 0120-giac-3.js |
 | renderHistory | 9107 | 39 | histPinned, olderLeft | 0120-giac-3.js |
 | drawOlderLater | 9146 | 6 | — | 0120-giac-3.js |
-| drawOlder | 9152 | 17 | olderLeft | 0120-giac-3.js |
-| drawAllOlder | 9170 | 1 | — | 0120-giac-3.js |
-| prettyExpr | 9174 | 12 | — | 0120-giac-3.js |
-| historyItem | 9187 | 61 | — | 0120-giac-3.js |
+| drawOlder | 9152 | 16 | olderLeft | 0120-giac-3.js |
+| drawAllOlder | 9169 | 1 | — | 0120-giac-3.js |
+| prettyExpr | 9173 | 12 | — | 0120-giac-3.js |
+| historyItem | 9186 | 62 | — | 0120-giac-3.js |
 | fitResultBox | 9250 | 21 | — | 0120-giac-3.js |
 | fitMatrices | 9276 | 16 | — | 0120-giac-3.js |
 | oneItems | 9299 | 1 | — | 0120-giac-3.js |
@@ -796,1381 +796,1381 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | escRe | 12070 | 1 | — | 0150-a-line-of-the.js |
 | ansUses | 12072 | 1 | — | 0150-a-line-of-the.js |
 | keptUses | 12075 | 1 | — | 0150-a-line-of-the.js |
-| askUsesOf | 12081 | 9 | — | 0150-a-line-of-the.js |
-| mayHide | 12094 | 1 | — | 0150-a-line-of-the.js |
-| fillUses | 12095 | 1 | — | 0150-a-line-of-the.js |
-| usesNow | 12097 | 6 | — | 0150-a-line-of-the.js |
-| noAnsYet | 12104 | 4 | — | 0150-a-line-of-the.js |
-| ansGone | 12125 | 10 | — | 0150-a-line-of-the.js |
-| ansIdx | 12136 | 1 | — | 0150-a-line-of-the.js |
-| editRefs | 12147 | 17 | — | 0150-a-line-of-the.js |
-| ownAns | 12168 | 9 | — | 0150-a-line-of-the.js |
-| heldFor | 12178 | 6 | — | 0150-a-line-of-the.js |
-| memValue | 12188 | 6 | — | 0150-a-line-of-the.js |
-| memPut | 12195 | 1 | — | 0150-a-line-of-the.js |
-| snapEntry | 12203 | 1 | — | 0150-a-line-of-the.js |
-| putEntry | 12204 | 1 | — | 0150-a-line-of-the.js |
-| usedBelow | 12253 | 1 | — | 0150-a-line-of-the.js |
-| recalcLine | 12257 | 10 | — | 0150-a-line-of-the.js |
-| recalcNamed | 12267 | 44 | — | 0150-a-line-of-the.js |
-| hasHistoryRoom | 12316 | 14 | — | 0150-a-line-of-the.js |
-| defAbove | 12334 | 1 | — | 0150-a-line-of-the.js |
-| usedNames | 12335 | 1 | — | 0150-a-line-of-the.js |
-| namesOf | 12336 | 1 | — | 0150-a-line-of-the.js |
-| isFunction | 12337 | 1 | — | 0150-a-line-of-the.js |
-| usedInDef | 12340 | 4 | — | 0150-a-line-of-the.js |
-| namesAt | 12345 | 6 | — | 0150-a-line-of-the.js |
-| namesPast | 12352 | 1 | — | 0150-a-line-of-the.js |
-| giveLine | 12355 | 13 | — | 0150-a-line-of-the.js |
-| giveNames | 12368 | 1 | — | 0150-a-line-of-the.js |
-| namesBack | 12370 | 7 | — | 0150-a-line-of-the.js |
-| editDependents | 12381 | 8 | — | 0150-a-line-of-the.js |
-| dependentsOf | 12389 | 25 | — | 0150-a-line-of-the.js |
-| isAnsNow | 12417 | 1 | — | 0150-a-line-of-the.js |
-| engineAsHistory | 12419 | 14 | — | 0150-a-line-of-the.js |
-| redrawEntries | 12433 | 12 | — | 0150-a-line-of-the.js |
-| revealHistLine | 12449 | 33 | histPinned, histReveal | 0150-a-line-of-the.js |
-| flashLines | 12483 | 11 | — | 0150-a-line-of-the.js |
-| madeOf | 12497 | 6 | — | 0150-a-line-of-the.js |
-| oneNumber | 12504 | 1 | — | 0150-a-line-of-the.js |
-| readingNote | 12505 | 7 | — | 0150-a-line-of-the.js |
-| heldHistEdit | 12517 | 5 | — | 0150-a-line-of-the.js |
-| applyHistEdit | 12522 | 161 | histEdit | 0150-a-line-of-the.js |
-| tapButton | 12684 | 6 | — | 0150-a-line-of-the.js |
-| sheet | 12694 | 18 | sheetResolve | 0150-a-line-of-the.js |
-| closeSheet | 12712 | 9 | sheetResolve | 0150-a-line-of-the.js |
-| confirmSheet | 12721 | 3 | — | 0150-a-line-of-the.js |
-| MOVED | 12742 | 6 | — | 0150-a-line-of-the.js |
-| buildDrawer | 12748 | 21 | — | 0150-a-line-of-the.js |
-| openDrawer | 12769 | 6 | — | 0150-a-line-of-the.js |
-| closeDrawer | 12775 | 8 | — | 0150-a-line-of-the.js |
-| historyActions | 12785 | 12 | — | 0150-a-line-of-the.js |
-| menuAction | 12800 | 25 | — | 0150-a-line-of-the.js |
-| emptyHistoryToast | 12833 | 5 | — | 0150-a-line-of-the.js |
-| clearAllHistory | 12838 | 38 | clearUndo, histNo | 0150-a-line-of-the.js |
-| remapRefsOutside | 12877 | 15 | undoText | 0150-a-line-of-the.js |
-| sheetName | 12907 | 4 | — | 0150-a-line-of-the.js |
-| layers | 12911 | 17 | — | 0150-a-line-of-the.js |
-| panel | 12930 | 39 | — | 0150-a-line-of-the.js |
-| pinAnswer | 12975 | 72 | — | 0150-a-line-of-the.js |
-| fitTitle | 13050 | 7 | — | 0150-a-line-of-the.js |
-| closePanel | 13081 | 13 | — | 0150-a-line-of-the.js |
-| recalcWithDigits | 13098 | 50 | — | 0150-a-line-of-the.js |
-| openRates | 13149 | 27 | ratesTime | 0150-a-line-of-the.js |
-| promptSheet | 13179 | 20 | sheetResolve | 0150-a-line-of-the.js |
+| askUsesOf | 12081 | 12 | — | 0150-a-line-of-the.js |
+| mayHide | 12097 | 1 | — | 0150-a-line-of-the.js |
+| fillUses | 12098 | 1 | — | 0150-a-line-of-the.js |
+| usesNow | 12100 | 6 | — | 0150-a-line-of-the.js |
+| noAnsYet | 12107 | 4 | — | 0150-a-line-of-the.js |
+| ansGone | 12128 | 10 | — | 0150-a-line-of-the.js |
+| ansIdx | 12139 | 1 | — | 0150-a-line-of-the.js |
+| editRefs | 12150 | 19 | — | 0150-a-line-of-the.js |
+| ownAns | 12173 | 9 | — | 0150-a-line-of-the.js |
+| heldFor | 12183 | 6 | — | 0150-a-line-of-the.js |
+| memValue | 12193 | 6 | — | 0150-a-line-of-the.js |
+| memPut | 12200 | 1 | — | 0150-a-line-of-the.js |
+| snapEntry | 12208 | 1 | — | 0150-a-line-of-the.js |
+| putEntry | 12209 | 1 | — | 0150-a-line-of-the.js |
+| usedBelow | 12258 | 1 | — | 0150-a-line-of-the.js |
+| recalcLine | 12262 | 11 | — | 0150-a-line-of-the.js |
+| recalcNamed | 12273 | 44 | — | 0150-a-line-of-the.js |
+| hasHistoryRoom | 12322 | 14 | — | 0150-a-line-of-the.js |
+| defAbove | 12340 | 1 | — | 0150-a-line-of-the.js |
+| namesOf | 12341 | 1 | — | 0150-a-line-of-the.js |
+| usedInDef | 12342 | 1 | — | 0150-a-line-of-the.js |
+| namesPast | 12342 | 1 | — | 0150-a-line-of-the.js |
+| nameGone | 12342 | 1 | — | 0150-a-line-of-the.js |
+| goneMessage | 12343 | 1 | — | 0150-a-line-of-the.js |
+| giveLine | 12346 | 13 | — | 0150-a-line-of-the.js |
+| giveNames | 12360 | 5 | — | 0150-a-line-of-the.js |
+| namesBack | 12366 | 7 | — | 0150-a-line-of-the.js |
+| editDependents | 12377 | 8 | — | 0150-a-line-of-the.js |
+| dependentsOf | 12385 | 25 | — | 0150-a-line-of-the.js |
+| isAnsNow | 12413 | 1 | — | 0150-a-line-of-the.js |
+| engineAsHistory | 12415 | 14 | — | 0150-a-line-of-the.js |
+| redrawEntries | 12429 | 11 | — | 0150-a-line-of-the.js |
+| revealHistLine | 12444 | 33 | histPinned, histReveal | 0150-a-line-of-the.js |
+| flashLines | 12478 | 11 | — | 0150-a-line-of-the.js |
+| madeOf | 12492 | 6 | — | 0150-a-line-of-the.js |
+| oneNumber | 12499 | 1 | — | 0150-a-line-of-the.js |
+| readingNote | 12500 | 7 | — | 0150-a-line-of-the.js |
+| heldHistEdit | 12512 | 5 | — | 0150-a-line-of-the.js |
+| applyHistEdit | 12517 | 161 | histEdit | 0150-a-line-of-the.js |
+| tapButton | 12679 | 6 | — | 0150-a-line-of-the.js |
+| sheet | 12689 | 18 | sheetResolve | 0150-a-line-of-the.js |
+| closeSheet | 12707 | 9 | sheetResolve | 0150-a-line-of-the.js |
+| confirmSheet | 12716 | 3 | — | 0150-a-line-of-the.js |
+| MOVED | 12737 | 6 | — | 0150-a-line-of-the.js |
+| buildDrawer | 12743 | 21 | — | 0150-a-line-of-the.js |
+| openDrawer | 12764 | 6 | — | 0150-a-line-of-the.js |
+| closeDrawer | 12770 | 8 | — | 0150-a-line-of-the.js |
+| historyActions | 12780 | 12 | — | 0150-a-line-of-the.js |
+| menuAction | 12795 | 25 | — | 0150-a-line-of-the.js |
+| emptyHistoryToast | 12828 | 5 | — | 0150-a-line-of-the.js |
+| clearAllHistory | 12833 | 38 | clearUndo, histNo | 0150-a-line-of-the.js |
+| remapRefsOutside | 12872 | 15 | undoText | 0150-a-line-of-the.js |
+| sheetName | 12902 | 4 | — | 0150-a-line-of-the.js |
+| layers | 12906 | 17 | — | 0150-a-line-of-the.js |
+| panel | 12925 | 39 | — | 0150-a-line-of-the.js |
+| pinAnswer | 12970 | 72 | — | 0150-a-line-of-the.js |
+| fitTitle | 13045 | 7 | — | 0150-a-line-of-the.js |
+| closePanel | 13076 | 13 | — | 0150-a-line-of-the.js |
+| recalcWithDigits | 13093 | 50 | — | 0150-a-line-of-the.js |
+| openRates | 13144 | 27 | ratesTime | 0150-a-line-of-the.js |
+| promptSheet | 13174 | 20 | sheetResolve | 0150-a-line-of-the.js |
 
 ### examples
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| takeNextOpts | 13206 | 1 | nextOpts | 0160-examples.js |
-| STARTERS | 13211 | 14 | — | 0160-examples.js |
-| runStarter | 13225 | 6 | nextOpts | 0160-examples.js |
-| inRadians | 13235 | 1 | — | 0160-examples.js |
-| useExample | 13377 | 4 | — | 0160-examples.js |
-| openExamples | 13381 | 31 | — | 0160-examples.js |
+| takeNextOpts | 13201 | 1 | nextOpts | 0160-examples.js |
+| STARTERS | 13206 | 14 | — | 0160-examples.js |
+| runStarter | 13220 | 6 | nextOpts | 0160-examples.js |
+| inRadians | 13230 | 1 | — | 0160-examples.js |
+| useExample | 13372 | 4 | — | 0160-examples.js |
+| openExamples | 13376 | 31 | — | 0160-examples.js |
 
 ### catalogs
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| loadCatalog | 13417 | 8 | — | 0170-catalogs.js |
-| readCatalog | 13432 | 33 | — | 0170-catalogs.js |
-| addPrefixed | 13498 | 8 | — | 0170-catalogs.js |
-| addCurrencies | 13506 | 7 | — | 0170-catalogs.js |
-| catName | 13554 | 1 | — | 0170-catalogs.js |
-| openCatalog | 13724 | 67 | — | 0170-catalogs.js |
-| localName | 13796 | 8 | — | 0170-catalogs.js |
-| catalogRow | 13804 | 39 | — | 0170-catalogs.js |
-| syntaxArgs | 13844 | 6 | — | 0170-catalogs.js |
-| argSep | 13852 | 1 | — | 0170-catalogs.js |
-| syntaxText | 13853 | 9 | — | 0170-catalogs.js |
-| functionTemplate | 13864 | 4 | — | 0170-catalogs.js |
-| useItem | 13868 | 5 | — | 0170-catalogs.js |
-| unitText | 13911 | 5 | — | 0170-catalogs.js |
-| loadSugData | 13916 | 7 | sugLoading | 0170-catalogs.js |
-| buildSugData | 13923 | 26 | sugData | 0170-catalogs.js |
-| sugContext | 13951 | 16 | — | 0170-catalogs.js |
-| lookupUnit | 13967 | 15 | — | 0170-catalogs.js |
-| unitsIn | 13984 | 14 | — | 0170-catalogs.js |
-| unitNote | 13998 | 1 | — | 0170-catalogs.js |
-| conversionChips | 14038 | 13 | — | 0170-catalogs.js |
-| nameChips | 14053 | 40 | — | 0170-catalogs.js |
-| unitCategory | 14094 | 4 | — | 0170-catalogs.js |
-| showSuggest | 14098 | 11 | — | 0170-catalogs.js |
-| applySuggest | 14110 | 22 | — | 0170-catalogs.js |
-| ARG_WORDS | 14137 | 40 | — | 0170-catalogs.js |
-| ARG_FUNCS | 14179 | 62 | — | 0170-catalogs.js |
-| argContext | 14247 | 18 | — | 0170-catalogs.js |
-| updateArgHint | 14265 | 32 | ahHidden, ahOpen | 0170-catalogs.js |
-| updateSuggest | 14302 | 16 | — | 0170-catalogs.js |
+| loadCatalog | 13412 | 8 | — | 0170-catalogs.js |
+| readCatalog | 13427 | 33 | — | 0170-catalogs.js |
+| addPrefixed | 13493 | 8 | — | 0170-catalogs.js |
+| addCurrencies | 13501 | 7 | — | 0170-catalogs.js |
+| catName | 13549 | 1 | — | 0170-catalogs.js |
+| openCatalog | 13719 | 67 | — | 0170-catalogs.js |
+| localName | 13791 | 8 | — | 0170-catalogs.js |
+| catalogRow | 13799 | 39 | — | 0170-catalogs.js |
+| syntaxArgs | 13839 | 6 | — | 0170-catalogs.js |
+| argSep | 13847 | 1 | — | 0170-catalogs.js |
+| syntaxText | 13848 | 9 | — | 0170-catalogs.js |
+| functionTemplate | 13859 | 4 | — | 0170-catalogs.js |
+| useItem | 13863 | 5 | — | 0170-catalogs.js |
+| unitText | 13906 | 5 | — | 0170-catalogs.js |
+| loadSugData | 13911 | 7 | sugLoading | 0170-catalogs.js |
+| buildSugData | 13918 | 26 | sugData | 0170-catalogs.js |
+| sugContext | 13946 | 16 | — | 0170-catalogs.js |
+| lookupUnit | 13962 | 15 | — | 0170-catalogs.js |
+| unitsIn | 13979 | 14 | — | 0170-catalogs.js |
+| unitNote | 13993 | 1 | — | 0170-catalogs.js |
+| conversionChips | 14033 | 13 | — | 0170-catalogs.js |
+| nameChips | 14048 | 40 | — | 0170-catalogs.js |
+| unitCategory | 14089 | 4 | — | 0170-catalogs.js |
+| showSuggest | 14093 | 11 | — | 0170-catalogs.js |
+| applySuggest | 14105 | 22 | — | 0170-catalogs.js |
+| ARG_WORDS | 14132 | 40 | — | 0170-catalogs.js |
+| ARG_FUNCS | 14174 | 62 | — | 0170-catalogs.js |
+| argContext | 14242 | 18 | — | 0170-catalogs.js |
+| updateArgHint | 14260 | 32 | ahHidden, ahOpen | 0170-catalogs.js |
+| updateSuggest | 14297 | 16 | — | 0170-catalogs.js |
 
 ### plot
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| kindName | 14334 | 1 | — | 0180-plot.js |
-| topParts | 14336 | 12 | — | 0180-plot.js |
-| topEquals | 14349 | 9 | — | 0180-plot.js |
-| polarText | 14359 | 1 | — | 0180-plot.js |
-| lineItems | 14361 | 28 | — | 0180-plot.js |
-| equal2dKey | 14393 | 1 | — | 0180-plot.js |
-| equal2dFor | 14394 | 9 | — | 0180-plot.js |
-| plotItems | 14403 | 7 | — | 0180-plot.js |
-| itemDefines | 14413 | 1 | — | 0180-plot.js |
-| boxKind | 14428 | 1 | — | 0180-plot.js |
-| tRange | 14430 | 1 | — | 0180-plot.js |
-| sampleCurve | 14432 | 28 | — | 0180-plot.js |
-| marchCells | 14462 | 48 | — | 0180-plot.js |
-| gridAxis | 14510 | 1 | — | 0180-plot.js |
-| computeImplicit | 14512 | 50 | — | 0180-plot.js |
-| implicitWindow | 14563 | 8 | — | 0180-plot.js |
-| shownExpr | 14574 | 1 | — | 0180-plot.js |
+| kindName | 14329 | 1 | — | 0180-plot.js |
+| topParts | 14331 | 12 | — | 0180-plot.js |
+| topEquals | 14344 | 9 | — | 0180-plot.js |
+| polarText | 14354 | 1 | — | 0180-plot.js |
+| lineItems | 14356 | 28 | — | 0180-plot.js |
+| equal2dKey | 14388 | 1 | — | 0180-plot.js |
+| equal2dFor | 14389 | 9 | — | 0180-plot.js |
+| plotItems | 14398 | 7 | — | 0180-plot.js |
+| itemDefines | 14408 | 1 | — | 0180-plot.js |
+| boxKind | 14423 | 1 | — | 0180-plot.js |
+| tRange | 14425 | 1 | — | 0180-plot.js |
+| sampleCurve | 14427 | 28 | — | 0180-plot.js |
+| marchCells | 14457 | 48 | — | 0180-plot.js |
+| gridAxis | 14505 | 1 | — | 0180-plot.js |
+| computeImplicit | 14507 | 50 | — | 0180-plot.js |
+| implicitWindow | 14558 | 8 | — | 0180-plot.js |
+| shownExpr | 14569 | 1 | — | 0180-plot.js |
 
 ### sliders (1.15.0)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| slIsLetter | 14586 | 1 | — | 0190-sliders.js |
-| fkLetters | 14589 | 4 | — | 0190-sliders.js |
-| sliderLetters | 14593 | 10 | — | 0190-sliders.js |
-| withSliders | 14604 | 4 | — | 0190-sliders.js |
-| sliderOf | 14611 | 9 | — | 0190-sliders.js |
-| sliderSet | 14620 | 5 | — | 0190-sliders.js |
-| sliderValues | 14625 | 5 | — | 0190-sliders.js |
-| sliderShown | 14630 | 1 | — | 0190-sliders.js |
-| sliderBox | 14633 | 127 | sheetResolve | 0190-sliders.js |
-| sliderRedraw2d | 14761 | 22 | — | 0190-sliders.js |
-| sliderGif | 14785 | 39 | — | 0190-sliders.js |
-| frameWithBand | 14825 | 12 | — | 0190-sliders.js |
-| closedCurve | 14839 | 6 | — | 0190-sliders.js |
-| selfCrossings | 14851 | 35 | — | 0190-sliders.js |
-| crossesItself | 14886 | 40 | — | 0190-sliders.js |
-| polarCover | 14935 | 42 | — | 0190-sliders.js |
-| overlapShare | 14977 | 38 | — | 0190-sliders.js |
-| polarAreaParts | 15017 | 31 | — | 0190-sliders.js |
-| curvesBoxOf | 15048 | 1 | — | 0190-sliders.js |
-| curveValue | 15049 | 21 | — | 0190-sliders.js |
-| curveToolsChanged | 15070 | 23 | — | 0190-sliders.js |
-| computeCurves | 15093 | 12 | — | 0190-sliders.js |
-| curvesBox | 15106 | 8 | — | 0190-sliders.js |
-| drawCurves | 15114 | 19 | — | 0190-sliders.js |
-| nearestCurvePoint | 15134 | 10 | — | 0190-sliders.js |
-| openPlot | 15144 | 213 | — | 0190-sliders.js |
-| openPlotWith | 15365 | 30 | — | 0190-sliders.js |
-| askEngine | 15400 | 4 | — | 0190-sliders.js |
-| askNumber | 15409 | 4 | — | 0190-sliders.js |
-| askText | 15415 | 1 | — | 0190-sliders.js |
-| withoutC | 15419 | 8 | — | 0190-sliders.js |
-| applyPending | 15428 | 45 | — | 0190-sliders.js |
-| compute | 15473 | 98 | — | 0190-sliders.js |
-| autoView | 15571 | 50 | — | 0190-sliders.js |
-| ctlRoom | 15622 | 4 | — | 0190-sliders.js |
-| withoutRoom | 15627 | 5 | — | 0190-sliders.js |
-| gifRoom | 15633 | 5 | — | 0190-sliders.js |
-| niceStep | 15638 | 6 | — | 0190-sliders.js |
-| fmt | 15645 | 7 | — | 0190-sliders.js |
-| gridValues | 15654 | 8 | — | 0190-sliders.js |
-| viewOk | 15663 | 4 | — | 0190-sliders.js |
-| draw | 15667 | 108 | — | 0190-sliders.js |
-| drawAreaEdges | 15778 | 27 | — | 0190-sliders.js |
-| shortValue | 15807 | 10 | — | 0190-sliders.js |
-| zoom | 15817 | 11 | — | 0190-sliders.js |
-| setupPlotGestures | 15848 | 134 | — | 0190-sliders.js |
-| showPoint | 15982 | 22 | — | 0190-sliders.js |
-| setItems | 16005 | 29 | — | 0190-sliders.js |
+| slIsLetter | 14581 | 1 | — | 0190-sliders.js |
+| fkLetters | 14584 | 4 | — | 0190-sliders.js |
+| sliderLetters | 14588 | 10 | — | 0190-sliders.js |
+| withSliders | 14599 | 4 | — | 0190-sliders.js |
+| sliderOf | 14606 | 9 | — | 0190-sliders.js |
+| sliderSet | 14615 | 5 | — | 0190-sliders.js |
+| sliderValues | 14620 | 5 | — | 0190-sliders.js |
+| sliderShown | 14625 | 1 | — | 0190-sliders.js |
+| sliderBox | 14628 | 127 | sheetResolve | 0190-sliders.js |
+| sliderRedraw2d | 14756 | 22 | — | 0190-sliders.js |
+| sliderGif | 14780 | 39 | — | 0190-sliders.js |
+| frameWithBand | 14820 | 12 | — | 0190-sliders.js |
+| closedCurve | 14834 | 6 | — | 0190-sliders.js |
+| selfCrossings | 14846 | 35 | — | 0190-sliders.js |
+| crossesItself | 14881 | 40 | — | 0190-sliders.js |
+| polarCover | 14930 | 42 | — | 0190-sliders.js |
+| overlapShare | 14972 | 38 | — | 0190-sliders.js |
+| polarAreaParts | 15012 | 31 | — | 0190-sliders.js |
+| curvesBoxOf | 15043 | 1 | — | 0190-sliders.js |
+| curveValue | 15044 | 21 | — | 0190-sliders.js |
+| curveToolsChanged | 15065 | 23 | — | 0190-sliders.js |
+| computeCurves | 15088 | 12 | — | 0190-sliders.js |
+| curvesBox | 15101 | 8 | — | 0190-sliders.js |
+| drawCurves | 15109 | 19 | — | 0190-sliders.js |
+| nearestCurvePoint | 15129 | 10 | — | 0190-sliders.js |
+| openPlot | 15139 | 213 | — | 0190-sliders.js |
+| openPlotWith | 15360 | 30 | — | 0190-sliders.js |
+| askEngine | 15395 | 4 | — | 0190-sliders.js |
+| askNumber | 15404 | 4 | — | 0190-sliders.js |
+| askText | 15410 | 1 | — | 0190-sliders.js |
+| withoutC | 15414 | 8 | — | 0190-sliders.js |
+| applyPending | 15423 | 45 | — | 0190-sliders.js |
+| compute | 15468 | 98 | — | 0190-sliders.js |
+| autoView | 15566 | 50 | — | 0190-sliders.js |
+| ctlRoom | 15617 | 4 | — | 0190-sliders.js |
+| withoutRoom | 15622 | 5 | — | 0190-sliders.js |
+| gifRoom | 15628 | 5 | — | 0190-sliders.js |
+| niceStep | 15633 | 6 | — | 0190-sliders.js |
+| fmt | 15640 | 7 | — | 0190-sliders.js |
+| gridValues | 15649 | 8 | — | 0190-sliders.js |
+| viewOk | 15658 | 4 | — | 0190-sliders.js |
+| draw | 15662 | 108 | — | 0190-sliders.js |
+| drawAreaEdges | 15773 | 27 | — | 0190-sliders.js |
+| shortValue | 15802 | 10 | — | 0190-sliders.js |
+| zoom | 15812 | 11 | — | 0190-sliders.js |
+| setupPlotGestures | 15843 | 134 | — | 0190-sliders.js |
+| showPoint | 15977 | 22 | — | 0190-sliders.js |
+| setItems | 16000 | 29 | — | 0190-sliders.js |
 
 ### calculus in the 2D graph
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| buildCalc2d | 16037 | 45 | — | 0200-calculus-in-the-2d.js |
-| measRound | 16085 | 1 | — | 0200-calculus-in-the-2d.js |
-| measShow | 16086 | 4 | — | 0200-calculus-in-the-2d.js |
-| measAnswer | 16091 | 13 | — | 0200-calculus-in-the-2d.js |
-| measBegin | 16110 | 4 | — | 0200-calculus-in-the-2d.js |
-| measSeen | 16114 | 1 | — | 0200-calculus-in-the-2d.js |
-| buildMeasure2d | 16115 | 14 | — | 0200-calculus-in-the-2d.js |
-| measTap | 16130 | 29 | — | 0200-calculus-in-the-2d.js |
-| calcFunctionsChanged | 16159 | 10 | — | 0200-calculus-in-the-2d.js |
-| drawTangent | 16173 | 21 | — | 0200-calculus-in-the-2d.js |
-| markFeatures | 16198 | 52 | — | 0200-calculus-in-the-2d.js |
+| buildCalc2d | 16032 | 45 | — | 0200-calculus-in-the-2d.js |
+| measRound | 16080 | 1 | — | 0200-calculus-in-the-2d.js |
+| measShow | 16081 | 4 | — | 0200-calculus-in-the-2d.js |
+| measAnswer | 16086 | 13 | — | 0200-calculus-in-the-2d.js |
+| measBegin | 16105 | 4 | — | 0200-calculus-in-the-2d.js |
+| measSeen | 16109 | 1 | — | 0200-calculus-in-the-2d.js |
+| buildMeasure2d | 16110 | 14 | — | 0200-calculus-in-the-2d.js |
+| measTap | 16125 | 29 | — | 0200-calculus-in-the-2d.js |
+| calcFunctionsChanged | 16154 | 10 | — | 0200-calculus-in-the-2d.js |
+| drawTangent | 16168 | 21 | — | 0200-calculus-in-the-2d.js |
+| markFeatures | 16193 | 52 | — | 0200-calculus-in-the-2d.js |
 
 ### integrals for lengths, areas, volumes and surfaces (exact or numeric)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| iOpts | 16260 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| sampleOpts | 16265 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| fullTurn | 16266 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| subXY | 16268 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| absBars | 16272 | 10 | — | 0210-integrals-for-lengths-areas.js |
-| arcText | 16284 | 13 | — | 0210-integrals-for-lengths-areas.js |
-| symText | 16298 | 5 | — | 0210-integrals-for-lengths-areas.js |
-| surfaceText | 16304 | 4 | — | 0210-integrals-for-lengths-areas.js |
-| exactIntegral | 16313 | 24 | — | 0210-integrals-for-lengths-areas.js |
-| sumVector | 16339 | 11 | — | 0210-integrals-for-lengths-areas.js |
-| tsIntegral | 16357 | 22 | — | 0210-integrals-for-lengths-areas.js |
-| halved | 16381 | 10 | — | 0210-integrals-for-lengths-areas.js |
-| tsResult | 16393 | 8 | — | 0210-integrals-for-lengths-areas.js |
-| trustedDigits | 16402 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| nothing | 16405 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| trusted | 16407 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| gkParts | 16415 | 14 | — | 0210-integrals-for-lengths-areas.js |
-| tsAnnulus | 16435 | 22 | — | 0210-integrals-for-lengths-areas.js |
-| simpsonTurn | 16458 | 8 | — | 0210-integrals-for-lengths-areas.js |
-| tsDisk | 16466 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| roundIntegrand | 16468 | 11 | — | 0210-integrals-for-lengths-areas.js |
-| simpsonRect | 16482 | 26 | — | 0210-integrals-for-lengths-areas.js |
-| fmtV | 16508 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| bestValue | 16510 | 5 | — | 0210-integrals-for-lengths-areas.js |
-| sumValues | 16516 | 15 | — | 0210-integrals-for-lengths-areas.js |
-| valueShown | 16538 | 1 | — | 0210-integrals-for-lengths-areas.js |
-| exactForm | 16540 | 7 | — | 0210-integrals-for-lengths-areas.js |
+| iOpts | 16255 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| sampleOpts | 16260 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| fullTurn | 16261 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| subXY | 16263 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| absBars | 16267 | 10 | — | 0210-integrals-for-lengths-areas.js |
+| arcText | 16279 | 13 | — | 0210-integrals-for-lengths-areas.js |
+| symText | 16293 | 5 | — | 0210-integrals-for-lengths-areas.js |
+| surfaceText | 16299 | 4 | — | 0210-integrals-for-lengths-areas.js |
+| exactIntegral | 16308 | 24 | — | 0210-integrals-for-lengths-areas.js |
+| sumVector | 16334 | 11 | — | 0210-integrals-for-lengths-areas.js |
+| tsIntegral | 16352 | 22 | — | 0210-integrals-for-lengths-areas.js |
+| halved | 16376 | 10 | — | 0210-integrals-for-lengths-areas.js |
+| tsResult | 16388 | 8 | — | 0210-integrals-for-lengths-areas.js |
+| trustedDigits | 16397 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| nothing | 16400 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| trusted | 16402 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| gkParts | 16410 | 14 | — | 0210-integrals-for-lengths-areas.js |
+| tsAnnulus | 16430 | 22 | — | 0210-integrals-for-lengths-areas.js |
+| simpsonTurn | 16453 | 8 | — | 0210-integrals-for-lengths-areas.js |
+| tsDisk | 16461 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| roundIntegrand | 16463 | 11 | — | 0210-integrals-for-lengths-areas.js |
+| simpsonRect | 16477 | 26 | — | 0210-integrals-for-lengths-areas.js |
+| fmtV | 16503 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| bestValue | 16505 | 5 | — | 0210-integrals-for-lengths-areas.js |
+| sumValues | 16511 | 15 | — | 0210-integrals-for-lengths-areas.js |
+| valueShown | 16533 | 1 | — | 0210-integrals-for-lengths-areas.js |
+| exactForm | 16535 | 7 | — | 0210-integrals-for-lengths-areas.js |
 
 ### only where the functions have real values (1.9.3)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| simpleIn | 16560 | 22 | — | 0220-only-where-the-functions.js |
-| realSamples | 16583 | 5 | — | 0220-only-where-the-functions.js |
-| nonRealAt | 16589 | 5 | — | 0220-only-where-the-functions.js |
-| realEdge | 16596 | 19 | — | 0220-only-where-the-functions.js |
-| realIntervals | 16618 | 30 | — | 0220-only-where-the-functions.js |
-| fineSamples | 16649 | 4 | — | 0220-only-where-the-functions.js |
-| endSamples | 16655 | 6 | — | 0220-only-where-the-functions.js |
-| breakIn | 16665 | 31 | — | 0220-only-where-the-functions.js |
-| breaksOf | 16697 | 19 | — | 0220-only-where-the-functions.js |
-| valuesAt | 16717 | 1 | — | 0220-only-where-the-functions.js |
-| smoothAt | 16719 | 9 | — | 0220-only-where-the-functions.js |
-| cornerIn | 16729 | 16 | — | 0220-only-where-the-functions.js |
-| topIn | 16747 | 7 | — | 0220-only-where-the-functions.js |
-| partsAt | 16755 | 5 | — | 0220-only-where-the-functions.js |
-| zerosTouched | 16762 | 14 | — | 0220-only-where-the-functions.js |
-| intersectParts | 16779 | 8 | — | 0220-only-where-the-functions.js |
-| realParts | 16791 | 13 | — | 0220-only-where-the-functions.js |
-| numberPartVec | 16804 | 1 | — | 0220-only-where-the-functions.js |
-| limitNums | 16806 | 4 | — | 0220-only-where-the-functions.js |
-| rangeNums | 16811 | 5 | — | 0220-only-where-the-functions.js |
-| partsText | 16817 | 1 | — | 0220-only-where-the-functions.js |
-| realNote | 16818 | 2 | — | 0220-only-where-the-functions.js |
-| noRealText | 16820 | 1 | — | 0220-only-where-the-functions.js |
-| infiniteText | 16821 | 1 | — | 0220-only-where-the-functions.js |
-| symInfo | 16828 | 8 | — | 0220-only-where-the-functions.js |
-| curveRange | 16838 | 6 | — | 0220-only-where-the-functions.js |
-| curveOwn | 16846 | 51 | — | 0220-only-where-the-functions.js |
-| cuspsOf | 16898 | 19 | — | 0220-only-where-the-functions.js |
-| arcByValues | 16919 | 4 | — | 0220-only-where-the-functions.js |
-| roughly | 16924 | 7 | — | 0220-only-where-the-functions.js |
-| integralInPieces | 16932 | 12 | — | 0220-only-where-the-functions.js |
-| curveLength | 16947 | 29 | — | 0220-only-where-the-functions.js |
-| computeLength | 16979 | 63 | — | 0220-only-where-the-functions.js |
+| simpleIn | 16555 | 22 | — | 0220-only-where-the-functions.js |
+| realSamples | 16578 | 5 | — | 0220-only-where-the-functions.js |
+| nonRealAt | 16584 | 5 | — | 0220-only-where-the-functions.js |
+| realEdge | 16591 | 19 | — | 0220-only-where-the-functions.js |
+| realIntervals | 16613 | 30 | — | 0220-only-where-the-functions.js |
+| fineSamples | 16644 | 4 | — | 0220-only-where-the-functions.js |
+| endSamples | 16650 | 6 | — | 0220-only-where-the-functions.js |
+| breakIn | 16660 | 31 | — | 0220-only-where-the-functions.js |
+| breaksOf | 16692 | 19 | — | 0220-only-where-the-functions.js |
+| valuesAt | 16712 | 1 | — | 0220-only-where-the-functions.js |
+| smoothAt | 16714 | 9 | — | 0220-only-where-the-functions.js |
+| cornerIn | 16724 | 16 | — | 0220-only-where-the-functions.js |
+| topIn | 16742 | 7 | — | 0220-only-where-the-functions.js |
+| partsAt | 16750 | 5 | — | 0220-only-where-the-functions.js |
+| zerosTouched | 16757 | 14 | — | 0220-only-where-the-functions.js |
+| intersectParts | 16774 | 8 | — | 0220-only-where-the-functions.js |
+| realParts | 16786 | 13 | — | 0220-only-where-the-functions.js |
+| numberPartVec | 16799 | 1 | — | 0220-only-where-the-functions.js |
+| limitNums | 16801 | 4 | — | 0220-only-where-the-functions.js |
+| rangeNums | 16806 | 5 | — | 0220-only-where-the-functions.js |
+| partsText | 16812 | 1 | — | 0220-only-where-the-functions.js |
+| realNote | 16813 | 2 | — | 0220-only-where-the-functions.js |
+| noRealText | 16815 | 1 | — | 0220-only-where-the-functions.js |
+| infiniteText | 16816 | 1 | — | 0220-only-where-the-functions.js |
+| symInfo | 16823 | 8 | — | 0220-only-where-the-functions.js |
+| curveRange | 16833 | 6 | — | 0220-only-where-the-functions.js |
+| curveOwn | 16841 | 51 | — | 0220-only-where-the-functions.js |
+| cuspsOf | 16893 | 19 | — | 0220-only-where-the-functions.js |
+| arcByValues | 16914 | 4 | — | 0220-only-where-the-functions.js |
+| roughly | 16919 | 7 | — | 0220-only-where-the-functions.js |
+| integralInPieces | 16927 | 12 | — | 0220-only-where-the-functions.js |
+| curveLength | 16942 | 29 | — | 0220-only-where-the-functions.js |
+| computeLength | 16974 | 63 | — | 0220-only-where-the-functions.js |
 
 ### area (2D graph)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| buildArea2d | 17048 | 65 | — | 0230-area.js |
-| syncAreaBox | 17114 | 8 | — | 0230-area.js |
-| setAreaOpen | 17124 | 11 | — | 0230-area.js |
-| revToggled | 17137 | 11 | — | 0230-area.js |
-| revFailed | 17156 | 6 | — | 0230-area.js |
-| revLit | 17162 | 1 | — | 0230-area.js |
-| revTo3d | 17163 | 25 | — | 0230-area.js |
-| revHint | 17190 | 13 | — | 0230-area.js |
-| revReady | 17205 | 7 | — | 0230-area.js |
-| buildShapes | 17216 | 27 | — | 0230-area.js |
-| buildShapes2d | 17243 | 1 | — | 0230-area.js |
-| drawShape2d | 17246 | 11 | — | 0230-area.js |
-| areaFunctionsChanged | 17258 | 23 | — | 0230-area.js |
-| areaG | 17281 | 1 | — | 0230-area.js |
-| areaTyped | 17285 | 1 | — | 0230-area.js |
-| areaPairChanged | 17286 | 69 | — | 0230-area.js |
-| areaEdgeMoved | 17358 | 16 | — | 0230-area.js |
-| findCrossings | 17378 | 44 | — | 0230-area.js |
-| crossingsOver | 17425 | 12 | — | 0230-area.js |
-| short | 17438 | 1 | — | 0230-area.js |
-| splitRoots | 17440 | 8 | — | 0230-area.js |
-| computeArea | 17451 | 12 | — | 0230-area.js |
-| areaNotDrawn | 17464 | 10 | — | 0230-area.js |
-| areaKey | 17475 | 4 | — | 0230-area.js |
-| showAreaMode | 17479 | 7 | — | 0230-area.js |
-| setAreaMode | 17486 | 11 | — | 0230-area.js |
-| revealArea | 17498 | 9 | — | 0230-area.js |
-| computeAreaOnly | 17508 | 95 | — | 0230-area.js |
-| seriesY | 17605 | 11 | — | 0230-area.js |
-| drawArea | 17616 | 88 | — | 0230-area.js |
-| fmtK | 17705 | 5 | — | 0230-area.js |
-| revState | 17711 | 4 | — | 0230-area.js |
-| revUndoable | 17715 | 12 | — | 0230-area.js |
-| revRestore | 17727 | 7 | — | 0230-area.js |
-| revOpen | 17735 | 1 | — | 0230-area.js |
+| buildArea2d | 17043 | 65 | — | 0230-area.js |
+| syncAreaBox | 17109 | 8 | — | 0230-area.js |
+| setAreaOpen | 17119 | 11 | — | 0230-area.js |
+| revToggled | 17132 | 11 | — | 0230-area.js |
+| revFailed | 17151 | 6 | — | 0230-area.js |
+| revLit | 17157 | 1 | — | 0230-area.js |
+| revTo3d | 17158 | 25 | — | 0230-area.js |
+| revHint | 17185 | 13 | — | 0230-area.js |
+| revReady | 17200 | 7 | — | 0230-area.js |
+| buildShapes | 17211 | 27 | — | 0230-area.js |
+| buildShapes2d | 17238 | 1 | — | 0230-area.js |
+| drawShape2d | 17241 | 11 | — | 0230-area.js |
+| areaFunctionsChanged | 17253 | 23 | — | 0230-area.js |
+| areaG | 17276 | 1 | — | 0230-area.js |
+| areaTyped | 17280 | 1 | — | 0230-area.js |
+| areaPairChanged | 17281 | 69 | — | 0230-area.js |
+| areaEdgeMoved | 17353 | 16 | — | 0230-area.js |
+| findCrossings | 17373 | 44 | — | 0230-area.js |
+| crossingsOver | 17420 | 12 | — | 0230-area.js |
+| short | 17433 | 1 | — | 0230-area.js |
+| splitRoots | 17435 | 8 | — | 0230-area.js |
+| computeArea | 17446 | 12 | — | 0230-area.js |
+| areaNotDrawn | 17459 | 10 | — | 0230-area.js |
+| areaKey | 17470 | 4 | — | 0230-area.js |
+| showAreaMode | 17474 | 7 | — | 0230-area.js |
+| setAreaMode | 17481 | 11 | — | 0230-area.js |
+| revealArea | 17493 | 9 | — | 0230-area.js |
+| computeAreaOnly | 17503 | 95 | — | 0230-area.js |
+| seriesY | 17600 | 11 | — | 0230-area.js |
+| drawArea | 17611 | 88 | — | 0230-area.js |
+| fmtK | 17700 | 5 | — | 0230-area.js |
+| revState | 17706 | 4 | — | 0230-area.js |
+| revUndoable | 17710 | 12 | — | 0230-area.js |
+| revRestore | 17722 | 7 | — | 0230-area.js |
+| revOpen | 17730 | 1 | — | 0230-area.js |
 
 ### solids of revolution (2D graph, 1.11.0)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| revParen | 17754 | 1 | — | 0240-solids-of-revolution.js |
-| revMinus | 17755 | 1 | — | 0240-solids-of-revolution.js |
-| revPretty | 17757 | 1 | — | 0240-solids-of-revolution.js |
-| revArc | 17762 | 11 | — | 0240-solids-of-revolution.js |
-| revAt | 17774 | 1 | — | 0240-solids-of-revolution.js |
-| revInside | 17777 | 11 | — | 0240-solids-of-revolution.js |
-| revSolve | 17790 | 11 | — | 0240-solids-of-revolution.js |
-| revCuts | 17805 | 48 | — | 0240-solids-of-revolution.js |
-| revSamplesOf | 17854 | 6 | — | 0240-solids-of-revolution.js |
-| revPieces | 17861 | 5 | — | 0240-solids-of-revolution.js |
-| poleEndless | 17868 | 8 | — | 0240-solids-of-revolution.js |
-| revIntegral | 17879 | 21 | — | 0240-solids-of-revolution.js |
-| areaByPieces | 17902 | 20 | — | 0240-solids-of-revolution.js |
-| areaAgrees | 17923 | 12 | — | 0240-solids-of-revolution.js |
-| revConst | 17937 | 5 | — | 0240-solids-of-revolution.js |
-| revSolid | 17947 | 3 | — | 0240-solids-of-revolution.js |
-| revWashers | 17951 | 54 | — | 0240-solids-of-revolution.js |
-| pieceCuts | 18006 | 1 | — | 0240-solids-of-revolution.js |
-| revShells | 18008 | 145 | — | 0240-solids-of-revolution.js |
-| revSymmetric | 18154 | 13 | — | 0240-solids-of-revolution.js |
-| computeSections | 18181 | 88 | — | 0240-solids-of-revolution.js |
-| buildRevolution | 18272 | 143 | — | 0240-solids-of-revolution.js |
-| revPappus | 18418 | 30 | — | 0240-solids-of-revolution.js |
-| revRow | 18450 | 11 | — | 0240-solids-of-revolution.js |
-| revShow | 18463 | 4 | — | 0240-solids-of-revolution.js |
-| revCurves | 18479 | 1 | — | 0240-solids-of-revolution.js |
-| canTurn | 18480 | 1 | — | 0240-solids-of-revolution.js |
-| noFnReason | 18482 | 11 | — | 0240-solids-of-revolution.js |
-| syncCurveMode | 18494 | 11 | — | 0240-solids-of-revolution.js |
-| curveSolidExprs | 18507 | 6 | — | 0240-solids-of-revolution.js |
-| radValue | 18514 | 4 | — | 0240-solids-of-revolution.js |
-| radText | 18518 | 5 | — | 0240-solids-of-revolution.js |
-| curveSolidShape | 18529 | 204 | — | 0240-solids-of-revolution.js |
-| curveEnd | 18735 | 16 | — | 0240-solids-of-revolution.js |
-| computeCurveSolid | 18752 | 163 | iRad | 0240-solids-of-revolution.js |
-| curveSurfRows | 18918 | 18 | — | 0240-solids-of-revolution.js |
-| noSurfText | 18936 | 1 | — | 0240-solids-of-revolution.js |
-| halfAngleSpeed | 18939 | 22 | — | 0240-solids-of-revolution.js |
-| halfAnglePieces | 18963 | 18 | — | 0240-solids-of-revolution.js |
-| curveSpeed | 18983 | 5 | — | 0240-solids-of-revolution.js |
-| drawCurveSolid | 18990 | 23 | — | 0240-solids-of-revolution.js |
-| curveSolid3d | 19015 | 11 | — | 0240-solids-of-revolution.js |
-| curveSolidModel | 19028 | 64 | — | 0240-solids-of-revolution.js |
-| computeRevolution | 19094 | 111 | — | 0240-solids-of-revolution.js |
-| drawRevAxis | 19207 | 28 | — | 0240-solids-of-revolution.js |
+| revParen | 17749 | 1 | — | 0240-solids-of-revolution.js |
+| revMinus | 17750 | 1 | — | 0240-solids-of-revolution.js |
+| revPretty | 17752 | 1 | — | 0240-solids-of-revolution.js |
+| revArc | 17757 | 11 | — | 0240-solids-of-revolution.js |
+| revAt | 17769 | 1 | — | 0240-solids-of-revolution.js |
+| revInside | 17772 | 11 | — | 0240-solids-of-revolution.js |
+| revSolve | 17785 | 11 | — | 0240-solids-of-revolution.js |
+| revCuts | 17800 | 48 | — | 0240-solids-of-revolution.js |
+| revSamplesOf | 17849 | 6 | — | 0240-solids-of-revolution.js |
+| revPieces | 17856 | 5 | — | 0240-solids-of-revolution.js |
+| poleEndless | 17863 | 8 | — | 0240-solids-of-revolution.js |
+| revIntegral | 17874 | 21 | — | 0240-solids-of-revolution.js |
+| areaByPieces | 17897 | 20 | — | 0240-solids-of-revolution.js |
+| areaAgrees | 17918 | 12 | — | 0240-solids-of-revolution.js |
+| revConst | 17932 | 5 | — | 0240-solids-of-revolution.js |
+| revSolid | 17942 | 3 | — | 0240-solids-of-revolution.js |
+| revWashers | 17946 | 54 | — | 0240-solids-of-revolution.js |
+| pieceCuts | 18001 | 1 | — | 0240-solids-of-revolution.js |
+| revShells | 18003 | 145 | — | 0240-solids-of-revolution.js |
+| revSymmetric | 18149 | 13 | — | 0240-solids-of-revolution.js |
+| computeSections | 18176 | 88 | — | 0240-solids-of-revolution.js |
+| buildRevolution | 18267 | 143 | — | 0240-solids-of-revolution.js |
+| revPappus | 18413 | 30 | — | 0240-solids-of-revolution.js |
+| revRow | 18445 | 11 | — | 0240-solids-of-revolution.js |
+| revShow | 18458 | 4 | — | 0240-solids-of-revolution.js |
+| revCurves | 18474 | 1 | — | 0240-solids-of-revolution.js |
+| canTurn | 18475 | 1 | — | 0240-solids-of-revolution.js |
+| noFnReason | 18477 | 11 | — | 0240-solids-of-revolution.js |
+| syncCurveMode | 18489 | 11 | — | 0240-solids-of-revolution.js |
+| curveSolidExprs | 18502 | 6 | — | 0240-solids-of-revolution.js |
+| radValue | 18509 | 4 | — | 0240-solids-of-revolution.js |
+| radText | 18513 | 5 | — | 0240-solids-of-revolution.js |
+| curveSolidShape | 18524 | 204 | — | 0240-solids-of-revolution.js |
+| curveEnd | 18730 | 16 | — | 0240-solids-of-revolution.js |
+| computeCurveSolid | 18747 | 163 | iRad | 0240-solids-of-revolution.js |
+| curveSurfRows | 18913 | 18 | — | 0240-solids-of-revolution.js |
+| noSurfText | 18931 | 1 | — | 0240-solids-of-revolution.js |
+| halfAngleSpeed | 18934 | 22 | — | 0240-solids-of-revolution.js |
+| halfAnglePieces | 18958 | 18 | — | 0240-solids-of-revolution.js |
+| curveSpeed | 18978 | 5 | — | 0240-solids-of-revolution.js |
+| drawCurveSolid | 18985 | 23 | — | 0240-solids-of-revolution.js |
+| curveSolid3d | 19010 | 11 | — | 0240-solids-of-revolution.js |
+| curveSolidModel | 19023 | 64 | — | 0240-solids-of-revolution.js |
+| computeRevolution | 19089 | 111 | — | 0240-solids-of-revolution.js |
+| drawRevAxis | 19202 | 28 | — | 0240-solids-of-revolution.js |
 
 ### partial derivatives (3D graph)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| partialOf | 19242 | 13 | — | 0250-partial-derivatives.js |
-| buildPartial3d | 19255 | 30 | — | 0250-partial-derivatives.js |
-| partialSurfacesChanged | 19285 | 8 | — | 0250-partial-derivatives.js |
+| partialOf | 19237 | 13 | — | 0250-partial-derivatives.js |
+| buildPartial3d | 19250 | 30 | — | 0250-partial-derivatives.js |
+| partialSurfacesChanged | 19280 | 8 | — | 0250-partial-derivatives.js |
 
 ### volume (3D graph)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| SHAPES3D | 19307 | 1 | — | 0260-volume.js |
-| shapeTo3d | 19309 | 7 | — | 0260-volume.js |
-| buildVolume3d | 19316 | 146 | — | 0260-volume.js |
-| volumeAuto | 19464 | 10 | — | 0260-volume.js |
-| volumeAndSurface | 19476 | 7 | — | 0260-volume.js |
-| drawSphere | 19485 | 26 | — | 0260-volume.js |
-| clearVolume | 19512 | 8 | — | 0260-volume.js |
-| setVolumeShade | 19522 | 15 | — | 0260-volume.js |
-| solidNow | 19545 | 7 | — | 0260-volume.js |
-| showSolidValues | 19552 | 17 | — | 0260-volume.js |
-| solidRefresh | 19570 | 4 | — | 0260-volume.js |
-| closeVolumeBox | 19575 | 6 | — | 0260-volume.js |
-| volumeSurfacesChanged | 19582 | 30 | — | 0260-volume.js |
-| volumeSetup | 19613 | 10 | — | 0260-volume.js |
-| realRegion | 19633 | 10 | — | 0260-volume.js |
-| findRealRegion | 19643 | 58 | — | 0260-volume.js |
-| signChanges | 19702 | 9 | — | 0260-volume.js |
-| polar | 19711 | 1 | — | 0260-volume.js |
-| regionExpr | 19714 | 6 | — | 0260-volume.js |
-| regionNumeric | 19722 | 10 | — | 0260-volume.js |
-| regionDigits | 19733 | 1 | — | 0260-volume.js |
-| regionExact | 19739 | 1 | — | 0260-volume.js |
-| regionIntegral | 19742 | 8 | — | 0260-volume.js |
-| aboutValue | 19751 | 1 | — | 0260-volume.js |
-| computeVolume | 19754 | 32 | — | 0260-volume.js |
-| encOffer | 19789 | 9 | — | 0260-volume.js |
-| computeSurface | 19800 | 71 | — | 0260-volume.js |
-| encD | 19894 | 1 | — | 0260-volume.js |
-| encGrid | 19896 | 5 | — | 0260-volume.js |
-| encParts | 19902 | 22 | — | 0260-volume.js |
-| encEdge | 19926 | 14 | — | 0260-volume.js |
-| nearSimples | 19941 | 12 | — | 0260-volume.js |
-| nearSimple | 19953 | 1 | — | 0260-volume.js |
-| shiftSq | 19955 | 1 | — | 0260-volume.js |
-| encValues | 19957 | 1 | — | 0260-volume.js |
-| encRound | 19959 | 39 | — | 0260-volume.js |
-| encRect | 20000 | 33 | — | 0260-volume.js |
-| encSum | 20035 | 28 | — | 0260-volume.js |
-| encNumeric | 20065 | 6 | — | 0260-volume.js |
-| encText | 20072 | 12 | — | 0260-volume.js |
-| encExpr | 20086 | 13 | — | 0260-volume.js |
-| encIntegral | 20101 | 20 | — | 0260-volume.js |
-| encRegion | 20124 | 34 | — | 0260-volume.js |
-| computeEnclosed | 20159 | 73 | — | 0260-volume.js |
+| SHAPES3D | 19302 | 1 | — | 0260-volume.js |
+| shapeTo3d | 19304 | 7 | — | 0260-volume.js |
+| buildVolume3d | 19311 | 146 | — | 0260-volume.js |
+| volumeAuto | 19459 | 10 | — | 0260-volume.js |
+| volumeAndSurface | 19471 | 7 | — | 0260-volume.js |
+| drawSphere | 19480 | 26 | — | 0260-volume.js |
+| clearVolume | 19507 | 8 | — | 0260-volume.js |
+| setVolumeShade | 19517 | 15 | — | 0260-volume.js |
+| solidNow | 19540 | 7 | — | 0260-volume.js |
+| showSolidValues | 19547 | 17 | — | 0260-volume.js |
+| solidRefresh | 19565 | 4 | — | 0260-volume.js |
+| closeVolumeBox | 19570 | 6 | — | 0260-volume.js |
+| volumeSurfacesChanged | 19577 | 30 | — | 0260-volume.js |
+| volumeSetup | 19608 | 10 | — | 0260-volume.js |
+| realRegion | 19628 | 10 | — | 0260-volume.js |
+| findRealRegion | 19638 | 58 | — | 0260-volume.js |
+| signChanges | 19697 | 9 | — | 0260-volume.js |
+| polar | 19706 | 1 | — | 0260-volume.js |
+| regionExpr | 19709 | 6 | — | 0260-volume.js |
+| regionNumeric | 19717 | 10 | — | 0260-volume.js |
+| regionDigits | 19728 | 1 | — | 0260-volume.js |
+| regionExact | 19734 | 1 | — | 0260-volume.js |
+| regionIntegral | 19737 | 8 | — | 0260-volume.js |
+| aboutValue | 19746 | 1 | — | 0260-volume.js |
+| computeVolume | 19749 | 32 | — | 0260-volume.js |
+| encOffer | 19784 | 9 | — | 0260-volume.js |
+| computeSurface | 19795 | 71 | — | 0260-volume.js |
+| encD | 19889 | 1 | — | 0260-volume.js |
+| encGrid | 19891 | 5 | — | 0260-volume.js |
+| encParts | 19897 | 22 | — | 0260-volume.js |
+| encEdge | 19921 | 14 | — | 0260-volume.js |
+| nearSimples | 19936 | 12 | — | 0260-volume.js |
+| nearSimple | 19948 | 1 | — | 0260-volume.js |
+| shiftSq | 19950 | 1 | — | 0260-volume.js |
+| encValues | 19952 | 1 | — | 0260-volume.js |
+| encRound | 19954 | 39 | — | 0260-volume.js |
+| encRect | 19995 | 33 | — | 0260-volume.js |
+| encSum | 20030 | 28 | — | 0260-volume.js |
+| encNumeric | 20060 | 6 | — | 0260-volume.js |
+| encText | 20067 | 12 | — | 0260-volume.js |
+| encExpr | 20081 | 13 | — | 0260-volume.js |
+| encIntegral | 20096 | 20 | — | 0260-volume.js |
+| encRegion | 20119 | 34 | — | 0260-volume.js |
+| computeEnclosed | 20154 | 73 | — | 0260-volume.js |
 
 ### regions given by formulas (3D graph, 1.11.0)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| AND_WORD | 20249 | 1 | — | 0270-regions-given-by-formulas.js |
-| CUS_DEF | 20250 | 2 | — | 0270-regions-given-by-formulas.js |
-| splitAtE | 20263 | 10 | — | 0270-regions-given-by-formulas.js |
-| parseIneqs | 20275 | 20 | — | 0270-regions-given-by-formulas.js |
-| cusP | 20296 | 1 | — | 0270-regions-given-by-formulas.js |
-| customRegion | 20298 | 98 | — | 0270-regions-given-by-formulas.js |
-| ineqPieces | 20398 | 70 | — | 0270-regions-given-by-formulas.js |
-| tsGrid | 20471 | 17 | — | 0270-regions-given-by-formulas.js |
-| TS_T | 20488 | 1 | — | 0270-regions-given-by-formulas.js |
-| TS_W | 20488 | 1 | — | 0270-regions-given-by-formulas.js |
-| pieceExpr | 20490 | 7 | — | 0270-regions-given-by-formulas.js |
-| pieceGrid | 20498 | 14 | — | 0270-regions-given-by-formulas.js |
-| pieceText | 20513 | 7 | — | 0270-regions-given-by-formulas.js |
-| cusBest | 20521 | 4 | — | 0270-regions-given-by-formulas.js |
-| cusIntegral | 20527 | 33 | — | 0270-regions-given-by-formulas.js |
-| cusGridIntegral | 20562 | 9 | — | 0270-regions-given-by-formulas.js |
-| cusShade | 20572 | 11 | — | 0270-regions-given-by-formulas.js |
-| computeCustom | 20584 | 80 | — | 0270-regions-given-by-formulas.js |
-| encFits | 20668 | 1 | — | 0270-regions-given-by-formulas.js |
-| plotExprs | 20674 | 8 | — | 0270-regions-given-by-formulas.js |
-| plotNote | 20683 | 12 | — | 0270-regions-given-by-formulas.js |
+| AND_WORD | 20244 | 1 | — | 0270-regions-given-by-formulas.js |
+| CUS_DEF | 20245 | 2 | — | 0270-regions-given-by-formulas.js |
+| splitAtE | 20258 | 10 | — | 0270-regions-given-by-formulas.js |
+| parseIneqs | 20270 | 20 | — | 0270-regions-given-by-formulas.js |
+| cusP | 20291 | 1 | — | 0270-regions-given-by-formulas.js |
+| customRegion | 20293 | 98 | — | 0270-regions-given-by-formulas.js |
+| ineqPieces | 20393 | 70 | — | 0270-regions-given-by-formulas.js |
+| tsGrid | 20466 | 17 | — | 0270-regions-given-by-formulas.js |
+| TS_T | 20483 | 1 | — | 0270-regions-given-by-formulas.js |
+| TS_W | 20483 | 1 | — | 0270-regions-given-by-formulas.js |
+| pieceExpr | 20485 | 7 | — | 0270-regions-given-by-formulas.js |
+| pieceGrid | 20493 | 14 | — | 0270-regions-given-by-formulas.js |
+| pieceText | 20508 | 7 | — | 0270-regions-given-by-formulas.js |
+| cusBest | 20516 | 4 | — | 0270-regions-given-by-formulas.js |
+| cusIntegral | 20522 | 33 | — | 0270-regions-given-by-formulas.js |
+| cusGridIntegral | 20557 | 9 | — | 0270-regions-given-by-formulas.js |
+| cusShade | 20567 | 11 | — | 0270-regions-given-by-formulas.js |
+| computeCustom | 20579 | 80 | — | 0270-regions-given-by-formulas.js |
+| encFits | 20663 | 1 | — | 0270-regions-given-by-formulas.js |
+| plotExprs | 20669 | 8 | — | 0270-regions-given-by-formulas.js |
+| plotNote | 20678 | 12 | — | 0270-regions-given-by-formulas.js |
 
 ### samples for the graphs
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| sampleExprs | 20762 | 1 | — | 0280-samples-for-the-graphs.js |
-| thumbContext | 20764 | 8 | — | 0280-samples-for-the-graphs.js |
-| thumbCurve | 20773 | 25 | — | 0280-samples-for-the-graphs.js |
-| thumb2d | 20798 | 29 | — | 0280-samples-for-the-graphs.js |
-| thumb3d | 20829 | 65 | — | 0280-samples-for-the-graphs.js |
-| buildSamples | 20895 | 17 | — | 0280-samples-for-the-graphs.js |
-| seeGraphFrom | 20915 | 13 | — | 0280-samples-for-the-graphs.js |
-| drawSample2d | 20928 | 4 | — | 0280-samples-for-the-graphs.js |
-| lnum | 20939 | 1 | — | 0280-samples-for-the-graphs.js |
-| lessonDot | 20940 | 6 | — | 0280-samples-for-the-graphs.js |
-| fact | 20946 | 1 | — | 0280-samples-for-the-graphs.js |
-| lifeNum | 21004 | 1 | — | 0280-samples-for-the-graphs.js |
-| bigCash | 21005 | 1 | — | 0280-samples-for-the-graphs.js |
-| smallCash | 21005 | 1 | — | 0280-samples-for-the-graphs.js |
-| saved | 21006 | 1 | — | 0280-samples-for-the-graphs.js |
-| monthly | 21007 | 1 | — | 0280-samples-for-the-graphs.js |
-| braked | 21008 | 1 | — | 0280-samples-for-the-graphs.js |
-| dayHours | 21009 | 1 | — | 0280-samples-for-the-graphs.js |
-| graphCards | 21046 | 13 | — | 0280-samples-for-the-graphs.js |
-| lessonKey | 21060 | 1 | — | 0280-samples-for-the-graphs.js |
-| drawLesson2d | 21061 | 5 | — | 0280-samples-for-the-graphs.js |
-| lessonUpdate | 21067 | 23 | — | 0280-samples-for-the-graphs.js |
-| lessonKeep | 21091 | 9 | — | 0280-samples-for-the-graphs.js |
-| drawSample3d | 21100 | 22 | — | 0280-samples-for-the-graphs.js |
+| sampleExprs | 20757 | 1 | — | 0280-samples-for-the-graphs.js |
+| thumbContext | 20759 | 8 | — | 0280-samples-for-the-graphs.js |
+| thumbCurve | 20768 | 25 | — | 0280-samples-for-the-graphs.js |
+| thumb2d | 20793 | 29 | — | 0280-samples-for-the-graphs.js |
+| thumb3d | 20824 | 65 | — | 0280-samples-for-the-graphs.js |
+| buildSamples | 20890 | 17 | — | 0280-samples-for-the-graphs.js |
+| seeGraphFrom | 20910 | 13 | — | 0280-samples-for-the-graphs.js |
+| drawSample2d | 20923 | 4 | — | 0280-samples-for-the-graphs.js |
+| lnum | 20934 | 1 | — | 0280-samples-for-the-graphs.js |
+| lessonDot | 20935 | 6 | — | 0280-samples-for-the-graphs.js |
+| fact | 20941 | 1 | — | 0280-samples-for-the-graphs.js |
+| lifeNum | 20999 | 1 | — | 0280-samples-for-the-graphs.js |
+| bigCash | 21000 | 1 | — | 0280-samples-for-the-graphs.js |
+| smallCash | 21000 | 1 | — | 0280-samples-for-the-graphs.js |
+| saved | 21001 | 1 | — | 0280-samples-for-the-graphs.js |
+| monthly | 21002 | 1 | — | 0280-samples-for-the-graphs.js |
+| braked | 21003 | 1 | — | 0280-samples-for-the-graphs.js |
+| dayHours | 21004 | 1 | — | 0280-samples-for-the-graphs.js |
+| graphCards | 21041 | 13 | — | 0280-samples-for-the-graphs.js |
+| lessonKey | 21055 | 1 | — | 0280-samples-for-the-graphs.js |
+| drawLesson2d | 21056 | 5 | — | 0280-samples-for-the-graphs.js |
+| lessonUpdate | 21062 | 23 | — | 0280-samples-for-the-graphs.js |
+| lessonKeep | 21086 | 9 | — | 0280-samples-for-the-graphs.js |
+| drawSample3d | 21095 | 22 | — | 0280-samples-for-the-graphs.js |
 
 ### 3D plot
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| VIEWS3D | 21135 | 6 | — | 0290-3d-plot-1.js |
-| resetView3d | 21142 | 1 | — | 0290-3d-plot-1.js |
-| endTurn3d | 21145 | 6 | — | 0290-3d-plot-1.js |
-| setView3d | 21152 | 17 | — | 0290-3d-plot-1.js |
-| closeViewMenu3d | 21170 | 4 | — | 0290-3d-plot-1.js |
-| toggleViewMenu3d | 21177 | 18 | — | 0290-3d-plot-1.js |
-| keptLines | 21205 | 6 | — | 0290-3d-plot-1.js |
-| hexRgb | 21211 | 1 | — | 0290-3d-plot-1.js |
-| build3d | 21212 | 189 | — | 0290-3d-plot-1.js |
-| zRange3d | 21402 | 11 | — | 0290-3d-plot-1.js |
-| openPlot3dWith | 21415 | 49 | — | 0290-3d-plot-1.js |
-| endRev3d | 21465 | 6 | — | 0290-3d-plot-1.js |
-| showBack3d | 21473 | 9 | — | 0290-3d-plot-1.js |
-| openSolid3d | 21489 | 32 | — | 0290-3d-plot-1.js |
-| showModel3d | 21523 | 16 | — | 0290-3d-plot-1.js |
-| realHost | 21541 | 1 | — | 0290-3d-plot-1.js |
-| syncRealRow | 21542 | 5 | — | 0290-3d-plot-1.js |
-| loadReal | 21549 | 4 | — | 0290-3d-plot-1.js |
-| realMesh | 21555 | 11 | — | 0290-3d-plot-1.js |
-| realTexts | 21567 | 5 | — | 0290-3d-plot-1.js |
-| openReal | 21572 | 11 | — | 0290-3d-plot-1.js |
-| realArrived | 21587 | 18 | realLast | 0290-3d-plot-1.js |
-| syncSecRow | 21606 | 16 | — | 0290-3d-plot-1.js |
-| syncSeeRow | 21627 | 47 | — | 0290-3d-plot-1.js |
-| seeSomething | 21677 | 10 | — | 0290-3d-plot-1.js |
-| labText | 21688 | 1 | — | 0290-3d-plot-1.js |
-| levelStep | 21691 | 1 | — | 0290-3d-plot-1.js |
-| syncLevelRow | 21692 | 9 | — | 0290-3d-plot-1.js |
-| setLevel3d | 21703 | 13 | — | 0290-3d-plot-1.js |
-| modelValuesChanged | 21718 | 4 | — | 0290-3d-plot-1.js |
-| startFill | 21723 | 17 | — | 0290-3d-plot-1.js |
-| endModel3d | 21742 | 13 | — | 0290-3d-plot-1.js |
-| nearLevel3d | 21757 | 16 | — | 0290-3d-plot-1.js |
-| DIG_KINDS | 21786 | 1 | — | 0290-3d-plot-1.js |
-| DIG_DEF | 21788 | 1 | — | 0290-3d-plot-1.js |
-| digEngineMax | 21790 | 1 | — | 0290-3d-plot-1.js |
-| digits | 21792 | 9 | — | 0290-3d-plot-1.js |
-| digitsGroupChanged | 21802 | 1 | — | 0290-3d-plot-1.js |
-| digSpecPic | 21806 | 5 | — | 0290-3d-plot-1.js |
-| digRound | 21813 | 29 | — | 0290-3d-plot-1.js |
-| digText | 21843 | 8 | — | 0290-3d-plot-1.js |
-| digPic | 21852 | 1 | — | 0290-3d-plot-1.js |
-| geoKind | 21854 | 1 | — | 0290-3d-plot-1.js |
-| csvNum | 21856 | 1 | — | 0290-3d-plot-1.js |
-| digitsChanged | 21860 | 8 | — | 0290-3d-plot-1.js |
-| digitsGroupRows | 21872 | 79 | — | 0290-3d-plot-1.js |
-| points3dData | 21952 | 7 | — | 0290-3d-plot-1.js |
-| sliderRedraw3d | 21961 | 15 | — | 0290-3d-plot-1.js |
-| frame3d | 21977 | 7 | — | 0290-3d-plot-1.js |
-| compute3d | 21984 | 170 | — | 0290-3d-plot-1.js |
-| legend3d | 22157 | 22 | — | 0290-3d-plot-1.js |
-| joinedSolid | 22184 | 25 | — | 0290-3d-plot-1.js |
-| mirroredPairs | 22213 | 18 | — | 0290-3d-plot-1.js |
-| meetMirrored | 22234 | 11 | — | 0290-3d-plot-1.js |
-| withPairs | 22246 | 10 | — | 0290-3d-plot-1.js |
-| solidColors | 22259 | 5 | — | 0290-3d-plot-1.js |
-| refineClips | 22272 | 54 | — | 0290-3d-plot-1.js |
-| batchOf | 22330 | 1 | — | 0290-3d-plot-1.js |
-| rimJobs | 22333 | 12 | — | 0290-3d-plot-1.js |
-| specRims | 22362 | 73 | — | 0290-3d-plot-1.js |
-| guessRims | 22440 | 25 | — | 0290-3d-plot-1.js |
-| refineRims | 22471 | 34 | — | 0290-3d-plot-1.js |
-| refineMirrored | 22512 | 37 | — | 0290-3d-plot-1.js |
-| keepEqual3d | 22557 | 4 | — | 0290-3d-plot-1.js |
-| keepRims3d | 22564 | 6 | — | 0290-3d-plot-1.js |
-| rimsKept | 22570 | 9 | — | 0290-3d-plot-1.js |
-| setEqual3d | 22579 | 5 | — | 0290-3d-plot-1.js |
-| equal3dNow | 22584 | 6 | — | 0290-3d-plot-1.js |
-| clearMark3d | 22590 | 1 | — | 0290-3d-plot-1.js |
-| zoom3d | 22591 | 1 | — | 0290-3d-plot-1.js |
-| requestDraw3d | 22592 | 1 | — | 0290-3d-plot-1.js |
-| cssRgb | 22596 | 1 | — | 0290-3d-plot-1.js |
-| mixRgb | 22597 | 1 | — | 0290-3d-plot-1.js |
-| hslRgb | 22598 | 4 | — | 0290-3d-plot-1.js |
-| volumeColor | 22606 | 31 | — | 0300-3d-plot-2.js |
-| triBuf | 22658 | 12 | — | 0300-3d-plot-2.js |
-| lampMap | 22682 | 50 | — | 0300-3d-plot-2.js |
-| lampLit | 22739 | 28 | — | 0300-3d-plot-2.js |
-| boxBlur | 22769 | 16 | — | 0300-3d-plot-2.js |
-| floorShadow | 22802 | 23 | — | 0300-3d-plot-2.js |
-| lampInBox | 22826 | 4 | — | 0300-3d-plot-2.js |
-| floorLayer | 22833 | 58 | — | 0300-3d-plot-2.js |
-| smoothStep | 22892 | 1 | — | 0300-3d-plot-2.js |
-| surfacePaint | 22899 | 177 | — | 0300-3d-plot-2.js |
-| matLook | 23110 | 9 | — | 0300-3d-plot-2.js |
-| gl3dGroups | 23129 | 41 | — | 0300-3d-plot-2.js |
-| gl3dWanted | 23172 | 1 | — | 0300-3d-plot-2.js |
-| devFlag | 23175 | 1 | — | 0300-3d-plot-2.js |
-| gl3dReady | 23176 | 1 | — | 0300-3d-plot-2.js |
-| gl3dHide | 23178 | 1 | — | 0300-3d-plot-2.js |
-| techBadgeText | 23182 | 6 | — | 0300-3d-plot-2.js |
-| techBadge3d | 23188 | 14 | — | 0300-3d-plot-2.js |
-| gl3dInit | 23303 | 48 | — | 0300-3d-plot-2.js |
-| gl3dPeelTargets | 23352 | 11 | — | 0300-3d-plot-2.js |
-| gl3dPaint | 23372 | 133 | — | 0300-3d-plot-2.js |
-| parabolaSlope | 23507 | 9 | — | 0300-3d-plot-2.js |
-| gridNormals | 23520 | 41 | — | 0300-3d-plot-2.js |
-| rimModel | 23577 | 101 | — | 0300-3d-plot-2.js |
-| liquidMesh | 23698 | 161 | — | 0300-3d-plot-2.js |
-| rasterTri | 23863 | 34 | — | 0300-3d-plot-2.js |
-| liquidPaint | 23906 | 196 | EXPT | 0310-3d-plot-3.js |
-| startGrow | 24107 | 21 | — | 0310-3d-plot-3.js |
-| showAngle3d | 24128 | 1 | — | 0310-3d-plot-3.js |
-| setAngle3d | 24130 | 8 | — | 0310-3d-plot-3.js |
-| shadowCrossFade | 24141 | 13 | — | 0310-3d-plot-3.js |
-| turnShadow | 24160 | 16 | — | 0310-3d-plot-3.js |
-| newMesh | 24191 | 1 | — | 0310-3d-plot-3.js |
-| pp | 24193 | 1 | — | 0310-3d-plot-3.js |
-| lineSeg | 24196 | 5 | — | 0310-3d-plot-3.js |
-| curveSeg | 24203 | 8 | — | 0310-3d-plot-3.js |
-| arcSeg | 24213 | 5 | — | 0310-3d-plot-3.js |
-| earClip | 24220 | 32 | — | 0310-3d-plot-3.js |
-| revolve | 24258 | 39 | — | 0310-3d-plot-3.js |
-| profileOutline | 24298 | 7 | — | 0310-3d-plot-3.js |
-| scaleMesh | 24306 | 5 | — | 0310-3d-plot-3.js |
-| extrude | 24313 | 30 | — | 0310-3d-plot-3.js |
-| rgbCss | 24343 | 1 | — | 0310-3d-plot-3.js |
-| modelColors | 24345 | 5 | — | 0310-3d-plot-3.js |
-| headPts | 24352 | 5 | — | 0310-3d-plot-3.js |
-| pfSimplify | 24369 | 14 | — | 0310-3d-plot-3.js |
-| profileModel | 24383 | 67 | — | 0310-3d-plot-3.js |
-| shapeModel | 24458 | 110 | — | 0310-3d-plot-3.js |
-| tankModel | 24573 | 69 | — | 0310-3d-plot-3.js |
-| standingLiquid | 24643 | 26 | — | 0310-3d-plot-3.js |
-| lyingLiquid | 24672 | 50 | — | 0310-3d-plot-3.js |
-| meshToTris | 24725 | 20 | — | 0310-3d-plot-3.js |
-| glassPaint | 24750 | 58 | — | 0310-3d-plot-3.js |
-| seamPath | 24809 | 9 | — | 0310-3d-plot-3.js |
-| modelOverlay | 24821 | 251 | — | 0310-3d-plot-3.js |
-| modelData | 25073 | 4 | — | 0310-3d-plot-3.js |
-| draw3d | 25077 | 786 | — | 0320-3d-plot-4.js |
-| buildMeasure3d | 25864 | 13 | — | 0320-3d-plot-4.js |
-| measTap3d | 25877 | 21 | — | 0320-3d-plot-4.js |
-| pick3d | 25898 | 25 | — | 0320-3d-plot-4.js |
-| setup3dGestures | 25929 | 102 | — | 0320-3d-plot-4.js |
+| VIEWS3D | 21130 | 6 | — | 0290-3d-plot-1.js |
+| resetView3d | 21137 | 1 | — | 0290-3d-plot-1.js |
+| endTurn3d | 21140 | 6 | — | 0290-3d-plot-1.js |
+| setView3d | 21147 | 17 | — | 0290-3d-plot-1.js |
+| closeViewMenu3d | 21165 | 4 | — | 0290-3d-plot-1.js |
+| toggleViewMenu3d | 21172 | 18 | — | 0290-3d-plot-1.js |
+| keptLines | 21200 | 6 | — | 0290-3d-plot-1.js |
+| hexRgb | 21206 | 1 | — | 0290-3d-plot-1.js |
+| build3d | 21207 | 189 | — | 0290-3d-plot-1.js |
+| zRange3d | 21397 | 11 | — | 0290-3d-plot-1.js |
+| openPlot3dWith | 21410 | 49 | — | 0290-3d-plot-1.js |
+| endRev3d | 21460 | 6 | — | 0290-3d-plot-1.js |
+| showBack3d | 21468 | 9 | — | 0290-3d-plot-1.js |
+| openSolid3d | 21484 | 32 | — | 0290-3d-plot-1.js |
+| showModel3d | 21518 | 16 | — | 0290-3d-plot-1.js |
+| realHost | 21536 | 1 | — | 0290-3d-plot-1.js |
+| syncRealRow | 21537 | 5 | — | 0290-3d-plot-1.js |
+| loadReal | 21544 | 4 | — | 0290-3d-plot-1.js |
+| realMesh | 21550 | 11 | — | 0290-3d-plot-1.js |
+| realTexts | 21562 | 5 | — | 0290-3d-plot-1.js |
+| openReal | 21567 | 11 | — | 0290-3d-plot-1.js |
+| realArrived | 21582 | 18 | realLast | 0290-3d-plot-1.js |
+| syncSecRow | 21601 | 16 | — | 0290-3d-plot-1.js |
+| syncSeeRow | 21622 | 47 | — | 0290-3d-plot-1.js |
+| seeSomething | 21672 | 10 | — | 0290-3d-plot-1.js |
+| labText | 21683 | 1 | — | 0290-3d-plot-1.js |
+| levelStep | 21686 | 1 | — | 0290-3d-plot-1.js |
+| syncLevelRow | 21687 | 9 | — | 0290-3d-plot-1.js |
+| setLevel3d | 21698 | 13 | — | 0290-3d-plot-1.js |
+| modelValuesChanged | 21713 | 4 | — | 0290-3d-plot-1.js |
+| startFill | 21718 | 17 | — | 0290-3d-plot-1.js |
+| endModel3d | 21737 | 13 | — | 0290-3d-plot-1.js |
+| nearLevel3d | 21752 | 16 | — | 0290-3d-plot-1.js |
+| DIG_KINDS | 21781 | 1 | — | 0290-3d-plot-1.js |
+| DIG_DEF | 21783 | 1 | — | 0290-3d-plot-1.js |
+| digEngineMax | 21785 | 1 | — | 0290-3d-plot-1.js |
+| digits | 21787 | 9 | — | 0290-3d-plot-1.js |
+| digitsGroupChanged | 21797 | 1 | — | 0290-3d-plot-1.js |
+| digSpecPic | 21801 | 5 | — | 0290-3d-plot-1.js |
+| digRound | 21808 | 29 | — | 0290-3d-plot-1.js |
+| digText | 21838 | 8 | — | 0290-3d-plot-1.js |
+| digPic | 21847 | 1 | — | 0290-3d-plot-1.js |
+| geoKind | 21849 | 1 | — | 0290-3d-plot-1.js |
+| csvNum | 21851 | 1 | — | 0290-3d-plot-1.js |
+| digitsChanged | 21855 | 8 | — | 0290-3d-plot-1.js |
+| digitsGroupRows | 21867 | 79 | — | 0290-3d-plot-1.js |
+| points3dData | 21947 | 7 | — | 0290-3d-plot-1.js |
+| sliderRedraw3d | 21956 | 15 | — | 0290-3d-plot-1.js |
+| frame3d | 21972 | 7 | — | 0290-3d-plot-1.js |
+| compute3d | 21979 | 170 | — | 0290-3d-plot-1.js |
+| legend3d | 22152 | 22 | — | 0290-3d-plot-1.js |
+| joinedSolid | 22179 | 25 | — | 0290-3d-plot-1.js |
+| mirroredPairs | 22208 | 18 | — | 0290-3d-plot-1.js |
+| meetMirrored | 22229 | 11 | — | 0290-3d-plot-1.js |
+| withPairs | 22241 | 10 | — | 0290-3d-plot-1.js |
+| solidColors | 22254 | 5 | — | 0290-3d-plot-1.js |
+| refineClips | 22267 | 54 | — | 0290-3d-plot-1.js |
+| batchOf | 22325 | 1 | — | 0290-3d-plot-1.js |
+| rimJobs | 22328 | 12 | — | 0290-3d-plot-1.js |
+| specRims | 22357 | 73 | — | 0290-3d-plot-1.js |
+| guessRims | 22435 | 25 | — | 0290-3d-plot-1.js |
+| refineRims | 22466 | 34 | — | 0290-3d-plot-1.js |
+| refineMirrored | 22507 | 37 | — | 0290-3d-plot-1.js |
+| keepEqual3d | 22552 | 4 | — | 0290-3d-plot-1.js |
+| keepRims3d | 22559 | 6 | — | 0290-3d-plot-1.js |
+| rimsKept | 22565 | 9 | — | 0290-3d-plot-1.js |
+| setEqual3d | 22574 | 5 | — | 0290-3d-plot-1.js |
+| equal3dNow | 22579 | 6 | — | 0290-3d-plot-1.js |
+| clearMark3d | 22585 | 1 | — | 0290-3d-plot-1.js |
+| zoom3d | 22586 | 1 | — | 0290-3d-plot-1.js |
+| requestDraw3d | 22587 | 1 | — | 0290-3d-plot-1.js |
+| cssRgb | 22591 | 1 | — | 0290-3d-plot-1.js |
+| mixRgb | 22592 | 1 | — | 0290-3d-plot-1.js |
+| hslRgb | 22593 | 4 | — | 0290-3d-plot-1.js |
+| volumeColor | 22601 | 31 | — | 0300-3d-plot-2.js |
+| triBuf | 22653 | 12 | — | 0300-3d-plot-2.js |
+| lampMap | 22677 | 50 | — | 0300-3d-plot-2.js |
+| lampLit | 22734 | 28 | — | 0300-3d-plot-2.js |
+| boxBlur | 22764 | 16 | — | 0300-3d-plot-2.js |
+| floorShadow | 22797 | 23 | — | 0300-3d-plot-2.js |
+| lampInBox | 22821 | 4 | — | 0300-3d-plot-2.js |
+| floorLayer | 22828 | 58 | — | 0300-3d-plot-2.js |
+| smoothStep | 22887 | 1 | — | 0300-3d-plot-2.js |
+| surfacePaint | 22894 | 177 | — | 0300-3d-plot-2.js |
+| matLook | 23105 | 9 | — | 0300-3d-plot-2.js |
+| gl3dGroups | 23124 | 41 | — | 0300-3d-plot-2.js |
+| gl3dWanted | 23167 | 1 | — | 0300-3d-plot-2.js |
+| devFlag | 23170 | 1 | — | 0300-3d-plot-2.js |
+| gl3dReady | 23171 | 1 | — | 0300-3d-plot-2.js |
+| gl3dHide | 23173 | 1 | — | 0300-3d-plot-2.js |
+| techBadgeText | 23177 | 6 | — | 0300-3d-plot-2.js |
+| techBadge3d | 23183 | 14 | — | 0300-3d-plot-2.js |
+| gl3dInit | 23298 | 48 | — | 0300-3d-plot-2.js |
+| gl3dPeelTargets | 23347 | 11 | — | 0300-3d-plot-2.js |
+| gl3dPaint | 23367 | 133 | — | 0300-3d-plot-2.js |
+| parabolaSlope | 23502 | 9 | — | 0300-3d-plot-2.js |
+| gridNormals | 23515 | 41 | — | 0300-3d-plot-2.js |
+| rimModel | 23572 | 101 | — | 0300-3d-plot-2.js |
+| liquidMesh | 23693 | 161 | — | 0300-3d-plot-2.js |
+| rasterTri | 23858 | 34 | — | 0300-3d-plot-2.js |
+| liquidPaint | 23901 | 196 | EXPT | 0310-3d-plot-3.js |
+| startGrow | 24102 | 21 | — | 0310-3d-plot-3.js |
+| showAngle3d | 24123 | 1 | — | 0310-3d-plot-3.js |
+| setAngle3d | 24125 | 8 | — | 0310-3d-plot-3.js |
+| shadowCrossFade | 24136 | 13 | — | 0310-3d-plot-3.js |
+| turnShadow | 24155 | 16 | — | 0310-3d-plot-3.js |
+| newMesh | 24186 | 1 | — | 0310-3d-plot-3.js |
+| pp | 24188 | 1 | — | 0310-3d-plot-3.js |
+| lineSeg | 24191 | 5 | — | 0310-3d-plot-3.js |
+| curveSeg | 24198 | 8 | — | 0310-3d-plot-3.js |
+| arcSeg | 24208 | 5 | — | 0310-3d-plot-3.js |
+| earClip | 24215 | 32 | — | 0310-3d-plot-3.js |
+| revolve | 24253 | 39 | — | 0310-3d-plot-3.js |
+| profileOutline | 24293 | 7 | — | 0310-3d-plot-3.js |
+| scaleMesh | 24301 | 5 | — | 0310-3d-plot-3.js |
+| extrude | 24308 | 30 | — | 0310-3d-plot-3.js |
+| rgbCss | 24338 | 1 | — | 0310-3d-plot-3.js |
+| modelColors | 24340 | 5 | — | 0310-3d-plot-3.js |
+| headPts | 24347 | 5 | — | 0310-3d-plot-3.js |
+| pfSimplify | 24364 | 14 | — | 0310-3d-plot-3.js |
+| profileModel | 24378 | 67 | — | 0310-3d-plot-3.js |
+| shapeModel | 24453 | 110 | — | 0310-3d-plot-3.js |
+| tankModel | 24568 | 69 | — | 0310-3d-plot-3.js |
+| standingLiquid | 24638 | 26 | — | 0310-3d-plot-3.js |
+| lyingLiquid | 24667 | 50 | — | 0310-3d-plot-3.js |
+| meshToTris | 24720 | 20 | — | 0310-3d-plot-3.js |
+| glassPaint | 24745 | 58 | — | 0310-3d-plot-3.js |
+| seamPath | 24804 | 9 | — | 0310-3d-plot-3.js |
+| modelOverlay | 24816 | 251 | — | 0310-3d-plot-3.js |
+| modelData | 25068 | 4 | — | 0310-3d-plot-3.js |
+| draw3d | 25072 | 786 | — | 0320-3d-plot-4.js |
+| buildMeasure3d | 25859 | 13 | — | 0320-3d-plot-4.js |
+| measTap3d | 25872 | 21 | — | 0320-3d-plot-4.js |
+| pick3d | 25893 | 25 | — | 0320-3d-plot-4.js |
+| setup3dGestures | 25924 | 102 | — | 0320-3d-plot-4.js |
 
 ### shapes: area, length, volume
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| HEAD_TYPES | 26149 | 1 | — | 0330-shapes-area-length-volume.js |
-| HEAD_MORE | 26150 | 1 | — | 0330-shapes-area-length-volume.js |
-| headGeo | 26152 | 8 | — | 0330-shapes-area-length-volume.js |
-| glPiece | 26161 | 1 | — | 0330-shapes-area-length-volume.js |
-| glSum | 26162 | 1 | — | 0330-shapes-area-length-volume.js |
-| circleSeg | 26164 | 1 | — | 0330-shapes-area-length-volume.js |
-| headVolume | 26167 | 1 | — | 0330-shapes-area-length-volume.js |
-| headStanding | 26168 | 6 | — | 0330-shapes-area-length-volume.js |
-| headLying | 26174 | 10 | — | 0330-shapes-area-length-volume.js |
-| headTank | 26185 | 1 | — | 0330-shapes-area-length-volume.js |
-| headTankV | 26186 | 13 | — | 0330-shapes-area-length-volume.js |
-| headTankTop | 26199 | 1 | — | 0330-shapes-area-length-volume.js |
-| headSizes | 26232 | 14 | — | 0330-shapes-area-length-volume.js |
-| headRow | 26246 | 19 | — | 0330-shapes-area-length-volume.js |
-| tankHeadPic | 26266 | 19 | — | 0330-shapes-area-length-volume.js |
-| tankPic | 26289 | 22 | — | 0330-shapes-area-length-volume.js |
-| gaussLegendre | 26313 | 17 | — | 0330-shapes-area-length-volume.js |
-| carlsonG | 26333 | 16 | — | 0330-shapes-area-length-volume.js |
-| ellipsoidAreaNum | 26350 | 4 | — | 0330-shapes-area-length-volume.js |
-| geoNumber | 26355 | 4 | — | 0330-shapes-area-length-volume.js |
-| ellipsoidArea | 26361 | 12 | — | 0330-shapes-area-length-volume.js |
-| ellipsePerimeterNum | 26375 | 1 | — | 0330-shapes-area-length-volume.js |
-| thinEllipse | 26376 | 10 | — | 0330-shapes-area-length-volume.js |
-| tankTop | 26393 | 1 | — | 0330-shapes-area-length-volume.js |
-| geoValue | 26419 | 11 | — | 0330-shapes-area-length-volume.js |
-| geoSizeProblem | 26433 | 23 | — | 0330-shapes-area-length-volume.js |
-| geoProblem | 26457 | 10 | — | 0330-shapes-area-length-volume.js |
-| geoLimits | 26470 | 24 | — | 0330-shapes-area-length-volume.js |
-| openShapes | 26497 | 534 | — | 0330-shapes-area-length-volume.js |
+| HEAD_TYPES | 26144 | 1 | — | 0330-shapes-area-length-volume.js |
+| HEAD_MORE | 26145 | 1 | — | 0330-shapes-area-length-volume.js |
+| headGeo | 26147 | 8 | — | 0330-shapes-area-length-volume.js |
+| glPiece | 26156 | 1 | — | 0330-shapes-area-length-volume.js |
+| glSum | 26157 | 1 | — | 0330-shapes-area-length-volume.js |
+| circleSeg | 26159 | 1 | — | 0330-shapes-area-length-volume.js |
+| headVolume | 26162 | 1 | — | 0330-shapes-area-length-volume.js |
+| headStanding | 26163 | 6 | — | 0330-shapes-area-length-volume.js |
+| headLying | 26169 | 10 | — | 0330-shapes-area-length-volume.js |
+| headTank | 26180 | 1 | — | 0330-shapes-area-length-volume.js |
+| headTankV | 26181 | 13 | — | 0330-shapes-area-length-volume.js |
+| headTankTop | 26194 | 1 | — | 0330-shapes-area-length-volume.js |
+| headSizes | 26227 | 14 | — | 0330-shapes-area-length-volume.js |
+| headRow | 26241 | 19 | — | 0330-shapes-area-length-volume.js |
+| tankHeadPic | 26261 | 19 | — | 0330-shapes-area-length-volume.js |
+| tankPic | 26284 | 22 | — | 0330-shapes-area-length-volume.js |
+| gaussLegendre | 26308 | 17 | — | 0330-shapes-area-length-volume.js |
+| carlsonG | 26328 | 16 | — | 0330-shapes-area-length-volume.js |
+| ellipsoidAreaNum | 26345 | 4 | — | 0330-shapes-area-length-volume.js |
+| geoNumber | 26350 | 4 | — | 0330-shapes-area-length-volume.js |
+| ellipsoidArea | 26356 | 12 | — | 0330-shapes-area-length-volume.js |
+| ellipsePerimeterNum | 26370 | 1 | — | 0330-shapes-area-length-volume.js |
+| thinEllipse | 26371 | 10 | — | 0330-shapes-area-length-volume.js |
+| tankTop | 26388 | 1 | — | 0330-shapes-area-length-volume.js |
+| geoValue | 26414 | 11 | — | 0330-shapes-area-length-volume.js |
+| geoSizeProblem | 26428 | 23 | — | 0330-shapes-area-length-volume.js |
+| geoProblem | 26452 | 10 | — | 0330-shapes-area-length-volume.js |
+| geoLimits | 26465 | 24 | — | 0330-shapes-area-length-volume.js |
+| openShapes | 26492 | 534 | — | 0330-shapes-area-length-volume.js |
 
 ### solid from a profile (1.12.0, D2; QCalc Pro)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| PF_EX | 27041 | 5 | — | 0340-solid-from-a-profile.js |
-| PF_ROWS200 | 27047 | 1 | — | 0340-solid-from-a-profile.js |
-| pfRises | 27051 | 1 | — | 0340-solid-from-a-profile.js |
-| pfDec | 27052 | 1 | — | 0340-solid-from-a-profile.js |
-| pfFrom | 27053 | 5 | — | 0340-solid-from-a-profile.js |
-| pfPoints | 27059 | 18 | — | 0340-solid-from-a-profile.js |
-| pfShape | 27078 | 57 | — | 0340-solid-from-a-profile.js |
-| pfExact | 27136 | 2 | — | 0340-solid-from-a-profile.js |
-| pfSurfaceExact | 27140 | 5 | — | 0340-solid-from-a-profile.js |
-| pfDensityText | 27146 | 7 | — | 0340-solid-from-a-profile.js |
-| pfDensity | 27154 | 13 | — | 0340-solid-from-a-profile.js |
-| openProfileTool | 27167 | 202 | — | 0340-solid-from-a-profile.js |
-| openStlSheet | 27372 | 50 | sheetResolve | 0340-solid-from-a-profile.js |
+| PF_EX | 27036 | 5 | — | 0340-solid-from-a-profile.js |
+| PF_ROWS200 | 27042 | 1 | — | 0340-solid-from-a-profile.js |
+| pfRises | 27046 | 1 | — | 0340-solid-from-a-profile.js |
+| pfDec | 27047 | 1 | — | 0340-solid-from-a-profile.js |
+| pfFrom | 27048 | 5 | — | 0340-solid-from-a-profile.js |
+| pfPoints | 27054 | 18 | — | 0340-solid-from-a-profile.js |
+| pfShape | 27073 | 57 | — | 0340-solid-from-a-profile.js |
+| pfExact | 27131 | 2 | — | 0340-solid-from-a-profile.js |
+| pfSurfaceExact | 27135 | 5 | — | 0340-solid-from-a-profile.js |
+| pfDensityText | 27141 | 7 | — | 0340-solid-from-a-profile.js |
+| pfDensity | 27149 | 13 | — | 0340-solid-from-a-profile.js |
+| openProfileTool | 27162 | 202 | — | 0340-solid-from-a-profile.js |
+| openStlSheet | 27367 | 50 | sheetResolve | 0340-solid-from-a-profile.js |
 
 ### sharing the graphs (1.12.0, D4)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| shareApi | 27429 | 1 | — | 0350-sharing-the-graphs.js |
-| legendWords | 27432 | 1 | — | 0350-sharing-the-graphs.js |
-| shareMark | 27435 | 1 | — | 0350-sharing-the-graphs.js |
-| shareFull | 27436 | 1 | — | 0350-sharing-the-graphs.js |
-| graphPng | 27437 | 25 | — | 0350-sharing-the-graphs.js |
-| drawMark | 27463 | 5 | — | 0350-sharing-the-graphs.js |
-| wrapText | 27470 | 12 | — | 0350-sharing-the-graphs.js |
-| cardCanvas | 27482 | 8 | — | 0350-sharing-the-graphs.js |
-| answerPng | 27491 | 19 | — | 0350-sharing-the-graphs.js |
-| tablePng | 27511 | 22 | — | 0350-sharing-the-graphs.js |
-| shareData | 27534 | 6 | — | 0350-sharing-the-graphs.js |
-| shareGraph2d | 27540 | 4 | — | 0350-sharing-the-graphs.js |
-| shareGraph3d | 27544 | 16 | sheetResolve | 0350-sharing-the-graphs.js |
-| gif3d | 27563 | 35 | — | 0350-sharing-the-graphs.js |
-| gifEncode | 27601 | 43 | — | 0350-sharing-the-graphs.js |
-| gifLzw | 27645 | 18 | — | 0350-sharing-the-graphs.js |
+| shareApi | 27424 | 1 | — | 0350-sharing-the-graphs.js |
+| legendWords | 27427 | 1 | — | 0350-sharing-the-graphs.js |
+| shareMark | 27430 | 1 | — | 0350-sharing-the-graphs.js |
+| shareFull | 27431 | 1 | — | 0350-sharing-the-graphs.js |
+| graphPng | 27432 | 25 | — | 0350-sharing-the-graphs.js |
+| drawMark | 27458 | 5 | — | 0350-sharing-the-graphs.js |
+| wrapText | 27465 | 12 | — | 0350-sharing-the-graphs.js |
+| cardCanvas | 27477 | 8 | — | 0350-sharing-the-graphs.js |
+| answerPng | 27486 | 19 | — | 0350-sharing-the-graphs.js |
+| tablePng | 27506 | 22 | — | 0350-sharing-the-graphs.js |
+| shareData | 27529 | 6 | — | 0350-sharing-the-graphs.js |
+| shareGraph2d | 27535 | 4 | — | 0350-sharing-the-graphs.js |
+| shareGraph3d | 27539 | 16 | sheetResolve | 0350-sharing-the-graphs.js |
+| gif3d | 27558 | 35 | — | 0350-sharing-the-graphs.js |
+| gifEncode | 27596 | 43 | — | 0350-sharing-the-graphs.js |
+| gifLzw | 27640 | 18 | — | 0350-sharing-the-graphs.js |
 
 ### STL for 3D printers (1.12.0, D3; QCalc Pro)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| stlShow | 27679 | 1 | — | 0360-stl-for-3d-printers.js |
-| meshNew | 27681 | 1 | — | 0360-stl-for-3d-printers.js |
-| meshPt | 27682 | 6 | — | 0360-stl-for-3d-printers.js |
-| meshTri | 27688 | 1 | — | 0360-stl-for-3d-printers.js |
-| meshRevolve | 27690 | 10 | — | 0360-stl-for-3d-printers.js |
-| meshLoft | 27702 | 12 | — | 0360-stl-for-3d-printers.js |
-| meshDone | 27715 | 12 | — | 0360-stl-for-3d-printers.js |
-| meshVolume | 27727 | 9 | — | 0360-stl-for-3d-printers.js |
-| meshCheck | 27738 | 18 | — | 0360-stl-for-3d-printers.js |
-| stlText | 27757 | 12 | — | 0360-stl-for-3d-printers.js |
-| polySimplify | 27770 | 20 | — | 0360-stl-for-3d-printers.js |
-| stlSamples | 27792 | 5 | — | 0360-stl-for-3d-printers.js |
-| stlAt | 27799 | 11 | — | 0360-stl-for-3d-printers.js |
-| stlGrid | 27811 | 1 | — | 0360-stl-for-3d-printers.js |
-| stlMeridians | 27816 | 44 | — | 0360-stl-for-3d-printers.js |
-| stlSections | 27861 | 25 | — | 0360-stl-for-3d-printers.js |
-| stlProfilePoly | 27889 | 13 | — | 0360-stl-for-3d-printers.js |
-| stlBuild | 27904 | 35 | — | 0360-stl-for-3d-printers.js |
+| stlShow | 27674 | 1 | — | 0360-stl-for-3d-printers.js |
+| meshNew | 27676 | 1 | — | 0360-stl-for-3d-printers.js |
+| meshPt | 27677 | 6 | — | 0360-stl-for-3d-printers.js |
+| meshTri | 27683 | 1 | — | 0360-stl-for-3d-printers.js |
+| meshRevolve | 27685 | 10 | — | 0360-stl-for-3d-printers.js |
+| meshLoft | 27697 | 12 | — | 0360-stl-for-3d-printers.js |
+| meshDone | 27710 | 12 | — | 0360-stl-for-3d-printers.js |
+| meshVolume | 27722 | 9 | — | 0360-stl-for-3d-printers.js |
+| meshCheck | 27733 | 18 | — | 0360-stl-for-3d-printers.js |
+| stlText | 27752 | 12 | — | 0360-stl-for-3d-printers.js |
+| polySimplify | 27765 | 20 | — | 0360-stl-for-3d-printers.js |
+| stlSamples | 27787 | 5 | — | 0360-stl-for-3d-printers.js |
+| stlAt | 27794 | 11 | — | 0360-stl-for-3d-printers.js |
+| stlGrid | 27806 | 1 | — | 0360-stl-for-3d-printers.js |
+| stlMeridians | 27811 | 44 | — | 0360-stl-for-3d-printers.js |
+| stlSections | 27856 | 25 | — | 0360-stl-for-3d-printers.js |
+| stlProfilePoly | 27884 | 13 | — | 0360-stl-for-3d-printers.js |
+| stlBuild | 27899 | 35 | — | 0360-stl-for-3d-printers.js |
 
 ### volume from measured values (1.11.0)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| openSections | 27952 | 247 | — | 0370-volume-from-measured-values.js |
-| showSphere | 28200 | 8 | — | 0370-volume-from-measured-values.js |
+| openSections | 27947 | 247 | — | 0370-volume-from-measured-values.js |
+| showSphere | 28195 | 8 | — | 0370-volume-from-measured-values.js |
 
 ### user definitions
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| userDefs | 28225 | 14 | — | 0380-user-definitions.js |
-| noteNames | 28240 | 10 | — | 0380-user-definitions.js |
-| saveDefinition | 28259 | 8 | — | 0380-user-definitions.js |
-| noArgument | 28268 | 1 | — | 0380-user-definitions.js |
-| savedForm | 28270 | 5 | — | 0380-user-definitions.js |
-| defineAgain | 28275 | 30 | — | 0380-user-definitions.js |
-| renameDef | 28309 | 9 | — | 0380-user-definitions.js |
-| keepSaved | 28320 | 5 | — | 0380-user-definitions.js |
-| defsNow | 28365 | 4 | — | 0380-user-definitions.js |
-| definitionBack | 28371 | 16 | — | 0380-user-definitions.js |
-| deletedNotSaved | 28387 | 1 | — | 0380-user-definitions.js |
-| openDefs | 28388 | 154 | — | 0380-user-definitions.js |
-| updateVarsBtn | 28543 | 7 | — | 0380-user-definitions.js |
-| invalidateCatalogs | 28551 | 16 | sugData, sugLoading | 0380-user-definitions.js |
+| userDefs | 28220 | 14 | — | 0380-user-definitions.js |
+| noteNames | 28235 | 10 | — | 0380-user-definitions.js |
+| saveDefinition | 28254 | 8 | — | 0380-user-definitions.js |
+| noArgument | 28263 | 1 | — | 0380-user-definitions.js |
+| savedForm | 28265 | 5 | — | 0380-user-definitions.js |
+| defineAgain | 28270 | 30 | — | 0380-user-definitions.js |
+| renameDef | 28304 | 9 | — | 0380-user-definitions.js |
+| keepSaved | 28315 | 5 | — | 0380-user-definitions.js |
+| defsNow | 28363 | 4 | — | 0380-user-definitions.js |
+| definitionBack | 28369 | 16 | — | 0380-user-definitions.js |
+| deletedNotSaved | 28385 | 1 | — | 0380-user-definitions.js |
+| openDefs | 28386 | 154 | — | 0380-user-definitions.js |
+| updateVarsBtn | 28541 | 7 | — | 0380-user-definitions.js |
+| invalidateCatalogs | 28549 | 16 | sugData, sugLoading | 0380-user-definitions.js |
 
 ### exchange rates
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| fmtTime | 28570 | 9 | — | 0390-exchange-rates.js |
+| fmtTime | 28568 | 9 | — | 0390-exchange-rates.js |
 
 ### history: search, selection (1.12.0)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| histFiltered | 28598 | 1 | — | 0400-history-search-selection.js |
-| foundLines | 28608 | 1 | — | 0400-history-search-selection.js |
-| selectFound | 28609 | 5 | — | 0400-history-search-selection.js |
-| openHistSearch | 28618 | 11 | histQuery | 0400-history-search-selection.js |
-| closeHistSearch | 28629 | 10 | histQuery | 0400-history-search-selection.js |
-| filterHistory | 28639 | 25 | — | 0400-history-search-selection.js |
-| openHistSelect | 28683 | 21 | histSel, selLast | 0400-history-search-selection.js |
-| closeHistSelect | 28704 | 12 | histSel | 0400-history-search-selection.js |
-| toggleSelected | 28716 | 10 | selLast | 0400-history-search-selection.js |
-| selectRange | 28729 | 11 | selLast | 0400-history-search-selection.js |
-| selKindOf | 28742 | 1 | — | 0400-history-search-selection.js |
-| updateSelected | 28743 | 28 | — | 0400-history-search-selection.js |
-| selKey | 28776 | 1 | — | 0400-history-search-selection.js |
-| selJudge | 28777 | 23 | — | 0400-history-search-selection.js |
-| selUnitsWhy | 28801 | 18 | — | 0400-history-search-selection.js |
-| lineDecimal | 28826 | 5 | — | 0400-history-search-selection.js |
-| answerNumber | 28834 | 25 | — | 0400-history-search-selection.js |
-| valueNumber | 28863 | 6 | — | 0400-history-search-selection.js |
-| sameUnit | 28870 | 12 | — | 0400-history-search-selection.js |
-| numbersOf | 28884 | 15 | — | 0400-history-search-selection.js |
-| selMore | 28899 | 72 | — | 0400-history-search-selection.js |
-| numbersTo | 28972 | 5 | — | 0400-history-search-selection.js |
-| copySelected | 28977 | 6 | — | 0400-history-search-selection.js |
-| sheetNumber | 28989 | 1 | — | 0400-history-search-selection.js |
-| tableAnswer | 28990 | 13 | — | 0400-history-search-selection.js |
-| tableExpr | 29006 | 9 | — | 0400-history-search-selection.js |
-| copySelectedTable | 29015 | 24 | — | 0400-history-search-selection.js |
+| histFiltered | 28596 | 1 | — | 0400-history-search-selection.js |
+| foundLines | 28606 | 1 | — | 0400-history-search-selection.js |
+| selectFound | 28607 | 5 | — | 0400-history-search-selection.js |
+| openHistSearch | 28616 | 11 | histQuery | 0400-history-search-selection.js |
+| closeHistSearch | 28627 | 10 | histQuery | 0400-history-search-selection.js |
+| filterSoon | 28639 | 4 | — | 0400-history-search-selection.js |
+| filterHistory | 28643 | 25 | — | 0400-history-search-selection.js |
+| openHistSelect | 28687 | 21 | histSel, selLast | 0400-history-search-selection.js |
+| closeHistSelect | 28708 | 12 | histSel | 0400-history-search-selection.js |
+| toggleSelected | 28720 | 10 | selLast | 0400-history-search-selection.js |
+| selectRange | 28733 | 11 | selLast | 0400-history-search-selection.js |
+| selKindOf | 28746 | 1 | — | 0400-history-search-selection.js |
+| updateSelected | 28747 | 28 | — | 0400-history-search-selection.js |
+| selKey | 28780 | 1 | — | 0400-history-search-selection.js |
+| selJudge | 28781 | 23 | — | 0400-history-search-selection.js |
+| selUnitsWhy | 28805 | 18 | — | 0400-history-search-selection.js |
+| lineDecimal | 28830 | 5 | — | 0400-history-search-selection.js |
+| answerNumber | 28838 | 25 | — | 0400-history-search-selection.js |
+| valueNumber | 28867 | 6 | — | 0400-history-search-selection.js |
+| sameUnit | 28874 | 12 | — | 0400-history-search-selection.js |
+| numbersOf | 28888 | 15 | — | 0400-history-search-selection.js |
+| selMore | 28903 | 72 | — | 0400-history-search-selection.js |
+| numbersTo | 28976 | 5 | — | 0400-history-search-selection.js |
+| copySelected | 28981 | 6 | — | 0400-history-search-selection.js |
+| sheetNumber | 28993 | 1 | — | 0400-history-search-selection.js |
+| tableAnswer | 28994 | 13 | — | 0400-history-search-selection.js |
+| tableExpr | 29010 | 9 | — | 0400-history-search-selection.js |
+| copySelectedTable | 29019 | 24 | — | 0400-history-search-selection.js |
 
 ### memory keys
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| buildMemRow | 29045 | 12 | — | 0410-memory-keys.js |
-| memDecimal | 29059 | 7 | — | 0410-memory-keys.js |
-| showMemory | 29066 | 12 | — | 0410-memory-keys.js |
-| memOp | 29084 | 19 | memory | 0410-memory-keys.js |
-| unitNow | 29104 | 1 | — | 0410-memory-keys.js |
-| memRecall | 29113 | 3 | — | 0410-memory-keys.js |
-| memAdd | 29118 | 28 | memory | 0410-memory-keys.js |
+| buildMemRow | 29049 | 12 | — | 0410-memory-keys.js |
+| memDecimal | 29063 | 7 | — | 0410-memory-keys.js |
+| showMemory | 29070 | 12 | — | 0410-memory-keys.js |
+| memOp | 29088 | 19 | memory | 0410-memory-keys.js |
+| unitNow | 29108 | 1 | — | 0410-memory-keys.js |
+| memRecall | 29117 | 3 | — | 0410-memory-keys.js |
+| memAdd | 29122 | 28 | memory | 0410-memory-keys.js |
 
 ### what is new
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| NEWS_231 | 29188 | 15 | — | 0420-what-is-new.js |
-| NEWS_23 | 29203 | 17 | — | 0420-what-is-new.js |
-| NEWS_221 | 29220 | 5 | — | 0420-what-is-new.js |
-| NEWS_22 | 29225 | 13 | — | 0420-what-is-new.js |
-| NEWS_21 | 29242 | 9 | — | 0420-what-is-new.js |
-| newsOlder | 29252 | 5 | — | 0420-what-is-new.js |
-| CARDS | 29259 | 7 | — | 0420-what-is-new.js |
-| tryTextbook | 29267 | 5 | — | 0420-what-is-new.js |
-| closeNews | 29274 | 1 | newsCard | 0420-what-is-new.js |
-| showNews | 29275 | 29 | newsCard, newsShown | 0420-what-is-new.js |
+| NEWS_231 | 29192 | 15 | — | 0420-what-is-new.js |
+| NEWS_23 | 29207 | 17 | — | 0420-what-is-new.js |
+| NEWS_221 | 29224 | 5 | — | 0420-what-is-new.js |
+| NEWS_22 | 29229 | 13 | — | 0420-what-is-new.js |
+| NEWS_21 | 29246 | 9 | — | 0420-what-is-new.js |
+| newsOlder | 29256 | 5 | — | 0420-what-is-new.js |
+| CARDS | 29263 | 7 | — | 0420-what-is-new.js |
+| tryTextbook | 29271 | 5 | — | 0420-what-is-new.js |
+| closeNews | 29278 | 1 | newsCard | 0420-what-is-new.js |
+| showNews | 29279 | 29 | newsCard, newsShown | 0420-what-is-new.js |
 
 ### display digits per screen (feature/screen-digits)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| DIGIT_SCREENS | 29319 | 19 | — | 0430-display-digits-per-screen.js |
-| inGroup | 29342 | 1 | — | 0430-display-digits-per-screen.js |
-| digitScreen | 29343 | 1 | — | 0430-display-digits-per-screen.js |
-| digitsChosen | 29346 | 10 | — | 0430-display-digits-per-screen.js |
-| digitsIsChanged | 29357 | 1 | — | 0430-display-digits-per-screen.js |
-| digitsMax | 29359 | 4 | — | 0430-display-digits-per-screen.js |
-| deviceRegion | 29387 | 4 | — | 0430-display-digits-per-screen.js |
-| regionCurrency | 29393 | 7 | — | 0430-display-digits-per-screen.js |
-| currencyDecimals | 29401 | 4 | — | 0430-display-digits-per-screen.js |
-| MONEY | 29406 | 1 | moneyCur | 0430-display-digits-per-screen.js |
-| roundDigits | 29415 | 48 | — | 0430-display-digits-per-screen.js |
-| jsDigits | 29465 | 1 | — | 0430-display-digits-per-screen.js |
-| groupedNum | 29467 | 12 | — | 0430-display-digits-per-screen.js |
-| digitsRule | 29483 | 6 | — | 0430-display-digits-per-screen.js |
-| ruleDigits | 29493 | 7 | — | 0430-display-digits-per-screen.js |
-| digitsMark | 29503 | 1 | digitsSeen | 0430-display-digits-per-screen.js |
-| leastWhy | 29511 | 1 | — | 0430-display-digits-per-screen.js |
-| fmtDigits | 29513 | 13 | — | 0430-display-digits-per-screen.js |
-| fmtDigitsDec | 29534 | 21 | — | 0430-display-digits-per-screen.js |
-| decSmall | 29556 | 12 | — | 0430-display-digits-per-screen.js |
-| shownBeforeValue | 29574 | 7 | — | 0430-display-digits-per-screen.js |
-| shownBefore | 29583 | 15 | — | 0430-display-digits-per-screen.js |
-| seenExact | 29600 | 1 | — | 0430-display-digits-per-screen.js |
-| rowDigits | 29603 | 1 | — | 0430-display-digits-per-screen.js |
-| decimalsOf | 29609 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsPrecision | 29618 | 9 | — | 0430-display-digits-per-screen.js |
-| shownRule | 29628 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsText | 29639 | 22 | — | 0430-display-digits-per-screen.js |
-| roundedResult | 29664 | 4 | — | 0430-display-digits-per-screen.js |
-| roundedSigns | 29668 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsAuto | 29675 | 21 | — | 0430-display-digits-per-screen.js |
-| digitsDesc | 29696 | 1 | — | 0430-display-digits-per-screen.js |
-| digitsNow | 29697 | 13 | — | 0430-display-digits-per-screen.js |
-| digitsClearAll | 29711 | 4 | — | 0430-display-digits-per-screen.js |
-| screenDigitsChanged | 29717 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsButton | 29723 | 11 | — | 0430-display-digits-per-screen.js |
-| digitsSheet | 29738 | 93 | sheetResolve | 0430-display-digits-per-screen.js |
+| DIGIT_SCREENS | 29323 | 19 | — | 0430-display-digits-per-screen.js |
+| inGroup | 29346 | 1 | — | 0430-display-digits-per-screen.js |
+| digitScreen | 29347 | 1 | — | 0430-display-digits-per-screen.js |
+| digitsChosen | 29350 | 10 | — | 0430-display-digits-per-screen.js |
+| digitsIsChanged | 29361 | 1 | — | 0430-display-digits-per-screen.js |
+| digitsMax | 29363 | 4 | — | 0430-display-digits-per-screen.js |
+| deviceRegion | 29391 | 4 | — | 0430-display-digits-per-screen.js |
+| regionCurrency | 29397 | 7 | — | 0430-display-digits-per-screen.js |
+| currencyDecimals | 29405 | 4 | — | 0430-display-digits-per-screen.js |
+| MONEY | 29410 | 1 | moneyCur | 0430-display-digits-per-screen.js |
+| roundDigits | 29419 | 48 | — | 0430-display-digits-per-screen.js |
+| jsDigits | 29469 | 1 | — | 0430-display-digits-per-screen.js |
+| groupedNum | 29471 | 12 | — | 0430-display-digits-per-screen.js |
+| digitsRule | 29487 | 6 | — | 0430-display-digits-per-screen.js |
+| ruleDigits | 29497 | 7 | — | 0430-display-digits-per-screen.js |
+| digitsMark | 29507 | 1 | digitsSeen | 0430-display-digits-per-screen.js |
+| leastWhy | 29515 | 1 | — | 0430-display-digits-per-screen.js |
+| fmtDigits | 29517 | 13 | — | 0430-display-digits-per-screen.js |
+| fmtDigitsDec | 29538 | 21 | — | 0430-display-digits-per-screen.js |
+| decSmall | 29560 | 12 | — | 0430-display-digits-per-screen.js |
+| shownBeforeValue | 29578 | 7 | — | 0430-display-digits-per-screen.js |
+| shownBefore | 29587 | 15 | — | 0430-display-digits-per-screen.js |
+| seenExact | 29604 | 1 | — | 0430-display-digits-per-screen.js |
+| rowDigits | 29607 | 1 | — | 0430-display-digits-per-screen.js |
+| decimalsOf | 29613 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsPrecision | 29622 | 9 | — | 0430-display-digits-per-screen.js |
+| shownRule | 29632 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsText | 29643 | 22 | — | 0430-display-digits-per-screen.js |
+| roundedResult | 29668 | 4 | — | 0430-display-digits-per-screen.js |
+| roundedSigns | 29672 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsAuto | 29679 | 21 | — | 0430-display-digits-per-screen.js |
+| digitsDesc | 29700 | 1 | — | 0430-display-digits-per-screen.js |
+| digitsNow | 29701 | 13 | — | 0430-display-digits-per-screen.js |
+| digitsClearAll | 29715 | 4 | — | 0430-display-digits-per-screen.js |
+| screenDigitsChanged | 29721 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsButton | 29727 | 11 | — | 0430-display-digits-per-screen.js |
+| digitsSheet | 29742 | 93 | sheetResolve | 0430-display-digits-per-screen.js |
 
 ### everyday calculations (1.12.0, C1)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| rowExact | 29842 | 7 | — | 0440-everyday-calculations.js |
-| fmtNum | 29849 | 8 | — | 0440-everyday-calculations.js |
-| boxAmount | 29877 | 4 | — | 0440-everyday-calculations.js |
-| readBox | 29883 | 4 | — | 0440-everyday-calculations.js |
-| boxExpr | 29892 | 4 | — | 0440-everyday-calculations.js |
-| boxDec | 29899 | 4 | — | 0440-everyday-calculations.js |
-| monthsOf | 29906 | 1 | — | 0440-everyday-calculations.js |
-| decOf | 29912 | 3 | — | 0440-everyday-calculations.js |
-| decShown | 29917 | 1 | — | 0440-everyday-calculations.js |
-| nfKey | 29922 | 1 | — | 0440-everyday-calculations.js |
-| nfOf | 29923 | 1 | — | 0440-everyday-calculations.js |
-| swapNumFmt | 29924 | 7 | — | 0440-everyday-calculations.js |
-| numBox | 29933 | 1 | — | 0440-everyday-calculations.js |
-| boxReading | 29938 | 10 | — | 0440-everyday-calculations.js |
-| plainNum | 29949 | 1 | — | 0440-everyday-calculations.js |
-| convertBox | 29956 | 23 | — | 0440-everyday-calculations.js |
-| boxLines | 29980 | 1 | — | 0440-everyday-calculations.js |
-| heldBox | 29983 | 12 | — | 0440-everyday-calculations.js |
-| toolSaved | 30000 | 18 | — | 0440-everyday-calculations.js |
-| approxExpr | 30031 | 1 | — | 0440-everyday-calculations.js |
-| taxRates | 30041 | 1 | — | 0440-everyday-calculations.js |
-| fmtMoney | 30046 | 1 | — | 0440-everyday-calculations.js |
-| coreMoney | 30049 | 1 | — | 0440-everyday-calculations.js |
-| settingsNow | 30052 | 1 | — | 0440-everyday-calculations.js |
-| moneyStepText | 30056 | 1 | — | 0440-everyday-calculations.js |
-| numFmtTools | 30067 | 19 | — | 0440-everyday-calculations.js |
-| simpleTool | 30086 | 220 | — | 0440-everyday-calculations.js |
-| showTable | 30308 | 15 | — | 0440-everyday-calculations.js |
-| csvCell | 30325 | 1 | — | 0440-everyday-calculations.js |
-| csvText | 30327 | 3 | — | 0440-everyday-calculations.js |
-| csvRead | 30335 | 3 | — | 0440-everyday-calculations.js |
-| linesOfCsv | 30339 | 7 | — | 0440-everyday-calculations.js |
-| csvKeys | 30346 | 1 | — | 0440-everyday-calculations.js |
-| csvAt | 30355 | 5 | — | 0440-everyday-calculations.js |
-| tableCsvChecked | 30362 | 7 | — | 0440-everyday-calculations.js |
-| saveTableCsv | 30369 | 14 | — | 0440-everyday-calculations.js |
-| ROUNDING | 30392 | 1 | — | 0440-everyday-calculations.js |
-| unitWord | 30393 | 1 | — | 0440-everyday-calculations.js |
-| unitButtons | 30397 | 9 | — | 0440-everyday-calculations.js |
-| addUnit | 30409 | 12 | — | 0440-everyday-calculations.js |
-| openPriceTool | 30423 | 61 | — | 0440-everyday-calculations.js |
-| openPercentTool | 30485 | 29 | — | 0440-everyday-calculations.js |
-| openUnitPriceTool | 30518 | 79 | — | 0440-everyday-calculations.js |
-| splitExact | 30605 | 13 | — | 0440-everyday-calculations.js |
-| moneyExamples | 30622 | 4 | — | 0440-everyday-calculations.js |
-| amountSaid | 30627 | 6 | — | 0440-everyday-calculations.js |
-| openSplitTool | 30633 | 33 | — | 0440-everyday-calculations.js |
-| fxOf | 30671 | 1 | — | 0440-everyday-calculations.js |
-| fxMul | 30673 | 1 | — | 0440-everyday-calculations.js |
-| fxPow | 30675 | 1 | — | 0440-everyday-calculations.js |
-| fxRoot12 | 30678 | 6 | — | 0440-everyday-calculations.js |
-| bigMoney | 30685 | 1 | — | 0440-everyday-calculations.js |
-| grown | 30688 | 1 | — | 0440-everyday-calculations.js |
-| openLoanTool | 30690 | 77 | — | 0440-everyday-calculations.js |
-| yearLabel | 30770 | 1 | — | 0440-everyday-calculations.js |
-| openSavingsTool | 30772 | 34 | — | 0440-everyday-calculations.js |
-| investLine | 30812 | 4 | — | 0445-everyday-calculations-2.js |
-| priceAuto | 30819 | 1 | — | 0445-everyday-calculations-2.js |
-| money | 30821 | 1 | — | 0445-everyday-calculations-2.js |
-| signed | 30822 | 1 | — | 0445-everyday-calculations-2.js |
-| moneyD | 30824 | 1 | — | 0445-everyday-calculations-2.js |
-| signedD | 30824 | 1 | — | 0445-everyday-calculations-2.js |
-| sharesD | 30826 | 1 | — | 0445-everyday-calculations-2.js |
-| floorMoneyE | 30828 | 1 | — | 0445-everyday-calculations-2.js |
-| decExpr | 30831 | 1 | — | 0445-everyday-calculations-2.js |
-| decAbs | 30835 | 1 | — | 0445-everyday-calculations-2.js |
-| decPct | 30835 | 1 | — | 0445-everyday-calculations-2.js |
-| decFrac | 30837 | 1 | — | 0445-everyday-calculations-2.js |
-| floorMoneyDec | 30838 | 1 | — | 0445-everyday-calculations-2.js |
-| floorDivDec | 30839 | 1 | — | 0445-everyday-calculations-2.js |
-| signedDecE | 30841 | 1 | — | 0445-everyday-calculations-2.js |
-| feeOf | 30843 | 9 | — | 0445-everyday-calculations-2.js |
-| shareCount | 30856 | 1 | — | 0445-everyday-calculations-2.js |
-| countRatio | 30860 | 1 | — | 0445-everyday-calculations-2.js |
-| countMsg | 30861 | 1 | — | 0445-everyday-calculations-2.js |
-| openPnlTool | 30865 | 57 | — | 0445-everyday-calculations-2.js |
-| buyLine | 30924 | 10 | — | 0445-everyday-calculations-2.js |
-| buyLines | 30934 | 9 | — | 0445-everyday-calculations-2.js |
-| openAvgCostTool | 30944 | 92 | — | 0445-everyday-calculations-2.js |
-| openMarginTool | 31042 | 72 | — | 0445-everyday-calculations-2.js |
-| openPosSizeTool | 31116 | 47 | — | 0445-everyday-calculations-2.js |
-| openYieldTool | 31165 | 76 | — | 0445-everyday-calculations-2.js |
-| openCarryTool | 31242 | 35 | — | 0445-everyday-calculations-2.js |
-| fxRateText | 31286 | 10 | — | 0445-everyday-calculations-2.js |
-| openFxStockTool | 31296 | 56 | — | 0445-everyday-calculations-2.js |
-| eraOf | 31356 | 4 | — | 0445-everyday-calculations-2.js |
-| isToday | 31363 | 1 | — | 0445-everyday-calculations-2.js |
-| parseDate | 31365 | 20 | — | 0445-everyday-calculations-2.js |
-| dayNum | 31385 | 1 | — | 0445-everyday-calculations-2.js |
-| fromDay | 31386 | 1 | — | 0445-everyday-calculations-2.js |
-| WEEK | 31387 | 1 | — | 0445-everyday-calculations-2.js |
-| dateText | 31389 | 1 | — | 0445-everyday-calculations-2.js |
-| dateIn | 31392 | 1 | — | 0445-everyday-calculations-2.js |
-| openDateTool | 31393 | 45 | — | 0445-everyday-calculations-2.js |
-| parseHM | 31439 | 15 | — | 0445-everyday-calculations-2.js |
-| hmText | 31454 | 1 | — | 0445-everyday-calculations-2.js |
-| ampm12 | 31458 | 5 | — | 0445-everyday-calculations-2.js |
-| ampm12Ask | 31464 | 6 | — | 0445-everyday-calculations-2.js |
-| openTimeTool | 31470 | 38 | — | 0445-everyday-calculations-2.js |
+| rowExact | 29846 | 7 | — | 0440-everyday-calculations.js |
+| fmtNum | 29853 | 8 | — | 0440-everyday-calculations.js |
+| boxAmount | 29881 | 4 | — | 0440-everyday-calculations.js |
+| readBox | 29887 | 4 | — | 0440-everyday-calculations.js |
+| boxExpr | 29896 | 4 | — | 0440-everyday-calculations.js |
+| boxDec | 29903 | 4 | — | 0440-everyday-calculations.js |
+| monthsOf | 29910 | 1 | — | 0440-everyday-calculations.js |
+| decOf | 29916 | 3 | — | 0440-everyday-calculations.js |
+| decShown | 29921 | 1 | — | 0440-everyday-calculations.js |
+| nfKey | 29926 | 1 | — | 0440-everyday-calculations.js |
+| nfOf | 29927 | 1 | — | 0440-everyday-calculations.js |
+| swapNumFmt | 29928 | 7 | — | 0440-everyday-calculations.js |
+| numBox | 29937 | 1 | — | 0440-everyday-calculations.js |
+| boxReading | 29942 | 10 | — | 0440-everyday-calculations.js |
+| plainNum | 29953 | 1 | — | 0440-everyday-calculations.js |
+| convertBox | 29960 | 23 | — | 0440-everyday-calculations.js |
+| boxLines | 29984 | 1 | — | 0440-everyday-calculations.js |
+| heldBox | 29987 | 12 | — | 0440-everyday-calculations.js |
+| toolSaved | 30004 | 18 | — | 0440-everyday-calculations.js |
+| approxExpr | 30035 | 1 | — | 0440-everyday-calculations.js |
+| taxRates | 30045 | 1 | — | 0440-everyday-calculations.js |
+| fmtMoney | 30050 | 1 | — | 0440-everyday-calculations.js |
+| coreMoney | 30053 | 1 | — | 0440-everyday-calculations.js |
+| settingsNow | 30056 | 1 | — | 0440-everyday-calculations.js |
+| moneyStepText | 30060 | 1 | — | 0440-everyday-calculations.js |
+| numFmtTools | 30071 | 19 | — | 0440-everyday-calculations.js |
+| simpleTool | 30090 | 220 | — | 0440-everyday-calculations.js |
+| showTable | 30312 | 15 | — | 0440-everyday-calculations.js |
+| csvCell | 30329 | 1 | — | 0440-everyday-calculations.js |
+| csvText | 30331 | 3 | — | 0440-everyday-calculations.js |
+| csvRead | 30339 | 3 | — | 0440-everyday-calculations.js |
+| linesOfCsv | 30343 | 7 | — | 0440-everyday-calculations.js |
+| csvKeys | 30350 | 1 | — | 0440-everyday-calculations.js |
+| csvAt | 30359 | 5 | — | 0440-everyday-calculations.js |
+| tableCsvChecked | 30366 | 7 | — | 0440-everyday-calculations.js |
+| saveTableCsv | 30373 | 14 | — | 0440-everyday-calculations.js |
+| ROUNDING | 30396 | 1 | — | 0440-everyday-calculations.js |
+| unitWord | 30397 | 1 | — | 0440-everyday-calculations.js |
+| unitButtons | 30401 | 9 | — | 0440-everyday-calculations.js |
+| addUnit | 30413 | 12 | — | 0440-everyday-calculations.js |
+| openPriceTool | 30427 | 61 | — | 0440-everyday-calculations.js |
+| openPercentTool | 30489 | 29 | — | 0440-everyday-calculations.js |
+| openUnitPriceTool | 30522 | 79 | — | 0440-everyday-calculations.js |
+| splitExact | 30609 | 13 | — | 0440-everyday-calculations.js |
+| moneyExamples | 30626 | 4 | — | 0440-everyday-calculations.js |
+| amountSaid | 30631 | 6 | — | 0440-everyday-calculations.js |
+| openSplitTool | 30637 | 33 | — | 0440-everyday-calculations.js |
+| fxOf | 30675 | 1 | — | 0440-everyday-calculations.js |
+| fxMul | 30677 | 1 | — | 0440-everyday-calculations.js |
+| fxPow | 30679 | 1 | — | 0440-everyday-calculations.js |
+| fxRoot12 | 30682 | 6 | — | 0440-everyday-calculations.js |
+| bigMoney | 30689 | 1 | — | 0440-everyday-calculations.js |
+| grown | 30692 | 1 | — | 0440-everyday-calculations.js |
+| openLoanTool | 30694 | 77 | — | 0440-everyday-calculations.js |
+| yearLabel | 30774 | 1 | — | 0440-everyday-calculations.js |
+| openSavingsTool | 30776 | 34 | — | 0440-everyday-calculations.js |
+| investLine | 30816 | 4 | — | 0445-everyday-calculations-2.js |
+| priceAuto | 30823 | 1 | — | 0445-everyday-calculations-2.js |
+| money | 30825 | 1 | — | 0445-everyday-calculations-2.js |
+| signed | 30826 | 1 | — | 0445-everyday-calculations-2.js |
+| moneyD | 30828 | 1 | — | 0445-everyday-calculations-2.js |
+| signedD | 30828 | 1 | — | 0445-everyday-calculations-2.js |
+| sharesD | 30830 | 1 | — | 0445-everyday-calculations-2.js |
+| floorMoneyE | 30832 | 1 | — | 0445-everyday-calculations-2.js |
+| decExpr | 30835 | 1 | — | 0445-everyday-calculations-2.js |
+| decAbs | 30839 | 1 | — | 0445-everyday-calculations-2.js |
+| decPct | 30839 | 1 | — | 0445-everyday-calculations-2.js |
+| decFrac | 30841 | 1 | — | 0445-everyday-calculations-2.js |
+| floorMoneyDec | 30842 | 1 | — | 0445-everyday-calculations-2.js |
+| floorDivDec | 30843 | 1 | — | 0445-everyday-calculations-2.js |
+| signedDecE | 30845 | 1 | — | 0445-everyday-calculations-2.js |
+| feeOf | 30847 | 9 | — | 0445-everyday-calculations-2.js |
+| shareCount | 30860 | 1 | — | 0445-everyday-calculations-2.js |
+| countRatio | 30864 | 1 | — | 0445-everyday-calculations-2.js |
+| countMsg | 30865 | 1 | — | 0445-everyday-calculations-2.js |
+| openPnlTool | 30869 | 57 | — | 0445-everyday-calculations-2.js |
+| buyLine | 30928 | 10 | — | 0445-everyday-calculations-2.js |
+| buyLines | 30938 | 9 | — | 0445-everyday-calculations-2.js |
+| openAvgCostTool | 30948 | 92 | — | 0445-everyday-calculations-2.js |
+| openMarginTool | 31046 | 72 | — | 0445-everyday-calculations-2.js |
+| openPosSizeTool | 31120 | 47 | — | 0445-everyday-calculations-2.js |
+| openYieldTool | 31169 | 76 | — | 0445-everyday-calculations-2.js |
+| openCarryTool | 31246 | 35 | — | 0445-everyday-calculations-2.js |
+| fxRateText | 31290 | 10 | — | 0445-everyday-calculations-2.js |
+| openFxStockTool | 31300 | 56 | — | 0445-everyday-calculations-2.js |
+| eraOf | 31360 | 4 | — | 0445-everyday-calculations-2.js |
+| isToday | 31367 | 1 | — | 0445-everyday-calculations-2.js |
+| parseDate | 31369 | 20 | — | 0445-everyday-calculations-2.js |
+| dayNum | 31389 | 1 | — | 0445-everyday-calculations-2.js |
+| fromDay | 31390 | 1 | — | 0445-everyday-calculations-2.js |
+| WEEK | 31391 | 1 | — | 0445-everyday-calculations-2.js |
+| dateText | 31393 | 1 | — | 0445-everyday-calculations-2.js |
+| dateIn | 31396 | 1 | — | 0445-everyday-calculations-2.js |
+| openDateTool | 31397 | 45 | — | 0445-everyday-calculations-2.js |
+| parseHM | 31443 | 15 | — | 0445-everyday-calculations-2.js |
+| hmText | 31458 | 1 | — | 0445-everyday-calculations-2.js |
+| ampm12 | 31462 | 5 | — | 0445-everyday-calculations-2.js |
+| ampm12Ask | 31468 | 6 | — | 0445-everyday-calculations-2.js |
+| openTimeTool | 31474 | 38 | — | 0445-everyday-calculations-2.js |
 
 ### conversion (1.12.0, C2)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| CONV_KINDS | 31517 | 6 | — | 0450-conversion.js |
+| CONV_KINDS | 31521 | 6 | — | 0450-conversion.js |
 
 ### statistics (1.12.0, C4)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| statTableOk | 31533 | 2 | — | 0460-statistics-1.js |
-| STAT_EX | 31535 | 5 | — | 0460-statistics-1.js |
-| statNum | 31541 | 12 | — | 0460-statistics-1.js |
-| statNumAll | 31556 | 5 | — | 0460-statistics-1.js |
-| statVal | 31565 | 4 | — | 0460-statistics-1.js |
-| statPlain | 31577 | 3 | — | 0460-statistics-1.js |
-| statTextTo | 31588 | 10 | — | 0460-statistics-1.js |
-| statsTextsTo | 31600 | 10 | — | 0460-statistics-1.js |
-| statsAmbiguous | 31612 | 10 | — | 0460-statistics-1.js |
-| statCsvRows | 31625 | 3 | — | 0460-statistics-1.js |
-| statCsvKeys | 31632 | 4 | — | 0460-statistics-1.js |
-| statMedian | 31642 | 1 | — | 0460-statistics-1.js |
-| statSum | 31646 | 5 | — | 0460-statistics-1.js |
-| statOne | 31652 | 17 | — | 0460-statistics-1.js |
-| allSame | 31672 | 1 | — | 0460-statistics-1.js |
-| statLine | 31675 | 17 | — | 0460-statistics-1.js |
-| statR2 | 31694 | 10 | — | 0460-statistics-1.js |
-| statModels | 31705 | 104 | — | 0460-statistics-1.js |
-| NOTE_EX | 31822 | 5 | — | 0460-statistics-1.js |
-| noteAmount | 31836 | 1 | — | 0460-statistics-1.js |
-| notePut | 31837 | 1 | — | 0460-statistics-1.js |
-| noteSum | 31838 | 1 | — | 0460-statistics-1.js |
-| cellPut | 31841 | 1 | — | 0460-statistics-1.js |
-| cellSum | 31842 | 1 | — | 0460-statistics-1.js |
-| noteExpand | 31843 | 21 | — | 0460-statistics-1.js |
-| slipKey | 31892 | 1 | — | 0460-statistics-1.js |
-| notePasteRead | 31894 | 155 | — | 0460-statistics-1.js |
-| importDecode | 32066 | 16 | — | 0460-statistics-1.js |
-| importCsvRows | 32084 | 18 | — | 0460-statistics-1.js |
-| noteOwnTable | 32105 | 7 | — | 0460-statistics-1.js |
-| importParse | 32113 | 33 | — | 0460-statistics-1.js |
-| importFailText | 32146 | 12 | — | 0460-statistics-1.js |
-| messageSheet | 32160 | 12 | sheetResolve | 0460-statistics-1.js |
-| importArrived | 32175 | 74 | statImport | 0460-statistics-1.js |
-| openImportFile | 32251 | 17 | importPicker | 0460-statistics-1.js |
-| noteRenumber | 32275 | 1 | — | 0460-statistics-1.js |
-| NOTE_TABLE_EX | 32281 | 2 | — | 0460-statistics-1.js |
-| noteWord | 32285 | 1 | — | 0460-statistics-1.js |
-| noteUses | 32287 | 9 | — | 0460-statistics-1.js |
-| openNotesTool | 32301 | 708 | statImport | 0460-statistics-1.js |
-| statLgamma | 33014 | 9 | — | 0470-statistics-2.js |
-| DISTS | 33024 | 7 | — | 0470-statistics-2.js |
-| distCheck | 33033 | 7 | — | 0470-statistics-2.js |
-| distPdf | 33041 | 14 | — | 0470-statistics-2.js |
-| distMoments | 33076 | 7 | — | 0470-statistics-2.js |
-| distRange | 33083 | 8 | — | 0470-statistics-2.js |
-| distExpr | 33097 | 14 | — | 0470-statistics-2.js |
-| chisqQuantile | 33112 | 12 | — | 0470-statistics-2.js |
-| distDiscreteQuantile | 33132 | 41 | — | 0470-statistics-2.js |
-| binomExactAtLeast | 33175 | 27 | — | 0470-statistics-2.js |
-| chartCanvas | 33203 | 15 | — | 0470-statistics-2.js |
-| niceTicks | 33219 | 8 | — | 0470-statistics-2.js |
-| tickNum | 33227 | 1 | — | 0470-statistics-2.js |
-| binStep | 33231 | 10 | — | 0470-statistics-2.js |
-| STAT_CURVE_SHORT | 33242 | 1 | — | 0470-statistics-2.js |
-| fitLocked | 33244 | 1 | — | 0470-statistics-2.js |
-| statsNow | 33250 | 1 | — | 0470-statistics-2.js |
-| statsWith | 33257 | 7 | — | 0470-statistics-2.js |
-| statOneDec | 33269 | 20 | — | 0470-statistics-2.js |
-| statSqrt | 33292 | 14 | — | 0470-statistics-2.js |
-| openStatsTool | 33306 | 750 | sheetResolve, statImport, statsFmtTo | 0470-statistics-2.js |
-| fuelAsk | 34060 | 4 | — | 0470-statistics-2.js |
-| fuelQuot | 34066 | 5 | — | 0470-statistics-2.js |
-| unitKind | 34084 | 1 | — | 0470-statistics-2.js |
-| convUnits | 34087 | 1 | — | 0470-statistics-2.js |
-| unitShort | 34089 | 1 | — | 0470-statistics-2.js |
-| unitName | 34091 | 1 | — | 0470-statistics-2.js |
-| unitMeasures | 34093 | 1 | — | 0470-statistics-2.js |
-| unitKindName | 34094 | 1 | — | 0470-statistics-2.js |
-| unitGroup | 34096 | 1 | — | 0470-statistics-2.js |
-| unitBeside | 34098 | 4 | — | 0470-statistics-2.js |
-| plainText | 34108 | 1 | — | 0470-statistics-2.js |
-| currencyPlaces | 34110 | 6 | — | 0470-statistics-2.js |
-| currencySign | 34117 | 6 | — | 0470-statistics-2.js |
-| currencyOtherSigns | 34124 | 5 | — | 0470-statistics-2.js |
-| unitFlag | 34130 | 1 | — | 0470-statistics-2.js |
-| usualUnits | 34132 | 2 | — | 0470-statistics-2.js |
-| lastUnits | 34135 | 1 | — | 0470-statistics-2.js |
-| unitParts | 34137 | 13 | — | 0470-statistics-2.js |
-| unitWords | 34151 | 1 | — | 0470-statistics-2.js |
-| unitFind | 34153 | 21 | — | 0470-statistics-2.js |
-| pickUnit | 34175 | 33 | — | 0470-statistics-2.js |
-| openConverter | 34210 | 5 | — | 0470-statistics-2.js |
-| convertPane | 34222 | 6 | — | 0470-statistics-2.js |
-| buildConverter | 34229 | 258 | — | 0470-statistics-2.js |
+| statTableOk | 31537 | 2 | — | 0460-statistics-1.js |
+| STAT_EX | 31539 | 5 | — | 0460-statistics-1.js |
+| statNum | 31545 | 12 | — | 0460-statistics-1.js |
+| statNumAll | 31560 | 5 | — | 0460-statistics-1.js |
+| statVal | 31569 | 4 | — | 0460-statistics-1.js |
+| statPlain | 31581 | 3 | — | 0460-statistics-1.js |
+| statTextTo | 31592 | 10 | — | 0460-statistics-1.js |
+| statsTextsTo | 31604 | 10 | — | 0460-statistics-1.js |
+| statsAmbiguous | 31616 | 10 | — | 0460-statistics-1.js |
+| statCsvRows | 31629 | 3 | — | 0460-statistics-1.js |
+| statCsvKeys | 31636 | 4 | — | 0460-statistics-1.js |
+| statMedian | 31646 | 1 | — | 0460-statistics-1.js |
+| statSum | 31650 | 5 | — | 0460-statistics-1.js |
+| statOne | 31656 | 17 | — | 0460-statistics-1.js |
+| allSame | 31676 | 1 | — | 0460-statistics-1.js |
+| statLine | 31679 | 17 | — | 0460-statistics-1.js |
+| statR2 | 31698 | 10 | — | 0460-statistics-1.js |
+| statModels | 31709 | 104 | — | 0460-statistics-1.js |
+| NOTE_EX | 31826 | 5 | — | 0460-statistics-1.js |
+| noteAmount | 31840 | 1 | — | 0460-statistics-1.js |
+| notePut | 31841 | 1 | — | 0460-statistics-1.js |
+| noteSum | 31842 | 1 | — | 0460-statistics-1.js |
+| cellPut | 31845 | 1 | — | 0460-statistics-1.js |
+| cellSum | 31846 | 1 | — | 0460-statistics-1.js |
+| noteExpand | 31847 | 21 | — | 0460-statistics-1.js |
+| slipKey | 31896 | 1 | — | 0460-statistics-1.js |
+| notePasteRead | 31898 | 155 | — | 0460-statistics-1.js |
+| importDecode | 32070 | 16 | — | 0460-statistics-1.js |
+| importCsvRows | 32088 | 18 | — | 0460-statistics-1.js |
+| noteOwnTable | 32109 | 7 | — | 0460-statistics-1.js |
+| importParse | 32117 | 33 | — | 0460-statistics-1.js |
+| importFailText | 32150 | 12 | — | 0460-statistics-1.js |
+| messageSheet | 32164 | 12 | sheetResolve | 0460-statistics-1.js |
+| importArrived | 32179 | 74 | statImport | 0460-statistics-1.js |
+| openImportFile | 32255 | 17 | importPicker | 0460-statistics-1.js |
+| noteRenumber | 32279 | 1 | — | 0460-statistics-1.js |
+| NOTE_TABLE_EX | 32285 | 2 | — | 0460-statistics-1.js |
+| noteWord | 32289 | 1 | — | 0460-statistics-1.js |
+| noteUses | 32291 | 9 | — | 0460-statistics-1.js |
+| openNotesTool | 32305 | 708 | statImport | 0460-statistics-1.js |
+| statLgamma | 33018 | 9 | — | 0470-statistics-2.js |
+| DISTS | 33028 | 7 | — | 0470-statistics-2.js |
+| distCheck | 33037 | 7 | — | 0470-statistics-2.js |
+| distPdf | 33045 | 14 | — | 0470-statistics-2.js |
+| distMoments | 33080 | 7 | — | 0470-statistics-2.js |
+| distRange | 33087 | 8 | — | 0470-statistics-2.js |
+| distExpr | 33101 | 14 | — | 0470-statistics-2.js |
+| chisqQuantile | 33116 | 12 | — | 0470-statistics-2.js |
+| distDiscreteQuantile | 33136 | 41 | — | 0470-statistics-2.js |
+| binomExactAtLeast | 33179 | 27 | — | 0470-statistics-2.js |
+| chartCanvas | 33207 | 15 | — | 0470-statistics-2.js |
+| niceTicks | 33223 | 8 | — | 0470-statistics-2.js |
+| tickNum | 33231 | 1 | — | 0470-statistics-2.js |
+| binStep | 33235 | 10 | — | 0470-statistics-2.js |
+| STAT_CURVE_SHORT | 33246 | 1 | — | 0470-statistics-2.js |
+| fitLocked | 33248 | 1 | — | 0470-statistics-2.js |
+| statsNow | 33254 | 1 | — | 0470-statistics-2.js |
+| statsWith | 33261 | 7 | — | 0470-statistics-2.js |
+| statOneDec | 33273 | 20 | — | 0470-statistics-2.js |
+| statSqrt | 33296 | 14 | — | 0470-statistics-2.js |
+| openStatsTool | 33310 | 750 | sheetResolve, statImport, statsFmtTo | 0470-statistics-2.js |
+| fuelAsk | 34064 | 4 | — | 0470-statistics-2.js |
+| fuelQuot | 34070 | 5 | — | 0470-statistics-2.js |
+| unitKind | 34088 | 1 | — | 0470-statistics-2.js |
+| convUnits | 34091 | 1 | — | 0470-statistics-2.js |
+| unitShort | 34093 | 1 | — | 0470-statistics-2.js |
+| unitName | 34095 | 1 | — | 0470-statistics-2.js |
+| unitMeasures | 34097 | 1 | — | 0470-statistics-2.js |
+| unitKindName | 34098 | 1 | — | 0470-statistics-2.js |
+| unitGroup | 34100 | 1 | — | 0470-statistics-2.js |
+| unitBeside | 34102 | 4 | — | 0470-statistics-2.js |
+| plainText | 34112 | 1 | — | 0470-statistics-2.js |
+| currencyPlaces | 34114 | 6 | — | 0470-statistics-2.js |
+| currencySign | 34121 | 6 | — | 0470-statistics-2.js |
+| currencyOtherSigns | 34128 | 5 | — | 0470-statistics-2.js |
+| unitFlag | 34134 | 1 | — | 0470-statistics-2.js |
+| usualUnits | 34136 | 2 | — | 0470-statistics-2.js |
+| lastUnits | 34139 | 1 | — | 0470-statistics-2.js |
+| unitParts | 34141 | 13 | — | 0470-statistics-2.js |
+| unitWords | 34155 | 1 | — | 0470-statistics-2.js |
+| unitFind | 34157 | 21 | — | 0470-statistics-2.js |
+| pickUnit | 34179 | 33 | — | 0470-statistics-2.js |
+| openConverter | 34214 | 5 | — | 0470-statistics-2.js |
+| convertPane | 34226 | 6 | — | 0470-statistics-2.js |
+| buildConverter | 34233 | 258 | — | 0470-statistics-2.js |
 
 ### tools
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| toolMatches | 34691 | 6 | — | 0480-tools-1.js |
-| toolTexts | 34702 | 13 | toolTextsLoading | 0480-tools-1.js |
-| loadIT | 34715 | 1 | — | 0480-tools-1.js |
-| loadIT0 | 34724 | 4 | — | 0480-tools-1.js |
-| toolMoment | 34733 | 1 | — | 0480-tools-1.js |
-| toolCopy | 34734 | 1 | — | 0480-tools-1.js |
-| toolKeep | 34735 | 1 | — | 0480-tools-1.js |
-| toolMemo | 34737 | 1 | — | 0480-tools-1.js |
-| toolMemoTable | 34738 | 1 | — | 0480-tools-1.js |
-| itApi | 34739 | 8 | — | 0480-tools-1.js |
-| loadCAD | 34748 | 1 | — | 0480-tools-1.js |
-| loadCAD0 | 34754 | 4 | — | 0480-tools-1.js |
-| cadApi | 34758 | 12 | — | 0480-tools-1.js |
-| openCAD | 34770 | 4 | — | 0480-tools-1.js |
-| pickCad | 34776 | 20 | cadPicker | 0480-tools-1.js |
-| cadTool | 34801 | 8 | — | 0480-tools-1.js |
-| cadArrived | 34809 | 26 | — | 0480-tools-1.js |
-| loadAR | 34836 | 1 | — | 0480-tools-1.js |
-| loadAR0 | 34839 | 4 | — | 0480-tools-1.js |
-| arApi | 34845 | 7 | arDrawnLast | 0480-tools-1.js |
-| openAR | 34852 | 3 | — | 0480-tools-1.js |
-| loadTech | 34858 | 4 | — | 0480-tools-1.js |
-| jsonOf | 34862 | 1 | — | 0480-tools-1.js |
-| techApi | 34863 | 23 | — | 0480-tools-1.js |
-| openTech | 34886 | 3 | — | 0480-tools-1.js |
-| openToolLine | 34890 | 1 | — | 0480-tools-1.js |
-| itKindOf | 34895 | 17 | — | 0480-tools-1.js |
-| itWork | 34912 | 4 | — | 0480-tools-1.js |
-| itPreview | 34917 | 8 | — | 0480-tools-1.js |
-| itCommit | 34926 | 13 | — | 0480-tools-1.js |
-| updateItBand | 34942 | 16 | itBand, itBandKind | 0480-tools-1.js |
-| openIT | 34958 | 3 | — | 0480-tools-1.js |
-| useTool | 34961 | 12 | — | 0480-tools-1.js |
-| toolRow | 34973 | 5 | — | 0480-tools-1.js |
-| openTools | 34979 | 59 | — | 0480-tools-1.js |
-| PH_CATS | 35047 | 2 | — | 0480-tools-1.js |
-| PV | 35050 | 23 | — | 0480-tools-1.js |
-| PHYS | 35075 | 146 | — | 0480-tools-1.js |
-| typedSig | 35223 | 8 | — | 0480-tools-1.js |
-| sigRound | 35235 | 17 | — | 0480-tools-1.js |
-| unitShow | 35253 | 1 | — | 0480-tools-1.js |
-| supNum | 35254 | 1 | — | 0480-tools-1.js |
-| unitDim | 35257 | 8 | — | 0480-tools-1.js |
-| closedExpr | 35268 | 1 | — | 0480-tools-1.js |
-| physValue | 35269 | 16 | — | 0480-tools-1.js |
-| physParse | 35286 | 6 | — | 0480-tools-1.js |
-| physAsk | 35305 | 1 | — | 0480-tools-1.js |
-| physGate | 35307 | 21 | — | 0480-tools-1.js |
-| physSolve | 35328 | 52 | — | 0480-tools-1.js |
-| openPhysicsTool | 35380 | 189 | — | 0480-tools-1.js |
-| PR_UNITS | 35577 | 1 | — | 0480-tools-1.js |
-| PR_LEVELS | 35578 | 1 | — | 0480-tools-1.js |
-| prRng | 35581 | 5 | — | 0480-tools-1.js |
-| prGcd | 35586 | 1 | — | 0480-tools-1.js |
-| prQ | 35587 | 1 | — | 0480-tools-1.js |
-| prQtext | 35588 | 1 | — | 0480-tools-1.js |
-| prPoly | 35591 | 9 | — | 0480-tools-1.js |
-| prMake | 35601 | 75 | — | 0480-tools-1.js |
-| prSteps | 35677 | 1 | — | 0480-tools-1.js |
-| prAsk | 35678 | 6 | — | 0480-tools-1.js |
-| prAnswer | 35685 | 8 | — | 0480-tools-1.js |
-| prParts | 35694 | 7 | — | 0480-tools-1.js |
-| prJudge | 35702 | 23 | — | 0480-tools-1.js |
-| prHint | 35726 | 11 | — | 0480-tools-1.js |
-| prRedo | 35737 | 1 | — | 0480-tools-1.js |
-| prRedoAdd | 35738 | 1 | — | 0480-tools-1.js |
-| prRedoDel | 35739 | 1 | — | 0480-tools-1.js |
-| PR_IT_UNITS | 35743 | 2 | — | 0480-tools-1.js |
-| prIsIT | 35745 | 1 | — | 0480-tools-1.js |
-| prSub | 35746 | 1 | — | 0480-tools-1.js |
-| prGroup4 | 35747 | 1 | — | 0480-tools-1.js |
-| prMakeIT | 35748 | 76 | — | 0480-tools-1.js |
-| prAskIT | 35824 | 26 | — | 0480-tools-1.js |
-| prAnswerIT | 35850 | 12 | — | 0480-tools-1.js |
-| prJudgeIT | 35862 | 18 | — | 0480-tools-1.js |
-| prHintIT | 35881 | 25 | — | 0480-tools-1.js |
-| IT_FIELDS | 35909 | 32 | — | 0480-tools-1.js |
-| itGoName | 36057 | 6 | — | 0490-tools-2.js |
-| itGo | 36063 | 4 | — | 0490-tools-2.js |
-| itIndexInto | 36068 | 23 | — | 0490-tools-2.js |
-| openITIndex | 36091 | 12 | — | 0490-tools-2.js |
-| prPrintPage | 36105 | 13 | — | 0490-tools-2.js |
-| prPrint | 36118 | 10 | prLastPrint | 0490-tools-2.js |
-| openPracticeTool | 36128 | 107 | — | 0490-tools-2.js |
-| LEARN_CARDS | 36238 | 74 | — | 0490-tools-2.js |
-| LEARN_LEVELS | 36322 | 1 | — | 0490-tools-2.js |
-| cardOf | 36331 | 1 | — | 0490-tools-2.js |
-| levelName | 36332 | 1 | — | 0490-tools-2.js |
-| openLearn | 36333 | 31 | — | 0490-tools-2.js |
-| cardGraph | 36365 | 37 | — | 0490-tools-2.js |
-| cardExample | 36406 | 18 | — | 0490-tools-2.js |
-| cardSection | 36424 | 1 | — | 0490-tools-2.js |
-| symLearned | 36441 | 1 | — | 0490-tools-2.js |
-| symDictInto | 36442 | 25 | — | 0490-tools-2.js |
-| symExample | 36471 | 7 | — | 0490-tools-2.js |
-| symSlider | 36479 | 28 | — | 0490-tools-2.js |
-| openSymCard | 36508 | 25 | — | 0490-tools-2.js |
-| openSymPractice | 36535 | 33 | — | 0490-tools-2.js |
-| openCard | 36569 | 35 | — | 0490-tools-2.js |
-| autoArgs | 36605 | 1 | — | 0490-tools-2.js |
-| openAutoCard | 36606 | 27 | — | 0490-tools-2.js |
-| keyWhere | 36637 | 8 | — | 0490-tools-2.js |
-| howShown | 36645 | 1 | — | 0490-tools-2.js |
-| howGo | 36646 | 1 | — | 0490-tools-2.js |
-| howRow | 36647 | 9 | — | 0490-tools-2.js |
-| cardForLine | 36657 | 24 | — | 0490-tools-2.js |
-| cardKeys | 36682 | 1 | — | 0490-tools-2.js |
-| cardHow | 36687 | 7 | — | 0490-tools-2.js |
-| lsE | 36695 | 1 | — | 0490-tools-2.js |
-| lsS | 36696 | 1 | — | 0490-tools-2.js |
-| ownText | 36698 | 1 | — | 0490-tools-2.js |
-| lessonFill | 36709 | 10 | — | 0490-tools-2.js |
-| prHow | 36721 | 1 | — | 0490-tools-2.js |
-| unitSheet | 36724 | 10 | — | 0490-tools-2.js |
-| newestLine | 36737 | 1 | — | 0490-tools-2.js |
-| openToolId | 36738 | 1 | — | 0490-tools-2.js |
-| open3dTry | 36740 | 7 | — | 0490-tools-2.js |
-| needLine | 36747 | 1 | — | 0490-tools-2.js |
-| APP_CARDS | 36748 | 36 | — | 0490-tools-2.js |
-| openAppCard | 36784 | 9 | — | 0490-tools-2.js |
-| ownFormulas | 36803 | 4 | — | 0490-tools-2.js |
-| openAreaTool | 36808 | 7 | — | 0490-tools-2.js |
-| openRevolutionTool | 36816 | 7 | — | 0490-tools-2.js |
+| toolMatches | 34695 | 6 | — | 0480-tools-1.js |
+| toolTexts | 34706 | 13 | toolTextsLoading | 0480-tools-1.js |
+| loadIT | 34719 | 1 | — | 0480-tools-1.js |
+| loadIT0 | 34728 | 4 | — | 0480-tools-1.js |
+| toolMoment | 34737 | 1 | — | 0480-tools-1.js |
+| toolCopy | 34738 | 1 | — | 0480-tools-1.js |
+| toolKeep | 34739 | 1 | — | 0480-tools-1.js |
+| toolMemo | 34741 | 1 | — | 0480-tools-1.js |
+| toolMemoTable | 34742 | 1 | — | 0480-tools-1.js |
+| itApi | 34743 | 8 | — | 0480-tools-1.js |
+| loadCAD | 34752 | 1 | — | 0480-tools-1.js |
+| loadCAD0 | 34758 | 4 | — | 0480-tools-1.js |
+| cadApi | 34762 | 12 | — | 0480-tools-1.js |
+| openCAD | 34774 | 4 | — | 0480-tools-1.js |
+| pickCad | 34780 | 20 | cadPicker | 0480-tools-1.js |
+| cadTool | 34805 | 8 | — | 0480-tools-1.js |
+| cadArrived | 34813 | 26 | — | 0480-tools-1.js |
+| loadAR | 34840 | 1 | — | 0480-tools-1.js |
+| loadAR0 | 34843 | 4 | — | 0480-tools-1.js |
+| arApi | 34849 | 7 | arDrawnLast | 0480-tools-1.js |
+| openAR | 34856 | 3 | — | 0480-tools-1.js |
+| loadTech | 34862 | 4 | — | 0480-tools-1.js |
+| jsonOf | 34866 | 1 | — | 0480-tools-1.js |
+| techApi | 34867 | 23 | — | 0480-tools-1.js |
+| openTech | 34890 | 3 | — | 0480-tools-1.js |
+| openToolLine | 34894 | 1 | — | 0480-tools-1.js |
+| itKindOf | 34899 | 17 | — | 0480-tools-1.js |
+| itWork | 34916 | 4 | — | 0480-tools-1.js |
+| itPreview | 34921 | 8 | — | 0480-tools-1.js |
+| itCommit | 34930 | 13 | — | 0480-tools-1.js |
+| updateItBand | 34946 | 16 | itBand, itBandKind | 0480-tools-1.js |
+| openIT | 34962 | 3 | — | 0480-tools-1.js |
+| useTool | 34965 | 12 | — | 0480-tools-1.js |
+| toolRow | 34977 | 5 | — | 0480-tools-1.js |
+| openTools | 34983 | 59 | — | 0480-tools-1.js |
+| PH_CATS | 35051 | 2 | — | 0480-tools-1.js |
+| PV | 35054 | 23 | — | 0480-tools-1.js |
+| PHYS | 35079 | 146 | — | 0480-tools-1.js |
+| typedSig | 35227 | 8 | — | 0480-tools-1.js |
+| sigRound | 35239 | 17 | — | 0480-tools-1.js |
+| unitShow | 35257 | 1 | — | 0480-tools-1.js |
+| supNum | 35258 | 1 | — | 0480-tools-1.js |
+| unitDim | 35261 | 8 | — | 0480-tools-1.js |
+| closedExpr | 35272 | 1 | — | 0480-tools-1.js |
+| physValue | 35273 | 16 | — | 0480-tools-1.js |
+| physParse | 35290 | 6 | — | 0480-tools-1.js |
+| physAsk | 35309 | 1 | — | 0480-tools-1.js |
+| physGate | 35311 | 21 | — | 0480-tools-1.js |
+| physSolve | 35332 | 52 | — | 0480-tools-1.js |
+| openPhysicsTool | 35384 | 189 | — | 0480-tools-1.js |
+| PR_UNITS | 35581 | 1 | — | 0480-tools-1.js |
+| PR_LEVELS | 35582 | 1 | — | 0480-tools-1.js |
+| prRng | 35585 | 5 | — | 0480-tools-1.js |
+| prGcd | 35590 | 1 | — | 0480-tools-1.js |
+| prQ | 35591 | 1 | — | 0480-tools-1.js |
+| prQtext | 35592 | 1 | — | 0480-tools-1.js |
+| prPoly | 35595 | 9 | — | 0480-tools-1.js |
+| prMake | 35605 | 75 | — | 0480-tools-1.js |
+| prSteps | 35681 | 1 | — | 0480-tools-1.js |
+| prAsk | 35682 | 6 | — | 0480-tools-1.js |
+| prAnswer | 35689 | 8 | — | 0480-tools-1.js |
+| prParts | 35698 | 7 | — | 0480-tools-1.js |
+| prJudge | 35706 | 23 | — | 0480-tools-1.js |
+| prHint | 35730 | 11 | — | 0480-tools-1.js |
+| prRedo | 35741 | 1 | — | 0480-tools-1.js |
+| prRedoAdd | 35742 | 1 | — | 0480-tools-1.js |
+| prRedoDel | 35743 | 1 | — | 0480-tools-1.js |
+| PR_IT_UNITS | 35747 | 2 | — | 0480-tools-1.js |
+| prIsIT | 35749 | 1 | — | 0480-tools-1.js |
+| prSub | 35750 | 1 | — | 0480-tools-1.js |
+| prGroup4 | 35751 | 1 | — | 0480-tools-1.js |
+| prMakeIT | 35752 | 76 | — | 0480-tools-1.js |
+| prAskIT | 35828 | 26 | — | 0480-tools-1.js |
+| prAnswerIT | 35854 | 12 | — | 0480-tools-1.js |
+| prJudgeIT | 35866 | 18 | — | 0480-tools-1.js |
+| prHintIT | 35885 | 25 | — | 0480-tools-1.js |
+| IT_FIELDS | 35913 | 32 | — | 0480-tools-1.js |
+| itGoName | 36061 | 6 | — | 0490-tools-2.js |
+| itGo | 36067 | 4 | — | 0490-tools-2.js |
+| itIndexInto | 36072 | 23 | — | 0490-tools-2.js |
+| openITIndex | 36095 | 12 | — | 0490-tools-2.js |
+| prPrintPage | 36109 | 13 | — | 0490-tools-2.js |
+| prPrint | 36122 | 10 | prLastPrint | 0490-tools-2.js |
+| openPracticeTool | 36132 | 107 | — | 0490-tools-2.js |
+| LEARN_CARDS | 36242 | 74 | — | 0490-tools-2.js |
+| LEARN_LEVELS | 36326 | 1 | — | 0490-tools-2.js |
+| cardOf | 36335 | 1 | — | 0490-tools-2.js |
+| levelName | 36336 | 1 | — | 0490-tools-2.js |
+| openLearn | 36337 | 31 | — | 0490-tools-2.js |
+| cardGraph | 36369 | 37 | — | 0490-tools-2.js |
+| cardExample | 36410 | 18 | — | 0490-tools-2.js |
+| cardSection | 36428 | 1 | — | 0490-tools-2.js |
+| symLearned | 36445 | 1 | — | 0490-tools-2.js |
+| symDictInto | 36446 | 25 | — | 0490-tools-2.js |
+| symExample | 36475 | 7 | — | 0490-tools-2.js |
+| symSlider | 36483 | 28 | — | 0490-tools-2.js |
+| openSymCard | 36512 | 25 | — | 0490-tools-2.js |
+| openSymPractice | 36539 | 33 | — | 0490-tools-2.js |
+| openCard | 36573 | 35 | — | 0490-tools-2.js |
+| autoArgs | 36609 | 1 | — | 0490-tools-2.js |
+| openAutoCard | 36610 | 27 | — | 0490-tools-2.js |
+| keyWhere | 36641 | 8 | — | 0490-tools-2.js |
+| howShown | 36649 | 1 | — | 0490-tools-2.js |
+| howGo | 36650 | 1 | — | 0490-tools-2.js |
+| howRow | 36651 | 9 | — | 0490-tools-2.js |
+| cardForLine | 36661 | 24 | — | 0490-tools-2.js |
+| cardKeys | 36686 | 1 | — | 0490-tools-2.js |
+| cardHow | 36691 | 7 | — | 0490-tools-2.js |
+| lsE | 36699 | 1 | — | 0490-tools-2.js |
+| lsS | 36700 | 1 | — | 0490-tools-2.js |
+| ownText | 36702 | 1 | — | 0490-tools-2.js |
+| lessonFill | 36713 | 10 | — | 0490-tools-2.js |
+| prHow | 36725 | 1 | — | 0490-tools-2.js |
+| unitSheet | 36728 | 10 | — | 0490-tools-2.js |
+| newestLine | 36741 | 1 | — | 0490-tools-2.js |
+| openToolId | 36742 | 1 | — | 0490-tools-2.js |
+| open3dTry | 36744 | 7 | — | 0490-tools-2.js |
+| needLine | 36751 | 1 | — | 0490-tools-2.js |
+| APP_CARDS | 36752 | 36 | — | 0490-tools-2.js |
+| openAppCard | 36788 | 9 | — | 0490-tools-2.js |
+| ownFormulas | 36807 | 4 | — | 0490-tools-2.js |
+| openAreaTool | 36812 | 7 | — | 0490-tools-2.js |
+| openRevolutionTool | 36820 | 7 | — | 0490-tools-2.js |
 
 ### lists
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| listTabs | 36828 | 8 | — | 0500-lists.js |
-| openLists | 36836 | 6 | — | 0500-lists.js |
+| listTabs | 36832 | 8 | — | 0500-lists.js |
+| openLists | 36840 | 6 | — | 0500-lists.js |
 
 ### result actions
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| beforeNote | 36860 | 2 | — | 0510-result-actions.js |
-| copyActs | 36862 | 1 | — | 0510-result-actions.js |
-| valueSheet | 36863 | 6 | — | 0510-result-actions.js |
-| resultSheet | 36877 | 11 | — | 0510-result-actions.js |
-| shownToEngine | 36890 | 7 | — | 0510-result-actions.js |
-| keepResult | 36905 | 8 | — | 0510-result-actions.js |
-| keepResultLine | 36915 | 51 | histPinned | 0510-result-actions.js |
+| beforeNote | 36864 | 2 | — | 0510-result-actions.js |
+| copyActs | 36866 | 1 | — | 0510-result-actions.js |
+| valueSheet | 36867 | 6 | — | 0510-result-actions.js |
+| resultSheet | 36881 | 11 | — | 0510-result-actions.js |
+| shownToEngine | 36894 | 7 | — | 0510-result-actions.js |
+| keepResult | 36909 | 8 | — | 0510-result-actions.js |
+| keepResultLine | 36919 | 51 | histPinned | 0510-result-actions.js |
 
 ### settings
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| openSettings | 37091 | 208 | S, lastSaved | 0520-settings.js |
-| settingsChanged | 37299 | 35 | groupShown, mathShown, page, page2, wrapShown | 0520-settings.js |
-| chipNeeded | 37341 | 1 | — | 0520-settings.js |
-| updateChips | 37342 | 12 | — | 0520-settings.js |
-| fitBar | 37362 | 6 | — | 0520-settings.js |
-| fitEntry | 37387 | 28 | — | 0520-settings.js |
-| fieldInSight | 37417 | 6 | — | 0520-settings.js |
-| setPrecisionNow | 37427 | 10 | — | 0520-settings.js |
-| precisionOther | 37438 | 6 | — | 0520-settings.js |
-| cycle | 37444 | 7 | — | 0520-settings.js |
-| quickNow | 37455 | 1 | — | 0520-settings.js |
-| quickSheet | 37456 | 21 | sheetResolve | 0520-settings.js |
-| setQuick | 37478 | 6 | — | 0520-settings.js |
-| saveSettings | 37489 | 7 | lastSaved | 0520-settings.js |
+| openSettings | 37095 | 208 | S, lastSaved | 0520-settings.js |
+| settingsChanged | 37303 | 35 | groupShown, mathShown, page, page2, wrapShown | 0520-settings.js |
+| chipNeeded | 37345 | 1 | — | 0520-settings.js |
+| updateChips | 37346 | 12 | — | 0520-settings.js |
+| fitBar | 37366 | 6 | — | 0520-settings.js |
+| fitEntry | 37391 | 28 | — | 0520-settings.js |
+| fieldInSight | 37421 | 6 | — | 0520-settings.js |
+| setPrecisionNow | 37431 | 10 | — | 0520-settings.js |
+| precisionOther | 37442 | 6 | — | 0520-settings.js |
+| cycle | 37448 | 7 | — | 0520-settings.js |
+| quickNow | 37459 | 1 | — | 0520-settings.js |
+| quickSheet | 37460 | 21 | sheetResolve | 0520-settings.js |
+| setQuick | 37482 | 6 | — | 0520-settings.js |
+| saveSettings | 37493 | 7 | lastSaved | 0520-settings.js |
 
 ### about
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| rateApp | 37507 | 5 | — | 0530-about.js |
-| shareApp | 37513 | 6 | — | 0530-about.js |
-| sendFeedback | 37521 | 9 | — | 0530-about.js |
-| openAbout | 37530 | 53 | — | 0530-about.js |
-| loadLicenses | 37584 | 10 | — | 0530-about.js |
-| openLicenses | 37594 | 25 | — | 0530-about.js |
+| rateApp | 37511 | 5 | — | 0530-about.js |
+| shareApp | 37517 | 6 | — | 0530-about.js |
+| sendFeedback | 37525 | 9 | — | 0530-about.js |
+| openAbout | 37534 | 53 | — | 0530-about.js |
+| loadLicenses | 37588 | 10 | — | 0530-about.js |
+| openLicenses | 37598 | 25 | — | 0530-about.js |
 
 ### Pro
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| TRY3D_LINE | 37623 | 1 | — | 0540-pro.js |
-| proPrompt | 37629 | 36 | sheetResolve | 0540-pro.js |
-| termsNotice | 37666 | 5 | — | 0540-pro.js |
-| openTerms | 37674 | 1 | — | 0540-pro.js |
-| cautionLine | 37680 | 4 | — | 0540-pro.js |
-| joinSentences | 37685 | 4 | — | 0540-pro.js |
-| PRO_FIXED | 37690 | 7 | — | 0540-pro.js |
-| PRO_PHOTO_LANG | 37702 | 1 | — | 0540-pro.js |
-| PRO_LINE | 37704 | 24 | — | 0540-pro.js |
-| PRO_INFO | 37729 | 32 | — | 0540-pro.js |
-| proFeatures | 37765 | 7 | — | 0540-pro.js |
-| proIco | 37795 | 6 | — | 0540-pro.js |
-| freeFeatures | 37802 | 6 | — | 0540-pro.js |
-| openPro | 37808 | 7 | — | 0540-pro.js |
-| proStrip | 37819 | 18 | — | 0540-pro.js |
-| fillPro | 37837 | 78 | — | 0540-pro.js |
-| buyPro | 37915 | 4 | — | 0540-pro.js |
-| restorePro | 37919 | 5 | — | 0540-pro.js |
-| proChanged | 37925 | 11 | PRO | 0540-pro.js |
+| TRY3D_LINE | 37627 | 1 | — | 0540-pro.js |
+| proPrompt | 37633 | 36 | sheetResolve | 0540-pro.js |
+| termsNotice | 37670 | 5 | — | 0540-pro.js |
+| openTerms | 37678 | 1 | — | 0540-pro.js |
+| cautionLine | 37684 | 4 | — | 0540-pro.js |
+| joinSentences | 37689 | 4 | — | 0540-pro.js |
+| PRO_FIXED | 37694 | 7 | — | 0540-pro.js |
+| PRO_PHOTO_LANG | 37706 | 1 | — | 0540-pro.js |
+| PRO_LINE | 37708 | 24 | — | 0540-pro.js |
+| PRO_INFO | 37733 | 32 | — | 0540-pro.js |
+| proFeatures | 37769 | 7 | — | 0540-pro.js |
+| proIco | 37799 | 6 | — | 0540-pro.js |
+| freeFeatures | 37806 | 6 | — | 0540-pro.js |
+| openPro | 37812 | 7 | — | 0540-pro.js |
+| proStrip | 37823 | 18 | — | 0540-pro.js |
+| fillPro | 37841 | 78 | — | 0540-pro.js |
+| buyPro | 37919 | 4 | — | 0540-pro.js |
+| restorePro | 37923 | 5 | — | 0540-pro.js |
+| proChanged | 37929 | 11 | PRO | 0540-pro.js |
 
 ### export
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| historyCsv | 37941 | 30 | — | 0550-export.js |
-| plainNumber | 37976 | 4 | — | 0550-export.js |
-| clearHistImport | 37988 | 4 | histImport | 0550-export.js |
-| importHistory | 37992 | 6 | histImport | 0550-export.js |
-| csvContext | 38013 | 6 | — | 0550-export.js |
-| readContext | 38019 | 13 | — | 0550-export.js |
-| mapSnapshot | 38032 | 1 | — | 0550-export.js |
-| fitFormOk | 38037 | 1 | — | 0550-export.js |
-| histArith | 38038 | 1 | — | 0550-export.js |
-| histValueOk | 38039 | 1 | — | 0550-export.js |
-| saysExact | 38042 | 1 | — | 0550-export.js |
-| keptValueOk | 38043 | 1 | — | 0550-export.js |
-| histDec | 38051 | 1 | — | 0550-export.js |
-| histKindCell | 38059 | 1 | — | 0550-export.js |
-| histValueCell | 38067 | 1 | — | 0550-export.js |
-| histSolFits | 38070 | 9 | — | 0550-export.js |
-| histValueFits | 38082 | 21 | — | 0550-export.js |
-| histToolFromFile | 38107 | 15 | — | 0550-export.js |
-| exprForm | 38126 | 1 | — | 0550-export.js |
-| histKeyExpr | 38127 | 1 | — | 0550-export.js |
-| histFromComma | 38129 | 7 | — | 0550-export.js |
-| histFromFile | 38140 | 6 | — | 0550-export.js |
-| histExprFromFile | 38149 | 4 | — | 0550-export.js |
-| histMinute | 38155 | 1 | — | 0550-export.js |
-| histFileSame | 38168 | 23 | — | 0550-export.js |
-| histAnswerKey | 38194 | 6 | — | 0550-export.js |
-| histSameLine | 38203 | 2 | — | 0550-export.js |
-| renumberRead | 38209 | 14 | histNo | 0550-export.js |
-| histTimeFromFile | 38224 | 6 | — | 0550-export.js |
-| parseHistoryFile | 38231 | 98 | — | 0550-export.js |
-| histCsvKey | 38354 | 1 | — | 0550-export.js |
-| readHistoryFile | 38363 | 85 | histPinned | 0550-export.js |
-| historyFileText | 38452 | 1 | — | 0550-export.js |
-| exportHistory | 38455 | 18 | — | 0550-export.js |
+| historyCsv | 37945 | 30 | — | 0550-export.js |
+| plainNumber | 37980 | 4 | — | 0550-export.js |
+| clearHistImport | 37992 | 4 | histImport | 0550-export.js |
+| importHistory | 37996 | 6 | histImport | 0550-export.js |
+| csvContext | 38017 | 6 | — | 0550-export.js |
+| readContext | 38023 | 13 | — | 0550-export.js |
+| mapSnapshot | 38036 | 1 | — | 0550-export.js |
+| fitFormOk | 38041 | 1 | — | 0550-export.js |
+| histArith | 38042 | 1 | — | 0550-export.js |
+| histValueOk | 38043 | 1 | — | 0550-export.js |
+| saysExact | 38046 | 1 | — | 0550-export.js |
+| keptValueOk | 38047 | 1 | — | 0550-export.js |
+| histDec | 38055 | 1 | — | 0550-export.js |
+| histKindCell | 38063 | 1 | — | 0550-export.js |
+| histValueCell | 38071 | 1 | — | 0550-export.js |
+| histSolFits | 38074 | 9 | — | 0550-export.js |
+| histValueFits | 38086 | 21 | — | 0550-export.js |
+| histToolFromFile | 38111 | 15 | — | 0550-export.js |
+| exprForm | 38130 | 1 | — | 0550-export.js |
+| histKeyExpr | 38131 | 1 | — | 0550-export.js |
+| histFromComma | 38133 | 7 | — | 0550-export.js |
+| histFromFile | 38144 | 6 | — | 0550-export.js |
+| histExprFromFile | 38153 | 4 | — | 0550-export.js |
+| histMinute | 38159 | 1 | — | 0550-export.js |
+| histFileSame | 38172 | 23 | — | 0550-export.js |
+| histAnswerKey | 38198 | 6 | — | 0550-export.js |
+| histSameLine | 38207 | 2 | — | 0550-export.js |
+| renumberRead | 38213 | 14 | histNo | 0550-export.js |
+| histTimeFromFile | 38228 | 6 | — | 0550-export.js |
+| parseHistoryFile | 38235 | 98 | — | 0550-export.js |
+| histCsvKey | 38358 | 1 | — | 0550-export.js |
+| readHistoryFile | 38367 | 85 | histPinned | 0550-export.js |
+| historyFileText | 38456 | 1 | — | 0550-export.js |
+| exportHistory | 38459 | 18 | — | 0550-export.js |
 
 ### quick ways into the app (1.12.0, C3)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| quickApi | 38479 | 5 | — | 0560-quick-ways-into-the.js |
-| quickLabels | 38484 | 7 | — | 0560-quick-ways-into-the.js |
-| syncWidget | 38492 | 9 | widgetSent | 0560-quick-ways-into-the.js |
-| syncQuick | 38502 | 5 | — | 0560-quick-ways-into-the.js |
-| quickRow | 38508 | 6 | — | 0560-quick-ways-into-the.js |
-| quickMatches | 38517 | 5 | — | 0560-quick-ways-into-the.js |
-| openQuickSheet | 38535 | 29 | sheetResolve | 0560-quick-ways-into-the.js |
-| quickSteps | 38565 | 22 | sheetResolve | 0560-quick-ways-into-the.js |
-| quickAnswer | 38588 | 7 | — | 0560-quick-ways-into-the.js |
-| saveText | 38600 | 11 | savingWhat | 0560-quick-ways-into-the.js |
-| fileSaved | 38611 | 15 | savingWhat | 0560-quick-ways-into-the.js |
+| quickApi | 38483 | 5 | — | 0560-quick-ways-into-the.js |
+| quickLabels | 38488 | 7 | — | 0560-quick-ways-into-the.js |
+| syncWidget | 38496 | 9 | widgetSent | 0560-quick-ways-into-the.js |
+| syncQuick | 38506 | 5 | — | 0560-quick-ways-into-the.js |
+| quickRow | 38512 | 6 | — | 0560-quick-ways-into-the.js |
+| quickMatches | 38521 | 5 | — | 0560-quick-ways-into-the.js |
+| openQuickSheet | 38539 | 29 | sheetResolve | 0560-quick-ways-into-the.js |
+| quickSteps | 38569 | 22 | sheetResolve | 0560-quick-ways-into-the.js |
+| quickAnswer | 38592 | 7 | — | 0560-quick-ways-into-the.js |
+| saveText | 38604 | 11 | savingWhat | 0560-quick-ways-into-the.js |
+| fileSaved | 38615 | 15 | savingWhat | 0560-quick-ways-into-the.js |
 
 ### back/pause
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| RESET_PARTS | 38649 | 7 | — | 0570-back-pause.js |
-| resetKeys | 38660 | 5 | — | 0570-back-pause.js |
-| resetSheet | 38665 | 23 | sheetResolve | 0570-back-pause.js |
-| undoKept | 38690 | 12 | — | 0570-back-pause.js |
-| undoReady | 38704 | 4 | — | 0570-back-pause.js |
-| UNDO_FULL | 38708 | 2 | — | 0570-back-pause.js |
-| ENGINE_WAIT | 38710 | 1 | — | 0570-back-pause.js |
-| undoAfterFailure | 38713 | 7 | — | 0570-back-pause.js |
-| resetAll | 38720 | 29 | histNo | 0570-back-pause.js |
-| deleteUserDefs | 38750 | 5 | — | 0570-back-pause.js |
-| putBackDefs | 38759 | 23 | — | 0570-back-pause.js |
-| defsOf | 38782 | 1 | — | 0570-back-pause.js |
-| namesGone | 38784 | 10 | — | 0570-back-pause.js |
-| putBackLater | 38797 | 7 | — | 0570-back-pause.js |
-| lostSheet | 38806 | 10 | — | 0570-back-pause.js |
-| resetUndo | 38816 | 19 | — | 0570-back-pause.js |
-| BACKUP_PARTS | 38877 | 7 | — | 0570-back-pause.js |
-| backupPartOf | 38886 | 4 | — | 0570-back-pause.js |
-| plainObj | 38890 | 1 | — | 0570-back-pause.js |
-| keptInner | 38892 | 1 | — | 0570-back-pause.js |
-| nameOk | 38894 | 1 | — | 0570-back-pause.js |
-| textOk | 38895 | 1 | — | 0570-back-pause.js |
-| defVarOk | 38896 | 1 | — | 0570-back-pause.js |
-| defFuncOk | 38897 | 1 | — | 0570-back-pause.js |
-| symIdsOk | 38900 | 2 | — | 0570-back-pause.js |
-| backupValue | 38903 | 57 | — | 0570-back-pause.js |
-| backupCheck | 38963 | 45 | — | 0570-back-pause.js |
-| backupDefsOf | 39012 | 4 | — | 0570-back-pause.js |
-| utf8Size | 39037 | 10 | — | 0570-back-pause.js |
-| megabytes | 39047 | 1 | — | 0570-back-pause.js |
-| groupedInt | 39048 | 1 | — | 0570-back-pause.js |
-| backupOver | 39050 | 35 | — | 0570-back-pause.js |
-| backupData | 39086 | 24 | — | 0570-back-pause.js |
-| backupExport | 39110 | 31 | — | 0570-back-pause.js |
-| backupSaved | 39142 | 12 | — | 0570-back-pause.js |
-| backupImportPick | 39156 | 18 | backupPicker | 0570-back-pause.js |
-| backupFailText | 39174 | 13 | — | 0570-back-pause.js |
-| backupArrived | 39188 | 7 | — | 0570-back-pause.js |
-| backupSheet | 39196 | 25 | sheetResolve | 0570-back-pause.js |
-| defineAll | 39226 | 1 | — | 0570-back-pause.js |
-| defineEach | 39228 | 13 | — | 0570-back-pause.js |
-| backupApply | 39241 | 47 | — | 0570-back-pause.js |
-| closeBackupTip | 39292 | 1 | backupTip | 0570-back-pause.js |
-| maybeBackupTip | 39293 | 21 | backupTip | 0570-back-pause.js |
+| RESET_PARTS | 38653 | 7 | — | 0570-back-pause.js |
+| resetKeys | 38664 | 5 | — | 0570-back-pause.js |
+| resetSheet | 38669 | 23 | sheetResolve | 0570-back-pause.js |
+| undoKept | 38694 | 12 | — | 0570-back-pause.js |
+| undoReady | 38708 | 4 | — | 0570-back-pause.js |
+| UNDO_FULL | 38712 | 2 | — | 0570-back-pause.js |
+| ENGINE_WAIT | 38714 | 1 | — | 0570-back-pause.js |
+| undoAfterFailure | 38717 | 7 | — | 0570-back-pause.js |
+| resetAll | 38724 | 29 | histNo | 0570-back-pause.js |
+| deleteUserDefs | 38754 | 5 | — | 0570-back-pause.js |
+| putBackDefs | 38763 | 23 | — | 0570-back-pause.js |
+| defsOf | 38786 | 1 | — | 0570-back-pause.js |
+| namesGone | 38788 | 10 | — | 0570-back-pause.js |
+| putBackLater | 38801 | 7 | — | 0570-back-pause.js |
+| lostSheet | 38810 | 10 | — | 0570-back-pause.js |
+| resetUndo | 38820 | 19 | — | 0570-back-pause.js |
+| BACKUP_PARTS | 38881 | 7 | — | 0570-back-pause.js |
+| backupPartOf | 38890 | 4 | — | 0570-back-pause.js |
+| plainObj | 38894 | 1 | — | 0570-back-pause.js |
+| keptInner | 38896 | 1 | — | 0570-back-pause.js |
+| nameOk | 38898 | 1 | — | 0570-back-pause.js |
+| textOk | 38899 | 1 | — | 0570-back-pause.js |
+| defVarOk | 38900 | 1 | — | 0570-back-pause.js |
+| defFuncOk | 38901 | 1 | — | 0570-back-pause.js |
+| symIdsOk | 38904 | 2 | — | 0570-back-pause.js |
+| backupValue | 38907 | 57 | — | 0570-back-pause.js |
+| backupCheck | 38967 | 45 | — | 0570-back-pause.js |
+| backupDefsOf | 39016 | 4 | — | 0570-back-pause.js |
+| utf8Size | 39041 | 10 | — | 0570-back-pause.js |
+| megabytes | 39051 | 1 | — | 0570-back-pause.js |
+| groupedInt | 39052 | 1 | — | 0570-back-pause.js |
+| backupOver | 39054 | 35 | — | 0570-back-pause.js |
+| backupData | 39090 | 24 | — | 0570-back-pause.js |
+| backupExport | 39114 | 31 | — | 0570-back-pause.js |
+| backupSaved | 39146 | 12 | — | 0570-back-pause.js |
+| backupImportPick | 39160 | 18 | backupPicker | 0570-back-pause.js |
+| backupFailText | 39178 | 13 | — | 0570-back-pause.js |
+| backupArrived | 39192 | 7 | — | 0570-back-pause.js |
+| backupSheet | 39200 | 25 | sheetResolve | 0570-back-pause.js |
+| defineAll | 39230 | 1 | — | 0570-back-pause.js |
+| defineEach | 39232 | 13 | — | 0570-back-pause.js |
+| backupApply | 39245 | 47 | — | 0570-back-pause.js |
+| closeBackupTip | 39296 | 1 | backupTip | 0570-back-pause.js |
+| maybeBackupTip | 39297 | 21 | backupTip | 0570-back-pause.js |
 
 ### boot
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| SKINS | 39326 | 3 | — | 0580-boot.js |
-| activeSkin | 39329 | 1 | — | 0580-boot.js |
-| skinFace | 39331 | 6 | — | 0580-boot.js |
-| openSettingAt | 39338 | 8 | — | 0580-boot.js |
-| openThemes | 39347 | 5 | — | 0580-boot.js |
-| closeSkinTip | 39357 | 1 | skinTip | 0580-boot.js |
-| maybeSkinTip | 39358 | 21 | skinTip | 0580-boot.js |
-| tellBars | 39382 | 8 | barsTold | 0580-boot.js |
-| applyKeyHints | 39392 | 7 | — | 0580-boot.js |
-| addKeyHint | 39400 | 4 | — | 0580-boot.js |
-| syncKeyHints | 39404 | 6 | — | 0580-boot.js |
-| fitKeyHints | 39412 | 13 | — | 0580-boot.js |
-| applyTheme | 39426 | 23 | appearanceTold, skinShown | 0580-boot.js |
-| autoUpdateRates | 39457 | 18 | ratesTime | 0580-boot.js |
-| localizeStatic | 39482 | 19 | — | 0580-boot.js |
-| chooseLanguage | 39504 | 5 | — | 0580-boot.js |
-| langAutoLabel | 39510 | 5 | — | 0580-boot.js |
-| langAutoNote | 39515 | 1 | — | 0580-boot.js |
-| setLanguage | 39516 | 27 | — | 0580-boot.js |
-| laterScript | 39572 | 23 | — | 0580-boot.js |
-| holdTaps | 39597 | 18 | — | 0580-boot.js |
-| readKatex | 39616 | 19 | — | 0580-boot.js |
-| wordsMoved | 39639 | 7 | — | 0580-boot.js |
-| afterStart | 39646 | 1 | — | 0580-boot.js |
-| boot | 39647 | 34 | — | 0580-boot.js |
-| startEngine | 39683 | 1 | engineTry | 0580-boot.js |
-| tryEngine | 39685 | 47 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
-| bootInTwo | 39732 | 7 | — | 0580-boot.js |
+| SKINS | 39330 | 3 | — | 0580-boot.js |
+| activeSkin | 39333 | 1 | — | 0580-boot.js |
+| skinFace | 39335 | 6 | — | 0580-boot.js |
+| openSettingAt | 39342 | 8 | — | 0580-boot.js |
+| openThemes | 39351 | 5 | — | 0580-boot.js |
+| closeSkinTip | 39361 | 1 | skinTip | 0580-boot.js |
+| maybeSkinTip | 39362 | 21 | skinTip | 0580-boot.js |
+| tellBars | 39386 | 8 | barsTold | 0580-boot.js |
+| applyKeyHints | 39396 | 7 | — | 0580-boot.js |
+| addKeyHint | 39404 | 4 | — | 0580-boot.js |
+| syncKeyHints | 39408 | 6 | — | 0580-boot.js |
+| fitKeyHints | 39416 | 13 | — | 0580-boot.js |
+| applyTheme | 39430 | 23 | appearanceTold, skinShown | 0580-boot.js |
+| autoUpdateRates | 39461 | 18 | ratesTime | 0580-boot.js |
+| localizeStatic | 39486 | 19 | — | 0580-boot.js |
+| chooseLanguage | 39508 | 5 | — | 0580-boot.js |
+| langAutoLabel | 39514 | 5 | — | 0580-boot.js |
+| langAutoNote | 39519 | 1 | — | 0580-boot.js |
+| setLanguage | 39520 | 27 | — | 0580-boot.js |
+| laterScript | 39576 | 23 | — | 0580-boot.js |
+| holdTaps | 39601 | 18 | — | 0580-boot.js |
+| readKatex | 39620 | 19 | — | 0580-boot.js |
+| wordsMoved | 39643 | 7 | — | 0580-boot.js |
+| afterStart | 39650 | 1 | — | 0580-boot.js |
+| boot | 39651 | 34 | — | 0580-boot.js |
+| startEngine | 39687 | 1 | engineTry | 0580-boot.js |
+| tryEngine | 39689 | 47 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
+| bootInTwo | 39736 | 7 | — | 0580-boot.js |

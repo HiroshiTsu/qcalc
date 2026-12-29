@@ -126,7 +126,10 @@
       if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null, by: by && { body: by.body, uses: by.uses.map((u) => [u, lineDefs.now(u, false)]) } }); else lineDefs.of.delete(nm);
     },
     made(nm) { const x = lineDefs.of.get(nm); return x && x.by && !x.fn && x.now && x.now === lineDefs.now(nm, false) && x.by.uses.every(([u, v]) => v && lineDefs.now(u, false) === v) ? x.by.body : ''; },
-    read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    read() { lineDefs.known.ready = true; for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    // ((2.4.0, G-3) is it a name of the user in the engine now (ready: its names were read once); and the line its definition is of, when that is known)
+    known: Object.assign((nm) => definedVars.has(nm) || definedVars.funcs.has(nm) || tempFuncs.has(nm), { ready: false }),
+    line(nm) { const x = lineDefs.of.get(nm); return x && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn) ? x : null; },
     has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
     // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
     // that of the edit, in new lines and in lines worked out again, under a history that looked as before)

@@ -2362,6 +2362,7 @@
     "t.the-angle-unit-of-this-line.c5faa5": "Satuan sudut baris ini tidak disimpan: dihitung dalam {0}, sesuai setelan sekarang",
     "t.nothing-changed-still.47ff6e": "Tidak ada yang berubah: baris masih diedit",
     "t.a-line-above-was-edited-this.48c949": "Baris di atas sudah diedit: hasil ini mungkin sudah usang",
+    "t.no-line-above-this-one-sets.328e93": "Tidak ada lagi baris di atas baris ini yang menetapkan {0}",
     "t.that-line-is-no-longer-in.4ab28b": "#{0}: baris itu tidak ada lagi di riwayat",
     "t.the-answer-of-cannot-be-used.9e0bd0": "Hasil #{0} tidak dapat dipakai dalam perhitungan (terlalu panjang, atau teks)",
     "t.is-no-longer-in-the-history.f7943d": "#{0} tidak ada lagi di riwayat: hasil ini adalah yang sebelumnya",

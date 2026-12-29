@@ -16,6 +16,7 @@ export const LANES = Object.freeze({
   wholeEdit: 'the live answer of that sheet',
   steps: 'the steps of a line',
   olderLines: 'the older history lines',
+  histFilter: 'the lines found by the search of the history, once before the next picture (2.4.0, H-3)',
   plot: 'the samples of the 2D graph',
   implicit: 'the implicit lines of the 2D graph',
   graphZeros: 'the zeros and extrema of the 2D graph',

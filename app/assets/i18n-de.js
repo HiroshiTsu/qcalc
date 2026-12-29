@@ -2369,6 +2369,7 @@
     "t.the-angle-unit-of-this-line.c5faa5": "Die Winkeleinheit dieser Zeile ist nicht gespeichert: Sie wird wie jetzt eingestellt in {0} berechnet",
     "t.nothing-changed-still.47ff6e": "Nichts geändert: Die Zeile wird weiter bearbeitet",
     "t.a-line-above-was-edited-this.48c949": "Eine Zeile darüber wurde bearbeitet: Dieses Ergebnis ist vielleicht veraltet",
+    "t.no-line-above-this-one-sets.328e93": "Keine Zeile über dieser legt {0} noch fest",
     "t.that-line-is-no-longer-in.4ab28b": "#{0}: Diese Zeile ist nicht mehr im Verlauf (gelöscht)",
     "t.the-answer-of-cannot-be-used.9e0bd0": "Das Ergebnis von #{0} kann nicht in einer Rechnung verwendet werden (zu lang oder Text)",
     "t.is-no-longer-in-the-history.f7943d": "#{0} wurde gelöscht: Dieses Ergebnis ist der Wert von vorher",

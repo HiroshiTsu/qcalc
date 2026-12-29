@@ -2369,6 +2369,7 @@
     "t.the-angle-unit-of-this-line.c5faa5": "L’unité d’angle de cette ligne n’a pas été gardée : elle est calculée en {0}, comme réglé maintenant",
     "t.nothing-changed-still.47ff6e": "Rien n’a changé : la ligne est toujours en cours de modification",
     "t.a-line-above-was-edited-this.48c949": "Une ligne au-dessus a été modifiée : ce résultat n’est peut-être plus à jour",
+    "t.no-line-above-this-one-sets.328e93": "Plus aucune ligne au-dessus de celle-ci ne définit {0}",
     "t.that-line-is-no-longer-in.4ab28b": "#{0} : cette ligne n’est plus dans l’historique (supprimée)",
     "t.the-answer-of-cannot-be-used.9e0bd0": "Le résultat de #{0} ne peut pas servir dans un calcul (trop long, ou texte)",
     "t.is-no-longer-in-the-history.f7943d": "#{0} a été supprimée : ce résultat est celui d’avant",

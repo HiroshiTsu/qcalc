@@ -2369,6 +2369,7 @@
     "t.the-angle-unit-of-this-line.c5faa5": "이 줄의 각도 단위가 남아 있지 않아 지금 설정({0})으로 계산합니다",
     "t.nothing-changed-still.47ff6e": "아무것도 바꾸지 않았습니다(고치는 중으로 돌아갔습니다)",
     "t.a-line-above-was-edited-this.48c949": "위의 줄이 고쳐져서 이 결과는 오래되었을 수 있습니다",
+    "t.no-line-above-this-one-sets.328e93": "이 줄 위에 {0}의 값을 정한 줄이 더 이상 없습니다",
     "t.that-line-is-no-longer-in.4ab28b": "#{0}: 그 줄은 기록에 없습니다(삭제됨)",
     "t.the-answer-of-cannot-be-used.9e0bd0": "#{0}의 결과는 계산에 쓸 수 없습니다(너무 길거나 문자)",
     "t.is-no-longer-in-the-history.f7943d": "#{0} 줄이 삭제되었습니다(이 결과는 삭제 전의 값입니다)",
