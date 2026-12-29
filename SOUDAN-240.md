@@ -116,3 +116,15 @@
 - 前と後の画面とタップの数を handoff/ の記録に書く（AGENTS.md）。checklist-new-feature.md の答えも。
 - 自分の物の試験を付け、履歴と入力の今の画面の試験（tests/ui の関係する物）を流す。全体試験は流さない（まとめた後にレビュー担当が流す）。
 - できたら、枝・コミット・流した試験・残っている事をここに書いて止まる。
+
+---
+
+# QCalc実装：K-1 行の編集と「元に戻す」（枝 feature/edit-line-240、12-29 17:4x）
+
+触る所（先に書く。新しい働きは新しい部品 page/app/0088-field-steps.js）：
+- 0150：editBand、startHistEdit、endHistEdit、syncLiveRow、liveCell の Ctrl+Z、revealHistLine の h-live-a、remapRefsOutside、exprEl.undoTexts。
+- 0090：fieldSteps・noteField・stepField を 0088 へ移す（移すだけのコミットを分ける）。exprChanged の histEdit の 1 行。
+- 0080：undoEl・offerUndo・dropUndo を 0088 へ。setExpr、action の clear、mlAction の clear、keydown の Ctrl+Z・Ctrl+Y、rpnTake の setExpr('') の後。
+- 0100：showPreview の syncLiveRow の行、commitWork の終わり（saveDraft の前の 1 行）、unanswered の 1 行、releaseKept の 1 行。
+- style.css：.hedit*、.h-live*、.h-cell、.undo。**.h-more と .h-no（⋯ と #n の場所）は触らない**（実装7）。
+- dropUndo() の呼び出しを消すだけの変更（0080・0100・0110・0120・0170）は、最後に別のコミットにする。
