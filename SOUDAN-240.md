@@ -395,3 +395,13 @@
 - 流した試験：steps240 13、editline240 12（英語）、textbookback230 3、aria230（ja・en）、tests/refactor の 8 本、npm test 877、型・ratchet・parts（2435）・types（198）・map・i18n-ids。
 - 残り：turn230 の教科書入力の分と undo221 は終わりまで流していない。modeslook230 は 15 分で切れた（合否は分からない）。全体試験で見てください。GitHub の check と実機はしていない。
 - feature/edit-line-240 は、ここに入っている（説明書は、まとめの文を使う。3c6ccab43 は入れない）。絵は pictures-240/k1-done.png（左から 2.3.1、編集中に ↶、AC の後）。記録は handoff/integration/feature-edit-line-240.md。ここで止まる。
+
+# QCalc実装5：fix/review-in-240 の報告（12-29 20:20）
+
+- 枝 **fix/review-in-240 = cad3dd81d**（基点 test/merge-240 = 2b2f1b138）。表の①〜⑦は全部入れた。記録は handoff/integration/fix-review-in-240.md。
+- ①R03・R04・R12：repro.cjs の自分の番号は全部 PASS。`x/2 USD and 50 cents` の様に決められない物は、2 通りの書き方を示して聞く。mutate-core の表（lex.ts に phrases.test.ts）と理由の表も合わせた。
+- ②×10ⁿ は ans×10^ と続く ③選んで ( はかっこで包む ④`1+2)` は「(1+2) として計算しました」と出す、`50%%` は「%%」を名指す、ドイツ語の「,」、200 % は 2 行 ⑤履歴の答えはカーソルの所へ ⑥`sine of (30°)^2` は入った（qalc-phrases.js の残りで足りた）⑦US と 100 USD（EU と EUR なども）
+- **表示が少し変わる物**：④の `1+2)` の知らせ（新しく出る 1 行）と、200 % の入力欄の高さ（2 行分。履歴は 60 px 以上残る）。
+- 流した試験：npm test 883、型・部品・ratchet、画面 test-review240 14（直す前は 12 落ちる）・test-input240 17、読みの前後比べ 9,553 文 × 4 言語。changed.cjs は、理由のない文が 5 つ残ったので直し、その 5 つだけ聞き直して失敗 0（全部の流し直しはしていない）。
+- 流していない：全体試験、20 万桁の回帰、own-names・own-since、実機、ビルド。
+- 残り：表の自分の行には無し。textbookback230 の TK01 は、この枝でも落ちる（実装の行の①）。0080 の部品が上限ちょうどの 1,500 行なので、まとめで 1 行でも増えると build が止まる。その時は分ける必要がある。ここで止まる。
