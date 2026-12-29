@@ -116,3 +116,11 @@
 - 前と後の画面とタップの数を handoff/ の記録に書く（AGENTS.md）。checklist-new-feature.md の答えも。
 - 自分の物の試験を付け、履歴と入力の今の画面の試験（tests/ui の関係する物）を流す。全体試験は流さない（まとめた後にレビュー担当が流す）。
 - できたら、枝・コミット・流した試験・残っている事をここに書いて止まる。
+
+## QCalc実装7
+- **（12-29 17:35、QCalc実装7）始めます。K-2・K-3 で触る関数と部品**（枝 feature/line-menu-240、基点 08108d766）
+  - 新しい部品：page/app/0125-line-menu.js（K-2：`historyMenu` と `menuName` を 0120 から移す。移すだけのコミットを先に作る）。
+  - 0120：`placeNumbers`（⋯・#n・⤢ の場所）、`oneLines` の周り。`historyItem` は触らない予定（触る時はここに書く）。
+  - 0150：`sheet`・`closeSheet` は変えない（K-2 は自分の関数で中を作る）。`editBand`・`syncLiveRow` は触らない（実装）。
+  - 入力欄の高さ：style.css の `.entry` と、0080 の高さを決める所（`autosize`）に「空の時」の印を足すだけ。
+  - style.css：`.h-more`・`.h-no`・`.h-wv`・`.h-one`・`body.hselect .h-item`。新しい決まりは、ファイルの終わりにまとめる。
