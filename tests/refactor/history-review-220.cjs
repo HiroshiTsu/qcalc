@@ -20,7 +20,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 // Use the stock fake DOM. Give it selectionStart/End, load source parts instead of generated bundles.
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-steps.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
   .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
@@ -31,7 +31,7 @@ const data = {};
 renderHistory = () => numberLines();
 toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
 sheet = async () => data.choice;
-exprChanged = () => noteField();
+exprChanged = () => QC.steps.note();
 showPreview = () => {};
 refreshSteps = () => {};
 statsWith = o => data.stats = o;
@@ -47,7 +47,7 @@ window.qa = {
   applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
   pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
-  showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
+  showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField: (b) => QC.steps.step(b), noteField: () => QC.steps.note(), steps: QC.steps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
   rpnShown, progParts, progInt, PROG, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
   get: () => history, edit: h => histEdit = {h,keep:''}, select: () => histSel = new Set(history),
   choose: c => data.choice = c, undoClear: () => clearUndo.button[1](),
@@ -170,7 +170,7 @@ test('control: currency mismatch in stats and 20-digit decimal kept as text',asy
 // The other items of QCalc実装2 in ChatGPT's proposal (fix/qrf-52-78)
 test('52 Ctrl-Z after clear',async()=>{
   const q=setup([row(1,'2')]);
-  q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
+  q.input('#1+1');q.noteField();q.steps.apart();q.input('');q.noteField();
   q.clearAllHistory();await q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
   assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
 });

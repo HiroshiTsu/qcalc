@@ -148,31 +148,6 @@
   // the expression being typed survives closing the app or the page being reloaded
   const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
-  // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
-  // change, typing in a row (within 0.7 s) as one step
-  const fieldSteps = { past: [], future: [], last: '', t: 0, quiet: false };
-  function noteField() {
-    const v = exprEl.value;
-    if (fieldSteps.quiet || v === fieldSteps.last) return;
-    const now = clock.now();
-    if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
-    if (fieldSteps.past.length > 100) fieldSteps.past.shift();
-    fieldSteps.future = [];
-    fieldSteps.last = v; fieldSteps.t = now;
-  }
-  function stepField(back) {
-    const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
-    if (!from.length) return false;
-    if (kept) releaseKept('edit');
-    to.push(exprEl.value);
-    const v = from.pop();
-    fieldSteps.quiet = true;
-    exprEl.value = v; exprEl.setSelectionRange(v.length, v.length);
-    fieldSteps.last = v; fieldSteps.t = 0;
-    exprChanged();
-    fieldSteps.quiet = false;
-    return true;
-  }
   // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
   // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
   // In the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
@@ -227,7 +202,7 @@
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
-    noteField();
+    QC.steps.note();
     // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
     QC.now.touch();
     if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
@@ -239,7 +214,7 @@
     clearTimeout(previewTimer);
     updateItBand(); // ((2.0.0) the signs of sets or of logic)
     if (!exprEl.value.trim() || !S.preview) { showPreview(null); return; }
-    if (histEdit) { livePending = true; syncLiveRow(); } // (1.16.2, E: "…" until the preview comes)
+    if (histEdit) syncLiveRow();
     previewTimer = setTimeout(runPreview, 160);
   }
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated

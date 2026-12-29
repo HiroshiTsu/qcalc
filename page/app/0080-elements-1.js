@@ -19,7 +19,7 @@
   // (1.16.0, fix/hist-tap: the last value put in by a tap on an answer { f, before, at, after, end, h }, and the lines whose
   // answers are in the expression { h, text, color }: insertResult, tapMarks)
   let tapRef = null, tapMarks = [];
-  let liveRes = null, livePending = false, liveQ = false; // (1.16.2, E: the line being edited, shown as it is typed)
+  let liveRes = null; // (the result under the field)
   let liveCellOn = false, liveComposing = false; // (1.16.2, E2: the caret in the line being edited, not in the field)
   let fromBand = null; // (1.16.2, M1: the band of a new line made from an answer, { h, after: the field just after the tap })
   // (1.16.0, fix/hist-edit-scroll: the line of the history kept in sight for a moment { h, until, run }, revealHistLine; the
@@ -799,12 +799,12 @@
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
-    if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
+    if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); QC.steps.begin(); return true; }
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
     if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.length > raw.length && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
-    else if (exprEl.gen.current(edits)) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
+    else if (exprEl.gen.current(edits)) { setExpr(''); QC.steps.begin(); } // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
   async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
@@ -967,40 +967,43 @@
   }
 
   // ================================================== expression editing
-  // ---- "Undo" for an expression that was cleared (AC) or replaced (history, examples)
-  const undoEl = $('#undo');
+  // ---- (2.4.0, K-1) ↶ and ↷: what was typed, one key at a time (qc-steps.js)
+  const stepArrow = (d) => '<svg viewBox="0 2.5 24 24" width="20" height="20" aria-hidden="true"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  const undoEl = $('#undo'), redoEl = el('button', { id: 'redo', class: 'undo step', type: 'button', hidden: true, 'aria-label': tr('t.redo.471b94', 'Redo', 'やり直す'), html: stepArrow(1) });
+  const undoWord = tr('t.undo.39fc72', 'Undo', '元に戻す'); undoEl.classList.add('step'); undoEl.setAttribute('aria-label', undoWord); undoEl.innerHTML = stepArrow(-1); undoEl.append(el('span', { text: undoWord }));
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
   const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View in full', '全体を見る') });
   wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
-  undoEl.parentNode.append(wholeBtn);
-  let undoText = null;
-  function offerUndo(prev) {
-    if (!prev || !prev.trim()) return;
-    undoText = prev;
-    undoEl.hidden = false;
+  undoEl.after(redoEl); undoEl.parentNode.append(wholeBtn);
+  for (const b of [undoEl, redoEl]) {
+    b.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
+    b.addEventListener('click', () => { if (QC.steps.step(b === undoEl)) vibrate(); });
   }
-  function dropUndo() {
-    if (undoText === null) return;
-    undoText = null;
-    undoEl.hidden = true;
-  }
-  undoEl.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
-  undoEl.addEventListener('click', () => {
-    if (undoText === null) return;
-    const t = undoText;
-    dropUndo();
-    vibrate();
-    exprEl.value = t; exprEl.gen.next(); // ((A9))
-    exprEl.setSelectionRange(t.length, t.length);
-    exprChanged();
-    focusExpr();
-  });
-  // Replaces the whole expression (a history entry, an example). What was typed can be brought back.
+  QC.steps.io = {
+    undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
+    caret: () => { if (ML.ime) ML.ime.finish(); },
+    // (the textbook input: what is drawn, when the field holds what was read from it)
+    tex: () => (mlOn() && ML.last === exprEl.value ? { tex: ML.el.getValue('latex'), at: ML.el.position, bad: ML.bad, typed: ML.typed === ML.last, drawn: ML.drawn === ML.last } : null),
+    put(x) {
+      insert.done = null; ML.key = null; ML.text = null; exprEl.gen.next(); // ((A9))
+      exprEl.value = x.v; exprEl.setSelectionRange(x.s, x.e);
+      if (ML.el) mlFromField();
+      if (x.tex !== null && mlOn()) {
+        ML.sync = true; try { QC.textbook.set(ML.el, x.tex); ML.el.position = x.at; } finally { ML.sync = false; }
+        Object.assign(ML, { seen: ML.el.getValue('latex'), bad: x.bad, last: x.v, typed: x.typed ? x.v : null, drawn: x.drawn ? x.v : null });
+        mlWords();
+      }
+      exprChanged();
+      focusExpr();
+      $('#status').textContent = x.v.length <= 200 && x.v.trim() ? x.v : undoWord;
+    }
+  };
+  const dropUndo = () => { }; // (taken away in the next commit, with its calls)
+  // Replaces the whole expression (a history entry, an example). What was typed can be brought back (↶).
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
     kmLeave(); text = toDisplay(text);
-    const prev = exprEl.value; exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
-    if (prev.trim() && prev !== text) offerUndo(prev);
+    exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
     exprChanged();
   }
 
@@ -1184,7 +1187,7 @@
   }
   const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (how === 'insertFromPaste' && kept && releaseKept('clear'), QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value); // (pasted after =: a new calculation, as in the field; NG-378: 4+4 went behind 12+3, 12+34+4 = 50)
   const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), del: () => action('del'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
-    step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
+    step: (back) => { QC.steps.step(back); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {
     if (!ML.words) return;
@@ -1211,7 +1214,7 @@
     if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf); return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
-    else if (a === 'clear') { offerUndo(exprEl.value); QC.textbook.set(mf, ''); }
+    else if (a === 'clear') QC.textbook.set(mf, '');
     if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf);
     mlChanged();
   }
@@ -1265,10 +1268,9 @@
       case 'clear':
         // (1.16.0, the review of 11-24, R2: AC while a line of the history is edited stops the editing, as ✕ does: the history
         // stays as it was, the field is empty; until then the editing went on, and the next new calculation took that line's place)
-        if (f === exprEl && histEdit) { endHistEdit(false); f.value = ''; targetChanged(); break; }
+        if (f === exprEl && histEdit) { endHistEdit(false); f.value = ''; targetChanged(); QC.steps.before(v); break; } // (what was typed for that line: ↶)
         if (EK.box) { EK.clearLine(); targetChanged(); break; } // (its line)
-        if (f === exprEl) offerUndo(v); // AC is next to ⌫: a long expression cleared by mistake can be brought back
-        f.value = '';
+        f.value = ''; // (AC is next to ⌫: a long expression cleared by mistake can be brought back, ↶)
         targetChanged();
         break;
       case 'eq': if (editTarget) formCalculate(); else commit(); break;
@@ -1344,11 +1346,8 @@
       if (exprEl.value) action('clear');
       return;
     }
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
-    else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField || QC.steps.key(e)) return;
+    if (e.key.toLowerCase() === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
       const pv = QC.seen.value().trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;

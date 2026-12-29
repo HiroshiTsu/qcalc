@@ -1959,7 +1959,7 @@
   // (1.16.0, fix/hist-tap: the last value put in by a tap on an answer { f, before, at, after, end, h }, and the lines whose
   // answers are in the expression { h, text, color }: insertResult, tapMarks)
   let tapRef = null, tapMarks = [];
-  let liveRes = null, livePending = false, liveQ = false; // (1.16.2, E: the line being edited, shown as it is typed)
+  let liveRes = null; // (the result under the field)
   let liveCellOn = false, liveComposing = false; // (1.16.2, E2: the caret in the line being edited, not in the field)
   let fromBand = null; // (1.16.2, M1: the band of a new line made from an answer, { h, after: the field just after the tap })
   // (1.16.0, fix/hist-edit-scroll: the line of the history kept in sight for a moment { h, until, run }, revealHistLine; the
@@ -2739,12 +2739,12 @@
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
-    if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
+    if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); QC.steps.begin(); return true; }
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
     if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.length > raw.length && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
-    else if (exprEl.gen.current(edits)) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
+    else if (exprEl.gen.current(edits)) { setExpr(''); QC.steps.begin(); } // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
   async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
@@ -2907,40 +2907,43 @@
   }
 
   // ================================================== expression editing
-  // ---- "Undo" for an expression that was cleared (AC) or replaced (history, examples)
-  const undoEl = $('#undo');
+  // ---- (2.4.0, K-1) ↶ and ↷: what was typed, one key at a time (qc-steps.js)
+  const stepArrow = (d) => '<svg viewBox="0 2.5 24 24" width="20" height="20" aria-hidden="true"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  const undoEl = $('#undo'), redoEl = el('button', { id: 'redo', class: 'undo step', type: 'button', hidden: true, 'aria-label': tr('t.redo.471b94', 'Redo', 'やり直す'), html: stepArrow(1) });
+  const undoWord = tr('t.undo.39fc72', 'Undo', '元に戻す'); undoEl.classList.add('step'); undoEl.setAttribute('aria-label', undoWord); undoEl.innerHTML = stepArrow(-1); undoEl.append(el('span', { text: undoWord }));
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
   const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View in full', '全体を見る') });
   wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
-  undoEl.parentNode.append(wholeBtn);
-  let undoText = null;
-  function offerUndo(prev) {
-    if (!prev || !prev.trim()) return;
-    undoText = prev;
-    undoEl.hidden = false;
+  undoEl.after(redoEl); undoEl.parentNode.append(wholeBtn);
+  for (const b of [undoEl, redoEl]) {
+    b.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
+    b.addEventListener('click', () => { if (QC.steps.step(b === undoEl)) vibrate(); });
   }
-  function dropUndo() {
-    if (undoText === null) return;
-    undoText = null;
-    undoEl.hidden = true;
-  }
-  undoEl.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
-  undoEl.addEventListener('click', () => {
-    if (undoText === null) return;
-    const t = undoText;
-    dropUndo();
-    vibrate();
-    exprEl.value = t; exprEl.gen.next(); // ((A9))
-    exprEl.setSelectionRange(t.length, t.length);
-    exprChanged();
-    focusExpr();
-  });
-  // Replaces the whole expression (a history entry, an example). What was typed can be brought back.
+  QC.steps.io = {
+    undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
+    caret: () => { if (ML.ime) ML.ime.finish(); },
+    // (the textbook input: what is drawn, when the field holds what was read from it)
+    tex: () => (mlOn() && ML.last === exprEl.value ? { tex: ML.el.getValue('latex'), at: ML.el.position, bad: ML.bad, typed: ML.typed === ML.last, drawn: ML.drawn === ML.last } : null),
+    put(x) {
+      insert.done = null; ML.key = null; ML.text = null; exprEl.gen.next(); // ((A9))
+      exprEl.value = x.v; exprEl.setSelectionRange(x.s, x.e);
+      if (ML.el) mlFromField();
+      if (x.tex !== null && mlOn()) {
+        ML.sync = true; try { QC.textbook.set(ML.el, x.tex); ML.el.position = x.at; } finally { ML.sync = false; }
+        Object.assign(ML, { seen: ML.el.getValue('latex'), bad: x.bad, last: x.v, typed: x.typed ? x.v : null, drawn: x.drawn ? x.v : null });
+        mlWords();
+      }
+      exprChanged();
+      focusExpr();
+      $('#status').textContent = x.v.length <= 200 && x.v.trim() ? x.v : undoWord;
+    }
+  };
+  const dropUndo = () => { }; // (taken away in the next commit, with its calls)
+  // Replaces the whole expression (a history entry, an example). What was typed can be brought back (↶).
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
     kmLeave(); text = toDisplay(text);
-    const prev = exprEl.value; exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
-    if (prev.trim() && prev !== text) offerUndo(prev);
+    exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
     exprChanged();
   }
 
@@ -3124,7 +3127,7 @@
   }
   const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (how === 'insertFromPaste' && kept && releaseKept('clear'), QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value); // (pasted after =: a new calculation, as in the field; NG-378: 4+4 went behind 12+3, 12+34+4 = 50)
   const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), del: () => action('del'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
-    step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
+    step: (back) => { QC.steps.step(back); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {
     if (!ML.words) return;
@@ -3151,7 +3154,7 @@
     if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf); return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
-    else if (a === 'clear') { offerUndo(exprEl.value); QC.textbook.set(mf, ''); }
+    else if (a === 'clear') QC.textbook.set(mf, '');
     if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf);
     mlChanged();
   }
@@ -3205,10 +3208,9 @@
       case 'clear':
         // (1.16.0, the review of 11-24, R2: AC while a line of the history is edited stops the editing, as ✕ does: the history
         // stays as it was, the field is empty; until then the editing went on, and the next new calculation took that line's place)
-        if (f === exprEl && histEdit) { endHistEdit(false); f.value = ''; targetChanged(); break; }
+        if (f === exprEl && histEdit) { endHistEdit(false); f.value = ''; targetChanged(); QC.steps.before(v); break; } // (what was typed for that line: ↶)
         if (EK.box) { EK.clearLine(); targetChanged(); break; } // (its line)
-        if (f === exprEl) offerUndo(v); // AC is next to ⌫: a long expression cleared by mistake can be brought back
-        f.value = '';
+        f.value = ''; // (AC is next to ⌫: a long expression cleared by mistake can be brought back, ↶)
         targetChanged();
         break;
       case 'eq': if (editTarget) formCalculate(); else commit(); break;
@@ -3284,11 +3286,8 @@
       if (exprEl.value) action('clear');
       return;
     }
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
-    else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField || QC.steps.key(e)) return;
+    if (e.key.toLowerCase() === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
       const pv = QC.seen.value().trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;
@@ -3750,31 +3749,6 @@
   // the expression being typed survives closing the app or the page being reloaded
   const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
-  // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
-  // change, typing in a row (within 0.7 s) as one step
-  const fieldSteps = { past: [], future: [], last: '', t: 0, quiet: false };
-  function noteField() {
-    const v = exprEl.value;
-    if (fieldSteps.quiet || v === fieldSteps.last) return;
-    const now = clock.now();
-    if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
-    if (fieldSteps.past.length > 100) fieldSteps.past.shift();
-    fieldSteps.future = [];
-    fieldSteps.last = v; fieldSteps.t = now;
-  }
-  function stepField(back) {
-    const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
-    if (!from.length) return false;
-    if (kept) releaseKept('edit');
-    to.push(exprEl.value);
-    const v = from.pop();
-    fieldSteps.quiet = true;
-    exprEl.value = v; exprEl.setSelectionRange(v.length, v.length);
-    fieldSteps.last = v; fieldSteps.t = 0;
-    exprChanged();
-    fieldSteps.quiet = false;
-    return true;
-  }
   // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
   // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
   // In the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
@@ -3829,7 +3803,7 @@
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
-    noteField();
+    QC.steps.note();
     // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
     QC.now.touch();
     if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
@@ -3841,7 +3815,7 @@
     clearTimeout(previewTimer);
     updateItBand(); // ((2.0.0) the signs of sets or of logic)
     if (!exprEl.value.trim() || !S.preview) { showPreview(null); return; }
-    if (histEdit) { livePending = true; syncLiveRow(); } // (1.16.2, E: "…" until the preview comes)
+    if (histEdit) syncLiveRow();
     previewTimer = setTimeout(runPreview, 160);
   }
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
@@ -5817,8 +5791,6 @@
   function showPreview(r) {
     showPreviewIn(r);
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
-    // ((1.16.2, E) the same result for the line being edited, in its place)
-    livePending = false;
     liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
     if (histEdit) syncLiveRow();
   }
@@ -5985,7 +5957,7 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+    } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) QC.steps.before(was); } }
   }
   // ((2.3.2, feature/next-39, TB-5) a screen reader was told of an answer only: after = with an error it heard nothing, and how a line was read ("," as
   // the separator of values, sin(30) in radians) was only on the screen. The message under the field goes to it too, after the answer if there is one)
@@ -6000,7 +5972,7 @@
     if (!QC.turn.asked() || kept || !exprEl.value.trim() || !/error/.test(msgEl.className)) return '';
     toast(msgEl.textContent, 4000);
     const next = QC.turn.next();
-    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#]|AC|ENTER)/.test(next)) return '';
+    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#↶↷]|AC|ENTER)/.test(next)) return '';
     const was = exprEl.value; exprEl.value = ''; exprEl.gen.next(); mlFromField(); return was;
   }
   // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
@@ -6227,7 +6199,6 @@
     const shortened = fitHistory();
     saveHistoryNow();
     if (entry.n) setAnsNos([entry.n].concat(ansNos)); // ((2.1.0, B-10 A02) the engine kept its answer as ans
-    if (given === undefined) dropUndo();
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
@@ -6255,6 +6226,7 @@
       exprChanged();
       if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)
     }
+    if (given === undefined) QC.steps.begin();
     saveDraft();
     // only the new line is added (and the oldest one taken away when the history is full), unless
     // the lines on the screen are no longer the history (the first result, an older long result
@@ -6414,6 +6386,7 @@
     if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
+    if (how !== 'edit') QC.steps.begin(true); // (a new calculation: ↶ does not go back before the =)
     // ((2.0.0, found with the photos of the manual) once more after the field is set: called above only, the field still held the line
     // kept, and a field emptied here (🕘, a form, a "Try it") kept the row of the next steps away until something was typed)
     syncTyping();
@@ -10121,10 +10094,8 @@
         exprChanged();
         commit();
       } else {
-        const prev = exprEl.value;
         exprEl.value = txt;
         exprEl.setSelectionRange(txt.length, txt.length);
-        if (prev.trim() && prev !== txt) offerUndo(prev);
         exprChanged();
         focusExpr();
       }
@@ -11740,18 +11711,13 @@
   // worked out again when an older one was).
   let histEdit = null; // { h, keep: what the field held before }
   const editBand = el('div', { id: 'hist-edit', class: 'hedit', role: 'region', hidden: true, 'aria-label': tr('t.editing-a-line-of-the.065f65', 'Editing a line of the history', '履歴の行を直しています') });
-  // (1.16.2, K1 and K3, the review of 11-24 20:53 at 360 × 780) The words and the button in one part that wraps (.hedit-main),
-  // ✕ at the right of the first row: on a narrow phone ✕ went alone to a second row, and with the long heading and the tip
-  // the band, the tip and the field filled the room above the keys (the line being edited was cut). The heading is short,
-  // "Editing #51" (the region keeps its name); the tip of the first time is short and goes when the line is changed.
-  editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('t.editing-a-line-of-the.065f65', 'Editing a line of the history', '履歴の行を直しています') }),
-    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('t.as-a-new-line.80ada1', 'As a new line', '新しい行にする') }, () => endHistEdit(true))),
-    // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
-    // small ✕ at the right of the band)
-    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '編集をやめる（何も変わりません）') }, () => endHistEdit(false)),
-    el('span', { class: 'hedit-n', hidden: true }),
-    // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Tapping an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式をタップすると、その行を編集できます。= を押すと置き換わります。やめる・戻る・AC・Esc で編集をやめられます（履歴は変わりません）。') }));
+  // ((2.4.0, D-236, K-1, the owner's choice A) one row: "#1", "Replace" (what = does, the button that stands out), "New line", "Cancel" in words (1.17.1: the owner did not find
+  // the small ✕). Until 2.3.1 the button that stood out was "As a new line", and that = replaces the line was only in a small tip that made the band higher)
+  editBand.append(el('span', { class: 'hedit-t', 'aria-hidden': 'true' }),
+    tapButton({ class: 'btn hedit-put', type: 'button', text: tr('t.replace.a7cf7b', 'Replace', '置き換える') }, () => commit()),
+    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('t.new-line.7c2410', 'New line', '新しい行に') }, () => endHistEdit(true)),
+    tapButton({ class: 'btn hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '編集をやめる（何も変わりません）') }, () => endHistEdit(false)),
+    el('span', { class: 'hedit-n', hidden: true }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -11798,19 +11764,18 @@
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
-    if (!histEdit) histEdit = { h, keep: exprEl.value };
+    if (!histEdit) histEdit = { h, keep: exprEl.value, steps: QC.steps.take() };
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
     const n = editBand.querySelector('.hedit-n'), b = Number(h.base || 10), now = Number(S.base);
     n.textContent = [b !== now ? trf('t.this-line-was-in-it-is.e03478', 'This line was in {0}; it is worked out in {1}, as set now', 'この行は {0} でした。今の設定の {1} で計算します', BASE_NAME[b] || String(b), BASE_NAME[now] || String(now)) : '', angleNote(h)].filter(Boolean).join(' ');
     n.hidden = !n.textContent;
-    editBand.querySelector('.hedit-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', h.n);
-    // (1.16.0, R9) the first time: what touching an expression does
-    const tip = editBand.querySelector('.hedit-tip');
-    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.persist('qalc.hedittip', true); }
+    editBand.querySelector('.hedit-t').textContent = '#' + h.n;
+    editBand.setAttribute('aria-label', trf('t.editing.18f139', 'Editing #{0}', '#{0} を編集中', h.n));
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    QC.steps.begin(); // (↶: what is typed for this line)
     exprChanged();
     markEditing();
     refreshSteps();
@@ -11818,16 +11783,16 @@
     revealHistLine(h);
     $('#status').textContent = tr('t.editing-a-line-of-the.ebe6cd', 'Editing a line of the history: = puts the new result in its place', '履歴の行を編集しています。= を押すと、その行が新しい式と答えに置き換わります');
     focusExpr();
+    // (1.16.0, R9) the first time: what touching an expression does, in a message that goes by itself
+    if (store.get('qalc.hedittip', false) !== true) { store.persist('qalc.hedittip', true); toast(tr('t.or-replace-changes-this-line.eb3e68', '= or Replace changes this line', '= か「置き換える」で、この行を直します'), 4000); }
   }
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
   onScreen(4, () => { if (histEdit) syncLiveRow(); });
   // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula
-  // bar) The line being edited shows in its place, as it is typed below: "Editing #51", the expression typed (as the
-  // history writes it), = and its new answer (the preview's result, not worked out again: "…" meanwhile, its error in the
-  // preview's words; only the expression when previews are off), and small and grey "Before: …" (the line as it is, in one
-  // or two lines). The history itself changes only with =; ✕, back and "As a new line" show the line as it was. The line
-  // stays in sight when it grows (revealHistLine, only when it was in sight). Not read out as it changes (no aria-live: the
-  // preview under the field is).
+  // bar) The line being edited shows in its place, as it is typed below: a box with the expression typed, and small and grey
+  // "Before: …" (the line as it is, in one or two lines). ((2.4.0, K-1) its new answer, an error and "Editing #51" are not there: they are
+  // under the field and in the band, and were on the screen twice) The history itself changes only with = and "Replace"; "Cancel", back and
+  // "New line" show the line as it was. The line stays in sight when it grows (revealHistLine, only when it was in sight).
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
   // ((2.3.1, D-189) the gate of a line of a tool (its answer a text, not an expression of the engine): an answer with a value, the number that ans and #n
@@ -11876,16 +11841,12 @@
       if (box) box.remove();
       box = el('div', { class: 'h-live' });
       box._h = H;
-      box.append(el('div', { class: 'h-live-t', 'aria-hidden': 'true' }), wrapScroll(cell), el('div', { class: 'h-live-a' }), el('div', { class: 'h-live-old' })); // ((1.16.3, F1) wrapScroll)
+      box.append(wrapScroll(cell), el('div', { class: 'h-live-old' })); // ((1.16.3, F1) wrapScroll)
       it.insertBefore(box, it.querySelector(':scope > .h-expr'));
       if (liveCellOn && document.activeElement !== cell) { try { cell.focus({ preventScroll: true }); } catch (e) { cell.focus(); } }
     }
     it.classList.add('live');
-    box.querySelector('.h-live-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', H.n);
     const v = exprEl.value;
-    // (K1) the tip of the first time, once the line is changed: the room for the line
-    const tip = editBand.querySelector('.hedit-tip');
-    if (!tip.hidden && v !== toDisplay(H.expr)) tip.hidden = true;
     if (!liveComposing) {
       // (the field's caret is taken only when the field moved it since: one just moved in the box, not told yet, was taken back; NG-662)
       const at = exprEl.selectionStart + ',' + exprEl.selectionEnd, moved = cell.value !== v || at !== cell._at; cell._at = at;
@@ -11902,17 +11863,6 @@
     if (cell.style.overflowY === 'auto') { // (NG-655: also with the focus in it: turned, or = that failed, its caret was above or below the box)
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
-    }
-    const holder = box.querySelector('.h-live-a');
-    holder.textContent = '';
-    if (S.preview && v.trim()) {
-      const ans = el('div', { class: 'h-res h-live-r' });
-      if (livePending) ans.textContent = '…';
-      else if (msgEl.classList.contains('error') && msgEl.textContent) { ans.className = 'h-msg error h-live-r'; ans.textContent = msgEl.textContent; }
-      else if (liveRes) showResult(ans, QC.seen.reply(v, liveRes), liveRes.messages);
-      else if (previewEl.textContent) { ans.className = 'h-msg note h-live-r'; ans.textContent = previewEl.textContent; }
-      holder.append(ans);
-      fitMatrices(holder);
     }
     box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H, true);
     if (liveCellOn) revealCaret();
@@ -11955,7 +11905,7 @@
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter') { e.preventDefault(); commit(); }
       else if (e.key === 'Escape') { e.preventDefault(); endHistEdit(false); }
-      else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { if (stepField(e.key.toLowerCase() === 'z' && !e.shiftKey)) e.preventDefault(); }
+      else QC.steps.key(e);
     });
     c.addEventListener('paste', (e) => {
       e.preventDefault();
@@ -12050,19 +12000,18 @@
     requestAnimationFrame(run);
     setTimeout(run, 250);
   }
-  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); }; // await-ok: the mark of this queued run, let go when it runs
-  // (the errors the preview writes itself: a wrong decimal sign, □ to fill, a #12 that is not there)
-  new MutationObserver(() => { if (histEdit && !livePending) queueLive(); }).observe(msgEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  // asNew: "As a new line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
+  const queueLive = () => { if (queueLive.on) return; queueLive.on = true; Promise.resolve().then(() => { queueLive.on = false; if (histEdit) syncLiveRow(); }); }; // await-ok: the mark of this queued run, let go when it runs
+  queueLive.on = false;
+  // asNew: "New line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
   // field gets back what it held
   function endHistEdit(asNew) {
     if (!histEdit) return false;
-    const keep = histEdit.keep;
+    const { keep, steps } = histEdit;
     histEdit = null;
     editBand.hidden = true;
     markEditing();
     refreshSteps();
-    if (!asNew) { exprEl.value = keep || ''; exprChanged(); }
+    if (!asNew) { exprEl.value = keep || ''; QC.steps.give(steps); exprChanged(); }
     $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '編集をやめました（何も変わりません）');
     return true;
   }
@@ -12457,14 +12406,13 @@
       let bottom = b.bottom;
       const t = $('#toast');
       if (t.classList.contains('show')) { const q = t.getBoundingClientRect(); if (q.top < b.bottom && q.bottom > b.top && q.top - b.top > r.height + 2 * m) bottom = q.top; }
-      // (1.16.2, K1) a line being edited taller than the room (a narrow phone): from its box to type in down to "Before",
-      // or down to the new answer, or the box alone; its heading may go above
+      // (1.16.2, K1) a line being edited taller than the room (a narrow phone): from its box to type in down to "Before", or the box alone
       const live = it.classList.contains('live') && it.querySelector(':scope > .h-live'), room = bottom - b.top - 2 * m;
       if (live && r.height > room) {
-        const c = live.querySelector('.h-cell'), a = live.querySelector('.h-live-a');
+        const c = live.querySelector('.h-cell');
         const top = c.getBoundingClientRect().top;
         let bot = r.bottom;
-        if (bot - top > room) bot = (a && a.textContent ? a : c).getBoundingClientRect().bottom;
+        if (bot - top > room) bot = c.getBoundingClientRect().bottom;
         if (bot - top > room) bot = top + room;
         r = { top, bottom: bot, height: bot - top };
       }
@@ -12575,7 +12523,7 @@
     hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
-    exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
+    exprEl.value = ''; QC.steps.begin(true); showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
     saveHistoryNow(); // ((1.18.0) at once, as a new line)
@@ -12880,11 +12828,8 @@
     // ((2.2.0, ChatGPT's 2nd review, QRF-52) and the steps of Undo and Redo of the field (Ctrl+Z, Ctrl+Y), (a tap waiting to take its place has its text
     // remapped with the field, so it no longer matches): "#1+1" typed
     // before a clear came back with Ctrl+Z as #1 of the new history (9 for 2)
-    fieldSteps.past = fieldSteps.past.map(f);
-    fieldSteps.future = fieldSteps.future.map(f);
-    fieldSteps.last = f(fieldSteps.last);
+    QC.steps.each(f, histEdit && histEdit.steps);
     if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
-    if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
     let changed = false;
     const walk = (o) => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string' && lineRefs(v).length) { o[k] = f(v); changed = true; } else if (v && typeof v === 'object') walk(v); } };
     walk(formDrafts);
@@ -12894,8 +12839,9 @@
   // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
   // (UF-a) and what the field held before a line is edited in place (Cancel)
   exprEl.undoTexts = (read, write) => {
-    const undo = undoText === null ? null : read(undoText), held = histEdit ? read(histEdit.keep) : null, F = fieldSteps, [past, future, last] = [F.past.map(read), F.future.map(read), read(F.last)];
-    return () => { if (undo !== null) undoText = write(undo); if (histEdit && held !== null) histEdit.keep = write(held); F.past = past.map(write); F.future = future.map(write); F.last = write(last); };
+    const held = histEdit ? read(histEdit.keep) : null, was = new Map(), aside = histEdit && histEdit.steps; // cache-ok: work (one change of the format)
+    QC.steps.each((t) => { was.set(t, read(t)); return t; }, aside);
+    return () => { if (histEdit && held !== null) histEdit.keep = write(held); QC.steps.each((t) => (was.has(t) ? write(was.get(t)) : t), aside); };
   };
 
   // ============================================================ panels
@@ -16798,9 +16744,9 @@
   // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
   const ENTRY_LEAST = 64, NAMES_LEAST = 48;
   // ((2.3.0, NG-654) on a low screen (320 × 568) the history had 21 px left while 1/2+3 was typed: less than a line. While it has less than HIST_LEAST, what the
-  // place of the expression shows twice goes, one after the other: the words about editing a line, the expression in its second form (the field's text under the notation, or the notation
+  // place of the expression shows twice goes, one after the other: the expression in its second form (the field's text under the notation, or the notation
   // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time
-  const HIST_LEAST = 48, LOW_STEPS = ['low-tip', 'low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
+  const HIST_LEAST = 48, LOW_STEPS = ['low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
   const row = entryBox && /** @type {HTMLElement} */ (entryBox.querySelector('.parsed-row'));
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
@@ -18913,7 +18859,6 @@
     setTr('#cform', 'aria-label', 't.form.804463', 'Form', '入力フォーム');
     setTr('#varpop', 'aria-label', 't.letters.6a37a6', 'Letters', '文字');
     setTr('#plotbtn', 'aria-label', 't.graph-of-this-expression.fdffa9', 'Graph of this expression', 'この式のグラフ');
-    undoEl.textContent = tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す');
     nextBoxEl.textContent = tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶');
   }
   // "Language" in the menu and in the settings (LANG_TITLE): the page is loaded again in the new language
@@ -19089,6 +19034,7 @@
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+        QC.steps.begin();
       }
     });
     step('field', () => { autosize(); focusExpr(); });
