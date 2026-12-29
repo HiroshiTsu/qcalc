@@ -48,7 +48,7 @@
   //   words    5足す3, 2 to the power of 3 (core/src/spoken.ts). names: those of the notes, which are no words
   const TEX_IN = /\\[A-Za-z%({[|$]/;
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
-  function givenExpr(s, names) {
+  function givenRead(s, names) {
     const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
     // ((NW-1) 15% de precio, mitad de media, 距離の半分 in the notes and their tables: a name of theirs is one value beside the words, as #1 is; what is not read so goes on as it was)
@@ -115,7 +115,7 @@
   function partOnly(w) {
     const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
     for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
-      const v = m[1].split(/(?:^| )[-+−×÷*=] ?|[,;]|\b(?:of|(?!(?:thousand|million|billion|ans)\b)[a-z]{3,})\b/i).pop().trim(), kind = m[2].toLowerCase();
+      const v = m[1].split(/(?:^| )[-+−×÷*=] ?|[,;]|\b(?:of|(?!(?:thousand|million|billion|ans)\b)[a-z]{3,})\b/i).pop().trim(), kind = m[2].toLowerCase(); if (QalcCore.symbols.own(m[2])) continue; // (AN-1)
       if (/\d ?(?:π|pi\b|e\b)|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
       if (/^per ?cent$|^degree/.test(kind) && /[%‰]/.test(v)) return true;
       if (/^(?:raised|to) /.test(kind) && /\dx$/.test(v)) return true;

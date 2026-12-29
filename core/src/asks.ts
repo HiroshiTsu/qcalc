@@ -9,7 +9,7 @@ import { unitOf } from './spellings.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight, withoutGiven } from './engine.ts';
 import { inWord } from './vars.ts';
-import { has, defines, isName } from './names.ts';
+import { has, defines, isName, nameWords } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -341,4 +341,12 @@ export function readings(t: string): readonly Reading[] {
   const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
+}
+/** (AN-1, 2.3.2) Is what the words of a language made of a text to be taken? A name of the user's is that name before it is a word: a in 3 m a s is no "to", each in 5 kg each day no "for each", ten in 3 h ten min no
+    10, where a, each and ten were given a value. So each such name is still in what was made; else it is taken only where the text has no reading of its own (a raiz de 16). The one place where that is decided,
+    whatever reader of words made it (givenExpr, page/app/0050); what the tree reads by a word itself is asked there (saysTo, ownSet). */
+export function namesFirst(typed: string, made: string, names: Iterable<string>): boolean {
+  const l = nameWords(typed), m = nameWords(made);
+  for (const n of names) { const k = l.filter((w) => w === n).length; if (k && m.filter((w) => w === n).length < k) return parse(typed).k === 'refused'; }
+  return true;
 }

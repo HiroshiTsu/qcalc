@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
-import { readings } from '../src/asks.ts';
+import { namesFirst, readings } from '../src/asks.ts';
 import { ofTeX } from '../src/evidence.ts';
 import { meaningOf } from '../src/meaning.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -61,4 +61,14 @@ test('LA6 5 M to mol/L is molar, and told; elsewhere M is a million', () => {
   const e = (t: string): string => String(forEngine(parse(t) as Tree));
   assert.match(e('5 M to mol/L'), /5\*\(mol\/L\)\)? to mol\/L/); assert.match(e('0.5 M to mmol/L'), /mol\/L\)\)? to mmol\/L/); assert.match(e('5 M a mol/L'), /^\(5\*\(mol\/L\)\) to mol\/L$/); assert.match(e('5 M'), /1000000/); assert.match(e('5 M to thousand'), /1000000/);
   assert.deepEqual(wordsOf(parse('5 M to mol/L') as Tree, '5 M to mol/L').map((w) => [w.word, w.read]), [['M', 'mol/L']]);
+});
+
+test('AN-1 a name of the user is that name before it is a "to", a "for each" or a number, in the tree and in what any reader of words made', () => {
+  const mine = (names: readonly string[], f: () => void): void => { useDefined(() => names, () => false, () => null); try { f(); } finally { useDefined(null); } };
+  for (const w of ['a', 'à', 'en', 'em', 'para', 'zu', 'nach', 'ke', 'in']) for (const [u, v] of [['5 m', 'cm'], ['3 h', 's'], ['3 m', 's'], ['20 °C', '°F'], ['(5 m)', 'cm']] as const) {
+    const t = u + ' ' + w + ' ' + v; mine([w], () => assert.notEqual(parse(t).k, 'to', t)); mine(['b'], () => assert.equal(parse(t).k, 'to', t));
+  }
+  mine(['a'], () => { all({ '5 m in cm': '(5*m) to cm', '(1/2) an hour + 1 h': got('(1/2) an hour + 1 h') }); assert.ok(!/\/hour/.test(got('1/2 an hour')), got('1/2 an hour')); });
+  mine(['i'], () => all({ '5 ft in cm': '(5*ft) to cm' }));
+  mine(['ten', 'a'], () => { for (const [t, made, want] of [['3 h ten min', '3 h 10 min', false], ['3 h ten min', '3 h 10 min ten', true], ['5 kg', '5 kg', true], ['a raiz de 16', '√(16)', true]] as const) assert.equal(namesFirst(t, made, ['ten', 'a']), want, t + ' ' + made); });
 });

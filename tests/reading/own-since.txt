@@ -1,4 +1,4 @@
 ab abs and ans1 area avg bmi by ceil cent cien cm cosd coseno cosinus cube dB de det deux disc dist div dos double drei durch ent entier entre erf eur f1 fact factorial fg fix 
 floor fois frac ft fv g2 gcd ggt hundred hyp imc in int inv iva kf kg kgv lb lbs lcm lg ln2 log log2 log3 loge logn mal mas max mcd mcm mean med media menos mil mille million min 
 minus mod moda mode moins moy más nint norm not now of one or over pct per perc percent pgcd phi plus plusone pmt por pow power prod pv quot racine raiz raíz rem rnd root round 
-sd seno sgn sign sind sinus sobre somme sqrt square sum suma sur tand tangens tax ten three times tip to today tres trunc tva twice two usd var vat vel vol von x2 xor zwei 
+sd seno sgn sign sind sinus sobre somme sqrt square sum suma sur tand tangens tax ten three times tip to today tres trunc tva twice two usd var vat vel vol von x2 xor zwei a an à en em para zu nach ke in to per at of e y o u i x is as by for from da di de do della del dei la le el il the pro par je por im mit und et ou oder con sin les las los das die der each every la half no are than then c f d h m s k g with 

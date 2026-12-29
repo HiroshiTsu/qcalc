@@ -186,7 +186,7 @@ function more(s,read,names){const m=[...s.matchAll(THEN)].pop(),a=m?s.slice(0,m.
 if(!b||/[%(の의的半倍折]|(?<!\p{L})(?:of|off|half|double|twice|del?|von|di|dari|du|aus)(?!\p{L})/u.test(a+b.replace(/^[\d.]+ ?%$/,'')))return'';
 const[x,y]=[phraseExpr(a,read,names),read(b)||phraseExpr(b,read,names)];
 return!x||!y||/ to |ʼ/.test(x+y)?'':'('+x+') '+(m[1]?'+':'−')+' '+y}
-const LENGTH='(\\p{L}{2,}|m)(?![\\p{L}\\p{N}_(])',WHOLE_PART=/(?<![\p{L}\p{N}_.,^/)] ?)(\d+) and (\d{1,3})\/(\d{1,3})(?![\d.,/^])/gu,PART_OF=/(?<![\p{L}\p{N}_.,^/)] ?)\(?(\d+\/\d+|[¼-¾⅐-⅞])\)? (?:of )?an? (?=(\p{L}{2,}))/gu;
+const LENGTH='(\\p{L}{2,}|m)(?![\\p{L}\\p{N}_(])',WHOLE_PART=/(?<![\p{L}\p{N}_.,^/)] ?)(\d+) and (\d{1,3})\/(\d{1,3})(?![\d.,/^])/gu,PART_OF=/(?<![\p{L}\p{N}_.,^/)] ?)\(?(\d+\/\d+|[¼-¾⅐-⅞])\)? (?:of )?(an?) (?=(\p{L}{2,}))/gu;
 const AREA=new RegExp('(?<![\\p{L}_])(?:(square|sq\\.?)|cubic|cu\\.?) '+LENGTH,'gu');
 const BOTH=new RegExp(' (?:to|in) (?:'+['feet|foot|ft~inch(?:es)?|in','pounds?|lbs?~ounces?|oz','stones?~pounds?|lbs?','hours?|hrs?|h~min(?:ute)?s?','min(?:ute)?s?~sec(?:ond)?s?|s','days?~hours?','weeks?~days?','years?~months?|days?','months?~days?','yards?|yd~feet|ft','miles?|mi~yards?|feet|ft','meters?|metres?|m~cm|centimet(?:er|re)s?'].map((p)=>p.replace(/^(.*)~(.*)$/,'($1),? (?:and |& ?)?(?:$2)(?:,? (?:and |& ?)?\\p{L}+)?')).join('|')+')$','u');
 const MANY=/^(?:how many )?((?:(?:square|cubic|sq\.?|cu\.?) )?\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu,PAIRED=/^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u,ROUNDED=/^(?:round(?:ed)? )?((?:[\d.#√π()+−×÷*/^ -]|pi|e|sqrt|ans)+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
@@ -204,7 +204,7 @@ const h2=/ in (hex|bin|oct)$/i.exec(e);
 if(h2&&!own(h2[1])&&/\d/.test(e))return e.slice(0,h2.index)+' to '+h2[1];
 e=e.replace(/(?<= )into(?= \p{L})/gu,'to').replace(DMS,(_,a,b,c)=>a+'° '+b+'′'+(c?' '+c+'″':''));
 if(!own('and'))e=e.replace(WHOLE_PART,(all,n,a,b)=>(BigInt(a)<BigInt(b)?'('+n+'+'+a+'/'+b+')':all));
-if(!own('a'))e=e.replace(PART_OF,(all,a,u)=>(kindOf(u)?'('+a+') ':all));
+e=e.replace(PART_OF,(all,a,w,u)=>(kindOf(u)&&!own(w)&&!(w==='an'&&own('a')&&own('n'))?'('+a+') ':all));
 e=e.replace(AREA,(all,sq,u)=>(kindOf(u)==='L'&&!own(u)?u+(sq?'^2':'^3'):all));
 const m=BOTH.exec(e);
 if(m)e=e.slice(0,m.index)+' to +'+m.slice(1).find((x)=>x);

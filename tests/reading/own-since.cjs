@@ -12,7 +12,10 @@ const HOOK = (words) => words + ';QalcCore.localwords && QalcCore.localwords.use
   'window.qa = { own: (n, f) => { definedVars.clear(); definedVars.funcs.clear(); definedVars.values.clear(); if (n) { definedVars.add(n); if (f) { definedVars.delete(n); definedVars.funcs.add(n); } else definedVars.values.set(n, "7"); } },' +
   ' ask: (t) => { const stop = formatProblem(t); if (stop) return "REFUSED " + stop; const f = engineForm(normalizeExpr(t)); return f.error ? "REFUSED " + f.error : f.expr; } };';
 const page = (root, lang) => { const f = path.join(root, 'app/assets/words-' + lang + '.js'); return pageVm(path.join(root, 'app/assets'), 'en-US', 'dot', lang, [], HOOK(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''), {}); };
-const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 × # + x', '# − 1', '4 # + 1', '100 #', '# 2', '#(2)'], FN = ['#(3)', '2 + #(5)', '2#(3)', '#²(3)', '(#(3))/2', 'x + #(x)', '#(#(2))'];
+const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 × # + x', '# − 1', '4 # + 1', '100 #', '# 2', '#(2)',
+  // (AN-1, 2.3.2: between amounts and units, where a word of a language is "to", "for each", "of", "and" or an article: 3 m a s with a := 2 was 3 minutes in seconds)
+  '5 m # cm', '3 m # s', '3 h # min', '5 ft # cm', '(5 m) # cm', '(2+3) # s', '(2+3) # cm', '(2+3) m # cm', '5 day # day', '5 feet # miles', '5 kg # rem', '5 kg # g', '2 kg # N', '5 kg # day', '5 # day', '5 # cm', '100 USD # EUR', '$5 # day', '20 °C # °F', '100 km/h # m/s',
+  '1/2 # hour', '(1/2) # hour', '1/2 # s', '3 # 4', '10 # 2 m', '5 m # 3 m', '# 5 m', '# m', '# 3 cm', '2 # km + 1', 'x # 3', '255 # hex', '(5 m # cm) × 2', 'w := 5 m # cm', 'x + 1 m where x = 5 m # cm', '5 m # cm + 3 cm', '20 C # F', '90 m # h', '5 km # %', '5 m² # cm²', '5 € # USD', '60 mph # km/h', 'sqrt(9) # 2', '20 # 100', '3 times # day', '3 h # 30 min', '# hundred', '(3) # (4)', '5 m # cm + 1', '√(9 m²) # cm', 'ans # km'], FN = ['#(3)', '2 + #(5)', '2#(3)', '#²(3)', '(#(3))/2', 'x + #(x)', '#(#(2))'];
 (async () => {
   const { SPELT } = await import('../../core/src/functions.ts'), { ALIAS } = await import('../../core/src/meaning.ts');
   const own = Array.from(SPELT.keys()).concat(Object.keys(ALIAS), fs.readFileSync(path.join(__dirname, 'own-since.txt'), 'utf8').split(/\s+/).filter(Boolean)), n = { asked: 0, same: 0, refused: 0, mended: 0, wrong: 0 };
@@ -27,6 +30,7 @@ const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 
         const t = p.replaceAll('#', w), plain = (s) => s.replaceAll(w + '__v', w).replaceAll('kW*h', 'kWh').replace(/\byoctoares\b/g, 'ya').replace(/십|백|천|만|억|조/g, (c) => ({ 십: '10', 백: '100', 천: '1000', 만: '10000', 억: '100000000', 조: '1000000000000' })[c]).replace(/[\s()\\]/g, '').replace(/−/g, '-'), a = was.ask(t), b = now.ask(t); n.asked++;
         if (/^REFUSED/.test(a) || plain(a) === plain(b)) { n.same++; continue; }
         if (kind === 'variable' && plain(b).split(w).length === plain(t).split(w).length && !plain(a).includes(w)) { n.mended++; continue; }
+        if (/\bans\b/.test(t) && !/\bans\b/.test(a) && /\bans\b/.test(b) && b.includes(w)) { n.mended++; continue; } // (ans an km with an: 2.3.0 had an × s × an × km)
         if (/^REFUSED/.test(b)) { n.refused++; if (ALL) console.log('REFUSED  ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b); continue; }
         const calls = (s) => s.replace(/ /g, '').split(new RegExp('(?<![\\p{L}_])' + w + '(?:²|\\^2)?\\(', 'u')).length; // (counted with the brackets: plain() has none)
         if (kind === 'function' && calls(b) >= calls(t) && calls(a) < calls(t)) { n.mended++; continue; } // (it is called now; the version before read something else there)

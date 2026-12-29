@@ -61,6 +61,8 @@ export function namesAsRows(t: string, names: readonly string[]): { readonly tex
   }
   return !used.length ? null : { text, back: (made) => (used.every((_, k) => made.split('#' + (900001 + k)).length === 2) ? made.replace(/#(9\d{5})/g, (all, k: string) => used[+k - 900001] || all) : '') }; // num-ok: index
 }
+/** All that has the form of a name in t. */
+export const nameWords = (t: string): readonly string[] => t.match(/[\p{L}_][\p{L}\p{N}_]*/gu) || [];
 /** t with the word `from` as `to` (t of a form as \t: the unknown, not the tonne); \t as it was typed stays. */
 export const wordAs = (t: string, from: string, to: string): string => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));
 

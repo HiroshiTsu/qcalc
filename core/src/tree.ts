@@ -249,7 +249,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         if (u && !ownSet.has(u[1]) && isMeasure(u[1]) && !/^[ \u00a0]*(?:\^|[²³⁻])/.test(s.slice(a + r.length + u[0].length))) { raising.v = m[1] ? '2' : '3'; raising.a = a; raising.b = a + r.length + u[0].length; i += r.length; continue; }
       }
       // (4 L a minute, €10 a liter × 300 m², 5% a year, 5 a day: for each of them, wherever it stands; spoken.ts has them only where the whole text is words. 4 L × are × minute, without a word, WR-5)
-      if (i === 0 && whole && sp && last() && /^(?:an?|each|every)$/.test(r) && !ownSet.has(r) && perEach(a + r.length)) { put('op', r.length, '/'); continue; }
+      if (i === 0 && whole && sp && last() && /^(?:an?|each|every)$/.test(r) && !ownSet.has(r) && !(r === 'an' && (HALF_OF.test(s.slice(0, a)) || (letters().has('a') && letters().has('n')))) /* (half of one; a · n of the user's, R-10) */ && perEach(a + r.length)) { put('op', r.length, '/'); continue; }
       if (i === 0 && whole && sp && !ownSet.has(r) && (m = /^(?:(squared)|cubed)$/i.exec(r)) && last() && (/^(?:num|name|sup)$/.test(last()!.k) || isOp(last(), ')')) && !(out.length > 1 && out[out.length - 2].k === 'fn') && ONE_BEFORE.test(s.slice(0, a)) && !/^[ \u00a0]+(?:[\d.(]|(?!(?:plus|minus|times|divided|multiplied|per|to|in|where|mod|and|or)\b)\p{L})/u.test(s.slice(a + r.length, a + r.length + 14))) { put('sup', r.length, m[1] ? '2' : '3'); continue; } // (9.8 meters per second squared)
       // (3 times (6), 100 minus (25%), 8 dollars divided by ½ hour: a bracket and a fraction after it as a number: 5 $ ÷ 3 times (6) was 5 $ ÷ (3 × 6), the others no word that is known, WR-4; ×(a, b) stays the function)
       if (i === 0 && whole && !ownSet.has(r) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|(over)|(divided)|multiplied)$/i.exec(r)) && (last() || m[1] || m[2]) && !(last() && last()!.k === 'op' && !/^[)\]}!%°′″]$/.test(last()!.v) && !m[1] && !m[2])) {
@@ -1799,6 +1799,8 @@ function gated(t: Tok[], s: string, holes: boolean, names: readonly string[] = [
 const foreign = (w: string, mine: (c: string) => boolean): string => Array.from(new Set(w)).filter((c) => !/[xyz\d]/.test(c) && !mine(c)).join(''); // (axa: one)
 // (w is one letter and x, y, z: ax, kxy, xyt; no unit or value as it stands, lx, oz, but ys and zm, which are y · s and z · m where no number is before them)
 const inLetters = (w: string, mine: (c: string) => boolean): boolean => foreign(w, mine).length < 2 && isAlgebra(w, mine) && ((/^[yz].$/.test(w) && !SHORT.has(w)) || (!isEngineWord(w) && (Array.from(w).every(mine) || (w.length === 2 && !/^pi$/i.test(w) /* (3 Pi with a P: as a keyboard begins it) */ && Array.from(w).some(mine)))) || !(isWhole(w) || functionOf(w) !== '' || unitMeant(w, '') !== ''));
+// (1/2 an hour, (1/2) an hour: half of one, phrases.ts; an is no "for each" there, AN-2)
+const HALF_OF = /(?<![\p{L}\p{N}_.,^/)] ?)\(?(?:\d+\/\d+|[¼-¾⅐-⅞])\)?[ \u00a0]+$/u;
 const newName = (n: string): boolean => { if (!isTypedName(n)) return false; if (SPELT.has(n)) return true; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const otherwise = (w: string): boolean => { const m = meaningOf(w, ''); return m.is === 'unit' && (m.said !== '' || w.startsWith('sq')); }; // (a unit that the engine does not know by this word)
 const knownCall = (w: string): boolean => functionOf(w) !== '' || CALLS.has(w);
@@ -1828,8 +1830,10 @@ function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): v
 // The same word in the other languages of the app: 5 m a cm was 5 m · are · cm, 5 m en cm an unknown (U-02); the words that are asked about and told are these, asks.ts.
 const MOLAR = /^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO = 'in|a|à|en|em|para|zu|nach|ke', IS_TO = new RegExp('^(?:to|' + MEANS_TO + ')\\s'), TO_ = '[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+';
+// (AN-1, 2.3.2) 3 m a s with a := 2 was 3 minutes in seconds, 5 ft in cm with a variable named in a conversion: a name of the user's is that name before it is a word. All that is read as "to" by a word is asked here
+const saysTo = (w: string): boolean => IS_TO.test(w + ' ') && !own(w);
 /** The place of such a word in an expression: before it, the word, after it. */
-const toWord = (s: string): { readonly a: number; readonly b: number }[] => [...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)', 'g'))].map((m) => ({ a: m.index, b: m.index + m[0].length }));
+const toWord = (s: string): { readonly a: number; readonly b: number }[] => [...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)', 'g'))].filter((m) => saysTo(m[0])).map((m) => ({ a: m.index, b: m.index + m[0].length }));
 // (IN-1, 2.3.2) 100 usd in eur was 71 km·¥², 20 °C in F 508 mF·K·m, 5 V in mV 127 V·mV·mm: the unit after "to" is read in any case, and what measures it is not known of every unit. The inch stays
 // where both are known and measure something else (5 kg in cm).
 const LAST = /(?:°[CF]|[\p{L}µ]+[23²³]?|[°\p{Sc}])(?:\/(?:[\p{L}µ]+[23²³]?))?$/u, read1 = (n: Tree | Unread | Refused): Tree | null => (n.k === 'other' || n.k === 'refused' ? null : n as Tree);
@@ -1881,7 +1885,7 @@ function oneMoney(t: Tok[], s: string): void {
 }
 /** The conversions in one place that has a value of its own. */
 function converts(t: Tok[], s: string): Tok[] {
-  if (t.length < 3) return t;
+  if (t.length < 3 || !s.split(/[\s\u00a0]+/).some(saysTo)) return t;
   // (20 C to F, 100 F in C, 20 C to K: temperatures, for a charge is no capacitance; "in" was the inch there. $5B was bytes, $2T teslas)
   const deg = new RegExp('\\d[ \\u00a0]*([CF])' + TO_ + '(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
   // (90 m in h, 90 m to h: minutes, for a length has no hours; "in" was the inch)
@@ -1930,7 +1934,7 @@ function asMeant(t: Tok[], s: string): Tok[] {
   // (edge: 1 an opening bracket, 2 a closing one, 3 a sign or a word between two such places)
   const edge = (x: Tok): number => (x.k === 'op' ? (/^[([{]$/.test(x.v) ? 1 : /^[)\]}]$/.test(x.v) ? 2 : /^(?:[,;<>≤≥≠≈]|[=!<>]?=)$/.test(x.v) ? 3 : 0) : x.k === 'name' && !x.mine && /^(?:where|and|or)$/.test(x.v) ? 3 : 0);
   for (let i = t.length - 1; --i > 0;) {
-    if (i >= t.length || t[i].k !== 'name' || !IS_TO.test(s.slice(t[i].a, t[i].a + 5)) || /^[-+−×÷*/]$/.test(t[i - 1].v)) continue;
+    if (i >= t.length || t[i].k !== 'name' || !IS_TO.test(s.slice(t[i].a, t[i].a + 5)) || own(/^[^\s\u00a0]+/.exec(s.slice(t[i].a, t[i].a + 5))![0]) || /^[-+−×÷*/]$/.test(t[i - 1].v)) continue;
     let l = i, r = i + 1, d = 0, e;
     for (; l && (e = edge(t[l - 1]), d || !(e % 2)); l--) d += e === 2 ? 1 : e === 1 ? -1 : 0;
     for (d = 0; r < t.length && (e = edge(t[r]), d || e < 2); r++) d += e === 1 ? 1 : e === 2 ? -1 : 0;
