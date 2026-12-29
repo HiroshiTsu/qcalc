@@ -380,3 +380,13 @@
 - 残っているのは 2 人：**実装**（fix/edit-low-240）と **実装7**（fix/menu-low-240）。まとめ 1 の全体試験で落ちた物は次の通り。画面を変えたための、古い試験がほとんど。製品の誤りなら製品を直す。
   - 実装7：LX01〜08・LT01〜03・CT01・CT02・CT04（「LaTeX でコピー」などが「そのほか」の中）、UW02（桁数を変えて）、ES01 の 2 つ、U202、RU01、locator.fill・tap の時間切れ
   - 実装：ST09（教科書入力の箱）、TK01（元に戻す → ⌫）、UP-03（行の編集と、それを使う行、#n、ans、20 万桁）
+
+# QCalc実装：K-1 と D-238 の分（12-29 20:15。fix/edit-low-240 = d9005a498、基点 2b2f1b138）
+
+- **D-238 の表の 2 つは全部直した。**
+  - ① textbookback230 TK01：↶ で、空の箱を選んだ状態も戻す（⌫ 1 回）。review7-stats-input と、同じ理由で落ちる 4 本（k4-waits・k4-stats-entry・k7-readers・k4b-readers）。aria の ja・en の 6 枚（打った後に「元に戻す」が 1 行増えただけなので、木を更新）。
+  - ② 行の編集中に閉じて開き直しても、その行の編集のまま。「やめる」で前の式に戻る。
+  - ついでに直した物：教科書入力の ↶ が、式によって左右に動いた。いつも右の端にした。
+- 流した試験：steps240 13、editline240 12（英語）、textbookback230 3、aria230（ja・en）、tests/refactor の 8 本、npm test 877、型・ratchet・parts（2435）・types（198）・map・i18n-ids。
+- 残り：turn230 の教科書入力の分と undo221 は終わりまで流していない。modeslook230 は 15 分で切れた（合否は分からない）。全体試験で見てください。GitHub の check と実機はしていない。
+- feature/edit-line-240 は、ここに入っている（説明書は、まとめの文を使う。3c6ccab43 は入れない）。絵は pictures-240/k1-done.png（左から 2.3.1、編集中に ↶、AC の後）。記録は handoff/integration/feature-edit-line-240.md。ここで止まる。
