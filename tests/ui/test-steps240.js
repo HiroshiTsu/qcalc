@@ -2,7 +2,7 @@
 //   ST01 each key a step: ↶ takes the last one back, ↷ puts it in again; ↷ is there only after ↶, and goes with the next key; nothing to take back: no button
 //   ST02 the caret comes back where it was: a character put in in the middle, a part chosen and typed over      ST03 ⌫ is a step, ⌫ held is one step
 //   ST04 AC: the word "Undo" beside the arrow; the expression comes back      ST05 = begins anew: no ↶ after it, nor before the first key of the next one; and the history is as it was
-//   ST06 a paste, an answer of a line, a suggestion, a fraction (a template), a form (∫): one step each        ST07 Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z
+//   ST06 a paste, an answer of a line, a suggestion: one step each        ST07 Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z
 //   ST08 a word composed by a keyboard is one step      ST09 the textbook input: a fraction with empty boxes, its caret       ST10 100 steps, and 200,000 digits do not stay a hundred times
 //   ST11 pressed while a calculation goes on: it waits its turn         ST12 the number format changed: the steps are written in the new one        ST-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-steps240.js

@@ -898,7 +898,6 @@
     closeForm();
     if (!FORMS[id].matrix) delete formDrafts[id]; else if (formDrafts[id]) formDrafts[id].used = true;
     saveDrafts();
-    dropUndo();
     const v = exprEl.value;
     exprEl.value = v.slice(0, s) + text + v.slice(e);
     const box = text.indexOf('□');

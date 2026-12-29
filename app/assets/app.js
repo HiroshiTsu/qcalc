@@ -2937,7 +2937,6 @@
       $('#status').textContent = x.v.length <= 200 && x.v.trim() ? x.v : undoWord;
     }
   };
-  const dropUndo = () => { }; // (taken away in the next commit, with its calls)
   // Replaces the whole expression (a history entry, an example). What was typed can be brought back (↶).
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
@@ -2964,7 +2963,7 @@
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
-    if (f === exprEl) { dropUndo(); exprEl.gen.next(); } // ((A9))
+    if (f === exprEl) { exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) { if (!EK.box && KM.field() && (isOp || text === '%')) f.setSelectionRange(f.value.length, f.value.length); else f.value = ''; } // (Convert: an operator goes on from the value)
     // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
@@ -3135,7 +3134,7 @@
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
-    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); dropUndo(); let goesOn = false; // (the field changed just now: a line put in its place)
+    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
     const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
@@ -3182,15 +3181,14 @@
     switch (a) {
       case 'del': {
         const k = insert.done; insert.done = null;
-        if (k && k.f === f && k.now === v && k.at === s && k.to === e) { if (f === exprEl) dropUndo(); f.value = k.was; f.setSelectionRange(k.s, k.e); targetChanged(); break; }
+        if (k && k.f === f && k.now === v && k.at === s && k.to === e) { f.value = k.was; f.setSelectionRange(k.s, k.e); targetChanged(); break; }
         // ((1.20.0) the natural display: ⌫ after a "(" of a box, a "/", a "^" or the name of √ does not break the fraction or the
         // power: a structure whose boxes are empty goes as a whole, else the caret goes to the place before (as ◀))
         if (S.natural && f === exprEl && !editTarget && window.QMath && QMath.backspace && (s === e || v.slice(s, e) === '□')) {
           const b = QMath.backspace(v, s === e ? s : s);
-          if (b && b.del) { dropUndo(); f.value = v.slice(0, b.del[0]) + v.slice(b.del[1]); f.setSelectionRange(b.del[0], b.del[0]); targetChanged(); break; }
+          if (b && b.del) { f.value = v.slice(0, b.del[0]) + v.slice(b.del[1]); f.setSelectionRange(b.del[0], b.del[0]); targetChanged(); break; }
           if (b && b.move) { naturalMove(-1); updateNextBox(); updateMathView(); break; }
         }
-        if (v && f === exprEl) dropUndo();
         // what one key put in goes as a whole while nothing is typed in it: sin(|), integrate(|, 0, 1), (|)/(□), ans, " = " (QalcCore.typed.erased: NG-155, NG-156, NG-158)
         const all = s === e || v.slice(s, e) === '□' ? QalcCore.typed.erased(v, s) : null;
         if (all) { f.value = v.slice(0, all[0]) + v.slice(all[1]); f.setSelectionRange(all[0], all[0]); }
@@ -3331,7 +3329,6 @@
   });
   exprEl.addEventListener('input', (e) => { exprEl.gen.next(); // ((2.2.0, A9) typed, pasted, an IME, undone by the keyboard
     if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
-    dropUndo();
     if (!e.isComposing) normalizeField();
     if (/[\r\n]/.test(exprEl.value)) {
       const hadEnd = /[\r\n]\s*$/.test(exprEl.value);
@@ -7472,7 +7469,6 @@
     closeForm();
     if (!FORMS[id].matrix) delete formDrafts[id]; else if (formDrafts[id]) formDrafts[id].used = true;
     saveDrafts();
-    dropUndo();
     const v = exprEl.value;
     exprEl.value = v.slice(0, s) + text + v.slice(e);
     const box = text.indexOf('□');
@@ -9013,7 +9009,6 @@
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
-    if (f === exprEl) dropUndo();
     // the value of the tap before, with nothing typed and the caret not moved since: the field as it was before it
     let replaced = null;
     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
@@ -14067,7 +14062,6 @@
       exprChanged();
       insert(text, cx.start + text.length - pos);
     } else {
-      dropUndo();
       exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
       exprEl.setSelectionRange(pos, pos);
       exprChanged();
