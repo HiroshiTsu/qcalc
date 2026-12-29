@@ -20,20 +20,32 @@
 
 | 物 | 枝 | カード（page/app/0420 の NEWS_24） | リリースノート（17 言語） | 説明書（10 言語） |
 |---|---|---|---|---|
-| K-1 行の編集 | feature/edit-line-240 | ✎ の 1 行 | 2 行目 | コミット「manual K-1」と new-2-4 の 1 つ目 |
+| K-1 行の編集 | feature/edit-line-240 | ✎ の 1 行 | 2 行目 | コミット e6d856653 と new-2-4 の 1 つ目 |
 | K-1 の ↶・↷ | 同じ | ↶ の 1 行 | 1 行目 | 同じコミットの #undo と new-2-4 の 2 つ目 |
-| K-2 行のメニュー | feature/line-menu-240 | ⋯ の 1 行 | 4 行目 | コミット「manual K-2」と new-2-4 の「行のメニュー」 |
-| K-3 入力欄と番号 | 同じ | なし | なし | new-2-4 の「入力欄と行の番号」 |
+| K-2 行のメニュー | feature/line-menu-240 | ⋯ の 1 行 | 4 行目 | コミット 9c0996d2e と new-2-4 の「行のメニュー」 |
+| K-3 入力欄と番号 | 同じ | なし | なし | new-2-4 の「入力欄と行の番号」、#hist-refs の「⋯ の右の」（9c0996d2e） |
 | K-4 広い履歴 | feature/wide-history-240 | 🕘 の 1 行 | 3 行目 | その枝にある。new-2-4 の「広い履歴」 |
 | 直した答え | fix/input-240 など | ✓ の 1 行 | 5 行目 | new-2-4 の「直した答え」 |
 
 カードの行を消したら：`node core/tools/i18n-ids.mjs` は要らない。8 言語の i18n-*.js から同じ ID の 1 行ずつを消し、`npm run build:app`、`npm run map`、`node core/tools/parts.mjs`、tests/ui/test-news221.js の並び（`NEW` の 1 行）。説明書を変えたら `python3 manual/build.py`。
 
+### まとめる時の注意（12-29 に手元で試した。push していない）
+
+stage/release-240 ＋ feature/wide-history-240 1bf3848a3 ＋ feature/edit-line-240 530188936 ＋ feature/line-menu-240 98a2220d4 ＋ fix/input-240 97efd0afa。
+
+- 説明書の原稿（manual/src）と NEWS は、ぶつからない。作り直す物（docs/manual、app/assets/manual、app.js、app-1.js、function-map.md、parts.md）はぶつかるので、どちらかを取って作り直す。
+- ほかの枝どうしで、手で合わせる所が 3 つ：style.css と globals.d.ts は両方を残す。page/app/0580-boot.js は、カーソルの場所（`setSelectionRange(n, n)`、fix/input-240）と `QC.steps.begin()`（feature/edit-line-240）の両方が要る。
+- その形で流した物（全部合格）：tests/ui/test-news221.js 8（10 言語、360 px、100 % と 200 %、「試す」の全部）、manual-answers（違い 0）、app-says（違い 0）、release-notes、`manual/build.py`。カードの ↶ の「試す」の後、↶ は `120 × 35` → `120 ×` → `120` と 1 つずつ戻る。
+- stage/release-240 だけでは、test-news221 の ✓ の行は落ちる（`mean([1E9 2])` を直した枝がないため）。
+- 流していない物：check、全体試験、20 万桁の回帰試験、AAB、実機。説明書の写真と PDF は撮り直していない（写真は 2.3.1 の画面のまま）。母語の人の確かめもしていない。
+
+**説明書の名前**：まだ next-240 に無いボタンの名前は `[[!…]]`（点検しない印）で書いた。「新しい行に」「編集」「固定」「式に入れる」「電卓に戻る」の 5 つで、上の形では 10 言語とも画面の文と同じだった。名前を変えたら説明書も直す。
+
 ## 1. 最後の版（レビュー担当）
 
 - [ ] feature/next-240 の先端を REL に決める。`version.properties` が 2.4.0 と 66。
 - [ ] ぶつかりやすい物（function-map.md、parts.md、app.js、app-1.js、docs/manual、app/assets/manual）は、まとめた後に作り直す。
-- [ ] 説明書の `[[!…]]` の新しい名前（下の「説明書の名前」）が、まとめた画面の文と同じ。
+- [ ] 説明書の `[[!…]]` の新しい名前（上の「説明書の名前」）が、まとめた画面の文と同じ。
 - [ ] その REL で check の全部と全体試験が合格。落ちた物は、1 つずつ理由がある。**この後にアプリのファイルを変えたら、AAB も全体試験もやり直し。**
 - [ ] 20 万桁の回帰試験は、全体試験の中で合格。
 - [ ] ライブラリー（D-153）：12-29 18:31 に `libs-newest.sh` を流した。製品の物で新しい版があるのは **MathLive 0.111.4 → 0.112.1 だけ**。上げるか、次の版にするかを決める（教科書入力の試験のやり直しが要る）。GMP 6.3.0・MPFR 4.2.2・libxml2 2.15.4 はサイトを見る。
