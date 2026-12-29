@@ -302,10 +302,11 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: A long expression or answer wraps at the right edge (math notation too, at its outermost + − × ÷ =, never inside a fraction, a root or brackets). A matrix is not wrapped: it gets smaller, or scrolls sideways with a finger (a soft edge shows where more is hidden). With [[Wrap]] in the settings, lines can instead wrap after a number of characters, counted as digits (they can be longer than the screen and scroll sideways; larger text keeps the number), or never wrap and scroll sideways. To read it whole and large, tap ⤢ above the input field, ⤢ at the left of a line that takes two lines or more or goes past the edge, or [[View in full]] in the ⋯ of a line: it fills the screen (two fingers make it larger or smaller, one finger scrolls, Back closes it). There, [[Edit expression]] edits it in large letters, with its answer just below; [[Done]] puts it in the line and works it out again (or back into the input field, when opened from there); [[Cancel]] or Back leaves it as it was.
 
 ## undo | Deleting and undoing
-:what: ⌫ deletes one character, AC empties the input field. Right after that, [[Undo]] above the input field brings it back.
+:what: ⌫ deletes one character, AC empties the input field. ↶ (undo) above the input field takes back what you typed, one step at a time.
 :step: ⌫ deletes the character before the cursor; hold it to keep deleting.
-:step: AC empties the input field, and [[Undo]] shows above it.
-:step: [[Undo]] brings the expression back.
+:step: ↶ goes back to before the last key. Press it again to go further back, up to 100 steps. The cursor goes back too. Pasting, suggestions, an answer put in from the history and AC can be taken back in the same way.
+:step: If you went back too far, press ↷ (redo). It shows only after ↶.
+:tip: On a hardware keyboard, Ctrl+Z and Ctrl+Y do the same. After [[!=]] the steps begin anew.
 :tip: A line deleted from the history can also be brought back for a few seconds with [[Undo]] at the bottom of the screen.
 
 ## number-format | Number format: the decimal sign
@@ -341,12 +342,12 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: A tap on the number at the left of a line (#12) puts #12 into the expression instead of the value, as pointing at a cell in a spreadsheet ([Line numbers and #12](#hist-refs)).
 
 ## edit-line | Editing a line of the history
-:what: Tap the expression of a line (the small one above its answer), or [[Edit expression]] in its ⋯, to edit that line. The expression goes into the input field, with the band "Editing #12" above it (12: the number of the line). The history scrolls so that the line and its answer stay in sight.
-:step: Change the expression and press [[!=]]. The line gets the new expression and answer in the same place. ★ and the short note stay, and the menu ⋯ shows the time of the change beside the time of the line.
-:step: While you type, the line shows the expression and its new answer in its place, with the line as it was in small gray letters below it (“Before: …”). A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
+:what: Tap the expression of a line (the small one above its answer), or [[Edit expression]] in its ⋯, to edit that line. The expression goes into the input field, with a band above it: "#12" (the number of the line), [[Replace]], [[New line]] and [[Cancel]]. The history scrolls so that the line and its answer stay in sight.
+:step: Change the expression and press [[!=]], or [[Replace]] in the band. The line gets the new expression and answer in the same place. ★ and the short note stay, and the menu ⋯ shows the time of the change beside the time of the line.
+:step: While you type, the line shows the expression in its place, with the line as it was in small gray letters below it (“Before: …”). The new answer is under the input field. A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
 :step: "[[Edited]]" and [[Undo]] show for a few seconds. [[Undo]] brings back the expression and answer as they were.
 :step: When the lines below use the answer of this line (ans or #12) or a variable it defines, the app asks whether to work them out again ("Also the 2 lines below") or [[Only this line]]. The lines worked out again flash for a moment, and [[Undo]] takes them back too. With [[Only this line]], the lines below get a note that their answer may be out of date. [[Cancel]] changes nothing: the new expression stays in the field and you go on editing. A variable or ans with a power (x², ans²) counts as used too.
-:step: To work it out as a new line below instead, press [[As a new line]] in the band, then [[!=]]. [[Cancel]] in the band, AC, the back button or Esc stops editing and changes nothing (the tip of the first time says so too).
+:step: To work it out as a new line below instead, press [[New line]] in the band, then [[!=]]. [[Cancel]] in the band, AC, the back button or Esc stops editing and changes nothing.
 :tip: A line keeps the angle unit (degrees, radians) it was worked out with. Editing it, working out the lines below again and other digits use that unit, and the band says so. Lines worked out before 1.16 use the unit set now; with a function of angles the band says so.
 :tip: The other settings (base and the like) are those of now. A line worked out in another base says so in the band and gets the base of now.
 :tip: Deleting the line being edited, or clearing the history, ends the editing; the expression in the field is then worked out as a new line.
