@@ -5,9 +5,10 @@
 //   TY03 after = : the operator left out is said
 //   TY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [SEED=1] [N=24] node tests/ui/test-typing221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const { maker, write } = require('../reading/tree-write.cjs');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', N = Number(process.env.N || 24), SEED = Number(process.env.SEED || 1);
+const BASE = ARGS.base(8877), N = Number(process.env.N || 24), SEED = Number(process.env.SEED || 1);
 const C = counter('TY'), OPS = [' + ', ' − ', ' × ', ' ÷ ', '^', '+', '*', '/'];
 (async () => {
   const browser = await chromium.launch();
@@ -24,7 +25,7 @@ const C = counter('TY'), OPS = [' + ', ' − ', ' × ', ' ÷ ', '^', '+', '*', '
     for (let k = 0; k < N * 6 && done < N; k++) { const t = next(); t.way = {}; let e; try { e = write(t); } catch (x) { continue; } if (e.length > 26 || /x|\|/.test(e)) continue; const r = await judge(e, OPS[k % OPS.length]); if (r === null) continue; done++; if (r) b.push(r); }
     C.check('TY02', 'the same of ' + N + ' at random', done === N && !b.length, [done, b.slice(0, 4)]);
     const c = [];
-    for (const t of ['12 + 3 ×', '2^', '7 −']) { await type(t); await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1000); const q = await shown(); if (!/left out/.test(q.msg)) c.push([t, q]); }
+    for (const t of ['12 + 3 ×', '2^', '7 −']) { await type(t); await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1000); const q = await shown(); if (!/was ignored: worked out as/.test(q.msg)) c.push([t, q]); }
     C.check('TY03', 'after =: what was left out is said', !c.length, c);
   } catch (e) { C.check('TY..', String((e && e.stack) || e).slice(0, 500), false); }
   C.check('TY--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

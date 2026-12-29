@@ -35,14 +35,19 @@ final class SafeFile {
     }
 
     static void replace(File target, String text) throws IOException {
-        replace(target, text, null);
+        replace(target, text, null, 0);
     }
 
     static void replace(File target, byte[] data) throws IOException {
-        replace(target, null, data);
+        replace(target, null, data, 0);
     }
 
-    private static void replace(File target, String text, byte[] data) throws IOException {
+    /** With the time the file is to have (milliseconds): it is never there with another one. */
+    static void replace(File target, byte[] data, long time) throws IOException {
+        replace(target, null, data, time);
+    }
+
+    private static void replace(File target, String text, byte[] data, long time) throws IOException {
         File tmp = temporary(target);
         boolean ok = false;
         try {
@@ -54,11 +59,17 @@ final class SafeFile {
             } finally {
                 out.close();
             }
-            if (!tmp.renameTo(target)) throw new IOException("rename failed");
+            if (time > 0 && !tmp.setLastModified(time)) throw new IOException("no time");
+            finish(target);
             ok = true;
         } finally {
             if (!ok) tmp.delete();
         }
+    }
+
+    /** The file written beside target, whole now, takes its place at once: who has the old one open goes on reading the old one. */
+    static void finish(File target) throws IOException {
+        if (!temporary(target).renameTo(target)) throw new IOException("rename failed");
     }
 
     /** The file written before target is replaced. */

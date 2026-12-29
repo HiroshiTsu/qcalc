@@ -1,7 +1,8 @@
 {
  "backup/brokenline": {
   "reasons": [
-   "M4-5"
+   "M4-5",
+   "FirstMinute231"
   ],
   "value": {
    "saved": [
@@ -71,6 +72,7 @@
         "preview": true,
         "keep_eq": true,
         "fold_scroll": true,
+        "key_back": true,
         "show_units": true,
         "haptics": true,
         "auto_ans": true,
@@ -116,7 +118,8 @@
  },
  "backup/defs": {
   "reasons": [
-   "M4-5"
+   "M4-5",
+   "FirstMinute231"
   ],
   "value": {
    "saved": [
@@ -186,6 +189,7 @@
         "preview": true,
         "keep_eq": true,
         "fold_scroll": true,
+        "key_back": true,
         "show_units": true,
         "haptics": true,
         "auto_ans": true,
@@ -249,7 +253,8 @@
  },
  "backup/empty": {
   "reasons": [
-   "M4-5"
+   "M4-5",
+   "FirstMinute231"
   ],
   "value": {
    "saved": [
@@ -287,6 +292,7 @@
         "preview": true,
         "keep_eq": true,
         "fold_scroll": true,
+        "key_back": true,
         "show_units": true,
         "haptics": true,
         "auto_ans": true,
@@ -332,7 +338,8 @@
  },
  "backup/history": {
   "reasons": [
-   "M4-5"
+   "M4-5",
+   "FirstMinute231"
   ],
   "value": {
    "saved": [
@@ -402,6 +409,7 @@
         "preview": true,
         "keep_eq": true,
         "fold_scroll": true,
+        "key_back": true,
         "show_units": true,
         "haptics": true,
         "auto_ans": true,
@@ -447,7 +455,8 @@
  },
  "backup/notes": {
   "reasons": [
-   "M4-5"
+   "M4-5",
+   "FirstMinute231"
   ],
   "value": {
    "saved": [
@@ -543,6 +552,7 @@
         "preview": true,
         "keep_eq": true,
         "fold_scroll": true,
+        "key_back": true,
         "show_units": true,
         "haptics": true,
         "auto_ans": true,

@@ -5,10 +5,12 @@
 //   PA04 circles, a spiral of one turn and of two, a part of a turn, a range below 0
 //   PA05 a line drawn twice (cos θ and cos 3θ on 0 … 2π, 1 on 0 … 4π): still said, no number
 //   PA06 every number against the same region counted another way: 1,000,000 points of the plane, inside when a sector of the line has them
+//   PA07 (fix/more-7e-231) the length of lines with tips, where the speed is 0: a deltoid 16 (was 16.0001), four tips 24, two arches of a cycloid 16
 //   PA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-polararea230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('PA'), PI = Math.PI, s = Math.sin, c = Math.cos;
 // [the check, the line, from, to, r(θ), the area (null: drawn twice), an exact one is shown as =]
 const T = [
@@ -53,6 +55,19 @@ function counted(r, a, b) {
   }
   for (const [id, what] of [['PA01', 'roses'], ['PA02', 'limaçons'], ['PA03', 'lemniscates'], ['PA04', 'circles, spirals, parts of a turn'], ['PA05', 'drawn twice']]) C.check(id, what, !bad[id] && all[id].length > 2, bad[id] || all[id]);
   C.check('PA06', 'against points of the plane', !far.length, far);
+  const tips = [];
+  for (const [line, b, want] of [['x = 2cos(t) + cos(2t) + 4, y = 2sin(t) − sin(2t) + 1', '2π', '16'], ['x = 3cos(t) + cos(3t), y = 3sin(t) − sin(3t)', '2π', '24'], ['x = t − sin(t), y = 1 − cos(t)', '4π', '16']]) {
+    await H.draw(line, ['0', b], 1500);
+    const out = await p.evaluate(async () => {
+      const wait = (ms) => new Promise((q) => setTimeout(q, ms)); let t = '';
+      for (let i = 0; i < 40 && !document.querySelector('.panel.open .ct-btn'); i++) await wait(250);
+      Array.from(document.querySelectorAll('.panel.open .ct-btn')).find((x) => x.offsetParent).click();
+      for (let i = 0; i < 400; i++) { await wait(250); const o = document.querySelector('.panel.open .ct-out'); t = o ? o.textContent : ''; if (/\d$/.test(t)) break; }
+      return t;
+    });
+    if (!out.replace(/\s/g, '').endsWith('≈' + want) && !out.replace(/\s/g, '').endsWith('=' + want)) tips.push([line, out, want]);
+  }
+  C.check('PA07', 'the length of lines with tips', !tips.length, tips);
   C.check('PA--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
   C.done();

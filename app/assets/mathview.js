@@ -297,7 +297,8 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
+        const plain = '%‰‱'.includes(n.op) && n.a.t === 'num' && !isBased(n.a.v) && !/[Ee−-]/.test(n.a.v); // (12.5%, not (12.5)%: a decimal needs brackets under a power only, more-2b)
+        return (plain ? T(n.a) : P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a)) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -631,7 +632,23 @@
     return power === s ? null : readNow(power);
   }
 
+  // ((2.3.2, fix/deep-232) a formula with some 40 fractions, roots or powers in one another is shown as text: each is 7 boxes in one another in KaTeX's drawing, and from about 800 the browser's layout ran out of
+  // its stack and the page was gone (3/4足す 150 times, √( 150 times; since 2.0). It is far too small to be read by then)
+  const DEEP = 300;
+  function tooDeep(tex) {
+    let d = 0;
+    for (const m of tex.matchAll(/\\(?:left|right|begin|end)(?![a-zA-Z])|\\[^]|[{}]/g)) { d += m[0] === '{' ? 7 : m[0] === '}' ? -7 : m[0] === '\\left' ? 1 : m[0] === '\\right' ? -1 : m[0] === '\\begin' ? 9 : m[0] === '\\end' ? -9 : 0; if (d > DEEP) return true; }
+    return false;
+  }
+  // ((2.3.2, fix/gone-232) after the page's process was gone while something was drawn: no formula is drawn (all), and one with a text that may have been the reason stays text later too (qc-gone.js)
+  let held = false, sus = [];
+  const same = (t) => t.replace(/\s/g, '').replace(/[*·]/g, '×').replace(/[-–]/g, '−').replace(/[÷]/g, '/');
+  function hold(all, texts) { held = !!all; sus = (texts || []).map(same).filter((t) => t.length > 20); }
   function toTeX(text, opts) {
+    if (held || (sus.length && text && sus.some((s) => same(text).includes(s)))) return null;
+    const r = madeTeX(text, opts); return r && tooDeep(r.tex) ? null : r;
+  }
+  function madeTeX(text, opts) {
     if (!text || !text.trim() || text.length > 2000) return null;
     setSep(opts && opts.nf);
     UNK = !!(opts && opts.unk);
@@ -688,8 +705,8 @@
       if (m0) { lead = m0[1]; s = s.slice(m0[0].length); }
       const rd = readText(s);
       if (!rd) return null;
-      K = null;
-      const out = say(rd.root, W);
+      K = null; SAID.clear();
+      const out = say(rd.root, W); SAID.clear();
       return (lead ? W.lead(lead, out) : out).replace(/\s+/g, ' ').trim();
     } catch (e) {
       return null;
@@ -699,10 +716,52 @@
   // fraction, the argument of a function: "the square root of open bracket x plus 1 close bracket")
   // (−t alone is heard where it ends: "e to the power of minus t")
   const compound = (x) => !!x && (['bin', 'rel', 'conv', 'where'].indexOf(x.t) >= 0 || ((x.t === 'neg' || x.t === 'pos') && compound(strip(x.e))));
+  // ((2.3.2, fix/more-6e-231, SP-1) no two formulas with the same words: "the square root of 2 over 3" was √(2/3) and √2/3, "2 over 3 over 5" was 2/(3/5) and (2/3)/5, "sine of 2 x" was
+  // sin(2x) and sin(2)·x. What stands at an open end of the words around it is said within brackets when it could be taken for less or for more than it is. Where an end is open is seen in
+  // the words themselves ("the absolute value of X", "X の絶対値"), so that it holds for each language
+  const SAID = new Map(), MK = '\u0001'; // cache-ok: work (one formula)
+  const whole = (x) => /^(num|id|hole|inf|mat|list|str|date|paren)$/.test(x.t);
+  const firstIn = (f) => f(MK).trim().startsWith(MK), lastIn = (f) => f(MK).trim().endsWith(MK);
+  // (its words end in a part that could go on: "the root of 2" x, "1 over 2" x, "2 to the power of 4" x)
+  function endsOpen(x, W) {
+    if (!x || whole(x) || x.t === 'post') return false;
+    const t = say(x, W).trim();
+    if (x.t === 'call') return x.args.some((a) => { const w = a && say(strip(a), W).trim(); return !!w && (t.endsWith(w) || t.endsWith(W.paren(w).trim())); }); // (sine of [x plus 1] y)
+    if (t.endsWith(W.paren(MK).split(MK)[1].trim())) return false;
+    if (x.t === 'neg' || x.t === 'pos') return endsOpen(x.e, W);
+    if (x.t === 'imul') return endsOpen(x.b, W);
+    if (x.t === 'frac') return lastIn((q) => W.frac('1', q));
+    if (x.t === 'pow') return !(strip(x.b).t === 'num' && /^[23]$/.test(strip(x.b).v)) && lastIn((q) => W.pow('x', q, null));
+    return true;
+  }
+  // (its words begin with something said of what follows: "マイナス 2" の絶対値, "サイン 2" の絶対値, "2 x" の絶対値)
+  function startsOpen(x, W) {
+    if (!x || whole(x) || x.t === 'post' || x.t === 'pow') return false;
+    return x.t !== 'call' || !(x.args[0] && say(x, W).trim().startsWith(say(strip(x.args[0]), W).trim()));
+  }
+  // which parts are said in brackets though the drawing has none (beside compound; the one place where it is decided, as shut is for the drawing)
+  const FENCED = /^(integrate|integral|sum|product|limit|diff|derivative)$/; // (their words end after what they act on: "… d x")
+  const heard = {
+    // (the base of a power or of !, %, °: a function too (cos(x)³ is not cos(x³)))
+    base: (x, W) => x.t === 'call' && (!RADICAL[x.name] || endsOpen(x, W)),
+    // (a factor before another one)
+    factor: (x, W) => endsOpen(x, W),
+    // (above and below in a fraction: a function too: "open bracket sine of x close bracket over x" is not the sine of x over x; 1 over [2 x], but "2 x 分の 1", where the numerator comes last)
+    over: (x) => (x.t === 'call' && !RADICAL[x.name] && !FENCED.test(x.name)) || x.t === 'frac',
+    under: (x, W) => heard.over(x) || (x.t === 'imul' && lastIn((q) => W.frac('1', q))),
+    raised: (x, W) => (x.t === 'frac' || x.t === 'imul') && lastIn((q) => W.pow('x', q, null)),
+    // (what a function acts on, f: its words)
+    arg: (x, f, W) => (x.t === 'frac' && (firstIn(f) || lastIn(f))) || (firstIn(f) && startsOpen(x, W))
+  };
   function say(n, W) {
+    if (SAID.has(n)) return SAID.get(n);
+    const t = sayNow(n, W);
+    SAID.set(n, t);
+    return t;
+  }
+  function sayNow(n, W) {
     const S = (x) => say(x, W);
-    // (the base of a power or of !, %, °: in brackets when the drawing puts it in brackets, and a function (cos(x)³ is not cos(x³)))
-    const grp = (x) => (shut.base(x) || (x.t === 'call' && !RADICAL[x.name]) ? W.paren(S(x)) : S(x));
+    const grp = (x) => (shut.base(x) || heard.base(x, W) ? W.paren(S(x)) : S(x));
     const G = (x) => (compound(strip(x)) ? W.paren(S(strip(x))) : S(strip(x)));
     switch (n.t) {
       case 'num': {
@@ -722,10 +781,10 @@
         const w = (place, x) => (shut[place](x, n.op) ? W.paren(S(x)) : S(x)), a = w('left', n.a), b = w('right', n.b);
         return n.op === '%' || n.op === 'rem' ? a + ' ' + W.id('rem') + ' ' + b : W.bin(n.op, a, b);
       }
-      case 'imul': return (shut.factor(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
+      case 'imul': { const l = n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a; return (shut.factor(l) || heard.factor(l, W) ? W.paren(S(l)) : S(l)) + ' ' + S(n.b); }
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
-      case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
-      case 'pow': return W.pow(grp(n.a), G(n.b), strip(n.b).t === 'num' ? strip(n.b).v : null);
+      case 'frac': return W.frac(heard.over(strip(n.a)) ? W.paren(S(strip(n.a))) : G(n.a), heard.under(strip(n.b), W) ? W.paren(S(strip(n.b))) : G(n.b));
+      case 'pow': return W.pow(grp(n.a), heard.raised(strip(n.b), W) ? W.paren(S(strip(n.b))) : G(n.b), strip(n.b).t === 'num' ? strip(n.b).v : null);
       case 'post': return W.post(n.op, grp(n.a));
       case 'rel': return W.rel(n.op, S(n.a), S(n.b));
       case 'conv': return W.conv(S(n.a), S(n.b));
@@ -747,33 +806,35 @@
     // (the argument a function acts on: within brackets when it is a sum or more, as explained at compound)
     const F = (i) => (a[i] ? (compound(strip(a[i])) ? W.paren(S(strip(a[i]))) : S(strip(a[i]))) : W.hole);
     const has = (i) => a[i] && a[i].t !== 'hole';
+    // (the first argument in the words f: in brackets also when it is at an open end of them, SP-1)
+    const O = (f) => f(a[0] && heard.arg(strip(a[0]), f, W) ? W.paren(S(strip(a[0]))) : F(0));
     switch (name) {
-      case 'sqrt': return W.root(F(0), 2);
-      case 'cbrt': return W.root(F(0), 3);
-      case 'root4': return W.root(F(0), 4);
-      case 'root': return W.root(F(0), F(1));
-      case 'abs': return W.abs(F(0));
-      case 'exp': return W.exp(F(0));
-      case 'floor': return W.floor(F(0));
-      case 'ceil': return W.ceil(F(0));
+      case 'sqrt': return O((x) => W.root(x, 2));
+      case 'cbrt': return O((x) => W.root(x, 3));
+      case 'root4': return O((x) => W.root(x, 4));
+      case 'root': return O((x) => W.root(x, F(1)));
+      case 'abs': return O(W.abs);
+      case 'exp': return O(W.exp);
+      case 'floor': return O(W.floor);
+      case 'ceil': return O(W.ceil);
       case 'factorial': return W.post('!', shut.base(strip(a[0]) || { t: 'hole' }) ? W.paren(A(0)) : A(0));
-      case 'log10': return W.logb(F(0), W.num('10'));
-      case 'log2': return W.logb(F(0), W.num('2'));
-      case 'log': return a.length > 1 ? W.logb(F(0), F(1)) : W.fn('log', [F(0)]);
+      case 'log10': return O((x) => W.logb(x, W.num('10')));
+      case 'log2': return O((x) => W.logb(x, W.num('2')));
+      case 'log': return a.length > 1 ? O((x) => W.logb(x, F(1))) : O((x) => W.fn('log', [x]));
       case 'integrate': case 'integral': {
         const lo = vs ? vs.lo : 1, hi = vs ? vs.hi : 2, v = vs ? vs.v : 3;
         const undef = (i) => a[i] && a[i].t === 'id' && a[i].v === 'undefined';
-        const f = F(0), dv = has(v) ? A(v) : W.id('x');
-        return lo >= 0 && !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? W.intDef(f, dv, A(lo), A(hi)) : W.int(f, dv);
+        const dv = has(v) ? A(v) : W.id('x');
+        return O((f) => (lo >= 0 && !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? W.intDef(f, dv, A(lo), A(hi)) : W.int(f, dv)));
       }
       case 'diff': case 'derivative':
-        return W.diff(F(0), has(1) ? A(1) : W.id('x'), has(2) ? A(2) : null, has(3) ? A(3) : null);
+        return O((x) => W.diff(x, has(1) ? A(1) : W.id('x'), has(2) ? A(2) : null, has(3) ? A(3) : null));
       case 'limit': {
         const dir = !vs && has(3) ? ({ '1': 1, '-1': -1, '−1': -1 }[S(strip(a[3])).replace(/\s/g, '')] || 0) : 0;
-        return W.lim(F(0), vs ? A(vs.v) : has(2) ? A(2) : W.id('x'), A(vs ? vs.at : 1), dir);
+        return O((x) => W.lim(x, vs ? A(vs.v) : has(2) ? A(2) : W.id('x'), A(vs ? vs.at : 1), dir));
       }
       case 'sum': case 'product':
-        return W.sum(name, F(0), vs ? A(vs.v) : has(3) ? A(3) : W.id('x'), A(vs ? vs.lo : 1), A(vs ? vs.hi : 2));
+        return O((x) => W.sum(name, x, vs ? A(vs.v) : has(3) ? A(3) : W.id('x'), A(vs ? vs.lo : 1), A(vs ? vs.hi : 2)));
       case 'dsolve': {
         // (as drawn: diff(y, x) is y′; the second argument is the value of y at x = 0)
         const eq = (x) => {
@@ -787,13 +848,15 @@
         return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null, has(2) ? A(2) : null);
       }
     }
-    return W.fn(n.said || (n.inv ? 'arc' + name : name), a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));
+    return a.length === 1 ? O((x) => W.fn(n.said || (n.inv ? 'arc' + name : name), [x])) : W.fn(n.said || (n.inv ? 'arc' + name : name), a.map((x, i) => (i === a.length - 1 ? F(i) : S(strip(x))))); // (the last of several: "maximum of 2, x plus 3" was max(2, x) + 3 too)
   }
 
+  let missing = false; // (a formula was to be drawn before KaTeX was there)
   // Renders text into el with KaTeX; false (and nothing changed) when it cannot be read or KaTeX is missing.
   function render(el, text, opts) {
     const r = toTeX(text, opts);
-    if (!r || !window.katex || (opts && opts.richOnly && !r.rich)) return false;
+    if (!r || (opts && opts.richOnly && !r.rich)) return false;
+    if (!window.katex) { missing = true; return false; } // ((2.3.2, item 46) not read yet: 0580-boot.js draws again then)
     try {
       window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html', trust: (c) => c.command === '\\htmlClass' || c.command === '\\htmlData' });
       // ((2.1.0, feature/math-display) the TeX drawn, kept on the drawing: KaTeX's MathML, which held it, is no longer made for the answers
@@ -806,5 +869,5 @@
     }
   }
 
-  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; } };
+  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; }, missed: () => missing, hold };
 })();

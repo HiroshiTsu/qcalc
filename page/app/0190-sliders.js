@@ -13,7 +13,7 @@
   // the letters of formulas (in their order), for sliders
   // the letters of the keys for a box of formulas (data-fk): those of the graph, then those of its sliders (a, r … of a card), to type them too
   const fkLetters = (letters, text, three) => {
-    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
+    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr.ofX(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
     return own.concat(sliderLetters(l, three).filter((x) => x !== 'θ' && !own.includes(x))).join(' ');
   };
   function sliderLetters(texts, three) {
@@ -83,7 +83,7 @@
         const on = !!(S.anim && S.anim.l === l);
         R.play.textContent = on ? '■' : '▶';
         R.play.setAttribute('aria-pressed', String(on));
-        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} to and fro', '{0} を動かす', l));
+        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} back and forth', '{0} を動かす', l));
       }
     };
     S.stop = (noDraw) => {
@@ -132,14 +132,14 @@
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
       sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
         el('button', { class: 'accent', 'data-fk-do': '', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
-        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
+        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Animation (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
         el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
       const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
+      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr.typed(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
       if (typeof n0 === 'string' || typeof n1 === 'string' || typeof ns === 'string') { toast(String([n0, n1, ns].find((n) => typeof n === 'string')), 2400); return; } // (NG-303)
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
@@ -211,7 +211,7 @@
   async function sliderGif(l, cfg) {
     if (cfg.busy()) return;
     cfg.busy(true);
-    toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 3000);
+    toast(tr('t.making-the-moving-picture.07ed71', 'Making the animation…', '動く画像を作っています…'), 3000);
     const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v, typed0 = !!o0.typed;
     const N = 20, frames = [];
     try {
@@ -239,7 +239,7 @@
         }
       }
       if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
-      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The moving picture would be too large', '動く画像が大きくなりすぎます'), 2500);
+      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The animation would be too large', '動画（GIF）が大きくなりすぎます'), 2500);
     } finally {
       const o = sliderOf(key, l); o.v = keep; o.typed = typed0; sliderSet(key, l, o, true);
       cfg.busy(false);
@@ -473,15 +473,15 @@
   }
   function curvesBoxOf(C) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < C.xs.length; i++) { if (C.xs[i] === null) continue; x0 = Math.min(x0, C.xs[i]); x1 = Math.max(x1, C.xs[i]); y0 = Math.min(y0, C.ys[i]); y1 = Math.max(y1, C.ys[i]); } return { x0, x1, y0, y1 }; }
   async function curveValue(C, what, out) {
-    const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
+    const [a, b] = tRange(C.kind).map((s) => normalizeExpr.typed(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
     const sub = (e) => QalcCore.vars.asX(e, 't');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
-    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the line crosses itself, so no area is given', '面積：線が自分と交わるので出しません'); return; }
+    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the curve crosses itself, so no area is given', '面積：曲線が自分自身と交わるため、求められません'); return; }
     // ((2.2.1, GR-1) nor of a line drawn over itself: r = cos θ on 0 … 2π is its circle twice, and the integral twice its area)
-    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません'); return; }
+    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The curve goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
     if (parts) expr = parts;
@@ -500,8 +500,8 @@
     if (P.toolsNote) {
       P.toolsNote.hidden = !(P.curves && P.curves.length);
       P.toolsNote.textContent = (P.curves || []).some((c) => c.kind !== 'implicit')
-        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for lines y = f(x): parametric and polar lines have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
-        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for lines y = f(x), not for parametric, polar or implicit lines', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
+        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for curves y = f(x): parametric and polar curves have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
+        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for curves y = f(x), not for parametric, polar or implicit curves', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
     }
     for (const C of (P.curves || []).filter((c) => c.kind !== 'implicit')) {
       if (!(C.xs || []).some((x) => x !== null)) continue;
@@ -619,7 +619,7 @@
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
       const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
-      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of line', '線の種類') });
+      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of curve', '線の種類') });
       const kindBtns = {};
       const KIND_EX = { fx: 'sin(x)', param: 'x = cos(t), y = sin(2t)', polar: 'r = 1 + cos(θ)', implicit: 'x^2 + y^2 = 4' };
       const KIND_PH = () => ({ fx: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), param: tr('t.x-y-variable-t.d40fd4', 'x = …, y = … (variable t)', 'x = …, y = …（変数は t）'), polar: tr('t.r-variable-or-t.c67034', 'r = … (variable θ or t)', 'r = …（変数は θ か t）'), implicit: tr('t.an-equation-in-x-and-y-as-x.bfadd2', 'An equation in x and y, as x^2 + y^2 = 4', 'x と y の式の等式（例：x^2 + y^2 = 4）') });
@@ -662,7 +662,7 @@
       }
       ta.addEventListener('input', () => { if (kindUndo) kindUndo.remove(); kindUndo = null; syncKind(); });
       // the range of x for the functions and the implicit lines (from the row when it is for x)
-      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
+      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr.typed(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
       // ((2.3.0) the calculator's keys (qc-keys.js), with the letters of the line the caret is in; an empty line: of the kind before
@@ -727,6 +727,7 @@
         store.persist('qalc.plot.exprs', ta.value); store.persist(k + 'min', xmin.value); store.persist(k + 'max', xmax.value);
       };
       for (const x of [ta, xmin, xmax]) x.addEventListener('change', saveTyped);
+      ta.addEventListener('input', () => P.fits.see());
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
         saveTyped();
@@ -740,7 +741,7 @@
         }
         P.keep = false;
         if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.cards) P.cards.clear(); }
-        setItems(ta.value);
+        setItems(ta.value); P.fits.made(0);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
         compute(...P.xr());
@@ -767,7 +768,7 @@
       };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
-      setItems(ta.value);
+      setItems(ta.value); P.fits.made(0);
       syncKind(true);
       // ⋯: the digits of the graph's values (area, length, solids, volume and surface area in 3D)
       digitsButton(p, 'graph');
@@ -821,10 +822,10 @@
   // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
   // ((2.2.1, refactor/reply-kinds-221, R5, R6) the reply by its kind (QalcCore.answer.kindOf): a value, one without, or no answer that came. Until then a number
   // that never came was NaN and a text '', as one that has no value
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string }>} */
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string, messages: any[] }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
+    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || ''), messages: (r && r.messages) || [] }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
   // the number of an expression (π/2, √2, 1/3): { kind: 'number', x }, 'novalue' or 'absent' (numberOr: what is done with each)
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
@@ -956,7 +957,7 @@
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
     if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
+    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値を計算できません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
     P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes, P.letterNotes || []).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }

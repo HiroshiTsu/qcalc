@@ -1,4 +1,4 @@
-// fix/undo-defs-221 (2.2.1, RS-1): Undo of "Reset everything…" and "Read data…" and the user's variables and functions.
+// fix/undo-defs-221 (2.2.1, RS-1): Undo of "Reset everything…" and "Import data…" and the user's variables and functions.
 //   RD-01  one definition not answered (the engine stopped or started again in the middle): made once more; all of them are back
 //   RD-02  none answered: the copy stays, with what is left only (not the keys, which are back), and the mark is open for the next start; until
 //          then it counted as done and the copy was deleted: the variables and functions were gone
@@ -23,7 +23,7 @@ const tree = treeOf(), root = tree.at('app/assets');
 const page = tree.list('page/app', '.js').map((f) => tree.read('page/app', f)).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});

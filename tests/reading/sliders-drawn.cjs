@@ -41,6 +41,6 @@ const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then
     }
   }
   for (const b of bad.slice(0, 60)) console.log('WRONG  ' + b);
-  console.log(JSON.stringify(Object.assign(count, { wrong: bad.length })));
+  console.log(JSON.stringify(Object.assign({ checked: Object.values(count).reduce((s, x) => s + x, 0) }, count, { wrong: bad.length })));
   process.exit(bad.length || count.slider < 2000 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

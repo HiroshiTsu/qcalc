@@ -6,8 +6,9 @@
 //   CU03 the row kept in the history ("Keep it in the history"): (2 + 3) m to cm = 500 cm, and worked out again (#n edited): 500 cm
 //   CU--  no page errors
 // Usage: node tests/ui/test-convwhole210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

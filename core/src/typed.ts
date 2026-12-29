@@ -1,7 +1,7 @@
 // QCalc core: a tree (tree.ts) written as a person types it, for the field: what the textbook input shows there, goes to the history and is read again (2.2.1, S3 of
 // handoff/plan/one-parser-221.md). As few brackets as the rules of tree.ts leave; and it is read back once: a text that would not mean the same is
 // written with every bracket instead (write.ts), so that a rule missed here costs a bracket, never a value.
-import { isUnitName, parse, other, type Factor, type Tree } from './tree.ts';
+import { isUnitName, parse, other, properFraction, type Factor, type Tree } from './tree.ts';
 import { forEngine, ordered } from './write.ts';
 import { INFIX_NAMES, isBare, isPowered } from './functions.ts';
 import { KEY_FIELDS, keysOf, own, ownFunction } from './symbols.ts';
@@ -45,12 +45,12 @@ function write(n: Tree): string {
     case 'date': return n.text.replace(/"/g, '');
     case 'hole': return n.open ? OPEN : '□';
     case 'name': return ((n.as === 'unknown' && (how.mark || !/^[xyz]$/.test(n.name))) || bound.includes(n.name) ? '\\' : '') + n.name;
-    case 'group': if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3)))) return n.x.x.map((t) => (t.v.k === 'post' ? write(t.v.x) + ({ arcmin: '′', arcsec: '″' }[t.v.op] || t.v.op) : write(t.v))).join('');
+    case 'group': if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3)))) return n.x.x.map((t) => (t.v.k === 'post' ? write(t.v.x) + (t.v.bare ? '' : { arcmin: '′', arcsec: '″' }[t.v.op] || t.v.op) : write(t.v))).join('');
       return '(' + write(n.x) + ')';
     case 'list': return n.open ? row(n.x) : '(' + row(n.x) + ')';
     case 'matrix': return '[' + n.rows.map(row).join('; ') + ']';
     case 'pow': if (n.exp.k === 'name' && n.exp.as === 'word' && n.exp.name.length > 1 && !isUnitName(n.exp)) return at(9)(n.base) + '^(' + write(n.exp) + ')'; return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
-    case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
+    case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.bare ? '' : n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
     case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); {
       // (after a number ± is of that number alone, after anything else of all that stands side by side, on both sides: tree.ts, NG-510)
       const per = (x: Tree): boolean => x.k === 'prod' && !x.side && x.x.slice(1).every((q) => q.op === '/' && isUnitName(q.v)) && binds(x.x[0].v) >= (x.x[0].v.k === 'neg' ? 4 : 6);
@@ -68,7 +68,7 @@ function write(n: Tree): string {
       for (const [i, q] of n.x.entries()) {
         if (!i) continue;
         if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; const near = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && !pc && n.x[i - 1].v.b === q.v.a && n.x[i - 1].v.k === 'pow' && beside(s, t) !== s + t;
-          s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (near: 3 − erf^x(2)60%, right after it: 60% of the 3, not of erf(2)^x as with a space, NG-840) // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
+          s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) || besideOne(n.x[i - 1].v, q.v) ? s + ' ' + t : beside(s, t); continue; } // (near: 3 − erf^x(2)60%, right after it: 60% of the 3, not of erf(2)^x as with a space, NG-840) // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
         const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? (ofUnit(q.v) ? '·' : '×') : ' ' + q.op + ' ';
         s += op + f(q, i);
       }
@@ -100,6 +100,8 @@ function write(n: Tree): string {
 }
 // (3 m of a value of where, or drawn upright: with its space, or it could be the m that has a value, NG-549)
 const ofUnit = (n: Tree): boolean => (n.k === 'pow' ? ofUnit(n.base) : n.k === 'name' && !!n.unit);
+// (1\frac12 of the notation, no brackets typed: 1 (1/2) with a space, which says how it was read (asks.ts, notices); in a book it is 1½, D-197)
+const besideOne = (l: Tree, n: Tree): boolean => (n.k === 'pow' ? besideOne(l, n.base) : l.k === 'num' && /^\d+$/.test(l.text) && properFraction(n) !== '');
 // what a tree means, as a text to compare: brackets around one thing, the kind of a product (3x, 3 × x) and the way a call is written are left out; a × b / c from
 // the left. The same means the same value; not all that have the same value are the same here (x + y, y + x)
 function meaning(n: Tree): string {
@@ -224,6 +226,19 @@ export function keyBeside(before: string, text: string): string {
   if (!w || w.length > 40 || text.length > 200) return text;
   const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');
   return sameText(w + t, w + ' ' + t) ? text : ' ' + text;
+}
+/** Is a closing bracket typed at s (nothing selected: s = e) one that is there already? (2.3.1, D-195) A key as √ or sin puts its ")" after the caret; one typed there too was a second one, √(12)).
+ *  Only when no bracket of the text waits for it: in (√(12) the ")" that is typed closes the first. In quotes it is a letter as any other. */
+export function closesThere(v: string, s: number | null, e: number | null, text: string): boolean {
+  if (s === null || s !== e || text.length !== 1 || !')]}'.includes(text) || v[s] !== text) return false;
+  const open = '([{'[')]}'.indexOf(text)];
+  let n = 0, quote = '';
+  for (let i = 0; i < v.length; i++) {
+    const c = v[i];
+    if (i === s && quote) return false;
+    if (quote) { if (c === quote) quote = ''; } else if (c === '"') quote = c; else if (c === open) n++; else if (c === text) n--;
+  }
+  return n <= 0;
 }
 /** The text of a tree for the field. Throws for one that has none. */
 export function typedText(n: Tree): string {

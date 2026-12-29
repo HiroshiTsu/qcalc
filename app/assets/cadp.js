@@ -456,6 +456,34 @@ function CADP() {
     if (!/endsolid/i.test(text)) say.cut(N);
     return meshOut(checkPos(Float32Array.from(v)), v.length / 9, 'STL', { binary: false, notes: N });
   }
+  // ((2.3.2, CM-1) the triangles of a face of more than three corners (OBJ, PLY; the corners ids in V, x y z each). A fan from its first corner is right for a convex
+  // face only: over a notch the triangles lie on each other, the volume comes out right but the area was up to 14 % too large, and the notch was drawn filled.
+  // A face with a corner that turns inward: its ears cut off one after another, seen along its normal
+  function faceTris(ids, V, tri) {
+    const n = ids.length;
+    if (n === 4) { // (most of them: the two triangles of the fan turn the same way)
+      const a = ids[0] * 3, b = ids[1] * 3, c = ids[2] * 3, d = ids[3] * 3, x = V[a], y = V[a + 1], z = V[a + 2], bx = V[b] - x, by = V[b + 1] - y, bz = V[b + 2] - z, cx = V[c] - x, cy = V[c + 1] - y, cz = V[c + 2] - z, dx = V[d] - x, dy = V[d + 1] - y, dz = V[d + 2] - z;
+      if ((by * cz - bz * cy) * (cy * dz - cz * dy) + (bz * cx - bx * cz) * (cz * dx - cx * dz) + (bx * cy - by * cx) * (cx * dy - cy * dx) >= 0) { tri.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]); return; }
+    }
+    const X = ids.map((k) => k * 3), N = [0, 0, 0], o = X[0], P = [];
+    for (let j = 0; j < n; j++) { const a = X[j], b = X[(j + 1) % n], u = [V[a] - V[o], V[a + 1] - V[o + 1], V[a + 2] - V[o + 2]], w = [V[b] - V[o], V[b + 1] - V[o + 1], V[b + 2] - V[o + 2]]; N[0] += u[1] * w[2] - u[2] * w[1]; N[1] += u[2] * w[0] - u[0] * w[2]; N[2] += u[0] * w[1] - u[1] * w[0]; }
+    const A = N.map(Math.abs), ax = A[0] >= A[1] && A[0] >= A[2] ? 0 : A[1] >= A[2] ? 1 : 2, i = (ax + 1) % 3, k = (ax + 2) % 3, sg = N[ax] < 0 ? -1 : 1, tiny = 1e-12 * A[ax];
+    for (const a of X) P.push([V[a + i] - V[o + i], V[a + k] - V[o + k]]);
+    const turn = (a, b, c) => sg * ((P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[b][1] - P[a][1]) * (P[c][0] - P[a][0]));
+    const L = Array.from({ length: n }, (_, j) => j), put = (a, b, c) => { tri.push(ids[a], ids[b], ids[c]); };
+    if (n < 5000 && L.some((j) => turn((j + n - 1) % n, j, (j + 1) % n) < -tiny)) {
+      const same = (a, b) => P[a][0] === P[b][0] && P[a][1] === P[b][1];
+      // (corners in a straight line give no triangle worth having: only when nothing else is left)
+      for (let j = 0, miss = 0, flat = false; L.length > 3;) {
+        const m = L.length; j %= m;
+        if (miss >= m) { if (flat) break; flat = true; miss = 0; }
+        const a = L[(j + m - 1) % m], b = L[j], c = L[(j + 1) % m], t = turn(a, b, c);
+        if (t < -tiny || (t <= tiny ? !flat : L.some((q) => q !== a && q !== b && q !== c && !same(q, a) && !same(q, b) && !same(q, c) && turn(a, b, q) >= 0 && turn(b, c, q) >= 0 && turn(c, a, q) >= 0))) { j++; miss++; continue; }
+        put(a, b, c); L.splice(j, 1); miss = 0; flat = false;
+      }
+    }
+    for (let j = 1; j + 1 < L.length; j++) put(L[0], L[j], L[j + 1]);
+  }
   function checkPos(pos) { for (let k = 0; k < pos.length; k++) if (!fin(pos[k])) throw err('bad-number'); return pos; }
   function obj(bytes) {
     const text = decodeText(bytes).replace(/\\[ \t]*\r?\n/g, ' '), V = [], tri = [], N = newNotes(); // (a line ending in "\\" goes on in the next)
@@ -467,7 +495,8 @@ function CADP() {
         const idx = s.split(/\s+/).slice(1).map((w) => { const k = parseInt(w.split('/')[0], 10); return k < 0 ? V.length / 3 + k : k - 1; });
         if (idx.some((k) => !Number.isInteger(k) || k < 0 || k >= V.length / 3)) throw err('obj-index');
         if (idx.length < 3) say.bad(N);
-        for (let j = 1; j + 1 < idx.length; j++) { tri.push(idx[0], idx[j], idx[j + 1]); if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3); }
+        if (idx.length === 3) tri.push(idx[0], idx[1], idx[2]); else if (idx.length > 3) faceTris(idx, V, tri);
+        if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3);
       } else if (s.startsWith('o ') || s.startsWith('g ')) groups++;
       // (lines, points, curves and curved surfaces; the rest of the words of OBJ say how to draw, not what)
       else { const k = /^(l|p|curv2?|surf) /.exec(s); if (k) say.skip(N, k[1]); }
@@ -501,6 +530,8 @@ function CADP() {
     if (xi < 0 || yi < 0 || zi < 0) throw err('ply-broken');
     const faceProp = fe.props.find((p) => p.list && /vertex_ind/.test(p.name)) || fe.props.find((p) => p.list);
     if (!faceProp) throw err('ply-broken');
+    const known = elems.indexOf(ve) < elems.indexOf(fe); // (the places of the corners are read before the faces, as nearly always)
+    const face = (ids) => { if (ids.length > 3 && known && ids.every((k) => k >= 0 && k < ve.n)) faceTris(ids, V, tri); else for (let j = 1; j + 1 < ids.length; j++) tri.push(ids[0], ids[j], ids[j + 1]); };
     if (fmt === 'ascii') {
       const words = new TextDecoder('latin1').decode(bytes.subarray(body)).split(/\s+/).filter(Boolean); // quiet: the spaces
       let w = 0;
@@ -508,7 +539,7 @@ function CADP() {
         for (let k = 0; k < e.n; k++) {
           if (e === ve) { for (let j = 0; j < e.props.length; j++) { const x = Number(words[w++]); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
           else for (const p of e.props) {
-            if (p.list) { const c = parseInt(words[w++], 10); const ids = []; for (let j = 0; j < c; j++) ids.push(parseInt(words[w++], 10)); if (e === fe && p === faceProp) { if (!(c > 2)) say.bad(N); for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); } }
+            if (p.list) { const c = parseInt(words[w++], 10); const ids = []; for (let j = 0; j < c; j++) ids.push(parseInt(words[w++], 10)); if (e === fe && p === faceProp) { if (!(c > 2)) say.bad(N); face(ids); } }
             else w++;
           }
           if (w > words.length) throw err('ply-broken');
@@ -524,7 +555,7 @@ function CADP() {
           if (e === ve) { for (let j = 0; j < e.props.length; j++) { const p = e.props[j]; if (p.list) { const c = rd(p.ct); for (let q = 0; q < c; q++) rd(p.it); continue; } // quiet: a list of a vertex, not its place
             const x = rd(p.t); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
           else for (const p of e.props) {
-            if (p.list) { const c = rd(p.ct); if (c > 64) throw err('ply-broken'); const ids = []; for (let j = 0; j < c; j++) ids.push(rd(p.it)); if (e === fe && p === faceProp) { if (!(c > 2)) say.bad(N); for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); } }
+            if (p.list) { const c = rd(p.ct); if (!(c >= 0 && c * (SZ[p.it] || 1) <= bytes.length - o)) throw err('ply-broken'); const ids = []; for (let j = 0; j < c; j++) ids.push(rd(p.it)); if (e === fe && p === faceProp) { if (!(c > 2)) say.bad(N); face(ids); } }
             else rd(p.t);
           }
           if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3);

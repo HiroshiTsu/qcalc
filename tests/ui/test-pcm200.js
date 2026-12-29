@@ -8,11 +8,12 @@
 //   PC05 German (decimal comma): 44,1 kHz is read; the answers with a comma (10,584 MB); dark, 360 px, large text: nothing wider than the screen
 //   PC--  no page errors
 // Usage: node test-pcm200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { rng, seedOf } = require('../lib/seeded.js');
 const SEED = seedOf('pcm200'), rnd = rng(SEED);
 const { execFileSync } = require('child_process');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -96,7 +97,7 @@ print(json.dumps(bad[:4]))
   // PC04
   const e = [];
   for (const v of [{ f: '8 kHz', n: '0', ch: '1', t: '1 s', fm: '' }, { n: '65' }, { n: '8', ch: '1.5' }, { ch: '1', f: 'kHz kHz (' }, { f: '0' }]) e.push((await H.set(v)).msg);
-  check('PC04', '0 bits, 65 bits, 1.5 channels, a frequency not understood, 0 Hz: each said', /Bits a sample: a whole number from 1 to 64/.test(e[0]) && /from 1 to 64/.test(e[1]) && /Channels: a whole number/.test(e[2]) && /Not understood: kHz kHz \(/.test(e[3]) && /sampling frequency: more than 0 Hz/.test(e[4]), e);
+  check('PC04', '0 bits, 65 bits, 1.5 channels, a frequency not understood, 0 Hz: each said', /Bits per sample: a whole number from 1 to 64/.test(e[0]) && /from 1 to 64/.test(e[1]) && /Channels: a whole number/.test(e[2]) && /Not understood: kHz kHz \(/.test(e[3]) && /sampling frequency: more than 0 Hz/.test(e[4]), e);
   await H.ctx.close();
   // PC05
   const D = await open(browser, { lang: 'de', locale: 'de-DE', dark: true, w: 360, settings: { text_size: 'xlarge' } });

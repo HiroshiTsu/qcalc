@@ -12,8 +12,9 @@
 //   CW04 the message in Japanese and German
 //   CW--  no page errors
 // Usage: node tests/ui/test-caswrong210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -112,7 +113,7 @@ async function open(browser, o) {
   const say = {};
   for (const lang of ['ja', 'de']) { P = await open(browser, { lang, settings: { angle: 'deg' } }); say[lang] = (await P.calc('laplace(sin(t), t, s)')).msg; await P.ctx.close(); }
   check('CW04', 'ja: ' + say.ja + ' | de: ' + say.de, say.ja === '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）' &&
-    say.de === 'Konnte nicht berechnen: das symbolische Rechnen (Giac) rechnet im Bogenmaß; den Winkel auf Bogenmaß stellen', say);
+    say.de === 'Nicht berechenbar: Das symbolische Rechnen (Giac) rechnet im Bogenmaß; den Winkel auf Bogenmaß stellen', say);
   check('CW--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);

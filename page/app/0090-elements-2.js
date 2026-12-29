@@ -19,7 +19,8 @@
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
-      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−');
+      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−')
+      .replace(/\+\/[-−]/g, '±'); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2)
   }
   // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
   // read as n·P·r (units and constants) and nCr as an unknown r)
@@ -47,9 +48,14 @@
   //   words    5足す3, 2 to the power of 3 (core/src/spoken.ts). names: those of the notes, which are no words
   const TEX_IN = /\\[A-Za-z%({[|$]/;
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
-  function givenExpr(s, names) {
-    const t = String(s);
+  function givenRead(s, names) {
+    const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
+    // ((NW-1) 15% de precio, mitad de media, 距離の半分 in the notes and their tables: a name of theirs is one value beside the words, as #1 is; what is not read so goes on as it was)
+    // (and a variable of the user's beside words, half of price; what defines one is read below, its value by itself)
+    const own = names && names.length ? names : definedVars.size && !QalcCore.names.defines(t) ? Array.from(definedVars).filter((n) => !definedVars.funcs.has(n)) : null;
+    const rows = own ? QalcCore.names.namesAsRows(t, own) : null, named = rows ? rows.back(givenExpr(rows.text)) : '';
+    if (named && !named.includes(QalcCore.tree.UNREAD)) return named;
     if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
       const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
       const read = (x) => { try { return Bridge.readTeX(x.trim()); } catch (e) { return ''; } };
@@ -65,9 +71,69 @@
       const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
-    const w = toInternal(normalizeJa(t)).trim();
-    return QalcCore.spoken.spokenExpr(w, names);
+    // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
+    if (dotInComma(t)) return '';
+    // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
+    const typed = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
+    if (!typed) return / for (?!\()/.test(t) && !QalcCore.symbols.own('for') ? 'for' + QalcCore.tree.UNREAD : ''; // (ms for 16,000 is no for(16, 0))
+    // ((2.3.1, D-228) solve x^2 − 5x + 6 = 0, solve 3x = 6 for x: all of it is what is solved. The engine took solve(x^2), without a word, and then − 5x + 6 = 0: x = 6/5 (2.3.0 too))
+    const eq = QalcCore.asks.solveSaid(typed, (x) => givenExpr(x, names)); if (eq) return eq;
+    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
+    const mine = QalcCore.localwords.standIn(typed, (n) => /^[a-z(]/.test(QalcCore.spoken.spokenExpr(n + '(2)'))); if (mine) return (givenExpr(mine[0], names) || mine[0]).split(mine[1]).join(mine[2]); // (a function of the user, サイン(サイン(2)), 税込(1000)足す500: ON-1)
+    const w = QalcCore.localwords.plusMinus(typed); // (5 plus or minus 0.1, 5 más o menos 0,1: ±, 2.3.2)
+    // ((DF-1) w := a mile in km, vol = 2 hundred 50: what a name is given is read as it is alone; it was a · mi · in · km, 2 × 100 × 50)
+    const d = QalcCore.names.defines(w); if (d && d.body.trim() && !(d.sign === '=' && /^[xyz][\u3040-\u9fff\uac00-\ud7af]/.test(d.name) && givenExpr(d.name, names)) /* (x足す3 = 11, xの半分 = 10, DF-2: no name; x座標 = 5 is one) */) { const e = givenExpr(d.body, (names || []).concat(QalcCore.names.argsOf(d.args))); return e ? d.head + e : w === typed ? '' : w; }
+    // ((DF-2) half of x = 10, x > a dozen, 2 x where x = half an hour: each side, and what where gives; it was (x = 10)/2)
+    // ((DF-4) 2 × (half of 8), max(five, 3) too; and 2 × (1 h 5 USD), 5 EUR 5 + 1 are asked about, as 5 EUR 5 is)
+    const alone = (x) => givenExpr(x, names) || x, inside = QalcCore.sides.inBrackets(w, alone), all = inside === w || inside.includes(QalcCore.tree.UNREAD) ? inside : alone(inside);
+    if (all !== w && (inside.includes(QalcCore.tree.UNREAD) || QalcCore.tree.parse(all).k !== 'refused')) return all; // ((7の半分)の平方根 is read by the words of the whole)
+    const sides = QalcCore.sides.bySides(w, alone); if (sides !== w) return sides;
+    if (partOnly(w)) return stopped(w);
+    let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
+    const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
+    const form = QalcCore.asform.formAsked(w, names); if (form) return (givenExpr(form[0], names) || form[0]) + ' to ' + form[1]; // (255 in hex, 0.75 als Bruch, 255を2進数に: AF-1)
+    // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
+    /** @param {string} w @returns {string} */
+    const words = (w) => {
+      const e = QalcCore.spoken.spokenExpr(w, names); if (e.includes(QalcCore.tree.UNREAD)) return e; // (sine of 30 squared: asked, SL-3)
+      const passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
+      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+      return QalcCore.phrases.pairOf(one, w, names) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
+    };
+    // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
+    /** @param {string} w @returns {string} */
+    const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
+    const said = words(w); if (said.includes(QalcCore.tree.UNREAD.repeat(2))) return said; // (natural log of 5 squared, サイン30の階乗: asked, not given to the phrases, SL-4)
+    const made = ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |% (?:de |di )?[IT]VA|^(?:total \d|trois quarts|[\d.]+ ?% off |twice |double )/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
+    if (!made && (gate ? gate === 'no' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
+    return made || (w === typed ? '' : w);
   }
+  // (the word alone where a bracket is next to it: addʼ(5)(2) is a call, which the engine works out without the name: 0, AD-1)
+  const stopped = (w) => { const m = /\p{L}+(?=\P{L}*$)/u.exec(w), k = m ? m.index + m[0].length : 0; return !m ? w : (w.slice(k).trim()[0] === '(' ? m[0] : w.slice(0, k)) + QalcCore.tree.UNREAD + (w.slice(k).trim()[0] === '(' ? '' : w.slice(k)); };
+  // (what an English word takes is the whole value beside it, or the text is not read: 2π squared was 2 × π², 2 to the power of 10^-3 (2^10)^-3, 9% percent a remainder. 5 km squared and 3^2 factorial are read)
+  function partOnly(w) {
+    const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
+    for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
+      const v = m[1].split(/(?:^| )[-+−×÷*=] ?|[,;]|\b(?:of|(?!(?:thousand|million|billion|ans)\b)[a-z]{3,})\b/i).pop().trim(), kind = m[2].toLowerCase(); if (QalcCore.symbols.own(m[2])) continue; // (AN-1)
+      if (/\d ?(?:π|pi\b|e\b)|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
+      if (/^per ?cent$|^degree/.test(kind) && /[%‰]/.test(v)) return true;
+      if (/^(?:raised|to) /.test(kind) && /\dx$/.test(v)) return true;
+      if (kind === 'per cent' && !/^(?:\d[\d.,\s]*|\([^()]*\)|ans|#\d+)?$/.test(v)) return true;
+      if (kind === 'factorial' && (/\dx$|thousand|million|billion/i.test(v) || !/^(?:[\p{L}\d.,\s#]*(?:(?:\^\d+|[²³])$)?|\([^()]*\))$/u.test(v))) return true;
+    }
+    // (7 divided by 1/2/4, by 10^3/4, by 3/4°, over √3/4: more is typed on to it than one 3/4, and it would be by its first part)
+    if (/\b(?:divided by|over) (?!\d[\d.]*\/\d[\d.]*(?:$|[\s)\],;]))\S*\/\d/i.test(w)) return true;
+    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /(?:[^\s(+−×÷*/^=,;-]\s+times\b|\badd\b(?=.*\band\b)).*(?:±|(?<![^\W\d]\([^()]*)\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
+  }
+  // (no reader has the text, and the engine would leave a word out or take it for another: |7| factorial was 7, 5 EUR per cent per a cent, 20% da 1:30 of decares, 3/4% acres a remainder)
+  function leftOver(w, names) {
+    const m = /(?<=[^\s(+−×÷*/^=,;-]\s*)\b(factorial|cube|per cent)(?=\s*(?:$|[-+−×÷*/=,)]|of\b))/i.exec(w) || /\b(factorial) of\b/i.exec(w) || /% ?(da) /.exec(w) || /(?:[\d.,][/:]\d+ ?%|[€$£¥][\d.,]+\/\d+) ?(?!(?:and|per|minus|plus|times|von|dari)\b)(\p{L}{3,})/u.exec(w);
+    return !!m && !(names || []).includes(m[1]); // (5 + cube −3, factorial −0.5 and times(5)(2) are functions)
+  }
+  // ((2.3.2, ER-13) 3 +/- 1, 3 plus or minus 1: a ± that was typed, in other signs or in words; it was taken for the page's own, and there was no answer, for no digit of 3 was sure)
+  /** @param {string} t @param {string} sent @returns {string} */
+  normalizeExpr.withPM = (t, sent) => (sent.includes('±') && !t.includes('±') ? normalizeExpr(t) : t);
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
     if (n === v) return;
@@ -80,7 +146,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -107,17 +173,64 @@
     fieldSteps.quiet = false;
     return true;
   }
+  // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
+  // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
+  // In the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
+  // A text that reads the same without the words of the language (names, English, numbers) stays as it was typed)
+  /** @param {string} [from] */
+  QC.give.notes = (from) => {
+    const W = QalcCore.localwords, table = (window.QCALC_WORDS || {})[from || LANG];
+    if (!W || !table) return;
+    const as = (t, f) => { W.useWords(t); try { return f(); } finally { W.useWords((window.QCALC_WORDS || {})[LANG]); } };
+    const inSigns = (text, names) => {
+      const t = String(text || ''), m = QalcCore.names.noteLine(t), body = m ? m.body : t, read = () => normalizeExpr.typed(body, false, names || []);
+      try { if (!body.trim() || as(table, () => formatProblem((QalcCore.names.namesAsRows(body, names || []) || { text: body }).text))) return text; const e = as(table, read); return !e || e === as(null, read) || e.includes(QalcCore.tree.UNREAD) ? text : t.slice(0, t.length - body.length) + toDisplay(e); } catch (x) { return text; }
+    };
+    const memo = (o) => {
+      const lines = Array.isArray(o.lines) ? o.lines : [], names = lines.flatMap((l) => { const m = QalcCore.names.noteLine(String(l || '')); return m ? [m.name] : []; });
+      const c = Object.assign({}, o, Array.isArray(o.lines) ? { lines: lines.map((l) => inSigns(l, names)) } : {}), T = o.table;
+      if (T && Array.isArray(T.cols) && Array.isArray(T.rows)) { const N = T.cols.map((x) => String(x.n)); c.table = Object.assign({}, T, { cols: T.cols.map((x) => Object.assign({}, x, { f: x.f ? inSigns(x.f, N) : x.f })), rows: T.rows.map((r) => (Array.isArray(r) ? r.map((v) => inSigns(v, N)) : r)) }); }
+      return c;
+    };
+    // (every formula of a box is a line; what has no number, no answer before and no unknown is a choice of the tool, or a name)
+    const box = (x) => String(x).split('\n').map((l) => (QalcCore.names.hasValue(l) ? inSigns(l) : l)).join('\n');
+    const deep = (v) => (typeof v === 'string' ? box(v) : Array.isArray(v) ? v.map(deep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);
+    const keeps = store.saved, one = { nf: 'x', toEngine: (t) => t, toShown: (t) => t }, all = { nf: 'y', toEngine: (t) => t, toShown: box };
+    let here = []; try { here = Object.keys(localStorage); } catch (x) { }
+    for (const k of new Set(keeps.keys().concat(here))) {
+      const e = keeps.entry(k), v = k !== 'qalc.history' && e && (e.kind === 'expr' || e.kind === 'table') ? store.kept(k, null) : null;
+      if (!v) continue;
+      const n = k === 'qalc.notes' ? (Array.isArray(v.memos) ? Object.assign({}, v, { memos: v.memos.map(memo) }) : v) : e.own ? deep(v) : keeps.decode(k, keeps.encode(k, v, one), all);
+      if (JSON.stringify(n) === JSON.stringify(v)) continue;
+      // (a box of a tool keeps beside it what was typed in another number format: that is not what is there now)
+      if (e.own && n.src) for (const b of Object.keys(n.src)) if (n[b] !== v[b]) delete n.src[b];
+      store.persist(k, n);
+      for (const h of store.formHooks) if (h.k === k) h.set(n);
+      if (from && k === 'qalc.draft' && !kept && exprEl.value === v) { exprEl.value = n; exprChanged(); }
+    }
+    if (!from) store.persist('qalc.wordslang', ''); // (done: nothing is left for the next start)
+  };
   // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
   // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
   function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
+  // ((2.3.1, PM-2) a ± that is typed and looks as the page's own, 1.23456789012345±5E-15, is remembered as the user's: it was dropped, as those of the values the page puts in are. What is
+  // typed comes a key at a time, or is pasted; a value the page puts in, or a line taken up again, comes whole)
+  QalcCore.engine.widthsKept(store.get('qalc.widths', []));
+  const typedWas = { field: '', line: '' }; // what stood in the field, and in the line, before the last change
+  const widthsNow = (now, was) => { const l = now.includes('±') ? QalcCore.engine.widthsTyped(toInternal(now), toInternal(was)) : null; if (l) store.persist('qalc.widths', l); };
+  document.addEventListener('focusin', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string') typedWas.field = f.value; });
+  document.addEventListener('input', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string' && f.value.length < 5000) { widthsNow(f.value, typedWas.field); typedWas.field = f.value; } }, true);
   function exprChanged(typed) {
+    { const now = exprEl.value, was = typedWas.line; typedWas.line = now; if ((typed === true && !ML.sync) || Math.abs(now.length - was.length) < 4) widthsNow(now, was); }
     if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
     syncTyping();
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
     noteField();
-    saveDraft();
+    // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
+    QC.now.touch();
+    if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
     autosize();
     updateSuggest(typed === true);
     updateMathView();
@@ -133,26 +246,43 @@
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
+  asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
+    const l = QalcCore.tree.leftName(asRead(raw));
+    return !l ? '' : l.way ? trf('t.the-value-goes-after-type.58d003', 'The value goes after “{0}”: type {1}', '「{0}」の値は後ろに書きます。{1} と入れてください', l.name, toDisplay(l.way))
+      : trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', toDisplay(l.cut));
+  };
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
-  function treeProblem(raw, sent) { // (sent: already in the engine's form)
+  function treeProblem(raw, sent, typed) { // (sent: already in the engine's form; typed: what it was made from)
     const t = sent ? raw : asRead(raw);
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
+    const one = n.k !== 'refused' && /integrate|∫/.test(t) ? QalcCore.asks.oneLimit(t) : null; // (integrate(x^2, 0): the 0 was left out)
+    if (one) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...one.map(toDisplay));
     if (n.k !== 'refused') return '';
-    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.tree.UNREAD, ''));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
     if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
-    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
-    if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
+    // (dy/dx, d/dx with nothing after it: how a derivative is written, D-181)
+    if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write the expression to differentiate: d/dx (x^2)', '{0} だけでは計算できません。微分する式も入力してください。例：d/dx (x^2)', a);
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
+    if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
+    // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
+    // ((2.3.2, SC-2) 15 l'heure, 15 all'ora: the word as it is typed, not « l », which is the litre)
+    const whole = /^\p{L}{1,4}$/u.test(a) ? new RegExp("(?<!\\p{L})" + a + "['’]\\p{L}+", 'iu').exec(typed || raw) : null; // regex-ok: the word of a message
+    if (n.why === 'word' && whole) return trf('t.is-not-a-known-unit-or-name.644b98', '“{0}” is not a known unit or name. Check the spelling', '「{0}」という単位や名前は見つかりません。つづりを確認してください', clip(whole[0], 40));
+    if (n.why === 'word' && n.first) return trf('t.is-not-a-known-unit-or-name.372fb9', '“{0}” is not a known unit or name. Check the spelling, or type {1} for a product', '「{0}」という単位や名前は見つかりません。つづりを確認してください。掛け算なら {1} と書きます', a, b);
+    if (n.why === 'word') return trf('t.is-not-a-known-unit-or-name.644b98', '“{0}” is not a known unit or name. Check the spelling', '「{0}」という単位や名前は見つかりません。つづりを確認してください', clip(a, 40));
+    if (n.why === 'function') return trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
-    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
-    return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
+    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is not something to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」は値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
-  const isOpen = (raw) => { const t = asRead(raw), n = QalcCore.tree.parse(t); return QalcCore.tree.wordForName(t) ? false : n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
+  const isOpen = (raw) => { const t = asRead(raw), n = QalcCore.tree.parse(t); return QalcCore.tree.wordForName(t) ? false : n.k === 'refused' ? /^(?:hole|bars|word|function)$/.test(n.why) && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -211,6 +341,8 @@
     mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
   }
   mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
+  // ((LW-2) and when its place gets narrower or wider: 📈 comes in beside it a moment after the notation, and "…" stood over the button)
+  if (window.ResizeObserver) new ResizeObserver(() => { edgeFade(mathEl); mathMarks(); }).observe(mathEl);
   onScreen(1, () => { if (!kept && !mathEl.hidden) updateMathView(); });
   // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
   // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
@@ -275,11 +407,12 @@
   Bridge.plainNotes = (/** @type {any} */ N) => {
     const notes = [];
     if ((N.list || N.apart) && !commaMode) {
-      notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: {0} is of {1} values here (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
-        : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+      notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: here {0} is worked out from {1} values (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
+        : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values; it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
         N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
+    if (N.mixed) notes.push(trf('t.worked-out-as-a-whole-number.9f572c', 'Worked out as {0} (a whole number and a fraction: {1})', '{0} と読みました（帯分数は {1}）', N.mixed[0], N.mixed[1])); // ((2.3.1, D-197) 1\\frac12 of the textbook input, 0.5 with nothing said until then)
     if (N.cold) notes.push(Bridge.tooColdText()); // ((2.3.0, NG-755) −300 °C to K was −26.85 K with no word)
     return notes;
   };
@@ -314,7 +447,7 @@
       // letters multiplied, also without an error of its own: eigenvalues([[2,1],[1,2]]) = e × i grams × e × n attolitres …, foo(3) = 3 fB·B;
       // there is no answer then (undoneMessage))
       if (!callKind.get(n)) {
-        let one = definedVars.has(n);
+        let one = definedVars.has(n) || (!called && QalcCore.asks.unitWord(n)); // (hours (3), UN-1)
         if (!one) {
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
@@ -333,6 +466,8 @@
       if (da) notes.push(engineOpts.shown().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
         : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
+    // ((2.3.1, S-29) the other way round, sin(π/6) with degrees set)
+    if ((opts || engineOpts.shown()).angle === 'deg' && N.pi) notes.push(trf('t.angle-in-degrees-is-of.439665', 'Angle in degrees: {0} is for {1} degrees. For radians, type ({1}) rad', '角度は度です。{0} の {1} は、ラジアンではなく度として計算しました。ラジアンなら ({1}) rad と書いてください', ...N.pi));
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
     const neg = N.root;
@@ -354,11 +489,11 @@
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
-  // done: after = (not while typing)
+  // done: after = (not while typing), or the text as it was typed
   async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr, typeof done === 'string' ? done : '')); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -373,8 +508,8 @@
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = asRead(raw);
     if (!expr) return {};
-    const fp = formatProblem(raw);
-    if (fp) return { note: fp, error: true };
+    const fp = formatProblem(raw), blank = QalcCore.tree.awaits(expr); // (sin(), gcd(12,): still being filled in, as runPreview)
+    if (fp) return blank ? {} : { note: fp, error: true };
     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
@@ -387,9 +522,9 @@
     if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (k.kind === 'absent' && k.why === 'late') return { note: '…' };
     const none = whyNone(r, r.srcExpr);
-    if (none) return { note: none, error: true };
+    if (none) return blank ? {} : { note: none, error: !(r.messages || []).some((m) => isNote(m, 'few')) };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
-    return { result: resultText(r), note: warns.join(' ') };
+    return { result: QC.seen.reply(raw, r), note: warns.join(' ') };
   }
   // the answer of the engine for a preview (rx: the expression with its lines put in; expr: as typed; edH: the line being edited)
   async function previewAnswer(rx, expr, edH) {
@@ -413,16 +548,20 @@
     nodes.msg.textContent = q.note || '';
     return true;
   }
+  // ((2.3.1, EX-1) = is pressed: no preview of what was typed is still to come, neither one waiting for its 160 ms, nor one behind another, nor one behind the names. = says why it does not
+  // work an expression out and is done at once; the preview after it took that away (6:2 and = within 160 ms: nothing was said at all)
+  function stopPreview() { clearTimeout(previewTimer); previewAgain = false; previewGen.next(); }
   async function runPreview() {
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
+    if (QC.names.now()) { const pg = previewGen.now(); QC.names.done().then(() => { if (!QC.turn.busy() && previewGen.current(pg)) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
     const expr = raw && asRead(raw);
     if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
-    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
+    if (fp && (isOpen(raw) || QalcCore.tree.awaits(asRead(raw)))) { showPreview(null); return; } // (more is coming; D-195: gcd(12,), an argument still to be typed)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
@@ -450,8 +589,10 @@
   // number and its unit. The groups before the decimal point are shown with commas (1,234,567);
   // the decimals and the space before a unit stay as they are (3.141 592 654, 12.345 km).
   // inDecimals: the text continues the decimals of a number (the end of a shortened preview).
-  function displayText(t, inDecimals) {
+  // said: with the or and and of the page's language (answerWords)
+  function displayText(t, inDecimals, said) {
     if (!t) return '';
+    if (said) return answerWords(displayText(t, inDecimals));
     // (1.12.0) the number format: the decimal sign and the separators first, then the digit groups
     t = answerDisplay(t);
     if (t.indexOf('\u202f') >= 0 || t.indexOf('\u2009') >= 0) {
@@ -475,7 +616,8 @@
     const head = t.replace(/…$/, '');
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
   }
-  function displayResult(h) {
+  function displayResult(h, said) {
+    if (said && !h.tool) return answerWords(QC.seen.line(h));
     if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
     const t = shownText(h);
     if (h.cmp) return t;
@@ -483,9 +625,16 @@
   }
   // (1.16.0, the review of 11-24, R8) an answer as it is copied: as shown, but without the groups of digits (24690, not 24,690,
   // which pasted back into QCalc is read as two values; a spreadsheet reads both)
+  // ((2.3.1, CP-1) 1/7 ≈ 0.142857142857143, where the fraction is what was typed (D-196): copied as 0.142857142857143, a number that can be pasted, as until 2.3.0. A fraction worked out
+  // (7/12 ≈ 0.583… of 1/3 + 1/4, 1/3 of 2/6) is copied with its decimal, as before
+  function typedAgain(h) {
+    const bare = (x) => String(x).replace(/[÷∕:]/g, '/').replace(/−/g, '-').replace(/[\s()]/g, '');
+    const e = h.expr || h.typed; // (typed: of an answer that is no line yet)
+    return !!e && !h.tool && !h.cmp && QalcCore.asks.endless(String(e)) && bare(QalcCore.answer.firstForm(String(h.result))) === bare(e);
+  }
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(resultOf(h));
+    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : resultOf(h));
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -555,7 +704,7 @@
   }
   function copyDisplayResult(h) {
     const t = copyResultText(h);
-    return h.cmp ? t : (h.approx && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
+    return h.cmp ? t : ((h.approx || typedAgain(h)) && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
   }
   function resultText(r) {
     if (!r || !r.result) return '';
@@ -636,10 +785,30 @@
     }
     return at;
   }
+  // ((2.3.1, the owner's list of 12-26) "x = 3 or x = 2": the engine's or and and in the language of the page, where an answer is seen or heard. What is kept, copied
+  // and written to a file has the engine's words, which QCalc reads in every language ("o" typed is a unit or a letter): back takes the page's away again
+  /** @param {string} t @param {boolean} [back] @returns {string} */
+  function answerWords(t, back) {
+    if (t.length > 20000 || t.includes('"')) return t;
+    const or = trf('t.or.d96658', '{0} or {1}', '{0} または {1}', '', ''), and = ' ' + AND_WORD() + ' '; // (Spanish: ∧, its y is a letter of the answer)
+    const put = (/** @type {string} */ x, /** @type {string} */ from, /** @type {string} */ to) => x.split(from).join(to);
+    return back ? put(put(t, or, ' or '), and, ' and ') : put(put(t, ' or ', or), ' and ', and);
+  }
+  // ((2.3.1, D-228, the owner's choice of 12-28) the answer of an equation, = [3  2] of solve(x² − 5x + 6 = 0), as it is seen and heard: x = 3, x = 2 (core/src/asks.ts, solutions). What is
+  // kept, copied, written to a file and used by #n and ans is the engine's answer as before. expr: as it is shown; own: text as displayResult or resultText writes it)
+  const LIST_SEP = () => (JA ? '、' : commaMode ? '; ' : ', ');
+  const solved = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const l = QalcCore.asks.solutions(String(expr || ''), asRead, own); return l ? l.join(LIST_SEP()) : own; };
+  // (value: of the preview, what x = 3 stands for: = 3, which Ctrl+C copies)
+  const previewIs = { seen: '', value: '' };
+  QC.seen = {
+    line: /** @param {any} h @returns {string} */ (h) => (h.tool || h.cmp ? displayResult(h) : solved(toDisplay(h.expr), displayResult(h))), reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => (r.comparison ? resultText(r) : solved(expr, resultText(r))),
+    show: /** @param {string} text @param {string} value @param {any} [msgs] */ (text, value, msgs) => { showResult(previewEl, text, msgs); previewIs.seen = text === value ? '' : previewEl.textContent; previewIs.value = value; },
+    value: () => { const t = previewEl.textContent || ''; return t && t === previewIs.seen ? previewIs.value : t; }
+  };
   // "= exact ≈ approximation" (or "Volume V = exact ≈ approximation") → its two lines; anything else: one line
   function resultLines(text) {
     const at = topApprox(text);
-    if (at.length !== 1 || / \|\| | or /.test(text)) return [text];
+    if (at.length !== 1 || / \|\| | or /.test(answerWords(text, true))) return [text];
     const a = text.slice(0, at[0]).trimEnd(), b = text.slice(at[0]);
     if (!/(^|\s)=\s/.test(a)) return [text];
     return [a, b];
@@ -648,7 +817,9 @@
   const hasUnits = (t) => /\d[   ]+[\p{L}µΩ°℃℉$€£¥₩]/u.test(t);
   // the numbers of a line of plain text: digits with their groups and decimals, and an exponent
   // ((2.2.1, HX-1) a hexadecimal number first, whole: the E of 0x1E6 is a digit; it was written 0x1 × 10⁶)
-  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
+  // ((2.3.1, BS-1) then one with letters among its digits, of base 12, 20 …, whole too: 12.429570A was written 12.42957A and 0.00…0A8A492372 0A8A492372, their zeros before the A
+  // taken for ending ones; 1.85E37J in base 20 as 1.85 × 10³⁷J)
+  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|((?=[\d.,]*[A-Z])(?![\d.,]*E[−-]?\d+(?![\dA-Z]))\d[\dA-Z]*(?:[.,][\dA-Z]+)?)|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
   // a number without its ending zeros (an approximation): 1.414 213 562 373 10 → 1.414 213 562 373 1, 2.50 → 2.5, 3.0 → 3
   // (the exponent kept as it is: 1.606 938 044 258 99E60 stays …E60, not …E6)
   function noEndZeros(num) {
@@ -710,7 +881,7 @@
       if (mm.index > at) line.append(t.slice(at, mm.index));
       // (not a part of a name or of a date such as 2026-11-23: only numbers that stand alone are changed)
       const before = t[mm.index - 1] || '';
-      if (mm[0][1] === 'x') { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
+      if (mm[0][1] === 'x' || mm[1]) { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
       const num = /[\p{L}_]/u.test(before) ? mm[0] : (approx ? noEndZeros(mm[0]) : mm[0]);
       line.append(...numberNodes(num));
       at = mm.index + mm[0].length;
@@ -730,7 +901,7 @@
     const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;
     return t.replace(re, (num, at, all) => {
       const b = all[at - 1] || '';
-      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#')) return num;
+      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#') || /^(?!E[−-]?\d+(?![\dA-Z]))[A-Z]/.test(all.slice(at + num.length, at + num.length + 12))) return num; // (123456A in base 12)
       const k = num.indexOf(NF.dec), i = k < 0 ? num : num.slice(0, k), f = k < 0 ? '' : num.slice(k + 1);
       const gi = i.length >= minG ? i.replace(GROUP3_END, NF.group) : i;
       const gf = f.length >= 5 ? f.replace(/(\d{3})(?=\d)/g, '$1\u202f') : f;
@@ -757,7 +928,7 @@
       ln: tr('t.natural-logarithm.040c26', 'natural logarithm', '自然対数'), log: tr('t.logarithm.138526', 'logarithm', '対数'), det: tr('t.determinant.b9e2cb', 'determinant', '行列式'), gcd: tr('t.greatest-common-divisor.63e051', 'greatest common divisor', '最大公約数'),
       lcm: tr('t.least-common-multiple.d6c841', 'least common multiple', '最小公倍数'), max: tr('t.maximum.e77a31', 'maximum', '最大値'), min: tr('t.minimum.bd164f', 'minimum', '最小値') };
     FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
-    const sep = () => (JA ? '、' : commaMode ? '; ' : ', '); // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
+    const sep = LIST_SEP; // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
     const W = {
       // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
       num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
@@ -876,18 +1047,46 @@
   function resultLine(t, approx, second) {
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
+    // ((2.3.1, D-228) x = 3, x = 2: each solution in a box, so that a line breaks between two of them; in letters, as "x = 3 or x = 2": the notation writes ≈ as =)
+    const sep = LIST_SEP(), each = t.split(sep);
+    if (each.length > 1 && each.every((x) => /^\s*[^\s\d]+ [=≈] /.test(x))) {
+      each.forEach((x, i) => { const box = el('span', { class: 'sol' }), last = i === each.length - 1; plainInto(box, x + (last ? '' : sep.trim()), /^\S+ ≈/.test(x)); line.append(box, last || JA ? '' : ' '); });
+      return line;
+    }
     if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
-    plainInto(line, t, approx);
+    plainInto(line, answerWords(t), approx);
     return line;
   }
-  function showResult(node, text) {
+  // ((D-226) msgs: the messages of the answer. $160, and beside it, small, what that is in the money of the region, ≈ ¥25,101.07: only shown; under it where the two do not fit in one line)
+  function showResult(node, text, msgs) {
+    showOnly(node, text);
+    const m = (msgs || []).find((x) => x && x.type === 'near');
+    if (!m || !node.childNodes.length) return;
+    const near = el('span', { class: 'r-near' });
+    plainInto(near, answerWords(groupText(displayResult({ result: String(text).includes('±') ? m.text : m.text.replace(/±[\d.E−+-]+/g, ''), approx: true }))), true); // (without the width that the page gave the decimals of a line, as the answer is)
+    node.append(near);
+    if (node.isConnected) nearFit(node);
+  }
+  function nearFit(node) {
+    const l = node.querySelector(':scope > .r-line'), near = node.querySelector(':scope > .r-near');
+    node.classList.toggle('near1', !!l && !!near && node.clientWidth > 0 && l.classList.contains('nw'));
+    if (!near) return;
+    near.style.fontSize = '';
+    const a = l && l.getBoundingClientRect(), b = near.getBoundingClientRect();
+    if (a && node.classList.contains('near1') && b.top <= a.bottom - a.height / 3 && node.scrollWidth <= node.clientWidth + 1) return;
+    node.classList.remove('near1');
+    near.classList.add('nw'); // (under it: in one line, with smaller letters down to 60 %, else it breaks)
+    for (let k = 0.62; k > 0.37 && near.clientWidth > 0 && near.scrollWidth > near.clientWidth + 1; ) { k = Math.max(0.37, k * near.clientWidth / near.scrollWidth - 0.005); near.style.fontSize = k.toFixed(3) + 'em'; } // num-ok: draw
+    if (near.scrollWidth > near.clientWidth + 1) near.classList.remove('nw');
+  }
+  function showOnly(node, text) {
     const parts = splitMatrices(text);
-    node.classList.remove('math', 'brk', 'two');
+    node.classList.remove('math', 'brk', 'two', 'near1');
     if (parts.every((x) => typeof x === 'string')) {
       node.textContent = '';
       const lines = resultLines(text);
       node.classList.toggle('two', lines.length > 1);
-      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*≈/.test(l), i > 0)));
+      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*(?:[^\s\d=≈]\S* )?≈/.test(l), i > 0)));
       if (node.isConnected) fitLines(node);
       return;
     }
@@ -904,6 +1103,8 @@
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
+    const near = Array.from(root.querySelectorAll('.r-near'), (x) => x.parentNode); // (measured without it, each on its own line, and then put beside again)
+    for (const x of near) x.classList.remove('near1');
     const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line'), fit = [], slackOf = (l) => (l.classList.contains('math') ? 3 : 1);
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
@@ -920,7 +1121,8 @@
       one(l, base);
     }
     // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
-    for (const l of fit.filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    for (const l of fit.filter((x) => !(x.clientWidth > 0) || x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    for (const x of near) nearFit(x);
     function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
@@ -931,7 +1133,8 @@
         l.style.fontSize = (base * k).toFixed(3) + 'em';
       }
       // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
-      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + slack) l.classList.remove('nw');
+      // ((2.3.1, HW-1) and a line that is not shown now (its row edited in its place) has no width to measure: it may break, so that nothing is past the edge when it is shown)
+      if (wrapMode() !== 'none' && (!(l.clientWidth > 0) || l.scrollWidth > l.clientWidth + slack)) l.classList.remove('nw');
       // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
       if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack) mjRedraw(l);
     }
@@ -939,7 +1142,7 @@
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
   // such as sin; not units (km, mph, m/s: 1.15.0), dates, texts, matrices or very long numbers. A number with an
   // exponent alone (1.2E32) is plain text since 1.15.0 (× 10³² in the same letters as the other results).
-  const isMathWord = (w) => QalcCore.functions.isBare(w) || ['or', 'and', 'where'].includes(w);
+  const isMathWord = (w) => QalcCore.functions.isBare(w) || QalcCore.functions.SPELT.has(w) || ['or', 'and', 'where'].includes(w);
   // ((2.0.0, found by the monkey of the full suite f200d) not digits with a space between them: the groups of a number in binary or
   // octal as the engine writes them (0^x in base 2 is 0000 0000^x), which were drawn as the product 0000 · 0000^x)
   function mathResult(t) {
@@ -952,7 +1155,7 @@
   // of the app's own Java code and engine: [the English message, its Japanese text, the name of its
   // text in the files of the other languages (messages in i18n-es.js …)]
   const MESSAGES = [
-    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old'],
+    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old', (m, d) => 'The exchange rates are ' + d + (d === '1' ? ' day' : ' days') + ' old (Settings → “Update exchange rates now”)'],
     [/^Misplaced operator\(s\) "(.+)" ignored\.?$/, (m, o) => '余分な演算子「' + o + '」を無視しました', 'extra-operator'],
     [/^Misplaced '(.+)' ignored\.?$/, (m, o) => '余分な「' + o + '」を無視しました', 'extra-sign'],
     [/^Division by zero\.?$/, () => 'ゼロで割っています', 'division-by-zero'],
@@ -1039,6 +1242,10 @@
     [/^The middle of this long result is not shown$/, () => '長い結果のため、途中を省略しています', 'result-cut'],
     // (1.16.0, the review of 11-24, T7) more of the engine's messages that people see
     [/^The expression is ambiguous \(be careful when combining implicit multiplication and division\)\.?$/, (m) => '式があいまいです。省略した掛け算は割り算より先に計算します（6/2(1+2) は 6/(2(1+2))）。かっこで書くと確実です', 'ambiguous'],
+    // (the app's own, 2.3.2, WR-6) 5 W/m·K: W/(m·K) is another value
+    [/^“\/((.+?)·.+)” divides by .+ only\. To divide by all of it, type .+$/, (m, all, first) => '「/' + all + '」は ' + first + ' だけで割っています。全部で割る時は /(' + all + ') と入れてください', 'per-units'],
+    [/^The errors after a value are added up\. For errors that are independent, type 5±1 \+ 0±2$/, () => '続けて書いた誤差は、足し合わせています。別々の誤差なら 5±1 + 0±2 のように入れてください', 'errors-added'],
+    [/^±(.+?)% is .+?% of the (.+?)%\. For .+$/, (m, b, a) => `±${b}% は、${a}% の ${b}% として計算しています。ポイントの幅なら、(${a}±${b})% と入れてください`, 'error-points'],
     [/^The (?:returned )?value is probably a prime number, but it is not (?:completely )?certain\.?$/, (m) => 'おそらく素数ですが、確実ではありません（確率的な判定です）', 'probably-prime'],
     [/^(.+) interpreted as 10\^(.+) \(1(.+)\)\.?$/, (m, p1, p2, p3) => p1 + ' は 10^' + p2 + '（1' + p3 + '）として計算しました', 'exp-notation'],
     [/^0\^0 was assumed equal to 1, but might be considered undefined\.?$/, (m) => '0^0 は 1 として計算しました（定義されないと考えることもあります）', 'zero-power-zero'],
@@ -1158,7 +1365,7 @@
     const m = (msgs || []).find(isMisplaced);
     if (!m) return '';
     const op = toDisplay(QalcCore.answer.leftOut(m) || '');
-    return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
+    return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was ignored: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
   // (2.2.2) what an argument must be, in the words of the language: the engine puts it together from these pieces ("an integer >= 1 and <= 10"); the other languages: kinds of i18n-*.js
   const KIND_WORDS = {
@@ -1217,9 +1424,9 @@
     Factor: '因数', Numerator: '分子', Denominator: '分母', Base: '底', Exponent: '指数', Steps: 'ずらす数', Factorial: '階乗の段の数', Number: '数', Position: '位置', 'First position': '始めの位置',
     'Last position': '終わりの位置', Polynomial: '多項式', 'Complex number': '複素数', 'Lower endpoint': '下端', 'Upper endpoint': '上端', Uncertainty: '不確かさ', Degree: '次数',
     Order: '次数（階数）', Angle: '角度', Radians: 'ラジアン', 'Integral point': '値を求める点', Argument: '引数', Data: 'データ', Percentile: 'パーセンタイル', Rate: '率', Year: '年', Timestamp: 'UNIX時刻',
-    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2進数', 'Octal number': '8進数',
-    'Decimal number': '10進数', 'Hexadecimal number': '16進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Zの26進数', 'Binary-coded decimal number': '二進化十進数',
-    'Floating-point number (binary)': '浮動小数点数（2進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
+    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2 進数', 'Octal number': '8 進数',
+    'Decimal number': '10 進数', 'Hexadecimal number': '16 進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Z の 26 進数', 'Binary-coded decimal number': '二進化十進数',
+    'Floating-point number (binary)': '浮動小数点数（2 進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
     Min: '最小', Max: '最大', 'Starting value': '始めの値', 'Increment or Ending value': '増分か終わりの値', 'Initial value of counter': 'カウンターの始めの値', 'Counter variable': 'カウンターの変数',
     'For condition': '続ける条件', 'Counter update function': 'カウンターを進める式', 'Initial value': '始めの値', 'Do function': '繰り返す式', 'Value variable': '値の変数', 'Term expression': '項の式',
     'Lower limit': '下端', 'Upper limit': '上端', 'Factor expression': '因数の式', 'Element variable': '要素の変数', 'First element': '始めの要素', 'Last element': '終わりの要素', Condition: '条件',
@@ -1262,7 +1469,7 @@
     if (typeof text !== 'string') return text;
     if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
-    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) if (en && re.test(text)) return en(); return text; }
+    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) { const m = en ? re.exec(text) : null; if (en && m) return en(...m); } return text; }
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;

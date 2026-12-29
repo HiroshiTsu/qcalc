@@ -8,8 +8,9 @@
 //   ST04 each value a button of 48 px or more, named for reading aloud ("Smallest / largest, max: 8")
 //   ST--  no page errors
 // Usage: node tests/ui/test-stattwo210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -54,7 +55,7 @@ async function open(browser, state) {
     const title = (document.querySelector('#sheet.open .sheet-title, #sheet.open h2, #sheet.open .title') || {}).textContent || '';
     const c = choose ? Array.from(document.querySelectorAll('#sheet.open button')).find((x) => x.textContent.trim() === choose) : null;
     if (c) c.click(); else window.qalcBack();
-    await wait(700);
+    await wait(c ? 1500 : 700); // (kept: the line is worked out again first, 2.3.1)
     return { opts, title, h: box.height, label: b.getAttribute('aria-label') };
   }, [name, lab, choose]);
   return { ctx, page, hist, tool, value };

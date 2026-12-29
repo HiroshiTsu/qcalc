@@ -5,6 +5,19 @@
 
 **手で始める workflow は、既定のブランチ（main）にファイルがないと「Run workflow」のボタンが出ない**（GitHub の決まり）。main に .github/workflows/full-test.yml があれば、ボタンで流すブランチ（integration/… や release/…）を選べ、そのブランチの full-test.yml と tests/ci/ が使われる。main に入れるのはオーナーの承認が要る（D-048 の形）。流すブランチには ci/full-test の中身（tests/ci/、tests/server/ の直し）も入っている必要がある。
 
+## push ごとの試験（.github/workflows/check.yml、2.3.2 から）
+
+| 枝 | 流れる組 |
+|---|---|
+| 作業の枝：feature/・fix/・refactor/・test/・docs/・plan/・spike/・store/・build/・perf/ | 速い組：check・guard・reading（fix/・feature/・refactor/ は merged も）。約 30 分の計算機の時間 |
+| まとめる枝：feature/names-…、次の版の枠、stage/・review/・integration/・release/・main、そのほかの名前。プルリクエスト | 全部（mutate・invariants・walk・ui・shape も） |
+| 作業の枝で、コミットの文に `[all checks]` がある push | 全部 |
+
+- 速い組は、次の push が来ると止まる。遅い組（まとめる枝では reading も）は終わりまで流れ、いちばん新しい push が後ろで待つ。
+- 枠を作る時は stage/<版> と名付ける。違う名前（feature/next-233 など）なら、check.yml の一覧（7 か所）に書く。どちらでも、merged の `INTEGRATION` を新しい枠にする。`node tests/ci/scope.cjs` が、書き忘れを言う。
+- `node tests/ci/scope.cjs <枝の名前>` で、その枝で流れる組が分かる。
+- なぜこの形か、減らしても見逃さないことの確かめ：handoff/integration/feature-next-38.md。
+
 ## 流れ（.github/workflows/full-test.yml）
 
 | job | 何をするか | runner |
@@ -67,7 +80,9 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | engine | EN-engine-defs | 定義と、答えの時間の上限（tests/phase1/engine-defs.py） |
 | engine | EN-engine-fixes | libqalculate へのパッチの答え（tests/engine/engine-fixes.cjs と values.json、616 件） |
 | engine | EN-complex-forms | 複素数の 5 つの形 × 角の単位 3 つ：書いた文を読み戻して値と比べる（tests/engine/complex-forms.py） |
+| engine | EN-dose-unasked・EN-small-digits | 線量を打っていない答えに Gy・Sv を出さない、10⁻⁵⁰³⁰ でも次の計算へ全部の桁を渡す（tests/engine/dose-unasked.cjs、small-digits.py） |
 | engine | EN-factorial-gcd | x!（整数でない数、where、微分、積分、極限）と、0 を含む gcd・lcm を mpmath と比べる（tests/engine/factorial-gcd.py） |
+| engine | EN-limits | 極限：値の分かっている 68 と、でたらめに作った式を、遠くの値（mpmath）と比べる（tests/engine/limits.py） |
 | engine | EN-cancel | 数にして初めて消える π²・e² の項を持つ式を mpmath と比べる（tests/engine/cancel.py） |
 | engine | EN-against-old | 2.2.0 と今の両方に同じ式を打ち、値が違う物は計算した値か決めた番号があるか（tests/reading/against-old.cjs、against-right.json、worked.py。2.2.0 は GitHub から取る。理由のない物は一覧に出すだけで、不合格にしない。表の式は check が不合格にする） |
 | engine | EN-against-defs | 名前を決めてから使う（変数・関数・計算メモ・グラフ・表・保存・消す・決め直す）約 7,700 通りを、2.2.0 と今の両方で。正しい値の分かる物は値で判定（tests/reading/against-defs.cjs、defs-texts.cjs） |
@@ -76,6 +91,8 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | check（reading） | where-inside | かっこの中の where の値（`(∫₀ᵐ m x dx where m = 2) + 1`）が、関数の変数の所を除いて、文字のある所すべてに入るか。33 の式を 8 つの文字で、数を直接書いた式の答えと比べる（tests/reading/where-inside.cjs、約 5 秒） |
 | check（reading） | names-put | 計算メモと、道具の自分の公式で、名前の値が式の木の示す場所に入るか（`xy`、`2sinθ`、`sin 2θ` など）。JavaScript で計算した値と比べる（tests/reading/names-put.cjs、約 5 秒） |
 | check（reading） | own-units | 単位や定数と同じ名前の変数（m、s、c など 40）を作っても、ほかの単位と定数の値が変わらないか、答えの読み直し・一覧・消した後が正しいか（tests/reading/own-units.cjs、約 20 秒） |
+| check（reading） | names-target | 単位の名前の変数（USD、min、ft など、単位の一覧の 6 分の 1）を作っても、to の後の単位が前と同じ値か、理由を言って止まるか |
+| check（reading） | bare-tex | かっこなしで値を並べる関数（gcd 12, 18 など、値を取る全部）が、教科書の入力でも入力欄と同じ意味になるか |
 | check（reading） | spelled-units | 単位の名前を 1 つずつ変数にして（m := 7）、同じ単位のほかの名前（meter、meters）と、つづった単位が、変数のないときと同じ答えか（tests/reading/spelled-units.cjs。CI は 6 分の 1） |
 | engine | EN-doors-old | 2.2.0 と今の両方の画面で同じ操作をして、できた行を比べる：貼り付け（表・金額・改行）、メモへの共有、キーで打つ順、＝の後の続き、⌫、行の編集、音声と写真の文（tests/reading/doors-old.cjs、doors-old.tsv）。違う物は正しい答えが表に要る |
 | engine | EN-unit-prefixes | 単位の名前の全部 × 接頭語の全部を、エンジンと画面に読ませる（tests/reading/unit-prefixes.cjs、約 1 万 7 千語） |

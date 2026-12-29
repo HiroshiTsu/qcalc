@@ -134,7 +134,10 @@ class Read {
       if (y && y.v === '(' && !y.sp && !/^["'\\]/.test(x.v)) { this.p++;
         // (the digits of another base are a text: hex(1F), base(1F, 16))
         if (DIGITS.has(x.v)) { let q = this.p; while (this.t[q] && !/^[,)]$/.test(this.t[q].v)) q++; const v = this.t.slice(this.p, q).map((z) => z.v).join(''); if (/^"?[\dA-Za-z.]+"?$/.test(v)) { this.t.splice(this.p, q - this.p, { k: 'name', v: '"' + v.replace(/"/g, '') + '"', sp: 0, a: 0 }); } }
-        const a = this.args(')'); return ['call', x.v, a.flat(), this.raws]; }
+        const a = this.args(')');
+        // (kilometer(hour^−1): a unit beside a bracket is a product, as the engine writes km × (h⁻¹))
+        if (/^(?:kilo|centi|milli)?(?:meter|gram)s?$|^(?:hour|second|newton|joule|watt)s?$/.test(x.v) && a.flat().length === 1) return ['mul', [[['name', x.v], 1], [a.flat()[0], 1]]];
+        return ['call', x.v, a.flat(), this.raws]; }
       return ['name', plainName(x.v)];
     }
     if (x.v === '(') { this.p++; const a = this.args(')'); if (a.length === 1 && a[0].length === 1) return a[0][0]; return ['mat', a.length ? a : [[]]]; }

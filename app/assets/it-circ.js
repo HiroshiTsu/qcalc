@@ -68,7 +68,7 @@
       if (is('∀') || is('∃')) {
         const q = tk[i++].t, vars = [];
         while (peek() && peek().t === 'id') { vars.push(tk[i++].v); if (is(',') && peek(1) && peek(1).t === 'id' && !(peek(2) && peek(2).t === '(')) i++; else break; }
-        if (!vars.length) throw SetErr('t.a-name-is-needed-after.539b42', 'A name is needed after {0}', '{0} のあとに変数の名前が要ります', q);
+        if (!vars.length) throw SetErr('t.a-name-is-needed-after.539b42', 'A name is needed after {0}', '{0} のあとに変数の名前が必要です', q);
         let dom = null;
         if (is('∈')) { i++; const st = i; if (is('{')) { while (peek() && !is('}')) i++; want('}'); } else { while (peek() && (peek().t === 'n' || peek().t === '..' || peek().t === '-')) i++; } dom = tk.slice(st, i); }
         if (is(',') || is('.') || is(':')) i++;
@@ -85,18 +85,18 @@
       if (peek() && ops.indexOf(peek().t) >= 0) {
         const o = tk[i++].t;
         const b = arith();
-        if (b.bool) throw SetErr('t.a-comparison-of-two-numbers.99fa17', 'A comparison of two numbers is needed', '数どうしの比較が要ります');
+        if (b.bool) throw SetErr('t.a-comparison-of-two-numbers.99fa17', 'A comparison of two numbers is needed', '数どうしの比較が必要です');
         let node = { op: 'cmp', c: o, a: a.e, b: b.e };
         // a chain: 1 ≤ x < 5
         while (peek() && ops.indexOf(peek().t) >= 0 && peek().t !== '|') { const o2 = tk[i++].t, c2 = arith(); node = { op: 'and', a: node, b: { op: 'cmp', c: o2, a: b.e, b: c2.e } }; }
         return node;
       }
       if (a.e.op === 'id') return { op: 'pred', name: a.e.v, args: [] };
-      throw SetErr('t.a-comparison-or-a-predicate.4f0768', 'A comparison (= < ≤ …) or a predicate is needed after {0}', '{0} のあとに比較（= < ≤ など）か述語が要ります', showA(a.e));
+      throw SetErr('t.a-comparison-or-a-predicate.4f0768', 'A comparison (= < ≤ …) or a predicate is needed after {0}', '{0} のあとに比較（= < ≤ など）か述語が必要です', showA(a.e));
     }
     // arithmetic (or a formula in parentheses: then bool)
     function arith() { let e = term(); if (e.bool) return e; e = e.e; while (is('+') || is('-')) { const o = tk[i++].t; e = { op: o, a: e, b: req(term()) }; } return { e }; }
-    function req(x) { if (x.bool) throw SetErr('t.a-number-is-needed-here.3f31e1', 'A number is needed here', 'ここには数が要ります'); return x.e; }
+    function req(x) { if (x.bool) throw SetErr('t.a-number-is-needed-here.3f31e1', 'A number is needed here', 'ここには数が必要です'); return x.e; }
     function term() { let e = fac(); if (e.bool) return e; e = e.e; while (is('*') || is('/') || is('mod') || is('div')) { const o = tk[i++].t; e = { op: o, a: e, b: req(fac()) }; } return { e }; }
     function fac() { if (is('-')) { i++; const x = fac(); return { e: { op: 'neg', a: req(x) } }; } let e = pw(); if (e.bool) return e; return e; }
     function pw() { const b = prim(); if (b.bool) return b; if (is('^')) { i++; const x = fac(); return { e: { op: '^', a: b.e, b: req(x) } }; } return b; }
@@ -299,7 +299,7 @@
     const kids = [];
     const flat = (m) => { if ((n.op === 'and' || n.op === 'or') && m.op === n.op && kids.length < 4) { flat(m.a); flat(m.b); } else kids.push(toGates(m)); };
     if (n.op === 'and' || n.op === 'or') { flat(n.a); flat(n.b); } else { kids.push(toGates(n.a), toGates(n.b)); }
-    if (kids.length > 4) throw SetErr('t.up-to-4-inputs-a-gate.86dd47', 'Up to 4 inputs a gate', '1 つのゲートの入力は 4 つまでです');
+    if (kids.length > 4) throw SetErr('t.up-to-4-inputs-a-gate.86dd47', 'Up to 4 inputs per gate', '1 つのゲートの入力は 4 つまでです');
     return { kind: n.op, kids };
   }
   // the layout: columns by depth, rows by the leaves; the gates numbered X1, X2 … from the inputs
@@ -508,7 +508,7 @@
     { k: 'gates', label: T('t.gates.c63ff6', 'Gates', 'ゲート'),
       fields: [['g', T('t.gate.5701b5', 'Gate', 'ゲート'), 'and', { pick: [['and', 'AND'], ['or', 'OR'], ['not', 'NOT'], ['nand', 'NAND'], ['nor', 'NOR'], ['xor', 'XOR'], ['xnor', 'XNOR']] }],
         ['n', T('t.inputs.bbcf64', 'Inputs', '入力の数'), '2', { pick: [['2', '2'], ['3', '3'], ['4', '4']] }]],
-      hint: T('t.the-symbols-of-mil-ansi-as.d39745', 'The symbols of MIL (ANSI), as in the exams. A small circle at the output turns the value over (NOT). NAND alone can make every gate.', 'MIL 記号（試験と同じ）。出力の小さな丸は値を反転（NOT）します。NAND だけですべてのゲートを作れます。'),
+      hint: T('t.the-symbols-of-mil-ansi-as.d39745', 'The symbols of MIL (ANSI), as in the exams. A small circle at the output inverts the value (NOT). NAND alone can make every gate.', 'MIL 記号（試験と同じ）。出力の小さな丸は値を反転（NOT）します。NAND だけですべてのゲートを作れます。'),
       input: (v) => GNAME()[v.g] + (v.g === 'not' ? '' : ' ' + v.n),
       compute: async (v) => {
         const n = v.g === 'not' ? 1 : Number(v.n);
@@ -533,7 +533,7 @@
     { k: 'circuit', label: T('t.circuit-from-an-expression.95ee32', 'Circuit from an expression', '論理式から回路'),
       fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A ∧ B) ∨ ¬C', { ph: 'A・B ＋ C̄', signs: [['¬'], ['∧'], ['∨'], ['⊕'], ['↑', 'NAND'], ['↓', 'NOR'], ['( )']] }], ['in', T('t.inputs-tap-the-switches-too.2bd069', 'Inputs (tap the switches too)', '入力（スイッチをタップしても）'), '', { ph: 'A=1 B=0 C=1' }]],
       ex: [['A・B ＋ C̄', { x: 'A・B ＋ C̄', in: '' }], [T('t.majority-of-3.8371f1', 'Majority of 3', '3 入力の多数決'), { x: 'AB + BC + CA', in: '' }], ['A ⊕ B', { x: 'A ⊕ B', in: '' }], ['(A ↑ B) ↑ C', { x: '(A ↑ B) ↑ C', in: '' }], [T('t.multiplexer.c807c9', 'Multiplexer', 'マルチプレクサ'), { x: '(¬S ∧ A) ∨ (S ∧ B)', in: '' }]],
-      hint: T('t.the-gates-are-drawn-from-the.e8074d', 'The gates are drawn from the expression (the inputs on the left, the output on the right; X1, X2 … are the gates’ outputs, also in the table). Tap a switch to turn an input over: the wires that are 1 light up. → is drawn as ¬a ∨ b, ↔ as XNOR.',
+      hint: T('t.the-gates-are-drawn-from-the.e8074d', 'The gates are drawn from the expression (the inputs on the left, the output on the right; X1, X2 … are the gates’ outputs, also in the table). Tap a switch to change an input: the wires that are 1 light up. → is drawn as ¬a ∨ b, ↔ as XNOR.',
         '式からゲートの回路を描きます（左が入力、右が出力。X1・X2 … は各ゲートの出力で、表にもあります）。スイッチをタップすると入力が反転し、1 の線が光ります。→ は ¬a ∨ b、↔ は XNOR として描きます。'),
       input: (v) => v.x,
       compute: async (v, ctx) => {
@@ -595,13 +595,13 @@
       fields: [['t', T('t.kind.e00ac2', 'Kind', '種類'), 'jk', { pick: [['sr', 'SR'], ['d', 'D'], ['jk', 'JK'], ['t', 'T']] }], ['s', T('t.inputs-at-each-clock-pulse.1fbd55', 'Inputs at each clock pulse', 'クロックごとの入力'), '10 00 11 11 01 00', { ph: 'JK: 10 00 11 01' }],
         ['q', T('t.q-at-the-start.e3bb8a', 'Q at the start', '最初の Q'), '0', { pick: [['0', '0'], ['1', '1']] }]],
       ex: [['SR', { t: 'sr', s: '10 00 01 00 11', q: '0' }], ['D', { t: 'd', s: '1 0 0 1 1 0', q: '0' }], ['JK', { t: 'jk', s: '10 00 11 11 01 00', q: '0' }], ['T', { t: 't', s: '1 1 0 1 0 1', q: '0' }]],
-      hint: T('t.at-each-rising-edge-of-the.ca01b8', 'At each rising edge of the clock Q takes its next value. SR: S sets, R resets, S = R = 1 is not allowed. D: Q takes D. JK: like SR, J = K = 1 turns Q over. T: T = 1 turns Q over (a counter halves the frequency).',
+      hint: T('t.at-each-rising-edge-of-the.ca01b8', 'At each rising edge of the clock Q takes its next value. SR: S sets, R resets, S = R = 1 is not allowed. D: Q takes D. JK: like SR, J = K = 1 toggles Q. T: T = 1 toggles Q (a counter halves the frequency).',
         'クロックの立ち上がりごとに Q が次の値になります。SR：S でセット、R でリセット、S = R = 1 は禁止。D：Q は D になる。JK：SR と同じで、J = K = 1 で Q が反転。T：T = 1 で Q が反転（カウンタは周波数を半分に）。'),
       input: (v) => v.t.toUpperCase() + ': ' + v.s,
       compute: async (v) => {
         if (!String(v.s).trim()) return null;
         const F = FF[v.t], steps = ffRun(v.t, v.s, Number(v.q));
-        const actT = { set: T('t.set.65c10d', 'set', 'セット'), reset: T('t.reset.91ef0c', 'reset', 'リセット'), hold: T('t.hold.43c88f', 'hold', '保持'), toggle: T('t.turn-over.f2b227', 'turn over', '反転'), bad: T('t.not-allowed.574b28', 'not allowed', '禁止') };
+        const actT = { set: T('t.set.65c10d', 'set', 'セット'), reset: T('t.reset.91ef0c', 'reset', 'リセット'), hold: T('t.hold.43c88f', 'hold', '保持'), toggle: T('t.turn-over.f2b227', 'toggle', '反転'), bad: T('t.not-allowed.574b28', 'not allowed', '禁止') };
         const rows = steps.map((s, k) => ({ cells: [String(k + 1)].concat(s.v.map(String), [String(s.q), s.bad ? '—' : String(s.nq), actT[s.act]]), cls: s.bad ? 'it-bad-r' : '' }));
         const charRows = v.t === 'sr' ? [['0 0', 'Q', actT.hold], ['0 1', '0', actT.reset], ['1 0', '1', actT.set], ['1 1', '—', actT.bad]] : v.t === 'd' ? [['0', '0', actT.reset], ['1', '1', actT.set]]
           : v.t === 'jk' ? [['0 0', 'Q', actT.hold], ['0 1', '0', actT.reset], ['1 0', '1', actT.set], ['1 1', 'Q̄', actT.toggle]] : [['0', 'Q', actT.hold], ['1', 'Q̄', actT.toggle]];

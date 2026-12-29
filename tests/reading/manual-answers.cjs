@@ -11,7 +11,8 @@
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const ROOT = path.join(__dirname, '../..'), { engineOf, Engine, valueOf } = require('./engine.cjs'), { pageVm } = require('../lib/page-vm.cjs');
-const { SAYS, REFUSED, FROM, WITH_COMMA, NOT_ONE, NO_EQUATION } = require('./manual-says.cjs');
+const { appTexts } = require('./app-texts.cjs');
+const { SAYS, REFUSED, FROM, WITH_COMMA, NOT_ONE, NO_EQUATION, IN_WORDS } = require('./manual-says.cjs');
 const ACCEPT = process.argv.includes('--accept'), KEPT = path.join(__dirname, 'manual-examples.tsv');
 const LANGS = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
 const COMMA = new Set(['de', 'es', 'fr', 'it', 'pt-BR', 'id']), LEFT = [];
@@ -41,7 +42,7 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
   };
   // (a decimal typed alone comes back as a mixed number, 2 + 1/2)
   const num = (a) => { const m = /^(−?)(?:(\d+)|(?:(\d+) \+ )?(\d+)\/(\d+))$/.exec(a.text); return m && m[5] ? [(m[1] ? -1 : 1) * (Number(m[3] || 0) + Number(m[4]) / Number(m[5])), 0] : valueOf(a.r); };
-  const count = { ticks: 0, says: 0, answers: 0, equations: 0, examples: 0 };
+  const count = { ticks: 0, says: 0, answers: 0, equations: 0, examples: 0, app: 0 };
 
   // ---- 1 and 2: the texts between `…`
   const says = new Map(), used = new Set(), told = new Map();
@@ -69,7 +70,8 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
         }
         if (REFUSED.includes(k)) { if (!(await answer(t, { lang, comma })).refused) wrong(where + '  ' + t + '  is said to be refused, and is worked out'); continue; }
         if (NOT_ONE.some(([re]) => re.test(k))) continue;
-        const a = await answer(t, { lang, comma }), e = await answer(WITH_COMMA.includes(t) ? t : k, { comma: WITH_COMMA.includes(t) });
+        const words = (IN_WORDS[lang] || []).find(([w]) => w === t); if (words) used.add(lang + '\t' + t);
+        const a = await answer(t, { lang, comma }), e = await answer(words ? words[1] : WITH_COMMA.includes(t) ? t : k, { comma: WITH_COMMA.includes(t) });
         if (a.refused || /^FAILED/.test(a.text) || /is not a valid|Did you mean/.test(a.note)) wrong(where + '  ' + t + '  cannot be worked out', a.refused || a.text + '  ' + a.note);
         else if (a.text !== e.text) wrong(where + '  ' + t + '  gives another answer than ' + k + ' in English', a.text, String(e.text));
       }
@@ -91,6 +93,7 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
   }
   // (each in every language; 1 000 2 000 is 1000 2000 where the "," is the decimal sign)
   for (const k of [...says.keys(), ...REFUSED]) for (const lang of Object.keys(LANGS)) if (!used.has(lang + '\t' + k) && !(k === '1 000 2 000' && !COMMA.has(lang)) && !(k === '1000 2000' && used.has(lang + '\t1 000 2 000'))) wrong(lang + '.txt  ' + k + '  is not in this manual (manual-says.cjs)');
+  for (const [lang, l] of Object.entries(IN_WORDS)) for (const [w] of l) if (!used.has(lang + '\t' + w)) wrong(lang + '.txt  ' + w + '  is not in this manual (IN_WORDS)');
   for (const [id, yes] of told) if (!yes) wrong(id.replace(/\t/g, '  ') + ': no line of this language with the first says the second');
 
   // ---- 3: the equations in the texts
@@ -104,7 +107,9 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
     const w = {}; new Function('window', read('app/assets/symdict/' + lang + '.js'))(w);
     for (const [id, s] of Object.entries(w.QCSymDict[lang].s)) texts.push([lang, 'sign ' + id, s[0]], [lang, 'sign ' + id, s[1]]);
   }
-  const RUN = /(?:[0-9 .,+−×÷/^()√∛∜π²³¹⁰⁴⁵⁶⁷⁸⁹⁻%‰°!·|\u202f\u00a0]|(?:sin|cos|tan|ln|log₁₀|log10|log₂|gcd|lcm|mod|sqrt|round|trunc|asin|atan|acos)|(?<=[0-9 )])[=≈](?=[ −(√0-9]))+/g;
+  // (2.3.2, fix/manual-232) every other text of the app too: the help of the tools, the messages, the card of what is new
+  for (const [lang, id, t] of appTexts(ROOT)) { count.app++; texts.push([lang, 'app ' + id, t]); }
+  const RUN = /(?:[0-9 .,+−×÷/^()√∛∜π²³¹⁰⁴⁵⁶⁷⁸⁹⁻%‰°!·|\u202f\u00a0]|(?:arcsin|arccos|arctan|arcsen|sin|cos|tan|ln|log₁₀|log10|log₂|gcd|lcm|mod|sqrt|round|trunc|asin|atan|acos)|(?<=[0-9 )])[=≈](?=[ −(√0-9]))+/g;
   const balanced = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; if (c === ')' && --d < 0) return false; } return d === 0; }, found = new Map();
   for (const [lang, where, text] of texts) for (const m of text.matchAll(RUN)) {
     let t = m[0].replace(/(\d)[\u202f\u00a0 ](?=\d{3}(?!\d))/g, '$1').replace(/([.,]\d{6}) (?=\d)/g, '$1');
@@ -126,7 +131,7 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
   await Promise.all(Array.from(found, async ([k, where]) => {
     count.equations++;
     if (NO_EQUATION.includes(k)) return;
-    const [, a, sign, b] = /^(.*) ([=≈]) (.*)$/.exec(k), [x, y] = await Promise.all([value(a), value(/^asin|^acos|^atan/.test(a) ? b.replace(/°$/, '') : b)]), places = (/\.(\d+)$/.exec(b) || ['', ''])[1].length;
+    const [, a, sign, b] = /^(.*) ([=≈]) (.*)$/.exec(k), [x, y] = await Promise.all([value(a), value(/^a(?:rc)?(?:sin|cos|tan|sen)/.test(a) ? b.replace(/°$/, '') : b)]), places = (/\.(\d+)$/.exec(b) || ['', ''])[1].length;
     // (= : the same value; ≈ : within half a unit of the last digit written)
     if (!x || !y || Math.hypot(x[0] - y[0], x[1] - y[1]) > (sign === '=' ? 1e-9 * Math.max(1, Math.hypot(...x)) : 0.5001 * 10 ** -places)) wrong(Array.from(where).slice(0, 3).join(', ') + '  ' + k, 'left ' + (x && x[0]) + ', right ' + (y && y[0]));
   }));

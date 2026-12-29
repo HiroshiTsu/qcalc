@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
+import { fractionAt, percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -204,3 +204,20 @@ test('NG-625 a percentage that a name, #n or ans stands for: a term of a sum as 
     ['10%', '(1200) + ', '*2', '(10%)'], ['10%', '(1200) × ', '', '(10%)'], ['10%', '2', '', '(10%)'], ['10%', '(1200) + ', ' tons', '(10%)'], ['10', '5 + ', '', '(10)'], ['10%', '2^-', '', '(10%)'], ['10%', 'e^ − ', '', '(10%)'], ['10%', '-', '', '10%']] as const) assert.equal(putValue(v, a, b), want, a + '#' + b);
 });
 test('LX-H ½ is no part of a name (NG-352)', () => { assert.deepEqual(namesIn('a½ + b²'), ['a', 'b']); });
+test('LX-I a number in groups is one number before the words are read, one with two decimal signs none (DW-2)', () => {
+  for (const [t, want] of [['racine carrée de 1 500', 'racine carrée de 1500'], ['1 500の平方根', '1500の平方根'], ['12\u00a0000 000.5 の半分', '12000000.5 の半分'], ['2 mil 500', '2 mil 500'], ['1 5000', '1 5000'], ['[1 500; 2 300]', '[1 500; 2 300]'], ['#3 500', '#3 500'], ['x1 500', 'x1 500'],
+    ['2^2 500', '2^2 500'], ['a "1 500" b', 'a "1 500" b'], ['√1.500.000', ''], ['1.5.3 の半分', ''], ['1.5, 2.5', '1.5, 2.5'], ['ルート1 500', 'ルート1500'], ['7割る1 500の平方根', '7割る1500の平方根'], ['루트1 500', '루트1500'], ['é1 500', 'é1 500'],
+    ['raíz de 2 ¼', 'raíz de 2¼'], ['1,500円足す20', ''], ['(1,500 + 3)の半分', ''], ['max(1,500)の半分', 'max(1,500)の半分'], ['1,5の半分', '1,5の半分'], ['2 ½ horas y 30 minutos', '2½ horas y 30 minutos'], ['raíz de 1\u202f500', 'raíz de 1500'], ['raíz de 1\u2009500 ½', 'raíz de 1500½'], ['x1 ½', 'x1 ½'], ['raíz de 2 1/4', ''], ['ルート2 1/4', ''], ['3 500/2 の半分', '3500/2 の半分'], ['#2 1/4', '#2 1/4'], ['', '']]) assert.equal(wholeNumbers(t!), want, t);
+});
+test('LX-J the full stop of a sentence is no part of the number before it; a decimal point is (ルート5.)', () => {
+  for (const [t, want] of [['ルート5.', 'ルート5'], ['三 割る 5. 足す 2', '三 割る 5 足す 2'], ['raíz de 16. ', 'raíz de 16 '], ['5。', '5'], ['1.5', '1.5'], ['1.5.', '1.5'], ['5. 3', '5. 3'], ['5.E3', '5.E3'], ['5. m', '5. m'], ['.5', '.5'], ['x.', 'x.']]) assert.equal(withoutStop(t!), want, t);
+});
+test('LX-K (MUTANTS-65) a quote after a number is feet or inches, also with a space between; before a name it begins a text', () => {
+  for (const [t, want] of [['6"x4"', 'num:6 op:" name:x4 op:"'], ['x"x4"', 'name:x text:"x4"'], ['6"abc"', 'num:6 text:"abc"'], ['6"x4', 'num:6 op:" name:x4'], ['x"a', 'name:x op:" name:a'], ['5""', 'num:5 op:" op:"'],
+    ['3 "', 'num:3 op:"'], ["5 ''", "num:5 op:' op:'"], ['3 "+4 "', 'num:3 op:" op:+ num:4 op:"'], ['3 " + 4 "', 'num:3 op:" op:+ num:4 op:"'], ['3 " + ab "', 'num:3 op:" op:+ name:ab text:"'], ['3 " x4"', 'num:3 op:" name:x4 op:"'], ['3 " 4', 'num:3 op:" num:4'], ['3 " abc', 'num:3 op:" name:abc'],
+    ['3 " abc"', 'num:3 text:" abc"'], ['3 "x4 "', 'num:3 text:"x4 "'], ['3 "abc"', 'num:3 text:"abc"'], ['6 "a', 'num:6 text:"a'], ['x "ab"', 'name:x text:"ab"'], ['abc def ghi 5 "+3 "', 'name:abc name:def name:ghi num:5 op:" op:+ num:3 op:"']] as const) assert.equal(kinds(t), want, t);
+  const far = 'a'.repeat(50); assert.equal(kinds(far + ' 6"x4"'), 'name:' + far + ' num:6 op:" name:x4 op:"'); assert.equal(kinds(far + ' 6 " x4"'), 'name:' + far + ' num:6 op:" name:x4 op:"');
+});
+test('LX-L (MUTANTS-65) fractionAt: 3/4 at the beginning, and nothing when there is none', () => {
+  for (const [t, want] of [['3/4 al cuadrado', '3/4'], ['1.5/2', '1.5/2'], ['x', ''], ['', ''], ['1/2/3', ''], ['3/4²', ''], ['a 3/4', '']] as const) assert.equal(fractionAt(t), want, t);
+});

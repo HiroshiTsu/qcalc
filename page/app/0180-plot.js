@@ -44,7 +44,7 @@
     const line = raw.trim();
     if (!line) return [];
     const parts = topParts(line);
-    const N = normalizeExpr;
+    const N = normalizeExpr.ofX;
     if (parts.length === 2) {
       const mx = /^x\s*=\s*([\s\S]+)$/.exec(parts[0]), my = /^y\s*=\s*([\s\S]+)$/.exec(parts[1]);
       if (mx && my) return [{ kind: 'param', text: line, x: N(mx[1]), y: N(my[1]) }];
@@ -114,7 +114,7 @@
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
-    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
+    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr.typed(a)), max: engineNum(normalizeExpr.typed(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
     C.xs = []; C.ys = []; C.ts = []; C.rs = C.kind === 'polar' ? [] : null; // (rs: r with its sign, for polarCover)
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];

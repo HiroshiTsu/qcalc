@@ -30,7 +30,7 @@
   // did not see the card of 2.2 its rows are under it, as they were
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
-  const NEWS_VERSION = '2.3';
+  const NEWS_VERSION = '2.3.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -39,12 +39,28 @@
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
-  const NEWS = () => [
+  // ((D-225, docs/news-231-65) one card for who comes from 2.3.0: what is most of use first; the examples are those that the language reads. put: the example in the field, its answer in the preview)
+  const NEWS_231 = () => {
+    const put = (e) => () => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); }, said = tr('t.8-hours-at-15-an-hour.abc075', '8 hours at $15 an hour', '時給1200円で8時間');
+    return [
+      ['Aa', trf('t.type-a-calculation-the-way.ddea3f', 'Type a calculation the way you would say it: {0}', '話すように書いて計算できます：{0}', said), put(said.replace(/’/g, "'"))],
+      ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'), () => QC.findCurrency()],
+      ['?', tr('t.when-an-expression-can-mean.70b057', 'When an expression can mean two things, QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)', '読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）'), put('6:2')],
+      ['kW', tr('t.answers-keep-the-units-you.52c6b2', 'Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h', '答えが、入力した単位のまま出ます：1500 W × 3 h = 4.5 kW·h'), put('1500 W × 3 h')],
+      // ((D-196) Try it: the page Functions, where sin is)
+      ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+        () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
+      ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'), put('1 ÷ 3')],
+      ['✓', tr('t.corrected-answers-5-ft-in-cm.63316a', 'Corrected answers: 5 ft in cm is 152.4 cm, and 300 km / 100 kmh is 3 h', '答えの誤りを直しました：5 ft in cm は 152.4 cm、300 km / 100 kmh は 3 h'), put('5 ft in cm')],
+      ...(JA ? [['※', '「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
+    ];
+  };
+  const NEWS_23 = () => [
     // (Try it: the list of the three screens, as a tap on the button at the top left)
-    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is in sight', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
+    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is visible', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
       () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
     // ((D-173, D-174) Try it: the oldest line in sight, and its number tapped: #1 in the field)
-    ['↕', tr('t.turn-the-wheel-at-the-right.8aa966', 'Turn the wheel at the right edge of the history with a finger to move quickly through a long history. The line numbers (#5) are now buttons that are easy to press', '履歴の右端のドラムを指で回すと、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
+    ['↕', tr('t.turn-the-wheel-at-the-right.8aa966', 'Turn the wheel at the right edge of the history with a finger to move quickly through a long history. The line numbers (#5) are now buttons that are easy to tap', '履歴の右端のドラムを指で回すと、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
       () => { if (kept) releaseKept('clear'); setExpr(''); histEl.scrollTop = 0; const n = /** @type {HTMLElement|null} */ (histEl.querySelector('.h-no:not([disabled])')); if (n) n.click(); }],
     // (Try it: the first card of the row under the 2D graph, monthly savings)
     ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Move the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
@@ -63,10 +79,10 @@
   ];
   const NEWS_22 = () => [
     // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
-    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs as textbooks write them are worked out: ≦ ≧, ₅C₂, log₂ 8, ∜16',
+    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs written as in textbooks work: ≦ ≧, ₅C₂, log₂ 8, ∜16',
       '教科書の書き方の記号を計算：≦ ≧、₅C₂、log₂ 8、∜16'),
       () => { if (kept) releaseKept('clear'); setExpr('₅C₂ + log₂ 8 + α'); focusExpr(); }],
-    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators differ, how it was read is shown under the answer: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
+    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators differ, the way the expression was read is shown under the answer: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
       '電卓で読み方が分かれる式は、読み方を答えの下に表示：log、6 ÷ 2(1 + 2)、0⁰、≈'),
       () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }],
     // ((2.2.0, D-054 S4) the symbol keys and the dictionary: Try it shows the page ≦∈α, as a tap on its tab (no name of another part))
@@ -84,7 +100,7 @@
     ['∫', tr('t.symbolic-calculations-free.3a1545', 'Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
       '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
       async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
-    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: you can try an example without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used on its own',
       '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ];
   // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1", "2.2.1"), by its numbers
@@ -93,6 +109,15 @@
     for (let i = 0; i < 3; i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x < y; }
     return false;
   };
+  // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
+  // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
+  const CARDS = () => [
+    { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
+    { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
+    { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
+    { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },
+    { v: '2.1', title: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能も'), rows: NEWS_21(), more: [tr('t.what-is-new-in-2-1-user.2f3909', 'What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›'), 'new-2-1'] }
+  ];
   // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
   function tryTextbook() {
     if (!S.textbook) { S.textbook = true; settingsChanged(); }
@@ -119,24 +144,12 @@
           el('button', { class: 'btn news-try', type: 'button', text: btn || tr('t.try-it.7ddd66', 'Try it', '試す'), 'aria-label': (btn || tr('t.try-it.7ddd66', 'Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
       }
     };
-    rows(NEWS(), true);
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›') }, () => openManual('new-2-3'))));
-    if (newsOlder(seen, '2.2.1')) {
-      card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も') }));
-      rows(NEWS_221(), true);
-    }
-    if (newsOlder(seen, '2.2')) {
-      card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も') }));
-      rows(NEWS_22());
-      // (1.12.0, H) everything new, step by step: the section of the user manual
-      card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
-    }
-    // ((2.2.0, D-061 ②) the card of 2.1 not seen: its rows and its link too, under a line of their own
-    if (newsOlder(seen, '2.1')) {
-      card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能も') }));
-      rows(NEWS_21());
-      card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-1-user.2f3909', 'What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
-    }
+    CARDS().forEach((c, i) => {
+      if (i && !newsOlder(seen, c.v)) return;
+      if (c.title) card.append(el('div', { class: 'news-sub', text: c.title }));
+      rows(c.rows, !!c.long);
+      if (c.more) { const [text, sec] = c.more; card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text }, () => openManual(sec)))); }
+    });
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)

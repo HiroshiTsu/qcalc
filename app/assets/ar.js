@@ -85,7 +85,7 @@
       const ar = im ? v.area * 10.7639104167 : v.area, s = sig3(ar), u = im ? 'ft' : 'm';
       row(T('t.floor-area.c1f07a', 'Floor area', '床の面積'), withDec(s) + ' ' + u + '²', s + ' ' + u + '^2');
       const p = len(v.per);
-      row(T('t.length-around.239700', 'Length around', '周の長さ'), p.text, p.expr);
+      row(T('t.length-around.239700', 'Perimeter', '周の長さ'), p.text, p.expr);
       out.push({ what: T('t.corners.f1fb13', 'Corners', '角の数'), text: String(v.n), expr: '', copy: String(v.n) });
     } else {
       const w = len(v.w), d = len(v.d), h = len(v.h);
@@ -166,7 +166,7 @@
       cross: T('t.the-sides-cross-set-the.c90ea1', 'The sides cross: set the corners in order around the floor (↶ undoes)', '辺が交わっています。角は床をひと回りする順に入れてください（↶ で戻します）'),
       need3: T('t.three-corners-or-more-are.28cdec', 'Three corners or more are needed', '角が 3 つ以上必要です'), notyet: T('t.not-finished-yet.55290f', 'Not finished yet', 'まだ終わっていません'),
       add: T('t.add-a-point.830e42', 'Add a point', '点を追加'), undo: T('t.undo.39fc72', 'Undo', '元に戻す'), done: T('t.use-the-values.34dd33', 'Use the values', '値を使う'), close: T('t.close.bbfa77', 'Close', '閉じる'),
-      w: T('t.w.e2415c', 'W', '幅'), d: T('t.d.50c9e8', 'D', '奥'), h: T('t.h.7cf184', 'H', '高'), around: T('t.around.ed6dfd', 'around {0}', '周 {0}'), approx: T('t.approximate-values.75367e', 'Approximate values', '目安の値'),
+      w: T('t.w.e2415c', 'W', '幅'), d: T('t.d.50c9e8', 'D', '奥'), h: T('t.h.7cf184', 'H', '高'), around: T('t.around.ed6dfd', 'perimeter {0}', '周 {0}'), approx: T('t.approximate-values.75367e', 'Approximate values', '目安の値'),
       // ((2.1.0, feature/tech-status) the small label in the corner of the AR screen, when it is tapped
       tech_more: T('t.measured-with-arcore-drawn.47a745', 'Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use', 'ARCore で測り、OpenGL ES 2.0 で描いています。一覧は「設定」›「使っている技術」にあります'),
       // ((2.1.0, feature/ar-filament, D-026) the same, when the camera's picture is drawn with Filament
@@ -195,7 +195,7 @@
       const m = {
         camera: T('t.the-camera-was-not-allowed.158bfc', 'The camera was not allowed, so AR cannot measure. Start again to be asked again.', 'カメラが許可されなかったため、AR で測れません。もう一度開始すると、また確認されます。'),
         'camera-never': T('t.the-camera-is-not-allowed.bac5b7', 'The camera is not allowed for QCalc. To measure with AR, allow the camera in the app’s settings (Permissions → Camera).', 'QCalc にカメラが許可されていません。AR で測るには、アプリの設定（権限 → カメラ）で許可してください。'),
-        'camera-busy': T('t.the-camera-is-used-by.341c38', 'The camera is used by another app. Close it and start again.', 'カメラをほかのアプリが使っています。そのアプリを閉じてから、もう一度開始してください。'),
+        'camera-busy': T('t.the-camera-is-used-by.341c38', 'Another app is using the camera. Close it and start again.', 'カメラをほかのアプリが使っています。そのアプリを閉じてから、もう一度開始してください。'),
         declined: T('t.google-play-services-for-ar.b546d9', 'Google Play Services for AR was not installed, so AR cannot measure.', 'Google Play Services for AR がインストールされなかったため、AR で測れません。'),
         unsupported: T('t.this-phone-does-not-support.399314', 'This phone does not support ARCore, so it cannot measure with AR.', 'この端末は ARCore に対応していないため、AR で測ることはできません。'),
         old: T('t.google-play-services-for-ar.d01dee', 'Google Play Services for AR is too old: update it in Google Play and start again.', 'Google Play Services for AR が古すぎます。Google Play で更新してから、もう一度開始してください。'),
@@ -273,7 +273,7 @@
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });
       res.append(el('div', { class: 'ar-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
-        el('div', { class: 'form-hint', text: T('t.the-weight-is-that-of-a.e52082', 'The weight is that of a solid block of the material, from its typical density: a box with air or other things in it weighs less.', '重さは、その材料が詰まった塊として、密度の目安から出した値です。中に空気やほかの物が入った箱は軽くなります。') }));
+        el('div', { class: 'form-hint', text: T('t.the-weight-is-that-of-a.e52082', 'The weight is that of a solid block of the material, from its typical density: a box with air or other things in it weighs less.', '重さは、中身がすべてその材料で詰まっているものとして、密度の目安から計算した値です。中に空気やほかの物が入った箱は軽くなります。') }));
     }
     const all = rows.filter((r) => r.copy).map((r) => r.what + ': ' + r.copy).join('\n');
     res.append(el('div', { class: 'tool-acts ar-acts' },

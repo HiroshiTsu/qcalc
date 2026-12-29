@@ -10,7 +10,7 @@
 //   RP09 the stack stays after the app is opened again; with 6 values: T, Z, Y, X and "2 more"
 //   RP10 a line of the history as #n in the field: #n × 10 ENTER; Enter of a keyboard is ENTER too
 //   RP11 German, dark, 360 px: the values with the decimal comma (2,5), nothing cut or wider than the screen; off again: "=" is back
-//   RP12 (the review of 12-06) the values shown as their lines of the history: 1 ENTER 3 ÷ → X "≈ 0.333 333 333 333 333" (≈, the 15
+//   RP12 (the review of 12-06) the values shown as their lines of the history: 1.0/3 ENTER → X "≈ 0.333 333 333 333 333" (≈, the 15
 //        digits of the setting, the groups of digits); 10 ENTER 4 ÷ → "5/2" (exact); 1/3 ENTER (a line of the history) → "≈ …"; a number
 //        typed → as typed, grouped (1,234,567.5); with 10 digits set → "≈ 0.333 333 333 3"; German: "≈ 0,333 333 333 333 333", and
 //        "1.5" typed is refused as by "=" (the stack as it was)
@@ -18,8 +18,9 @@
 //        (made smaller if needed, not cut with "…")
 //   RP--  no page errors
 // Usage: node test-rpn122.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -171,37 +172,38 @@ async function open(browser, o) {
     check('RP11', 'German, dark, 360 px: 1,5 ENTER 1 + → X = 2,5 (shown with the decimal comma); nothing cut; RPN off again: "=" and no stack', /2,5$/.test(s.rows[s.rows.length - 1]) && lay.bad.length === 0 && lay.sw <= 360 && back.eq.join() === '=' && !back.stack, { s, lay, back });
     await G.ctx.close();
   }
-  // RP12
+  // RP12 (2.3.1, D-196: 1 ENTER 3 ÷ is 1/3 in the stack, as 10 ENTER 4 ÷ is 5/2 and 2 ENTER 6 ÷ was 1/3; the decimal is in its line of the history. The decimals here are of 1.0 ÷ 3)
   {
     const X = (G) => G.page.evaluate(() => { const r = document.querySelectorAll('#rpnstack .rpn-row .rpn-v'); return r.length ? r[r.length - 1].textContent : null; });
     const N = '\u202f';
     const G = await open(browser, { settings: { rpn: true } });
-    await G.keys('1', 'ENTER', '3', '÷'); const a = await X(G);
+    await G.keys('1', 'ENTER', '3', '÷'); const third = await X(G);
+    await G.type('1.0/3'); await sleep(200); await G.keys('ENTER'); const a = await X(G);
     const ha = await G.page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').pop(); return h && [h.result, h.approx]; });
     await G.keys('1', '0', 'ENTER', '4', '÷'); const b = await X(G);
-    await G.type('1/3'); await sleep(200); await G.keys('ENTER'); const c = await X(G);
+    await G.type('1.0/3'); await sleep(200); await G.keys('ENTER'); const c = await X(G);
     await G.type('1234567.5'); await sleep(200); await G.keys('ENTER'); const d = await X(G);
     await G.ctx.close();
     const G2 = await open(browser, { settings: { rpn: true, precision: 10 } });
-    await G2.keys('1', 'ENTER', '3', '÷'); const e = await X(G2);
+    await G2.type('1.0/3'); await sleep(200); await G2.keys('ENTER'); const e = await X(G2);
     await G2.ctx.close();
     const G3 = await open(browser, { lang: 'de', locale: 'de-DE', settings: { rpn: true } });
-    await G3.keys('1', 'ENTER', '3', '÷'); const f = await X(G3);
+    await G3.type('1,0/3'); await sleep(200); await G3.keys('ENTER'); const f = await X(G3);
     const before = await G3.stack();
     await G3.type('1.5'); await sleep(200); await G3.keys('ENTER');
     const after = await G3.stack();
     await G3.ctx.close();
     const third15 = '≈ 0.333' + (N + '333').repeat(4);
-    check('RP12', 'the stack as the history: ≈ 0.333 333 333 333 333 (15 digits), 5/2, the line of 1/3 with ≈, 1,234,567.5; with 10 digits ≈ 0.333 333 333 3; German ≈ 0,333 333 333 333 333 and "1.5" refused',
-      a === third15 && !!ha && ha[1] === true && b === '5/2' && c === third15 && d === '1,234,567.5' && e === '≈ 0.333' + N + '333' + N + '333' + N + '3'
-        && f === third15.replace('0.', '0,') && after.saved.join() === before.saved.join() && /,/.test(after.msg) && after.field === '1.5', { a, ha, b, c, d, e, f, before: before.saved, after: { saved: after.saved, msg: after.msg, field: after.field } });
+    check('RP12', 'the stack as the history: ≈ 0.333 333 333 333 333 (15 digits), 5/2, 1/3 for 1 ENTER 3 ÷, the line of 1.0/3 with ≈, 1,234,567.5; with 10 digits ≈ 0.333 333 333 3; German ≈ 0,333 333 333 333 333 and "1.5" refused',
+      third === '1/3' && a === third15 && !!ha && ha[1] === true && b === '5/2' && c === third15 && d === '1,234,567.5' && e === '≈ 0.333' + N + '333' + N + '333' + N + '3'
+        && f === third15.replace('0.', '0,') && after.saved.join() === before.saved.join() && /,/.test(after.msg) && after.field === '1.5', { third, a, ha, b, c, d, e, f, before: before.saved, after: { saved: after.saved, msg: after.msg, field: after.field } });
   }
   // RP13
   {
     const got = [];
     for (const [lang, locale] of [['pt-BR', 'pt-BR'], ['it', 'it-IT'], ['id', 'id-ID'], ['de', 'de-DE']]) {
       const G = await open(browser, { lang, locale, dark: true, settings: { rpn: true } });
-      await G.keys('1', 'ENTER', '3', '÷'); await G.type('1/3'); await sleep(200); await G.keys('ENTER');
+      for (let i = 0; i < 2; i++) { await G.type('1,0/3'); await sleep(200); await G.keys('ENTER'); }
       got.push(Object.assign({ lang }, await G.page.evaluate(() => ({ vals: Array.from(document.querySelectorAll('#rpnstack .rpn-v')).map((v) => [v.textContent, v.scrollWidth <= v.clientWidth + 1, Math.round(parseFloat(getComputedStyle(v).fontSize))]), sw: document.documentElement.scrollWidth }))));
       await G.ctx.close();
     }

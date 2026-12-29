@@ -1,8 +1,9 @@
 // QCalc 2.2.1 (fix/hex-exp-221, HX-1): hexadecimal answers with the digit E, with the app's engine: the line, the matrix, the preview, "to hex" in
 // base 10, a shape. Until then 486 was "0x1 × 10⁶" (since 1.15.0).
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-hexexp221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('HX');
 (async () => {
   const browser = await chromium.launch();

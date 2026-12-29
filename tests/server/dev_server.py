@@ -32,6 +32,7 @@ import itertools
 import json
 import os
 import platform
+import re
 import select
 import shutil
 import socketserver
@@ -160,6 +161,16 @@ def engine_process(home):
                             env=env, cwd=home, bufsize=0)
 
 
+# (DEV_WARM=1, to measure the start: an engine that is running already when the page asks, as in the app, whose Java starts it before the WebView (Engine.warmUp); else it is started at the
+# first request, and the page waits for that)
+spares = []
+
+
+def spare():
+    home = tempfile.mkdtemp(prefix='w-', dir=HOMES)
+    spares.append((home, engine_process(home)))
+
+
 class Direct:
     """POST /engine: a request line to an engine of its own (not a page's), and the reply with the same id."""
 
@@ -211,6 +222,15 @@ direct = Direct()
 # (QalcDev, localStorage qalc.dev.app: the app's data, copied with localStorage to the page of a test that starts the app again); a
 # page without one keeps none, as up to 2.0.1
 saved_answers = {}
+
+
+def constant_kept(value, given):
+    """The text of ans with the constant of an integral as 'C' (Engine.java, constantKept): a bare C is a coulomb for a new engine."""
+    n = given.count("'C'") if isinstance(given, str) and isinstance(value, str) else 0
+    if not n:
+        return value
+    kept = re.sub(r"(?<![^\W_]|[_'])C(?![\w'])", "'C'", value)
+    return kept if kept.count("'C'") == n else given
 MAX_SAVED_ANSWER = 500000  # as Engine.java
 ANS_EVENT = '{"event":"ans"'
 EOF_LINE = object()
@@ -263,7 +283,8 @@ class Session:
 
     def on_answer(self, line):
         try:
-            value = json.loads(line).get('value') or None
+            said = json.loads(line)
+            value = constant_kept(said.get('value'), said.get('input')) or None
         except (ValueError, AttributeError):
             return
         if value is not None and (not isinstance(value, str) or len(value) > MAX_SAVED_ANSWER):
@@ -316,13 +337,18 @@ class Session:
             return
         self.stop_engine()
         self.replies = collections.deque()
-        self.proc = engine_process(self.home)
+        ready = spares.pop() if spares else None
+        if ready:
+            self.home, self.proc = ready
+            threading.Timer(0.5, spare).start()
+        else:
+            self.proc = engine_process(self.home)
         threading.Thread(target=self.read, args=(self.proc, self.replies), daemon=True).start()
         ans = self.saved_answer()
         if ans:
             reply = None
             try:
-                self.write(json.dumps({'id': -1, 'cmd': 'set_ans', 'expr': ans}, ensure_ascii=False))
+                self.write(json.dumps({'id': -1, 'cmd': 'set_ans', 'expr': ans, 'opts': {'whole_words': True}}, ensure_ascii=False))
                 # (Engine.java waits 20 s; an engine under qemu is many times slower)
                 reply = self.await_reply(-1, 20 if not QEMU else 300)
             except OSError:
@@ -553,6 +579,8 @@ if __name__ == '__main__':
     threading.Thread(target=reaper, daemon=True).start()
     print('QCalc test server: http://127.0.0.1:%d/ (page %s, engine %s%s%s)' % (port, ASSETS, ENGINE, ' under ' + QEMU if QEMU else '', ', Giac ' + GIAC if GIAC else ''), flush=True)
     try:
+        if os.environ.get('DEV_WARM') == '1':
+            spare()
         Server(('127.0.0.1', port), Handler).serve_forever()
     finally:
         for s in list(sessions.values()):

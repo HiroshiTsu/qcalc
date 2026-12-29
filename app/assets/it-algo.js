@@ -30,7 +30,7 @@
     const snap = (o) => { if (rec && fr.length < SORT_FRAMES) fr.push(Object.assign({ a: a.slice(), cmp, swp }, o)); };
     const less = (i, j) => { cmp++; return a[i] < a[j]; };
     const sw = (i, j) => { if (i === j) return; [a[i], a[j]] = [a[j], a[i]]; swp++; };
-    snap({ note: T('t.the-start.7eff75', 'The start', '最初') });
+    snap({ note: T('t.the-start.7eff75', 'Start', '最初') });
     if (kind === 'bubble') {
       for (let end = n - 1; end > 0; end--) {
         let any = false;
@@ -259,6 +259,13 @@
   Object.assign(Q._.algo, { knapsack, lcs, coinDP });
 
   // ------------------------------------------------------------ minimum spanning trees and Bellman–Ford
+  // ((2.3.2, AL-1) decimals as whole numbers of their last place, and back: 0.1 + 0.2 was 0.30000000000000004, and a cycle of 1.7, −0.3, 0.2 and −1.6 a negative one)
+  function inWhole(xs) {
+    const places = (x) => { const [m, e] = String(x).split('e'), f = (m.split('.')[1] || '').length; return Math.max(0, f - (parseInt(e, 10) || 0)); }; // num-ok: count (of the places)
+    const k = Math.pow(10, Math.max(0, ...xs.map(places))), w = xs.map((x) => Math.round(x * k)), fits = k < 1e15 && w.reduce((t, x) => t + Math.abs(x), 0) < 2 ** 53;
+    return fits ? { w, back: (x) => x / k } : { w: xs, back: (x) => x };
+  }
+  const wholeGraph = (G) => { const W = inWhole(G.E.map((e) => e.w)); return { G: Object.assign({}, G, { E: G.E.map((e, i) => Object.assign({}, e, { w: W.w[i] })) }), back: W.back }; };
   function kruskal(G) {
     const par = G.V.map((x, i) => i), find = (x) => (par[x] === x ? x : (par[x] = find(par[x])));
     const order = G.E.map((e, i) => i).sort((a, b) => G.E[a].w - G.E[b].w || a - b), rows = [], used = [];
@@ -276,7 +283,7 @@
     for (let k = 1; k < n; k++) {
       let best = -1;
       G.E.forEach((e, i) => { if (inT[e.u] !== inT[e.v] && (best < 0 || e.w < G.E[best].w)) best = i; });
-      if (best < 0) break;
+      if (best < 0) { inT[inT.indexOf(false)] = true; continue; } // (AL-2: another part of a graph that is not connected, from its first vertex: only the part of the first one was there)
       const e = G.E[best]; const nv = inT[e.u] ? e.v : e.u; inT[nv] = true; used.push(best); total += e.w;
       rows.push({ e: best, add: nv });
     }
@@ -291,7 +298,7 @@
     const neg = arcs.some(([u, v, w]) => d[u] + w < d[v]);
     return { rounds, d, neg };
   }
-  Object.assign(Q._.algo, { kruskal, prim, bellman });
+  Object.assign(Q._.algo, { inWhole, kruskal, prim, bellman });
 
   // ------------------------------------------------------------ the modes
   // the keys to sort or to search, each a key of its own ((2.2.1, NG-706) 9007199254740993 and 9007199254740992 were the same key)
@@ -342,7 +349,7 @@
         let at = -1, looks = 0;
         if (v.m === 'lin') { for (let i = 0; i < a.length; i++) { looks++; if (rows.length < 40) rows.push([String(looks), String(i + 1), fmtN(a[i]), a[i] === x ? '=' : '≠']); if (a[i] === x) { at = i; break; } } }
         else {
-          for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) throw SetErr('t.binary-search-needs-the.5c0e6b', 'Binary search needs the numbers in order (sort them first)', '2 分探索は数が整列している必要があります（先に整列を）');
+          for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) throw SetErr('t.binary-search-needs-the.5c0e6b', 'Binary search needs the numbers in order (sort them first)', '2 分探索では、数が整列している必要があります（先に整列してください）');
           let lo = 0, hi = a.length - 1;
           while (lo <= hi) { const mid = (lo + hi) >> 1; looks++; const c = a[mid] === x ? '=' : a[mid] < x ? '<' : '>'; rows.push([String(looks), (lo + 1) + '–' + (hi + 1), String(mid + 1), fmtN(a[mid]) + ' ' + c + ' ' + fmtN(x)]); if (c === '=') { at = mid; break; } if (c === '<') lo = mid + 1; else hi = mid - 1; }
         }
@@ -365,12 +372,12 @@
         const steps = r.rows.slice(0, 60).map((x) => TF('t.h.6154e3', '{0}: h = {1}{2}', '{0}：h = {1}{2}', x.k, x.h, v.w === 'open' ? (x.coll ? TF('t.collision-place-tries.e81141', ', collision → place {0} ({1} tries)', '、衝突 → {0} 番地（{1} 回目）', x.at, x.tries) : '') : (x.coll ? T('t.added-to-the-list.37930f', ', added to the list', '、リストに追加') : '')));
         const rows = (v.w === 'chain' ? r.tab.map((L, i) => [String(i), L.length ? L.join(' → ') : '—']) : r.tab.map((k, i) => [String(i), k === null ? '—' : k]));
         const coll = r.rows.filter((x) => x.coll).length;
-        return { ans: TF('t.collisions.6474e9', '{0} collisions', '衝突 {0} 回', coll), sub: TF('t.on-average-tries-a-key-load.9b81e6', '(on average {0} tries a key; load {1})', '（1 キー平均 {0} 回、使用率 {1}）', showN(r.avg, 4), showN(keys.length / m, 3)), steps, blocks: [table([T('t.place.c32a01', 'Place', '番地'), T('t.key.c67dd2', 'Key', 'キー')], rows)],
+        return { ans: TF('t.collisions.6474e9', '{0} collisions', '衝突 {0} 回', coll), sub: TF('t.on-average-tries-a-key-load.9b81e6', '(on average {0} tries per key; load {1})', '（1 キー平均 {0} 回、使用率 {1}）', showN(r.avg, 4), showN(keys.length / m, 3)), steps, blocks: [table([T('t.place.c32a01', 'Place', '番地'), T('t.key.c67dd2', 'Key', 'キー')], rows)],
           answer: keys.length + ' keys, m = ' + m + ': ' + coll + ' collisions', table: { head: [T('t.place.c32a01', 'Place', '番地'), T('t.key.c67dd2', 'Key', 'キー')], rows, title: 'hash m = ' + m } };
       } },
     { k: 'ds', label: T('t.stack-queue-list.0d8517', 'Stack, queue, list', 'スタック・キュー・リスト'),
       fields: [['kind', T('t.kind.e00ac2', 'Kind', '種類'), 'stack', { pick: [['stack', T('t.stack-lifo.8ee688', 'Stack (LIFO)', 'スタック（後入れ先出し）')], ['queue', T('t.queue-fifo.d409ee', 'Queue (FIFO)', 'キュー（先入れ先出し）')], ['list', T('t.list.a1fffa', 'List', 'リスト')]] }],
-        ['ops', T('t.operations-one-a-line.1b266b', 'Operations (one a line)', '操作（1 行に 1 つ）'), 'push 3\npush 5\npush 7\npop\npush 2\npop\npop', { multi: true, rows: 5 }]],
+        ['ops', T('t.operations-one-a-line.1b266b', 'Operations (one per line)', '操作（1 行に 1 つ）'), 'push 3\npush 5\npush 7\npop\npush 2\npop\npop', { multi: true, rows: 5 }]],
       ex: [[T('t.stack.83e5a0', 'Stack', 'スタック'), { kind: 'stack', ops: 'push 3\npush 5\npush 7\npop\npush 2\npop\npop' }], [T('t.queue.d325fc', 'Queue', 'キュー'), { kind: 'queue', ops: 'enqueue A\nenqueue B\nenqueue C\ndequeue\nenqueue D\ndequeue' }], [T('t.list.a1fffa', 'List', 'リスト'), { kind: 'list', ops: 'append 10\nappend 30\ninsert 2 20\ndelete 1\nappend 40' }]],
       hint: T('t.stack-push-x-pop-the-last-in.442b79', 'Stack: push x, pop (the last in comes out first). Queue: enqueue x, dequeue (the first in comes out first). List: append x, insert i x (before place i), delete i. Also: peek / front.', 'スタック：push x、pop（最後に入れたものが先に出る）。キュー：enqueue x、dequeue（最初に入れたものが先に出る）。リスト：append x、insert i x（i 番目の前）、delete i。peek / front も使えます。'),
       input: (v) => v.kind + ': ' + H.oneLine(v.ops),
@@ -382,12 +389,12 @@
           const [cmd0, ...args] = line.split(/\s+/), cmd = cmd0.toLowerCase();
           let res = '';
           if (v.kind === 'stack') {
-            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が必要です'); opWords(line, 1); a.push(args[0]); }
             else if (cmd === 'pop') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a.pop(); outs.push(res); }
             else if (cmd === 'peek' || cmd === 'top') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a[a.length - 1]; }
             else throw SetErr('t.not-an-operation-of-a-stack.3637bd', 'Not an operation of a stack: {0} (push, pop, peek)', 'スタックの操作ではありません：{0}（push・pop・peek）', cmd0);
           } else if (v.kind === 'queue') {
-            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が必要です'); opWords(line, 1); a.push(args[0]); }
             else if (cmd === 'dequeue' || cmd === 'deq' || cmd === 'pop') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a.shift(); outs.push(res); }
             else if (cmd === 'front' || cmd === 'peek') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a[0]; }
             else throw SetErr('t.not-an-operation-of-a-queue.0f6f9a', 'Not an operation of a queue: {0} (enqueue, dequeue, front)', 'キューの操作ではありません：{0}（enqueue・dequeue・front）', cmd0);
@@ -440,13 +447,13 @@
       hint: T('t.a-node-holds-at-most-m-1.3bb46b', 'A node holds at most m − 1 keys in order; a full node splits and its middle key goes up. All the leaves stay at the same depth, so a search takes about log_m n steps (databases and file systems).', '1 つの節にはキーを最大 m − 1 個、順に入れます。あふれた節は分割し、真ん中のキーを上へ送ります。葉はいつも同じ深さなので、探索は約 log_m n 回です（データベースやファイルシステム）。'),
       input: (v) => v.k + ' (m = ' + v.m + ')',
       compute: async (v) => {
-        const keys = intKeys(v.k, 200);
+        const keys = intKeys(v.k, 200), has = keys.filter((k, i) => keys.indexOf(k) === i).length; // (a key typed twice is in the tree once)
         if (!keys.length) return null;
         const m = Number(v.m), log = [];
         let root = null;
         for (const k of keys) { const before = log.length; root = btInsert(root, k, m, log); if (log.length === before) log.push(TF('t.insert.78a265', 'insert {0}', '{0} を追加', fmtN(k))); else log.splice(before, 0, TF('t.insert.78a265', 'insert {0}', '{0} を追加', fmtN(k))); }
         let d = 0; for (let n = root; n; n = n.kids ? n.kids[0] : null) d++;
-        return { ans: TF('t.height.90f2a1', 'Height {0}', '高さ {0}', d), sub: TF('t.keys-order.50ca02', '({0} keys, order {1})', '（キー {0} 個、次数 {1}）', keys.length, m), steps: log, blocks: [btDraw(root)], answer: 'B-tree m = ' + m + ': ' + keys.length + ' keys, height ' + d };
+        return { ans: TF('t.height.90f2a1', 'Height {0}', '高さ {0}', d), sub: TF('t.keys-order.50ca02', '({0} keys, order {1})', '（キー {0} 個、次数 {1}）', has, m), steps: log, blocks: [btDraw(root)], answer: 'B-tree m = ' + m + ': ' + has + ' keys, height ' + d };
       } },
     { k: 'rec', label: T('t.recursion.8f1975', 'Recursion', '再帰'),
       fields: [['f', T('t.recursion.8f1975', 'Recursion', '再帰'), 'hanoi', { pick: [['hanoi', T('t.tower-of-hanoi.ee1fd4', 'Tower of Hanoi', 'ハノイの塔')], ['fib', T('t.fibonacci-the-calls.c57a94', 'Fibonacci (the calls)', 'フィボナッチ（呼び出し）')], ['fact', T('t.factorial.8e4e87', 'Factorial', '階乗')]] }], ['n', 'n', '3', { mode: 'numeric' }]],
@@ -477,12 +484,12 @@
         return { ans: n + '! = ' + clipT(A.groupText(f.toString()), 300), steps: st.concat(['0! = 1']), answer: n + '! = ' + f.toString(), copy: f.toString() };
       } },
     { k: 'big', label: T('t.o-and-time.e88a54', 'O( ) and time', '計算量と時間'),
-      fields: [['n', 'n', '1000', { mode: 'numeric' }], ['s', T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), '1e9', { ph: '1e9' }]],
+      fields: [['n', 'n', '1000', { mode: 'numeric' }], ['s', T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), '1e9', { ph: '1e9' }]],
       ex: [['n = 10', { n: '10' }], ['n = 1000', { n: '1000' }], ['n = 10⁶', { n: '1000000' }], ['n = 30', { n: '30' }]],
-      hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps a second: about a computer of today). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
+      hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps per second: roughly what a computer of today does). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
       input: (v) => 'n = ' + v.n,
       compute: async (v) => {
-        const n = realIn(v.n, 'n', { min: 1, max: 1e18 }), sp = realIn(v.s, T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), { min: 1 });
+        const n = realIn(v.n, 'n', { min: 1, max: 1e18 }), sp = realIn(v.s, T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), { min: 1 });
         const lg = Math.log2(n);
         const lf = (x) => { let s = 0; for (let i = 2; i <= Math.min(x, 1e6); i++) s += Math.log10(i); if (x > 1e6) s = x * Math.log10(x) - x / Math.LN10 + 0.5 * Math.log10(2 * Math.PI * x); return s; };
         const orders = [['O(1)', 0], ['O(log n)', Math.log10(Math.max(1, lg))], ['O(n)', Math.log10(n)], ['O(n log n)', Math.log10(n * Math.max(1, lg))], ['O(n²)', 2 * Math.log10(n)], ['O(n³)', 3 * Math.log10(n)], ['O(2ⁿ)', n * Math.log10(2)], ['O(n!)', lf(n)]];
@@ -509,20 +516,20 @@
           answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
       } },
     { k: 'knap', label: T('t.knapsack-dp.b92046', 'Knapsack (DP)', 'ナップサック（DP）'),
-      fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one a line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],
-      ex: [[T('t.4-items-7.36a47a', '4 items, 7', '4 品、容量 7'), { it: '3 40\n4 50\n2 15\n5 65', c: '7' }], [T('t.greedy-fails.12db11', 'Greedy fails', '貪欲法では失敗'), { it: '1 1\n5 10\n6 11\n7 12', c: '11' }]],
+      fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one per line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],
+      ex: [[T('t.4-items-7.36a47a', '4 items, capacity 7', '4 品、容量 7'), { it: '3 40\n4 50\n2 15\n5 65', c: '7' }], [T('t.greedy-fails.12db11', 'Greedy fails', '貪欲法では失敗'), { it: '1 1\n5 10\n6 11\n7 12', c: '11' }]],
       hint: T('t.dp-i-c-the-best-value-with.88135d', 'dp[i][c]: the best value with the first i items and capacity c = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ). The table is filled row by row; the items taken are found by going back. (Each item at most once: 0-1 knapsack.)', 'dp[i][c]：最初の i 個の品物・容量 c での最大の価値 = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ)。表を 1 行ずつ埋め、逆にたどって選んだ品物を求めます（各品物は 1 回まで：0-1 ナップサック）。'),
       input: (v) => H.oneLine(v.it) + ' / ' + v.c,
       compute: async (v) => {
         const items = knapItems(v.it);
         if (!items.length) return null;
         const cap = countIn(v.c, T('t.capacity.45bd90', 'Capacity', '容量'), { min: 0, max: 2000 });
-        const r = knapsack(items, cap);
+        const W = inWhole(items.map((x) => x.v)), r = knapsack(items.map((x, i) => ({ w: x.w, v: W.w[i] })), cap);
         const showCols = cap <= 30;
         const head = [T('t.item.ecdda5', 'Item', '品物')].concat(showCols ? Array.from({ length: cap + 1 }, (x, c) => String(c)) : [String(cap)]);
-        const rows = r.dp.map((row, i) => ({ cells: [i ? '#' + i + ' (' + items[i - 1].w + ', ' + fmtN(items[i - 1].v) + ')' : '—'].concat(showCols ? row.map((x) => fmtN(x)) : [fmtN(row[cap])]), cls: r.take.indexOf(i - 1) >= 0 ? 'it-one' : '' }));
+        const rows = r.dp.map((row, i) => ({ cells: [i ? '#' + i + ' (' + items[i - 1].w + ', ' + fmtN(items[i - 1].v) + ')' : '—'].concat(showCols ? row.map((x) => fmtN(W.back(x))) : [fmtN(W.back(row[cap]))]), cls: r.take.indexOf(i - 1) >= 0 ? 'it-one' : '' }));
         const w = r.take.reduce((s, i) => s + items[i].w, 0);
-        return { ans: TF('t.best-value.78f6a1', 'Best value {0}', '最大の価値 {0}', fmtN(r.best)), sub: TF('t.items-weight.630bd1', '(items {0}, weight {1})', '（品物 {0}、重さ {1}）', r.take.map((i) => '#' + (i + 1)).join(' ') || '—', w), blocks: [table(head, rows)], answer: 'knapsack ' + cap + ': ' + r.best + ' (' + r.take.map((i) => i + 1).join(',') + ')' };
+        return { ans: TF('t.best-value.78f6a1', 'Best value {0}', '最大の価値 {0}', fmtN(W.back(r.best))), sub: TF('t.items-weight.630bd1', '(items {0}, weight {1})', '（品物 {0}、重さ {1}）', r.take.map((i) => '#' + (i + 1)).join(' ') || '—', w), blocks: [table(head, rows)], answer: 'knapsack ' + cap + ': ' + W.back(r.best) + ' (' + r.take.map((i) => i + 1).join(',') + ')' };
       } },
     { k: 'lcs', label: T('t.lcs-dp.5e235d', 'LCS (DP)', 'LCS（DP）'),
       fields: [['a', 'A', 'TOKYO2026', {}], ['b', 'B', 'KYOTO2025', {}]],
@@ -552,24 +559,25 @@
         const cnt = (a) => { const m = new Map(); for (const x of a) m.set(x, (m.get(x) || 0) + 1); return Array.from(m.entries()).map(([c, k]) => c + ' × ' + k).join(', '); };
         const rows = [[T('t.greedy.9858db', 'Greedy', '貪欲法'), rest ? T('t.cannot-pay.b80ffe', 'cannot pay', '払えない') : String(g.length), rest ? '—' : cnt(g)], [T('t.best-dp.140e57', 'Best (DP)', '最適（DP）'), best ? String(best.length) : T('t.cannot-pay.b80ffe', 'cannot pay', '払えない'), best ? cnt(best) : '—']];
         const same = best && !rest && best.length === g.length;
-        return { ans: TF('t.coins-greedy.894951', '{0} coins (greedy)', '{0} 枚（貪欲法）', rest ? '—' : g.length), sub: best ? TF('t.best.03d68a', '(best {0})', '（最適 {0}）', best.length) : '', note: same ? T('t.greedy-is-the-best-here.20857e', 'Greedy is the best here', 'ここでは貪欲法が最適') : T('t.greedy-is-not-the-best-here.96de53', 'Greedy is not the best here', 'ここでは貪欲法は最適ではありません'), blocks: [table([TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.coins.2bef47', 'Coins', '枚数'), T('t.which.343e80', 'Which', '内訳')], rows)], answer: amt + ': greedy ' + g.length + ', best ' + (best ? best.length : '—') };
+        // (AL-3: an amount that cannot be made with the coins, 4 of 3 and 5, was "greedy 1", and "Greedy is not the best here")
+        return { ans: rest ? T('t.greedy.9858db', 'Greedy', '貪欲法') + ': ' + T('t.cannot-pay.b80ffe', 'cannot pay', '払えない') : TF('t.coins-greedy.894951', '{0} coins (greedy)', '{0} 枚（貪欲法）', g.length), sub: best ? TF('t.best.03d68a', '(best {0})', '（最適 {0}）', best.length) : '', note: !best ? T('t.best-dp.140e57', 'Best (DP)', '最適（DP）') + ': ' + T('t.cannot-pay.b80ffe', 'cannot pay', '払えない') : same ? T('t.greedy-is-the-best-here.20857e', 'Greedy is the best here', 'ここでは貪欲法が最適') : T('t.greedy-is-not-the-best-here.96de53', 'Greedy is not the best here', 'ここでは貪欲法は最適ではありません'), blocks: [table([TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.coins.2bef47', 'Coins', '枚数'), T('t.which.343e80', 'Breakdown', '内訳')], rows)], answer: amt + ': greedy ' + (rest ? '—' : g.length) + ', best ' + (best ? best.length : '—') };
       } },
     { k: 'mst', label: T('t.minimum-spanning-tree.c0342f', 'Minimum spanning tree', '最小全域木'),
-      fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one a line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5 }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
+      fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one per line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5 }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
       ex: [[T('t.6-towns.746ea7', '6 towns', '6 つの町'), { g: 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3' }], [T('t.office-network.0cd53f', 'Office network', '事務所の回線'), { g: '本社 - 支店1 12\n本社 - 支店2 9\n支店1 - 支店2 4\n支店2 - 倉庫 7\n支店1 - 倉庫 15' }]],
       hint: T('t.kruskal-the-edges-from-the.7037d5', 'Kruskal: the edges from the lightest; an edge is taken unless it closes a cycle. Prim: from one vertex, always the lightest edge to a new vertex. Both give a tree of the least total weight (the same total). The graph can also be seen in “Graph theory”.', 'クラスカル法：軽い辺から順に、閉路にならなければ採用。プリム法：1 つの頂点から、新しい頂点へ行く一番軽い辺を繰り返し採用。どちらも重みの合計が最小の木になります（合計は同じ）。グラフは「グラフ理論」でも見られます。'),
       input: (v) => H.oneLine(v.g),
       compute: async (v) => {
         const G = Q._.graph.graphParse(v.g);
         if (!G) return null;
-        if (G.dir) throw SetErr('t.a-spanning-tree-needs.7fa955', 'A spanning tree needs undirected edges (A - B)', '全域木には向きのない辺（A - B）が要ります');
-        const r = v.w === 'prim' ? prim(G) : kruskal(G);
+        if (G.dir) throw SetErr('t.a-spanning-tree-needs.7fa955', 'A spanning tree needs undirected edges (A - B)', '全域木には向きのない辺（A - B）が必要です');
+        const { G: Gw, back } = wholeGraph(G), r = v.w === 'prim' ? prim(Gw) : kruskal(Gw), total = fmtN(back(r.total));
         const ed = (i) => G.V[G.E[i].u] + ' – ' + G.V[G.E[i].v] + ' (' + fmtN(G.E[i].w) + ')';
         const rows = v.w === 'prim' ? r.rows.map((x, k) => [String(k + 1), ed(x.e), TF('t.add.a7cc5a', 'add {0}', '{0} を加える', G.V[x.add])]) : r.rows.map((x, k) => ({ cells: [String(k + 1), ed(x.e), x.ok ? '✓ ' + T('t.taken.13ed36', 'taken', '採用') : '✗ ' + T('t.a-cycle.2d83c6', 'a cycle', '閉路になる')], cls: x.ok ? 'it-one' : 'it-bad-r' }));
-        const other = v.w === 'prim' ? kruskal(G) : prim(G);
-        return { ans: TF('t.total-weight.ec9c36', 'Total weight {0}', '重みの合計 {0}', fmtN(r.total)), sub: TF('t.edges.368dab', '({0} edges)', '（辺 {0} 本）', r.used.length), note: (r.spanning ? '' : T('t.the-graph-is-not-connected-a.3c0a9a', 'The graph is not connected: a spanning forest', 'グラフがつながっていないので全域森になります ')) + (Math.abs(other.total - r.total) < 1e-9 ? TF('t.the-other-method-gives-the.c880ad', 'The other method gives the same total ({0})', 'もう一方の方法でも合計は同じ（{0}）', fmtN(other.total)) : ''),
+        const other = v.w === 'prim' ? kruskal(Gw) : prim(Gw);
+        return { ans: TF('t.total-weight.ec9c36', 'Total weight {0}', '重みの合計 {0}', total), sub: TF('t.edges.368dab', '({0} edges)', '（辺 {0} 本）', r.used.length), note: [r.spanning ? '' : T('t.the-graph-is-not-connected-a.3c0a9a', 'The graph is not connected: a spanning forest', 'グラフがつながっていないので全域森になります ').trim(), back(other.total) === back(r.total) ? TF('t.the-other-method-gives-the.c880ad', 'The other method gives the same total ({0})', 'もう一方の方法でも合計は同じ（{0}）', total) : ''].filter(Boolean).join(' · '),
           blocks: [table(['#', T('t.edge.8440b9', 'Edge', '辺'), T('t.action.97c89a', 'Action', '動作')], rows), block(T('t.edges-of-the-tree.989a5b', 'Edges of the tree', '木の辺'), el('div', { class: 'it-note', text: r.used.map(ed).join('; ') })), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論') + ' ›' }, () => Q.open('graph', { state: { text: v.g } }, H.A())))],
-          answer: (v.w === 'prim' ? 'Prim' : 'Kruskal') + ': ' + r.total + ' (' + r.used.map(ed).join(', ') + ')' };
+          answer: (v.w === 'prim' ? 'Prim' : 'Kruskal') + ': ' + back(r.total) + ' (' + r.used.map(ed).join(', ') + ')' };
       } },
     { k: 'bf', label: 'Bellman–Ford',
       fields: [['g', T('t.directed-edges-with-weights.ff0e28', 'Directed edges with weights', '向きと重みのある辺'), 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', { multi: true, rows: 5 }], ['s', TC('place', 't.start.952f37', 'Start', '出発点'), 'S', {}]],
@@ -581,8 +589,8 @@
         if (!G) return null;
         const s = G.V.indexOf(String(v.s).trim());
         if (s < 0) throw SetErr('t.is-not-a-vertex.e3b924', '{0} is not a vertex', '{0} は頂点ではありません', v.s);
-        const r = bellman(G, s);
-        const f = (x) => (x === Infinity ? '∞' : fmtN(Math.round(x * 1e9) / 1e9));
+        const { G: Gw, back } = wholeGraph(G), r = bellman(Gw, s);
+        const f = (x) => (x === Infinity ? '∞' : fmtN(back(x)));
         const rows = r.rounds.map((d, k) => [String(k)].concat(d.map(f)));
         return { ans: r.neg ? T('t.a-negative-cycle-no-shortest.f94a2f', 'A negative cycle: no shortest paths', '負の閉路あり：最短経路はありません') : G.V.map((x, i) => x + ' ' + f(r.d[i])).join(', '), sub: r.neg ? '' : TF('t.from-rounds.494fe1', '(from {0}, {1} rounds)', '（{0} から、{1} 回）', G.V[s], r.rounds.length - 1),
           blocks: [table([T('t.round.ec7b59', 'Round', '回')].concat(G.V), rows)], answer: 'Bellman–Ford ' + G.V[s] + ': ' + (r.neg ? 'negative cycle' : G.V.map((x, i) => x + '=' + f(r.d[i])).join(' ')) };

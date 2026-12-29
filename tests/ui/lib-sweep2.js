@@ -18,7 +18,7 @@ function inPage() {
     let t = null, same = 0;
     for (let i = 0; i < (ms || 20000) / 60; i++) {
       await wait(60);
-      const p = top(), busy = p && p.querySelector('.tool-out') && p.querySelector('.tool-out').inert, u = busy ? null : JSON.stringify(f());
+      const p = top(), busy = p && Array.from(p.querySelectorAll('.tool-out, .geo-out, .it-out')).some((o) => o.inert), u = busy ? null : JSON.stringify(f());
       if (u !== null && u === t && !/…"/.test(u)) { if (++same >= 4) return JSON.parse(u); } else same = 0;
       t = u;
     }
@@ -65,7 +65,7 @@ function inPage() {
     await back();
     const x = document.getElementById('expr'), n0 = window.__asks.length;
     x.focus(); set(x, t);
-    for (let i = 0; i < 80; i++) { await wait(40); const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc' && (t[0] !== '[' || r.expr[0] === '[')); if (a.length) { set(x, ''); return a[0].expr; } } // (a list: not a late question of the tool just closed)
+    for (let i = 0; i < 80; i++) { await wait(40); const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc' && (t[0] !== '[' || (r.expr[0] === '[' && r.expr.endsWith(']')))); if (a.length) { set(x, ''); return a[0].expr; } } // (a list: not a late question of the tool just closed, nor the second one of the list before it, for its unit: [(2.8*L)] to L, US-1)
     set(x, '');
     return null;
   };

@@ -12,7 +12,14 @@
 // and against the values decided, is compared by tests/reading/tree-shadow.cjs --old and tree-oracle.cjs. The exceptions of the readings (D-119, NG-15, GC-1, K7) went)
 'use strict';
 const path = require('node:path');
-const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
+const root = path.resolve(process.argv[2] || '.');
+// (no assets of before given: the page of release/2.1.1, out of git)
+const before = process.argv[3] ? path.resolve(process.argv[3]) : (() => {
+  const { execFileSync } = require('node:child_process'), git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 1 << 28 }), to = require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'prev211-'));
+  try { git('rev-parse', '-q', '--verify', 'origin/release/2.1.1'); } catch (e) { git('fetch', '-q', 'origin', '+refs/heads/release/2.1.1:refs/remotes/origin/release/2.1.1'); }
+  execFileSync('tar', ['-x', '-C', to], { input: git('archive', 'origin/release/2.1.1', 'app/assets') });
+  return path.join(to, 'app/assets');
+})();
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
 const hook = 'window.qa={normalizeExpr, engineForm, QalcCore: typeof QalcCore !== "undefined" ? QalcCore : null, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, symbols: typeof QalcCore !== "undefined" && QalcCore.symbols ? QalcCore.symbols : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';
@@ -48,6 +55,8 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   ['the factorial of a decimal after the number of a line', /#\d+[.,]\d+!/, 'NG-129 (2.2.1)'],
   // ((2.2.1, RD-4) 0x1F2.5! is the factorial of one number of base 16: its last digits were taken for 2.5!, 0x1F · gamma(3.5))
   ['a factorial after the point of a number of base 16', /0[xX][\dA-Fa-f]*\.[\dA-Fa-f]+!/, 'RD-4, D-130 (2.2.1)'],
+  // ((2.3.1, D-195) an is a year on the French page; the English page stops at it and asks for a·n. aN, An and AN are not in this: 5 aN is an attonewton, R-09)
+  ...(lang === 'fr' ? [['an, a year in French', /(?<![\p{L}\p{N}_\\])\d*[.,]?\d*an(?![\p{L}\p{N}_])|\p{L}\(an[,;)]/u, 'D-195 (2.3.1)']] : []),
   ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8'],
     ['the , ; and . after a second or inch sign', /[^\s([{+\-−×÷*/^=<>≤≥≠,;&|√∛\\→"']["'].*[,;.]/, 'NG-86, D-139 (2.2.1): 37" begins no text, the comma after it is the decimal sign']] : [])];
 // (above the generator: tests/reading/shadow-texts.cjs takes the text from atoms to read, and runs it alone)

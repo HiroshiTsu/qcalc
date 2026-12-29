@@ -4,8 +4,9 @@
 //   PD--  no page errors
 // Usage: node test-pendulum221.js <url>
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 let passed = 0, failed = 0;
 const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + '  | ' + JSON.stringify(detail)); }
@@ -17,6 +18,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     await page.addInitScript((a) => { const p = (k, v) => localStorage.setItem('qalc.' + k, JSON.stringify(v)); p('lang', 'en'); p('moved112', true); p('news', '9.99'); p('defaults115', true); p('angle221', true); p('settings', { angle: a }); }, angle);
     await page.goto(BASE);
     await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
+    await page.waitForFunction(() => !!window.QalcPhysics, null, { timeout: 60000 }); // (in app-2.js, which is read after the first screen since 2.3.2)
     got[angle] = await page.evaluate(async () => {
       const Q = window.QalcPhysics, F = Q.list().find((x) => x[0] === 'pendulumL'), out = [];
       for (const [k, v] of [['T', { L: '1', g: '9.8', th0: '60' }], ['L', { T: '2.2', g: '9.8', th0: '60' }], ['g', { T: '2.2', L: '1', th0: '60' }]]) { const r = await Q.solve(F, k, v); out.push(r.msg || r.pr.shown); }

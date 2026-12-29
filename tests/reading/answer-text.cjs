@@ -15,6 +15,7 @@ const WHERE = ' where x = 1.7 and y = 0.3 and z = 2.1';
 const NOT = /rand|^now|today|tomorrow|yesterday|^time$|timestamp|uptime|lunar|weekday|yearday|daysInMonth|bootstrap|^(?:string|characters|concatenate|char|code|title|command|plot|save|register|stack|export|load|csv|message|warning|error|colon|bijective|stamptodate|isNumber|represents\w*|for|foreach|replace|function|solve|multisolve|dsolve|lambda|parameters)$/i;
 // what is no fault of the text: the reason
 const KNOWN = [
+  [/pouce/, 'the word is the inch of 25.4 mm, and said; the old French one is not in the list of units (page/app/0170), so that no answer is in it'],
   [/^(?:−2)?(?:integrate|fibonacci|linearfit|intersect|base)\(/, 'x is the variable of the function, or its values are put in before it is worked out'],
   [/^(?:−2)?isReal\(/, 'an unknown is no real number, 1.7 is'],
   [/^(?:−2)?(?:abs|vector)\(/, 'a list: [|x|  2] is asked through the page only, 1 − 2(1/3)² is left as it is by the engine'],

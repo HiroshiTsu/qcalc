@@ -22,7 +22,7 @@
     if (mm === 1) return S(n / m, 10);
     return n + '/' + m + ' ≈ ' + S0(n / m, 6);
   }
-  const pc = (x, d) => S(x * 100, d || 4) + ' %';
+  const pc = (x, d) => S(x * 100, d || 4) + A.PCT;
   // (the noise of doubles hidden: 0 − 0.1 × (−6) is 0.6)
   const REAL = window.QalcCore.real, SN = (x, d) => showN(Number(REAL.need(x).toPrecision(12)), d || 8), or0 = (v, d) => REAL.shown(v, (x) => S0(x, d));
   const SP = (x) => (x < 0 ? '(' + SN(x) + ')' : SN(x));
@@ -105,7 +105,7 @@
           answer: TF('t.accuracy.9aef15', 'Accuracy {0}', '正解率 {0}', S0(acc, 4)) + ' ' + TF('t.macro-f1.82869a', '(macro F1 {0})', '（マクロ F1 {0}）', S0(mac('f'), 4)), table: { head: [TC('kind', 't.class.41ff35', 'Class', 'クラス'), T('t.precision.3dd4db', 'Precision', '適合率'), T('t.recall.3f7e1f', 'Recall', '再現率'), 'F1', T('t.count.66e129', 'Count', '件数')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
       } },
     { k: 'roc', label: 'ROC, AUC',
-      fields: [['x', T('t.score-and-actual-1-positive.b75391', 'Score and actual (1 positive, 0 negative) a line', '1 行に スコア と 実際（1 陽性、0 陰性）'), '0.95 1\n0.88 1\n0.80 0\n0.74 1\n0.66 1\n0.52 0\n0.47 1\n0.33 0\n0.21 0\n0.10 0', { multi: true, rows: 5 }], ['t', T('t.threshold-optional.6f7567', 'Threshold (optional)', 'しきい値（なくてもよい）'), '0.5', {}]],
+      fields: [['x', T('t.score-and-actual-1-positive.b75391', 'Score and actual (1 positive, 0 negative), one per line', '1 行に スコア と 実際（1 陽性、0 陰性）'), '0.95 1\n0.88 1\n0.80 0\n0.74 1\n0.66 1\n0.52 0\n0.47 1\n0.33 0\n0.21 0\n0.10 0', { multi: true, rows: 5 }], ['t', T('t.threshold-optional.6f7567', 'Threshold (optional)', 'しきい値（なくてもよい）'), '0.5', {}]],
       ex: [[T('t.ten-cases.97721d', 'Ten cases', '10 件'), { x: '0.95 1\n0.88 1\n0.80 0\n0.74 1\n0.66 1\n0.52 0\n0.47 1\n0.33 0\n0.21 0\n0.10 0', t: '0.5' }], [T('t.ties.5c3ec2', 'Ties', '同じスコア'), { x: '0.9 1\n0.7 1\n0.7 0\n0.5 1\n0.5 0\n0.5 0\n0.2 0', t: '0.6' }], [T('t.perfect.241f20', 'Perfect', '完全'), { x: '0.9 1\n0.8 1\n0.3 0\n0.1 0', t: '' }]],
       hint: T('t.lower-the-threshold-step-by.4c8710', 'Lower the threshold step by step: each step gives a point (false positive rate, true positive rate). AUC is the area under that curve: 1 is perfect, 0.5 is guessing. It equals the probability that a random positive scores higher than a random negative (ties half) — checked here by counting every pair.', 'しきい値を順に下げると、各段階で点（偽陽性率、真陽性率）ができます。AUC はその曲線の下の面積で、1 なら完全、0.5 ならあてずっぽうと同じ。ランダムな陽性がランダムな陰性より高いスコアになる確率（同点は半分）に等しく、ここではすべての組を数えて確かめます。'),
       input: (v) => H.oneLine(v.x).slice(0, 60),
@@ -113,7 +113,7 @@
         const data = H.lines(v.x, 20000).map((l, i) => { const p = l.split(/[\s;\t]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-score-and-1-or-0.2d7b2a', 'Line {0}: a score and 1 or 0', '{0} 行目：スコアと 1 か 0', i + 1); const y = /^(1|yes|pos|\+|true|y)$/i.test(p[1]) ? 1 : /^(0|no|neg|-|false|n)$/i.test(p[1]) ? 0 : null; if (y === null) throw SetErr('t.line-the-actual-class-is-1.d5fa97', 'Line {0}: the actual class is 1 or 0', '{0} 行目：実際のクラスは 1 か 0 です', i + 1); return { s: realIn(p[0], T('t.score.489f48', 'Score', 'スコア')), y }; });
         if (!data.length) return null;
         const r = rocOf(data);
-        if (!r.P || !r.N) throw SetErr('t.both-positives-and-negatives.da955d', 'Both positives and negatives are needed', '陽性と陰性の両方が要ります');
+        if (!r.P || !r.N) throw SetErr('t.both-positives-and-negatives.da955d', 'Both positives and negatives are needed', '陽性と陰性の両方が必要です');
         // every positive–negative pair (ties half)
         let pairs = 0, win = 0; const pos = data.filter((d) => d.y).map((d) => d.s), neg = data.filter((d) => !d.y).map((d) => d.s);
         if (pos.length * neg.length <= 2e7) { for (const a of pos) for (const b of neg) { pairs++; win += a > b ? 1 : a === b ? 0.5 : 0; } }
@@ -135,11 +135,11 @@
         const y = nums(v.y, T('t.actual.7bb2ee', 'Actual', '実際'), 100000), p = nums(v.p, T('t.predicted.a49225', 'Predicted', '予測'), 100000);
         if (!y.length || !p.length) return null;
         if (y.length !== p.length) throw SetErr('t.as-many-predicted-values-as.f012ea', 'As many predicted values as actual ones ({0} and {1})', '予測値を実際の値と同じ数にしてください（{0} と {1}）', y.length, p.length);
-        const n = y.length, e = y.map((x, i) => x - p[i]), mae = e.reduce((s, x) => s + Math.abs(x), 0) / n, mse = e.reduce((s, x) => s + x * x, 0) / n, mean = y.reduce((s, x) => s + x, 0) / n;
-        const sst = y.reduce((s, x) => s + (x - mean) ** 2, 0), sse = e.reduce((s, x) => s + x * x, 0), r2 = REAL.sub(1, REAL.ratio(sse, sst)), r2S = REAL.shown(r2, (x) => S(x, 6)), mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
+        const n = y.length, e = y.map((x, i) => H.moments.gap([x], [p[i]])), mae = H.moments(e.map(Math.abs)).mean, mse = e.reduce((s, x) => s + x * x, 0) / n; // ((2.3.2, M7-8) exact sums)
+        const sst = H.moments(y).sxx, sse = e.reduce((s, x) => s + x * x, 0), r2 = REAL.sub(1, REAL.ratio(sse, sst)), r2S = REAL.shown(r2, (x) => S(x, 6)), mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
         const rm = await eng('sqrt(' + mse + ')');
         if (ctx.stale()) return null;
-        const rows = y.slice(0, 200).map((x, i) => [String(i + 1), S(x), S(p[i]), S(e[i]), S(e[i] * e[i])]);
+        const rows = y.slice(0, 200).map((x, i) => [String(i + 1), S(x), S(p[i]), S(e[i]), SN(e[i] * e[i], 6)]);
         const lo = Math.min(...y, ...p), hi = Math.max(...y, ...p);
         return { ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + r2S + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
           steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), r2S)],
@@ -154,16 +154,16 @@
       compute: async (v) => {
         const x = nums(v.x, T('t.values.b1564f', 'Values', '値'), 100000);
         if (x.length < 2) return null;
-        const n = x.length, m = x.reduce((s, a) => s + a, 0) / n, ss = x.reduce((s, a) => s + (a - m) ** 2, 0), sd = Math.sqrt(ss / (v.sd === 'smp' ? n - 1 : n)), mn = Math.min(...x), mx = Math.max(...x);
+        const n = x.length, mo = H.moments(x), m = mo.mean, sd = Math.sqrt(mo.sxx / (v.sd === 'smp' ? n - 1 : n)), mn = Math.min(...x), mx = Math.max(...x);
         if (!sd) throw SetErr('t.all-the-values-are-the-same.a86508', 'All the values are the same', '値がすべて同じです');
-        const rows = x.slice(0, 500).map((a, i) => [String(i + 1), S(a), S((a - m) / sd, 6), mx > mn ? S((a - mn) / (mx - mn), 6) : '—']);
+        const rows = x.slice(0, 500).map((a, i) => [String(i + 1), S(a), S(mo.dev(i) / sd, 6), mx > mn ? S((a - mn) / (mx - mn), 6) : '—']);
         return { ans: TF('t.mean.d62e54', 'Mean {0}, σ {1}', '平均 {0}、σ {1}', S(m), S(sd)), sub: TF('t.min-max.c89761', '(min {0}, max {1})', '（最小 {0}、最大 {1}）', S(mn), S(mx)), steps: [TF('t.z-of.a52598', 'z of {0} = ({0} − {1}) ÷ {2} = {3}', '{0} の z = ({0} − {1}) ÷ {2} = {3}', S(x[0]), S(m), S(sd), S((x[0] - m) / sd, 6)), TF('t.x-of.7dce95', 'x′ of {0} = ({0} − {1}) ÷ ({2} − {1}) = {3}', '{0} の x′ = ({0} − {1}) ÷ ({2} − {1}) = {3}', S(x[0]), S(mn), S(mx), S((x[0] - mn) / (mx - mn), 6))],
           blocks: [table(['#', 'x', 'z', T('t.min-max.a53196', 'min-max', 'min-max')], rows)], answer: TF('t.mean.d62e54', 'Mean {0}, σ {1}', '平均 {0}、σ {1}', S(m), S(sd)), table: { head: ['#', 'x', 'z', 'min-max'], rows, title: T('t.standardize-normalize.7679cb', 'Standardize, normalize', '標準化・正規化') } };
       } },
     { k: 'km', label: 'k-means',
-      fields: [['p', T('t.points-x-y-one-a-line.af2809', 'Points x y, one a line', '点 x y（1 行に 1 つ）'), '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', { multi: true, rows: 5 }], ['k', 'k', '3', { mode: 'numeric' }], ['c', T('t.first-centres-x-y-x-y-empty.764027', 'First centres (x y; x y …; empty: the farthest points)', '最初の中心（x y; x y …、空なら互いに遠い点）'), '', {}]],
-      ex: [[T('t.nine-points.2f09d5', 'Nine points', '9 点'), { p: '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', k: '3', c: '' }], [T('t.centres-given.9f2252', 'Centres given', '中心を指定'), { p: '2 3\n3 3\n2 4\n8 7\n9 8\n8 9', k: '2', c: '2 3; 3 3' }]],
-      hint: T('t.1-put-each-point-to-its.afe3f9', '1. Put each point to its nearest centre. 2. Move each centre to the mean of its points. Repeat until nothing changes. The total squared distance (SSE) never grows; the result depends on the first centres (empty: the first point, then each time the point farthest from those chosen).', '1. 各点をいちばん近い中心のクラスタに入れる。2. 各中心をそのクラスタの点の平均に動かす。変わらなくなるまで繰り返します。距離の 2 乗の合計（SSE）は増えません。結果は最初の中心によって変わります（空なら最初の点、次からは選んだ中心からいちばん遠い点）。'),
+      fields: [['p', T('t.points-x-y-one-a-line.af2809', 'Points x y, one per line', '点 x y（1 行に 1 つ）'), '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', { multi: true, rows: 5 }], ['k', 'k', '3', { mode: 'numeric' }], ['c', T('t.first-centres-x-y-x-y-empty.764027', 'First centers (x y; x y …; empty: the farthest points)', '最初の中心（x y; x y …、空なら互いに遠い点）'), '', {}]],
+      ex: [[T('t.nine-points.2f09d5', 'Nine points', '9 点'), { p: '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', k: '3', c: '' }], [T('t.centres-given.9f2252', 'Centers given', '中心を指定'), { p: '2 3\n3 3\n2 4\n8 7\n9 8\n8 9', k: '2', c: '2 3; 3 3' }]],
+      hint: T('t.1-put-each-point-to-its.afe3f9', '1. Put each point to its nearest center. 2. Move each center to the mean of its points. Repeat until nothing changes. The total squared distance (SSE) never grows; the result depends on the first centers (empty: the first point, then each time the point farthest from those chosen).', '1. 各点をいちばん近い中心のクラスタに入れる。2. 各中心をそのクラスタの点の平均に動かす。変わらなくなるまで繰り返します。距離の 2 乗の合計（SSE）は増えません。結果は最初の中心によって変わります（空なら最初の点、次からは選んだ中心からいちばん遠い点）。'),
       input: (v) => 'k = ' + v.k + '; ' + H.oneLine(v.p).slice(0, 60),
       compute: async (v) => {
         const P = H.lines(v.p, 5000).map((l, i) => { const a = H.numList(l, T('t.point.f79a28', 'Point', '点'), 2); if (a.length !== 2) throw SetErr('t.line-x-and-y.026c8d', 'Line {0}: x and y', '{0} 行目：x と y', i + 1); return a; });
@@ -173,9 +173,9 @@
         const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
         // the first centres: given, or the first point and then each time the point farthest from the centres so far
         let C;
-        if (opt(v.c)) C = String(v.c).split(';').map((s) => H.numList(s, T('t.centre.16e544', 'Centre', '中心'), 2));
+        if (opt(v.c)) C = String(v.c).split(';').map((s) => H.numList(s, T('t.centre.16e544', 'Center', '中心'), 2));
         else { C = [P[0].slice()]; while (C.length < k) { let b = 0, bd = -1; P.forEach((p, i) => { const d = Math.min(...C.map((c) => d2(p, c))); if (d > bd) { bd = d; b = i; } }); C.push(P[b].slice()); } }
-        if (C.length !== k || C.some((c) => c.length !== 2)) throw SetErr('t.centres-of-x-y.8fd5e7', '{0} centres of x y', 'x y の中心を {0} 個', k);
+        if (C.length !== k || C.some((c) => c.length !== 2)) throw SetErr('t.centres-of-x-y.8fd5e7', '{0} centers of x y', 'x y の中心を {0} 個', k);
         let lab = [], it = 0; const hist = [];
         for (; it < 100; it++) {
           const nl = P.map((p) => { let b = 0; for (let j = 1; j < k; j++) if (d2(p, C[j]) < d2(p, C[b])) b = j; return b; });
@@ -187,8 +187,8 @@
         }
         const sse = P.reduce((s, p, i) => s + d2(p, C[lab[i]]), 0);
         const ok = P.every((p, i) => C.every((c) => d2(p, c) >= d2(p, C[lab[i]]) - 1e-12));
-        return { ans: TF('t.clusters-sse.65bdd0', '{0} clusters, SSE {1}', 'クラスタ {0} 個、SSE {1}', k, S(sse)), sub: TF('t.settled-after-rounds.456dd8', '(settled after {0} rounds)', '（{0} 回で収束）', hist.length), note: (ok ? T('t.each-point-is-nearest-to-its.14f547', 'Each point is nearest to its own centre', '各点は自分の中心にいちばん近いことを確かめました') : 'CHECK FAILED') + ' · ' + C.map((c, j) => TF('t.cluster-points.1bcc89', 'cluster {0}: ({1}) {2} points', 'クラスタ {0}：({1}) {2} 点', j + 1, S0(c[0], 5) + LJ() + S0(c[1], 5), lab.filter((x) => x === j).length)).join(' · '),
-          blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centres', '中心'), 'SSE'], hist)],
+        return { ans: TF('t.clusters-sse.65bdd0', '{0} clusters, SSE {1}', 'クラスタ {0} 個、SSE {1}', k, S(sse)), sub: TF('t.settled-after-rounds.456dd8', '(settled after {0} rounds)', '（{0} 回で収束）', hist.length), note: (ok ? T('t.each-point-is-nearest-to-its.14f547', 'Each point is nearest to its own center', '各点は自分の中心にいちばん近いことを確かめました') : 'CHECK FAILED') + ' · ' + C.map((c, j) => TF('t.cluster-points.1bcc89', 'cluster {0}: ({1}) {2} points', 'クラスタ {0}：({1}) {2} 点', j + 1, S0(c[0], 5) + LJ() + S0(c[1], 5), lab.filter((x) => x === j).length)).join(' · '),
+          blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centers', '中心'), 'SSE'], hist)],
           answer: 'k-means k = ' + k + ': ' + C.map((c) => '(' + S0(c[0], 5) + LJ() + S0(c[1], 5) + ')').join(' ') + ', SSE ' + S(sse) };
       } },
     { k: 'gd', fx: true, label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
@@ -224,7 +224,7 @@
             table(['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'], rows)], answer: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法') + ': ' + (div ? T('t.diverges.6846bc', 'Diverges', '発散') : 'x ≈ ' + SN(x).replace(/^≈ /, '')) };
       } },
     { k: 'perc', label: T('t.perceptron.e3618f', 'Perceptron', 'パーセプトロン'),
-      fields: [['d', T('t.data-x-x-and-the-class-1-or.30799e', 'Data: x₁ x₂ and the class (1 or 0) a line', 'データ：1 行に x₁ x₂ とクラス（1 か 0）'), '0 0 0\n0 1 0\n1 0 0\n1 1 1', { multi: true, rows: 4 }], ['eta', T('t.learning-rate.92bc06', 'Learning rate η', '学習率 η'), '0.5', {}], ['w', T('t.first-weights-w-w-b.48eb44', 'First weights w₁ w₂ b', '最初の重み w₁ w₂ b'), '0 0 0', {}]],
+      fields: [['d', T('t.data-x-x-and-the-class-1-or.30799e', 'Data: x₁ x₂ and the class (1 or 0) per line', 'データ：1 行に x₁ x₂ とクラス（1 か 0）'), '0 0 0\n0 1 0\n1 0 0\n1 1 1', { multi: true, rows: 4 }], ['eta', T('t.learning-rate.92bc06', 'Learning rate η', '学習率 η'), '0.5', {}], ['w', T('t.first-weights-w-w-b.48eb44', 'First weights w₁ w₂ b', '最初の重み w₁ w₂ b'), '0 0 0', {}]],
       ex: [['AND', { d: '0 0 0\n0 1 0\n1 0 0\n1 1 1', eta: '0.5', w: '0 0 0' }], ['OR', { d: '0 0 0\n0 1 1\n1 0 1\n1 1 1', eta: '0.5', w: '0 0 0' }], [T('t.xor-fails.2c92eb', 'XOR (fails)', 'XOR（失敗）'), { d: '0 0 0\n0 1 1\n1 0 1\n1 1 0', eta: '0.5', w: '0 0 0' }], [T('t.points.4b2a6a', 'Points', '点'), { d: '1 3 1\n2 4 1\n3 3 1\n4 1 0\n5 2 0\n6 1 0', eta: '0.1', w: '0 0 0' }]],
       hint: T('t.output-1-when-w-x-w-x-b-0.389f08', 'Output ŷ = 1 when w₁x₁ + w₂x₂ + b > 0, else 0. For each wrong answer: w ← w + η(y − ŷ)x, b ← b + η(y − ŷ). Repeat the data until a round has no error. It always ends when a straight line can separate the two classes (AND, OR), never for XOR.', '出力 ŷ は w₁x₁ + w₂x₂ + b > 0 なら 1、そうでなければ 0。間違えるたびに w ← w + η(y − ŷ)x、b ← b + η(y − ŷ)。誤りのない回が来るまでデータを繰り返します。2 つのクラスを直線で分けられるとき（AND、OR）は必ず終わり、XOR では終わりません。'),
       input: (v) => H.oneLine(v.d),
@@ -271,7 +271,7 @@
         if (opt(v.s)) {
           const sc = nums(v.s, T('t.scores.126cb9', 'Scores', 'スコア'), 50);
           if (sc.length !== k) throw SetErr('t.scores-are-needed.5eb28e', '{0} scores are needed', 'スコアは {0} 個です', k);
-          const m = sc.reduce((a, b) => a + b, 0) / k, sd = Math.sqrt(sc.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1));
+          const mo = H.moments(sc), m = mo.mean, sd = Math.sqrt(mo.sxx / (k - 1));
           ans = TF('t.mean-score.c404fa', 'Mean score {0} ± {1}', '平均スコア {0} ± {1}', S(m), S(sd, 4)); answer = ans;
           notes.push(T('t.the-sample-standard.ba6af6', '± the sample standard deviation of the k scores', '± は k 個のスコアの標本標準偏差'));
         }
@@ -301,9 +301,9 @@
           blocks: [el('div', { class: 'it-tw' }, s), table(['x', T('t.sigmoid.e8e7e7', 'sigmoid', 'シグモイド'), 'tanh', 'ReLU', 'softmax T = 1', 'softmax T = ' + S0(t, 4)], rows)], answer: 'softmax(T=' + S0(t, 4) + ') = ' + pt.map((q) => S0(q, 6)).join(LJ()) };
       } },
     { k: 'imp', label: T('t.entropy-gini.ab7e04', 'Entropy, Gini', 'エントロピー・ジニ'),
-      fields: [['p', T('t.counts-of-each-class-in-the.2827e2', 'Counts of each class in the node', 'ノードの各クラスの件数'), '9 5', {}], ['c', T('t.after-a-split-the-counts-of.92cc45', 'After a split: the counts of each child, one a line', '分割後：各子ノードの件数（1 行に 1 つ）'), '6 1\n3 4', { multi: true, rows: 3 }]],
+      fields: [['p', T('t.counts-of-each-class-in-the.2827e2', 'Counts of each class in the node', 'ノードの各クラスの件数'), '9 5', {}], ['c', T('t.after-a-split-the-counts-of.92cc45', 'After a split: the counts of each child, one per line', '分割後：各子ノードの件数（1 行に 1 つ）'), '6 1\n3 4', { multi: true, rows: 3 }]],
       ex: [[T('t.a-split.23107a', 'A split', '分割'), { p: '9 5', c: '6 1\n3 4' }], [T('t.pure-children.fba812', 'Pure children', '純粋な子'), { p: '4 4', c: '4 0\n0 4' }], [T('t.three-classes.e9c7a0', 'Three classes', '3 クラス'), { p: '10 6 4', c: '8 1 1\n2 5 3' }]],
-      hint: T('t.entropy-h-p-log-p-0-when.52bd69', 'Entropy H = −Σ pᵢ log₂ pᵢ (0 when pure, 1 for two equal classes); Gini G = 1 − Σ pᵢ². A split is worth what it lowers: information gain = H(parent) − Σ (nⱼ/n) H(childⱼ), the same for Gini. A decision tree picks the split with the largest gain.', 'エントロピー H = −Σ pᵢ log₂ pᵢ（純粋なら 0、2 クラスが半々なら 1）、ジニ不純度 G = 1 − Σ pᵢ²。分割の価値は下げた量です：情報利得 = H(親) − Σ (nⱼ/n) H(子ⱼ)、ジニも同じ。決定木は利得がいちばん大きい分割を選びます。'),
+      hint: T('t.entropy-h-p-log-p-0-when.52bd69', 'Entropy H = −Σ pᵢ log₂ pᵢ (0 when pure, 1 for two equal classes); Gini G = 1 − Σ pᵢ². A split is worth what it lowers: information gain = H(parent) − Σ (nⱼ/n) H(childⱼ), the same for Gini. A decision tree picks the split with the largest gain.', 'エントロピー H = −Σ pᵢ log₂ pᵢ（純粋なら 0、2 クラスが半々なら 1）、ジニ不純度 G = 1 − Σ pᵢ²。分割の良さは、不純度をどれだけ下げたかで測ります：情報利得 = H(親) − Σ (nⱼ/n) H(子ⱼ)、ジニも同じ。決定木は利得がいちばん大きい分割を選びます。'),
       input: (v) => v.p + ' → ' + H.oneLine(v.c),
       compute: async (v, ctx) => {
         const p = nums(v.p, T('t.counts.35ecb6', 'Counts', '件数'), 20);

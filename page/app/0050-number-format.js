@@ -54,11 +54,21 @@
     const k = as || (S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt);
     NF = NUMFMTS[k];
     commaMode = NF.dec === ',';
+    QC.inFormat.dot = NUMFMTS[k].dec === '.';
   }
   applyNumFmt();
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
-  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.3.1, GR-1) with the decimal comma, 1.200 typed as a size, in a note or as an end of an area is 1200, as in every other tool (QalcCore.numbers.withoutGroups): it was 1,2, with no word.
+  // normalizeExpr.typed is only for what somebody typed there, never for a text in the engine's form, in which 1.234 is a decimal. TYPED: the keys that keep such texts, so that they come back the same)
+  normalizeExpr.ungrouped = (t) => { const f = store.form().nf; return t ? QalcCore.numbers.withoutGroups(String(t), { dec: f[0], group: f.slice(1) }) : t; };
+  normalizeExpr.typed = (t, ...o) => normalizeExpr(normalizeExpr.ungrouped(t), ...o);
+  // ((2.3.2, MG-3) a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts)
+  normalizeExpr.ofX = /** @param {string} t */ (t) => normalizeExpr.typed(QalcCore.vars.functionOfX(String(t)));
+  const TYPED = new Set([ // cache-ok: state (a fixed list)
+    'qalc.shapes', 'qalc.profile', 'qalc.sections', 'qalc.area', 'qalc.rev', 'qalc.vol.custom', 'qalc.notes', 'qalc.tool.vtable',
+    ...['exprs', 'min', 'max', 'param.min', 'param.max', 'polar.min', 'polar.max'].map((k) => 'qalc.plot.' + k), ...['exprs', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => 'qalc.plot3d.' + k)]);
+  store.form = (k) => ({ nf: NF.dec + NF.group, toEngine: TYPED.has(k) ? (t) => toInternal(normalizeExpr.ungrouped(t)) : toInternal, toShown: toDisplay });
   // ((2.2.1, RW-21) what 2.2.0 kept of the input field is the engine's form, whatever the number format was
   store.engineDraft = (v) => (typeof v === 'string' ? { kept: 1, nf: store.form().nf, e: v } : v);
   // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
@@ -97,6 +107,8 @@
     return out;
   }
   const isDigit = (c) => c >= '0' && c <= '9';
+  // a point between digits whose reading is not certain where the decimal sign is a comma: 1.500, 1.5; not 1.234,50 nor 1.500.000 (the texts in quotes left out: 5' … 2' are feet)
+  function dotInComma(t) { const r = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(t, '')) : ''; return /\d\.\d/.test(r) ? r : ''; }
   // typed (with a decimal comma) → the engine's form
   // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
   // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
@@ -211,7 +223,7 @@
   function digitSpaces(raw) {
     // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
     let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && QalcCore.functions.isBare(l.slice(k).join('').replace('cosec', 'csc'))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
+    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && ((n) => QalcCore.functions.isBare(n) || QalcCore.functions.SPELT.has(n))(l.slice(k).join(''))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
     t = QalcCore.functions.outsideTextCalls(t, '§'); // ((2.2.1, NG-412, NG-413) len(12 34), bin(1010 1100): a text, not a number with a space)
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
     // ((2.3.0, NG-564) a row with commas has no elements parted by spaces: [234 .5, 7] was [117, 7] and [1:30 2, 7] was [3, 7], without a word, and 234 .5 alone is asked about)
@@ -221,7 +233,7 @@
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[([^[\]]*)\]/g, rowsOf);
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const D = dec === ',' ? ',' : '\\.', num = '(?:\\d+' + (group === '.' ? '(?:\\.\\d{3})*' : '') + '(?:' + D + '\\d+)*|' + D + '\\d+)';
-    for (const m of t.matchAll(new RegExp('(?<![\\p{L}\\p{N}_])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
+    for (const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
       const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
       if (groupedRun(g, 0, dec, gd) === g.length) continue;
       const fr = g.length === 2 && /^\d+ \d+$/.test(m[0]) ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
@@ -257,19 +269,27 @@
     const n = QalcCore.tree.parse(String(t)), h = QalcCore.lex.hideTexts(String(t)), b = n.k === 'refused' ? QalcCore.forms.unclearBars(h.text) : null;
     return b ? trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back)) : '';
   }
+  // ((AN-1, 2.3.2) what is given in words, as an expression (givenRead, 0090), where the names of the user's stay names: asked by all)
+  /** @param {unknown} s @param {string[]} [names] @returns {string} */
+  function givenExpr(s, names) {
+    const e = givenRead(s, names);
+    return !e || !definedVars.size || QalcCore.asks.namesFirst(toInternal(normalizeJa(String(s))).trim(), e, definedVars) ? e : '';
+  }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return barsProblem(raw) || treeProblem(raw, true);
+    if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // regex-ok: digits and a point only, in the engine's form (a plain number, ans at the start: nothing to look for)
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
-    if (given) return barsProblem(given) || treeProblem(given, true);
-    const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
-    if (commaMode && /\d\.\d/.test(r0)) {
+    if (given) return barsProblem(given) || treeProblem(given, true, raw);
+    const r0 = dotInComma(raw);
+    if (r0) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
       // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) each run of digits, points and commas read once (match with g), the
       // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
       // groups took 0.2 s (the square of its length)
       const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
-      const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
+      // ((2.3.1, S-28) 1,234.56: 1234,56, as it is written elsewhere; until then the words were type 1,23456)
+      const both = /,/.test(tok) ? QC.text.tableWays(() => [[tok]], [], ',', false).ways[0][0][0] : '';
+      const ex = both ? (both.includes('.') ? '1,5' : both) : /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
     // ((fix/input-hist-220, N-1 and N-2: the reviewer's third review of 12-20, the owner's decision D-072) a space between digits. The engine

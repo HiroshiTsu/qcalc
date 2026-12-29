@@ -8,7 +8,8 @@
 //   LT--  no page errors
 // Run: node tests/ui/test-last230.js http://127.0.0.1:PORT/
 'use strict';
-const lib = require('./lib-review210.js'), C = lib.counter(), BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8877/', { sleep } = lib;
+const ARGS = require('../lib/testrun.cjs');
+const lib = require('./lib-review210.js'), C = lib.counter(), BASE = ARGS.base(8877), { sleep } = lib;
 (async () => {
   const b = await lib.chromium.launch();
   const lines = (p) => p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).map((h) => h.result); });

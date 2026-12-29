@@ -2,8 +2,9 @@
 //   SA01  ∫ sin(x) dx from 0 to π: −cos(π) − (−cos(0)) is kept as 2, in radians (until then ≈ 0.0015, in degrees)
 //   SA--  no page errors
 // Usage: node test-steps-angle221.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 const errors = [];

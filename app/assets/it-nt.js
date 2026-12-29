@@ -144,13 +144,13 @@
     const s = Q.h.joinDigits(String(t || ''), String(t || '')).replace(/[ \u00a0\u2009\u202f_]/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').trim();
     let i = 0;
     const sp = () => { while (s[i] === ' ') i++; };
-    const atom = () => { sp(); if (s[i] === '(') { i++; const v = sum(); sp(); if (s[i] !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return { op: '()', a: v }; } if (s[i] === '-') { i++; return { op: 'neg', a: atom() }; } const m = /^\d+/.exec(s.slice(i)); if (!m) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8) || '…'); i += m[0].length; return { op: 'n', v: BigInt(m[0]) }; };
+    const atom = () => { sp(); if (s[i] === '(') { i++; const v = sum(); sp(); if (s[i] !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return { op: '()', a: v }; } if (s[i] === '-') { i++; return { op: 'neg', a: atom() }; } const m = /^\d+/.exec(s.slice(i)); if (!m) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8) || '…'); i += m[0].length; return { op: 'n', v: BigInt(m[0]) }; };
     const pw = () => { const b = atom(); sp(); if (s[i] === '^') { i++; return { op: '^', a: b, b: pw() }; } return b; };
     const prod = () => { let v = pw(); for (;;) { sp(); if (s[i] === '*') { i++; v = { op: '*', a: v, b: pw() }; } else return v; } };
     const sum = () => { let v = prod(); for (;;) { sp(); if (s[i] === '+' || s[i] === '-') { const o = s[i]; i++; v = { op: o, a: v, b: prod() }; } else return v; } };
     if (!s) return null;
     const v = sum(); sp();
-    if (i < s.length) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+    if (i < s.length) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8));
     return v;
   }
   function exprEval(e, n) {
@@ -213,7 +213,7 @@
         return { ans: ex + ' mod ' + big(n) + ' = ' + big(r), note: notes.join(' · '), steps, blocks: n <= 24n ? [clock(Number(n), [Number(r)])] : [], answer: ex + ' mod ' + bigFull(n) + ' = ' + bigFull(r), copy: bigFull(r) };
       } },
     { k: 'cong', label: T('t.congruences-crt.0d5186', 'Congruences, CRT', '合同式・中国剰余定理'),
-      fields: [['x', T('t.congruences-one-a-line-7x-3.e0d5a7', 'Congruences, one a line (7x ≡ 3 (mod 12), x ≡ 2 (mod 5))', '合同式（1 行に 1 つ、7x ≡ 3 (mod 12)、x ≡ 2 (mod 5)）'), 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)', { multi: true, rows: 3, signs: [['≡', '≡'], ['(mod )', 'mod']] }]],
+      fields: [['x', T('t.congruences-one-a-line-7x-3.e0d5a7', 'Congruences, one per line (7x ≡ 3 (mod 12), x ≡ 2 (mod 5))', '合同式（1 行に 1 つ、7x ≡ 3 (mod 12)、x ≡ 2 (mod 5)）'), 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)', { multi: true, rows: 3, signs: [['≡', '≡'], ['(mod )', 'mod']] }]],
       ex: [[T('t.three-remainders.0dde6f', 'Three remainders', '3 つの余り'), { x: 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)' }], [TC('congruence', 't.linear.af502f', 'Linear', '1 次'), { x: '7x ≡ 3 (mod 12)' }], [T('t.not-coprime.cf00eb', 'Not coprime', '互いに素でない'), { x: 'x ≡ 3 (mod 6)\nx ≡ 5 (mod 8)' }], [T('t.no-solution.629ede', 'No solution', '解なし'), { x: 'x ≡ 1 (mod 6)\nx ≡ 2 (mod 4)' }]],
       hint: T('t.ax-b-mod-n-has-a-solution.d64b8e', 'ax ≡ b (mod n) has a solution when g = gcd(a, n) divides b: x ≡ (b/g) × (a/g)⁻¹ (mod n/g). Two congruences x ≡ r₁ (mod m₁), x ≡ r₂ (mod m₂) combine when gcd(m₁, m₂) divides r₂ − r₁, into one mod lcm(m₁, m₂) (the Chinese remainder theorem). The answer is checked by trying every x below the modulus.', 'ax ≡ b (mod n) は g = gcd(a, n) が b を割り切るとき解があり、x ≡ (b/g) × (a/g)⁻¹ (mod n/g)。x ≡ r₁ (mod m₁) と x ≡ r₂ (mod m₂) は gcd(m₁, m₂) が r₂ − r₁ を割り切るとき、mod lcm(m₁, m₂) の 1 つにまとまります（中国剰余定理）。答えは法より小さいすべての x で確かめます。'),
       input: (v) => H.oneLine(v.x),
@@ -258,26 +258,27 @@
       input: (v) => 'gcd(' + v.a + ', ' + v.b + ')',
       compute: async (v, ctx) => {
         if (!opt(v.a) || !opt(v.b)) return null;
-        const a = babs(bigIn(v.a, 'a')), b = babs(bigIn(v.b, 'b'));
+        // (GC-1: the signs of the two typed: gcd(−2647, 1173) had the s and t, and the inverse, of 2647, without a word)
+        const a0 = bigIn(v.a, 'a'), b0 = bigIn(v.b, 'b'), a = babs(a0), b = babs(b0);
         if (a === 0n && b === 0n) throw SetErr('t.gcd-0-0-is-not-defined.ad4e3f', 'gcd(0, 0) is not defined', 'gcd(0, 0) は定義されません');
         // the table of the extended algorithm: rᵢ₊₁ = rᵢ₋₁ − qᵢ·rᵢ, the same for s and t
         const R_ = [a, b], S_ = [1n, 0n], T_ = [0n, 1n], Qs = [];
         while (R_[R_.length - 1] !== 0n) { const k = R_.length - 1, q = R_[k - 1] / R_[k]; Qs[k] = q; R_.push(R_[k - 1] - q * R_[k]); S_.push(S_[k - 1] - q * S_[k]); T_.push(T_[k - 1] - q * T_[k]); }
         const rows = R_.map((r, i) => [String(i), big(r), Qs[i] !== undefined ? big(Qs[i]) : '', big(S_[i]), big(T_[i])]);
-        const g = R_[R_.length - 2], s0 = S_[S_.length - 2], t0 = T_[T_.length - 2], steps = [];
+        const g = R_[R_.length - 2], s0 = S_[S_.length - 2] * (a0 < 0n ? -1n : 1n), t0 = T_[T_.length - 2] * (b0 < 0n ? -1n : 1n), steps = [];
         let x = a, y = b; let k = 0;
         while (y && k < 12) { const q = x / y, r = x % y; steps.push(TF('t.x.e21b09', '{0} = {1} × {2} + {3}', '{0} = {1} × {2} + {3}', big(x), big(q), big(y), big(r))); [x, y] = [y, r]; k++; }
         if (y) steps.push('…');
-        steps.push(TF('t.gcd.6177cb', 'gcd = {0}; {1} × {2} + {3} × {4} = {0}', 'gcd = {0}、{1} × {2} + {3} × {4} = {0}', big(g), bp(s0), big(a), bp(t0), big(b)));
+        steps.push(TF('t.gcd.6177cb', 'gcd = {0}; {1} × {2} + {3} × {4} = {0}', 'gcd = {0}、{1} × {2} + {3} × {4} = {0}', big(g), bp(s0), bp(a0), bp(t0), bp(b0)));
         const lcm = a && b ? a / g * b : 0n;
         const notes = [TF('t.lcm.fe188c', 'lcm = {0}', 'lcm = {0}', big(lcm))];
-        if (g === 1n && b > 1n) notes.push(TF('t.mod.01653b', '{0}⁻¹ mod {1} = {2}', '{0}⁻¹ mod {1} = {2}', big(a), big(b), big(md(s0, b))));
-        else if (b > 1n) notes.push(TF('t.no-inverse-of-mod-gcd-1.6f58f0', 'No inverse of {0} mod {1} (gcd ≠ 1)', '{0} の mod {1} での逆元はない（gcd ≠ 1）', big(a), big(b)));
+        if (g === 1n && b > 1n) notes.push(TF('t.mod.01653b', '{0}⁻¹ mod {1} = {2}', '{0}⁻¹ mod {1} = {2}', bp(a0), big(b), big(md(s0, b))));
+        else if (b > 1n) notes.push(TF('t.no-inverse-of-mod-gcd-1.6f58f0', 'No inverse of {0} mod {1} (gcd ≠ 1)', '{0} の mod {1} での逆元はない（gcd ≠ 1）', bp(a0), big(b)));
         const chk = bits(a) < 2000 && bits(b) < 2000 ? await engRaw('gcd(' + a + ';' + b + ')') : null;
         if (ctx.stale()) return null;
         if (chk) notes.push(chk.v === g.toString() ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : 'CHECK FAILED');
-        if (s0 * a + t0 * b !== g) notes.push('CHECK FAILED (Bézout)');
-        return { ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a) + ', ' + bigFull(b) + ') = ' + bigFull(g), copy: bigFull(g) };
+        if (s0 * a0 + t0 * b0 !== g) notes.push('CHECK FAILED (Bézout)');
+        return { ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a0) + ', ' + bigFull(b0) + ') = ' + bigFull(g), copy: bigFull(g) };
       } },
     { k: 'prime', label: T('t.primes-and-factors.b8b292', 'Primes and factors', '素数判定・素因数分解'),
       fields: [['n', T('t.number-or-2-61-1.2269df', 'Number (or 2^61 − 1 …)', '数（2^61 − 1 なども）'), '360', {}]],
@@ -315,7 +316,7 @@
         }
         const notes = [];
         if (full) notes.push(TF('t.x.1ae3e3', 'τ = {0}, σ = {1}, φ = {2}', 'τ = {0}、σ = {1}、φ = {2}', big(tau), big(sigma), big(phi)));
-        else notes.push(TF('t.not-fully-factored-in-s-left.69a321', 'Not fully factored in {0} s: {1} left (composite)', '{0} 秒で分解しきれません：{1} が残りました（合成数）', S((Date.now() - t0) / 1000, 2), fz.left.map(big).join(', ')));
+        else notes.push(TF('t.not-fully-factored-in-s-left.69a321', 'Not fully factored in {0} s: {1} left (composite)', '{0} 秒では分解しきれませんでした：{1} が残りました（合成数）', S((Date.now() - t0) / 1000, 2), fz.left.map(big).join(', ')));
         if (pr.p && !pr.sure) notes.push(T('t.above-3-3-10-probably-prime.4b10d0', 'Above 3.3 × 10²⁴: “probably prime” (24 bases passed)', '3.3 × 10²⁴ 以上：「おそらく素数」（24 個の底を通過）'));
         if (bits(n) <= 100) {
           const [ip, fe] = await Promise.all([engRaw('isprime(' + n + ')'), engRaw('factor(' + n + ')')]);
@@ -331,7 +332,7 @@
     { k: 'sieve', label: T('t.sieve-of-eratosthenes.071400', 'Sieve of Eratosthenes', 'エラトステネスのふるい'),
       fields: [['n', T('t.up-to.69a84c', 'Up to', '上限'), '100', { mode: 'numeric' }]],
       ex: [['100', { n: '100' }], ['200', { n: '200' }], [T('t.count-to-10-million.cbf5f5', 'Count to 10 million', '1000 万まで数える'), { n: '10000000' }]],
-      hint: T('t.cross-out-the-multiples-of-2.8cba15', 'Cross out the multiples of 2, 3, 5, 7, … starting at p²; what is left are the primes. Only the primes up to √n are needed. The grid is coloured by the prime that crossed each number out first.', '2、3、5、7、… の倍数を p² から消していくと、残った数が素数です。√n までの素数だけで足ります。表は、その数を最初に消した素数の色です。'),
+      hint: T('t.cross-out-the-multiples-of-2.8cba15', 'Cross out the multiples of 2, 3, 5, 7, … starting at p²; what is left are the primes. Only the primes up to √n are needed. The grid is colored by the prime that crossed each number out first.', '2、3、5、7、… の倍数を p² から消していくと、残った数が素数です。√n までの素数だけで足ります。表は、その数を最初に消した素数の色です。'),
       input: (v) => '≤ ' + v.n,
       compute: async (v) => {
         if (!opt(v.n)) return null;
@@ -403,7 +404,7 @@
           blocks: ms.length ? [table([T('t.message-m.8c625a', 'Message m', 'メッセージ m'), T('t.cipher-c-m-mod-n.7189d7', 'Cipher c = mᵉ mod n', '暗号文 c = mᵉ mod n'), T('t.c-mod-n.da6a00', 'cᵈ mod n', 'cᵈ mod n')], rows)] : [], answer: 'RSA n = ' + bigFull(n) + ', e = ' + bigFull(e) + ', d = ' + bigFull(d) };
       } },
     { k: 'dh', label: 'Diffie–Hellman',
-      fields: [['p', T('t.prime-p.d7cdcd', 'Prime p', '素数 p'), '1019', {}], ['g', T('t.base-g.a62ed1', 'Base g', '底 g'), '2', {}], ['a', T('t.secret-of-a.61e9c4', 'Secret of A', 'A の秘密'), '77', {}], ['b', T('t.secret-of-b.eae700', 'Secret of B', 'B の秘密'), '205', {}]],
+      fields: [['p', T('t.prime-p.d7cdcd', 'Prime p', '素数 p'), '1019', {}], ['g', T('t.base-g.a62ed1', 'Base g', '底 g'), '2', {}], ['a', T('t.secret-of-a.61e9c4', 'A’s secret', 'A の秘密'), '77', {}], ['b', T('t.secret-of-b.eae700', 'B’s secret', 'B の秘密'), '205', {}]],
       ex: [['p = 1019', { p: '1019', g: '2', a: '77', b: '205' }], [T('t.not-a-primitive-root.0b4a68', 'Not a primitive root', '原始根でない'), { p: '1019', g: '4', a: '77', b: '205' }], [T('t.large-p.3acda2', 'Large p', '大きな p'), { p: '2^127 - 1', g: '43', a: '123456789', b: '987654321' }]],
       hint: T('t.a-sends-g-mod-p-b-sends-g.786f6d', 'A sends gᵃ mod p, B sends gᵇ mod p over the open line; each raises what it got to its own secret: (gᵇ)ᵃ = (gᵃ)ᵇ = gᵃᵇ mod p, the shared key. An eavesdropper sees p, g, gᵃ, gᵇ but must solve the discrete logarithm. g is best a primitive root (its powers give every number from 1 to p − 1).', 'A は gᵃ mod p、B は gᵇ mod p を公開の通信路で送り、受け取った値を自分の秘密で累乗します：(gᵇ)ᵃ = (gᵃ)ᵇ = gᵃᵇ mod p が共有鍵。盗聴者は p、g、gᵃ、gᵇ が見えても離散対数を解く必要があります。g は原始根（べき乗で 1〜p − 1 のすべての数が出る）がよい。'),
       input: (v) => 'p ' + v.p + ', g ' + v.g,
@@ -428,7 +429,7 @@
     { k: 'hash', label: T('t.hashing-the-ideas.06021d', 'Hashing: the ideas', 'ハッシュの考え方'),
       fields: [['a', T('t.text-1.e7d3fc', 'Text 1', '文字列 1'), 'QCalc', {}], ['b', T('t.text-2-one-letter-changed.4520b5', 'Text 2 (one letter changed)', '文字列 2（1 文字違い）'), 'QCald', {}], ['bits', T('t.bits-of-a-hash-birthday.df9888', 'Bits of a hash (birthday bound)', 'ハッシュのビット数（誕生日の上限）'), '32', { mode: 'numeric' }], ['k', T('t.items-hashed.178547', 'Items hashed', 'ハッシュする件数'), '50000', {}]],
       ex: [[T('t.one-letter.301adb', 'One letter', '1 文字違い'), { a: 'QCalc', b: 'QCald', bits: '32', k: '50000' }], [T('t.same-text.cc6a3c', 'Same text', '同じ文字列'), { a: 'abc', b: 'abc', bits: '64', k: '1000000000' }], [T('t.128-bits.dbd4c5', '128 bits', '128 ビット'), { a: 'password1', b: 'password2', bits: '128', k: '1e18' }]],
-      hint: T('t.a-hash-maps-any-data-to-a.103b8b', 'A hash maps any data to a fixed number of bits. A good one (SHA-256) changes about half the bits when one letter changes (the avalanche), and cannot be turned back. A simple one such as the sum of the codes mod m collides easily. Birthday bound: with k items and N = 2^bits values, P(some two collide) ≈ 1 − e^(−k(k − 1)/2N); about 50 % at k ≈ 1.18 √N.', 'ハッシュは任意のデータを決まったビット数に写します。よいハッシュ（SHA-256）は 1 文字変わるとビットの約半分が変わり（雪崩効果）、元に戻せません。文字コードの合計 mod m のような単純なものはすぐ衝突します。誕生日の上限：k 件と N = 2^ビット数 通りの値で、どれか 2 つが衝突する確率 ≈ 1 − e^(−k(k − 1)/2N)、k ≈ 1.18 √N で約 50 %。'),
+      hint: T('t.a-hash-maps-any-data-to-a.103b8b', 'A hash maps any data to a fixed number of bits. A good one (SHA-256) changes about half the bits when one letter changes (the avalanche), and cannot be turned back. A simple one such as the sum of the codes mod m collides easily. Birthday bound: with k items and N = 2^bits values, P(some two collide) ≈ 1 − e^(−k(k − 1)/2N); about 50% at k ≈ 1.18 √N.', 'ハッシュは任意のデータを決まったビット数に写します。よいハッシュ（SHA-256）は 1 文字変わるとビットの約半分が変わり（雪崩効果）、元に戻せません。文字コードの合計 mod m のような単純なものはすぐ衝突します。誕生日の上限：k 件と N = 2^ビット数 通りの値で、どれか 2 つが衝突する確率 ≈ 1 − e^(−k(k − 1)/2N)、k ≈ 1.18 √N で約 50%。'),
       input: (v) => v.a + ' / ' + v.b,
       compute: async (v, ctx) => {
         const enc = (t) => new TextEncoder().encode(String(t));
@@ -455,10 +456,10 @@
         if (opt(v.bits) && opt(v.k)) {
           const nb = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 512 }), k = realIn(v.k, T('t.items.44d25b', 'Items', '件数'), { min: 1 });
           const x = k * (k - 1) / 2 / 2 ** nb, P = x < 1e-12 ? x : -Math.expm1(-x), half = 1.1774 * Math.sqrt(2 ** nb);
-          bd = TF('t.birthday-bound-items-in-2-p.793e95', 'Birthday bound: {0} items in 2^{1}: P ≈ {2}; 50 % at about {3} items', '誕生日の上限：2^{1} 通りに {0} 件：P ≈ {2}、約 {3} 件で 50 %', S(k), nb, (P < 1e-4 ? S(P, 3) : S(P * 100, 4) + ' %').replace(/^≈ /, ''), S(half, 4).replace(/^≈ /, ''));
+          bd = TF('t.birthday-bound-items-in-2-p.793e95', 'Birthday bound: {0} items in 2^{1}: P ≈ {2}; 50% at about {3} items', '誕生日の上限：2^{1} 通りに {0} 件：P ≈ {2}、約 {3} 件で 50%', S(k), nb, (P < 1e-4 ? S(P, 3) : S(P * 100, 4) + A.PCT).replace(/^≈ /, ''), S(half, 4).replace(/^≈ /, ''));
           notes.push(bd);
         }
-        return { ans: diff === null ? T('t.sha-256-not-available.3679f1', 'SHA-256 not available', 'SHA-256 は使えません') : TF('t.of-256-bits-differ.d57ea4', '{0} of 256 bits differ', '256 ビットのうち {0} ビットが違う', diff), sub: diff === null ? '' : '(' + S(diff / 256 * 100, 3) + ' %)', note: notes.join(' · '), blocks, answer: h1 ? 'SHA-256(' + v.a + ') = ' + hex(h1) : '', copy: h1 ? hex(h1) : '' };
+        return { ans: diff === null ? T('t.sha-256-not-available.3679f1', 'SHA-256 not available', 'SHA-256 は使えません') : TF('t.of-256-bits-differ.d57ea4', '{0} of 256 bits differ', '256 ビットのうち {0} ビットが違う', diff), sub: diff === null ? '' : '(' + S(diff / 256 * 100, 3) + A.PCT + ')', note: notes.join(' · '), blocks, answer: h1 ? 'SHA-256(' + v.a + ') = ' + hex(h1) : '', copy: h1 ? hex(h1) : '' };
       } }
   ];
   Q.add('ntheory', (arg) => H.modeTool('ntheory', T('t.number-theory-and.34d9a1', 'Number theory and cryptography', '整数論と暗号'), MODES(), arg));

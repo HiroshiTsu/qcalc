@@ -17,6 +17,7 @@ const SAME = ['speed_of_light', 'planck', 'newtonian_constant', 'standard_gravit
   let n = 0;
   const hold = (l, what, a, b) => { n++; if (a !== b) bad.push(l + ' := 3   ' + what + '   ' + a + '   not ' + b); if (ALL) console.log(l, what, a); };
   let E = new Engine(engineOf(ROOT)); await E.send({ cmd: 'init' }); P.connect((q) => E.ask(q));
+  { const again = P.defs.refresh; P.defs.refresh = () => { P.fresh.defsChanged(); return again(); }; } // (as the page does after a definition: invalidateCatalogs)
   const calc = (t, store = false) => P.send('calc', { expr: P.normalizeExpr(t), opts: P.optsFor('1'), store, timeout: 4000 });
   const value = async (t) => { const no = P.formatProblem(t); if (no) return 'NO ' + no; const r = await calc(t); return String(r && r.result) + ((r && r.messages) || []).filter((m) => m.type === 'error').map((m) => ' ! ' + m.text).join(''); };
   const was = {}; for (const t of SAME) was[t] = await value(t);

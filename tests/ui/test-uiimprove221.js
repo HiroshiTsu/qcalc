@@ -4,10 +4,11 @@
 //   IC01 (C) a tool of seven calculations or more: one choice with all of them, the answer higher; fewer than seven: the chips as before
 //   ID01 (D) a phone on its side: the graph at the right, all of it in sight at once and still when the left side scrolls, 2D and 3D;
 //        upright again: one column
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { sleep } = lib;
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 (async () => {
   const C = lib.counter(), browser = await chromium.launch();
   const H = await lib.open(browser, BASE, C, { lang: 'en', w: 360, h: 740 }), p = H.page;

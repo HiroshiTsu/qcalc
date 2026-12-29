@@ -1,11 +1,12 @@
 // QCalc core: what an answer of the engine says (2.2.1, fix/answer-forms-221, NG-42 to NG-44): the one place that tells from its text whether the
 // engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
+import { sameOrder } from './pairs.ts';
 import { hasZeroPow } from './symbols.ts';
 import { pmRight, settlePM } from './engine.ts';
 import { FIXED } from './units.ts';
 
 /** Why there is no answer; '' when there is one. call: the function it is about, as the engine wrote it; name: its name. */
-export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower'; call?: string; name?: string };
+export type Undone = { why: '' | 'zero' | 'slope' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower' | 'evenroot'; call?: string; name?: string };
 /** How it was asked: exact: "Always exact" (what stays a function is then the answer, cos(2)); angle: the unit of the angles without one; base: of the numbers. */
 export type Asked = { exact?: boolean; angle?: string; base?: number };
 
@@ -46,14 +47,22 @@ export const leftCall = (t: string): boolean => /∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}
 
 const REAL = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
 const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL + ')\\) \\+ \\1i × sin\\(\\2\\)', 'gu');
+const ERROR_PER = /(?<![\p{L}\p{N}_.(])([−-]?\d[\d.]*(?:E[−+-]?\d+)?±\d[\d.]*(?:E[−+-]?\d+)?)(?=[%‰‱])/gu, TIMES_PER = /(^| = )([^=≈%‰‱"]+) × (?=[%‰‱](?: [=≈] |$))/g;
+/**
+ * A percentage as it is read again: 12.0±1.0% is 12 with an error of 1 % of it, so that tapping the answer of 0.12±0.01 to % gave 12.00±0.12, a hundred times the value: (12.0±1.0)%; and 100 × √(2) × %,
+ * where a value was missing: (100 × √(2))% (EQ-2).
+ */
+export const perForm = (t: string): string => (/[%‰‱]/.test(t) ? t.replace(ERROR_PER, '($1)').replace(TIMES_PER, '$1($2)') : t);
 /**
  * The answer as it is to be read, where the engine's own writing of a complex number is another value or no number any more:
  * cis: its angle in brackets of its own: "1 cis (−5/6) × π" is 1 cis ((−5/6) × π) (NG-44: read again, it was (1 cis −5/6) × π);
  * polar, with few digits: "5.5242 × cos(2.0355) + 5.5242i × sin(2.0355)" as the others, 5.5242(cos(2.0355) + i × sin(2.0355));
  * polar with the angle 0, "(cos(0) + i × sin(0)) × gamma(1.2)": the real number itself;
- * a difference of 0 worked out with decimals has no angle: "(0 + 0i)(cos(1.57±(√(…δ(…" is 0.
+ * a difference of 0 worked out with decimals has no angle: "(0 + 0i)(cos(1.57±(√(…δ(…" is 0;
+ * the exact and the approximate form of a list, in one order (pairs.ts).
  */
-export function answerForm(t: string): string {
+export function answerForm(t0: string): string {
+  const t = perForm(sameOrder(t0));
   if (!/cis|cos\(|δ/.test(t)) return t;
   if (/δ/.test(t) && /^(?:0|\(0 [+−-] 0i\))(?:\s?cis |\(cos\(|(?: ×)? ?e\^)/.test(t)) return '0';
   return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu, '$1($2)').replace(APART, '$1(cos($2) + i × sin($2))')
@@ -61,10 +70,17 @@ export function answerForm(t: string): string {
 }
 
 /**
- * Whether "Always exact" kept the engine from the answer, so that the same is asked with decimals: an argument refused as no number of its range (π is none
- * then), or an ans that is a decimal left as its name, or an approximate value left with its width, (3 (0.0872664625997165) rad)±(1.5E−16 rad) for #1 × 3 (NG-726).
+ * The answer without an exact form that has ans in it: ans + #1, #1 being π, is 9.42477796076938, not "π + ans ≈ 9.42477796076938" (2.3.1, LB-2). In the history, or
+ * copied, that ans is the one of another day. The engine leaves the name in the form when ans is a decimal and a value beside it is exact.
  */
-export const refusedExact = (r: { messages?: unknown; result?: unknown }): boolean => /±/.test(String(r.result || '')) && /\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result)) || /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
+export const withoutAns = (t: string): string => t.replace(/(^| = )[^=≈"]*(?<![\p{L}\p{N}_])ans[1-5]?(?![\p{L}\p{N}_])[^=≈"]* ≈ /gu, '$1');
+
+/**
+ * Whether "Always exact" kept the engine from the answer, so that the same is asked with decimals: an argument refused as no number of its range (π is none
+ * then), or an ans that is a decimal left as its name, or an approximate value left with its width, (3 (0.0872664625997165) rad)±(1.5E−16 rad) for #1 × 3 (NG-726),
+ * or a measured constant with nounit( ) about it, which no one can read: 3 u to kg was ((56794887 × nounit(R_∞ / electron_u)) / (…α²)) kg.
+ */
+export const refusedExact = (r: { messages?: unknown; result?: unknown }): boolean => /(?<![\p{L}\p{N}_])nounit\(/u.test(String(r.result || '')) || /±/.test(String(r.result || '')) && /\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result)) || /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
   || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
 
 /** The answer without the unit C of its coulombs (24 C, 3 J/C, 2 A·C): what is still a C is the constant, x² + C, 2C, x × C, 1 / (x + C). (NG-720, NG-721) */
@@ -75,7 +91,7 @@ export const constantKept = (t: string): string => (/'C'|"C"|\\C/.test(t) ? t : 
 export const withConstant = (text: string, base = 10): boolean => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 
 const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
-const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
+const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas|root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
 // the number an argument is, near enough to know a whole number and a pole ("0.5π", "(3π) / 2", "−1", "1E30")
 function value(t: string): number {
   const m = /^\(?([−-]?)([\d.]*(?:E[−+-]?\d+)?)\s*×?\s*(π?)\)?(?:\s*\/\s*(\d+))?\s*°?$/.exec(t.trim());
@@ -93,11 +109,17 @@ function pole(f: string, a: number, b: number, arg: string, angle: string): bool
   return Math.abs(/^(?:tan|sec)$/.test(f) ? Math.cos(x) : Math.sin(x)) < 1e-9 && Math.abs(x) < 1e6;
 }
 
+// (2.3.2, EQ-1) functions that came back as they were typed, root(−16, 4) = root(−16, 4), and were a line: why there is no value, '' where "Always exact" keeps the one that there is
+const OUTSIDE = /^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
+const outside = (f: string, a: number, b: number): '' | 'evenroot' | 'pole' => (f === 'root' && a < 0 && b !== 0 && b % 2 === 0 ? 'evenroot' : (f === 'arg' && a === 0) || (f === 'erfinv' && Math.abs(a) > 1) || (f === 'bessely' && b === 0) ? 'pole' : '');
+
 /** Whether the answer is one, and why not. Until 2.2.1 this was in the page, on the text alone: what stays a function is the answer with "Always exact". */
 export function undone(result: string, asked: Asked = {}): Undone {
   const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
   if (/\]\s*[+−-]\s*\[/.test(t)) return { why: 'sizes' };
   if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return { why: 'negfact' };
+  if (/^interval\([a-z]+\(/.test(last)) return { why: 'slope' }; // (geodistance(35±0.1, …): the engine has no width for it, and gave two of the call, each with its values)
+  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last)) return { why: /^[^±]*\/ 0/.test(last) ? 'zero' : 'slope' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15; nothing that was typed divides by zero, ER-16)
   if (hasZeroPow(last)) return { why: 'zeropow' };
   if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return { why: 'notdefined' };
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)
@@ -106,14 +128,17 @@ export function undone(result: string, asked: Asked = {}): Undone {
     const f = m[1] || '', arg = m[2] || '', a = value(arg), b = m[3] === undefined ? NaN : value(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
     const at = { call: m[0].replace(/^[^\p{L}]+/u, ''), name: f };
     if ((f === 'mod' || f === 'rem') && b === 0) return { why: 'zero' };
+    if (OUTSIDE.test(f)) { const no = outside(f, a, b); if (LETTERS.test(noCoulombs(last)) || (exact && !no)) continue; return { why: no || 'none', ...at }; }
     // (1/7 of π and the like: the engine gives the decimals beside it, but with "Always exact")
     if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
-    if (!(exact && trig) && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
+    // ((2.3.1, NG-183) those that stay with "Always exact" whatever their size: rem(10^30 π, π) was "too large")
+    const stays = exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f));
+    if (!stays && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
     if (pole(f, a, b, arg, angle)) return { why: 'pole', ...at };
     // (2.3.0, NG-456: taylor(cos(x), x, 1, 3) = cos(1) − sin(1)(x − 1) − …: with an unknown beside it sin(1) is the exact number, not one left. It was "no answer was found", and tan(1) "a point with no value")
     if (trig && LETTERS.test(noCoulombs(last))) continue;
     const whole = Number.isInteger(a);
-    if (exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f) || (/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1))) continue;
+    if (stays || (exact && ((/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1)))) continue;
     // (tan(1.5707963267949): the decimals of a point with no value)
     if (/^(?:tan|sec|cot|csc)$/.test(f)) return { why: 'pole', ...at };
     if (/^(?:factorial|gamma|lgamma|fibonacci|lucas)$/.test(f) && (f !== 'factorial' || whole)) return { why: 'large' };
@@ -176,7 +201,7 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   if (t0.includes('±') && want && pmRight(t0) < want) return { kind: 'novalue', why: 'unsure' };
   const t = t0.includes('±') && want ? settlePM(t0) : t0, u = undone(t, r.asked);
   const at = u.call === undefined ? {} : { call: u.call, name: u.name || '' };
-  if (noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
+  if (u.why !== 'slope' && noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
   if (u.why === 'large') return { kind: 'large' };
   if (u.why === 'integral' || u.why === 'sum' || u.why === 'limit' || u.why === 'none' || u.why === 'matpower') return { kind: 'left', why: u.why, ...at };
   if (u.why) return { kind: 'novalue', why: u.why, ...at };
@@ -228,8 +253,8 @@ export const firstForm = (t: string): string => t.split(' ≈ ')[0]!.split(' = '
 export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
 /** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
 const NOTES = {
-  numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
-  bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
+  ratio: /^Logarithmic ratio/, numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
+  few: /^You need at least \d+ arguments? /, bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/, isolate: /^Unable to isolate /
 } as const;
 export type Noted = keyof typeof NOTES;
 /** Whether a message is of this kind; whether a reply (or its messages) has one. */
@@ -239,9 +264,47 @@ export const noted = (r: Reply | Reply['messages'] | null | undefined, what: Not
 export function truthOf(r: Reply | null | undefined): boolean | null { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 /** The sign or the text that a message says was left out of the expression ('Misplaced operator(s) "*" ignored'); null: another message. */
 export function leftOut(m: { readonly text?: unknown } | null | undefined): string | null { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
+/** The double root of e^(2x) − 12e^x + 36 = 0 is found from both its sides, "x ≈ 1.79176 or x ≈ 1.791759": one solution, with the digits it is known to. Only those of about half the digits asked for (a double root
+ * has no more) that agree to the last digit of the shorter: two that are close to each other have all their digits. */
+export function doubleRoot(result: string, digits: number): string {
+  const m = result.split(' or ').map((t) => /^(\S+) ≈ ([−-]?)(\d+)(?:\.(\d+))?$/.exec(t)), p = m[0], q = m[1];
+  if (m.length !== 2 || !p || !q || p[1] !== q[1] || p[2] !== q[2] || p[3] !== q[3]) return result;
+  const [short, long] = (p[4] || '').length <= (q[4] || '').length ? [p, q] : [q, p], n = (short[4] || '').length, l = long[4] || '';
+  if (l.length + long[3]!.length > digits * 0.7 || l.length === n) return result;
+  const unit = 10n ** BigInt(l.length - n), far = BigInt(long[3]! + l) - BigInt(short[3]! + (short[4] || '')) * unit;
+  return (far < 0n ? -far : far) <= unit ? long[0] : result;
+}
 /** (2.3.0, NG-750) Whether an answer was worked out with a rate of exchange: two currencies in what was asked and in what came (100 USD to EUR = €87.89). */
-export function exchanged(expr: string, r: { result?: unknown }): boolean {
-  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY' }, names = new Set<string>();
-  for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
-  return names.size > 1;
+export const exchanged = (expr: string, r: { result?: unknown }): boolean => moneyIn(String(expr) + ' ' + String(r.result || '').slice(0, 400)).length > 1;
+/** The money of an answer that is amounts of one money and nothing else, by its code: ¥25101.07, [$10 $12], $60±3; '' for 5 km, 784 ¥/h, ¥², true, [0.03  €5]. */
+export function onlyMoney(result: string): string {
+  const got = moneyIn(result), rest = result.replace(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu, '').replace(/(?<=\d)E(?=[−+-]?\d)/g, '');
+  // (as many amounts as signs of money: [0.03  €5] is no list of money)
+  const n = rest.replace(/(?<=\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))|[±/] ?[\d.]+(?:E?[−+-]?\d+)?/g, '').match(/\d[\d.]*(?:E?[−+-]\d+)?/g) || [], m = result.match(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu) || [];
+  return got.length !== 1 || n.length !== m.length || /[^\d\s.,;/()[\]±−+-]/u.test(rest) || /(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result) ? '' : got[0]!;
+}
+/** The currencies that are named in a text, each once by its code: $5 + 3 dollars USD. */
+export function moneyIn(t: string): string[] {
+  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY', '₩': 'KRW', '₹': 'INR', '₱': 'PHP', '₫': 'VND', '₺': 'TRY', '₪': 'ILS', '฿': 'THB', dollar: 'USD', dollars: 'USD', euro: 'EUR', euros: 'EUR', yen: 'JPY', cent: 'USD', cents: 'USD', '¢': 'USD', US_cent: 'USD', eurocent: 'EUR', eurocents: 'EUR' }, names = new Set<string>(); // (SC-4: 10 dollars/hour was not taken for an exchange)
+  for (const m of t.matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen|(?:US_|euro)?cents?)(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
+  return Array.from(names);
+}
+
+/**
+ * An answer of QCalc in its two forms, copied and pasted back (AS-1): "27/32 = 0.84375" is 27/32, "7/12 ≈ 0.583333333333333" 7/12, "1 + 27/64 = 1.421875" 1 + 27/64. As they stand they are a
+ * comparison (= true), or refused (≈). null for any other text: x = 5, 1/2 = 0.6, 3 + 4 = 7, two of them. With "=" only a fraction whose decimal is that number; mark: the decimal mark of now.
+ */
+export function pastedAnswer(text: string, mark: string): string | null {
+  const m = /^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
+  if (!m || /[=≈<>≤≥≠"]/.test(m[4]!)) return null;
+  const first = m[1]!.trim(), unit = m[4]!.trim();
+  if (m[2] === '≈') return /[\d√π]/.test(first) && !/(?<!\p{L})[xyz](?!\p{L})/u.test(first) ? first : null;
+  // (a fraction, or a whole number and one, with the same unit as the decimal)
+  const q = /^([−-]?)(?:(\d+) ([+−]) )?(\d+)\/(\d+)(?:\s?(\D.*))?$/u.exec(first.replace(mark === ',' ? /(?<=\d)[ \u202f\u2009\u00a0.](?=\d{3}(?!\d))/g : /(?<=\d)[ \u202f\u2009\u00a0,](?=\d{3}(?!\d))/g, ''));
+  if (!q || (q[6] || '').trim() !== unit) return null;
+  const d = m[3]!.replace(/[\s\u202f\u2009\u00a0'’]/g, '').split(mark === ',' ? '.' : ',').join('').replace(',', '.').replace('−', '-'), c = /^(-?)(\d+)(?:\.(\d+))?$/.exec(d), den = BigInt(q[5]!);
+  if (!c || !den) return null;
+  // (−1 − 1/2 is written with its sign on both: the sign of the whole)
+  const whole = BigInt(q[2] || '0') * den, part = BigInt(q[4]!), num = (q[1] ? -whole : whole) + (q[2] ? (q[3] === '+' ? part : -part) : q[1] ? -part : part), k = (c[3] || '').length;
+  return num * 10n ** BigInt(k) === (c[1] ? -1n : 1n) * BigInt(c[2]! + (c[3] || '')) * den ? first : null;
 }

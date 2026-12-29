@@ -227,7 +227,7 @@
       if (!body) return;
       const r = w.getBoundingClientRect(), b = body.getBoundingClientRect();
       if (r.top >= b.top - 1 && r.bottom <= b.bottom + 1) return;
-      w.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      QC.toSight(w, { block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   }
   function drawSample2d(d) {
@@ -266,7 +266,7 @@
       f: [(x) => x ** 3 - 3 * x, (x) => 3.75 * (x - 1.5) - 1.125], thumb: null,
       note: () => tr('t.f-x-x-3x-and-its-tangent-at.c8b503', 'f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
       info: (v) => trf('t.at-x-f-slope-f-3a-3.70fbde', 'At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
-        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr('t.0-a-top-or-a-bottom.37a6ba', ' (0: a top or a bottom)', '（0：山か谷）') : ''),
+        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr('t.0-a-top-or-a-bottom.37a6ba', ' (0: a maximum or a minimum)', '（0：山か谷）') : ''),
       over: (g, sx, sy, v, css) => lessonDot(g, sx(v.a), sy(v.a ** 3 - 3 * v.a), css) },
     { id: 'riemann', t: tr('t.rectangles-integral.291af4', 'Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
       f: [(x) => x * x], thumb: { f: [(x) => x * x, (x) => (Math.ceil(x * 2) / 2) ** 2], r: ['0', '2'] },
@@ -281,11 +281,11 @@
       } },
     { id: 'taylor', t: tr('t.taylor-polynomial.d7d692', 'Taylor polynomial', 'テイラー展開'), e: ['sin(x)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
       f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
-      note: () => tr('t.sin-x-and-its-taylor.7085ff', 'sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
+      note: () => tr('t.sin-x-and-its-taylor.7085ff', 'sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: with more terms it follows sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
       info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
         return trf('t.up-to-x-at-x-2-the.2a6e9b', 'Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
       over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
-    { id: 'throw', t: tr('t.a-throw.938090', 'A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
+    { id: 'throw', t: tr('t.a-throw.938090', 'Projectile motion', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
       f: [(x) => 0], thumb: { f: [(x) => x * (2 - x)], r: ['-0.2', '2.2'], eq: true },
       note: () => tr('t.thrown-at-v-m-s-and-q-no-air.6c37df', 'Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
       info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
@@ -316,7 +316,7 @@
     { id: 'savings', life: true, t: tr('t.monthly-savings.f34a79', 'Monthly savings', '毎月の積立'), e: ['a × ((1 + r/1200)^(12x) − 1) / (r/1200)', '12a x'], r: ['0', '30'], sl: { a: CASH.save, r: [0.1, 10, 0.1, 4] },
       f: [(x) => saved({ a: 1, r: 4 }, x), (x) => 12 * x],
       note: () => tr('t.upper-line-a-put-in-every.6ea698', 'Upper line: a put in every month at r % a year, after x years. Straight line: what you put in', '上の線：毎月 a を年 r % で積み立てた x 年後の額。まっすぐな線：自分で入れた額'),
-      info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1} %: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1} %：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
+      info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1}%: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1}%：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
     { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (graph)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
       f: [(x) => 5 * x, (x) => 300 + 2 * x],
       note: () => tr('t.sales-c-x-and-costs-a-b-x.b3dce3', 'Sales c x and costs a + b x for x pieces: a the fixed costs, b the cost of one, c its price', 'x 個売ったときの売上 c x と費用 a + b x：a は固定費、b は 1 個の原価、c は 1 個の値段'),
@@ -326,10 +326,10 @@
     { id: 'loan', life: true, t: tr('t.loan-balance.7d26de', 'Loan balance', 'ローンの残高'), e: ['max(0, a × ((1 + r/1200)^(12n) − (1 + r/1200)^(12x)) / ((1 + r/1200)^(12n) − 1))', 'max(0, a × (1 − x/n))'], r: ['0', String(CASH.years)],
       sl: { a: CASH.loan, r: [0.1, 15, 0.1, CASH.rate], n: [1, 40, 1, CASH.years] }, f: [(x) => (1.02 ** 35 - 1.02 ** x) / (1.02 ** 35 - 1), (x) => 1 - x / 35], thumb: { f: [(x) => (1.05 ** 35 - 1.05 ** x) / (1.05 ** 35 - 1), (x) => 1 - x / 35], r: ['0', '35'] },
       note: () => tr('t.what-is-left-after-x-years.e73e14', 'What is left after x years of a loan of a at r % a year, paid back in equal monthly payments over n years. Straight line: without interest', 'a を年 r % で借り、毎月同じ額を n 年で返すときの、x 年後の残り。まっすぐな線：利息がないとき'),
-      info: (v) => trf('t.a-month-of-interest-in-all.a20879', '{0} a month, {1} of interest in all', '毎月の返済 {0}、利息は全部で {1}', bigCash(monthly(v)), bigCash(monthly(v) * 12 * v.n - v.a)) },
+      info: (v) => trf('t.a-month-of-interest-in-all.a20879', '{0} a month, {1} interest in total', '毎月の返済 {0}、利息は全部で {1}', bigCash(monthly(v)), bigCash(monthly(v) * 12 * v.n - v.a)) },
     { id: 'stopping', life: true, t: tr('t.stopping-distance.3baadb', 'Stopping distance', '車が止まる距離'), e: ['a x/3.6 + (x/3.6)^2 / (2 × 9.8 b)', 'a x/3.6 + (x/3.6)^2 / (2 × 9.8 × 0.7)', 'a x/3.6'], r: ['0', '120'], sl: { a: [0.3, 3, 0.1, 1], b: [0.1, 0.7, 0.05, 0.4] },
       f: [(x) => braked({ a: 1 }, x, 0.4), (x) => braked({ a: 1 }, x, 0.7), (x) => x / 3.6],
-      note: () => tr('t.metres-to-stop-from-x-km-h.4af5c3', 'Metres to stop from x km/h: wet road (grip b), dry road (0.7) and, lowest, the way until you brake (a seconds)', '時速 x km から止まるまでの距離（m）：ぬれた道（すべりにくさ b）、乾いた道（0.7）、いちばん下はブレーキを踏むまで（a 秒）に進む距離'),
+      note: () => tr('t.metres-to-stop-from-x-km-h.4af5c3', 'Meters to stop from x km/h: wet road (grip b), dry road (0.7) and, lowest, the way until you brake (a seconds)', '時速 x km から止まるまでの距離（m）：ぬれた道（すべりにくさ b）、乾いた道（0.7）、いちばん下はブレーキを踏むまで（a 秒）に進む距離'),
       info: (v) => trf('t.about-at-60-km-h-m-dry-m-wet.3040c9', 'About: at 60 km/h {0} m dry, {1} m wet; at 100 km/h {2} m dry, {3} m wet', '目安：時速 60 km で乾いた道 {0} m・ぬれた道 {1} m、時速 100 km で {2} m・{3} m', ...[60, 100].flatMap((s) => [0.7, v.b].map((k) => lifeNum(Math.round(braked(v, s, k)))))),
       over: (g, sx, sy, v, css) => { lessonDot(g, sx(60), sy(braked(v, 60, 0.7)), css); lessonDot(g, sx(60), sy(braked(v, 60, v.b)), css); } },
     { id: 'daylight', life: true, t: tr('t.length-of-the-day.ba9bb5', 'Length of the day', '昼の長さ'), e: ['24 acos(−tan(q°) tan(0.409 sin(2π (x − 81) / 365))) / acos(−1)', '12'], r: ['1', '365'], sl: { q: [-65, 65, 1, 35] },
@@ -341,7 +341,7 @@
     { life: true, t: tr('t.best-price.e01e9a', 'Best price', 'もうかる値段'), e: ['(x − 5) (220 − 10x + 2.5√(y)) − y'], r: ['5', '25', '0', '500'], f: [(x, y) => (x - 5) * (220 - 10 * x + 2.5 * Math.sqrt(y)) - y],
       note: () => tr('t.x-the-price-y-the-money-for.7642af', 'x: the price, y: the money for advertising, height: the profit (one piece costs 5). The top is the best choice: price about 15, advertising about 160', 'x は値段、y は広告費、高さは利益（1 個の原価は 5）。いちばん高い所が、いちばんもうかる組み合わせ：値段 約 15、広告費 約 160') },
     { life: true, t: tr('t.box-with-least-material.1300c5', 'Box with least material', 'むだのない箱'), e: ['2 (x y + 1000/x + 1000/y)'], r: ['4', '25', '4', '25'], f: [(x, y) => 2 * (x * y + 1000 / x + 1000 / y)],
-      note: () => tr('t.a-box-for-1-litre-x-and-y.853752', 'A box for 1 litre: x and y are the sides of its base (cm), height: the material (cm²). The lowest point is the best box: 10 × 10 × 10 cm, 600 cm²', '1 L の箱：x と y は底の 2 辺（cm）、高さは材料の面積（cm²）。いちばん低い所が、材料のいちばん少ない箱：10 × 10 × 10 cm で 600 cm²') },
+      note: () => tr('t.a-box-for-1-litre-x-and-y.853752', 'A box for 1 liter: x and y are the sides of its base (cm), height: the material (cm²). The lowest point is the best box: 10 × 10 × 10 cm, 600 cm²', '1 L の箱：x と y は底の 2 辺（cm）、高さは材料の面積（cm²）。いちばん低い所が、材料のいちばん少ない箱：10 × 10 × 10 cm で 600 cm²') },
     { life: true, t: tr('t.heat-in-a-plate.5fe9fb', 'Heat in a plate', '板の温度'), e: ['100sin(π x) sinh(π y) / sinh(π)'], r: ['0', '1', '0', '1'], f: [(x, y) => 100 * Math.sin(Math.PI * x) * Math.sinh(Math.PI * y) / Math.sinh(Math.PI)],
       note: () => tr('t.the-temperature-of-a-square.9f96fb', 'The temperature of a square plate (height, °C): one side is heated, 100 °C in its middle, and the other three are kept at 0 °C', '四角い板の温度（高さ、℃）：1 つの辺を温め（真ん中が 100 ℃）、ほかの 3 つの辺は 0 ℃ に保ったとき') }
   ];

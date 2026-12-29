@@ -7,8 +7,9 @@
 //   BA06 what can be read in two ways is said, nothing is worked out: atan2 1, -2! (NG-425)
 //   BA07 German: log 8; 2 and gcd 12 + 6; 18
 // Run: NODE_PATH=… node tests/ui/test-bareargs221.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('BA'), last = (t) => String(t).replace(/[\s\u202f\u00a0]+/g, ' ').split(/[=≈]/).pop().trim();
 const SAME = [['log 8, 2', '3'], ['gcd 12, 18', '6'], ['mean 4, 6, 10', '6.66666666666667'], ['log 8, 2 + 1', '4'], ['gcd 12 + 6, 18', '18'], ['mod 7 + 1, 3 + 1', '3'], ['|log 7 + 1, 2|', '3'], ['root 27, 3', '3'], ['(max 3, 5) × 2', '10'], ['integrate x^2, 0, 1', '0.333333333333333'], ['log 8, 2 to fraction', '3']];
 const typed = (H, v) => H.page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v);
@@ -17,6 +18,10 @@ const seen = (H) => H.page.evaluate(() => ({ pre: document.getElementById('previ
   const browser = await chromium.launch();
   try {
     const H = await open(browser, BASE, C, { settings: { angle: 'rad', natural: true } }), bad = [], drawn = [];
+    // (2.5 s after the start the page asks for the lists of names, once; under qemu the engine writes the units for 1.5 s and answers nothing else meanwhile, and the answer under what is typed then comes
+    // that much later. In 2.2.0 too. So the lists first, and an answer after them)
+    for (let i = 0; i < 60 && (await H.asks()).filter((a) => a.cmd === 'catalog').length < 3; i++) await sleep(200);
+    await typed(H, '1 + 1'); for (let i = 0; i < 60 && last((await seen(H)).pre) !== '2'; i++) await sleep(200);
     for (const [t, v] of SAME) {
       await typed(H, t); await sleep(900);
       const s = await seen(H), r = await H.calc(t);

@@ -37,6 +37,18 @@
   // a value from a table whose keys come from outside (names of functions, variables, units): never something inherited from
   // Object.prototype (a user variable may be called "constructor")
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+  // ((2.3.1, T-03) the answers (nodes) of a tool that works them out a moment after a change (ms) and waits for the engine: from the change until the
+  // newest answers are there, those of before are dimmed and do nothing (inert), as in the everyday calculations. Returns what a change calls
+  // (nodes: a function when they are made anew with each calculation, as the cells of a table)
+  // ((2.3.1, WA-1) gen: the generations of the tool (QalcCore.async.latest). A change makes the answers on their way old at once, not when the next sum starts ms later: 777 typed in
+  // the second box of the converter was written over by the answer for the first. Without gen: a tool that waits for nothing)
+  function answersOf(nodes, work, ms, gen) {
+    let n = 0;
+    const list = () => (typeof nodes === 'function' ? nodes() : nodes), old = (on) => { for (const x of list()) x.inert = on; };
+    const soon = debounce(async () => { const my = n; try { await work(); } finally { if (my === n) old(false); } }, ms);
+    // (a change made in the answers themselves, a switch of a picture tapped, a slider under it: they stay alive, or the next tap would be lost)
+    return () => { const e = window.event, at = e && e.target; n++; old(!(at instanceof Node && list().some((x) => x.contains(at)))); if (gen) gen.next(); soon(); };
+  }
   const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
   // ((2.3.0) moved as it was from page/app/0230-area.js)
   // "≈ 0.7390851332", "= 1" … -> the number
@@ -50,8 +62,120 @@
   function engineNum(v) {
     return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum });
-  QC.fn = Object.freeze({ debounce, own });
+  // ((2.3.1, S-09) A table that comes from elsewhere (pasted, a CSV file): where its cells end and which of "." and "," is the decimal sign is not guessed. Every way to read it is tried, and a way
+  // counts only when each number, written back in that way (its groups of three with it), is the text that came: 1.5 is no number with "," as the decimal sign (it would be written 15), 3.125 is one
+  // both ways. One way left: that. Two or more with other values: all of them given back, and the page asks (tableIn, page/app/0110). None (1,5 beside 2.25): clash, and the page says so and stops
+  const CELL = /^(\(?[−+-]?[¥$€£₩]?\s?)((?:\d|[.,]\d)[\d., \u00a0\u202f\u2009]*?)(\s?(?:[%¥$€£₩]|[eE][−+-]?\d+)?\)?)$/, UNIT = /^([−+-]?)((?:\d|[.,]\d)[\d., \u00a0\u202f\u2009]*?)(\s?[^\d\s.,;:()+−*/×÷^=<>-][^\s,;]*)$/; // (UNIT: 12,5 kg, its unit kept as it is)
+  const GLUED = /\d\s*[;,]\s*[\d+−-]|\d\s+[\d+−-]/; // (numbers still joined in a cell: 1,5;2)
+  // the digits of a whole number in groups, as written elsewhere: 1,234,567, or 12,34,567 as in India
+  function inGroups(n, sign, step) {
+    const out = [];
+    let end = n.length, size = 3;
+    while (end > size) { out.push(n.slice(end - size, end)); end -= size; size = step; }
+    out.push(n.slice(0, end));
+    return out.reverse().join(sign);
+  }
+  // the text of a number (its sign and unit apart) read with the decimal sign d: [whole, fraction or null], or null when that written back is not the text
+  function readAs(t, d) {
+    const at = t.lastIndexOf(d), int = at < 0 ? t : t.slice(0, at), frac = at < 0 ? null : t.slice(at + 1), g = /[^\d]/.exec(int);
+    if (frac !== null && !/^\d*$/.test(frac)) return null;
+    if (!g) return [int, frac];
+    const n = int.replace(/[^\d]/g, '');
+    if (g[0] === d || n[0] === '0') return null;
+    return inGroups(n, g[0], 3) === int || (g[0] === ',' && inGroups(n, ',', 2) === int) ? [n, frac] : null;
+  }
+  // the ways to read the cells of a table: { ways: [{ rows, sign, sure }], clash }. In the rows a number has no groups and the decimal sign of the page (dec); sure: written as the page writes
+  function waysOf(rows, dec, units, group) {
+    const cell = (x) => { const m = CELL.exec(x) || (units ? UNIT.exec(x) : null); return m && { m, '.': readAs(m[2], '.'), ',': readAs(m[2], ',') }; };
+    const seen = rows.map((r) => r.map((x) => { const c = cell(x); return c && (c['.'] || c[',']) ? c : null; })), signs = [dec, dec === '.' ? ',' : '.'];
+    const can = (cs) => signs.filter((d) => cs.every((c) => !c || c[d]));
+    const wrote = (signAt) => rows.map((r, i) => r.map((x, j) => { const c = seen[i][j]; if (!c) return x; const v = c[signAt(j)]; return c.m[1] + v[0] + (v[1] ? dec + v[1] : '') + c.m[3]; }));
+    const nums = seen.map((r) => r.filter(Boolean).length), all = can(seen.flat());
+    if (all.length) {
+      // (as the page writes: its decimal sign, and its own sign for the groups, 1,200 with a decimal point; a space is of the format that has it)
+      const plain = all[0] === dec && seen.every((r) => r.every((c) => !c || /^\d*$/.test(c.m[2].replace(dec, '').replace(/[\u202f\u2009\u00a0]/g, ' ').split(group).join(''))));
+      return { nums, clash: null, ways: all.map((d) => ({ rows: wrote(() => d), sign: d, sure: plain && d === dec })) };
+    }
+    // (the times 9.30 beside the prices 1,5: a sign for each column, when no column can be read in two ways)
+    const cols = [];
+    for (let j = 0; j < rows.reduce((n, r) => Math.max(n, r.length), 0); j++) cols.push(can(seen.map((r) => r[j])));
+    const one = (d) => { const c = seen.flat().find((x) => x && x[d] && !x[d === '.' ? ',' : '.']); return c ? c.m.slice(1).join('').trim() : ''; };
+    const alike = (j, d) => JSON.stringify(wrote(() => d).map((r) => r[j]));
+    if (cols.some((c, j) => !c.length || (c.length > 1 && seen.some((r) => r[j] && JSON.stringify(r[j]['.']) !== JSON.stringify(r[j][',']))))) return { nums, clash: [one(','), one('.')], ways: [] };
+    return { nums, clash: null, ways: [{ rows: wrote((j) => cols[j][0]), sign: '', sure: false }] };
+  }
+  /**
+   * The ways to read a table. cut(sep): its rows and cells with that sign between the cells ('' none, null: as the place cuts what is no table); seps: the signs that may stand there; units: 12,5 kg is a
+   * number too. { ways: [rows …], seps: the sign between the cells of each, sign: the decimal sign of the only way when it is not the page's, clash: two numbers that no one sign reads }
+   */
+  function tableWays(cut, seps, dec, units, group = dec === ',' ? '.' : ',') {
+    const good = [], isNum = (x) => { const m = CELL.exec(x) || (units ? UNIT.exec(x) : null); return !!m && !!(readAs(m[2], '.') || readAs(m[2], ',')); };
+    let clash = null;
+    const take = (w, sep) => { if (w.clash) clash = clash || w.clash; good.push(...(w.ways[0] && w.ways[0].sure ? [w.ways[0]] : w.ways).map((x) => Object.assign(x, { sep }))); };
+    for (const sep of seps) {
+      const rows = cut(sep), w = waysOf(rows, dec, units, group), from = rows.length > 1 ? 1 : 0;
+      if (sep === '\t' || sep === ';') {
+        if (rows.some((r) => r.length > 1) && !(sep === ';' && w.nums.slice(from).some((n) => !n))) { good.length = 0; clash = null; take(w, sep); break; } // (nothing else in a table is written with these)
+        continue;
+      }
+      if (sep && (rows[0].length < 2 || rows.some((r) => r.length !== rows[0].length))) continue;
+      if (w.nums.slice(from).some((n) => !n) || rows.slice(from).some((r) => r.some((x) => GLUED.test(x) && !isNum(x)))) continue;
+      if (!sep && from && !w.nums[0] && /[,;]/.test(rows[0][0])) continue; // (x,y over the numbers: two columns)
+      take(w, sep);
+      if (!sep && w.ways[0] && w.ways[0].sure) break;
+    }
+    if (!good.length && !clash) take(waysOf(cut(null), dec, units, group), null);
+    const seen = new Set(), ways = good.filter((w) => { const k = JSON.stringify(w.rows); return !seen.has(k) && !!seen.add(k); });
+    return { ways: ways.map((w) => w.rows), seps: ways.map((w) => w.sep), sign: ways.length === 1 && ways[0].sign !== dec ? ways[0].sign : '', clash: ways.length ? null : clash };
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays });
+  // ((2.3.1, T-09) the answers of a tool that works out only when it is told to (Draw, a box left): they are of the texts that the boxes had when made(i) was
+  // said, and while the boxes have others they do nothing (inert). boxes: the boxes, one function for each part that is worked out for itself (the graph,
+  // the area under it); see(): asked at each change of a box
+  function answersFor(boxes, nodes) {
+    const now = (f) => Array.from(f(), (x) => x.value).join('\u0000'), of = boxes.map(() => null);
+    const see = () => { const old = of.some((t, i) => t !== null && t !== now(boxes[i])); for (const x of nodes()) if (x) x.inert = old; };
+    return { made: (i) => { of[i] = now(boxes[i]); see(); }, see };
+  }
+  // ((2.3.1, T-12) an engine's decimal beyond the numbers of JavaScript (1.2E999): its mantissa with n digits (trim: without the zeros at the end) and its
+  // exponent; null: an ordinary number (near)
+  function farNumber(x, n, trim) {
+    const q = typeof x === 'string' && /^(-?\d+(?:\.\d+)?)E([+-]?\d+)$/.exec(x); // regex-ok: the engine's decimal, not an expression
+    if (!q || Math.abs(Number(q[2])) <= 290) return null; // num-ok: count (an exponent)
+    const [m, e] = Number(q[1]).toExponential(n - 1).split('e'); // num-ok: approx (15 digits at most are shown)
+    return { m: trim && m.includes('.') ? m.replace(/0+$/, '').replace(/\.$/, '') : m, e: Number(e) + Number(q[2]) }; // num-ok: count
+  }
+  const near = (x) => Number(x); // num-ok: approx (a value shown with 15 digits at most)
+  // about how much a quotient { n, d } of decimals is (the value beside an exact input n/d of the history)
+  const quotNum = (q) => { const N = QalcCore.numbers; return Number(N.decQuotText(N.dec(q.n.m, q.n.e), N.dec(q.d.m, q.d.e), 25 + Math.max(0, -q.n.e - q.d.e) + q.d.m.toString().length)); }; // num-ok: approx
+  // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
+  // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
+  function niceNumber(v) {
+    const tol = 1e-10 * Math.max(1, Math.abs(v));
+    if (Math.abs(v) < 1e-13) return '0';
+    const sign = v < 0 ? '−' : '';
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(Math.abs(v) * q);
+      if (p && p <= 1000 && Math.abs(Math.abs(v) - p / q) < tol) return sign + (q === 1 ? String(p) : p + '/' + q);
+    }
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(Math.abs(v) * q / Math.PI);
+      if (p && p <= 100 && Math.abs(Math.abs(v) - p * Math.PI / q) < tol) return sign + (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q);
+    }
+    return '';
+  }
+  // (the colours of a surface by its height, t from 0 to 1)
+  const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
+  function viridis(t) {
+    t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
+    const i = Math.min(VIRIDIS.length - 2, Math.floor(t)), f = t - i, a = VIRIDIS[i], b = VIRIDIS[i + 1];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+  // (what of a line goes into the field: QalcCore.value.insertText, in the angle unit of that line at, NG-172)
+  function insertText(h, at) { return QalcCore.value.inUnit(String((at && at.angle) || ''), () => QalcCore.value.insertText(h)); }
+  // (a value of a graph with its sign: ≈ stays, = is put before an exact one)
+  const shownValue = (val) => (val.text.indexOf('≈ ') === 0 ? val.text : '= ' + val.text);
+  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor, farNumber, near, quotNum, niceNumber, viridis, insertText, shownValue });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of
@@ -93,17 +217,18 @@
   // on another screen: onScreen, below; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
   const onSize = (() => {
     const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) for (const k of kept.get(x.target).values()) look(x.target, k); }) : null;
     const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
-    const look = (n) => {
-      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
-      if (!k || k.wait || !other()) return;
+    const look = (n, k) => {
+      const other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
+      if (k.wait || !other()) return;
       k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
     };
     // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
-    return (n, again, wide = false) => {
-      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
-      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
+    // (who: two parts of the page that watch the same box, each its own: the pane of Conversion took the place of the ridges beside the history, which then kept the height of before; GP-1, 2.3.2)
+    return (n, again, wide = false, who = '') => {
+      const all = kept.get(n) || new Map(), k = all.get(who) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
+      k.again = again; k.wide = wide; k.size = size(n, wide); all.set(who, k); kept.set(n, all);
       if (first && watch) watch.observe(n);
     };
   })();
@@ -160,6 +285,31 @@
     if (l.node.isConnected && l.node.contains(e.target)) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
+  // The start of the page (2.3.2, item 46; until then in 0580-boot.js). mark(k): the time of a step, once (ui: the first screen is there, all: app-2.js too, engine: ready, first: the
+  // first answer), and one line of them in the console, which the app writes to its log (adb logcat -s QCalc); ui is told to the system as "fully drawn" (pageReady). times(): the steps of this start for About, in ms from the start of the app (of its process when that was started for it, else of its
+  // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
+  const steps = {};
+  // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
+  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { } };
+  QC.start = {
+    building: false,
+    engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
+    lines: (all) => ('engine' in steps ? all : 12), // (the lines of the history drawn at once: at the start those that can be seen)
+    rest: () => null, // (the engine while it starts: = waits for it, commit)
+    mark(k) {
+      if (k in steps) return;
+      steps[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
+      if (k === 'ui') { try { if (window.QalcNative && QalcNative.pageReady) QalcNative.pageReady(); } catch (e) { } }
+      if (k === 'engine' || k === 'first') { try { console.info('QCalc startup: ' + Object.keys(steps).map((x) => x + ' ' + steps[x] + ' ms').join(', ')); } catch (e) { } }
+    },
+    times() {
+      let a = null;
+      try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
+      const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in steps ? Math.round(before + own + steps[k]) : 0);
+      return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
+    }
+  };
+  QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
@@ -167,7 +317,7 @@
   // (NG-376) one that waited does what it did when it was pressed, in the field (field.go), whatever was opened meanwhile (Conversion, a form, a panel with formulas: aside, they keep
   // the focus). at: a step on the field, only while the field is what is typed into; put: waits, or is done at once. One that fails does not take the others with it. first: before those that wait
   QC.inTurn = (say) => {
-    let on = false, timer; const q = [];
+    let on = false, shut = false, timer; const q = [];
     // (led: one that waited opened another box itself, ∫ its form: those after it go there, as they would have)
     let led = false;
     const go = (x) => {
@@ -178,12 +328,27 @@
     const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
     const T = {
       field: null, type: null, aside: false, at: (f, name) => !!T.field && T.field.is() && T.wait(f, name), put: (f, name) => { if (!T.wait(f, name)) f(); },
-      busy: () => on, asked: () => q.length, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
+      busy: () => on, asked: () => q.length,
+      // ((2.3.2, item 47) at the start of the page. until: = waits for the engine or for the rest of the page before it has read the field: AC waits behind it too (shut; else AC is at once and
+      // took the expression away before it was worked out). hold: what was tapped needs the rest of the page: it, and all that is pressed after it, waits for p, whatever comes of p)
+      shut: () => shut, until: (p) => { shut = true; const open = () => { shut = false; }; return Promise.resolve(p).then(open, open); },
+      hold: (p) => { if (on) return; on = shut = true; const go = () => { shut = false; T.end(); }; Promise.resolve(p).then(go, go); }, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
       wait: (f, name, own, first) => { if (!on) return false; q[first ? 'unshift' : 'push']([f, String(name), own]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
       end: () => { on = false; clearTimeout(timer); while (!on && q.length) go(q.shift()); if (q.length) timer = setTimeout(tell, 500); else led = false; },
     };
     return T;
   };
+  // ((2.3.1, T-24) while the names of the user are being made, taken away or listed (user_defs, delete_def, define_…, and an Undo): = , M+ and the preview wait. An expression was written
+  // with the names of before: a := √2 with 200,000 digits, whose ans the engine writes out before it lists the names, then a^2 at once was 10,000 m⁴ (the are), without a word; right
+  // after the start too. Let go a moment after the answer, when whoever asked has read it, or has asked on
+  let naming = null;
+  QC.names = Object.freeze({
+    hold: (p) => {
+      const mine = Promise.all([naming, Promise.resolve(p).catch(() => { })]).then(() => new Promise((r) => { setTimeout(r, 0); })).then(() => { if (naming === mine) naming = null; }); // await-ok: let go only by the promise that set it
+      naming = mine; return p;
+    },
+    now: () => !!naming, done: async () => { while (naming) await naming; }
+  });
   // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
   // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
   // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?
@@ -286,7 +451,7 @@
     });
     box.addEventListener('scroll', soon, { passive: true });
     if (typeof MutationObserver === 'function') new MutationObserver(soon).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
-    onSize(box, soon); onScreen(10, soon);
+    onSize(box, soon, false, 'grip'); onScreen(10, soon);
     soon();
   }
   QC.grip = grip;

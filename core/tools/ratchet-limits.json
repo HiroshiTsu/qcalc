@@ -1,7 +1,7 @@
 {
  "about": "Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).",
  "numbers": {
-  "app.js": 403,
+  "app.js": 399,
   "ar.js": 7,
   "cad.js": 12,
   "cadp.js": 51,
@@ -17,7 +17,7 @@
   "it-ml.js": 3,
   "it-nt.js": 6,
   "it-num.js": 19,
-  "it-prac.js": 38,
+  "it-prac.js": 37,
   "it-prob.js": 8,
   "it-syn.js": 1,
   "it-sys.js": 24,
@@ -29,8 +29,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 3
+  "tech.js": 3,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "syntax": {
   "app.js": 0,
@@ -61,11 +71,21 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "shared": {
-  "app.js": 619
+  "app.js": 605
  },
  "stores": {
   "history": 0
@@ -99,8 +119,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "replyLates": {
   "app.js": 0,
@@ -131,8 +161,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "latest": {
   "app.js": 2,
@@ -163,8 +203,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 1
+  "tech.js": 1,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "clock": {
   "app.js": 0,
@@ -195,8 +245,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "engine": {
   "app.js": 85,
@@ -227,8 +287,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "effects": {
   "app.js": 0,
@@ -259,8 +329,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "caches": {
   "app.js": 0,
@@ -291,8 +371,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "rawStores": {
   "app.js": 0,
@@ -323,8 +413,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "awaitWrites": {
   "app.js": 0,
@@ -355,8 +455,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "effectForms": {
   "app.js": 0,
@@ -387,8 +497,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "lateWrites": {
   "app.js": 9,
@@ -419,8 +539,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "plainCaches": {
   "app.js": 0,
@@ -451,8 +581,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "rawStorage": {
   "app.js": 0,
@@ -483,8 +623,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "numCompare": {
   "app.js": 4,
@@ -515,8 +665,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 1
+  "tech.js": 1,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "toolNaN": {
   "app.js": 0,
@@ -547,8 +707,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "realIns": {
   "app.js": 0,
@@ -579,11 +749,21 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "exprRegex": {
-  "app.js": 71,
+  "app.js": 74,
   "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,
@@ -611,8 +791,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "looseOpts": {
   "app.js": 0,
@@ -643,8 +833,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "results": {
   "app.js": 0,
@@ -675,8 +875,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "mixedOpts": {
   "app.js": 0,
@@ -707,8 +917,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "bareOpts": {
   "app.js": 0,
@@ -739,8 +959,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "varRegex": {
   "app.js": 0,
@@ -771,8 +1001,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "asShown": {
   "app.js": 1,
@@ -803,8 +1043,18 @@
   "mltex.js": 0,
   "qc-keys.js": 0,
   "qc-num.js": 0,
+  "qc-one.js": 0,
   "realview.js": 0,
-  "tech.js": 0
+  "tech.js": 0,
+  "words-de.js": 0,
+  "words-es.js": 0,
+  "words-fr.js": 0,
+  "words-id.js": 0,
+  "words-it.js": 0,
+  "words-ja.js": 0,
+  "words-ko.js": 0,
+  "words-pt-BR.js": 0,
+  "words-zh-TW.js": 0
  },
  "rowLists": {
   "app.js": 0

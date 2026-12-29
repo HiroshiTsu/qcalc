@@ -9,10 +9,14 @@ public class Context {
     private final Map<String, SharedPreferences> prefs = new HashMap<>();
     public Context(File dir) { this.dir = dir; }
     public Context getApplicationContext() { return this; }
+    public String getPackageName() { return "io.github.hiroshitsu.qcalc"; }
     public File getFilesDir() { return dir; }
+    public android.content.res.AssetManager getAssets() { return new android.content.res.AssetManager(new File(dir, "assets")); }
+    public File getCacheDir() { return new File(dir, "cache"); }
     public android.content.pm.ApplicationInfo getApplicationInfo() {
         android.content.pm.ApplicationInfo i = new android.content.pm.ApplicationInfo();
         i.nativeLibraryDir = new File(dir, "lib").getPath();
+        i.dataDir = dir.getPath();
         return i;
     }
     public synchronized SharedPreferences getSharedPreferences(String name, int mode) { return prefs.computeIfAbsent(name, k -> new SharedPreferences()); }

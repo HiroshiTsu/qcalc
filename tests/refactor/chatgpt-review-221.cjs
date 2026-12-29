@@ -5,6 +5,7 @@
 // One change, to the harness only: oneColumn gives the slice of the statistics' run() the functions statOneDec and statSqrt
 // (A16, the owner's decision D-082: values one number of JavaScript are worked out in decimals). It cuts the page's source by text,
 // so stage 4 of the refactoring (one entry to the statistics) replaces it with the shared function's answer (ChatGPT's plan, 7).
+// Another, of 2.3.1: A1 waits for keepResult, which asks the engine about the line before it is kept (the gate of the history, D-189).
 // Independent tests for HiroshiTsu/qcalc release/2.2.0@2fffed86, Node 24.
 // Run from repository root. Loads the unmodified page-vm harness and hook in tests/refactor.
 // No Android, engine evaluation, network access or user data required.
@@ -19,7 +20,7 @@ assert.notEqual(nextPage,page);
 const core = Object.fromEntries`).replace('(require,page,core,{})','(require,nextPage,core,{})')
 .replace('statsWith = o => data.stats = o;',`const sendStats = statsWith;statsWith = o => data.stats = o;
 const probeStats = () => { window.statsProbe = data; panel=(id,title,fill)=>fill({}); statsWith = sendStats; };`)
-.replace('  editDependents,','  editDependents,probeStats,statPlain,statVal,statOne,');
+.replace('  editDependents,','  editDependents,probeStats,pastedCells,statPlain,statVal,statOne,');
 const {setup,row,tick,localized}=vm.compileFunction(suite+'\nreturn {setup,row,tick,localized:(lang,tag,h)=>pageVm(root,tag,"auto",lang,h,hook,{})}', ['require'])(require);
 const {test}=require('node:test');
 const eq=(x,y)=>assert.deepEqual(JSON.parse(JSON.stringify(x)),y);
@@ -27,8 +28,8 @@ function add(q,t){q.choose('add');return q.readHistoryFile(t)}
 const rounded=(x)=>row(1,'x','1600',{input:x,noans:true,approx:true,shownRound:true});
 test('A1 append distinguishes same displayed result and different operand; second append is idempotent',async()=>{
  const q=setup(),b=setup();
- for(const [app,x] of [[q,'1648'],[b,'1649']]){app.keepResult({expr:'price',engine:'1600',note:null,value:{value:x,input:x}});app.saveHistoryNow()}
- b.keepResult({expr:'#1+1',engine:'1650',value:undefined});b.saveHistoryNow();q.get()[0].t=b.get()[0].t;
+ for(const [app,x] of [[q,'1648'],[b,'1649']]){await app.keepResult({expr:'price',engine:'1600',note:null,value:{value:x,input:x}});app.saveHistoryNow()}
+ await b.keepResult({expr:'#1+1',engine:'1650',value:undefined});b.saveHistoryNow();q.get()[0].t=b.get()[0].t;
  const f=b.historyFileText();
  assert.ok(f.ok);await add(q,f.text);assert.equal(q.expandHistRefs(q.get().at(-1).expr,999).expr,'(1649)+1');
  await add(q,f.text);assert.equal(q.get().length,3);assert.equal(q.get()[0].input,'1648');
@@ -39,7 +40,7 @@ test('A2 a pin in a file is retained even if the local answer is the same',async
 });
 test('A3 duplicate numeric ID in the file is rejected before append',async()=>{
  const q=setup([row(9,'4')]);const file='"式","結果","#"\r\n"1","1","1"\r\n"7","7","01"\r\n"#1+1","2","3"\r\n';
- await add(q,file);eq(q.get().map(h=>h.expr),['4']);assert.equal(q.parseHistoryFile(file).error,'histformat');
+ await add(q,file);eq(q.get().map(h=>h.expr),['4']);assert.equal(q.parseHistoryFile(file).error,'histtwice 1');
 });
 test('A4 a modified solution value differing by one at 2^53 must not override the result',async()=>{
  const s='9007199254740992',t='9007199254740993',q=setup();
@@ -79,12 +80,12 @@ test('A6 older file with an ellipsis cannot supply a #n operand',async()=>{
 });
 test('A7 table copy -> paste to history keeps the sign, preserves external accounting convention',async()=>{
  const a=setup([row(1,'(2)','2'),row(2,'(3)','3')]);a.select();a.choose('both');await a.copySelectedTable();
- const b=setup();await b.pasteToHistory(b.pastedValues(a.data.copy));
+ const b=setup();await b.pasteToHistory(await b.pastedCells(b.pastedValues(a.data.copy)));
  assert.equal(b.calls.length,2);eq(b.calls.map(x=>x.replace(/[()]/g,'')),['2','3']);assert.equal(b.pastedExpr('(300)'),'−300');
 });
-test('A8 decimal inference for a fullwidth column precedes conversion to expressions',()=>{
- const a=setup();eq(a.pastedValues('３，０\n１，５０').vals,[['3.0'],['1.50']]);
- eq(a.pastedValues('１，２３４\n２，３４５').vals,[['1234'],['2345']]);
+test('A8 decimal inference for a fullwidth column precedes conversion to expressions',async()=>{
+ const a=setup();a.choose('w0');eq((await a.pastedCells(a.pastedValues('３，０\n１，５０'))).vals,[['3.0'],['1.50']]);
+ a.choose('w0');eq((await a.pastedCells(a.pastedValues('１，２３４\n２，３４５'))).vals,[['1234'],['2345']]);
 });
 test('A9 while RPN ENTER is waiting for the engine preserve new input and selection',async()=>{
  const q=setup();q.input('1+2');let done;
@@ -119,14 +120,14 @@ test('A11 a base-prefixed value from a file is not zero with a unit',async()=>{
  const q=setup();await add(q,setup([row(1,'16','0x10',{base:16,input:'16'})]).historyCsv());
  for(const h of [q.get()[0],row(2,'x','0b101'),row(3,'x','0o77')])assert.equal(await q.answerNumber(h),null);
 });
-test('A12 controls: decimal diagnostic and trailing whitespace',()=>{
+test('A12 controls: decimal diagnostic and trailing whitespace',async()=>{
  const c=setup([],{},'comma');assert.match(c.formatProblem('1,'.repeat(100)+'+1.2'),/1,2/);
- assert.equal(c.formatProblem('max(1,5;2)'), '');eq(c.pastedValues('7\n2\t  ').vals,[['7'],['2']]);
+ assert.equal(c.formatProblem('max(1,5;2)'), '');eq((await c.pastedCells(c.pastedValues('7\n2\t  '))).vals,[['7'],['2']]);
 });
 test('controls: restart using stored JSON, pin, note, ans and #n',()=>{
  const q=setup([rounded('1648'),row(2,'3','3',{star:true,note:'金額'}),row(3,'ans+1','4',{ansAt:[2]})]);
  q.saveHistoryNow();const p=setup(JSON.parse(JSON.stringify(q.store.get('qalc.history',[]))));
- assert.ok(p.get()[1].star);assert.equal(p.get()[1].note,'金額');assert.equal(p.withAns('ans+1',2),'(3)+1');
+ assert.ok(p.get()[1].star);assert.equal(p.get()[1].note,'金額');assert.equal(p.withAns('ans+1',2),'(1*(3))+1');
  assert.equal(p.expandHistRefs('#1+1',4).expr,'(1648)+1');
 });
 test('controls: 200000 digit decimal preserved through CSV and #n, no native evaluation',async()=>{
@@ -215,7 +216,7 @@ function oneColumn(q,rows){
  let seen;const fmtDigits=d=>d,digitsMark=()=>0,decimalsOf=()=>0,digitsRule=()=>({chosen:true}),tr=(id,en)=>en,trf=tr;
  const row=(box,name,label,text,expr)=>{captured.push([label,expr]);return {querySelector:()=>({classList:{add(){}}})}};
  const row2=(box,name,label,a,b)=>{captured.push([a[0],a[2]],[b[0],b[2]])};`;
- return vm.compileFunction(fake+helpers+extract+'return captured;}};return run();',['rows','statVal','statPlain','statOne','QalcCore'])(rows,q.statVal,q.statPlain,q.statOne,{numbers:require(process.cwd()+'/core/src/numbers.ts')});
+ return vm.compileFunction(fake+helpers+extract+'return captured;}};return run();',['rows','statVal','statPlain','statOne','QalcCore','quotNum'])(rows,q.statVal,q.statPlain,q.statOne,{numbers:require(process.cwd()+'/core/src/numbers.ts')},require(process.cwd()+'/tests/lib/qc-fn.cjs').qcFn({numbers:require(process.cwd()+'/core/src/numbers.ts')}).quotNum);
 }
 test('A16 stats engine list and sorted halves preserve distinct decimals with identical binary64 values',async()=>{
  const a='9007199254740993',b='9007199254740992',q=setup([row(1,a),row(2,b)]);

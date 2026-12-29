@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
+// (start() of app.js: const start = (function start() {…}), compiled while it is read, item 46; before 2.3.2 a declaration)
+const startFn = (s) => { if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start') return s; if (!ts.isVariableStatement(s)) return null; let i = s.declarationList.declarations[0].initializer; while (i && ts.isParenthesizedExpression(i)) i = i.expression; return i && ts.isFunctionExpression(i) && i.name && i.name.text === 'start' ? i : null; };
 const text = readFileSync(join(repo, 'app', 'assets', 'app.js'), 'utf8');
 const sf = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
 const lineOf = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
@@ -27,7 +29,7 @@ for (const st of sf.statements) {
   while (ts.isParenthesizedExpression(f)) f = f.expression;
   if (!ts.isFunctionExpression(f)) continue;
   levels.push(f.body);
-  for (const s of f.body.statements) if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start' && s.body) levels.push(s.body);
+  for (const s of f.body.statements) if (startFn(s) && startFn(s).body) levels.push(startFn(s).body);
 }
 const fns = [];
 for (const body of levels) for (const st of body.statements) {
@@ -52,7 +54,7 @@ const strings = new Set();
 (function walk(n) { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) strings.add(n.text); ts.forEachChild(n, walk); })(sf);
 const others = [];
 const assets = join(repo, 'app', 'assets');
-for (const f of readdirSync(assets)) if (f.endsWith('.js') && f !== 'app.js' && !/^i18n-/.test(f) && f !== 'licenses.js') others.push([f, readFileSync(join(assets, f), 'utf8')]);
+for (const f of readdirSync(assets)) if (f.endsWith('.js') && f !== 'app.js' && !/^app-[12]\.js$/.test(f) && !/^i18n-/.test(f) && f !== 'licenses.js') others.push([f, readFileSync(join(assets, f), 'utf8')]);
 const tests = [];
 (function list(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (f !== 'node_modules') list(p); } else if (/\.(c?js|mjs|ts|py|sh)$/.test(f)) tests.push([relative(repo, p), readFileSync(p, 'utf8')]); } })(join(repo, 'tests'));
 // the part of page/app of a line

@@ -10,7 +10,7 @@
     // nothing, and the tangent without its x neither: they say why)
     const need = () => {
       const s1 = sel();
-      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
+      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for curves y = f(x): draw one first (not for parametric, polar or implicit curves)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
       return s1;
     };
     // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) drawn again first: its zeros and extrema were worked out in degrees
@@ -35,7 +35,7 @@
           const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
-          const line = await drawTangent(s1, normalizeExpr(at.value));
+          const line = await drawTangent(s1, normalizeExpr.typed(at.value));
           if (line) addLine(line);
         })),
       out);
@@ -71,18 +71,21 @@
   // ((2.0.0, found by the full suite f200a: the search for buttons that do nothing, DB118) "Tap two points" (and "Measure ▾", which starts it)
   // showed nothing when the graph or the line of help was out of sight (the line already said "Tap point A"): the graph comes into sight
   // and the message says what to tap; the answer comes into sight when it is there
+  // ((2.3.1, XB02) what comes into sight by itself, an answer that was waited for, does not while a box for a formula is typed in: the panel went on to the area, and the box was
+  // behind the keys or above the screen (on a slow phone, whose answers come after the tap on the box). Every such scroll goes through here
+  QC.toSight = (node, how) => { if (!EK.box) { try { node.scrollIntoView(how); } catch (e) { node.scrollIntoView(false); } } };
   function measBegin(canvas, msg) {
-    if (canvas) { const r = canvas.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) canvas.scrollIntoView({ block: 'nearest' }); }
+    if (canvas) { const r = canvas.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) QC.toSight(canvas, { block: 'nearest' }); }
     toast(msg, 2600);
   }
-  const measSeen = (box) => { const r = box.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) box.scrollIntoView({ block: 'nearest' }); };
+  const measSeen = (box) => { const r = box.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) QC.toSight(box, { block: 'nearest' }); };
   function buildMeasure2d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
     const info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
+    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (on a curve or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
     const clr = tapButton({ class: 'btn', text: tr('t.clear.719ea3', 'Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
-      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で。') }));
+      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a curve, the point stays on the curve: its x is rounded to suit the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
     box.hidden = true;
     const toggle = el('button', { class: 'btn area-toggle', text: tr('t.measure.012db0', 'Measure ▾', '計測 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
@@ -125,6 +128,10 @@
     U.f.textContent = '';
     P.series.forEach((s1, i) => U.f.append(el('option', { value: String(i), text: clip(toDisplay(shownExpr(s1.expr)), 34) })));
     U.f.value = keep !== '' && P.series[Number(keep)] ? keep : '0';
+    // ((2.3.1, GZ-2) the zeros and extrema listed are those of a function that is no longer drawn (another one typed, a slider moved), or it was said that there are none in a
+    // range that is no longer the drawn one: until then they stood under the new graph as if they were its own
+    const s1 = U.of && P.series.find((q) => q.expr === U.of.expr);
+    if (U.of && (!s1 || (U.of.none && (s1.x[0] !== U.of.from || s1.x[s1.x.length - 1] !== U.of.to)))) { U.of = null; U.out.textContent = ''; P.marks = (P.marks || []).filter((k) => k.tangent); }
   }
   // the tangent of f at x = a: its line as an expression (to draw), the point marked, the equation shown
   // ((2.2.1, WW-1) the lane graphTangent: a newer tangent, or other functions drawn (the box drawn again, a slider moved: P.items made
@@ -194,8 +201,9 @@
     zeros.sort((p, q) => p.x - q.x);
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
+    if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
     const nice = (v) => niceNumber(v) || short(v);
-    const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
+    const pair = (x, y) => pairText(nice(x), nice(y));
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
     ext.forEach((e, k) => {
       const yy = ys[k];

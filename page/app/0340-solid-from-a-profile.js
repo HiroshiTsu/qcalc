@@ -15,23 +15,33 @@
   ].concat(PRO.billing === 'debug' && (window.QalcNative || devFlag('pf200')) ? [[tr('t.200-rows-test.cddae5', '200 rows (test)', '200 行（試験用）'), { unit: 'mm', dia: true, rows: PF_ROWS200(), inner: [], dens: '' }]] : []);
   // (feature/3d-view, test builds: a long profile, 200 rows of a turned part with waves and grooves, to time the 3D)
   const PF_ROWS200 = () => Array.from({ length: 200 }, (_, i) => [i, Math.round((44 + 14 * Math.sin(i / 17) + 5 * Math.sin(i / 4.3) - (i % 40 < 3 ? 6 : 0)) * 10) / 10]);
+  // ((2.3.1, WA-7) the order of the positions, and whether two are one (a step), of the decimals typed (zd): 9007199254740992 and …993 are the same as doubles, and
+  // the part between them was left out of the volume without a word. pfFrom: where the doubles z are measured from: the first position when, of positions far
+  // out, less than 12 digits of a part would be left; else 0, as ever
+  const pfRises = (a, b) => QC.num.decCmp(b.zd, a.zd) > 0;
+  const pfDec = (t) => { const s = statPlain(String(t || '').trim()); return s ? QalcCore.numbers.parseDec(s) : null; };
+  function pfFrom(...lists) {
+    const L = lists.map((rows) => rows.map((q) => pfDec(q[0])).filter((d) => !!d)), size = (d) => Math.abs(Number(QC.num.decText(d))); // num-ok: approx
+    const lost = L.some((zs) => zs.some((d, i) => { const h = i ? QC.num.decAdd(d, QC.num.decNeg(zs[i - 1])) : null; return !!h && h.m !== 0n && size(h) < 1e-4 * size(d); }));
+    return lost && L[0][0] || QalcCore.numbers.decOf(0);
+  }
   // the points of a profile: [{ z, r, zs, rs (as typed, for the exact expression) }] or { error, row }
-  function pfPoints(rows, dia) {
+  function pfPoints(rows, dia, from = QalcCore.numbers.decOf(0)) {
     const pts = [];
     for (let i = 0; i < rows.length; i++) {
       const a = String(rows[i][0] || '').trim(), b = String(rows[i][1] || '').trim();
       if (!a && !b) continue;
       if (!a || !b) return { error: trf('t.row-enter-both-the-position.01e961', 'Row {0}: enter both the position and the size (or clear the row)', '{0} 行目：位置と大きさの両方を入れてください（使わない行は空にします）', i + 1), row: i, col: a ? 1 : 0 };
-      const z = statVal(a), d = statVal(b);
-      if (!isFinite(z)) return { error: trf('t.row-enter-the-position-as-a.d5a1a2', 'Row {0}: enter the position as a number', '{0} 行目：位置を数で入れてください', i + 1), row: i, col: 0 };
-      if (!isFinite(d)) return { error: trf('t.row-enter-the-size-as-a.b02821', 'Row {0}: enter the size as a number', '{0} 行目：大きさを数で入れてください', i + 1), row: i, col: 1 };
-      if (d < 0) return { error: trf('t.row-a-diameter-or-radius.8c03e7', 'Row {0}: a diameter or radius cannot be negative', '{0} 行目：直径・半径は負にできません', i + 1), row: i, col: 1 };
-      if (pts.length && z < pts[pts.length - 1].z) return { error: trf('t.row-the-positions-must-not.d69eb4', 'Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
+      const zd = pfDec(a), d = statVal(b);
+      if (!zd || !isFinite(statVal(a))) return { error: trf('t.row-enter-the-position-as-a.d5a1a2', 'Row {0}: enter the position as a number', '{0} 行目：位置には数を入れてください', i + 1), row: i, col: 0 };
+      if (!isFinite(d)) return { error: trf('t.row-enter-the-size-as-a.b02821', 'Row {0}: enter the size as a number', '{0} 行目：大きさには数を入れてください', i + 1), row: i, col: 1 };
+      if (d < 0) return { error: trf('t.row-a-diameter-or-radius.8c03e7', 'Row {0}: a diameter or radius cannot be negative', '{0} 行目：直径・半径に負の数は使えません', i + 1), row: i, col: 1 };
+      if (pts.length && QC.num.decCmp(zd, pts[pts.length - 1].zd) < 0) return { error: trf('t.row-the-positions-must-not.d69eb4', 'Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
       // ((2.2.0, D-060【３】) zs, rs: the position and the size as typed (statPlain: every digit), not 12 significant digits (exprNum)
       const zt = statPlain(a).replace(/^-/, '−'), dt = statPlain(b).replace(/^-/, '−');
-      pts.push({ z, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt });
+      pts.push({ z: Number(QC.num.decText(QC.num.decAdd(zd, QC.num.decNeg(from)))), zd, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt }); // num-ok: approx (z: for the drawing, and the values after ≈)
     }
-    if (pts.length < 2 || pts[pts.length - 1].z === pts[0].z) return { error: tr('t.enter-at-least-two-points-at.f0c1fe', 'Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
+    if (pts.length < 2 || !pfRises(pts[0], pts[pts.length - 1])) return { error: tr('t.enter-at-least-two-points-at.f0c1fe', 'Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
     return pts;
   }
   // the radius along the profile: straight, or monotone cubic (Fritsch–Carlson) in each part between steps
@@ -93,13 +103,13 @@
     return { segs, at, volumeTo, height, volume: volumeTo(height), surface: side + steps + ends, rmax: Math.max(...pts.map((p) => p.r)) };
   }
   // the exact volume of a straight profile for the engine: π × Σ h (r₀² + r₀ r₁ + r₁²) / 3
-  const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z)
+  const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => pfRises(a, b))
     .map(([a, b]) => `(${b.zs} − ${a.zs}) × (${a.rs}^2 + ${a.rs} × ${b.rs} + ${b.rs}^2) / 3`).join(' + ') + ')';
   // ((2.2.0, D-060【３】) the exact surface of a straight profile for the engine: π × (Σ (r₀ + r₁) √(h² + (r₁ − r₀)²) + Σ |r₁² − r₀²| at
   // the steps + r² of the two ends), as pfShape works it out
   const pfSurfaceExact = (pts) => {
-    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
-    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z === a.z).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
+    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => pfRises(a, b)).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
+    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => !pfRises(a, b)).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
     return 'π × (' + side.concat(steps, [`${pts[0].rs}^2`, `${pts[pts.length - 1].rs}^2`]).join(' + ') + ')';
   };
   // ((2.2.0, D-060【３】) the density of pfDensity as an exact text in g/cm³ for the expressions ("7.85", "1.23 / 1000"), or ''
@@ -119,7 +129,8 @@
     // (BG17: a material's density is kept with a decimal point, "7.85"; only a typed one is in the person's form)
     const v = key === 'own' ? statVal(m[1]) : Number(m[1]), u = m[2].replace(/\s+/g, '').toLowerCase();
     if (!isFinite(v) || v <= 0) return NaN;
-    if (u === 'g/cm3' || u === 't/m3' || u === 'kg/l' || u === 'g/ml' || u === '') return v;
+    if (u === 'g/cm3' || u === 't/m3' || u === 'kg/l' || u === 'g/ml') return v;
+    if (u === '') return v > 30 ? NaN : v; // ((2.3.1, T-21) 7850 alone is kg/m³, and was 7850 g/cm³: a weight 1000 times too large, on the AR and CAD screens without a word. Nothing is above 22.6; with its unit it is taken as written)
     if (u === 'kg/m3') return v / 1000;
     return NaN;
   }
@@ -199,15 +210,18 @@
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (list()[r] || [])[c] || '', placeholder: c ? (D.dia ? 'D' : 'r') : 'z',
           'aria-label': innerName(box) + (c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1)) });
         inp.addEventListener('input', () => { const L = list(); while (L[r].length <= c) L[r].push(''); L[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          const lines = tableIn.rowsOf(t);
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
-          const cells = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
+          const T = await tableIn.lines(lines, false);
+          if (!T || !inp.isConnected) return;
+          const cells = T.rows;
+          if (T.said) toast(T.said, 3500);
           const L = list();
-          if (r === 0 && c === 0) L.length = 0;
+          if (r === 0 && c === 0 && (cells.length > 1 || cells[0].length > 1)) L.length = 0;
           cells.slice(0, 500).forEach((vals, i) => { while (L.length <= r + i) L.push(['', '']); vals.slice(0, 2 - c).forEach((v, j) => { L[r + i][c + j] = v; }); });
           save(); build(); run();
         });
@@ -250,15 +264,15 @@
         let t = `<polygon class="g" points="${poly(o, so)}"/>`;
         if (i) t += `<polygon class="g hole" points="${poly(i, si)}"/>`;
         t += `<path class="e" d="M100 6V146"/>`;
-        pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile turned about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
+        pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile rotated about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
       };
       const run = async () => {
         const seq = D.gen.next();
         msg.textContent = ''; outs.textContent = ''; quickBox.textContent = ''; view.hidden = true; D.three = null; stlBtn.hidden = true; D.stl = null; D.vals = [];
-        const o = pfPoints(D.rows, D.dia);
+        const from = pfFrom(D.rows, D.inner), o = pfPoints(D.rows, D.dia, from);
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
         const hasInner = D.inner.some((r) => String(r[0] || '').trim() || String(r[1] || '').trim());
-        const i = hasInner ? pfPoints(D.inner, D.dia) : null;
+        const i = hasInner ? pfPoints(D.inner, D.dia, from) : null;
         if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); msg.textContent = tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error; return; }
         const so = pfShape(o, D.smooth), si = i ? pfShape(i, D.smooth) : null;
         drawPic(o, i, so, si);
@@ -283,11 +297,11 @@
           row(tr('t.inner-capacity.032dfb', 'Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, (pfEx ? iV : approxExpr(cap)) + ' ' + u + '^3');
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0} %', '収縮 {0} % のあとの容量', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの容量', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
         } else {
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0} %', '収縮 {0} % のあとの体積', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの体積', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
         }
         const mat = so.volume - cap;
         if (si && mat < 0) msg.textContent = tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください');
@@ -332,14 +346,14 @@
     const st = { q: saved.q === 'fine' ? 'fine' : 'std', mm: mmPerUnit ? String(mmPerUnit) : (saved.mm || '10'), gen: QalcCore.async.latest('stl'), mesh: null };
     const sh = $('#sheet');
     sh.textContent = '';
-    const mmIn = el('input', { inputmode: 'decimal', value: st.mm, 'aria-label': tr('t.millimetres-for-one-unit.3c74d5', 'Millimetres for one unit', '1 単位あたりの mm') });
+    const mmIn = el('input', { inputmode: 'decimal', value: st.mm, 'aria-label': tr('t.millimetres-for-one-unit.3c74d5', 'Millimeters for one unit', '1 単位あたりの mm') });
     const bS = tapButton({ text: tr('t.standard.2dfa66', 'Standard', '標準') }, () => setQ('std')), bF = tapButton({ text: tr('t.fine.226d7e', 'Fine', '細かい') }, () => setQ('fine'));
     const info = el('div', { class: 'stl-info', role: 'status' }), err = el('div', { class: 'form-hint warn' });
     const save = el('button', { class: 'accent', text: tr('t.save-the-stl-file.11726e', 'Save the STL file', 'STL ファイルを保存') });
     sh.append(el('div', { class: 'stitle', text: tr('t.save-as-stl-for-3d-printers.8f9ab2', 'Save as STL (for 3D printers)', 'STL で保存（3D プリンター用）') }),
       el('label', { class: 'geo-size stl-mm' }, el('span', { class: 'geo-lbl', text: tr('t.1-unit.09d8fd', '1 unit =', '1 単位 =') }), mmIn, el('span', { text: 'mm' })),
       el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.triangles.9af595', 'Triangles', '三角形') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.triangles.9af595', 'Triangles', '三角形') }, bS, bF)),
-      info, err, save, el('div', { class: 'pro-sheet-note', text: tr('t.a-closed-mesh-in-millimetres.3ce2aa', 'A closed mesh in millimetres (ASCII STL). Check the size and the walls in your slicer before printing.', '閉じた立体の面（ASCII 形式の STL、単位 mm）。印刷の前に、スライサーで大きさと壁の厚さを確かめてください。') }),
+      info, err, save, el('div', { class: 'pro-sheet-note', text: tr('t.a-closed-mesh-in-millimetres.3ce2aa', 'A closed mesh in millimeters (ASCII STL). Check the size and the walls in your slicer before printing.', '閉じた立体の面（ASCII 形式の STL、単位 mm）。印刷の前に、スライサーで大きさと壁の厚さを確かめてください。') }),
       tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use.dc0faa', 'How to use ›', '使い方 ›') }, () => { closeSheet(null); openManual('stl'); }), // (1.12.0, H)
       el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const mm = () => { const v = statVal(mmIn.value); return v > 0 && isFinite(v) ? v : NaN; };
@@ -350,7 +364,7 @@
       const k = mm(), s = c.size.map((q) => statNum(+(q * k).toPrecision(4))).join(' × ');
       info.textContent = isFinite(k) ? trf('t.triangles-mm-cm.be5777', '{0} triangles · {1} mm · {2} cm³', '三角形 {0} 個・{1} mm・{2} cm³', statNum(c.tris), s, statNum(+(c.volume * k * k * k / 1000).toPrecision(5))) : '';
       save.disabled = !st.mesh.ok || !isFinite(k);
-      err.textContent = !st.mesh.ok ? tr('t.the-solid-could-not-be-made.35ac65', 'The solid could not be made into a closed mesh, so it is not saved.', '閉じた立体の面にできなかったため、保存できません。') : !isFinite(k) ? tr('t.enter-the-millimetres-for.5ef488', 'Enter the millimetres for one unit (a positive number, for example 10)', '1 単位あたりの mm を正の数で入れてください（例：10）') : '';
+      err.textContent = !st.mesh.ok ? tr('t.the-solid-could-not-be-made.35ac65', 'The solid could not be made into a closed mesh, so it is not saved.', '閉じた立体の面にできなかったため、保存できません。') : !isFinite(k) ? tr('t.enter-the-millimetres-for.5ef488', 'Enter the millimeters for one unit (a positive number, for example 10)', '1 単位が何 mm かを、正の数で入れてください（例：10）') : '';
       if (!isFinite(k)) mmIn.setAttribute('aria-invalid', 'true'); else mmIn.removeAttribute('aria-invalid');
     };
     const build = async () => {
@@ -368,13 +382,8 @@
       const d = clock.date(), z = (q) => String(q).padStart(2, '0');
       const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
       const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
-      savingWhat = 'stl';
       closeSheet(null);
-      if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(file, 'model/stl', text); return; }
-      const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'model/stl' })), download: file });
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      fileSaved({ ok: true });
+      saveText('stl', file, 'model/stl', text);
     });
     const k = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     setQ(st.q);

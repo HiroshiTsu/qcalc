@@ -285,9 +285,11 @@
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
+  // ((2.3.1, D-196) 1 ÷ 3 with its fraction, as 2/6 and 1/3 + 1/4: the engine is asked for it as a value (told, page/app/0030), and the forms are chosen by the same rules, plainerForms)
+  const withFraction = (expr, o) => (o.fraction === 'auto' && o.approx === 'auto' && o.base === 10 && QalcCore.asks.endless(String(expr || '')) ? Object.assign(o, { told: true }) : o);
   const optsFor = (expr, base) => {
     const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
-    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
+    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : withFraction(expr, o);
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
   // (2^−20 ≈ 0.000000954; 1/1048576 is the next step "As a fraction"); at most two forms (10/4 = 5/2 = 2.5, not 5/2 = 2 + 1/2 = 2.5)
@@ -306,7 +308,8 @@
   function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
     // answer is a number (a limit not found is said as such: undoneMessage)
-    if (r && r.ok && r.result) Object.assign(r, QalcCore.value.plainAnswer(String(expr || ''), String(r.result), !!r.approx)); // (0 for −0; 1E400001 is not near itself)
+    if (r && r.ok && r.result) Object.assign(r, QalcCore.value.plainAnswer(String(expr || ''), QalcCore.answer.doubleRoot(String(r.result), engineOpts.shown().precision), !!r.approx)); // (0 for −0; 1E400001 is not near itself)
+    { const said = r && r.ok && QC.equationNote(String(expr || ''), String(r.result || '')); if (said) r.messages = [{ type: 'warning', text: said }].concat(r.messages || []); }
     const all = String((r && r.result) || '');
     if (all && noted(r, 'limit') && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(lastForm(all).trim())) r.messages = r.messages.filter((m) => !isNote(m, 'limit'));
     if (!all || r.comparison || S.fraction !== 'auto' || /[\[\]]/.test(all)) return r;
@@ -347,6 +350,8 @@
   //                             request that is not a line, with "// shown-only: <why>" on the line
   // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
   engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
+  engineOpts.withFraction = withFraction; // (for the other parts: a name less that they take from this one)
+  engineOpts.line = optsFor; engineOpts.forms = plainerForms; // (an answer in the forms of the field, for the notes)
   engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
@@ -354,9 +359,9 @@
   function timeLimit() {
     return Math.max(MIN_TIME_LIMIT, Math.min(MAX_TIME_LIMIT, Math.round(Number(S.time_limit)) || DEFAULT_TIME_LIMIT));
   }
-  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10進'), 16: tr('t.hex.887bb1', 'HEX', '16進'), 2: tr('t.bin.688325', 'BIN', '2進'), 8: tr('t.oct.aa5816', 'OCT', '8進'), 12: tr('t.duo.bd84b1', 'DUO', '12進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
+  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10 進'), 16: tr('t.hex.887bb1', 'HEX', '16 進'), 2: tr('t.bin.688325', 'BIN', '2 進'), 8: tr('t.oct.aa5816', 'OCT', '8 進'), 12: tr('t.duo.bd84b1', 'DUO', '12 進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
   const BASE_NAME = {
-    10: tr('t.decimal.45932d', 'decimal', '10進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数'), 2: tr('t.binary.7e57cf', 'binary', '2進数'), 8: tr('t.octal.8eb277', 'octal', '8進数'),
-    12: tr('t.duodecimal.683509', 'duodecimal', '12進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
+    10: tr('t.decimal.45932d', 'decimal', '10 進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16 進数'), 2: tr('t.binary.7e57cf', 'binary', '2 進数'), 8: tr('t.octal.8eb277', 'octal', '8 進数'),
+    12: tr('t.duodecimal.683509', 'duodecimal', '12 進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
   };
 

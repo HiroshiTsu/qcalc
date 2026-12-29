@@ -1,11 +1,13 @@
 // QCalc 2.3.0 (NG-366, NG-373, D-172): the user's names in the file of "Export data…": saved ones with the names of units and of the engine's own (m, x) and temporary ones (L, h(t), rate), read into an empty
 // app: the same values; the saved ones after QCalc is opened again.   DD01 read   DD02 opened again
 // It starts its own test server. Usage: node tests/ui/test-datadefs230.js [port, default 8797]
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('its own server');
 const path = require('path'), ROOT = path.join(__dirname, '../..'), L = require('../compat/upgrade-2.2.1/lib.cjs');
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 900))); };
 (async () => {
-  const S = await L.serve(ROOT, Number(process.argv[2]) || 8797), browser = await L.chromium.launch(), F = { locale: 'en-US' };
+  const S = await L.serve(ROOT, Number(ARGS.opt('port', 8797))), browser = await L.chromium.launch(), F = { locale: 'en-US' };
   const H = await L.start(browser, S.base, Object.assign({ raw: { 'qalc.lang': '"en"', 'qalc.settings': JSON.stringify({ numfmt: 'dot', natural: false, auto_rates: false }) } }, F));
   for (const e of ['m := 3 kg', '5 m', 'L := 2', '5 L', 'x := 4', 'h(t) := m t', 'rate := 0.05']) await H.calc(e, 60000);
   for (const n of ['m', 'x']) {

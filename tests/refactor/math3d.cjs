@@ -11,7 +11,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const BEFORE = process.argv[2] || execFileSync('git', ['log', '-n', '1', '--diff-filter=A', '--format=%H', '--', 'app/assets/math3d.js'], { encoding: 'utf8' }).trim() + '~1';
+// (".", the root as the other tests take it: the default)
+const BEFORE = (process.argv[2] === '.' ? '' : process.argv[2]) || execFileSync('git', ['log', '-n', '1', '--diff-filter=A', '--format=%H', '--', 'app/assets/math3d.js'], { encoding: 'utf8' }).trim() + '~1';
 const NAMES = ['rotAzEl', 'rotMul', 'rotAxis', 'rotFix', 'flipZ', 'rotQuat', 'quatRot', 'quatSlerp'];
 let passed = 0, failed = 0;
 function check(id, name, f) {
@@ -42,7 +43,7 @@ check('M02', 'app.js takes all eight from window.QalcMath3d and defines none; ma
   assert.deepEqual(m[1].split(',').map((s) => s.trim()).sort(), NAMES.slice().sort());
   // ((refactor/pilot-price-split, 12-15) the core, qalc-core.js, may come between: math3d.js is still loaded before app.js
   // ((2.2.0, refactor/parts-qc) and qc-num.js, the page's own script under QC, after the core
-  assert.match(html, /src="engine-bridge\.js"><\/script>\s*<script src="math3d\.js"><\/script>\s*(?:<script src="qalc-core\.js"><\/script>\s*)?(?:<script src="qc-num\.js"><\/script>\s*)?<script src="app\.js">/);
+  assert.match(html, /src="engine-bridge\.js"><\/script>\s*<script src="math3d\.js"><\/script>\s*(?:<script src="qalc-core\.js"><\/script>\s*)?(?:<script src="qc-num\.js"><\/script>\s*)?(?:<script src="qc-(?:one|gone)\.js"><\/script>\s*)*<script src="app-1\.js">/);
 });
 // the functions before (from the old app.js) and after (math3d.js run as the page runs it)
 const old = vm.runInNewContext(NAMES.map((n) => piece(oldApp, n)).join('\n') + '\n({' + NAMES.join(',') + '})');

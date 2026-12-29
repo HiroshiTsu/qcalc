@@ -14,7 +14,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const NAMES = Array.from(W.QalcCore.functions.BARE_NAMES), isPowered = W.QalcCore.functions.isPowered;
 const { alike, read, sent: engine } = require('../lib/alike.cjs')(W), back = (t) => read(W.QMath.toTeX(t, { unk: true }).tex).replace(/^\(?log\((.*), 10\)/, 'log10($1)').replace(/^\(?log\((.*), 2\)/, 'log2($1)');
 const sent = (n) => n.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1'); // (the engine's name)
@@ -38,7 +38,11 @@ const HAND = {
   '0460-statistics-1.js': 1, // the words of a formula in a list of data
   '0490-tools-2.js': 1, // the cards of trigonometry: sin(…) alone, in radians
   'cas.js': 1, // what Giac is given: its own names
-  'functions.ts': 1 // the list
+  'functions.ts': 1, // the list
+  'tree.ts': 1, // Asinωt, AcosB: A times the wave, or the inverse function as a keyboard begins it with a capital: of these three only (2.3.1, U-07: asked)
+  'localwords.ts': 1, 'qalc-words.js': 1, 'phrases.ts': 1, 'qalc-phrases.js': 1, // the same three, as the words that take one value (ルート16 and the like)
+  'voice.ts': 2, 'qalc-voice.js': 2, // the sine, the cosine and the tangent that spoken.ts knows, in the line that voice.ts makes itself
+  'write.ts': 1 // arcsinh … as the engine calls them, arsinh …: the six of a triangle, and no name of the user's such as arcsenh (OF-1)
 };
 test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {
   const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -64,6 +68,6 @@ test('FN03 no copy written by hand', () => {
   const found = {};
   const at = (dir, files) => { for (const f of files) T.read(dir, f).split('\n').forEach((l) => { if (/\(?(?:\?:)?\bsin\|cos\|tan\b/.test(l.replace(/^\s*\/\/.*/, '')) || /'sin', 'cos', 'tan'/.test(l.replace(/^\s*\/\/.*/, ''))) found[f] = (found[f] || 0) + 1; }); };
   at('page/app', T.list('page/app', '.js')); at('core/src', T.list('core/src', '.ts'));
-  at('app/assets', T.list('app/assets', '.js').filter((f) => !/^(?:app|qalc-core|i18n.*|mathlive.*)\.js$/.test(f)));
+  at('app/assets', T.list('app/assets', '.js').filter((f) => !/^(?:app|app-[12]|qalc-core|i18n.*|mathlive.*)\.js$/.test(f)));
   assert.deepEqual(found, HAND);
 });

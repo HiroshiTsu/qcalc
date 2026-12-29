@@ -12,7 +12,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const { alike, read } = require('../lib/alike.cjs')(W), back = (e) => read(W.QMath.toTeX(e, { unk: true }).tex);
 // ((2.2.1, S5) drawn and read back: a bracket that LaTeX has as a box (the parts of a fraction, a power) goes when it holds one thing; one that is typed stays)
 const same = (list) => { for (const [e, want] of list) { const t = back(e); assert.equal(t, want, e); alike(t, e, e); } };

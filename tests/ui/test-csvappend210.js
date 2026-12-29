@@ -1,4 +1,4 @@
-// (2.1.0, fix/csv-append-answers, B-10 R6-04: ChatGPT's sixth review of 12-14, J6-01 in part) "Read a history file", added at the end:
+// (2.1.0, fix/csv-append-answers, B-10 R6-04: ChatGPT's sixth review of 12-14, J6-01 in part) "Import a history file", added at the end:
 // a line of the file is in the history already only when its answer, its ≈ and its kind (a calculation or a line of a tool) are the same
 // too, and its memo (when the file has one). Until then the minute and the expression decided it: with 1, ans + 1 (2) in the history and
 // a file of the same minute 8, ans + 1 (9), #2 × 2 (18), the 9 was taken for the 2 and dropped, and the file's last line became #2 × 2:
@@ -14,8 +14,9 @@
 //   CA06 the sheet before adding says how many lines have a different answer; Japanese: 答えの違う 1 行
 //   CA--  no page errors
 // Usage: node tests/ui/test-csvappend210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -44,17 +45,17 @@ async function open(browser, o) {
   await page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
   await sleep(800);
   const hist = () => page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
-  // "Read a history file" with this text: the sheet's title (when it asks), then "Add them at the end"; the toast after
+  // "Import a history file" with this text: the sheet's title (when it asks), then "Add them at the end"; the toast after
   const read = async (text) => {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btn-hist').click(); await wait(500);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file|履歴を読み込む/.test(x.textContent)).click();
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file|履歴を読み込む/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     let title = '';
     for (let i = 0; i < 30 && !title; i++) { await sleep(200); title = await page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? (s.querySelector('.stitle') || {}).textContent || '' : ''; }); }
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
     let toast = '';
     for (let i = 0; i < 30 && !toast; i++) { await sleep(200); toast = await page.evaluate(() => { const t = document.querySelector('#toast'); return t && t.classList.contains('show') ? t.textContent : ''; }); }
     await sleep(400);

@@ -2,6 +2,8 @@
 // (:root[data-skin] .chip) was stronger than .cad-unit.on. Every rule of style.css for something chosen (.on, aria-pressed, -checked, -selected) that gives it a color is
 // asked, with the classes that the code gives the same thing (chip cad-unit), in the standard look and every theme, light and dark. No engine and no app: the styles alone.
 // Usage: node tests/ui/test-chosen230.js
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('the style sheet alone');
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const A = path.join(__dirname, '../../app/assets'), css = fs.readFileSync(path.join(A, 'style.css'), 'utf8');
 const code = fs.readdirSync(A).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(A, f), 'utf8')).join('\n');
@@ -48,5 +50,6 @@ const sets = [...new Set([...code.matchAll(/class: '([\w -]+?) ?'/g)].map((m) =>
   }, sets);
   for (const b of r.bad) console.log('FAIL ' + b);
   console.log(JSON.stringify({ rules: r.rules, skins: r.skins, asked: r.asked, bad: r.bad.length }));
+  console.log((r.bad.length || r.asked < 500 ? 'FAIL' : 'PASS') + ' what is chosen looks chosen: ' + r.asked + ' elements asked');
   await browser.close(); process.exit(r.bad.length || r.asked < 500 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

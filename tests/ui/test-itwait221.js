@@ -8,8 +8,9 @@
 //   IW03 control: nothing typed meanwhile: the line goes in and the field is emptied, as before
 //   IW--  no page errors
 // Usage: node tests/ui/test-itwait221.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

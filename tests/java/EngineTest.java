@@ -126,6 +126,20 @@ public class EngineTest {
             has(e.call(calc(2, "restart")), "\"restart\":true");
             has(e.call(calc(3, "4+4")), "\"result\":\"4+4\"");
             same(asked(c).contains("set_ans store3"), true);
+            same(asked(c).contains("not through the gate"), false); // (2.3.1, D-189: with whole_words, a word that is no name now is refused)
+        });
+        test("JE-04b", "(RV-3) the constant of an integral is kept as 'C', not as the unit C, for the next engine", () -> {
+            Context c = app();
+            Engine e = make(Engine.class, c);
+            e.call(calc(1, "store_C"));
+            for (int i = 0; i < 100 && ans(c) == null; i++) Thread.sleep(10);
+            same(ans(c), "(1/3)*x^3+'C'");
+            e.call(calc(2, "store_2C"));
+            for (int i = 0; i < 100 && ans(c).startsWith("(1/3)"); i++) Thread.sleep(10);
+            same(ans(c), "1.5x² C + 'C'");
+            has(e.call(calc(3, "restart")), "\"restart\":true");
+            has(e.call(calc(4, "4+4")), "\"result\":\"4+4\"");
+            same(asked(c).contains("set_ans 1.5x² C + 'C'"), true);
         });
         test("JE-05", "stop pressed in a calculation, an engine that ends: said, and the next calculation works", () -> {
             Context c = app();
@@ -159,6 +173,7 @@ public class EngineTest {
             List<String> said = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
                 @Override public void owned(boolean o, boolean p) { }
+                @Override public boolean newPending(String t) { return true; }
                 @Override public void price(String f) { }
                 @Override public void message(String m) { said.add(m); }
             });
@@ -176,6 +191,7 @@ public class EngineTest {
             List<String> told = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
                 @Override public void owned(boolean o, boolean p) { told.add(o + "," + p); }
+                @Override public boolean newPending(String t) { return true; }
                 @Override public void price(String f) { }
                 @Override public void message(String m) { }
             });
@@ -193,6 +209,7 @@ public class EngineTest {
             List<String> said = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
                 @Override public void owned(boolean o, boolean p) { }
+                @Override public boolean newPending(String t) { return true; }
                 @Override public void price(String f) { }
                 @Override public void message(String m) { said.add(m); }
             });
@@ -205,6 +222,6 @@ public class EngineTest {
             same(said.size(), 2);
         });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 10 ? 0 : 1);
+        System.exit(failed == 0 && passed == 11 ? 0 : 1);
     }
 }

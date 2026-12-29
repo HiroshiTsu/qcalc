@@ -1,0 +1,27 @@
+--- a/libqalculate/MathStructure-limit.cc
++++ b/libqalculate/MathStructure-limit.cc
+@@ -1546,9 +1546,14 @@
+ 			vector<Number> f;
+ 			if(nr_limit.isInfinite(false) ? (side > 0) != nr_limit.number().isPlusInfinity() : (approach_direction != 0 && side != approach_direction)) continue;
+ 			// (10^2, 10^3 …: a quarter beside them, as x mod 1 and (-1)^x are the same at every whole number; x! is too large for a number from about 10^7)
+-			static const int exps[] = {2, 3, 4, 5, 6, 7, 8, 12, 16};
+-			for(size_t i = 0; i < 9; i++) {
++			// Then, only where these say that the answer is wrong, far out: x/(x + 10^20) is 0 and ln(x) - 50 negative at all the points before, and their limits are 1 and infinity
++			static const int exps[] = {2, 3, 4, 5, 6, 7, 8, 12, 16, 30, 100, 1000, 10000, 100000};
++			for(size_t i = 0; i < 14; i++) {
+ 				if(b_special && nr_limit.isInfinite(false) && exps[i] > 8) break;
++				if(i == 9) {
++					vector<Number> f_near(f);
++					if(!limit_values_refute(f_near, nr_lim)) break;
++				}
+ 				Number nr_x(1, 1, nr_limit.isInfinite(false) ? exps[i] : -exps[i]);
+ 				if(nr_limit.isInfinite(false)) {
+ 					nr_x += Number(1, 4);
+@@ -1560,6 +1565,7 @@
+ 					if(nr_scale.isGreaterThan(1)) nr_x *= nr_scale;
+ 					nr_x += nr_at;
+ 				}
++				if(i >= 9) nr_x.setToFloatingPoint(); // (x^1000 of a whole number of 100,000 digits has 10^8 of them)
+ 				mtest = mstruct;
+ 				mtest.replace(x_var, nr_x);
+ 				Number nr;

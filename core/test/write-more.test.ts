@@ -65,7 +65,7 @@ test('WM2 the text, and what is said: a factorial of more than 8 digits, a sum o
     ["5‱", "5/(10^4)", ""],
     ["5'", "5*ft", ""],
     ["5″", "5*in", ""],
-    ["sin 30 rad", "sin(30)*rad", ""],
+    ["sin 30 rad", "sin(30*rad)", ""],
     ["sin(rad)", "sin(rad)", ""],
     ["rad", "rad", ""],
     ["2 kasin(x)", "2*1000*asin(x)", ""],
@@ -73,4 +73,7 @@ test('WM2 the text, and what is said: a factorial of more than 8 digits, a sum o
   ] as const) assert.deepEqual(written(t), [want, said], t);
   useDefined(() => ['m']);
   try { for (const [t, want] of [['m := 3', 'm__v := 3'], ['save(5, m)', 'save(5, "m__v")'], ['save(5; "m")', 'save(5, "m__v")'], ['save(5, k)', 'save(5, k)']] as const) assert.equal(written(t)[0], want, t); } finally { useDefined(null); }
+});
+test('WM3 cis takes the angle in the unit that is set, of a matrix that of each value (S-20: cis([30 60]) was of radians with the degrees set)', () => {
+  for (const [t, want] of [['cis(60)', '(1∠60)'], ['cis([30 60])', '[(1∠30), (1∠60)]'], ['cis([30, 60; 90, 0])^2', '[(1∠30), (1∠60); (1∠90), (1∠0)]^2'], ['cis(2 [30 60])', '(1∠(2*[30, 60]))']] as const) assert.equal(written(t)[0], want, t);
 });

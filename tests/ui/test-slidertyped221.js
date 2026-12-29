@@ -6,9 +6,10 @@
 //   ST14 A(s) of the cross sections over y = x, 0 … 1: 2s, 3s², s(4 − s), πs, √(s): ∫ = 1, 1, 5/3, π/2, 2/3 (2s refused until then)
 //   ST-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-slidertyped221.js
+const ARGS = require('../lib/testrun.cjs');
 const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('ST');
 (async () => {
   const browser = await chromium.launch();

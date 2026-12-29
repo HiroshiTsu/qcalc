@@ -29,13 +29,13 @@
     const fx = functionOfX(h);
     if (fx) {
       // ((1.22.0, 3) the table of values after the graph)
-      const out = [D, { id: 'graph', label: tr('t.graph.9a7405', 'Graph', 'グラフ') }, { id: 'vtable', label: tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }];
+      // ((2.3.1, D-227) Solve = 0 beside Details, in sight on every phone: it was the last, six buttons to the right)
+      const out = [D, { id: 'solve', label: tr('t.solve-0.dd3092', 'Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` }, { id: 'graph', label: tr('t.graph.9a7405', 'Graph', 'グラフ') }, { id: 'vtable', label: tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }];
       const poly = POLY_X.test(fx);
       if (poly) out.push(/\)\s*(?:[(\^×*·²³⁴⁵⁶⁷⁸⁹]|$)/u.test(fx) ? { id: 'expand', label: tr('t.expand.9869e5', 'Expand', '展開'), expr: fx, opts: { structuring: 'expand' }, note: tr('t.expanded.6d1704', 'Expanded', '展開') } : { id: 'factor', label: tr('t.factor.451edd', 'Factor', '因数分解'), expr: `(${fx}) to factors` });
       else out.push({ id: 'taylor', label: tr('t.taylor.1e5fa7', 'Taylor', 'テイラー展開'), expr: `taylor(${fx}, x, 0, 5)` });
-      out.push({ id: 'diff', label: tr('t.derivative.95562b', 'Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('t.integral.e3b59c', 'Integral', '積分'), expr: `integrate(${fx})` },
-        { id: 'solve', label: tr('t.solve-0.dd3092', 'Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` });
-      if (sj) { out.splice(1, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
+      out.push({ id: 'diff', label: tr('t.derivative.95562b', 'Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('t.integral.e3b59c', 'Integral', '積分'), expr: `integrate(${fx})` });
+      if (sj) { out.splice(2, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
       return out.slice(0, 7); // ((1.22.0) 7 with the table of values: the row scrolls sideways)
     }
     if (outerParens(t) && UNIT_RES.test(t.slice(1, -1))) t = t.slice(1, -1);
@@ -50,7 +50,7 @@
       if (/^-?\d+$/.test(num) && !h.approx) {
         const out = [D];
         if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), expr: `${t} to factors` });
-        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16進で'), expr: `${t} to hex` });
+        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16 進で'), expr: `${t} to hex` });
         return out;
       }
       const out = [D];
@@ -86,6 +86,8 @@
     toolFresh.add(id);
     open();
   }
+  /** @type {Record<string, string>} */
+  const SMALL_BESIDE = { cm: 'in', mm: 'in', m: 'ft', in: 'cm', ft: 'm', yd: 'm', g: 'oz', mg: 'g', oz: 'g', mL: 'fl_oz', cup: 'mL', tsp: 'mL', tbsp: 'mL', s: 'min', d: 'h', 'cm²': 'in²', 'm/s': 'km/h' };
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -95,9 +97,11 @@
     try { units = await loadCatalog('units'); } catch (e) { units = []; }
     const it = units.find((u) => u.name === x.unit || u.abbr === x.unit || u.display === x.unit);
     if (!it) { openConverter(); return; }
-    const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
+    const kind = unitKind(it);
     const saved = store.kept('qalc.conv', null) || {};
-    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) });
+    // ((2.3.2, US-1) 5 cm beside inches, 200 g beside ounces: they were beside miles and pounds, 0.00003106856 mi)
+    const near = SMALL_BESIDE[x.unit], other = near ? units.find((u) => u.name === near || u.abbr === near) : null;
+    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : other ? other.name : '', va: toDisplay(x.v) });
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {
@@ -107,6 +111,7 @@
   }
   async function runStepOnly(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
+    if (s.id === 'tools') { QC.give.tools(); return; }
     if (s.id === 'steps') { openSteps(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
     if (s.id === 'vtable') { const fx = functionOfX(h); if (fx) openValueTable(fx); return; }
@@ -142,7 +147,8 @@
     const item = items[items.length - 1];
     const h = item && item._h;
     if (!h || h !== history[history.length - 1]) return;
-    const steps = nextSteps(h);
+    const steps = nextSteps(h).slice();
+    if (KM.isNew()) steps.splice(1, 0, { id: 'tools', label: '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具') });
     if (!steps.length) return;
     const row = el('div', { class: 'h-steps', role: 'group', 'aria-label': tr('t.next-steps.11fc14', 'Next steps', '次の操作') });
     for (const s of steps) row.append(tapButton({ class: 'step-chip', text: s.label, 'data-step': s.id }, () => runStep(h, s)));
@@ -289,11 +295,11 @@
       const run = debounce(async () => {
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
-        const f = normalizeExpr(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
+        const f = normalizeExpr.ofX(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !has('x')) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
         if (has('y') || has('z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
-        const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
+        const X = await vtXs(...[inA, inB, inS].map((x) => toInternal(normalizeExpr.ungrouped(x.value)).trim()));
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const letters = await Bridge.letterNotes([f]); // ((2.2.1) 2a x: a read as the are)
@@ -321,7 +327,7 @@
               : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown })));
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
-        status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
+        status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は、時間がかかるため計算を中止しました）', slow) : '') +
           (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '') + letters.map((t) => ' ' + t).join('');
         btns.hidden = false;
       }, 350);
@@ -338,7 +344,7 @@
   const detailGen = QalcCore.async.latest('details');
   const UNIT_FAMILIES = [
     ['m', 'km', 'cm', 'mm', 'in', 'ft', 'yd', 'mi'], ['kg', 'g', 'lb', 'oz'], ['s', 'min', 'h', 'd'], ['L', 'mL', 'm³', 'gal'],
-    ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'kn'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
+    ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'knot'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
     ['Pa', 'kPa', 'bar', 'atm', 'psi'], ['W', 'kW', 'hp']];
   function detailRows(h, t, fx) {
     const rows = [];
@@ -365,7 +371,8 @@
     // line in degrees with the unit of now
     const rx = editRefs(h.expr, history.indexOf(h) >= 0 ? h : null);
     // ((DL-a) nor when an ans is hidden in a word of it: 5, ansπ, 100 showed 100π for the line ansπ)
-    if (!rx.error && !rx.hidden && !QalcCore.asks.unsure(rx.expr)) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
+    // ((2.3.1, LB-3) nor when a name in it has another definition now
+    if (!rx.error && !rx.hidden && !rx.past && !QalcCore.asks.unsure(rx.expr)) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
     R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;
@@ -398,7 +405,7 @@
     if (!String(expr || '').trim()) return;
     const seq = wholeGen.next(), live = () => wholeGen.current(seq);
     const r0 = hh0 ? null : liveRes;
-    const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
+    const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
     const zoom = el('div', { class: 'wv-zoom' });
@@ -406,18 +413,18 @@
     const m = el('div', { class: 'wv-math', 'aria-hidden': 'true' });
     const disp = toDisplay(expr);
     let mathOk = false;
-    try { if (window.QMath) mathOk = QMath.render(m, normalizeExpr(disp), { richOnly: true }); } catch (e) { mathOk = false; }
+    try { if (window.QMath) mathOk = QalcCore.symbols.inLine(h, () => QMath.render(m, normalizeExpr(disp), { richOnly: true })); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
     const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
-    const answer = hh0 ? displayResult(hh0) : (r0 ? resultText(r0) : '');
-    if (answer) { showResult(res, answer); zoom.append(res); }
+    const answer = hh0 ? QC.seen.line(hh0) : (r0 ? QC.seen.reply(toDisplay(expr), r0) : '');
+    if (answer) { showResult(res, answer, hh0 ? hh0.msgs : r0.messages); zoom.append(res); }
     const forms = el('div', { class: 'wv-forms' });
     zoom.append(forms);
     for (const g of zoom.querySelectorAll('.mx')) g.style.fontSize = ''; // (their own size: the whole is made larger or smaller)
-    const copyAns = hh0 ? copyResultText(hh0) : String(previewEl.textContent || '').replace(/^\s*[=≈]\s*/, '').trim();
+    const copyAns = hh0 ? copyResultText(hh0) : r0 ? copyResultText({ result: r0.result, tail: r0.tail, typed: expr }) : String(QC.seen.value() || '').replace(/^\s*[=≈]\s*/, '').trim();
     // ((1.16.3, W3, the owner's wish of 11-25 05:38) "Edit expression": the expression edited here, in large letters (the size
     // of this screen, two fingers too, and the wrapping chosen), its answer under it at once (the preview's calculation);
     // "Done" puts it in the line (as = after editing a line: worked out again, with the time it was edited) or back into the
@@ -589,7 +596,7 @@
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
     const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
-    showResult(head.lastChild, displayResult(h));
+    showResult(head.lastChild, QC.seen.line(h), h.msgs);
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => detailGen.end(seq));
@@ -637,7 +644,7 @@
         n.setAttribute('aria-label', row.label + ': ' + shown);
       } catch (e) { n.remove(); }
     }
-    if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について出せるものはありません') }));
+    if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について表示できる内容はありません') }));
   }
   // a small graph of f(x) from −10 to 10 (the engine's values); a tap opens the 2D graph
   async function detailGraph(box, fx, live) {
@@ -678,8 +685,8 @@
   async function unitRows(v, live) {
     // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
     const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
-    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' ? k.last : ''; };
-    const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
+    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' && !r.notThat ? k.last : ''; }; // ((2.3.2, M7-10) not J for 20 °C (E = kT) or for 440 Hz (E = hν))
+    const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + (u === 'knot' ? 's?' : '') + '$').test(res); // ((M7-11) kn is kN or a knot since 2.3.1, and asked back)
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
     for (const fam of UNIT_FAMILIES) {
       if (!live()) return [];

@@ -80,7 +80,7 @@ async function start(browser, base, o) {
         return {
           // (.it-mode-pick: which calculation of a tool of IT, a list since 2.2.1 where it was a row of buttons: not a box of values)
           // (.whole-probe: the empty, hidden list next to a list of materials that measures whether its choice fits (QC.ui.wholeChoice, 2.2.1): holds no value)
-          boxes: Array.from(p.querySelectorAll('input:not([type=file]), textarea, select:not(.it-mode-pick):not(.whole-probe)')).filter(vis).map((x) => (x.type === 'checkbox' || x.type === 'radio' ? String(x.checked) : x.value)),
+          boxes: Array.from(p.querySelectorAll('input:not([type=file]), textarea, select:not(.it-mode-pick):not(.whole-probe), .cur-btn')).filter(vis).map((x) => (x.matches('.cur-btn') ? x.dataset.code : x.type === 'checkbox' || x.type === 'radio' ? String(x.checked) : x.value)),
           on: Array.from(p.querySelectorAll('button[aria-pressed=true], button[aria-selected=true]')).filter(vis).map((x) => x.textContent.trim()),
           lines: p.innerText.replace(/[ \t\u00a0]+/g, ' ').split('\n').map((t) => t.trim()).filter((t) => /\d/.test(t))
         };

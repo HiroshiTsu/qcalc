@@ -2,9 +2,10 @@
 // screen: the ruler is one CSS pixel a pixel at any size of the letters, and its points stand under the finger; a tap on a drawing of CAD and on a 3D graph takes the
 // point that is under it; the list of the views of the 3D graph is whole in the graph. At letters 100, 130 and 200 %, the drawn place worked out here from what is seen.
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-largetouch230.js
+const ARGS = require('../lib/testrun.cjs');
 const lib = require('./lib-review210.js'), { screens, home, still } = require('./lib-ui-screens.js');
 const { chromium, sleep, counter } = lib;
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch();
   for (const fs of [1, 1.3, 2]) {

@@ -87,10 +87,21 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.3.0, plan/names-230, steps 2 to 4; the reviewer of 12-24 12:19) the reasons that several symbols share written once in symbols.ts, and the rest of the names: 498,024 bytes and what the names need → under 494,000. The budget 499,000 → 494,000)
 // (2.3.0, the reviewer of 12-24 20:30, D-175) 493,360 after the third round: the reading mended for the faults found on that day (NG-159, NG-164, NG-165, NG-371 …), not a table that could be
 // written shorter. 500,000 (1.2 % more), so that no fault waits for room; what is added has its test
-test('the core script app/assets/qalc-core.js stays under 500,000 bytes', () => {
+// (2.3.1, the reviewer of 12-25, D-182) 499,582 at the start of 2.3.1: 510,000 (2 % more) for the faults mended at their root (D-180): the rules are written in one place, in the core
+// (2.3.1, QCalc実装4, D-189; the owner said yes on 12-26 20:26) 550,000: the one answer for a word (meaning.ts) and the gates of the textbook input and the voice (evidence.ts): 487,124 (2.3.0) → 545,205 bytes; the keys drawn (tests/perf/start-keys.js, PC, the median of 5 loads, two runs, measured twice): 258 257, 265 261 ms in 2.3.0, 268 278, 268 269 ms now. (the reviewer of 12-26, D-188) 525,000: words that only begin as a function, 5 ft 6, units beside a variable of one letter. (D-186) 517,000: sen, tg, cotg and their family. (D-185) 516,000: the forms that the engine takes after "to", so that now to JST and 5 m to apples are not worked out. (D-184) 515,000: the names of the engine that have a line in them, so that a word that is none of them is not worked out
+test('the core script app/assets/qalc-core.js stays under 550,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 500000, n + ' bytes');
+  assert.ok(n < 550000, n + ' bytes');
 });
+
+// (2.3.2, item 46 and the reviewer of 12-28) the readers of the words of an expression are in scripts that are read when the first screen is there: spoken.ts and voice.ts in qalc-voice.js, localwords.ts in
+// qalc-words.js. (12-28, the 7th round of feature/next-232: one script until then; what a word takes is the whole value beside it, wholes in localwords.ts, made it 56,784 bytes, over its limit,
+// which was not raised: it is two, and voice.ts went out of the core with it; and three when prices for an amount, English as it is said and the forms of an answer came, phrases.ts and asform.ts in qalc-phrases.js (40,000 at first; 52,000, as qalc-words.js has, with the questions of every day in the ten languages, EV-1). The core had 552,230 bytes with them: texread.ts and evidence.ts, asked for the textbook input and a voice only, are in qalc-tex.js; answerunit.ts, the unit an answer is shown in, is in qalc-words.js.) The limit of the core, 550,000, is the owner's and is as it was
+for (const [name, limit] of [['qalc-words.js', 52000], ['qalc-voice.js', 27000], ['qalc-phrases.js', 52000], ['qalc-tex.js', 52000]] as const)
+  test('the script of the words app/assets/' + name + ' stays under ' + limit + ' bytes', () => {
+    const n = statSync(new URL('../../app/assets/' + name, import.meta.url)).size;
+    assert.ok(n < limit, n + ' bytes');
+  });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
   for (const l of LANGS) {

@@ -19,9 +19,10 @@
 //        checked; answered 1,2,3,4 checked
 //   CC--  no page errors
 // Usage: node tests/ui/test-cascheck210.js http://127.0.0.1:8787/   (ONLY=CC02,CC05 runs some of them)
+const ARGS = require('../lib/testrun.cjs');
 const { bare } = require('../lib/sent.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) => !ONLY.length || ONLY.includes(id);
 (async () => {

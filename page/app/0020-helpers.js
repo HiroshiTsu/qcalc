@@ -138,7 +138,7 @@
     // 0050; until then (the settings read at the start) nothing of those kinds is written or read
     saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
     misfits: [],
-    /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
+    /** @type {null | ((k?: string) => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
     form: null,
     /** @type {(k: string, v: any, fmt: any) => any} */
     typedIn: (k, v) => v,
@@ -147,7 +147,7 @@
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
-      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form()));
+      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form(k)));
     },
     // a key as the page uses it (what was kept before 2.2.1 as it was)
     kept(k, d) {
@@ -161,8 +161,8 @@
     formHooks: [],
     onFormat(k, get, set) { store.formHooks.push({ k, get, set }); },
     formBefore() {
-      const f = store.form ? store.form() : null;
-      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f) : undefined; } catch (e) { return undefined; } });
+      const f = store.form;
+      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f(h.k)) : undefined; } catch (e) { return undefined; } });
     },
     formAfter(them) {
       const f = store.form ? store.form() : null;
@@ -305,14 +305,16 @@
   // The rest of the page starts in start(), at the end of this file: at once in English and
   // Japanese, and after the file of the texts of the language has been loaded in the others (1.12.0;
   // until 1.11.0 index.html loaded all five files at every start).
-  function start() {
+  // ((2.3.2, item 46) in brackets, as a function called at once: the browser compiles it while app.js is being read (beside the page). As a declaration all of it, 3.5 MB, was
+  // looked through, thrown away and read a second time when it was called: 190 ms of the start, on a page 4 times slowed)
+  const start = (function start() {
   // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
   // under the names they had here; first in the function, so that they are there wherever they are used
   const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
   const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
   const { clip, numberPart, engineNum } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
   const { onSize, onScreen } = QC.ui; // ((2.3.0, NG-846) drawn again for another size of its box, and worked out again on another screen)
-  const { debounce, own } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
+  const { debounce, own, quotNum, niceNumber, viridis, insertText, shownValue } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.
@@ -328,10 +330,13 @@
   // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
   // ((2.3.0, NG-620) a word of two meanings (Share: to send, or a part of the whole; Degrees: of an angle, or of a vertex) has where it is used after its ID,
   // 't.share.09ca55 (part)': that text first, then the one of the ID)
-  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
+  // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
+  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  QC.PCT = QC.percentSign(LANG); // (5 % or 5%: qc-one.js)
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
-  const trf = (id, en, ja, ...parts) => tr(id, en, ja).replace(/\{(\d)\}/g, (all, i) => (Number(i) < parts.length ? String(parts[i]) : all));
+  const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
   // "Language" for the menu and the settings: in the language of the page, and in English beside it,
   // so that it is found whatever the language
   const LANG_TITLE = LANG === 'en' ? 'Language' : tr('t.language.89b86a', 'Language', '言語') + ' / Language';
@@ -358,7 +363,7 @@
   toast.undo = (msg, ms, c) => {
     const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
     const run = async () => {
-      const r = await o.take();
+      const r = await QC.names.hold(o.take()); // (T-24: = waits for it)
       if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
       else if (r.kind === 'failed') toast(r.why, 4000);
       else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
@@ -435,6 +440,9 @@
     manualGo(p, id);
     return p;
   }
+  /** What is typed in a search box and what it is looked for in, made comparable (every search box but that of the currencies and units, plainText in 0470): width, case, accents (prestamo finds Préstamo),
+   * katakana as hiragana (タンク and たんく; their ゛ and ゜ stay, and the stroke of ≠), one space between words @param {any} t */
+  const toolNorm = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function renderManual(p, m) {
     p.body.textContent = '';
     const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
@@ -445,11 +453,13 @@
       tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
     // a search shows the sections whose text has every word
+    const texts = new Map(); // cache-ok: work (the text of a section does not change while the manual is open)
     search.addEventListener('input', () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const words = toolNorm(search.value).split(' ').filter(Boolean);
       let any = false;
       for (const s of doc.querySelectorAll('section[data-sec]')) {
-        const hit = !words.length || words.every((w) => s.textContent.toLowerCase().indexOf(w) >= 0);
+        if (words.length && !texts.has(s)) texts.set(s, toolNorm(s.textContent));
+        const hit = !words.length || words.every((w) => texts.get(s).indexOf(w) >= 0);
         s.hidden = !hit;
         any = any || hit;
       }

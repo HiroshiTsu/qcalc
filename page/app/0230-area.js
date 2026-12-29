@@ -62,6 +62,9 @@
     P.areaUI.exprs = () => P.series.map((s) => s.expr).join('\n');
     P.areaUI.keep = (range) => { if (P.series && P.series.length) store.persist('qalc.area', Object.assign({ exprs: P.areaUI.exprs(), f1: f1.value, f2: f2.value }, range ? { a: a.value, b: b.value } : {})); };
     showAreaMode();
+    // ((2.3.1, T-09) the area, the length and the solid are of the functions drawn and of the range and k as they were worked out: with others in the boxes they cannot be tapped
+    P.fits = QC.fn.answersFor([() => [P.ta], () => Array.from(box.querySelectorAll('input:not([type=range]):not([type=checkbox])')).filter((x) => !x.closest('.shape-params'))], () => [out, ins, len, rev.msg, rev.outs, rev.moreOuts]);
+    box.addEventListener('input', P.fits.see);
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
   }
@@ -134,7 +137,7 @@
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D のグラフに立体の形と体積を表示しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
@@ -187,7 +190,7 @@
     build();
     const sizes = () => {
       const d = defs.find((x) => x[0] === sel.value), v = {};
-      for (const n of d[2]) v[n] = normalizeExpr(inputs[d[0] + ':' + n].value);
+      for (const n of d[2]) v[n] = normalizeExpr.typed(inputs[d[0] + ':' + n].value);
       if (d[2].some((n) => !v[n])) { toast(tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください'), 1800); return null; }
       return v;
     };
@@ -367,7 +370,7 @@
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
       if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
-      p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
+      p.text = niceNumber(p.x) || short(p.x, 10);
     }
     // (the same crossing found from two neighbours: once; in order)
     pts.sort((p, q) => p.x - q.x);
@@ -389,23 +392,8 @@
     const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
     return pts && !pts.steep ? pts : null;
   }
-  // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
-  // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
-  function niceNumber(v) {
-    const tol = 1e-10 * Math.max(1, Math.abs(v));
-    if (Math.abs(v) < 1e-13) return '0';
-    const sign = v < 0 ? '−' : '';
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q);
-      if (p && p <= 1000 && Math.abs(Math.abs(v) - p / q) < tol) return sign + (q === 1 ? String(p) : p + '/' + q);
-    }
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q / Math.PI);
-      if (p && p <= 100 && Math.abs(Math.abs(v) - p * Math.PI / q) < tol) return sign + (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q);
-    }
-    return '';
-  }
-  const short = (v) => String(+(+v).toPrecision(5));
+  // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
+  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');
@@ -423,6 +411,7 @@
     if (!U) return;
     if (!auto) U.keep(true); // (a range of one's own, not the one found)
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
+    P.fits.made(1);
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
     else await computeAreaOnly(auto);
@@ -470,14 +459,14 @@
     const r = node.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
     if (r.bottom > vh || r.top < 0) {
       const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try { node.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); } catch (e) { node.scrollIntoView(false); }
+      QC.toSight(node, { block: 'nearest', behavior: still ? 'auto' : 'smooth' });
     }
   }
   // shadeOnly: only the shaded region in the graph (for the length), not the area itself
   async function computeAreaOnly(auto, shadeOnly) {
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) { if (!shadeOnly || U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); return; } // ((1.18.1) said, not nothing)
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
@@ -549,7 +538,7 @@
       return;
     }
     if (wrong || k.kind !== 'value' && k.kind !== 'form') {
-      U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
+      U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes a long time: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
         : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
       P.area = null; draw();

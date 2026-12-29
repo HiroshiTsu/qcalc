@@ -32,6 +32,8 @@ test('WD4 as it was: enough digits, 0, no decimal', () => {
 });
 test('WD5 without the zeros', () => {
   assert.equal(bareIn('20.110000 + 1200.0i ≈ 1.50E3 x100'), '20.11 + 1200i ≈ 1.5E3 x100'); assert.equal(bareIn('1.2.30'), '1.2.30');
+  // (BS-2: a number of base 16, whose digits are letters too: only the zeros at its very end go)
+  for (const [t, e] of [['0x1.57870C4592', '0x1.57870C4592'], ['0x3.70EE56F1D0', '0x3.70EE56F1D'], ['0x10.000 + 0x12.570 × i', '0x10 + 0x12.57 × i'], ['0xB1.50E0±0x0.0010', '0xB1.50E±0x0.001'], ['0xF0.10', '0xF0.1'], ['0x100', '0x100'], ['01.2570±00.0010', '01.257±00.001']] as const) assert.equal(bareIn(t), e, t);
   for (const [a, b] of [['1.13000', '1.13'], ['1200000.000', '1200000'], ['−2.500E−30', '−2.5E−30'], ['120', '120'], ['5.0E3', '5E3'], ['0', '0'], ['1.10', '1.1'], ['10E5', '10E5']] as const) assert.equal(bare(a), b);
 });
 test('WD6 200,000 digits: in a moment', () => {
@@ -43,6 +45,9 @@ test('WD7 the approximate decimals of a value with a unit, a variable, i, or in 
   assert.deepEqual(nearIn('390.241861864 mm', V + ' m', 15), ['390.241861864']);
   assert.deepEqual(nearIn('0.390241861864x + 1.5', V + '*x+1.500000000', 15), ['0.390241861864']);
   assert.deepEqual(nearIn('−0.390241861864 + 2i', 'interval(-0.3902418618642754878, -0.39024186186353257157)+2.000*i', 15), ['0.390241861864']);
+  // (NW-1: the interval of the ± in it is of that number alone: the 1 was given ±0.5; 6i beside 2±0.05 has an interval of its own, NG-225)
+  assert.deepEqual(nearIn('rem(9.0±1.0, 1 m)', 'rem(interval(8.0, 10.0), 1 m)', 15), []);
+  assert.deepEqual(nearIn('0.39024 × rem(9.0±1.0, 1 m)', V + ' × rem(interval(8.0, 10.0), 1 m)', 5).length, 1);
   assert.deepEqual(nearIn('1.13 m', 'interval(1.129999999999999999999999999999996, 1.130000000000000000000000000000005) m', 15), ['1.13000000000000']);
   assert.deepEqual(nearIn('[−1.87938524157182  1.5  0.347296355333861]', '[interval(-1.879385241571816768, -1.879385241571816767) 1.50000 interval(0.34729635533386069, 0.34729635533386070)]', 15), ['1.87938524157182', '0.347296355333861']);
   assert.deepEqual(nearIn('1E3 m', 'interval(999.9999999999999, 1000.0000000000001) m', 6), ['1.00000E3']);

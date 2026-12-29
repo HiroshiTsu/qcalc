@@ -1,7 +1,7 @@
 // fix/failed-not-kept-221 (2.2.1, T6 of appendix D of handoff/plan/refactor-prevention-221.md): an answer that did not come is not kept.
 //   FN-01  a name typed as a function while the engine is started again (the list of functions and the question about the name both fail):
 //          when the engine answers again, foo(3) is noted as no function (until then foo was kept as one until a definition was made: foo(3)
-//          was worked out as f × o × o × 3 without a word)
+//          was worked out as f × o × o × 3 without a word). ((2.3.1) the name is planck here, a constant: foo(3) is refused by the reader, S-10, and nothing is asked about it)
 //   FN-02  what the engine did answer is kept: asked once, for a function and for a name that is none
 //   FN-03  the guard: every value the page keeps after an await in a store of its own (store.set(key, value), store[key] = value) is in the list
 //          KEPT below, with what happens to an answer that did not come. A new one stops here until its reason is written
@@ -25,7 +25,7 @@ const tree = treeOf(), root = tree.at('app/assets');
 const files = tree.list('page/app', '.js').map((f) => [f, tree.read('page/app', f)]), page = files.map((f) => f[1]).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
@@ -44,14 +44,14 @@ function setup() {
 test('FN-01 a name asked while the engine did not answer is asked again', async () => {
   const q = setup();
   q.up = false;
-  assert.equal(await q.noted('foo(3)'), false, 'nothing is known: nothing is said');
+  assert.equal(await q.noted('planck(3)'), false, 'nothing is known: nothing is said');
   q.up = true;
-  assert.equal(await q.noted('foo(3)'), true, 'foo is not a function');
+  assert.equal(await q.noted('planck(3)'), true, 'planck is not a function');
 });
 test('FN-02 what the engine answered is kept: asked once', async () => {
   const q = setup();
-  for (let i = 0; i < 3; i++) { assert.equal(await q.noted('foo(3)'), true); assert.equal(await q.noted('arcsin(1)'), false); assert.equal(await q.noted('sin(1)'), false); }
-  assert.equal(q.asks.filter((x) => x === 'foo()').length, 1);
+  for (let i = 0; i < 3; i++) { assert.equal(await q.noted('planck(3)'), true); assert.equal(await q.noted('arcsin(1)'), false); assert.equal(await q.noted('sin(1)'), false); }
+  assert.equal(q.asks.filter((x) => x === 'planck()').length, 1);
   assert.equal(q.asks.filter((x) => x === 'arcsin()').length, 1);
   assert.equal(q.asks.filter((x) => x === 'catalog functions').length, 1);
 });
@@ -72,8 +72,9 @@ test('FN-05 a solid of revolution and a tank with heads: no answer is not kept, 
     assert.equal(await q.revArc(f), null); assert.equal((await q.revSolve(f)).length, 0); assert.ok(!(Object.values(await q.headSizes('k', v, ctx)).every(Number.isFinite)));
     q.up = true;
     const n0 = q.asks.length;
-    for (let i = 0; i < 2; i++) { assert.ok((await q.revArc(f)).L, 'the derivative, after ' + none); assert.equal((await q.revSolve(f)).length, 1); assert.deepEqual(Object.values(await q.headSizes('k', v, ctx)), [2, 2]); }
-    assert.equal(q.asks.length - n0, 4, 'asked once more, then kept');
+    let first = 0; // (what is asked for a length is checked at some points, too: how many questions that takes is not of this test)
+    for (let i = 0; i < 2; i++) { if (i) first = q.asks.length - n0; assert.ok((await q.revArc(f)).L, 'the derivative, after ' + none); assert.equal((await q.revSolve(f)).length, 1); assert.deepEqual(Object.values(await q.headSizes('k', v, ctx)), [2, 2]); }
+    assert.ok(first >= 4, 'asked once more: ' + first); assert.equal(q.asks.length - n0, first, 'then kept');
   }
 });
 
@@ -97,6 +98,9 @@ test('FN-06 the parts of a range with real values: no answer about a run is not 
 // file and store → what is done with an answer that did not come
 const KEPT = {
   '0090 callKind': 'kept only when the engine answered (known)',
+  '0100 targets': 'kept only when the engine answered',
+  '0380 nearNames.of': 'a name put back (Undo): the mark counts only beside the very value it was made for, so a name that was not put back has none',
+  '0380 lineDefs.of': 'a name put back (Undo): written only when the engine has the value of before again (failed: false is returned above it)',
   '0100 sessionEntries': 'not an answer kept: the line waiting for its exact form',
   '0100 definedVars.bodies': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
   '0100 definedVars.values': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',

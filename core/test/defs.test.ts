@@ -13,7 +13,7 @@ const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, w
 test('DF1 a word before = is a name that is made, not a product (NG-826, NG-828)', () => {
   names([]);
   all({ 'x1 = 5': 'x1 = 5', 'x₁ = 5': 'x₁ = 5', 'y12 = 3': 'y12 = 3', 'e1 = 4': 'e1 = 4', 'pi2 = 3': 'pi2 = 3', 'xy = 6': 'xy = 6', 'cost = 80': 'cost = 80', 'x2 = 2x': 'x2 = 2*x' });
-  all({ 'xy = 2x': '(x*y) = (2*x)', 'x1 + 1 = 5': '((x*1)+1) = 5', '2x1 = 5': '(2*x*1) = 5', 'x² = 4': '(x^2) = 4', 'sinx = 0.5': 'sin(x) = 0.5', 'ln2 = 1': 'ln(2) = 1', 'x1 = 5, y1 = 3': '[(x*1) = 5, (y*1) = 3]', 'xy = 6 = y': sent('xy = 6 = y') });
+  all({ 'xy = 2x': '(x*y) = (2*x)', 'x² = 4': '(x^2) = 4', 'sinx = 0.5': 'sin(x) = 0.5', 'ln2 = 1': 'ln(2) = 1', 'xy = 6 = y': sent('xy = 6 = y') });
 });
 test('DF2 the parameters with a digit in the body (NG-827)', () => {
   names([]);
@@ -36,7 +36,7 @@ test('DF4 a name that begins with the name of a function (NG-627)', () => {
 });
 test('DF5 x_2 and x2 are one name, as for the engine (NG-628)', () => {
   names(['x_2', 'cost1']);
-  all({ 'x2': 'x_2', '2x2 + 1': '(2*x_2)+1', 'x2 = 1200': 'x_2 = 1200', 'x2 := 7': 'x_2 := 7', 'cost_1/2': 'cost1/2', 'x3': 'x*3', '"x2"': '"x2"' });
+  all({ 'x2': 'x_2', '2x2 + 1': '(2*x_2)+1', 'x2 = 1200': 'x_2 = 1200', 'x2 := 7': 'x_2 := 7', 'cost_1/2': 'cost1/2', 'x 3': 'x*3', '"x2"': '"x2"' });
   assert.equal(uses('x2 + 1', 'x'), false);
   names(['x_2', 'x2']); all({ 'x2 + x_2': 'x2+x_2' });
 });

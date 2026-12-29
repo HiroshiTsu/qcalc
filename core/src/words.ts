@@ -1,78 +1,46 @@
-// QCalc core: a run of letters that is no name at all, and how it was read (2.2.1, NG-104, the owner's decision D-145): "sixteen" is s × i × x × t × e × e × n for the
-// engine, and cost is cos(t). The answer stays; after = it is said once. Said of 4 letters or more, when the whole is no unit, constant, function or name of the
-// user's, and it was read as 3 parts or more, or as the name of a function and the rest.
-// The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
-import { isEngineUnit, isUnit, kiloOf, unitsKept, VARIABLE_AT } from './vars.ts';
+// QCalc core: what a word of an expression was read as, when that is not the word itself; said once after = (D-145, D-147, D-183, D-184). gm is g, 100 kmh is 100 km/h, 2 Kg is 2 kg, and cost is cos(t).
+// A word that is not known at all is not worked out: the tree says so (strangers in tree.ts; until 2.3.0 sixteen was s × i × x × t × e × e × n, and this file put the engine's own reading beside its letters).
+import { isEngineUnit, unitsKept, VARIABLE_AT } from './vars.ts';
 import { isBare } from './functions.ts';
 import { givenNames } from './symbols.ts';
 import { parts, whereGives } from './tree.ts';
+import { CENT, CENTS, DOLLARS, EURO, follows } from './mixed.ts';
 import type { Tree } from './tree.ts';
 
-/** read: how the tree read it, "cos(t)"; '': the engine is to be asked (readingOf). */
+/** read: how the tree read it, "cos(t)". */
 export type Word = { readonly word: string; readonly read: string };
 
 const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
 const same = (a: Tree, f: (n: Tree) => void): void => { f(a); parts(a).forEach((x) => same(x, f)); };
 
-/** The words of an expression (s: the text that n was read from) that may have been divided, each once. */
+/** The words of an expression (s: the text that n was read from) that were read as something else, each once. */
 export function wordsOf(n: Tree, s: string): Word[] {
-  if (n.k === 'define') return []; // (a name is given there, not worked out)
+  if (n.k === 'define') return wordsOf(n.x, s); // (what is defined; the name itself is given there)
   // the user's names, and those that the expression itself gives a meaning: where cost = 3, integrate(cost, cost)
-  const own = new Set<string>(givenNames()), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
+  const user = new Set<string>(givenNames()), own = new Set<string>(), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
   same(n, (x) => {
     if (x.k === 'where') whereGives(x.by).forEach((b) => name(b.l));
     if (x.k === 'call') (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));
   });
   const put = (word: string, read: string): void => { if (!out.some((w) => w.word === word)) out.push({ word, read }); };
-  // (Kg read as kg, D-147; after "to" too)
-  const kilo = (word: string, read?: string): void => { const k = kiloOf(word); if (k && (read === undefined || read === k)) put(word, k); };
   same(n, (x) => {
-    if (x.k === 'name' && s[x.a] === 'K' && x.name !== s.slice(x.a, x.b)) kilo(s.slice(x.a, x.b), x.name);
-    if (x.k === 'to') for (const m of s.slice(x.x.b, x.b).matchAll(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu)) kilo(m[0]);
-    if (x.k === 'name' && x.as === 'word' && RUN.test(x.name) && !isUnit(x.name) && !own.has(x.name)) put(x.name, '');
+    if (x.k === 'name' && x.said) put(s.slice(x.a, x.b), x.said); // (the mark of the reader: gm as g, kmh as km/h, Kg as kg; D-147, D-183, D-184)
+    if (x.k === 'to' && x.said) x.said.forEach((t) => put(t.word, t.read));
+    // (pgcd(12, 18) with a p of the user's: p × gcd, and the French name of gcd)
+    if (x.k === 'prod') x.x.forEach((f, i) => { const y = f.v, q = x.x[i + 1]; if (y.k === 'name' && user.has(y.name) && q && q.v.k === 'call' && q.v.a === y.b && (!isBare(q.v.name) || !s.startsWith(q.v.name, q.v.a))) put((/^\w+/.exec(s.slice(y.a)) || [''])[0], y.name + ' × ' + q.v.name); }); // (sch(2) with an s: s × cosh)
     if (x.k !== 'call' || !x.bare || x.args.length !== 1) return;
     const t = s.slice(x.a, x.b), rest = s.slice(x.args[0].a, x.args[0].b); // (sinx, lnxy, sint where t = 2: as they are meant)
-    if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t)) put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
+    if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t) && !user.has(t)) put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
   });
   return out;
 }
 
-// the long names of the engine whose letters in a word do not begin as they do; and the prefixes, which are never written alone
-const SHORT: Readonly<Record<string, readonly string[]>> = Object.freeze({ byte: ['o'], AtomicMassUnit: ['u', 'amu'], SpeedOfLight: ['c'], false: ['not', 'no'], true: ['not', 'no'], pound: ['lb'], ounce: ['oz'], BGN: ['lev'] });
-const PREFIX = /^(?:quecto|ronto|yocto|zepto|atto|femto|pico|nano|micro|milli|centi|deci|deca|hecto|kilo|mega|giga|tera|peta|exa|zetta|yotta|ronna|quetta)(?=\p{L}{3})/u;
-
-/**
- * How the engine read a word, in the letters of the word: "s × i × x × t × e × e × n" of "second × i × x tonnes × e × e × n"; with its own names where they
- * cannot be put beside the letters. '' when nothing is to be said: one name, two parts, or only x, y, z, e, i, π.
- */
-export function readingOf(word: string, parsed: string): string {
-  // (cos(t radians): the unit of the angle is the engine's own word; len("gth"); tan((c × e)))
-  const T = parsed.replace(/\s*×?\s*\b(?:radian|degree|gradian)s?(?=\))/g, '').replace(/\(\(([^()]*)\)\)/g, '($1)').match(/[\p{L}_$€¥]+|\d[\d.⁰¹²³⁴-⁹⁻]*|[(),]/gu) || [];
-  const calls = (i: number): boolean => T[i + 1] === '(' && /\p{L}/u.test(T[i]) && parsed.includes(T[i] + '('), N = T.map((_, i) => i).filter((i) => !/^[(),]$/.test(T[i]));
-  if (N.length < 2 || (N.length < 3 && !N.some((i) => calls(i) && T[i + 2] !== ')')) || N.every((i) => FREE.test(T[i]))) return '';
-  const low = word.toLowerCase(), cut = new Array<number>(N.length + 1).fill(0);
-  // the letters from at that the name i may be: its own name; the first letters of a function's other name; else a few letters that stand in it in their order
-  const forms = (i: number, at: number, loose: boolean): number[] => {
-    const name = T[i], one = name.replace(/s$/, ''), out: number[] = [];
-    for (const v of [name, one, name.replace(/^arc/, 'a')].concat(SHORT[name] || SHORT[one] || [])) if (low.startsWith(v.toLowerCase(), at)) out.push(v.length);
-    if (calls(i)) { for (let l = low.length - at; loose && l > 1; l--) out.push(l); return out; } // (derivatives: diff(s))
-    const m = PREFIX.exec(one), micro = one.startsWith('micro'), u = m ? SHORT[one.slice(m[0].length)] : undefined;
-    if (m) for (const p of [m[0].slice(0, 1), m[0].slice(0, 2), 'u']) if (low.startsWith(p + one.slice(m[0].length), at)) out.push(p.length + one.length - m[0].length); // (ameter: attometer)
-    const of = (micro ? 'u' + one.slice(5) : m && u ? m[0] + u[0] : one).toLowerCase();
-    for (let l = 1, j = 0; l < 5 && at + l <= low.length; l++) {
-      j = of.indexOf(low[at + l - 1], j) + 1;
-      if (j === 0 || (l === 1 && j !== 1)) break;
-      if (l > 1 || !m) out.push(l);
-    }
-    return out;
-  };
-  const fit = (k: number, at: number, loose: boolean): boolean => { cut[k] = at; return k === N.length ? at === word.length : forms(N[k], at, loose).some((l) => fit(k + 1, at + l, loose)); };
-  const ok = N.length < 24 && word.length < 40 && (fit(0, 0, false) || fit(0, 0, true));
-  let k = 0, out = '';
-  T.forEach((t, i) => {
-    const v = t === ',' ? ', ' : /^[()]$/.test(t) ? t : ok ? word.slice(cut[k], cut[++k]) : t;
-    out += (out === '' || t === ')' || t === ',' || /[(\s]$/.test(out) || (t === '(' && calls(i - 1)) ? '' : ' × ') + v;
-  });
+/** The word (and, or) that stands between numbers and is read as a question of truth, 1 or 0 (12 and 10 is 1; 12 & 10 is 8, and 12 xor 10 works on the bits too); '' when there is none.
+ * Not beside what is true or false itself (x > 2 and x < 5), and not beside 0 and 1 alone. */
+export function truthOfNumbers(n: Tree): string {
+  let out = '';
+  const bare = (x: Tree): Tree => (x.k === 'group' ? bare(x.x) : x), big = (x: Tree): boolean => { const y = bare(x); return y.k === 'num' && !/^[01]$/.test(y.text); };
+  (function look(x: Tree): void { if (!out && x.k === 'logic' && /^(?:and|or)$/.test(x.op) && x.x.every((q) => bare(q).k === 'num') && x.x.some(big)) out = x.op; else parts(x).forEach(look); })(n);
   return out;
 }
 
@@ -101,5 +69,31 @@ export function ownAsFunctions(n: Tree): string[] {
   };
   look(n);
   return out;
+}
+/** The words for a cent in n that may be meant as one of another currency than the US dollar (Cent in Germany, cents in Canada; 2 EUR + 5 cent), each once as it is typed. s: the text that n was read from; region: the currency of the device. */
+export function centsOf(n: Tree, s: string, region: string): string[] {
+  const out: string[] = []; let other = CENTS.has(region);
+  const look = (x: Tree, after: string): void => {
+    if (x.k === 'name' && x.as === 'word') { other = other || CENTS.has(x.name) || EURO.test(x.name); const w = s.slice(x.a, x.b); if (CENT.test(x.name) && !follows(after, x.name) && !out.includes(w)) out.push(w); }
+    if (x.k === 'to') for (const w of x.to.match(/[A-Z]{3}|€/g) || []) other = other || CENTS.has(w) || w === '€';
+    if (x.k === 'prod') x.x.forEach((f, i) => { const u = x.x[i - 2]; look(f.v, u && u.v.k === 'name' && x.x[i - 1].v.k === 'num' ? u.v.name : ''); }); else parts(x).forEach((y) => look(y, ''));
+  };
+  look(n, '');
+  return other ? out : [];
+}
+// ($, dollars; as the languages of the app say it, which localwords.ts makes USD of: 5 dólares, 5ドル; not US dollars, 美元)
+const DOLLAR_NAME = /^(?:\$|dollars?)$/i, DOLLAR_SAID = /(?<!\p{L})(?:dollars?|dollar[oi]|d[oó]lar(?:es)?)(?!\p{L})|(?<!米)ドル|(?<!미국 ?)달러/iu;
+/** The words for a dollar in n that may be meant as one of another country (5 dollars in Canada; 5 dollars + 2 CAD), as centsOf; none when it is converted to one, 5 dollars to CAD. typed: the text before the words of the language were read. */
+export function dollarsOf(n: Tree, s: string, region: string, typed = s): string[] {
+  const out: string[] = []; let other = DOLLARS.has(region), us = false;
+  if (n.k === 'to' && (n.to.match(/[A-Z]{3}/g) || []).some((w) => DOLLARS.has(w))) return out;
+  same(n, (x) => {
+    if (x.k !== 'name' || x.as !== 'word') return;
+    const w = s.slice(x.a, x.b); other = other || DOLLARS.has(x.name); us = us || x.name === 'USD';
+    if (DOLLAR_NAME.test(x.name) && !out.includes(w)) out.push(w);
+  });
+  const m = us && !out.length && !/USD|US\$/.test(typed) && DOLLAR_SAID.exec(typed);
+  if (m) out.push(m[0]);
+  return other ? out : [];
 }
 const isUnitLetter = (c: string): boolean => /^[gmstLJWVNACKFHTSBdhl]$/.test(c);

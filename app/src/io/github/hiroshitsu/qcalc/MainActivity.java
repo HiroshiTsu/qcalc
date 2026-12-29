@@ -57,8 +57,8 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -95,6 +95,9 @@ public class MainActivity extends Activity {
 
     /** When the page's renderer last went away (to stop a crash loop). */
     private static long lastRendererGone;
+    /** (2.3.2) How many times the renderer was gone, each within 15 s of the one before; and whether the page has still to be told of the last (rendererGone). */
+    private static int timesGone;
+    private static volatile boolean tellGone;
 
     private WebView web;
     /** Holds the page (or a message). On Android 15 and later it is kept clear of the system bars. */
@@ -119,16 +122,15 @@ public class MainActivity extends Activity {
     /** (1.18.0, ⑤) The page being printed: kept until the next printing, as the PrintManager reads it while its dialog is open. */
     private WebView printView;
     /**
-     * (1.17.1, the review of 11-29, L1, there since 1.12.0) The same text in a file of the cache (PENDING_SAVE): when the system made
-     * the activity again while the picker was open (little memory, "Don't keep activities"), pendingSave was gone, the picker had
-     * made an empty file, and "Could not save the file" was shown. The text is read back from there, and the file is written. A
-     * number for each save (saveGen), so that a copy written late for a save already closed is not kept.
+     * (1.17.1, the review of 11-29, L1, there since 1.12.0) The same text kept in the cache: when the system made the activity again while
+     * the picker was open (little memory, "Don't keep activities"), pendingSave was gone, the picker had made an empty file, and "Could
+     * not save the file" was shown. The text is read back from there, and the file is written. (2.3.1, WA-5) Each save by a number of its
+     * own (KeptSaves), which goes with the activity (onSaveInstanceState): the text of another save is never taken for it.
      */
-    private static final String PENDING_SAVE = "pending-save.txt";
+    private String saveId;
+    private static KeptSaves saves;
     private static final String NOT_SAVED = "{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}";
     private static final String NOT_SHARED = "{\"event\":\"shared\",\"ok\":false,\"error\":\"Could not share the image\"}";
-    private final Object saveLock = new Object();
-    private int saveGen;
     /** The page's setting "Light or dark": "system" (the phone's setting), "light" or "dark". */
     private volatile String appearance = "system";
     /**
@@ -145,6 +147,8 @@ public class MainActivity extends Activity {
     private String configLocales;
     /** When onCreate began (SystemClock.elapsedRealtime), for the times of the start in the log. */
     private long createdAt;
+    /** (2.3.2, item 46) The steps of the start, in ms after onCreate: the WebView made, the page asked for, the page begun (startTimes). */
+    private volatile long webAt, loadAt, pageAt;
     /**
      * What waits until the page is ready to be told (pageReady): the place the widget, a shortcut or the tile asked for (QuickText; 1.12.0),
      * and text or a file shared to QCalc (the "import" event of NotesImport, 1.15.0) or (1.17.0, the ECC review of 1.16.5) sent back by the
@@ -213,6 +217,8 @@ public class MainActivity extends Activity {
         configLocales = getResources().getConfiguration().getLocales().toLanguageTags();
         configNight = isSystemDark();
         if (savedInstanceState != null) arSetup = savedInstanceState.getString("arSetup");
+        if (savedInstanceState != null) saveId = savedInstanceState.getString("saveId");
+        sweepSaves();
         // first: on its first start a build with billing looks for the data of older versions
         pro = new Pro(this, new Pro.Listener() {
             @Override
@@ -250,6 +256,7 @@ public class MainActivity extends Activity {
                     + "Aggiornalo dal Play Store o attivalo nell’app Impostazioni, poi riapri QCalc."));
             return;
         }
+        webAt = SystemClock.elapsedRealtime() - createdAt;
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -261,6 +268,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (view == web && pageAt == 0) pageAt = SystemClock.elapsedRealtime() - createdAt;
                 if (view != web || !waiting.started()) return;
                 ui.removeCallbacks(pageWaited);
                 ui.postDelayed(pageWaited, PAGE_WAIT_MS);
@@ -286,7 +294,10 @@ public class MainActivity extends Activity {
                 long now = SystemClock.elapsedRealtime();
                 boolean again = lastRendererGone != 0 && now - lastRendererGone < 15000;
                 lastRendererGone = now;
-                if (again) showMessage(tr("The screen stopped again and again. Close the app and open it again.",
+                timesGone = again ? timesGone + 1 : 1;
+                tellGone = true;
+                if (timesGone > 2) showMessage( // (the second start shows formulas as text and opens no panel: qc-gone.js)
+                        tr("The screen stopped again and again. Close the app and open it again.",
                         "画面の表示が繰り返し停止しました。アプリを閉じて、もう一度開いてください。",
                         "La pantalla se detuvo una y otra vez. Cierra la app y vuelve a abrirla.",
                         "Die Anzeige ist immer wieder abgestürzt. Schließe die App und öffne sie erneut.",
@@ -310,6 +321,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new JsApi(), "QalcNative");
+        loadAt = SystemClock.elapsedRealtime() - createdAt;
         web.loadUrl(START_PAGE);
         content.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -882,6 +894,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         if (arSetup != null) outState.putString("arSetup", arSetup);
+        if (saveId != null) outState.putString("saveId", saveId);
     }
 
     /** Another screen (a file picker, the AR screen, the realistic view) is open or about to be, and has not given its result yet. */
@@ -992,11 +1005,12 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode != REQUEST_SAVE) return;
-        final String kept = pendingSave;
+        final String kept = pendingSave, id = saveId;
         pendingSave = null;
+        saveId = null;
         final Uri uri = data != null ? data.getData() : null;
         if (resultCode != RESULT_OK || uri == null) {
-            dropPendingSaveLater();
+            closeSaveLater(id);
             givePageEvent("{\"event\":\"saved\",\"ok\":false,\"cancelled\":true}");
             return;
         }
@@ -1004,8 +1018,8 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 // (L1) the activity made again while the picker was open: the text from the cache
-                final String text = kept != null ? kept : readPendingSave();
-                dropPendingSave();
+                final String text = kept != null ? kept : keptSaves().read(id);
+                keptSaves().close(id);
                 if (text == null) {
                     // the app was closed while the file picker was open, and nothing was kept
                     givePageEvent(NOT_SAVED);
@@ -1031,20 +1045,26 @@ public class MainActivity extends Activity {
         }, NOT_SAVED);
     }
 
-    /** (L1) The text being saved, written to the cache on a background thread (a new file, then renamed: never half a text). */
-    private void keepPendingSave(final String text) {
-        final int gen;
-        synchronized (saveLock) { gen = ++saveGen; }
+    /** (L1) The texts being saved, one KeptSaves for the app. */
+    private KeptSaves keptSaves() {
+        synchronized (KeptSaves.class) {
+            if (saves == null) saves = new KeptSaves(getApplicationContext().getCacheDir(), 4L * MAX_SAVE);
+            return saves;
+        }
+    }
+
+    /** (L1) The text being saved, kept by a new number; its copy is written to the cache on a background thread. */
+    private void keepPendingSave(String text) {
+        pendingSave = text;
+        final String id = keptSaves().open(text);
+        saveId = id;
         Background.start("qalc-save", new Runnable() {
             @Override
             public void run() {
-                synchronized (saveLock) {
-                    if (gen != saveGen) return; // (that save is closed already)
-                    try {
-                        SafeFile.replace(new File(getCacheDir(), PENDING_SAVE), text);
-                    } catch (Exception e) {
-                        Log.w(TAG, "keep the text being saved", e);
-                    }
+                try {
+                    keptSaves().write(id);
+                } catch (IOException e) {
+                    Log.w(TAG, "keep the text being saved", e); // (it is kept in memory as long as the app runs)
                 }
             }
         }, NOTHING);
@@ -1057,11 +1077,23 @@ public class MainActivity extends Activity {
         }
     };
 
-    private void dropPendingSaveLater() {
+    /** The copy of that save is no longer needed. */
+    private void closeSaveLater(final String id) {
         Background.start("qalc-save", new Runnable() {
             @Override
             public void run() {
-                dropPendingSave();
+                keptSaves().close(id);
+            }
+        }, NOTHING);
+    }
+
+    /** What saves of an app that was swept away left behind (KeptSaves.sweep). */
+    private void sweepSaves() {
+        final String open = saveId;
+        Background.start("qalc-save", new Runnable() {
+            @Override
+            public void run() {
+                keptSaves().sweep(open);
             }
         }, NOTHING);
     }
@@ -1074,38 +1106,6 @@ public class MainActivity extends Activity {
                 givePageEvent(failed);
             }
         });
-    }
-
-    /** (L1) The text kept in the cache, or null (none, too old: more than a day, or too long). */
-    private String readPendingSave() {
-        synchronized (saveLock) {
-            File f = new File(getCacheDir(), PENDING_SAVE);
-            if (!f.isFile() || f.length() > 4L * MAX_SAVE || System.currentTimeMillis() - f.lastModified() > 24L * 3600 * 1000) return null; // clock-ok: against the time of a file
-            try {
-                java.io.FileInputStream in = new java.io.FileInputStream(f);
-                try {
-                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream((int) f.length());
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-                    return new String(b.toByteArray(), Charset.forName("UTF-8"));
-                } finally {
-                    in.close();
-                }
-            } catch (Exception | OutOfMemoryError e) {
-                Log.w(TAG, "read the text being saved", e);
-                return null;
-            }
-        }
-    }
-
-    /** (L1) The copy in the cache is no longer needed (the file was written, or the picker closed without one). */
-    private void dropPendingSave() {
-        synchronized (saveLock) {
-            saveGen++;
-            new File(getCacheDir(), PENDING_SAVE).delete();
-            SafeFile.temporary(new File(getCacheDir(), PENDING_SAVE)).delete();
-        }
     }
 
     /** Android 13 and later: the system asks the user whether to add QCalc's tile to the quick settings. */
@@ -1643,6 +1643,35 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** (2.3.2) Whether this page is there because the renderer of the one before it was gone; said once (qc-gone.js brings back what was typed). */
+        @JavascriptInterface
+        public boolean rendererGone() {
+            boolean b = tellGone;
+            tellGone = false;
+            return b;
+        }
+
+        /**
+         * (2.3.2, item 46) The steps of this start in ms after onCreate (About shows them, so that the start can be measured on a phone without a
+         * computer): process (how long before onCreate the process was started; -1 when it was there already), web, load, page, and now (the time of
+         * this call, from which the page places its own).
+         */
+        @JavascriptInterface
+        public String startTimes() {
+            JSONObject o = new JSONObject();
+            try {
+                long process = Build.VERSION.SDK_INT >= 24 ? createdAt - android.os.Process.getStartElapsedRealtime() : -1;
+                o.put("process", process > 10000 ? -1 : process);
+                o.put("web", webAt);
+                o.put("load", loadAt);
+                o.put("page", pageAt);
+                o.put("now", SystemClock.elapsedRealtime() - createdAt);
+            } catch (Exception ignored) {
+                // quiet-ok: what could be read is given
+            }
+            return o.toString();
+        }
+
         /** QCalc Pro: {billing, pro, legacy, price, state} (see Pro.info()). */
         @JavascriptInterface
         public String proInfo() {
@@ -1850,12 +1879,9 @@ public class MainActivity extends Activity {
                         try {
                             byte[] bytes = Base64.decode(data, Base64.DEFAULT);
                             if (bytes.length == 0 || bytes.length > ShareFiles.MAX_BYTES) throw new IllegalArgumentException("size");
-                            File dir = new File(getCacheDir(), ShareFiles.DIR);
-                            if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("dir");
-                            File[] old = dir.listFiles();
-                            if (old != null) for (File f : old) if (ShareFiles.isName(f.getName())) f.delete();
-                            final String name = ShareFiles.nameFor(mime, System.currentTimeMillis()); // clock-ok: a name
-                            FileOutputStream out = new FileOutputStream(new File(dir, name));
+                            File image = ShareFiles.newFile(getCacheDir(), mime, System.currentTimeMillis()); // clock-ok: a name
+                            final String name = image.getName();
+                            FileOutputStream out = new FileOutputStream(image);
                             try {
                                 out.write(bytes);
                             } finally {
@@ -2217,14 +2243,14 @@ public class MainActivity extends Activity {
                     i.setType(mime);
                     i.putExtra(Intent.EXTRA_TITLE, name);
                     if (opened) return; // quiet-ok: the picker of the first tap is open, and its end is told
-                    pendingSave = text;
                     keepPendingSave(text);
                     try {
                         openForResult(i, REQUEST_SAVE);
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
+                        closeSaveLater(saveId);
                         pendingSave = null;
-                        dropPendingSaveLater();
+                        saveId = null;
                         sendEvent(NOT_SAVED);
                     }
                 }

@@ -68,6 +68,7 @@ final class Engine {
     }
 
     private final Context ctx;
+    private static boolean ratesPlaced; // (guarded by this: ensureRunning is called with the lock)
     private final SharedPreferences prefs;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Process proc;
@@ -288,10 +289,23 @@ final class Engine {
         }
     }
 
+    /**
+     * ((2.3.1, RV-3) the text of "ans" with the constant of an integral as 'C'. In "value" it is a bare C, which a new engine reads as
+     * a coulomb: ans of integrate(x^2) was x³/3 + 1 C after the engine was started again. "input" of the same event tells it from
+     * the unit: when every C of the value is the constant they are written 'C', and where both are there "input" itself is kept)
+     */
+    static String constantKept(String value, String input) {
+        int n = (input.length() - input.replace("'C'", "").length()) / 3;
+        if (n == 0) return value;
+        String kept = value.replaceAll("(?<![\\p{L}\\p{N}_'])C(?![\\p{L}\\p{N}_'])", "'C'");
+        return (kept.length() - kept.replace("'C'", "").length()) / 3 == n ? kept : input;
+    }
+
     /** An "ans" event from the engine: remember the value for the next engine process. */
     private void onAnswerEvent(String line) {
         try {
-            String value = new JSONObject(line).optString("value", "");
+            JSONObject o = new JSONObject(line);
+            String value = constantKept(o.optString("value", ""), o.optString("input", ""));
             if (value.length() == 0 || value.length() > MAX_SAVED_ANSWER) value = null;
             lastAnswer = value;
             prefs.edit().putString("ans", value).apply();
@@ -303,6 +317,16 @@ final class Engine {
     private void ensureRunning() throws IOException {
         if (proc != null && isAlive(proc)) return;
         stop();
+        if (!ratesPlaced) {
+            ratesPlaced = true; // (once for each start of the app: the rates that came with it, where the engine has older ones)
+            RatesFiles.place(new RatesFiles.Source() {
+                @Override
+                public InputStream open(String name) throws IOException {
+                    return ctx.getAssets().open("rates/" + name);
+                }
+            }, userDir());
+            RatesFiles.agree(userDir()); // (files of two hours, from an update of another day: FX-1)
+        }
         File exe = new File(ctx.getApplicationInfo().nativeLibraryDir, "libqalcengine.so");
         ProcessBuilder pb = new ProcessBuilder(exe.getAbsolutePath());
         Map<String, String> env = pb.environment();
@@ -369,6 +393,9 @@ final class Engine {
                 r.put("id", -1); // ids below 1 are never used by the page
                 r.put("cmd", "set_ans");
                 r.put("expr", ans);
+                // ((2.3.1, D-189) through the gate of the engine: a word that is no name now (kept by another version, or of a
+                // variable that is gone) is refused, not cut into letters and units. What the engine wrote itself is read whole)
+                r.put("opts", new JSONObject().put("whole_words", true));
                 write(r.toString());
                 reply = await(-1, 20000); // the engine allows set_ans 15 s (a long value is slow to read), and answers by itself 3 s later
             } catch (Exception ignored) {

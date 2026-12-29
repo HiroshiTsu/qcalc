@@ -94,12 +94,12 @@
     // the amount in a tank from the height of the liquid (1.11.0): lying cylinder, standing cylinder,
     // sphere, cone with its point down. The picture shows the liquid; the amount can also be turned
     // into the height (tankHeight)
-    { k: 'htank', d: 4, name: tr('t.cylinder-lying-down.575e9f', 'Cylinder lying down', '横置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['L', tr('t.length.3bade3', 'Length', '長さ'), '', 'L'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '2', '1/2'],
+    { k: 'htank', d: 4, name: tr('t.cylinder-lying-down.575e9f', 'Horizontal cylinder', '横置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['L', tr('t.length.3bade3', 'Length', '長さ'), '', 'L'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '2', '1/2'],
       out: [[tr('t.liquid.4ad3e2', 'Liquid', '液量'), 'L (r² acos((r − h)/r) − (r − h) √(2rh − h²))', '{L} × ({r}^2 × acos(({r} − {h}) / {r}) × 2π / {turn} − ({r} − {h}) × √(2 × {r} × {h} − {h}^2))', 3],
         [tr('t.full.10b28a', 'Full', '満杯に対して'), tr('t.liquid-capacity.027ec9', 'liquid ÷ capacity', '液量 ÷ 満杯の量'), '({L} × ({r}^2 × acos(({r} − {h}) / {r}) × 2π / {turn} − ({r} − {h}) × √(2 × {r} × {h} − {h}^2))) / (π × {r}^2 × {L}) × 100', 0, true, '%'],
         [tr('t.capacity-full.36b30f', 'Capacity (full)', '満杯の量'), 'π r² L', 'π × {r}^2 × {L}', 3]],
       pic: (v) => tankPic('h', v) },
-    { k: 'vtank', d: 4, name: tr('t.cylinder-standing.b91448', 'Cylinder standing', '縦置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['H', tr('t.height-of-the-tank.b134ff', 'Height of the tank', 'タンクの高さ'), '', 'H'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '3', '1'],
+    { k: 'vtank', d: 4, name: tr('t.cylinder-standing.b91448', 'Vertical cylinder', '縦置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['H', tr('t.height-of-the-tank.b134ff', 'Height of the tank', 'タンクの高さ'), '', 'H'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '3', '1'],
       out: [[tr('t.liquid.4ad3e2', 'Liquid', '液量'), 'π r² h', 'π × {r}^2 × {h}', 3], [tr('t.full.10b28a', 'Full', '満杯に対して'), tr('t.liquid-capacity.027ec9', 'liquid ÷ capacity', '液量 ÷ 満杯の量'), '{h} / {H} × 100', 0, true, '%'], [tr('t.capacity-full.36b30f', 'Capacity (full)', '満杯の量'), 'π r² H', 'π × {r}^2 × {H}', 3]],
       pic: (v) => tankPic('v', v) },
     { k: 'stank', d: 4, name: tr('t.sphere.0446c3', 'Sphere', '球形'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '1/2'],
@@ -225,7 +225,7 @@
       unit = ' ' + ctx.base + '³';
       if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${QalcCore.vars.unitsKept(ctx.base)}^3) / (1 ${QalcCore.vars.unitsKept(ctx.vu)})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
     } else if (dim === 1 && ctx.base) unit = ' ' + ctx.base;
-    if (pct) unit = ' %';
+    if (pct) unit = QC.PCT;
     // (the number worked out here: rounded from all its digits for the shared digits, its kind by its power)
     const t = String(+val.toPrecision(10)), text = '≈ ' + t + unit, kind = pct ? 'pct' : dim === 3 ? 'vol' : dim === 2 ? 'area' : 'len';
     return { result: text, shown: '≈ ' + rowDigits('shapes', val, kind) + unit, num: val, expr: t + (dim === 3 && ctx.base ? (ctx.vu ? ' ' + ctx.vu : ' ' + ctx.base + '^3') : dim === 1 && ctx.base ? ' ' + ctx.base : ''),
@@ -372,7 +372,7 @@
     ['wood', tr('t.wood-about-0-5-g-cm-typical.b3f7f0', 'Wood about 0.5 g/cm³ (typical; 0.3 to 0.9 by species and dryness)', '木 約 0.5 g/cm³（目安。種類と乾き具合で 0.3〜0.9）'), '0.5 g/cm^3'],
     ['iron', tr('t.iron-7-85-g-cm-typical.eccd7c', 'Iron 7.85 g/cm³ (typical)', '鉄 7.85 g/cm³（目安）'), '7.85 g/cm^3'],
     ['stainless', tr('t.stainless-steel-sus304-7-93.8eb034', 'Stainless steel (SUS304) 7.93 g/cm³ (typical)', 'ステンレス（SUS304）7.93 g/cm³（目安）'), '7.93 g/cm^3'],
-    ['aluminium', tr('t.aluminium-2-70-g-cm-typical.46399a', 'Aluminium 2.70 g/cm³ (typical)', 'アルミニウム 2.70 g/cm³（目安）'), '2.70 g/cm^3'],
+    ['aluminium', tr('t.aluminium-2-70-g-cm-typical.46399a', 'Aluminum 2.70 g/cm³ (typical)', 'アルミニウム 2.70 g/cm³（目安）'), '2.70 g/cm^3'],
     ['copper', tr('t.copper-8-96-g-cm-typical.e4b428', 'Copper 8.96 g/cm³ (typical)', '銅 8.96 g/cm³（目安）'), '8.96 g/cm^3'],
     ['brass', tr('t.brass-8-5-g-cm-typical.9903c7', 'Brass 8.5 g/cm³ (typical)', '真ちゅう 8.5 g/cm³（目安）'), '8.5 g/cm^3'],
     ['pla', tr('t.pla-3d-printing-1-24-g-cm.1fd7ab', 'PLA (3D printing) 1.24 g/cm³ (typical)', 'PLA（3D プリンター）1.24 g/cm³（目安）'), '1.24 g/cm^3'],
@@ -389,8 +389,11 @@
     v = QalcCore.vars.unitsBeside(normalizeExpr(v)); // ((2.3.0, NG-364) with m := 2 a side of 3 m was 6, without a word)
     v += ')'.repeat(scanBox(v).open); // a "(" that was not closed
     unit = unit && QalcCore.vars.unitsKept(unit);
-    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit})`;
-    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
+    // ((GE-1, 2.3.1) an expression in brackets of its own: with "m", 1 + 1/2 went as 1 + 1/2 m and 3 / 2 as 3 ÷ (2 m), so that the volume in L and the area in cm² were
+    // none ("—"), the heads of a tank typed by its diameter (3 / 2) too, and the line kept in the history had another value than the one shown)
+    const whole = /^[\d.]+$/.test(v) ? v : `(${v})`;
+    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${whole} ${unit})`;
+    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${whole} ${unit}^2)`; // (an area, 1.11.0)
     return /^[\d.]+$/.test(v) ? v : `(${v})`;
   }
   // A size that is not a plain number (√2, 1/3, 2 cm, −2, abc): the engine works it out. It must
@@ -437,6 +440,7 @@
     const up = 1 + tol;
     for (const [n, , kind] of sh.p) {
       if (!isFinite(num[n])) continue;
+      if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください'); // ((2.3.1, T-04) first: −5 was "higher than the tank")
       if (kind === 'n' && (num[n] < 3 - tol || Math.abs(num[n] - Math.round(num[n])) > tol * num[n])) return tr('t.the-number-of-sides-is-a.2a3de3', 'The number of sides is a whole number from 3', '辺の数は 3 以上の整数にしてください');
       if (kind === 'deg' && num[n] > 360 * up) return tr('t.the-angle-is-from-0-to-360.60a8a6', 'The angle is from 0 to 360 degrees', '中心角は 0〜360 度にしてください');
     }
@@ -470,7 +474,7 @@
         dia: !!saved.dia, vu: VOL_UNITS.some((u) => u[0] === saved.vu) ? saved.vu : '', au: AREA_UNITS.some((u) => u[0] === saved.au) ? saved.au : '',
         dens: saved.dens === 'own' || DENSITIES.some((d) => d[0] === saved.dens) ? saved.dens : '', dv: saved.dv || '', amt: saved.amt || {}, more: {} };
       const cur = () => GEO.find((s) => s.k === G.k);
-      const save = () => store.persist('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, qs: G.qs });
+      const save = () => store.persist('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, step: G.qs });
       const b2 = el('button', { text: tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形') }), b3 = el('button', { text: tr('t.solids.5cbc19', 'Solids', '立体の図形') }), b4 = el('button', { text: tr('t.tanks.ffdb1d', 'Tanks', '容器の液量') });
       // radius or diameter for round shapes (on site a diameter is what is measured)
       const bRad = tapButton({ text: tr('t.radius.e5aaea', 'Radius', '半径') }, () => { if (G.dia) { typed(); G.dia = false; choose(G.k); } });
@@ -518,7 +522,7 @@
       const cautionTank = cautionLine(tr('t.assumes-the-ideal-shape-of.181fb1', 'Assumes the ideal shape of the picture (no tilt, dents or fittings).', '前提：図のとおりの理想的な形（傾き・へこみ・付属物は含みません）。'));
       // (1.12.0, D1; QCalc Pro) the heads of a lying or a standing cylinder, and the quick-reference
       // table of every tank (the volume for each height, or the height for each volume)
-      const cautionHead = cautionLine(tr('t.inside-sizes-the-thickness.3a4a82', 'Inside sizes (the thickness of the plates is not counted). Dished heads: ASME F&D, crown radius = diameter, knuckle radius = 6 % of the diameter.', '内側の寸法です（板の厚さは含みません）。皿形は ASME F&D（皿の半径 = 直径、ナックルの半径 = 直径の 6 %）。'));
+      const cautionHead = cautionLine(tr('t.inside-sizes-the-thickness.3a4a82', 'Inside sizes (the thickness of the plates is not counted). Dished heads: ASME F&D, crown radius = diameter, knuckle radius = 6% of the diameter.', '内側の寸法です（板の厚さは含みません）。皿形は ASME F&D（皿の半径 = 直径、ナックルの半径 = 直径の 6%）。'));
       const headSeg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.heads.33e36a', 'Heads', '鏡板') });
       const headMoreRow = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.other-heads.4bb704', 'Other heads', 'ほかの鏡板') });
       const headMore = el('details', { class: 'sec-more head-more' }, el('summary', { text: tr('t.other-heads.d1c427', 'Other heads ▾', 'ほかの鏡板 ▾') }), headMoreRow);
@@ -546,13 +550,14 @@
         if (HEAD_MORE().some(([t]) => t === now)) headMore.open = true;
       };
       const quickBox = el('div', { class: 'quick-box' });
-      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
+      G.qs = saved.step !== undefined ? saved.step : saved.qs || ''; // (qs: until 2.3.1 kept as typed, without its number format: 1.250 was 1250 on a phone with the decimal comma)
+      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: G.qs, placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
       const qUnit = el('span', { class: 'geo-unit' });
       const qByH = tapButton({ text: tr('t.height-amount.84aa06', 'Height → amount', '高さ → 液量') }, () => setQ('h')), qByV = tapButton({ text: tr('t.amount-height.526583', 'Amount → height', '液量 → 高さ') }, () => setQ('v'));
       const quick = el('details', { class: 'sec-more quick-tank' }, el('summary', { text: tr('t.quick-reference-table.1ea613', 'Quick-reference table ▾', '早見表 ▾') + (PRO_GATES.tank_heads === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }),
         el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('t.table.0424f6', 'Table', '表') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.table.0424f6', 'Table', '表') }, qByH, qByV)),
         el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.step.dc416e', 'Step', '刻み') }), qStep, qUnit), quickBox);
-      G.q = saved.q === 'v' ? 'v' : 'h'; G.qs = saved.qs || '';
+      G.q = saved.q === 'v' ? 'v' : 'h';
       const setQ = (m, init) => { G.q = m; for (const [b, x] of [[qByH, 'h'], [qByV, 'v']]) { b.classList.toggle('on', m === x); b.setAttribute('aria-pressed', String(m === x)); } if (init) return; qStep.value = ''; G.qs = ''; save(); run(); };
       setQ(G.q, true);
       quick.addEventListener('toggle', () => { if (quick.open && !proGate('tank_heads')) { quick.open = false; return; } if (quick.open) run(); });
@@ -605,11 +610,11 @@
       let inputs = {}, rows = [];
       // 1.12.0 (F, task 3): a size not typed yet is its example, shown in gray in the field (the placeholder),
       // and the results use it: nothing to delete before typing, and still a result at once
-      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr(inputs[n].value || inputs[n].placeholder); return v; };
+      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); return v; };
       // the height of the liquid for the amount typed (tanks): the sizes as numbers in one unit, the
       // amount in that unit cubed, and the height found by halving the range (the amount grows with the height)
       const tankHeight = async (sh, v, base, seq) => {
-        const a = normalizeExpr(amtIn.value);
+        const a = normalizeExpr.typed(amtIn.value);
         amtVal.textContent = '';
         if (!a) return;
         const s = {};
@@ -630,7 +635,7 @@
         let lo = 0, hi = top;
         for (let i = 0; i < 200 && hi - lo > top * 1e-15; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; }
         const h = (lo + hi) / 2;
-        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr('t.x.d21048', ' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + ' %' + tr('t.full.0c4d94', ' full)', '）');
+        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr('t.x.d21048', ' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + QC.PCT + tr('t.full.0c4d94', ' full)', '）');
       };
       // the weight of the first volume of the list (the liquid of a tank) with the density chosen
       const wTitle = () => (cur().d === 4 ? tr('t.weight-of-the-liquid.dc1d84', 'Weight of the liquid', '液の重さ') : tr('t.weight.69c0b8', 'Weight', '重さ'));
@@ -644,10 +649,10 @@
       };
       const weight = async (rows, seq) => {
         wRow.expr = ''; wRow.shown = ''; wRow.copy = '';
-        const d = G.dens === 'own' ? normalizeExpr(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
+        const d = G.dens === 'own' ? normalizeExpr.typed(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
         const row = rows.find((r) => r.def[3] === 3 && r.vol);
         if (!G.dens) { showWeight('mat', tr('t.choose-a-material-just-below.983c3e', 'Choose a material just below', 'すぐ下で材料を選ぶと出ます')); return; }
-        if (!d) { showWeight('own', tr('t.type-the-density-just-below.8db8c3', 'Type the density just below', 'すぐ下で密度を入れると出ます')); return; }
+        if (!d) { showWeight('own', tr('t.type-the-density-just-below.8db8c3', 'Type the density just below', 'すぐ下の欄に密度を入れると表示されます')); return; }
         if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると出ます')); return; }
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
@@ -730,16 +735,19 @@
               continue;
             }
           }
-          let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
+          let expr = sub(''), full = expr, suffix = row.def[5] === '%' ? QC.PCT : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
           const ru = pow === 3 ? G.vu : pow === 2 ? G.au : '';
           if (ru && (G.unit || own.length)) { expr = `(${sub(G.unit || target)}) to ${ru}`; full = expr; }
           else if (!own.length && G.unit) { if (pow) { full = `(${sub(G.unit)})` + to(G.unit); suffix = ' ' + G.unit + ['', '', '²', '³'][pow]; } }
           else if (own.length && pow) { expr = sub(G.unit || target); if (target) expr = `(${expr})` + to(target); full = expr; } // "2 in" and "4": both in inches
           else if (own.length) { expr = sub(G.unit || target); full = expr; }
+          // ((2.3.1, T-05, T-11) a % (a ratio × 100): the line kept is the ratio in %, 21.6 % and not 21.6 (#n was 100 times the share), and no fraction
+          // beside it (= 108/5 = 21+3/5 = 21.6 %)
+          const pct = row.def[5] === '%'; if (pct) full = `(${expr.replace(/ × 100$/, '')}) to %`;
           // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
+          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const k = kindOf(r0);
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
@@ -760,7 +768,7 @@
         G.done = { k: sh.k, key: JSON.stringify(v) };
         if (G.link3d) modelValuesChanged(G.link3d);
       };
-      const run = debounce(runNow, 220);
+      const run = QC.fn.answersOf([outs, amtVal], runNow, 220, G.gen);
       const choose = (k) => {
         G.k = k;
         const sh = cur();
@@ -905,7 +913,7 @@
           // writes them (the shared digits of their kind), and the capacity, which does not change, as the tool
           // has it; D6P)
           const asRow = (v, kind) => rowDigits('shapes', v, kind);
-          const x = T.V(T.h) * model.vf, u = model.vunit ? ' ' + model.vunit : '', pq = asRow(T.V(T.h) / T.full * 100, 'pct') + ' %';
+          const x = T.V(T.h) * model.vf, u = model.vunit ? ' ' + model.vunit : '', pq = asRow(T.V(T.h) / T.full * 100, 'pct') + QC.PCT;
           return { amount: asRow(x, 'vol') + u, pct: pq, liq: '≈ ' + asRow(x, 'vol') + u, cap: cap && cap.result ? cap.shown : '≈ ' + asRow(T.full * model.vf, 'vol') + u };
         };
         const link = G.link3d = {
@@ -918,7 +926,7 @@
           rows: () => rows.map((q) => ({ name: q.def[0], small: typeof q.def[1] === 'string' ? q.def[1] : '', result: q.result, expr: q.expr, text: q.result ? '' : q.val.textContent })),
           // (the amount at the level in the 3D picture: rounded for reading, with the digits of the picture (D7: auto, 3
           // significant digits, % with one decimal); the exact values stay above the graph and in the tool)
-          levelText: () => { const T = model.tank, u = model.vunit ? ' ' + model.vunit : ''; return digPic(T.V(T.h) * model.vf, 'amount') + u + tr('t.x.d21048', ' (', '（') + digPic(T.V(T.h) / T.full * 100, 'pct') + ' %' + tr('t.x.e7064f', ')', '）'); },
+          levelText: () => { const T = model.tank, u = model.vunit ? ' ' + model.vunit : ''; return digPic(T.V(T.h) * model.vf, 'amount') + u + tr('t.x.d21048', ' (', '（') + digPic(T.V(T.h) / T.full * 100, 'pct') + QC.PCT + tr('t.x.e7064f', ')', '）'); },
           // the height dragged into the tool's field (in the unit of the sizes, rounded as the slider is)
           setLevel: (h, final) => {
             const inp = inputs.h;
@@ -942,7 +950,7 @@
       const exNote = el('div', { class: 'form-hint geo-ex-note', text: tr('t.gray-numbers-are-examples.ef6d19', 'Gray numbers are examples: the results use them until you type your own sizes.', '薄い字は例です。大きさを入れるまでは、例の値で計算しています。'), hidden: true });
       const typed = () => { G.vals[G.k] = cur().p.map(([n]) => inputs[n].value); };
       // ((2.2.1, stage 3, K4) another number format: the sizes, the amounts and the density typed, written in it (as they are kept)
-      store.onFormat('qalc.shapes', () => { typed(); return { v: G.vals, amt: G.amt, dv: G.dv }; }, (v) => { G.vals = v.v || {}; G.amt = v.amt || {}; G.dv = v.dv || ''; densIn.value = G.dv; save(); choose(G.k); });
+      store.onFormat('qalc.shapes', () => { typed(); return { v: G.vals, amt: G.amt, dv: G.dv, step: G.qs }; }, (v) => { G.vals = v.v || {}; G.amt = v.amt || {}; G.dv = v.dv || ''; G.qs = qStep.value = v.step || ''; densIn.value = G.dv; save(); choose(G.k); });
       unit.addEventListener('change', () => { G.unit = unit.value; typed(); choose(G.k); });
       b2.addEventListener('click', () => { if (cur().d !== 2) { typed(); choose(G.last[2] || 'circle'); } });
       b3.addEventListener('click', () => { if (cur().d !== 3) { typed(); choose(G.last[3] || 'sphere'); } });

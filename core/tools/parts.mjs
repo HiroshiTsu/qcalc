@@ -37,7 +37,7 @@ const program = ts.createProgram([file], { allowJs: true, noEmit: true, target: 
 const checker = program.getTypeChecker(), sf = program.getSourceFile(file);
 const lineOf = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
 let start = null;
-(function find(n) { if (ts.isFunctionDeclaration(n) && n.name && n.name.text === 'start') start = n; else ts.forEachChild(n, find); })(sf);
+(function find(n) { if ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && n.name && n.name.text === 'start') start = n; else ts.forEachChild(n, find); })(sf);
 if (!start) { console.error('parts: no function start() in app.js'); process.exit(1); }
 // a declaration of start() that takes its names from QC, the core or another script of the page (window.…): not the page's own
 const fromScript = (d) => !!d.initializer && ts.isPropertyAccessExpression(d.initializer)

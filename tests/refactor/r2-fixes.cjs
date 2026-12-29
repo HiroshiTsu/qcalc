@@ -14,7 +14,7 @@ const path = require('node:path');
 const { pageVm } = require('../lib/page-vm.cjs');
 const root = path.resolve(process.argv[2] || '.', 'app/assets');
 const hook = 'window.qa = { fileText: (rows) => { history = rows; return typeof historyFileText === "function" ? historyFileText() : { ok: true, text: historyCsv() }; }, csv: () => historyCsv(),'
-  + ' keep: (expr, shown) => { keepResult({ expr, engine: shown, value: undefined }); return history[history.length - 1]; }, insertText: (h) => insertText(h) };';
+  + ' keep: (expr, shown) => { keepResultLine({ expr, text: shown }); return history[history.length - 1]; }, insertText: (h) => insertText(h) };';
 const results = [];
 const check = (id, what, ok, info) => { results.push({ id, ok: !!ok }); console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + (ok ? '' : '  | ' + JSON.stringify(info).slice(0, 500))); };
 {

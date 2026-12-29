@@ -30,7 +30,8 @@ function numberEnd(s: string, i: number): number {
   return j;
 }
 
-/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x'), as the engine. */
+const SIZES = /^["'] ?x ?\d[\d.,/ ]*["']/;
+/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x', 3 "), as the engine. */
 export function scan(s: string): Token[] {
   const t = String(s == null ? '' : s), out: Token[] = [];
   let i = 0;
@@ -40,7 +41,9 @@ export function scan(s: string): Token[] {
     if (SPACE.test(c)) { let j = i + 1; while (j < t.length && SPACE.test(t.charAt(j))) j++; push('space', j); continue; }
     if (c === '"' || c === "'") {
       const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
-      if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))) { push('text', close < 0 ? t.length : close + 1); continue; }
+      // (6"x4": two sizes, no text "x4"; 3 " + 4 ": the unit after a space too, where no text starts)
+      const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i - 9), i)) && (/^(?:.$|''|.[+\-−×*·⋅/÷)\],;=<>²³^])/.test(t.slice(i, i + 2)) || (SPACE.test(t.charAt(i + 1)) && (close < 0 || !NAME_START.test(t.slice(i + 1).trimStart().charAt(0)) || SIZES.test(t.slice(i, i + 40)))));
+      if (!size && (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))) { push('text', close < 0 ? t.length : close + 1); continue; }
       push('op', i + 1); continue;
     }
     if (c === '#') { let j = i + 1; if (t[j] === '?') j++; else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++; if (j > i + 1) { push('ref', j); continue; } }
@@ -68,6 +71,29 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   }
   out.push(f(part));
   return out.join('');
+}
+
+/** The fraction that t begins with, '' when there is none. 3/4, typed without spaces, is one value for the words beside it: raíz cuadrada de 3/4, 3/4 al cuadrado, 3/4 Milliarden, 1/4의 절반, half of 1,5/2 (DW-3). Not in 1/2/3, 3/4², nor 10/2万, by the 20000. */
+const FRACTION = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±十百千万萬億兆십백천만억조]|[eE][+−-]?\d)/;
+export const fractionAt = (t: string): string => (FRACTION.exec(t) || [''])[0];
+// (a letter that may be of a name with the digits after it, x1 500; not one of Japanese, Chinese or Korean, whose words stand right before a number: ルート1 500 was √(1) × 500, DW-2)
+const BEFORE = '(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
+const GROUPS = new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0\\u2009\\u202f]\\d{3})+(?!\\d)', 'gu'), MIXED = new RegExp(BEFORE + '\\d+[ \\u00a0\\u2009\\u202f]+\\d+ *[/÷] *\\d', 'u'), HALF = new RegExp(BEFORE + '(\\d+)[ \\u00a0\\u2009\\u202f]+(?=[¼-¾⅐-⅞])', 'gu');
+/** The full stop of a sentence after a number is no part of it, as a voice writes it: ルート5., 三 割る 5. 足す 2. A decimal point has a digit after it. */
+export const withoutStop = (s: string): string => s.replace(/(?<=\d)[.。．](?=\s*(?:$|[^\d\s.\p{L}'"]|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]))/gu, '');
+/**
+ * A text in the engine's form, before its words are read (racine carrée de 1 500): a number whose groups stand apart is one number, 1 500 is 1500, as the tree reads it in √1 500 (tree.ts,
+ * "groups"; in a matrix a space parts two elements). '' where a number has two decimal signs, 1.500.000: no number, with a word beside it either (DW-2: √(1) × 500 and √1.5 × .000), and
+ * for 2 1/4, which is said to be typed 2 + 1/4 as it is without a word (raíz cuadrada de 2 1/4 was √(2) × 1/4, DW-4). 2 ¼ is 2¼, as it is in √2 ¼ (raíz cuadrada de 2 ¼ was √(2) × ¼, DW-5); the narrow and the
+ * thin space part the groups too, as they come from an answer or another app (DW-6).
+ */
+export function wholeNumbers(s: string): string {
+  if (/\d\.\d*\.\d/.test(outsideTexts(s, ''))) return '';
+  if (s.includes('[')) return s;
+  const w = mapOutsideTexts(s, (p) => p.replace(GROUPS, (n) => n.replace(/\D/g, '')).replace(HALF, '$1'));
+  let top = outsideTexts(w, ''); // (1,500円足す20: with a "," of a function it is two values, max(1,500); outside of one it was [1 500 ¥] + 20)
+  for (let was = ''; was !== top; ) { was = top; top = top.replace(/(?<=[\p{L}_])\([^()]*\)/gu, ''); }
+  return MIXED.test(outsideTexts(w, '')) || /(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/.test(top) ? '' : w;
 }
 
 // The names that the engine writes in an answer and that mean something else, or nothing, when they are typed: γ is typed for a letter, θ(x) for θ · x,
@@ -247,3 +273,4 @@ export function putValue(v: string, before: string, after: string): string {
   const p = percentOnly(v);
   return p && /(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
 }
+

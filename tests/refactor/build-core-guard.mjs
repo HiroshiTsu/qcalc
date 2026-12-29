@@ -48,7 +48,7 @@ for (const [name, body, want, other] of CASES) {
         vm.createContext(ctx);
         vm.runInContext(readFileSync(out, 'utf8'), ctx);
         const zz = ctx.window.QalcCore.zz, text = readFileSync(out, 'utf8');
-        ok = zz.f() === '3.75' && zz.ZZ.n === '1' && Object.isFrozen(zz.ZZ) && /var add = core\.numbers\.decAdd, decOf = core\.numbers\.decOf, decText = core\.numbers\.decText;/.test(text) && !text.includes('a comment kept');
+        ok = zz.f() === '3.75' && zz.ZZ.n === '1' && Object.isFrozen(zz.ZZ) && /var add=core\.numbers\.decAdd,decOf=core\.numbers\.decOf,decText=core\.numbers\.decText;/.test(text) && !text.includes('a comment kept');
       }
     } else {
       ok = r.status === 1 && r.stderr.includes(want) && !existsSync(out);

@@ -12,7 +12,7 @@ These are the exact sources used to build the libraries inside the QCalc calcula
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu archive (https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/) | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0 (with Arb, used for special functions at a high precision) | The release tarball of https://github.com/flintlib/flint (https://github.com/flintlib/flint/releases/tag/v3.6.0) | GNU LGPL v3 or later |
 
-`SHA256SUMS` holds the checksums of the three files from Ubuntu, of the FLINT release, of the occt-import-js package and of the Giac archive (check them with `sha256sum -c SHA256SUMS`).
+`SHA256SUMS` holds the checksum of every archive here. `check.sh` checks them and that none is missing from the list; `fetch-sources.sh` runs it before it unpacks anything (2.3.1: until then the archive of libqalculate was not on the list).
 
 ### Giac (2.1.0: the symbolic calculations)
 
@@ -37,6 +37,10 @@ Not part of the engine: the CAD tool loads it only when a STEP or IGES file is o
 
 occt-import-js 0.0.23 is built from Open CASCADE Technology 7.6.1: its submodule `occt` is the commit `d2abb6d844231cb8f29be6894440874a4700e4a5` (the tag `V7_6_1`) of https://git.dev.opencascade.org/repos/occt.git, also at https://github.com/Open-Cascade-SAS/OCCT (GNU LGPL v2.1 with the Open CASCADE exception). Its source is not kept here (it is large); it is published there.
 
+### The exchange rates that come with the app
+
+Data, not a library: `app/assets/rates/`, written by `make-rates.py` from the npm package `@fawazahmed0/currency-api` (https://github.com/fawazahmed0/exchange-api, CC0 1.0; the version and its checksum are in `app/assets/rates/source.txt`). They are made new for each release; the app puts them beside the engine when it has older ones.
+
 QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking. The other patches there (two values of units, and the corrections of 2.2.1 in twenty source files, `data/functions.xml.in` and `data/units.xml.in`) are applied the same way; see `patches/README.md`.
 
 `build-engine.sh` links the engine statically with zig 0.17.1 (`pip install ziglang==0.17.1`). The musl libc (MIT), LLVM libc++ / libc++abi / libunwind (Apache License 2.0 with LLVM Exceptions) and compiler_rt (MIT) bundled with zig are linked in as well; their sources are part of the zig distribution.
@@ -55,7 +59,7 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu の配布物（https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/） | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0（Arb を含む。高い精度の特殊関数に使用） | https://github.com/flintlib/flint のリリース版（https://github.com/flintlib/flint/releases/tag/v3.6.0） | GNU LGPL v3 以降 |
 
-`SHA256SUMS` は Ubuntu から入手した 3 つのファイル、FLINT のリリース版、occt-import-js のパッケージ、Giac の固めたファイルのチェックサムです（`sha256sum -c SHA256SUMS` で確認できます）。
+`SHA256SUMS` は、ここにある固めたファイル全部のチェックサムです。`check.sh` が、中身と、一覧に抜けがないことを確かめます。`fetch-sources.sh` は、展開する前に必ずこれを流します（2.3.1 から。それまで libqalculate のファイルが一覧にありませんでした）。
 
 ### Giac（2.1.0：記号計算）
 

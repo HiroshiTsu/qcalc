@@ -9,8 +9,9 @@
 //   BR07  (NG-11, 12, 13, 15) integrate(2x; x), gcd (12; 8) + 1 (they were −∞ and 1), 3²2log₂ 8, cosec^2 1 (stopped by a notice of a space), (3)mod 2
 //   BR07  (NG-17 to NG-19) 1 000% mod 7 = 3, normdist(2, 2%, 2) = 0.12220, the derivative of x! and of the user's h(x) := x!, g(x) := 100 - x of 5%
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-bars221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', GIAC = process.env.GIAC_BASE;
+const BASE = ARGS.base(8877), GIAC = process.env.GIAC_BASE;
 const C = counter('BR');
 
 (async () => {

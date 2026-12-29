@@ -9,7 +9,7 @@ const { spawn, spawnSync } = require('node:child_process');
 // own: the engine that the tree of files has itself, READ_ENGINE or not (an older version asked beside this one)
 function engineOf(root, own) {
   const other = own ? '' : process.env.READ_ENGINE;
-  const EXE = other || path.join(root, 'app/jniLibs/arm64-v8a/libqalcengine.so');
+  const EXE = other || path.join(path.resolve(root), 'app/jniLibs/arm64-v8a/libqalcengine.so');
   try { fs.accessSync(EXE, fs.constants.X_OK); } catch (e) { if (fs.existsSync(EXE)) { console.error('the engine may not be run (chmod +x): ' + EXE); process.exit(2); } }
   const QEMU = process.arch === 'arm64' || other ? null : ['qemu-aarch64-static', 'qemu-aarch64'].find((q) => spawnSync(q, ['--version']).status === 0);
   return { EXE, QEMU, there: fs.existsSync(EXE) && (process.arch === 'arm64' || !!other || !!QEMU) };

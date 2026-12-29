@@ -8,15 +8,16 @@
 //        the field shows A=1 B=1 C=0, lit wires; the circuit agrees with the truth table in all rows
 //   CI05 adders: 1011 + 0110 = 10001 with a carry out (overflow of 4 bits said), the carries bit by bit; 200 + 100 (decimal) = 100101100;
 //        the half and full adders drawn
-//   CI06 flip-flops: JK 10 00 11 11 01 00 → Q 0110100 (set, hold, turn over …); SR 11 is not allowed (red, Q kept); D 1 0 0 1 → 01001;
+//   CI06 flip-flops: JK 10 00 11 11 01 00 → Q 0110100 (set, hold, toggle …); SR 11 is not allowed (red, Q kept); D 1 0 0 1 → 01001;
 //        T 1 1 0 1 → 01001; the timing chart drawn
 //   CI07 what is wrong says why: an unknown function, too many cases, a pulse of 3 bits, 7 inputs; nothing breaks
 //   CI08 German, 360 px, dark, text 200 %: nothing wider than the screen (the circuit and the chart scroll in their boxes)
 //   CI--  no page errors
 // Usage: node test-circ200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { execFileSync } = require('child_process');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();
@@ -78,8 +79,8 @@ const C = counter(), check = C.check;
   const f3 = await H.set({ t: 'd', s: '1 0 0 1' });
   const f4 = await H.set({ t: 't', s: '1 1 0 1' });
   const chart = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p.querySelectorAll('.it-form:not([hidden]) .it-timing .it-tm-w').length; });
-  check('CI06', 'flip-flops: JK → Q 0110100 (set, hold, turn over); SR 11 not allowed (red row); D → 01001; T → 01001; the chart drawn',
-    f1.ansV === 'Q: 0110100' && f1.rows[1][5] === 'set' && f1.rows[3][5] === 'turn over' && f2.rows[5] && /not allowed/.test(f2.rows[5][5]) && f2.notes.some((n) => /not allowed/.test(n)) &&
+  check('CI06', 'flip-flops: JK → Q 0110100 (set, hold, toggle); SR 11 not allowed (red row); D → 01001; T → 01001; the chart drawn',
+    f1.ansV === 'Q: 0110100' && f1.rows[1][5] === 'set' && f1.rows[3][5] === 'toggle' && f2.rows[5] && /not allowed/.test(f2.rows[5][5]) && f2.notes.some((n) => /not allowed/.test(n)) &&
     f3.ansV === 'Q: 01001' && f4.ansV === 'Q: 01001' && chart === 3, [f1.ansV, f1.rows, f2.rows, f3.ansV, f4.ansV, chart]);
   // CI07
   await H.mode('pred');

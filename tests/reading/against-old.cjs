@@ -16,6 +16,8 @@
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
+require('../lib/whole-output.cjs');
+const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { engineOf, Engine, valueOf } = require('./engine.cjs');
@@ -46,7 +48,7 @@ function corpus() {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name), rel = path.relative(ROOT, p);
       if (f.isDirectory()) { if (!/node_modules|bench|fuzz-corpus/.test(p)) walk(p); continue; }
-      if (/^against-|^still-read|^bare-args/.test(f.name)) continue; // (bare-args.cjs asks 2.2.0 and this version itself)
+      if (/^against-|^still-read|^bare-args|^changed\.cjs|^since-230/.test(f.name)) continue; // (bare-args.cjs asks 2.2.0 and this version itself)
       if (/\.(?:js|cjs|mjs|ts)$/.test(f.name) && fs.statSync(p).size < 1500000) (function w(n) { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) add(n.text, rel); ts.forEachChild(n, w); })(ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), 99, true, ts.ScriptKind.JS));
       else if (/\.json$/.test(f.name) && fs.statSync(p).size < 400000) { let v; try { v = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { continue; } (function w(x) { if (typeof x === 'string') add(x, rel); else if (x && typeof x === 'object') Object.values(x).forEach(w); })(v); }
     }
@@ -79,7 +81,8 @@ const SETS = { deg: { angle: 'deg' }, gra: { angle: 'gra' }, base2: { base: 2 },
 // ---------------------------------------------------------------- one version: what = makes of a text
 // (as = does, page/app/0100: the engine, a value made from approximate lines, an answer that lost its digits worked out again. Giac: tree-oracle.cjs --door giac)
 const textsOf = (l) => l.map((m) => String(m && m.text !== undefined ? m.text : m)).filter(Boolean);
-const LIMIT = 1500;
+let LIMIT = 1500; // (6000 for what is asked again: a calculation of 1.4 s, 1e99999999 of the memory × 3, was a time-out or an answer by how busy the computer was)
+const AGAIN = 6000;
 class Version {
   constructor(root, own) { this.root = root; this.own = own; }
   async start() {
@@ -123,7 +126,9 @@ class Version {
     if (!r || !r.result || undone || (r.messages || []).some((m) => m.type === 'error')) return { expr: x.expr, no: undone || said[0] || 'NONE', said };
     P.plainerForms(r, x.expr);
     const out = { expr: x.expr, text: P.resultText(r), raw: String(r.result), said, giac: P.casKind(x.expr) || undefined };
-    for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
+    // (its exact form comes after the answer and before the reply of anything asked later: one short question, as the page waits for it before #n is used (exactCame of page/app/0100, NG-310). Until
+    // 12-28 it was waited for 60 ms: that of -e^(7*10^8) comes after 0.5 s, so #n × 3 was that of the decimal with its ±, too large for the engine: no answer, or "too large", by how busy the computer was)
+    if (!(event && event.id === id) && !(await this.E.ask({ cmd: 'rates_info' }))) return { no: 'TIME' }; // (null: the engine was stopped, type())
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
     if (event && event.id === id) { P.setInput(h, P.fullInput ? P.fullInput(event.input, event.value) : event.input, event.value); out.input = h.input; }
     this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
@@ -155,7 +160,7 @@ class Version {
   }
   // (an engine that does not come back is stopped: a new one, and no answer)
   async type(q) {
-    let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 12000); });
+    let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 8 * LIMIT); });
     const r = await Promise.race([this.typed(q), late]); clearTimeout(t);
     // (a text that may define something: a new engine for the next one, x = 3 would be there for all of them)
     if (r && (q.stay || !/:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu.test(q.t))) return r;
@@ -175,7 +180,10 @@ function sameValue(a, b) {
   // (5.8E109237 is no number of JavaScript: 512 and it were the same, Infinity ≤ Infinity; 1E−5000 was 0. Their texts are compared, NG-723)
   const inside = (v) => { const h = Math.hypot(...v); return h > 1e-300 && h < 1e300; };
   if (x && y && inside(x) && inside(y)) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
-  const cut = (t) => plain(t).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
+  // (the number before an E is one of them too: 1E400001 and 1.00000000000000E400001 are the same)
+  // (512±1 is 512.0±1.0, ER-3)
+  const ends = (t) => (t.includes('±') ? t.replace(/(\.\d*?)0+(?!\d)/g, '$1').replace(/\.(?!\d)/g, '') : t);
+  const cut = (t) => ends(plain(t)).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
   return cut(a) === cut(b);
 }
 const sign = (t) => (/≈/.test(t) ? (/=/.test(t) ? '=≈' : '≈') : '=');
@@ -192,7 +200,7 @@ function differ(o, n) {
 }
 
 // ---------------------------------------------------------------- the same with other settings
-const ANGLE = /sin|cos|tan|sec|csc|cot|cis|arg|atan|∠|°|deg|rad|gra|turn|integr|∫|diff|limit|lim|sum|∑|Σ|product|∏|polar|angle|hypot|fresnel|solve|plot|exp|e\^|i\b|ⅈ|√|sqrt|\^|ln|log|gon/i;
+const ANGLE = /sin|cos|tan|sec|csc|cot|cis|arg|atan|∠|°|deg|rad|gra|turn|integr|∫|diff|limit|lim|sum|∑|Σ|product|∏|polar|angle|hypot|fresnel|solve|plot|exp|e\^|i\b|ⅈ|√|sqrt|\^|ln|log|gon|sen|\ba?tg(?!h)/i; // (sen, tg: sin and tan since 2.3.1; looked at by hand, 12-27: sen 30 is 1/2 with degrees, tg 2 0.0349…, Sen 30 0.4539… with gradians)
 // a number shown in base 2, 8, 16 (1111 1011 is −5), as a number; null when it is none
 function based(t, base) {
   t = plain(String(t).replace(/ {2}\{.*$/, '').split(/ [≈=] /).pop()).replace(/^[≈=]/, '').replace(/−/g, '-');
@@ -216,10 +224,10 @@ function agrees(n, n0, set) {
   return sure ? 'yes' : '';
 }
 // (looked at and worked out, 12-24)
-const SET_OK = [['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
+const SET_OK = [['digits', /^\(16±5E-14\) \+ \(0\.814920390890472±5E-16\)$/, 'with 5 digits #n is 16.815 in both, and #n × 3 is 50.4 in both; MR × 3 is 50.445±0.002 (3 × 0.0005, the last digit of 16.815) and holds 3 × 16.814920390890472 = 50.444761172671416 (by hand, 12-29); 2.2.0 showed no ±'], ['base2', /^\(npsi\^2\)\*\(3\)$/, 'kept as 0.000000000000000003 psi², as in 2.2.0; 3 npsi² without the setting: 3 × (10⁻⁹)² is 3E−18, the same value'], ['base16', /^\(0\.814920390890472±5E-16\)i \/ \(\(16±5E-14\) s²\)$/, '0.814920390890472/16 × 10⁶ is 50932.5244306545 (by hand): kept with all of its digits and its ±, where 2.2.0 kept 50932.52443065'], ['alwaysexact', /^\(inverse\(\[err1, 2; 3, 4\]\)\) where err1 = \(1±0\.1\)$/, '4/(4 err1 − 6) is from −2.5 to −1.6667, so −2.083333±0.416667 (by hand): kept with more digits than the −2.08±0.42 of 2.2.0, and 3 times it is nearer'], ['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
   ...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
   ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
-  ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ...['digits', 'approx', 'base2', 'base8', 'base16'].map((b) => [b, /^e\^\(2\^29\)$/, 'the same in both, given a minute: #n × 3 has no digit that is sure, said; within the time of this test it was ready in one of them only']), ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
+  ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
   ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],
   ...['base2', 'base8', 'base16'].flatMap((b) => [[b, /^3\+4i to polar$/, 'the same numbers, in that base; no answer in 2.2.0'], [b, /^(?:stdev|var)\(1,2,3\)$/, 'typed where the comma is the decimal sign: 1,2,3 is no number there; 2.2.0: 0 / 0. Refused, and said'], [b, /^log₂\(x\) = 3$/, 'x is 8']])];
 // true: the one value is the other in another unit (1500 A² and 15 abA², ¥2353.2255 and $15), by the engine; else what the one through the other is
@@ -247,12 +255,16 @@ async function withSettings(T, sets, kept) {
   }));
   // (what differs is asked once more, each of the two with an engine of its own that nothing was asked of before, as without a setting: an earlier text left √2 in the engine of
   // 2.2.0 as 1767766952966368811/1250000000000000000, on arm64 only, and its -√2.5 was −0.707: the full test of b19 to b22)
-  const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(), still = []; O.asSet = W.asSet = true;
+  const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(), still = []; O.asSet = W.asSet = true; LIMIT = AGAIN;
   for (const r of rows) {
     for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); }
-    const x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q));
+    let x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q));
+    // (a third time where only #n × 3 or the memory × 3 differ: -e^(7*10^8) takes seconds, and on a busy runner one of the two had no time left for it, 12-27; what is wrong is wrong each time)
+    if (x.bad.join() === '2.2.0' && /^(?:next|memory)$/.test(x.d)) { for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); } x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q)); }
     if (x.bad.length) still.push(x); else { count[r.set][r.bad.join(', ')]--; count[r.set]['right, asked again'] = (count[r.set]['right, asked again'] || 0) + 1; }
   }
+  // (another unit is chosen in base 2 to 16, 5 qt in mm³ and not in L: the value kept there is the one kept without the setting, both worked out apart by worked.py)
+  { const l = still.filter((r) => (r.bad.join() === 'kept' || (r.bad.join() === '2.2.0,kept' && !r.o.no)) && !r.n.no && !r.n0.no), W1 = require('./against-right.cjs').worked, all = (a) => (l.length ? W1(l.map((r) => ({ now: String(r.n.input), old: String((r.bad.length > 1 ? a(r) : r.n0).input) }))) : []), s1 = all((r) => r.n0), s2 = all((r) => r.o), s = s1.map((x, i) => (x === 'same' ? s2[i] : x)); /* (5500 J, 5.5 kJ in 2.2.0 and without the setting) */ l.forEach((r, i) => { if (s[i] === 'same') { still.splice(still.indexOf(r), 1); count[r.set][r.bad.join(', ')]--; count[r.set]['right, in another unit'] = (count[r.set]['right, in another unit'] || 0) + 1; } else r.not = s[i]; }); }
   O.E.p.kill(); W.E.p.kill(); rows.splice(0, rows.length, ...still);
   // one text with one setting, beside the answers of the two versions without it: what is not as it must be
   async function one(O, W, q, set, o0, n0) {
@@ -264,7 +276,7 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set.startsWith('base') && BY_VOLUME.test(q.t)) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
       // (no answer in 2.2.0 without the setting, and here the same with it and without it)
       if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
@@ -294,7 +306,7 @@ async function withSettings(T, sets, kept) {
   }
   const say = (r) => (r.no ? 'no: ' + r.no : r.text + '  kept ' + r.input).slice(0, 110);
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0));
+  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0) + (/^(?:next|memory)$/.test(r.d) ? '   ×3: ' + [r.o, r.n].map((v) => String(v[r.d === 'next' ? 'next' : 'mem']).slice(0, 80)).join(' | ') : ''));
   console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
   process.exit(rows.length ? 1 : 0);
 }
@@ -302,16 +314,42 @@ async function withSettings(T, sets, kept) {
 // ---------------------------------------------------------------- what 2.2.0 kept, opened by this version (--saved)
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
+// (2.3.2: a distance by a volume is shown as a fuel economy, 20 km/L; 20 mm⁻² is the same value: 100,000 m ÷ 0.005 m³ = 2 × 10⁷ m⁻². In hexadecimal the form of before stays)
+const BY_VOLUME = /^100 km \/ 5 L$/;
 const SAVED_OK = [
+  [/^5quarts$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, 5 q·u·a·r·t·s; the same value: 8.6135797E−71 s·g² × (0.000946352946 m³)^(2/3) is 8.3026953E−73 s·g²·m², 8.3026953E−77 ha·s·g² (by hand). Typed today it is 5 quarts'],
+  [/^\((?:npsi|mmin)\^2\)\*\(3\)$/, 'the same value: 3 npsi² is 3E−18 psi², 3 mmin² is 0.000003 min² (worked.py)'],
+  [BY_VOLUME, 'the same value in km/L'],
+  [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
+  [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
+  [/^(?:one|two|six|nine|ten|zero|one plus pi\/2|ten \+ 1|時給1200円で8時間|1時間1200円|1時間1000円 × 8時間|2 years 6 m|3 h ten min)$/, 'VO-1, PH-1: 2.2.0 kept the letters of the words as units, t·e·n and ¥·間; typed today they are read'],
+  [/^LaTeX and$|^5 (?:hectares|litres) en (?:a|l)$/, 'D-184: 2.2.0 kept the letters of and, en as units, 3 na·d and e·n·a'],
+  [/ a (?:year|day|second)(?: |$)/, 'WR-5: the "a" was the are in 2.2.0, 5% × are × year'], [/^5'6''$/, "2.2.0 kept 5 × an unknown called 6: refused, and said"],
+  [/^x \+ y where x = 1\/8 to % and y = 1$/, '2.2.0 kept a fraction over the equation y = 1, and warned of a division by zero: refused, and said (typed today it is 1.125)'],
+  [/^5 pouces?[23]$|^700 MB\/\(20 Mbps\)$|^(?:KBa|3 kBTU|btu|2 EL|2 Kft|100 mbps|5 kmile|2 KiN)$/, 'the same value in the unit as it was typed, each worked out by hand (12-29): 5 pouces² of 27.07 mm are 5.679 in²; 35 MB/(μs·b) = 35 MB/(ps·Mb); 3 PB·U = 1.0668 × 10¹⁵ bit·m = 1011131303.95 kBtu·bit/N; 1.6605 b·ng² = 1.6605 × 10⁻⁴⁶ g²·m²; 2 × 10¹⁸ L / 15 mL = 1.3333 × 10²⁰ tbsp; 2048 N = 2 KiN'],
+  [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],
+  [/^(?:\(7\)and 5|total\(\[1 and 0\]\))$/, 'D-184: the same: 105 na·d and 3 na·d were no answers'],
+  [/^\(1,458円\), the margin$/, 'D-184: a sentence; 2.2.0 kept the letters of margin as units'],
+  [/^\(x\+1\)[²^2]+ to expand$/, 'D-184: 2.2.0 kept 1^(a·d) of the letters of expand'],
+  [/^(?:2?sen(?:² ?|\s)?x|[sS]en(?:²)? 30°?|Rad|5 m en cm|multiply 3 and 4|a\.sh)$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units'],
+  [/^\d+ (?:h|min|hours) (?:a (?:day|week|year)|at \$)/, 'the "a" was the are in 2.2.0: 105 ka·h² is no amount of time; #n of it is refused, and said'], [/^5'3''./, "2.2.0 kept 5 × an unknown called 3: refused, and said"], [/^Raiz \(9\) \+ 1$|^\\ln[ {]/, '2.2.0 kept the letters of the name as units (9iz Ra, l n): refused, and said'],
+  [/^20 °C in F$/, 'kept as 20 °C × 1 in × 1 F: 20 K × 0.0254 m × F is 0.508; 2.2.0 added 273.15 to a part of it (typed today it is 68 °F)'],
+  [/^5'3''$/, '2.2.0 had no value for it, the text 5\'3\', and 15\'3\' as three times it; 5 ft 3 in now (VO-2c)'],
+  [/^25 celsius to f$/, 'D-184: 2.2.0 kept 2.5 × 10¹⁶ f°C, a femto-degree; f°C is refused when it is typed'],
+  [/^2 kasin\(x\)$/, 'D-184: 2.2.0 kept kilo-ares × sin(x); it is 2000 asin(x)'],
+  [/^(?:3517 W to BTU\/h|1 L to pints)$/, 'D-184: 2.2.0 did not know the unit, and kept the letters that it had taken it apart into'],
+  [/^rate\(10, -100, 1000\)$/, 'the same value, 0: 2.2.0 wrote it 0.00000000000000'],
   [/^(?=.*°[CF])(?=.*(?<!\p{L})K(?!\p{L}))/u, 'NG-379, NG-173: per °C beside a K is per kelvin'],
-  [/^sqrt\(y\)<z$/, 'a square root is under z only for z over 0: 2.2.0 left that out'], [/^2<=e\^\(5-x\)<6$/, 'NG-457: 3.2082… < x ≤ 4.3068…; 2.2.0: x ≥ 4.3068…'], [/^(?:33 m\/°C\*11 °F|5 W\/\(°C·m²\))$/, 'NG-379: per °C is per kelvin'], [/ to .*[mk]°[CF]/, 'NG-175, open: an answer in m°C is read as m · °C when it is used again, as in 2.2.1'],
+  [/m°[CF]/, 'NG-175: m°C is a thousandth of a °C, and metre × °C after a "/": 2.2.0 worked out a temperature from the absolute zero (0.004 W/(m°C·m), 5 kg to W/m°C, 5 W to h m°F)'],
+  [/^sqrt\(y\)<z$/, 'a square root is under z only for z over 0: 2.2.0 left that out'], [/^2<=e\^\(5-x\)<6$/, 'NG-457: 3.2082… < x ≤ 4.3068…; 2.2.0: x ≥ 4.3068…'], [/^(?:33 m\/°C\*11 °F|5 W\/\(°C·m²\))$/, 'NG-379: per °C is per kelvin'],
   [/^\[\[\(?(?:max|total)\(\[(?:1:3|colon\(|genvector\()/, 'a function of a list in a matrix is one number: 8, 3 and 5.1 (3 × 1.7)'],
   [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|\bint_|integral|derivative|diff\(|[Σ∑∏Π]|sum\(|product\(/, 'NG-725'], [/^betainc\(/, 'all of its digits: 2.2.0 kept 0.79 of 0.78980…'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
   [/integra|d\/dx|lim/i, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
   [/^(?:'x' \+ 'y'|a "x" ≠|log10\(2\.5\(5\)\))$/, "the same letters without their quotes; 2.2.0: 0 for log10(12.5)"], [/±/, 'a ± that was typed is kept in the next line'], [/\\frac|^g3030$/, 'no value in either'],
-  [/^\d'\d'\d?$|^\\ln 2$/, "2.2.0 read 5'2' as 5 × an unknown called 2, \\ln 2 as l × n × 2 (6'l'n); such a line is refused now, and said"], [/^diff x²$/, 'the derivative 2x, 3.4 at 1.7; 2.2.0: 0']];
+  [/^\d'\d'\d?$|^\\ln 2$/, "2.2.0 read 5'2' as 5 × an unknown called 2, \\ln 2 as l × n × 2 (6'l'n); such a line is refused now, and said"], [/^diff x²$/, 'the derivative 2x, 3.4 at 1.7; 2.2.0: 0'],
+  [/^(?:\$0\.00000006375|\$1e30 × 2|R\$ 5 e 50)$/, 'D-226: the money that was typed; 2.2.0 showed one digit or two of the yen, ¥0.000010 and ¥3E32']];
 async function saved(T, sets) {
   const rows = [], count = {}, t0 = Date.now(), L = (sets.length ? sets : ['']).flatMap((set) => T.filter((q) => !q.comma && !q.first).map((q) => ({ t: q.t, from: q.from, set }))); // now-ok: the time it took
   const add = (k) => { count[k] = (count[k] || 0) + 1; }, name = (i) => 'fq' + String.fromCharCode(97 + (i / 26 | 0), 97 + (i % 26));
@@ -337,14 +375,20 @@ async function saved(T, sets) {
       await P0.refreshDefined();
       for (const d of D) if (d.ok) { const u = await O.type({ t: d.n + arg(d), stay: true }); if (!u.no) got.push(Object.assign(d, { u })); }
       const N = new Version(ROOT); N.from = path.join(O.E.home, 'q'); await N.start(); await N.P.dot.refreshDefined();
+      // (what its engine lost itself, started again after a value that took too long: it is not in its file, and no user of it had it any more. (47 593.372 593)^(11:42:35) was named here for that, 2.3.1)
+      const dir = path.join(O.E.home, 'q'), file = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n') : '';
       for (const d of got) {
+        if (!file.includes(d.n)) { add('definition, not in the file of 2.2.0'); continue; }
         const w = await N.type({ t: d.n + arg(d), stay: true });
-        if (!w.no && sameValue(d.u.raw, w.raw)) add('definition'); else if (SAVED_OK.some(([re]) => re.test(d.q.t))) add('definition, looked at'); else { add('DEFINITION'); rows.push({ kind: d.f ? 'function' : 'value', set: d.q.set, t: d.q.t, old: d.u.text, now: w.no ? 'no: ' + w.no : w.text }); }
+        if (!w.no && sameValue(d.u.raw, w.raw)) add('definition'); else if (SAVED_OK.some(([re]) => re.test(d.q.t))) add('definition, looked at'); else { add('DEFINITION'); rows.push({ kind: (d.f ? 'function ' : 'value ') + d.n, set: d.q.set, t: d.q.t, old: d.u.text, now: w.no ? 'no: ' + w.no : w.text }); }
       }
       N.E.p.kill(); O.E.p.kill('SIGKILL'); await O.start();
     }
     O.E.p.kill(); W.E.p.kill();
   }));
+  // (the same value in another unit, or another currency by the rates of the engine: 3810 $·mm² and 0.5977 ¥·m²)
+  const bare = (t) => String(t).replace(/ {2}\{.*$/, '').replace(/^[=≈] /, ''), same = require('./against-right.cjs').worked(rows.map((r) => ({ now: bare(r.now), old: bare(r.old) })));
+  for (const [i, r] of rows.slice().entries()) if (same[i] === 'same') { rows.splice(rows.indexOf(r), 1); count[r.kind === 'line' ? 'LINE' : 'DEFINITION']--; add((r.kind === 'line' ? 'line' : 'definition') + ', the same value in another unit'); }
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SAVED ' + r.kind + (r.set ? ' [' + r.set + ']' : '') + ' ' + r.t + '   2.2.0: ' + String(r.old).slice(0, 90) + '   now: ' + String(r.now).slice(0, 90));
   console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
@@ -379,7 +423,7 @@ if (require.main === module) (async () => {
   for (const q of L.slice()) if (q.from !== 'table' && q.from !== 'cells' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
-  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
+  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q) => inPart((q.comma ? ',' : '.') + (q.first ? q.first + ' ⏎ ' : '') + q.t, PART, OF)), kept = new Map();
   if (opt('list', '')) { fs.writeFileSync(opt('list', ''), Array.from(new Set(T.map((q) => (q.comma ? ',\t' : '') + (q.first ? q.first + ' ⏎ ' : '') + q.t))).join('\n') + '\n'); return; } // (the texts alone: what a test added since a version is asked by --also)
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
   if (argv.includes('--saved')) { await saved(T, opt('set', '') ? opt('set', '').split(',').filter((x) => x !== 'comma') : []); return; }
@@ -413,10 +457,13 @@ if (require.main === module) (async () => {
   const gained = require('./against-gained.cjs'), DECIDED = new Map(require('./decided.cjs').ROWS.filter(([, w]) => typeof w === 'number'));
   for (const r of rows) { if (DECIDED.has(r.t)) r.want = DECIDED.get(r.t); if (r.cell) r.right = r.cell; }
   // (a number put in for x: the answer as it is kept, read by the engine; inSet: with the unit of angle that its tree is written for)
-  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); return a.no ? null : a.raw; } if (!r.now.input) return null; const e = J.P.dot.engineForm('(' + r.now.input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad' })); return a && a.ok ? String(a.result) : null; };
+  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); if (a.no) return null; if (!/\bx\b/.test(a.raw) || !a.input) return a.raw; return put(a.input, set[1]); /* (arctan(tanh(x)) in gradians: 1.7 put in, and in gradians) */ } return r.now.input ? put(r.now.input, 'rad') : null; };
+  const put = async (input, angle) => { const e = J.P.dot.engineForm('(' + input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle })); return a && a.ok ? String(a.result) : null; };
   Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17, (r) => judge.calcOf(r)));
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
+  // (2.3.2: another value, and right; but its next line, #n × 3, is refused, where that of 2.2.0 had an answer: 1 kcal_th/d for kcal/day was an answer that the page itself could not read)
+  for (const r of rows) if (r.why && /^(?:value|sign|form|word)/.test(r.d) && /^no: /.test(r.now.next || '') && r.old.next && !/^(?:no: |NONE)/.test(r.old.next) && !/[=<>≠≤≥]/.test(r.now.text.replace(/^[=≈] /, '').replace(/ [=≈] /g, ' ')) && !/ (?:and|or) /.test(r.now.text) /* (x = 4 and y = 3: the solution of several equations is no number) */ && !/E[+−-]?\d{5,}/.test(r.now.text) /* (1E100000 km/L, and 1E100000 m in 2.2.0, 2.3.0 and today: beyond what #n takes) */) { r.why = ''; r.not = 'the next line, #n × 3: ' + r.now.next; r.unproved = false; }
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
     const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;
@@ -424,6 +471,7 @@ if (require.main === module) (async () => {
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
   const again = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved));
+  LIMIT = AGAIN;
   for (const r of again) {
     for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
     const old = await K.type(r), now = await J.type(r), d = differ(old, now);
@@ -431,6 +479,7 @@ if (require.main === module) (async () => {
     count[r.d]--; if (d) count[d] = (count[d] || 0) + 1; else count.same = (count.same || 0) + 1;
     Object.assign(r, { d, old, now, again: true, right: undefined, not: undefined, unproved: undefined }); r.why = d ? why(r) : 'the same, asked again';
   }
+  LIMIT = 1500;
   const other = again.filter((r) => r.again && r.d);
   if (other.length) { const more = await judged(other); for (const [k, n] of Object.entries(more)) proved[k] = (proved[k] || 0) + n; }
   J.E.p.kill(); K.E.p.kill();

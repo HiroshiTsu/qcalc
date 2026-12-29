@@ -19,7 +19,7 @@ def tool(name):
 
 # not worked out again here, and why
 NOT_HERE = {
-    'emb pid': 'a simulation in steps of 10 ms: its numbers depend on the method',
+    'emb pid': 'a simulation, against steps 320 times finer in tests/it-review/shown/pid.py',
     'ntheory hash': None,
 }
 NOT_HERE.pop('ntheory hash')
@@ -334,6 +334,7 @@ def _(i):
 @tool('algo trace')
 def _(i):
     f, a = re.fullmatch(r'(\w+)\((.*)\)', i['call']).groups()
+    if f == 'divisors': return [' '.join(str(d) for d in range(1, int(a) + 1) if int(a) % d == 0) + ')']
     if f == 'sortUp': return ['{' + ', '.join(map(str, sorted(map(int, a.strip('{}').split(','))))) + '}']
     v = {'total': lambda: sum(range(int(a) + 1)), 'findMax': lambda: max(map(int, a.strip('{}').split(','))), 'fact': lambda: math.factorial(int(a)), 'gcd': lambda: math.gcd(*map(int, a.split(','))), 'digitsOf': lambda: '{' + ', '.join(reversed(a)) + '}'}[f]()
     return ['= %s ' % v]
@@ -369,7 +370,7 @@ def _(i):
     if len(O) == 1: o = O[0]; e = nums(i['e']) or [mean(o)] * len(o); e = [x * sum(o) / sum(e) for x in e]; x, k = sum((a - b) ** 2 / b for a, b in zip(o, e)), len(o) - 1
     else:
         n = sum(map(sum, O)); C = [sum(c) for c in zip(*O)]; x = sum((O[r][c] - sum(O[r]) * C[c] / n) ** 2 / (sum(O[r]) * C[c] / n) for r in range(len(O)) for c in range(len(C))); k = (len(O) - 1) * (len(C) - 1)
-    p = tail_c(x, k); return [x, '%d degrees of freedom' % k, p, said(p, q(i['a']))]
+    p = tail_c(x, k); return [x, '%d degree%s of freedom' % (k, '' if k == 1 else 's'), p, said(p, q(i['a']))]
 @tool('prob corr')
 def _(i):
     x, y = nums(i['x']), nums(i['y']); c = sum((a - mean(x)) * (b - mean(y)) for a, b in zip(x, y)); d = var(x) * var(y) * (len(x) - 1) ** 2; r = m(c) / mp.sqrt(m(d)); return [r, r * r]
@@ -561,7 +562,7 @@ def _(i): D, S, H = q(i['D']), q(i['S']), q(i['H']); Q = mp.sqrt(m(2 * D * S / H
 def _(i):
     r = sorted(pairs(i['x']), key=lambda x: -x[1]); T = sum(v for _, v in r); a, b = nums(i['cut']); c = F(0); G = {k: [0, F(0)] for k in 'ABC'}
     for _, v in r: c += 100 * v / T; g = 'A' if c <= a else 'B' if c <= b else 'C'; G[g][0] += 1; G[g][1] += 100 * v / T
-    return ['%s: %d (%s %%)' % (g, n, ('%f' % float(s)).rstrip('0').rstrip('.')) for g, (n, s) in G.items()] + [T]
+    return ['%s: %d (%s%%)' % (g, n, ('%f' % float(s)).rstrip('0').rstrip('.')) for g, (n, s) in G.items()] + [T]
 @tool('mgmt three')
 def _(i): r = [nums(l.split(' ', 1)[1]) for l in i['x'].split('\n')]; return [sum((a + 4 * b + c) / 6 for a, b, c in r), mp.sqrt(m(sum(((c - a) / 6) ** 2 for a, _, c in r)))]
 @tool('mgmt evm')
@@ -722,7 +723,7 @@ def _(i):
 def _(i):
     C = nets(i['x'].split('\n')); p = 32
     while not all(c.subnet_of(ipaddress.ip_network('%s/%d' % (C[0].network_address, p), strict=False)) for c in C): p -= 1
-    S = ipaddress.ip_network('%s/%d' % (C[0].network_address, p), strict=False); return ['%d blocks: ' % len(C) + ', '.join(map(str, C)), 'one route: %s, %d addresses' % (S, S.num_addresses - sum(c.num_addresses for c in C))]
+    S = ipaddress.ip_network('%s/%d' % (C[0].network_address, p), strict=False); return ['%d block%s: ' % (len(C), '' if len(C) == 1 else 's') + ', '.join(map(str, C)), 'one route: %s, %d addresses' % (S, S.num_addresses - sum(c.num_addresses for c in C))]
 @tool('prac v4c')
 def _(i): A = i['addrs'].split('\n'); N = [ipaddress.ip_network(l.split()[0]) for l in i['nets'].split('\n')]; return ['%d of %d' % (sum(any(ipaddress.ip_address(a) in n for n in N) for a in A), len(A))]
 @tool('prac v6')
@@ -845,7 +846,7 @@ def truth(f, d):
 def _(i, ans): return ['True' if truth(i['f'], i['d']) else 'False']
 @tool('circuit circuit')
 def _(i, ans):
-    e = ans[4:].split(' (')[0] if False else re.match(r'Y = (.*) \(\d+ gates', ans)[1]; V = sorted(set(re.findall('[A-Z]', e))); f = lambda t: eval(re.sub(r'\b([A-Z])\b', r'(\1)', t), {})
+    e = ans[4:].split(' (')[0] if False else re.match(r'Y = (.*) \(\d+ gates?', ans)[1]; V = sorted(set(re.findall('[A-Z]', e))); f = lambda t: eval(re.sub(r'\b([A-Z])\b', r'(\1)', t), {})
     src = i['x'].replace('・', '∧').replace('＋', '∨').replace(' + ', ' ∨ ').replace('C̄', '(¬C)'); src = re.sub(r'([A-Z])(?=[A-Z])', r'\1∧', src)
     py = lambda t: re.sub(r'¬', '1^', t).replace('∧', '&').replace('∨', '|').replace('⊕', '^')
     def nand(t):
@@ -946,7 +947,8 @@ def there(x, ans):
         if x[0] == '~': return x[1:] in ans.replace(' ', '')
         k = re.fullmatch(r'at least (\d+)', x)
         if k: return int(re.match(r'\d+', ans)[0]) >= int(k[1])
-        flat = lambda t: re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', tight(t)).replace('−', '-'); return x in ans or flat(x) in flat(ans)
+        # (68 % in German, Spanish and French, 68% in the others: QC.percentSign, tests/refactor/percent-sign.cjs)
+        flat = lambda t: re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', tight(re.sub(r'(?<=\d) %', '%', t))).replace('−', '-'); return x in ans or flat(x) in flat(ans)
     v = x if isinstance(x, F) else F(x) if isinstance(x, int) else F(mp.nstr(x, 36))
     # (a number written with a decimal point: within half of its last digit; a whole one or a fraction: the same number)
     return any(abs(a - v) <= (0 if w else u) or w and abs(a - v) < F(1, 10 ** 25) for a, u, w in shown(ans))

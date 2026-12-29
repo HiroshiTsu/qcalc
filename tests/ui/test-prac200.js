@@ -11,8 +11,8 @@
 //   PR05 KB and KiB: 2 TB ≈ 1.818989404 TiB, 16 GiB = 17.179869184 GB, 10 Gbit ≈ 1.164153218 GiB (each checked by the engine); KB as 1024
 //   PR06 backup: full 2 h 46 min 40 s, incremental 5 min, storage for 4 weeks 18.88 TB, restore 3 h 16 min 40 s; differential day 7
 //        720 GB → 30 min, 13.04 TB with 2:1; a day out of the window marked
-//   PR07 SLA: 99.95 % → 4 h 22 min 48 s a year, 21 min 36 s a month; 8 h 45 min a year → 99.900114 %; three in series ≈ 99.840065 %
-//   PR08 servers (M/M/c): 16 for 80 % in 20 s (85.34 %), 7 for a mean wait ≤ 1 min (24.31 s), 11 for waiting ≤ 5 % (4.922 %)
+//   PR07 SLA: 99.95% → 4 h 22 min 48 s a year, 21 min 36 s a month; 8 h 45 min a year → 99.900114%; three in series ≈ 99.840065%
+//   PR08 servers (M/M/c): 16 for 80% in 20 s (85.34%), 7 for a mean wait ≤ 1 min (24.31 s), 11 for waiting ≤ 5% (4.922%)
 //   PR09 text: 15 characters seen, 19 code points, 22 UTF-16 units, 45 UTF-8 bytes, 7 not in Shift_JIS, Base64; Shift_JIS bytes as cp932
 //        (髙 as FB FC, the WHATWG encoder)
 //   PR10 bytes to text: UTF-8 文字化け, Shift_JIS 文字化け (and its mojibake as UTF-8), Base64, URL, Café
@@ -23,10 +23,11 @@
 //   PR13 chmod: 754 = rwxr-xr--, umask 027 → 640 and 750; -rwsr-xr-x = 4755; u=rw,g=r,o= = 640; 1777 = rwxrwxrwt
 //   PR14 bit masks: 0xB6 AND 0x0F = 0x06 (WRITE | EXEC); OR 0x80 → 0x85; AND NOT 0x02 → 0x95; −100 >> 2 = −25 (0xFFE7); NOT of 64 ones
 //   PR15 colours: 5.01:1 AA; 2.53:1 fails with the nearest colour at 4.5:1; 15.32:1 AAA; hsl(14, 90%, 40%) = #c2350a 5.51:1
-//   PR16 German at 360 px, dark, text 200 %: SLA "8 h 45 min pro Jahr", nothing wider, no diagram text cut in any mode; no page errors
+//   PR16 German at 360 px, dark, text 200%: SLA "8 h 45 min pro Jahr", nothing wider, no diagram text cut in any mode; no page errors
 // Usage: node test-prac200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
@@ -88,26 +89,26 @@ const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
     sp(z1.ans) === '2 TB ≈ 1.818989404 TiB' && sp(z2.ans) === '16 GiB = 17.179869184 GB' && sp(z3.ans) === '10 Gbit ≈ 1.164153218 GiB' && [z1, z2, z3, z4].every((z) => z.notes[0] === 'Checked by the engine') && sp(z4.ans) === '4.7 GB (as 1024) = 5.0465865728 GB (SI)', [z1.ans, z2.ans, z3.ans, z4.ans, z1.notes, z3.notes]);
   // backup
   await H.mode('backup');
-  const b1 = await H.set({ size: '4 TB', chg: '3 %', rate: '400 MB/s', type: 'inc', win: '6 h', keep: '4', comp: '' });
-  const b2 = await H.set({ size: '4 TB', chg: '3 %', rate: '400 MB/s', type: 'diff', win: '6 h', keep: '4', comp: '2:1' });
-  const b3 = await H.set({ size: '4 TB', chg: '3 %', rate: '200 MB/s', type: 'inc', win: '5 h', keep: '4', comp: '' });
+  const b1 = await H.set({ size: '4 TB', chg: '3%', rate: '400 MB/s', type: 'inc', win: '6 h', keep: '4', comp: '' });
+  const b2 = await H.set({ size: '4 TB', chg: '3%', rate: '400 MB/s', type: 'diff', win: '6 h', keep: '4', comp: '2:1' });
+  const b3 = await H.set({ size: '4 TB', chg: '3%', rate: '200 MB/s', type: 'inc', win: '5 h', keep: '4', comp: '' });
   check('PR06', 'backup: full 2 h 46 min 40 s, 5 min a day, 18.88 TB, restore 3 h 16 min 40 s; differential 720 GB → 30 min, 13.04 TB; at 200 MB/s the full one out of a 5 h window',
     /^Full 2 h 46 min 40 s, each day up to 5 min/.test(b1.ans) && /restore of day 7: 3 h 16 min 40 s/.test(b1.ans) && /Storage for 4 weeks: 18\.88 TB/.test(b1.notes[0]) && findRow(b2, 'Day 7')[2] === '720 GB' && findRow(b2, 'Day 7')[3] === '30 min' && /13\.04 TB/.test(b2.notes[0]) &&
     findRow(b3, 'Day 1')[4] === '✗' && /Not in the window: Day 1/.test(b3.notes[0]), [b1.ans, b1.notes, findRow(b2, 'Day 7'), b2.notes, b3.notes]);
   // SLA
   await H.mode('sla');
-  const q1 = await H.set({ a: '99.95 %', parts: '' }), q2 = await H.set({ a: '8 h 45 min per year', parts: '' }), q3 = await H.set({ a: '', parts: '99.99 % 99.95 % 99.9 %' });
-  check('PR07', 'SLA 99.95 %: 4 h 22 min 48 s a year, 21 min 36 s a month; 8 h 45 min a year → 99.900114 %; in series 99.840065 %',
-    findRow(q1, 'A year (365 days)')[1] === '4 h 22 min 48 s' && findRow(q1, 'A month (30 days)')[1] === '21 min 36 s' && /99\.900114 %/.test(sp(q2.ans)) && /99\.840065 %/.test(sp(q3.ans)) && /Checked by the engine/.test(q1.notes[0]), [q1.rows, q2.ans, q3.ans]);
+  const q1 = await H.set({ a: '99.95%', parts: '' }), q2 = await H.set({ a: '8 h 45 min per year', parts: '' }), q3 = await H.set({ a: '', parts: '99.99 % 99.95 % 99.9%' });
+  check('PR07', 'SLA 99.95%: 4 h 22 min 48 s a year, 21 min 36 s a month; 8 h 45 min a year → 99.900114%; in series 99.840065%',
+    findRow(q1, 'A year (365 days)')[1] === '4 h 22 min 48 s' && findRow(q1, 'A month (30 days)')[1] === '21 min 36 s' && /99\.900114%/.test(sp(q2.ans)) && /99\.840065%/.test(sp(q3.ans)) && /Checked by the engine/.test(q1.notes[0]), [q1.rows, q2.ans, q3.ans]);
   // servers
   await H.mode('mmc');
-  const m1 = await H.set({ lam: '180/h', ts: '4 min', goal: 'sl', t: '20 s', p: '80 %' });
+  const m1 = await H.set({ lam: '180/h', ts: '4 min', goal: 'sl', t: '20 s', p: '80%' });
   await clickLk('c16', 'tr');
   const l2 = await lit();
   const m2 = await H.set({ lam: '2/min', ts: '2.5 min', goal: 'wq', t: '1 min', p: '' });
-  const m3 = await H.set({ lam: '50/s', ts: '120 ms', goal: 'pw', t: '', p: '5 %' });
-  check('PR08', 'M/M/c: 16 (85.34 % in 20 s), 7 (Wq 24.31 s), 11 (waiting 4.922 %); the row of 16 lights its bar and the answer',
-    /^16 servers/.test(m1.ans) && findRow(m1, '16')[4] === '85.34 %' && findRow(m1, '15')[4] === '75.14 %' && /^7 servers/.test(m2.ans) && findRow(m2, '7')[3] === '24.31 s' && /^11 servers/.test(m3.ans) && findRow(m3, '11')[2] === '4.922 %' &&
+  const m3 = await H.set({ lam: '50/s', ts: '120 ms', goal: 'pw', t: '', p: '5%' });
+  check('PR08', 'M/M/c: 16 (85.34% in 20 s), 7 (Wq 24.31 s), 11 (waiting 4.922%); the row of 16 lights its bar and the answer',
+    /^16 servers/.test(m1.ans) && findRow(m1, '16')[4] === '85.34%' && findRow(m1, '15')[4] === '75.14%' && /^7 servers/.test(m2.ans) && findRow(m2, '7')[3] === '24.31 s' && /^11 servers/.test(m3.ans) && findRow(m3, '11')[2] === '4.922%' &&
     l2.includes('tr:c16') && l2.includes('g:c16') && l2.includes('span:c16'), [m1.ans, findRow(m1, '16'), m2.ans, m3.ans, l2]);
   // text
   await H.mode('text');
@@ -151,8 +152,8 @@ const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
   await H.mode('color');
   const r1 = await H.set({ fg: '#5f6778', bg: '#eef1f5' }), r2 = await H.set({ fg: '#9aa3b5', bg: '#ffffff' }), r3 = await H.set({ fg: 'rgb(232, 234, 240)', bg: '#121418' }), r4 = await H.set({ fg: 'hsl(14, 90%, 40%)', bg: 'white' });
   check('PR15', 'contrast 5.01 AA, 2.53 fails (nearest at 4.5:1), 15.32 AAA, #c2350a 5.51',
-    r1.ans === 'Contrast 5.01:1 (AA)' && r2.ans === 'Contrast 2.53:1 (fails)' && /Nearest text colour with 4\.5:1: #[0-9a-f]{6} \(4\.5\d:1\)/.test(r2.notes[0]) && r3.ans === 'Contrast 15.32:1 (AAA)' && r4.ans === 'Contrast 5.51:1 (AA)' && findRow(r4, 'HEX')[1] === '#c2350a', [r1.ans, r2.ans, r2.notes, r3.ans, r4.ans]);
-  // German, 360 px, dark, text 200 %
+    r1.ans === 'Contrast 5.01:1 (AA)' && r2.ans === 'Contrast 2.53:1 (fails)' && /Nearest text color with 4\.5:1: #[0-9a-f]{6} \(4\.5\d:1\)/.test(r2.notes[0]) && r3.ans === 'Contrast 15.32:1 (AAA)' && r4.ans === 'Contrast 5.51:1 (AA)' && findRow(r4, 'HEX')[1] === '#c2350a', [r1.ans, r2.ans, r2.notes, r3.ans, r4.ans]);
+  // German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('prac');
   const res = [];
@@ -173,7 +174,7 @@ const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
     res.push([m, r, await G.wide(), (await G.state()).msg]);
   }
   const bad = res.filter(([, r, w, msg]) => r.cut.length || w.bad.length || w.sw > w.W + 1 || msg);
-  check('PR16', 'German, 360 px, dark, text 200 %: "8 h 45 min pro Jahr" read; ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' diagram texts none cut, nothing wider in 15 modes; no page errors',
+  check('PR16', 'German, 360 px, dark, text 200%: "8 h 45 min pro Jahr" read; ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' diagram texts none cut, nothing wider in 15 modes; no page errors',
     gsla && /99,900114 %/.test(sp(gsla.ans)) && bad.length === 0 && C.errors.length === 0, [gsla && gsla.ans, gsla && gsla.msg, bad, C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');

@@ -2,6 +2,8 @@
 // again in lex.ts (defName, usesText), engine.ts (definitionLength), vars.ts (definitionOf), tree.ts (parseIn) and at four places of the page. Step 2: what a name is made of.
 
 /** The beginning of a definition: x = 5, x := 5, f(p, q) := p² + q. head: all before the right side; args: what is in the brackets, null without them; body: the right side as it was typed. */
+/** Has the table o a line k of its own? */
+export const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 export type Head = { readonly head: string; readonly name: string; readonly args: string | null; readonly sign: '=' | ':='; readonly body: string };
 const HEAD = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
 /** The beginning of s, where it is one (x == 5 is none; sin(x) = 1 and ans = 5 have the form of one: who asks decides). */
@@ -42,8 +44,25 @@ export const hasNoteLetter = (s: string): boolean => NOTE_LETTER.test(s);
 export function noteLine(s: string): { readonly name: string; readonly body: string } | null { const m = NOTE_LINE.exec(s); return m && { name: m[1], body: m[2] }; }
 /** A label as a name in the notes: "Rent (May)" is Rent_May; '' when nothing of it is left. */
 export const noteName = (label: string): string => label.replace(NOTE_OTHERS, '_').replace(/^_+|_+$/g, '');
+/** Has a line typed in a box a number, an answer before or an unknown in it? What has none is a choice or a name. */
+export const hasValue = (t: string): boolean => /[\d#½¼¾]|(?<![\p{L}\d_])(?:ans|[xyzt]|pi)(?![A-Za-z\d_])/u.test(t) || /[〇一二三四五六七八九十百千万]/.test(t);
 /** The words of a formula of the user's own (physics) that can be its letters, and where they end. */
 export const formulaWords = (s: string): readonly { readonly name: string; readonly end: number }[] => Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g), (m) => ({ name: m[0], end: m.index! + m[0].length }));
+/** A text of the notes for the readers of words: each name in it as an answer before, #900001 …, which they read as one value (15% de precio, mitad de media, 距離の半分), and back: the names in what was made of it, '' when
+    one of them is lost or there twice. null: no name is in the text. (A name is that name even where it is a word too, mitad = 3.) */
+export function namesAsRows(t: string, names: readonly string[]): { readonly text: string; readonly back: (made: string) => string } | null {
+  const by = (/ where (.*)$/su.exec(t) || ['', ''])[1]!.split(/ and |[,;]/).map((x) => (/^\s*([^\s=]+)\s*=(?!=)/u.exec(x) || ['', ''])[1]!); // (x + y where x = 5 ft in cm and y = 3 cm after y = 3: that y is the one "where" gives, WH-2)
+  const l = names.filter((n) => n && n !== 'ans' && !by.includes(n)).sort((a, b) => b.length - a.length), used: string[] = [];
+  const cjk = (c: string | undefined): boolean => !!c && /[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/.test(c), one = (c: string | undefined): boolean => isNoteChar(c) && !cjk(c);
+  let text = '';
+  for (let i = 0; i < t.length;) {
+    const n = l.find((x) => t.startsWith(x, i) && (cjk(x[0]) || !one(t[i - 1]) || /\d/.test(t[i - 1])) && (cjk(x[x.length - 1]) || !one(t[i + x.length])));
+    if (n) { used.push(n); text += '#' + (900000 + used.length); i += n.length; } else text += t[i++];
+  }
+  return !used.length ? null : { text, back: (made) => (used.every((_, k) => made.split('#' + (900001 + k)).length === 2) ? made.replace(/#(9\d{5})/g, (all, k: string) => used[+k - 900001] || all) : '') }; // num-ok: index
+}
+/** All that has the form of a name in t. */
+export const nameWords = (t: string): readonly string[] => t.match(/[\p{L}_][\p{L}\p{N}_]*/gu) || [];
 /** t with the word `from` as `to` (t of a form as \t: the unknown, not the tonne); \t as it was typed stays. */
 export const wordAs = (t: string, from: string, to: string): string => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));
 

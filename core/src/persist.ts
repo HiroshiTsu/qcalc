@@ -14,6 +14,7 @@
 // The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
 // in their order.
 
+import { has } from './names.ts';
 import { ROW_KINDS as LINE_KINDS } from './history.ts';
 
 /** The kind of a key. */
@@ -68,7 +69,7 @@ function mapPath(v: unknown, parts: readonly string[], f: (t: string, at: string
   if (!isObject(v)) return v;
   const [head, ...rest] = parts;
   const o = v as { [k: string]: unknown };
-  const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
+  const names = head === '*' ? Object.keys(o) : has(o, head) ? [head] : [];
   for (const k of names) o[k] = mapPath(o[k], rest, f, at + '.' + k);
   return o;
 }
@@ -132,7 +133,7 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
     const d = isObject(kept.d) ? kept.d : {};
     let out = copy(t);
     for (const p of e.fields || ['']) out = mapPath(out, p ? p.split('.') : [], (y, at) => {
-      const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+      const x = has(d, at) ? d[at] : null;
       return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
     });
     return out;
@@ -201,6 +202,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   // ---- the history: its lines (their fields: ROW), its numbers, the input field's draft, the memory; what lasts a moment, reset only
   'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('expr', 'history'),
   'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
+  'qalc.widths': k('data', 'history'), // (the ± typed by hand that look as the page's own, PM-2)
   // ---- the notes: their lines and the cells and formulas of their tables. Words, kept as typed: a line that is a comment (NOTE_COMMENT of
   // app.js), the titles and the names of the columns, a cell that is words (cellWord: no digit, a date
   // or a version; any other cell is worked out, and written in the format of now: Preis · 1,5) (UP-1, PW-a)
@@ -210,8 +212,9 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
   // ---- settings, with what the tools and the graphs keep
   'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
+  'qalc.wordslang': k('text', null), // (the language whose words are in the texts kept as typed, LG-1. In no part of the reset: it is about the notes, which a reset of the settings keeps while the language goes back to that of the phone, LG-2)
   'qalc.langsys': k('text', 'settings', { file: false }), // (the language of the system, set by the app: reset, not in the file)
-  'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+  'qalc.conv.recent': k('data', 'settings'), 'qalc.units.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
   'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
   'qalc.tbopen': k('flag', 'settings'), 'qalc.keymode': k('text', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
   // (2.2.2) the keys for a formula typed on a panel: the calculator's or the phone's keyboard, and the page of them shown last
@@ -229,7 +232,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.area': t('settings', 'a', 'b'), // (2.2.1, RW-8) the area of the graph: { exprs, f1, f2, a, b }
   'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
   'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
-  'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
+  'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv', 'step'),
   'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
   'qalc.forms': t('settings', '*.vals.*'),
   // tables that keep their number format themselves: the statistics (fmt) and the tools (f, src, hold: toolSaved of app.js)
@@ -242,12 +245,13 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   // ---- in neither the reset nor the data file: what was shown or tried once, the first starts, what is under way, the RPN stack, caches
   'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
   'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
-  'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
+  'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null), 'qalc.first231': k('flag', null), 'qalc.first232': k('flag', null),
   'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
   'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
   'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
   'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
   // the format of the phone's locale; written straight to storage: the developer's switches, the temporary functions (sessionStorage)
+  'qalc.now': k('data', null), // (what is open and typed now: qc-gone.js)
   'qalc.nfcache': k('data', null), 'qalc.near': k('data', null), 'qalc.defs.typed': k('data', null), // (the definitions saved as typed, beside the engine's file of them)
   'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });

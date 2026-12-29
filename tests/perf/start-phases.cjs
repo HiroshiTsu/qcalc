@@ -1,0 +1,23 @@
+// QCalc (2.3.2, item 46): the start in four parts, of several versions by turns, the whole browser slowed (slow-all.c, see start-all.cjs):
+//   read    the thread of the page waits: scripts are fetched and parsed beside it (or nothing is there yet)
+//   run     it works before the page's own code: HTML, styles, KaTeX, the core …
+//   make    the page's own code up to the first screen (ui)
+//   engine  from there until an expression can be worked out
+// "faster in": in how many of the rounds the time until then was shorter than that of the first URL.
+//   FONTCONFIG_FILE=(a few fonts, as a phone has) SLOW=/tmp/slow-all NODE_PATH=$(npm root -g) node tests/perf/start-phases.cjs slow lang lines rounds URL URL …     KINDS=1: lines with fractions and √ (drawn by KaTeX)
+const { chromium } = require('playwright'), { spawn } = require('child_process'), [K, LANG, LINES, N, ...URLS] = process.argv.slice(2);
+const med = (l) => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; }, sleep = (n) => new Promise((k) => setTimeout(k, n)), acc = URLS.map(() => ({}));
+const PLAIN = Array.from({ length: Number(LINES) }, (_, i) => ({ expr: 'sqrt(' + (i + 2) + ') + ' + i + '/7', result: String(Math.sqrt(i + 2) + i / 7), approx: true, n: i + 1 })), MATH = PLAIN.map((h, i) => (i % 2 ? { expr: (i + 1) + '/7', result: (i + 1) + '/7 ≈ ' + (i + 1) / 7, approx: true, n: i + 1 } : { expr: 'sqrt(' + (i + 2) + ')/3', result: '√(' + (i + 2) + ')/3 ≈ ' + Math.sqrt(i + 2) / 3, approx: true, n: i + 1 }));
+async function once(url) {
+  const srv = await chromium.launchServer(), b = await chromium.connect(srv.wsEndpoint()), ctx = await b.newContext({ viewport: { width: 411, height: 891 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(([lang, h]) => { try { if (localStorage.getItem('qalc.lang')) return; localStorage.setItem('qalc.lang', JSON.stringify(lang)); localStorage.setItem('qalc.news', '"9.9.9"'); if (h.length) localStorage.setItem('qalc.history', JSON.stringify(h)); } catch (e) {} }, [LANG, process.env.KINDS ? MATH : PLAIN]);
+  let p = await ctx.newPage(), said = ''; const hear = (q) => q.on('console', (m) => { if (/QCalc startup/.test(m.text())) said = m.text(); }), ready = async () => { for (let i = 0; i < 400 && !/engine/.test(said); i++) await sleep(50); };
+  hear(p); await p.goto(url); await ready(); await p.close(); said = ''; // (the start before: what it leaves for the next one)
+  p = await ctx.newPage(); hear(p); await p.goto('about:blank'); const c = await ctx.newCDPSession(p), ev = []; c.on('Tracing.dataCollected', (d) => ev.push(...d.value)); await c.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'blink.user_timing', '__metadata', 'disabled-by-default-devtools.timeline', 'toplevel'] } });
+  const s = spawn(process.env.SLOW, [String(srv.process().pid), String(K)]); await sleep(150); await p.goto(url); await ready(); s.kill(); await sleep(100); const done = new Promise((k) => c.once('Tracing.tracingComplete', k)); await c.send('Tracing.end'); await done; await b.close(); await srv.close();
+  const m = Object.fromEntries((said.match(/\w+ \d+ ms/g) || []).map((x) => x.split(' '))), ui = +m.ui, engine = +m.engine, nav = ev.filter((e) => e.name === 'navigationStart' && /^http/.test(((e.args || {}).data || {}).documentLoaderURL || '')).pop();
+  if (!nav || !ui) return null; const main = ev.filter((e) => e.pid === nav.pid && e.tid === nav.tid && e.dur && /^(RunTask|ThreadControllerImpl::RunTask)$/.test(e.name)).map((e) => [(e.ts - nav.ts) / 1000, (e.ts + e.dur - nav.ts) / 1000]).sort((x, y) => x[0] - y[0]).reduce((l, x) => { if (!l.length || x[0] >= l[l.length - 1][1]) l.push(x); return l; }, []), t = main.find(([a, z]) => a <= ui && z >= ui) || [ui, ui];
+  const run = main.filter(([a]) => a >= 0 && a < t[0]).reduce((a, [x, z]) => a + z - x, 0); return { read: t[0] - run, run, make: ui - t[0], engine: engine - ui, '= first screen': ui, '= can calculate': engine, '= all is there': +m.all || engine };
+}
+(async () => { for (let r = 0; r < Number(N); r++) for (let i = 0; i < URLS.length; i++) { const j = (i + r) % URLS.length, o = await once(URLS[j]) || await once(URLS[j]); for (const k in o) (acc[j][k] = acc[j][k] || [])[r] = o[k]; }
+  for (const k in acc[0]) console.log(k.padEnd(17), acc.map((a, i) => { const m = med(a[k]), d = a[k].filter((x, r) => x < acc[0][k][r]).length; return String(Math.round(m)).padStart(6) + (i ? ' (' + (m >= med(acc[0][k]) ? '+' : '') + Math.round((m / med(acc[0][k]) - 1) * 100) + ' %, faster in ' + d + '/' + N + ')' : ''); }).join('  ')); })().catch((e) => { console.error(e); process.exit(1); });

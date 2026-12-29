@@ -2,11 +2,14 @@
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
   angles: typeof import('../../core/src/angles.ts');
-  undo: typeof import('../../core/src/undo.ts');
+  gate: typeof import('../../core/src/gate.ts'); undo: typeof import('../../core/src/undo.ts');
+  source: typeof import('../../core/src/source.ts');
   answer: typeof import('../../core/src/answer.ts');
   box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');
-  shop: typeof import('../../core/src/shop.ts');
+  measures: typeof import('../../core/src/measures.ts');
+  answerunit: typeof import('../../core/src/answerunit.ts');
+  shop: typeof import('../../core/src/shop.ts'); fit: typeof import('../../core/src/fit.ts');
   vars: typeof import('../../core/src/vars.ts');
   words: typeof import('../../core/src/words.ts');
   tree: typeof import('../../core/src/tree.ts');
@@ -28,21 +31,33 @@ declare const QalcCore: {
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
+  localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
+  voice: typeof import('../../core/src/voice.ts'); // (2.3.2; with spoken in qalc-voice.js, localwords and answerunit in qalc-words.js, asform and phrases in qalc-phrases.js, texread and evidence in qalc-tex.js: read after the first screen)
+  sides: typeof import('../../core/src/sides.ts'); phrases: typeof import('../../core/src/phrases.ts'); // (2.3.2, PH-1)
+  asform: typeof import('../../core/src/asform.ts'); // (2.3.2, AF-1)
+  spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
+  meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
+  evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
+  mixed: typeof import('../../core/src/mixed.ts'); // (feature/next-15)
 };
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
-  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string };
-  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any };
+  one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
+  inFormat: { (lang: string, text: string, en: string): string; dot: boolean }; // (qc-one.js)
+  percentSign(lang: string): ' %' | '%'; PCT: ' %' | '%'; // (qc-one.js: the sign of per cent after a number shown, of the language of the page)
+  equationNote(expr: string, result: string): string; // (page/app/0030-bridge.js)
+  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string; tableWays(cut: (sep: string | null) => string[][], seps: string[], dec: string, units: boolean, group?: string): { ways: string[][][]; seps: (string | null)[]; sign: string; clash: string[] | null } };
+  fn: { insertText(h: any, at?: any): any; shownValue(val: { text: string }): string; niceNumber(v: number): string; viridis(t: number): number[]; quotNum(q: { n: any; d: any }): number; debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number, gen?: { next(): number }): () => void; farNumber(x: any, n: number, trim?: boolean): { m: string; e: number } | null; near(x: any): number; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
-  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };
+  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean, who?: string): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;
@@ -53,8 +68,15 @@ declare const QC: {
     decText(a: QcDec): string;
   };
   inTurn(say: (text: string) => void): Turn; turn: Turn; // ((2.3.0, NG-659) one step at a time, the rest in its order
+  names: Readonly<{ hold<T>(p: T): T; now(): boolean; done(): Promise<void> }>; // ((2.3.1, T-24) while the names of the user are being made or listed
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
+  findCurrency(): void; // (2.3.1)
+  now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
+  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
+  toSight(node: Element, how: any): void; // (2.3.1, XB02: an answer that comes into sight by itself, not while a box is typed in)
+  seen: { line(h: any): string; reply(expr: string, r: any): string; show(text: string, value: string, msgs?: any): void; value(): string }; // (2.3.1, D-228: the answer of an equation as it is seen, x = 3, x = 2; the preview and the value it stands for)
+  start: { building: boolean; engine: Promise<any> | null; lines(all: number): number; rest(): Promise<void> | null; mark(k: string): void; times(): { [k: string]: number } }; // ((2.3.2, item 46) the first screen and its times)
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
   grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)
   textbook: { [name: string]: (...args: any[]) => any }; // ((2.2.2) the textbook input: tex, open, put, keyboard)
@@ -74,4 +96,5 @@ interface Turn {
   field: { is(): boolean; go(f: () => void): void } | null; type: ((k: string) => void) | null; aside: boolean;
   at(f: () => void, name: string): boolean; put(f: () => void, name: string): void; busy(): boolean; asked(): number; next(): string;
   start(): void; wait(f: () => void, name: string, own?: boolean, first?: boolean): boolean; drop(): void; end(): void;
+  shut(): boolean; until(p: Promise<any>): Promise<void>; hold(p: Promise<any>): void;
 }

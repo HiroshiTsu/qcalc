@@ -11,8 +11,9 @@
 //        ("= Cx + Si(x) × x", with nothing said): πx/2 with Giac, refused without it; an indefinite one keeps its C
 //   AF-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-answerforms221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('AF');
 (async () => {
   const browser = await chromium.launch();
@@ -38,7 +39,7 @@ const C = counter('AF');
     r = await run({ complex: 'polar', precision: 5 }, ['2+8i-e^(i*pi/3)', '(re(#1)-1)*10^9', '(im(#1)-8)^2*4']);
     C.check('AF05', 'polar with 5 digits: #n has them all', /^7\.29\(cos\(1\.3636\)/.test(r[0]) && near(r[1].split(' ≈ ').pop(), 5e8) && near(r[2].split(' ≈ ').pop(), 3), r);
     r = await run({ approx: 'exact' }, ['1+1', '2+2', 'sqrtpi(pi)', 'ans', 'ans4', '2*#3', 'sqrtpi(-2)', '4!! mod e']);
-    C.check('AF06', '"Always exact": what is refused only there, with decimals; ans … count the lines', r[0] === '2' && near(r[2], Math.PI) && near(r[3], Math.PI) && r[4] === '2' && near(r[5], 2 * Math.PI) && /✗/.test(r[6]) && /factorial2\(4\)/.test(r[7]), r);
+    C.check('AF06', '"Always exact": what is refused only there, with decimals; ans … count the lines', r[0] === '2' && near(r[2], Math.PI) && near(r[3], Math.PI) && r[4] === '2' && near(r[5].split(' ≈ ').pop(), 2 * Math.PI) /* (2.3.1: with its exact form before it, 2 × sqrtpi(π) ≈ 6.28…) */ && /✗/.test(r[6]) && /factorial2\(4\)/.test(r[7]), r);
     const H = await open(browser, BASE, C, { store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' } } }), kept7 = [];
     for (const e of ['cos(1.7)', '2/cos(1.7)', 'cosh(cos(1.7))-2', 'cos(0.5)^2+sin(0.5)']) { await H.calc(e); await sleep(500); }
     for (const n of [1, 2, 3, 4]) { const a = await H.calc('-1*#' + n); kept7.push(a.result); }

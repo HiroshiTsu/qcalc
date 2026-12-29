@@ -63,6 +63,11 @@ android {
         }
     }
 
+    // ((2.3.2, item 46) app.js is the page in one script, for the tests: the app reads app-1.js and app-2.js. The other patterns are those that Android leaves out by itself)
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!app.js'
+    }
+
     signingConfigs {
         if (keystoreFile.exists()) {
             release {

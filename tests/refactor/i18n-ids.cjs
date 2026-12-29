@@ -7,6 +7,8 @@
 //        show the same in every language, and none is missing or more
 //        node tests/refactor/i18n-ids.cjs <checkout> --out f                    write what a checkout shows
 'use strict';
+// (a tool for a move of the sentences: it needs two checkouts, or one and --out)
+if (!process.argv[3]) { console.log('usage: node tests/refactor/i18n-ids.cjs <checkout before> <checkout after>  |  <checkout> --out f'); process.exit(2); }
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');

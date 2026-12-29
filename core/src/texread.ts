@@ -4,17 +4,19 @@
 //   to, where · or · and · = < > · + − · × ÷ mod rem %, from the left · a sign · factors side by side · ^ ! % ° · one thing
 // What follows ÷ is its divisor up to the next sign or space (7 ÷ 2π is 7 ÷ (2π); C7, the owner, 12-22). A box that is still empty is a hole; what is not typed
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
-import { BARE_NAMES, isPowered, takingOf } from './functions.ts';
-import { GREEK_FN, own as owns } from './symbols.ts';
-import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
+import { has } from './names.ts';
+import { SPELT, BARE_NAMES, isPowered, takingOf } from './functions.ts';
+import { GREEK_FN, own as owns, ownFunction } from './symbols.ts';
+import { angles, isCoin, isQuantity, isUnitName, unitsOnly, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
+import { meaningOf } from './meaning.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})
 const NAMES: ReadonlyMap<string, string> = new Map(BARE_NAMES.map((n) => [n, n] as [string, string]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']],
   ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n] as [string, string])));
-const LETTERS: ReadonlyMap<string, string> = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
+export const LETTERS: ReadonlyMap<string, string> = Object.freeze(new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
   'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω hbar ℏ Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
-  .split(' ').reduce((l: [string, string][], w, i, all) => { if (i % 2) l.push([all[i - 1], w]); return l; }, []));
+  .split(' ').reduce((l: [string, string][], w, i, all) => { if (i % 2) l.push([all[i - 1], w]); return l; }, [])));
 const SPACE = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'enspace', 'thinspace', 'medspace', 'thickspace', 'negthinspace', 'nobreakspace', 'displaystyle', 'textstyle', 'mathstrut', 'limits', 'nolimits']);
 const COMPARE: ReadonlyMap<string, string> = new Map([['=', '='], ['<', '<'], ['>', '>'], ['lt', '<'], ['gt', '>'], ['le', '≤'], ['leq', '≤'], ['ge', '≥'], ['geq', '≥'], ['leqq', '≤'], ['geqq', '≥'], ['leqslant', '≤'], ['geqslant', '≥'], ['ne', '≠'], ['neq', '≠'], ['approx', '≈'], ['equiv', '='], ['≤', '≤'], ['≥', '≥'], ['≠', '≠'], ['≈', '≈']]);
 const PRODUCT: ReadonlyMap<string, string> = new Map([['times', '×'], ['cdot', '×'], ['ast', '×'], ['*', '×'], ['×', '×'], ['·', '×'], ['div', '÷'], ['÷', '÷'], ['/', '/'], ['bmod', 'mod'], ['mod', 'mod']]);
@@ -39,6 +41,16 @@ function recurring(t: string): readonly [string, string] {
   while (y) [x, y] = [y, x % y];
   return [String(p / x), String(q / x)];
 }
+// (2.3.2, TX-3) as formulas are written by others: \big( … \big) is a bracket of another size; \text{m/s}, \mathrm{kg\,m^2\,s^{-2}} are their units one by one; \mu\mathrm{m} is μm
+const isUnit = (w: string): boolean => { const m = meaningOf(w); return m.is === 'unit'; };
+export const plainer = (s: string): string => s.replace(/\\(?:big|Big|bigg|Bigg)[lrm]? *(?![A-Za-z])/g, '')
+  // (25^{\circ}\mathrm{C}, 25^\circ C; 2\,\mu\mathrm{m}, 10\,\mu s after a number)
+  .replace(/(?:\{\})?\^ *(?:\\circ|\{ *\\circ *\}) *(?:\\,|\\ )? *(?:\\(?:mathrm|text|textrm) *\{ *([CF]) *\}|([CF])(?![A-Za-z_^({]| *\\left))/g, (_, a?: string, b?: string) => '\\,\\mathrm{°' + (a || b) + '}')
+  .replace(/\\(?:mu|upmu|textmu) *\\(?:mathrm|text|textrm) *\{ *([A-Za-z]{1,3}) *\}|(?<=\d(?:\\[, ;]| )*)\\mu *([A-Za-z])(?![A-Za-z_({])/g, (all, a?: string, b?: string) => (isUnit('μ' + (a || b)) ? '\\mathrm{μ' + (a || b) + '}' : all))
+  .replace(/\\(?:mathrm|text|textrm|mbox) *\{((?:[^{}\\]|\\(?:cdot|times|,|;| |%|mu|Omega)|\^ *\{ *[-−]?\d+ *\})+)\}/g, (all, t: string) => {
+    const u = t.replace(/\\mu *(?=[A-Za-z])/g, 'μ').replace(/\\Omega *(?![A-Za-z])/g, 'Ω'), l = u.replace(/\\(?:cdot|times)(?![A-Za-z])/g, '·').match(/[\p{L}µ°]+/gu) || [];
+    return /[/·^⁻²³]|\\(?:cdot|times|,)|[\p{L}] +[\p{L}]/u.test(u.trim()) && !/[^\p{L}µ°\s/·*^{}()\d⁻⁰¹²³⁴⁵⁶⁷⁸⁹\-−\\,;]/u.test(u) && l.length > 0 && l.every(isUnit) ? '\\,' + u.replace(/\\[A-Za-z]+|[\p{L}µ°]+/gu, (w) => (w[0] === '\\' ? w : '\\mathrm{' + w + '}')) : all;
+  });
 // comma: the decimal sign is ",": 1,5 and 1.234,5 as they are typed on a keyboard, and the values are apart by ";" (NG-528)
 function tokens(s: string, comma: boolean): Tok[] {
   return s.split(QUOTED).flatMap((x, i): Tok[] => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x, comma)));
@@ -54,6 +66,7 @@ function signs(s: string, comma: boolean): Tok[] {
   s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a: string, b: string) => '\\mathrm{' + (a || b) + '}');
   // (MathLive writes the names it does not know so, of the keys ₙCᵣ and ₙPᵣ: {perm}(5, 2) could not be read, NG-162)
   s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
+  s = plainer(s);
   for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+|\.(?![\d.]))?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
     if (m[1] !== undefined || m[2] !== undefined) out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
     // (MathLive writes a decimal comma as {,}: 1{,}5)
@@ -106,9 +119,13 @@ function signs(s: string, comma: boolean): Tok[] {
   return out;
 }
 
+// (\mathrm{gm}: the unit that is meant, as in the field, D-184)
+const unitNamed = (w: string, after: string): string => { const m = meaningOf(w, after); return m.is === 'unit' || m.is === 'value' ? m.name : w; };
 /** Reads the LaTeX; throws an Error for a layout that is no expression. isFunction: is this letter before a bracket a function (else a factor)? */
 export function readTeX(latex: string, isFunction: (letter: string) => boolean = (l) => 'fghO'.includes(l), comma = false): Tree {
   const T = tokens(latex, comma);
+  // (kx where x = 4, kx = 5: a name that is given a value there is that name, not k · x)
+  const told = new Set(/\|_/.test(latex) ? Array.from(latex.slice(latex.lastIndexOf('|_')).matchAll(/\\mathrm *\{([A-Za-z]{2,5})\} *=/g), (m) => m[1]) : []);
   let p = 0, inBars = 0; // (inBars: a | here closes the one that is open)
   const fail = (why: string): never => { throw new Error(why); };
   const ch = (v: string, k = 0): boolean => { const t = T[p + k]; return !!t && t.t === 'ch' && t.v === v; };
@@ -130,7 +147,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   const prod = (side: boolean, x: readonly Factor[]): Tree => mk({ k: 'prod' as const, side, x });
   // a letter, or the function that it is before its values: f(x), Γ(5), ζ(2), β(1, 2)
   function letter(l: string): Tree {
-    const g = Object.prototype.hasOwnProperty.call(GREEK_FN, l) ? GREEK_FN[l] : l === 'Γ' ? { name: 'gamma', args: [1] } : null, from = p;
+    const g = has(GREEK_FN, l) ? GREEK_FN[l] : l === 'Γ' ? { name: 'gamma', args: [1] } : null, from = p;
     const a = LETTER.test(l) && (g || isFunction(l)) ? brackets() : null;
     if (a && (!g || g.args.includes(a.length))) return call(g ? g.name : l, a);
     p = from;
@@ -174,8 +191,16 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
     }
   }
+  // {\left(2\right)} at p, a { } with one bracket in it and nothing else, as SymPy writes the values of a function: \ln{\left(2\right)}^{2} is drawn as \ln\left(2\right)^2
+  // is, and is (ln 2)² as that one (2.3.2, TX-1: it was ln(2²))
+  function braced(): boolean {
+    if (!ch('{') || !(ch('(', 1) || (cs('left', 1) && ch('(', 2)))) return false;
+    for (let i = p + 1, d = 0; i < T.length; i++) { const { t, v } = T[i]; if (t === 'ch' && '({['.includes(v)) d++; else if (t === 'ch' && ')}]'.includes(v) && --d === 0) return !!T[i + 1] && T[i + 1].t === 'ch' && T[i + 1].v === '}'; }
+    return false;
+  }
   // (…) or \left(…\right), its values; null: none here
   function brackets(alone = false): Tree[] | null {
+    if (!alone && braced()) { p++; const l = brackets(); need('}'); return l; }
     const was = taking;
     taking = alone;
     if (ch('(')) { p++; const l = list(() => ch(')')); shut(')'); taking = was; return l; }
@@ -186,12 +211,22 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   // (NG-428) \log 8, 2 is log(8, 2) and \gcd 12, 18 gcd(12, 18), as in the field: the values after a comma, not in [ ] nor as a value of a function
   let taking = true;
   function valuesOf(n: string): Tree[] {
-    const f = taking ? takingOf(n) : undefined, l = [side(false, true) || none()];
-    if (!f) return l;
+    const f = taking ? takingOf(n) : undefined;
+    if (!f) return [side(false, true) || none()];
     taking = false;
-    while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]) { p++; spaces(); l.push(ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg' as const, x: side(false, true) || none() })) : side(false, true) || none()); }
+    // (\gcd 12 + 6, 18 is of 12 + 6, as in the field: gcd 12 alone is nothing. It was the list of gcd(12) + 6 and 18)
+    const l: Tree[] = [];
+    do { if (l.length) p++; spaces(); l.push(f.kind === 'two' && l.length + 1 < f.most && commaAhead() ? whole() : ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg' as const, x: side(false, true) || none() })) : side(false, true) || none()); } while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]);
     taking = true;
     return l;
+  }
+  // does a comma come before this bracket, or this pair of bars, ends?
+  function commaAhead(): boolean {
+    for (let i = p, d = 0; i < T.length; i++) {
+      const { t, v } = T[i];
+      if (t === 'cs' ? v === 'left' || v === 'begin' : t === 'ch' && '([{'.includes(v)) { d++; if (v === 'left') i++; } else if (t === 'cs' ? v === 'right' || v === 'end' : t === 'ch' && ')]}'.includes(v)) { if (--d < 0) return false; if (v === 'right') i++; } else if (!d && t === 'ch' && v === '|') return false; else if (!d && t === 'ch' && (v === ',' || v === ';')) return true;
+    }
+    return false;
   }
   // hex(1F), base(1F, 16): one number, the digits of another base (NG-205)
   function digits(n: string): void {
@@ -389,6 +424,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const e = box();
       return n === null ? call('sqrt', [e]) : n.k === 'num' && n.text === '3' ? call('cbrt', [e]) : call('root', [e, n]);
     }
+    if (v === 'substack' || v === 'boxed') return box(); // (one line of it: \right|_{\substack{x=1}})
     if (/^[dt]?binom$/.test(v)) return call('comb', [box(), box()]);
     if (v === 'neg' || v === 'lnot') return not(true);
     if (v === 'int' || v === 'intop') return integral();
@@ -426,9 +462,11 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
       if (TIME.test(s)) return mk({ k: 'time' as const, text: s });
       if (v === 'mathit') return name(s, true);
-      if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
+      if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : ownFunction(s) ? s : SPELT.get(s) || s);
       if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s))) return { ...name(s), unit: true } as Tree; // (3\,\mathrm{m}: written with its space, 3 m, NG-549)
-      return s ? name(s) : fail('\\' + v + ' without a word');
+      const letters = /^[A-Za-z]{2,5}$/.test(s) && !told.has(s) && meaningOf(s).is === 'unknown' ? parse(s) : null; // (\\mathrm{ax}, which the textbook input makes of ax: the letters of a formula, as in the field)
+      if (letters && letters.k === 'prod') return letters;
+      return s ? name(unitNamed(s, ch('^') && ch('{', 1) && ch('-', 2) ? '^-' : '')) : fail('\\' + v + ' without a word'); // (\mathrm{gm}: as in the field, D-184)
     }
     if (v === '$') return name('$');
     if (v === 'placeholder' || v === 'square') { if (v === 'placeholder' && ch('{')) word(); return hole(); }
@@ -453,7 +491,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       { const from = p; spaces(); const n = T[p] && TEXT.has(T[p].v) ? (isWord('nCr') ? 'comb' : isWord('nPr') ? 'perm' : '') : ''; if (n) { p += 6; spaces(); e = call(n, [e, starts() ? factor() : none()]); continue; } p = from; }
       if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
       // (± between two numbers is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π; after anything else side() and products() take it, NG-510)
-      { const from = p; spaces(); if ((!after && (cs('pm') || ch('±')) && (isMeasuredNumber(e) || e.k === 'hole')) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? op === '±' ? tens(factor(one(), true), () => factor(one(), true)) : factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
+      { const from = p; spaces(); if ((!after && (cs('pm') || ch('±')) && (isMeasuredNumber(e) || e.k === 'hole') && !coinAfter()) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? op === '±' ? tens(factor(one(), true), () => factor(one(), true)) : factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
       const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°', circ: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op || (op === '%' && remains())) return e;
       p++;
@@ -462,6 +500,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       e = mk({ k: 'post' as const, op: op === '!' ? bangs : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
     }
   }
+  // ± $5: of the $100 before it, not of the 100 (as in the field, ER-11)
+  function coinAfter(): boolean { const was = p++; spaces(); const c = unit() && isCoin(one()); if (c) spaces(); const yes = c && !!T[p] && T[p].t === 'num'; p = was; return yes; }
   // what stands after a value, with none before it yet: % ° ! ^ ±
   const posts = (): boolean => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('circ') || cs('pm') || ch('±');
   // (5% 3 is a remainder, as in the field; (5%)3 has its brackets)
@@ -488,13 +528,15 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   };
   // factors side by side; toSpace: up to a space (the divisor of ÷); arg: the argument of a function without brackets, up to the next function. null: none
   // 30°15′20″ and 5′3″ side by side are one value (tree.ts, minutes)
-  function parted(x: readonly Tree[]): Tree[] {
+  function parted(x: readonly Tree[], apart: ReadonlySet<Tree>): Tree[] {
     const out: Tree[] = [];
     for (let i = 0; i < x.length; i++) {
       const n = x[i], v: Term[] = [{ sign: '+', v: n }];
       if (n.k === 'post' && (n.op === '°' || n.op === '′')) for (const [m, op] of n.op === '°' ? [['′', 'arcmin'], ['″', 'arcsec']] : [['″', '″']]) {
         const y = x[i + 1];
         if (y && y.k === 'post' && y.op === m && y.x.k === 'num') { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y.x }) }); i++; }
+        // (5°30, 5°30′20, 5′11: the last without its sign, as on one line; it could not be written as text, and the field was left empty: 2.3.1, DK04)
+        else if (y && y.k === 'num' && i + 2 === x.length && !apart.has(y) && n.x.k === 'num' && (n.op === '°' ? !n.x.text.includes('.') && v.length === (m === '′' ? 1 : 2) && /^[1-5]?\d$/.test(y.text) : !/^\d{3}/.test(y.text))) { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y }) }); i++; break; }
       }
       out.push(v.length === 1 ? n : group([mk({ k: 'sum' as const, x: v })]));
     }
@@ -513,16 +555,16 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   }
   const pm = (): boolean => { spaces(); return cs('pm') || ch('±'); };
   function side(toSpace: boolean, arg: boolean, after = false): Tree | null { // (after: a ±)
-    const x: Tree[] = [];
-    let minus = '';
+    const x: Tree[] = [], apart = new Set<Tree>(); // (apart: with a space before it)
+    let minus = '', gapped = false;
     spaces();
     if (ch('-') || ch('−')) { p++; minus = '−'; spaces(); }
-    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor(one(), after)); if (spaces() && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
+    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { const wide = x.length > 0 && gapped; x.push(factor(one(), after)); if (wide) apart.add(x[x.length - 1]); const gap = spaces(); gapped = !!gap; if (x.length === 1 && isCoin(x[0]) && T[p] && T[p].t === 'num') continue; /* (100 ÷ $20: by the $20) */ if (gap && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
     if (!x.length) return minus ? mk({ k: 'neg' as const, x: none() }) : null;
-    const y = parted(x);
+    const y = parted(x, apart);
     let e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
     // (9 m ± 1 cm; after the unit in 2 m/s ± 0.1 m/s it is of all of it: products())
-    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; const per = quantity(), r = tens(side(false, arg, true) || none(), () => side(false, arg, true)); e = mk(uncertain(e, per || (r.k === 'prod' && !r.side && isQuantity(r)) ? perUnits(r) : r)); }
+    while (!after && pm() && !((toSpace || within) && unitsOnly(e))) { p++; const per = quantity(), r = tens(side(false, arg, true) || none(), () => side(false, arg, true)); e = mk(uncertain(e, per || (r.k === 'prod' && !r.side && isQuantity(r)) ? perUnits(r) : r)); }
     return minus ? mk({ k: 'neg' as const, x: e }) : e;
   }
   function product(toSpace: boolean): Tree {
@@ -532,45 +574,53 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   }
   // is there a unit at p?
   function unit(): boolean {
-    const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v) || LETTERS.has(T[p].v)) && isUnitName(one());
+    const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) || /\p{Sc}/u.test(T[p].v) : T[p].v === '$' || TEXT.has(T[p].v) || LETTERS.has(T[p].v)) && isUnitName(one());
     p = was;
     return yes;
   }
-  // a number and a unit after it, at p
+  // a number and a unit after it, at p; 60±5 km/h too (ER-6)
   function quantity(): boolean {
     const was = p;
     spaces();
     let yes = !!T[p] && T[p].t === 'num';
-    if (yes) { p++; spaces(); yes = unit(); }
+    if (yes) { p++; if (pm()) { p++; spaces(); if (T[p] && T[p].t === 'num') p++; } spaces(); yes = unit(); } else if (T[p] && /^[dt]?frac$/.test(T[p].v) && [1, 4].every((k) => ch('{', k) && T[p + k + 1].t === 'num' && ch('}', k + 2))) { p += 7; spaces(); yes = unit(); } else if (unit() && isCoin(one())) { spaces(); yes = !!T[p] && T[p].t === 'num'; } // ($100 ÷ $20/h, USD 100 ÷ USD 20/h: as in the field, WR-1)
     p = was;
     return yes;
   }
-  // 10 m and /s after it
+  // 10 m and /s after it, 2 N and ·m; 2 W and /(m·K) (WR-2, WR-10)
   function perUnits(l: Tree): Tree {
     for (let r = l; ;) {
       spaces();
       const was = p;
-      if (!ch('/') && !cs('div')) return r;
+      const by = ch('/') || cs('div') ? '/' : ch('·') || cs('cdot') ? '×' : '';
+      if (!by) return r;
       p++;
       const u = side(true, false);
-      if (!u || !isUnitName(u)) { p = was; return r; }
-      r = prod(false, [...(r.k === 'prod' && !r.side ? r.x : [{ op: '', v: r }]), { op: '/', v: u }]);
+      if (!u || !(isUnitName(u) || (by === '/' && u.k === 'group' && unitsOnly(u)))) { p = was; return r; }
+      r = prod(false, [...(r.k === 'prod' && !r.side ? r.x : [{ op: '', v: r }]), { op: by, v: u }]);
     }
   }
-  function products(): Tree {
+  // l and the ± at p, with what is after it
+  function spread(l: Tree): Tree {
+    const q = measured(l);
+    p++;
+    const per = quantity();
+    let r = tens(side(false, false, true) || none(), () => side(false, false, true));
+    if (per || (r.k === 'prod' && !r.side && isQuantity(r))) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
+    const n = mk(uncertain(q.l, r));
+    return q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), 0) : n;
+  }
+  // (within: in a value after × or ÷, whose unit takes no ± for itself: 5 N·m ± 0.1 N·m, ER-9)
+  let within = false;
+  function products(): Tree { const was = within; within = false; const r = factors(); within = was; return r; }
+  function factors(): Tree {
     let l = product(false), row: Factor[] | null = null; // (row: the factors that l is made of, when it was made here)
     for (;;) {
       spaces();
       const t = T[p];
       if (!t) return l;
       if (pm()) {
-        const q = measured(l);
-        p++;
-        const per = quantity();
-        let r = tens(side(false, false, true) || none(), () => side(false, false, true));
-        if (per || (r.k === 'prod' && !r.side && isQuantity(r))) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
-        const n = mk(uncertain(q.l, r));
-        l = q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), 0) : n;
+        l = spread(l);
         row = l.k === 'prod' && !l.side ? l.x.slice() : null;
         continue;
       }
@@ -580,7 +630,9 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       // (3 ÷ 2 x: a factor after the space, on all before it)
       else if (starts()) { const r = side(false, false) as Tree; l = prod(true, [{ op: '', v: l }, { op: '×', v: r }]); row = null; continue; } else return l;
       // (9 m ÷ 2 s and 50 m ÷ 10 m/s: a quantity by a quantity, as in the field, NG-514)
-      const by = op === 'mod' || op === 'rem' || op === '%' ? quantity() : (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false) as Tree) : product(op === '÷' || op === '/');
+      const by = op === 'mod' || op === 'rem' || op === '%' ? quantity() : (op === '÷' || op === '/') && isQuantity(l) && quantity();
+      within = true; let r = by ? perUnits(side(false, false) as Tree) : product(op === '÷' || op === '/'); within = false;
+      if (by && op !== 'mod' && op !== 'rem' && op !== '%' && pm() && isQuantity(r)) r = spread(r); // (100 km ÷ 60 km/h ± 5 km/h, ER-9)
       const f: Factor = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
       row = row ? row.concat(f) : [{ op: '', v: l }, f];
       l = prod(false, row);

@@ -33,12 +33,12 @@
     try {
       const ad = await Promise.race([navigator.gpu.requestAdapter(), new Promise((r) => setTimeout(() => r('late'), 3000))]);
       if (ad === 'late') return { state: NO, why: T('t.no-answer-from-the-gpu.6b6159', 'No answer from the GPU within 3 seconds', 'GPU から 3 秒以内に返事がありません') };
-      if (!ad) return { state: NO, why: T('t.webgpu-is-there-but-no-gpu.594e5e', 'WebGPU is there, but no GPU adapter is given', 'WebGPU はありますが、GPU のアダプタが得られません') };
+      if (!ad) return { state: NO, why: T('t.webgpu-is-there-but-no-gpu.594e5e', 'WebGPU is there, but no GPU adapter was found', 'WebGPU はありますが、GPU のアダプタが得られません') };
       const info = ad.info || {};
       const what = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ');
       return { state: OK, why: T('t.not-used-by-qcalc-yet.e880ba', 'Not used by QCalc yet', 'QCalc ではまだ使っていません'), detail: what };
     } catch (e) {
-      return { state: NO, why: T('t.the-gpu-adapter-could-not-be.6a9b86', 'The GPU adapter could not be asked for', 'GPU のアダプタを得られませんでした') };
+      return { state: NO, why: T('t.the-gpu-adapter-could-not-be.6a9b86', 'Could not get a GPU adapter', 'GPU のアダプタを得られませんでした') };
     }
   }
 
@@ -81,16 +81,16 @@
     const G = A.gl3d();
     if (G.state === 1) {
       const b = glBackend(G.renderer);
-      const by = [b.angle ? 'ANGLE' : '', b.api, b.cpu ? T('t.on-the-processor.8819c8', 'on the processor', 'CPU で描画') : ''].filter(Boolean).join(' · ');
+      const by = [b.angle ? 'ANGLE' : '', b.api, b.cpu ? T('t.on-the-processor.8819c8', 'on the CPU', 'CPU で描画') : ''].filter(Boolean).join(' · ');
       out.push({ id: 'webgl2', name: T('t.3d-drawing.be8b47', '3D drawing', '3D の描画'), version: 'WebGL 2' + (by ? ' · ' + by : ''), state: G.used === 'gl' ? USE : OK,
         why: G.used === 'gl' ? T('t.the-last-3d-view-was-drawn.7b3086', 'The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : !G.wanted ? TF('t.turned-off-with-the-test.620230', 'Turned off with the test switch "{0}"', '試験用の切り替え「{0}」で切ってあります', T('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く')) : T('t.used-when-a-3d-view-is.057b5a', 'Used when a 3D view is opened', '3D を表示するときに使います'),
         detail: G.renderer || '' });
     } else {
       out.push({ id: 'webgl2', name: T('t.3d-drawing.be8b47', '3D drawing', '3D の描画'), version: 'WebGL 2', state: NO,
-        why: G.error ? TF('t.webgl-2-could-not-be-started.451ea8', 'WebGL 2 could not be started: {0}', 'WebGL 2 を始められませんでした：{0}', G.error) : T('t.this-webview-gives-no-webgl.925734', 'This WebView gives no WebGL 2', 'この WebView では WebGL 2 が使えません') });
+        why: G.error ? TF('t.webgl-2-could-not-be-started.451ea8', 'WebGL 2 could not be started: {0}', 'WebGL 2 を始められませんでした：{0}', G.error) : T('t.this-webview-gives-no-webgl.925734', 'WebGL 2 is not available in this WebView', 'この WebView では WebGL 2 が使えません') });
     }
     out.push({ id: 'canvas2d', name: T('t.3d-drawing-without-the-gpu.eb9817', '3D drawing without the GPU', 'GPU を使わない 3D の描画'), version: 'Canvas 2D', state: G.used === 'canvas' ? USE : OK,
-      why: G.used === 'canvas' ? T('t.the-last-3d-view-was-drawn.7b3086', 'The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : T('t.used-when-webgl-2-cannot-be.a20b23', 'Used when WebGL 2 cannot be', 'WebGL 2 が使えないときに使います') });
+      why: G.used === 'canvas' ? T('t.the-last-3d-view-was-drawn.7b3086', 'The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : T('t.used-when-webgl-2-cannot-be.a20b23', 'Used when WebGL 2 is not available', 'WebGL 2 が使えないときに使います') });
     // ((2.1.0, feature/filament-viewer, D-026, D-027) the realistic view of a model of the 3D view: Filament and gltfio, with Vulkan when
     // the setting asks for it and the phone has Vulkan 1.1 or later (else OpenGL ES); what drew it the last time in this session
     const RV = A.real ? A.real() : null, TIr = A.techInfo() || {};
@@ -131,7 +131,7 @@
     };
     const a = AR_WHY[ar] || AR_WHY.error;
     const arWhy = [a[1]];
-    if (TI.filament === true && !AD.filament) arWhy.push(TF('t.filament-turned-off-in.c20237', 'Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament を切ってあります', T('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの絵を Filament で描く')));
+    if (TI.filament === true && !AD.filament) arWhy.push(TF('t.filament-turned-off-in.c20237', 'Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament を切ってあります', T('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く')));
     if (AD.drawn) arWhy.push(TF('t.the-last-ar-screen-was-drawn.b671f7', 'The last AR screen was drawn with {0}', '最後の AR の画面は {0} で描きました', AD.drawn === 'filament' ? filName : 'OpenGL ES 2.0'));
     out.push({ id: 'ar', name: T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), version: arv, state: a[0], why: arWhy.join(T('t.x.94c67d', '. ', '。')) });
     // STEP and IGES files: occt-import-js (Open CASCADE), WebAssembly

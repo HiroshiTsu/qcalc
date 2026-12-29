@@ -313,7 +313,7 @@
       for (let i = 1; i < rows.length; i++) {
         const id = String(rows[i][col.no] || '').trim().replace(/^0+(?=\d)/, '');
         if (!/^\d{1,9}$/.test(id) || id === '0') continue;
-        if (seen.has(id)) return { error: 'histformat' };
+        if (seen.has(id)) return { error: 'histtwice ' + id }; // (LF-3: said so; the words were that the file has no columns Expression and Result)
         seen.add(id);
       }
     }
@@ -344,6 +344,10 @@
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
       res = histFromFile(res, comma);
+      // (CS-2) a date is shown and written without the marks of the engine's text and with a space before its time: the text again. "2026-12-19 19:04:00" lost the space
+      // between two digits when it was read, and #n × 3 was then worked out from 2026 − 12 − 1919:04:00
+      const day = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}(?::\d{2})?))?$/.exec(unguard(r[col.result]).trim()); // reply-ok: a cell of a file
+      if (day) res = '"' + day[1] + (day[2] ? 'T' + day[2] : '') + '"';
       // ((QRF-22, QRF-28) the expression of a line as long as a tool writes one (HIST_EXPR_MAX), apart from the limit of an answer: a price
       // with four boxes of 200,000 digits writes about 800,000 characters, and such a line was left out when read back (20,000 characters
       // at most until QRF-22, then the 450,100 of an answer)
@@ -375,7 +379,7 @@
       const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow) || (!!h.noans && !h.formula && keptValueOk({ input: val, result: res, shownHow: h.shownHow })));
       if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
-      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
+      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histline ' + (i + 1) };
       if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
@@ -444,7 +448,7 @@
       : trf('t.lines-of-tools-their-tools.1380d1', '{0} lines of tools: their tools open empty (what was put in them is not in a CSV file).', '道具の行 {0} 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。', tools)) : '';
     // ((2.1.0, B-10 R6-03) a file written before 2.1 (without the kind and the value of its lines): what it cannot give back is said before
     // it is read, also into an empty history
-    const old21 = got.form21 ? '' : '\n' + tr('t.this-file-was-written-before.da3dcd', 'This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
+    const old21 = got.form21 ? '' : '\n' + tr('t.this-file-was-written-before.da3dcd', 'This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use that value. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
     if (!history.length && old21) {
       how = await sheet(trf('t.lines-in-the-file.cda5a7', '{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21 + (toolNote ? '\n' + toolNote : ''), [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
       if (!how) return;
@@ -454,7 +458,7 @@
         + (same ? ' ' + trf('t.of-them-are-in-the-history.78309e', '({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
         + (differ ? ' ' + (differ === 1 ? tr('t.1-line-with-a-different.ebea30', '(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
           : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
-      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
+      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Replace the history with them', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
       if (how === 'add' && !fresh.length) {
         if (!stars.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
@@ -528,12 +532,5 @@
       if (k !== 'anyway') return;
       csv = historyCsv();
     }
-    // the app asks where to save the file (Android's file picker) and reports with a "saved" event
-    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    fileSaved({ ok: true });
+    saveText('history', name, 'text/csv', csv);
   }

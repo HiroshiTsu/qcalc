@@ -151,7 +151,7 @@
   // the phone's text size leaves under 1.8 times, continuously (Z3). Touch events, so that the second finger stops the
   // scrolling; one finger scrolls, taps and holds as before, and nothing of a pinch is a tap or a long touch (pinchBusy).
   // The page itself does not zoom (the viewport). Not on the keypad (its swipes) nor on the panels (their own fingers).
-  let pinch = null, pinchDone = 0, pinchTipTimer = null;
+  let pinch = null, pinchDone = -1e9, pinchTipTimer = null;
   const pinchBusy = () => !!pinch || performance.now() - pinchDone < 400;
   const pinchTip = el('div', { class: 'pinch-tip', 'aria-hidden': 'true', hidden: true });
   document.body.append(pinchTip);
@@ -265,7 +265,7 @@
     // and 16 with the bits, in the width and sign chosen (PROG). ÷ and mod are on the page 123)
     prog: [
       ['AND', { ins: ' & ', op: true, cls: 'fn sm', title: tr('t.bitwise-and.18d350', 'Bitwise AND (&)', 'ビットごとの AND（&）') }], ['OR', { ins: ' | ', op: true, cls: 'fn sm', title: tr('t.bitwise-or.82b528', 'Bitwise OR (|)', 'ビットごとの OR（|）') }],
-      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit turned over (~)', 'ビットの反転 NOT（~）') }],
+      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit inverted (~)', 'ビットの反転 NOT（~）') }],
       ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['<<', { ins: ' << ', op: true, cls: 'fn', title: tr('t.shift-left.114670', 'Shift left (<<)', '左シフト（<<）') }], ['>>', { ins: ' >> ', op: true, cls: 'fn', title: tr('t.shift-right.7e5213', 'Shift right (>>)', '右シフト（>>）') }],
       ['(', { ins: '(' }], [')', { ins: ')' }], ['A', { hex: 1 }], ['B', { hex: 1 }],
@@ -296,9 +296,9 @@
   // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
   // as the usual row, 40 to 45 px wide at 320 to 393 px, an exception to the 48 dp; the review of 12-03 16:04: "," and "→" stay, for
   // conversions and functions of two arguments, and √ and xʸ are on the page 123, boxes there too): the usual row with the fraction
-  // □/□ in the place of a=b, every other key where it was (a=b is typed with ⌨, or with the natural display off). The fraction's
-  // name, card (touch and hold) and small letters are those of a/b)
-  const TOOLBAR_NAT = TOOLBAR.map((d) => (d[0] === 'a=b' ? ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>' }] : d));
+  // □/□ in the place of a=b, every other key where it was (a=b: this key touched and held). The fraction's
+  // name and small letters are those of a/b)
+  const TOOLBAR_NAT = TOOLBAR.map((d) => (d[0] === 'a=b' ? ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>', long: () => insert(' = ', 0, false), cls: 'has-more', hint: 'a=b', title: tr('t.fraction-touch-and-hold-for.19fc67', 'Fraction (touch and hold for = of an equation)', '分数（長押しで方程式の =）') }] : d)); // ((2.3.1, D-227) its a=b, touched and held)
   let naturalRow = false; // (the row built by buildKeypad is that of the natural display)
   // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
   const KEY_CARD = {'a/b': 'frac', '%': 'percent', 'xʸ': 'pow', 'x²': 'pow', 'x⁻¹': 'pow', '√': 'sqrt', '∛': 'cbrt', 'π': 'pi', '|x|': 'abs', 'solve': 'eqlin', 'a=b': 'eqlin', '→': 'units', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', '°': 'rad', 'log': 'log', 'ln': 'ln', 'e': 'ln', 'eˣ': 'exp', 'n!': 'fact', 'i': 'complex', 'Σ': 'seq', 'd/dx': 'diff', 'd²/dx²': 'diff', '∫': 'int', '∫ₐᵇ': 'int', 'E': 'sci', 'lim': 'limit', '∞': 'limit', 'taylor': 'taylor', 'Π': 'prod', 'dsolve': 'dsolve', '▦': 'matrix', 'Aᵀ': 'matrix', 'det': 'det', 'A⁻¹': 'inverse', '∂/∂y': 'partial'};
@@ -337,7 +337,7 @@
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
     // ((1.22.0, 7) RPN: = is ENTER)
-    if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
+    if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに入れる（空欄なら X をもう一度入れる）') });
     if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
     if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
@@ -347,7 +347,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
-      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
+      if ((o.act !== 'clear' || keyTurn.asked() || keyTurn.shut()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
@@ -360,7 +360,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
@@ -436,14 +436,14 @@
     const pin = (k) => {
       const was = store.get('qalc.sympins', []), now = sy.pinned(was, k.id), on = now.includes(k.id), off = on && sy.pinDropped(was, k.id), gone = off ? sy.keyOf(sy.symbolById(off), lang).label : ''; // ((R-4) the 21st: the oldest comes off, said)
       store.persist('qalc.sympins', now);
-      toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} came off (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
+      toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} was removed (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
       if (cur === 'mine') redraw();
     };
     const keys = sy.keysOf(cur, mine, lang);
     /** @type {Array<[string, Object]>} */
-    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
+    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'Previous field', '前の分野') }],
       [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', pop: true, title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
-      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
+      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'Next field', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
       // ((2.2.1, the owner's choice A) the last cell, where = is on the other pages: = works it out (blue, "Calculate"; the = of the relations types it). A field of 20 keys has no free cell
@@ -491,7 +491,7 @@
       const row = el('div', { class: 'pages-row' });
       tabs.parentNode.insertBefore(row, tabs);
       row.append(tabs);
-      const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を出す'), hidden: true });
+      const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を表示'), hidden: true });
       bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
@@ -514,7 +514,7 @@
   let page2 = 'fn', dualKeys = false;
   const DUAL_PAD = 79; // (the padding of the keypad 16, its border 1, the gap between the pages 14, the gaps between the keys 8 × 6)
   function applyDualKeys(again) {
-    const W = window.innerWidth;
+    const W = window.matchMedia('(min-width: 839px)').matches ? window.innerWidth : 0; // (item 46: the width in figures only where it counts, from 840 up: read on a phone, it had the page laid out at the start)
     const twoCol = window.matchMedia('(min-width: 600px) and (min-height: 300px)').matches, low = window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches;
     const keysW = Math.round(Math.min(W * 0.64, Math.max(W * 0.5, 10 * 52 + DUAL_PAD)));
     const on = !KM.alt() && W >= 840 && twoCol && !low && (keysW - DUAL_PAD) / 10 >= 48;
@@ -815,14 +815,14 @@
       if (!(await rpnTake())) { RPN.undo.pop(); return; }
       if (RPN.stack.length < n) {
         RPN.undo.pop();
-        toast(n === 2 ? tr('t.two-values-are-needed-on-the.cb7368', 'Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です：数を入れて ENTER') : tr('t.a-value-is-needed-on-the.5f489d', 'A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です：数を入れて ENTER'), 2400);
+        toast(n === 2 ? tr('t.two-values-are-needed-on-the.cb7368', 'Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です。数を入力して ENTER を押してください') : tr('t.a-value-is-needed-on-the.5f489d', 'A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です。数を入力して ENTER を押してください'), 2400);
         return;
       }
       const args = RPN.stack.splice(RPN.stack.length - n, n);
       const unc = [], ops = args.map((a) => rpnArg(a, unc));
       if (ops.some((o) => o === null)) {
         RPN.stack.push(...args); RPN.undo.pop();
-        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', 'スタックの値が長すぎて、履歴の行がないので使えません（ドロップで取り除けます）'), 4000);
+        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value on the stack is too long to use now that its line is gone from the history (Drop removes it)', '履歴から消えた行の値が長すぎるため、スタックから計算に使えません（ドロップで取り除けます）'), 4000);
         return;
       }
       let it = null;
@@ -863,7 +863,7 @@
   function rpnUndo() {
     if (keyTurn.wait(rpnUndo, '↶')) return;
     const s = RPN.undo.pop();
-    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
+    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to undo', '取り消すものはありません'), 1400); return; }
     try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
     rpnSave(); rpnPaint();
   }
@@ -897,8 +897,8 @@
     rpnEl.textContent = '';
     const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
     rpnEl.append(el('div', { class: 'rpn-btns' },
-      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
-      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Take back the last change of the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
+      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: remove X', 'ドロップ：X を取り除く'), rpnDrop),
+      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Undo the last change to the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
     const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
     const rows = el('div', { class: 'rpn-rows' });
     if (n > 4) rows.append(el('div', { class: 'rpn-more', text: trf('t.more.17f78d', '{0} more', 'ほかに {0} 個', n - 4) }));
@@ -917,7 +917,7 @@
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
   function openProgKeys() {
-    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを出しました（設定 › 詳しい設定）'), 3000); }
+    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを表示しました（設定 › 詳しい設定）'), 3000); }
     while (panelStack.length) closePanel();
     if (keysFolded) foldKeys(false);
     setPage('prog');
@@ -955,14 +955,14 @@
         () => { PROG.signed = !PROG.signed; progSave(); progPaint(); })));
     const vals = el('div', { class: 'prog-vals' });
     for (const b of [16, 10, 8, 2]) {
-      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'no whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
+      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'not a whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
         el('b', { text: BASE_LABEL[String(b)] }), el('span', { class: 'pv-n', text: P ? P[b] : '—' }));
       if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('t.copied.918ed5', 'Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
       vals.append(x);
     }
     progEl.append(vals);
     const note = !exprEl.value.trim() && !kept ? '' : P === null ? tr('t.the-band-shows-whole-numbers.9e838c', 'The band shows whole numbers', '帯には整数だけを表示します')
-      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Not within {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
+      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Does not fit in {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
     if (note) progEl.append(el('div', { class: 'prog-note', text: note }));
   }
 
@@ -970,7 +970,7 @@
   // ---- "Undo" for an expression that was cleared (AC) or replaced (history, examples)
   const undoEl = $('#undo');
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
-  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View whole', '全体を見る') });
+  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View in full', '全体を見る') });
   wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
   undoEl.parentNode.append(wholeBtn);
   let undoText = null;
@@ -1018,7 +1018,7 @@
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
-  insert.done = null;
+  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
@@ -1034,7 +1034,7 @@
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
       text = keptGoesOn.from(text);
     }
-    const sel = v.slice(s, e);
+    const sel = v.slice(s, e); if (stepOver(f, text)) { targetChanged(); return; }
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
       // a template with boxes: the selection fills the first one ((□)/(□) + "3x" -> (3x)/(□))
       text = text.replace('□', sel);
@@ -1103,7 +1103,7 @@
       ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
       return (window.MathfieldElement ? Promise.resolve() : one('mathlive/mathlive.min.js'))
-        .then(() => window.customElements.whenDefined('math-field'))
+        .then(() => window.customElements.whenDefined('math-field')).then(() => QC.give.words()).then((ok) => { if (!ok) throw new Error('qalc-tex.js could not be read'); }) // (what is typed in it is read by texread.ts)
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
   }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
@@ -1189,7 +1189,7 @@
   function mlWords() {
     if (!ML.words) return;
     const t = exprEl.value.trim();
-    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'An empty box is still to be filled in', 'まだ空の箱があります') : '';
+    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'There is still an empty box to fill in', 'まだ空の箱があります') : '';
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
@@ -1199,7 +1199,7 @@
     const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
     if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
-    if (tex === null) { mlText(on ? String(text) : from + String(text).trimStart()); if (on) ML.text = exprEl.value; put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    if (tex === null) { const v = exprEl.value; mlText(on ? String(text) : from + (from ? String(text).trimStart() : QalcCore.typed.keyBeside(v, String(text).trimStart()))); if (on) ML.text = exprEl.value; put(); if (ML.plain && !from) insert.done = { f: exprEl, now: exprEl.value, at: exprEl.selectionStart, to: exprEl.selectionEnd, was: v, s: v.length, e: v.length }; return; /* (ans and the key mod: ans mod, not ansmod; and ⌫ takes the key back in one press on one line too: DK02) */ } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
     QC.textbook.math(ML.el);
     if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
     put();
@@ -1230,7 +1230,7 @@
       if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
       const box = exprEl.value.includes('□');
       if (a === 'eq' && (box || (ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()))) {
-        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
+        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : ML.bad.startsWith('not read: ') ? trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', toDisplay(ML.bad.slice(10))) : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
         if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); QC.textbook.focus(ML.el); }
         return;
       }
@@ -1349,7 +1349,7 @@
     if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
-      const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
+      const pv = QC.seen.value().trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;
       e.preventDefault();
@@ -1377,7 +1377,7 @@
       }
       if (t.indexOf('delete') === 0) releaseKept('edit');
     }
-    if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
+    if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
   // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
   exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
@@ -1386,8 +1386,8 @@
   // pasted are asked about (add them up, lines of the notes, data of the statistics, a matrix). One line pastes as before.
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
-    const P = pastedValues(e.clipboardData ? e.clipboardData.getData('text') : '');
-    if (!P) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
+    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) return;
     e.preventDefault();
     pasteChoice(P);
   });

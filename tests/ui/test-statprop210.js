@@ -6,7 +6,7 @@
 //   SP02 a number written with an exponent is the same number: 10 lists, as decimals and as 1.23e-4: every row of the answer the same
 //   SP03 moving x moves the prediction: 8 sets of points (x, y with 10 decimals) with x shifted by c (10³ … 1.7 × 10⁹) and the x of
 //        the prediction too: the same predicted y, for the line and the curve of degree 2, and its exact value (fractions of BigInts)
-//   SP04 the table written as a CSV file (Save as CSV) and read again (Read a CSV file): the same rows, with one column and with x, y
+//   SP04 the table written as a CSV file (Save as CSV) and read again (Import a CSV file): the same rows, with one column and with x, y
 //   SP05 the binomial quantile: the smallest k with P(X ≤ k) ≥ q, 25 random n (1 … 400), p = a/b and q: F(k − 1) < q ≤ F(k) by exact
 //        fractions
 //   SP07 the expression of the prediction (put into the input field and worked out by the engine): the line on times (1.7 × 10⁹) and
@@ -16,8 +16,9 @@
 //   SP06 the histogram: the counts add up to n, and each bin holds the values the decimals put in it (10 random sets, R4-14)
 //   SP--  no page errors
 // Usage: node tests/ui/test-statprop210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 // (ONLY=SP03,SP07 runs only those)
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) => !ONLY.length || ONLY.includes(id);
@@ -177,14 +178,14 @@ const decText = (m, d) => { const neg = m < 0n, s = (neg ? -m : m).toString().pa
   }
   if (want('SP04')) {
   seed = 81217; // (each property its own data, whichever run)
-  // SP04 Save as CSV, then Read a CSV file with that file
+  // SP04 Save as CSV, then Import a CSV file with that file
   const round = async (state) => {
     await stats(state);
     const [dl] = await Promise.all([H.page.waitForEvent('download', { timeout: 15000 }), H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(P.querySelectorAll('button')).find((b) => /^Save as CSV/.test(b.textContent)).click(); })]);
     const file = await (async () => { const s = await dl.createReadStream(); const parts = []; for await (const ch of s) parts.push(ch); return Buffer.concat(parts); })();
     // another table first, so that the one read is seen
     await stats({ mode: 'data', cols: state.cols, rows: [['9', '9'], ['8', '8']] });
-    const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 15000 }), H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(P.querySelectorAll('button')).find((b) => /^Read a CSV file/.test(b.textContent)).click(); })]);
+    const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 15000 }), H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(P.querySelectorAll('button')).find((b) => /^Import a CSV file/.test(b.textContent)).click(); })]);
     await fc.setFiles({ name: 'statistics.csv', mimeType: 'text/csv', buffer: file });
     await sleep(1200);
     // (x, y: the column of x chosen, the first)
@@ -206,7 +207,7 @@ const decText = (m, d) => { const neg = m < 0n, s = (neg ? -m : m).toString().pa
   const s1 = { mode: 'data', cols: 1, rows: [['1.5'], ['-2'], ['0.000001'], ['1e-3'], ['12345.678']] }, s2 = { mode: 'data', cols: 2, rows: [['1', '2.5'], ['2', '-3'], ['3.25', '1e-3'], ['10', '20']] };
   const c1 = await round(s1), c2 = await round(s2);
   const same = (st, c) => JSON.stringify(c.rows) === JSON.stringify(st.rows.map((r) => r.slice(0, st.cols)));
-  check('SP04', '(I-08) Save as CSV and Read a CSV file: the same rows (one column; x and y)', same(s1, c1) && same(s2, c2), { c1, c2 });
+  check('SP04', '(I-08) Save as CSV and Import a CSV file: the same rows (one column; x and y)', same(s1, c1) && same(s2, c2), { c1, c2 });
   }
   if (want('SP05')) {
   seed = 81218; // (each property its own data, whichever run)

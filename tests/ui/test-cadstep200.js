@@ -10,8 +10,9 @@
 //   CS06 German at 360 px, dark, text 200 %: the plate's values and the face measured, nothing wider; no page errors
 //   CS07 the LGPL: About this app says it; the licenses: occt-import-js and Open CASCADE with the texts and where their source is
 // Usage: node test-cadstep200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
 const num = (s) => { const m = String(s).replace(/[  ]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(/−/g, '-').match(/-?[\d.]+(e-?\d+)?/); return m ? Number(m[0]) : NaN; };
@@ -52,7 +53,7 @@ function iges() {
   const exactTop = 4000 - Math.PI * (4 * 4.3 * 4.3 + 121), surf = 2 * exactTop + 1600 + 1000 + 4 * 2 * Math.PI * 4.3 * 10 + 2 * Math.PI * 11 * 10, volX = 10 * exactTop;
   check('CS01', 'STEP: mm, 11 faces, 22 edges, holes ' + s1.holes.join(', ') + '; surface ' + g(v1, 'Surface area') + ' (' + surf.toFixed(3) + '), volume ' + s1.vol.toFixed(1) + ' (' + volX.toFixed(1) + ', from triangles); the reader not loaded before (' + before.occt + ')',
     s1.format === 'STEP' && s1.unit === 'mm' && s1.file === 'mm' && s1.faces === 11 && s1.edges === 22 && s1.holes.join() === '8.6,8.6,8.6,8.6,22' && s1.closed && near(s1.vol, volX, 1e-3) && near(g(v1, 'Surface area'), surf, 1e-5) &&
-    g(v1, 'Holes ⌀ (× 4)') === 8.6 && g(v1, 'Holes ⌀ (× 1)') === 22 && g(v1, 'Width (x)') === 80 && g(v1, 'Depth (y)') === 50 && g(v1, 'Height (z)') === 10 && before.occt === 'undefined' && /11 faces, 22 edges, 5 holes/.test(s1.info), [s1, v1, before]);
+    g(v1, 'Hole diameter (× 4)') === 8.6 && g(v1, 'Hole diameter (× 1)') === 22 && g(v1, 'Width (x)') === 80 && g(v1, 'Depth (y)') === 50 && g(v1, 'Height (z)') === 10 && before.occt === 'undefined' && /11 faces, 22 edges, 5 holes/.test(s1.info), [s1, v1, before]);
   // CS02 faces
   await mode('face'); await tap3([40, 36, 6]);
   const f1 = await res();

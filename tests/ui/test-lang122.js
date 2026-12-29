@@ -20,9 +20,10 @@
 //        Portuguese, Italian or Indonesian keeps English, which those versions showed (oldDeviceLang, Lang.legacy), saved as chosen
 //   NL--  no page errors
 // Usage: node test-lang122.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const ASSETS = process.env.DEV_ASSETS || path.join(__dirname, '../../app/assets');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -209,8 +210,8 @@ async function overflow(page) {
     await page.evaluate(() => { localStorage.setItem('qalc.history', '[]'); });
     await page.reload(); await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(700);
     const want = { it: ['80 − 15%', '= 68'], 'pt-BR': ['80 + 10%', '= 88'], id: ['150000 − 10%', '= 135.000'] }[lang];
-    const chips = await page.evaluate(() => Array.from(document.querySelectorAll('.ex-chip')).map((c) => c.textContent.trim()));
-    await page.evaluate((t) => { Array.from(document.querySelectorAll('.ex-chip')).find((c) => c.textContent.trim() === t).click(); }, want[0]);
+    const chips = await page.evaluate(() => Array.from(document.querySelectorAll('.ex-chip:not([data-task])')).map((c) => c.textContent.trim()));
+    await page.evaluate((t) => { Array.from(document.querySelectorAll('.ex-chip:not([data-task])')).find((c) => c.textContent.trim() === t).click(); }, want[0]);
     await sleep(1500);
     const ex = await H.shown();
     shots[lang] = await page.screenshot();
@@ -218,7 +219,7 @@ async function overflow(page) {
     await page.reload(); await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(700);
     const loanLabel = { it: 'Loan 200,000 · 25 years', 'pt-BR': 'Loan 300,000 · 30 years', id: 'Loan 500,000,000 · 20 years' }[lang];
     // ((feature/retention-2612) 3 examples on the first screen (a fraction, the price, a graph): the loan is in Examples and tips)
-    await page.evaluate(async (t) => { document.querySelector('.empty .ex-more').click(); await new Promise((r) => setTimeout(r, 800));
+    await page.evaluate(async (t) => { (document.querySelector('.empty .ex-more') || document.querySelector('#drawer [data-menu="examples"]')).click(); await new Promise((r) => setTimeout(r, 800));
       Array.from(document.querySelectorAll('.panel.open .ex-row.ex-open')).find((c) => (c.querySelector('.ex-expr') || c).textContent.trim() === t).click(); }, word(loanLabel));
     await sleep(1500);
     const loan = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p ? Array.from(p.querySelectorAll('input')).map((i) => i.value).slice(0, 4) : null; });

@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------- tools
   // "Tools" (1.12.0): every tool in one place, found by what one wants to do. A search box on top
-  // (the words of all seven languages find a tool, whatever the language of the page: VAT,
+  // (the words of all ten languages find a tool, whatever the language of the page: VAT,
   // Mehrwertsteuer, IVA …), the tools used last, then the tools by purpose. A group without tools
   // yet is not shown. Each tool: [id, group, icon, name, what it does (one line), words to find it by,
   // how to open it]. Graph tools are listed too, so that "volume" also finds the solid of revolution.
@@ -10,7 +10,7 @@
   const TOOLS = [
     // 1.12.0 (C2): conversion
     ['convert', 'convert', '⇄', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), tr('t.length-weight-volume.8348cf', 'Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
-      'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率',
+      'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率 convertire conversione unità valuta cambio pollici converter conversão unidade moeda câmbio polegada konversi ubah satuan mata uang kurs inci',
       () => openConverter()],
     // ((1.22.0, 6) the programmer's page of keys: turned on (it is a setting) and opened)
     ['prog', 'convert', '⌗', tr('t.programmer-keys-bits.8af075', 'Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('t.and-or-xor-not-shifts-the.edd8f0', 'AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'),
@@ -18,106 +18,106 @@
       () => openProgKeys()],
     // 1.12.0 (C4): statistics
     // 1.12.0 (D5): calculation notes (the tool is free; more memos and saving them: the gate 'notes')
-    ['memo', 'data', '📝', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), tr('t.a-calculation-on-each-line.4752f6', 'A calculation on each line with its result; names, totals, units and currencies', '1 行ずつ計算して結果を右に。名前・合計・単位・通貨も'),
-      'notes memo notepad calculation sheet lines budget total sum variables names list 計算メモ メモ 計算 合計 名前 変数 家計 予算 一覧 めも けいさん Notizen Rechenblatt Summe notas cálculo suma notes calcul somme 계산 메모 합계 計算筆記 備忘 總計',
+    ['memo', 'data', '📝', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), tr('t.a-calculation-on-each-line.4752f6', 'A calculation on each line with its result; names, totals, units and currencies', '1 行ずつ計算し、結果を右に表示。名前・合計・単位・通貨も使えます'),
+      'notes memo notepad calculation sheet lines budget total sum variables names list 計算メモ メモ 計算 合計 名前 変数 家計 予算 一覧 めも けいさん Notizen Rechenblatt Summe notas cálculo suma notes calcul somme 계산 메모 합계 計算筆記 備忘 總計 appunti note somma anotações soma notas catatan hitungan jumlah',
       () => openNotesTool()],
     ['stats', 'data', '📊', tr('t.statistics.2086b2', 'Statistics', '統計'), tr('t.mean-standard-deviation.462824', 'Mean, standard deviation, histogram; regression; probability distributions', '平均・標準偏差・ヒストグラム、回帰、確率分布'),
-      'distribution normal binomial poisson student chi square probability density cumulative quantile percentile histogram box plot whisker outlier csv polynomial fit 確率分布 正規分布 二項分布 ポアソン分布 t分布 カイ二乗分布 確率 密度 累積 分位点 ヒストグラム 度数分布 箱ひげ図 外れ値 多項式 近似曲線 Verteilung Normalverteilung Binomialverteilung Wahrscheinlichkeit Histogramm Boxplot Ausreißer distribución normal binomial probabilidad histograma diagrama de caja atípico distribution loi normale binomiale probabilité histogramme boîte à moustaches aberrant 분포 정규분포 이항분포 확률 히스토그램 상자그림 이상치 分佈 常態分佈 二項分佈 機率 直方圖 盒鬚圖 離群值 statistics stats mean average median mode standard deviation variance quartile regression correlation trend least squares data 統計 平均 中央値 最頻値 標準偏差 分散 四分位 回帰 相関 決定係数 最小二乗 データ 散布図 へいきん ちゅうおうち とうけい Statistik Mittelwert Durchschnitt Median Standardabweichung Varianz Quartil Regression Korrelation Daten estadística media promedio mediana moda desviación varianza cuartil regresión correlación datos statistiques moyenne médiane mode écart-type variance quartile régression corrélation données 통계 평균 중앙값 최빈값 표준편차 분산 사분위 회귀 상관 데이터 統計 平均 中位數 眾數 標準差 變異數 四分位 迴歸 相關 資料',
+      'distribution normal binomial poisson student chi square probability density cumulative quantile percentile histogram box plot whisker outlier csv polynomial fit 確率分布 正規分布 二項分布 ポアソン分布 t分布 カイ二乗分布 確率 密度 累積 分位点 ヒストグラム 度数分布 箱ひげ図 外れ値 多項式 近似曲線 Verteilung Normalverteilung Binomialverteilung Wahrscheinlichkeit Histogramm Boxplot Ausreißer distribución normal binomial probabilidad histograma diagrama de caja atípico distribution loi normale binomiale probabilité histogramme boîte à moustaches aberrant 분포 정규분포 이항분포 확률 히스토그램 상자그림 이상치 分佈 常態分佈 二項分佈 機率 直方圖 盒鬚圖 離群值 statistics stats mean average median mode standard deviation variance quartile regression correlation trend least squares data 統計 平均 中央値 最頻値 標準偏差 分散 四分位 回帰 相関 決定係数 最小二乗 データ 散布図 へいきん ちゅうおうち とうけい Statistik Mittelwert Durchschnitt Median Standardabweichung Varianz Quartil Regression Korrelation Daten estadística media promedio mediana moda desviación varianza cuartil regresión correlación datos statistiques moyenne médiane mode écart-type variance quartile régression corrélation données 통계 평균 중앙값 최빈값 표준편차 분산 사분위 회귀 상관 데이터 統計 平均 中位數 眾數 標準差 變異數 四分位 迴歸 相關 資料 statistica media mediana deviazione standard varianza regressione distribuzione probabilità istogramma estatística média desvio padrão variância regressão distribuição probabilidade statistik rata-rata simpangan baku varians regresi distribusi peluang',
       () => openStatsTool()],
     // 1.12.0 (C1): everyday calculations
     ['price', 'shop', '🏷', tr('t.price-discount-and-tax.5d36b8', 'Price: discount and tax', '値段：割引と税'), tr('t.tax-included-or-not-a.4d8660', 'Tax included or not, a discount (also two), rounding', '税込・税抜、割引（2 回も）、端数の扱い'),
-      'price tax vat sales discount off percent sale shopping 値段 消費税 税込 税抜 税 割引 値引き 割 セール ぜいこみ わりびき Preis Mehrwertsteuer MwSt Steuer Rabatt precio IVA impuesto descuento prix TVA taxe remise réduction 가격 부가세 세금 할인 價格 營業稅 稅 折扣',
+      'price tax vat sales discount off percent sale shopping 値段 消費税 税込 税抜 税 割引 値引き 割 セール ぜいこみ わりびき Preis Mehrwertsteuer MwSt Steuer Rabatt precio IVA impuesto descuento prix TVA taxe remise réduction 가격 부가세 세금 할인 價格 營業稅 稅 折扣 prezzo sconto imposta tassa saldi preço desconto imposto promoção harga diskon pajak PPN',
       () => openPriceTool()],
     ['percent', 'shop', '%', tr('t.percentages.8c2dd5', 'Percentages', '割合'), tr('t.a-is-what-of-b-the-change.8d3b8c', 'A is what % of B, the change from A to B', 'A は B の何 %、増減率'),
-      'percent percentage ratio change increase decrease rate 割合 パーセント 何% 増減率 増加率 比率 わりあい Prozent Anteil Änderung porcentaje cambio pourcentage variation 퍼센트 비율 증감률 百分比 比例 增減率',
+      'percent percentage ratio change increase decrease rate 割合 パーセント 何% 増減率 増加率 比率 わりあい Prozent Anteil Änderung porcentaje cambio pourcentage variation 퍼센트 비율 증감률 百分比 比例 增減率 percentuale aumento diminuzione variazione porcentagem percentual redução variação persen persentase kenaikan penurunan perubahan',
       () => openPercentTool()],
     ['unitprice', 'shop', '⚖', tr('t.unit-price-which-is-cheaper.5580c5', 'Unit price: which is cheaper', '単価の比較'), tr('t.price-per-100-g-100-ml-or.6c8c00', 'Price per 100 g, 100 mL or piece', '100 g・100 mL・1 個あたりの値段で比べる'),
-      'unit price cheaper compare per gram kilogram litre 単価 比較 どっちが安い グラム たんか Grundpreis Preisvergleich precio unitario comparar prix unitaire comparer 단가 비교 單價 比較',
+      'unit price cheaper compare per gram kilogram litre 単価 比較 どっちが安い グラム たんか Grundpreis Preisvergleich precio unitario comparar prix unitaire comparer 단가 비교 單價 比較 prezzo unitario al chilo confrontare preço unitário por quilo comparar mais barato harga satuan per kilo bandingkan lebih murah',
       () => openUnitPriceTool()],
     ['split', 'shop', '👥', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), tr('t.each-person-s-share-rounded.e4dbca', 'Each person’s share, rounded', '1 人分（端数の扱い）'),
-      'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤',
+      'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang',
       () => openSplitTool()],
-    ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, interest in all, table', '毎月の返済額、利息の合計、返済表'),
-      'loan mortgage payment monthly interest repayment ローン 住宅ローン 返済 毎月 利息 元利均等 元金均等 ろーん Kredit Darlehen Rate Zinsen préstamo hipoteca cuota intereses prêt crédit mensualité intérêts 대출 상환 이자 貸款 房貸 還款 利息',
+    ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, total interest, table', '毎月の返済額、利息の合計、返済表'),
+      'loan mortgage payment monthly interest repayment ローン 住宅ローン 返済 毎月 利息 元利均等 元金均等 ろーん Kredit Darlehen Rate Zinsen préstamo hipoteca cuota intereses prêt crédit mensualité intérêts 대출 상환 이자 貸款 房貸 還款 利息 prestito mutuo rata interessi rimborso empréstimo financiamento parcela prestação juros pinjaman kredit cicilan angsuran bunga KPR',
       () => openLoanTool()],
     ['savings', 'money', '🐷', tr('t.savings-and-compound.b04ce3', 'Savings and compound interest', '積立と複利'), tr('t.what-a-monthly-saving-grows.0affde', 'What a monthly saving grows to', '毎月の積立がいくらになるか'),
-      'savings compound interest deposit invest grow 積立 複利 貯金 預金 利息 つみたて Sparen Zinseszins ahorro interés compuesto épargne intérêts composés 적금 복리 저축 儲蓄 複利 存款',
+      'savings compound interest deposit invest grow 積立 複利 貯金 預金 利息 つみたて Sparen Zinseszins ahorro interés compuesto épargne intérêts composés 적금 복리 저축 儲蓄 複利 存款 risparmio interesse composto deposito poupança juros compostos investimento tabungan bunga majemuk investasi',
       () => openSavingsTool()],
     // 1.16.0 (feature/trading-tools): stocks and investing; [7]: the key of QCalc Pro when it is not the tool's own
     ['pnl', 'invest', '💹', tr('t.stock-profit-and-loss.806fd9', 'Stock profit and loss', '株の損益と税'), tr('t.profit-or-loss-with-the-fees.853803', 'Profit or loss with the fees and the tax (tax-free too)', '手数料と税（NISA も）を入れた損益'),
-      'stock stocks share shares profit loss gain trade fee commission tax nisa capital gains break even 株 損益 利益 損失 売買 手数料 税 譲渡益 nisa ニーサ 損益分岐 かぶ そんえき Aktie Gewinn Verlust Gebühr Steuer Abgeltungsteuer acción ganancia pérdida comisión impuesto action gain perte frais impôt plus-value 주식 손익 수익 수수료 세금 股票 損益 獲利 手續費 稅',
+      'stock stocks share shares profit loss gain trade fee commission tax nisa capital gains break even 株 損益 利益 損失 売買 手数料 税 譲渡益 nisa ニーサ 損益分岐 かぶ そんえき Aktie Gewinn Verlust Gebühr Steuer Abgeltungsteuer acción ganancia pérdida comisión impuesto action gain perte frais impôt plus-value 주식 손익 수익 수수료 세금 股票 損益 獲利 手續費 稅 azioni guadagno perdita plusvalenza commissione imposta ações lucro prejuízo corretagem imposto saham untung rugi laba biaya pajak',
       () => openPnlTool()],
     ['avgcost', 'invest', '➗', tr('t.average-cost.8b719d', 'Average cost', '平均取得単価'), tr('t.the-average-of-several-buys.b7780b', 'The average of several buys, and how to reach a target average', '何回かの買いの平均と、目標の平均にする買い方'),
-      'average cost price shares buys dollar cost averaging down up target 平均取得単価 取得単価 平均 買い増し ナンピン 難平 目標 へいきん なんぴん Durchschnittskurs Einstandskurs Nachkauf precio medio promedio compra coût moyen prix de revient 평단가 평균단가 물타기 平均成本 均價 攤平',
+      'average cost price shares buys dollar cost averaging down up target 平均取得単価 取得単価 平均 買い増し ナンピン 難平 目標 へいきん なんぴん Durchschnittskurs Einstandskurs Nachkauf precio medio promedio compra coût moyen prix de revient 평단가 평균단가 물타기 平均成本 均價 攤平 prezzo medio di carico azioni preço médio ações compra harga rata-rata saham pembelian',
       () => openAvgCostTool()],
     ['margin', 'invest', '🛡', tr('t.margin-maintenance-ratio.75d12a', 'Margin: maintenance ratio', '信用取引：維持率と追証'), tr('t.the-maintenance-ratio-and.01d4ea', 'The maintenance ratio and the price of a margin call', '委託保証金維持率と、追証になる株価'),
-      'margin trading account maintenance ratio call collateral short long leverage 信用取引 信用 維持率 委託保証金 保証金 追証 追加保証金 代用 建玉 買建 売建 空売り しんよう ついしょう Margin Nachschuss Sicherheiten Leerverkauf margen llamada de margen garantía venta en corto marge appel de marge garantie vente à découvert 신용거래 증거금 유지율 마진콜 반대매매 融資 融券 保證金 維持率 追繳',
+      'margin trading account maintenance ratio call collateral short long leverage 信用取引 信用 維持率 委託保証金 保証金 追証 追加保証金 代用 建玉 買建 売建 空売り しんよう ついしょう Margin Nachschuss Sicherheiten Leerverkauf margen llamada de margen garantía venta en corto marge appel de marge garantie vente à découvert 신용거래 증거금 유지율 마진콜 반대매매 融資 融券 保證金 維持率 追繳 margine conto a margine vendita allo scoperto margem venda a descoberto akun margin jual kosong',
       () => openMarginTool(), 'trading'],
     ['possize', 'invest', '🎯', tr('t.position-size-from-a-stop.65a900', 'Position size from a stop', '損切りから株数'), tr('t.shares-for-the-loss-you.2c2739', 'Shares for the loss you allow, and risk:reward', '許す損失からの株数とリスクリワード'),
-      'position size sizing risk stop loss cut reward ratio shares lot trading 損切り ロスカット 株数 資金管理 リスク リスクリワード 利確 単元 そんぎり Positionsgröße Risiko Stop-Loss tamaño de posición riesgo stop taille de position risque stop 손절 포지션 리스크 손익비 停損 部位 風險 報酬',
+      'position size sizing risk stop loss cut reward ratio shares lot trading 損切り ロスカット 株数 資金管理 リスク リスクリワード 利確 単元 そんぎり Positionsgröße Risiko Stop-Loss tamaño de posición riesgo stop taille de position risque stop 손절 포지션 리스크 손익비 停損 部位 風險 報酬 dimensione della posizione rischio tamanho da posição risco ukuran posisi risiko',
       () => openPosSizeTool(), 'trading'],
     ['yield', 'invest', '📈', tr('t.yield-per-pbr-growth.00136d', 'Yield, PER, PBR, growth', '利回り・PER・PBR・複利'), tr('t.dividend-yield-per-pbr.168046', 'Dividend yield, PER, PBR, compound growth and saving', '配当利回り・PER・PBR、複利と積立の伸び'),
-      'dividend yield per pbr pe ratio p/e p/b roe eps bps book value compound growth cagr invest saving 配当 利回り 株価収益率 株価純資産倍率 自己資本利益率 複利 積立 年平均成長率 はいとう りまわり Dividende Rendite KGV KBV Zinseszins Wachstum dividendo rentabilidad crecimiento interés compuesto dividende rendement croissance intérêts composés 배당 수익률 복리 성장률 股利 殖利率 本益比 股價淨值比 複利 成長率',
+      'dividend yield per pbr pe ratio p/e p/b roe eps bps book value compound growth cagr invest saving 配当 利回り 株価収益率 株価純資産倍率 自己資本利益率 複利 積立 年平均成長率 はいとう りまわり Dividende Rendite KGV KBV Zinseszins Wachstum dividendo rentabilidad crecimiento interés compuesto dividende rendement croissance intérêts composés 배당 수익률 복리 성장률 股利 殖利率 本益比 股價淨值比 複利 成長率 dividendo rendimento crescita crescimento dividen imbal hasil pertumbuhan',
       () => openYieldTool()],
     ['carry', 'invest', '📆', tr('t.margin-interest-and-lending.738625', 'Margin interest and lending fee', '金利・貸株料（日割り）'), tr('t.the-cost-of-holding-a-margin.a644b4', 'The cost of holding a margin position, by the day', '信用取引の建玉を持つ費用を日割りで'),
-      'margin interest lending fee borrow short cost days daily carry 金利 買方金利 貸株料 日歩 日割り 信用 費用 きんり かしかぶりょう Sollzins Leihgebühr Zinsen interés préstamo de valores comisión intérêts frais d\'emprunt 이자 대주 수수료 融資利息 借券費 利息',
+      'margin interest lending fee borrow short cost days daily carry 金利 買方金利 貸株料 日歩 日割り 信用 費用 きんり かしかぶりょう Sollzins Leihgebühr Zinsen interés préstamo de valores comisión intérêts frais d\'emprunt 이자 대주 수수료 融資利息 借券費 利息 interessi prestito titoli commissione juros aluguel de ações taxa bunga pinjam saham biaya',
       () => openCarryTool(), 'trading'],
     ['fxstock', 'invest', '💱', tr('t.foreign-stocks-in-your-money.633222', 'Foreign stocks in your money', '外国株を自国通貨で'), tr('t.value-and-profit-with-the.b4e79a', 'Value and profit with the exchange rate, split into price and rate', '為替レートで評価額と損益（株価と為替の分）'),
-      'foreign stock us stocks exchange rate currency dollar profit fx 外国株 米国株 海外株 為替 円 ドル 為替差益 為替差損 がいこくかぶ かわせ ausländische Aktien Wechselkurs acciones extranjeras tipo de cambio actions étrangères taux de change 해외주식 미국주식 환율 外國股票 美股 匯率',
+      'foreign stock us stocks exchange rate currency dollar profit fx 外国株 米国株 海外株 為替 円 ドル 為替差益 為替差損 がいこくかぶ かわせ ausländische Aktien Wechselkurs acciones extranjeras tipo de cambio actions étrangères taux de change 해외주식 미국주식 환율 外國股票 美股 匯率 azioni estere cambio valuta ações estrangeiras câmbio saham luar negeri kurs',
       () => openFxStockTool()],
-    ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days after, age', '日数の差、○日後、年齢'),
-      'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡',
+    ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days later, age', '日数の差、○日後、年齢'),
+      'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender',
       () => openDateTool()],
     ['time', 'time', '⏱', tr('t.times.4b0f91', 'Times', '時間'), tr('t.h-mm-plus-or-minus-hours.3b69de', 'h:mm plus or minus, hours worked and pay', '時:分の足し引き、勤務時間と給料'),
-      'time hours minutes add work shift wage pay hourly 時間 時刻 勤務時間 時給 給料 休憩 じかん Zeit Stunden Arbeitszeit Stundenlohn tiempo horas jornada salario temps heures travail salaire 시간 근무 시급 時間 工時 時薪',
+      'time hours minutes add work shift wage pay hourly 時間 時刻 勤務時間 時給 給料 休憩 じかん Zeit Stunden Arbeitszeit Stundenlohn tiempo horas jornada salario temps heures travail salaire 시간 근무 시급 時間 工時 時薪 ora ore minuti turno paga hora horas minutos jornada salário waktu jam menit kerja upah gaji',
       () => openTimeTool()],
     ['flat', 'geo', '📐', tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形'), tr('t.area-and-perimeter-of-a.677aff', 'Area and perimeter of a circle, rectangle, triangle, trapezoid…', '円・長方形・三角形・台形などの面積と周の長さ'),
-      'area perimeter circle rectangle triangle trapezoid ellipse sector polygon 面積 周 円 長方形 三角形 台形 楕円 扇形 めんせき えん さんかくけい Fläche Umfang Kreis Rechteck Dreieck Trapez área perímetro círculo rectángulo triángulo aire périmètre cercle rectangle triangle 넓이 둘레 원 직사각형 삼각형 面積 周長 圓 長方形 三角形 梯形',
+      'area perimeter circle rectangle triangle trapezoid ellipse sector polygon 面積 周 円 長方形 三角形 台形 楕円 扇形 めんせき えん さんかくけい Fläche Umfang Kreis Rechteck Dreieck Trapez área perímetro círculo rectángulo triángulo aire périmètre cercle rectangle triangle 넓이 둘레 원 직사각형 삼각형 面積 周長 圓 長方形 三角形 梯形 perimetro cerchio rettangolo triangolo trapezio perímetro círculo retângulo triângulo trapézio luas keliling lingkaran persegi panjang segitiga trapesium',
       () => openShapes(2)],
     ['solids', 'geo', '🧊', tr('t.solids.5cbc19', 'Solids', '立体の図形'), tr('t.volume-and-surface-of-a.5632f9', 'Volume and surface of a sphere, cylinder, cone, box, pyramid…', '球・円柱・円錐・直方体・角錐などの体積と表面積'),
-      'volume surface sphere cylinder cone cube box pyramid frustum torus pipe weight density 体積 表面積 球 円柱 円錐 直方体 立方体 角錐 円錐台 パイプ 重さ 密度 たいせき Volumen Oberfläche Kugel Zylinder Kegel Quader Pyramide Gewicht volumen superficie esfera cilindro cono pirámide peso volume surface sphère cylindre cône pyramide poids 부피 겉넓이 구 원기둥 원뿔 무게 體積 表面積 球 圓柱 圓錐 重量',
+      'volume surface sphere cylinder cone cube box pyramid frustum torus pipe weight density 体積 表面積 球 円柱 円錐 直方体 立方体 角錐 円錐台 パイプ 重さ 密度 たいせき Volumen Oberfläche Kugel Zylinder Kegel Quader Pyramide Gewicht volumen superficie esfera cilindro cono pirámide peso volume surface sphère cylindre cône pyramide poids 부피 겉넓이 구 원기둥 원뿔 무게 體積 表面積 球 圓柱 圓錐 重量 sfera cilindro cono cubo piramide superficie peso esfera pirâmide superfície bola tabung silinder kerucut kubus limas luas permukaan berat',
       () => openShapes(3)],
     ['tanks', 'geo', '🛢', tr('t.tanks-liquid-and-level.8102de', 'Tanks: liquid and level', '容器の液量'), tr('t.amount-of-liquid-from-its.947b50', 'Amount of liquid from its height in a tank, and the height for an amount', 'タンクの液面の高さから液量、液量から高さ'),
-      'tank liquid level height amount litre liter fuel water oil container タンク 容器 液量 液面 水位 灯油 たんく えきりょう Tank Füllstand Flüssigkeit Liter tanque depósito nivel líquido litros réservoir cuve niveau liquide litres 탱크 용기 수위 액량 油槽 水塔 液位 容量',
+      'tank liquid level height amount litre liter fuel water oil container タンク 容器 液量 液面 水位 灯油 たんく えきりょう Tank Füllstand Flüssigkeit Liter tanque depósito nivel líquido litros réservoir cuve niveau liquide litres 탱크 용기 수위 액량 油槽 水塔 液位 容量 serbatoio cisterna livello liquido litri tanque reservatório nível líquido litros tangki tandon cairan',
       () => openShapes(4)],
     ['sections', 'geo', '📏', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), tr('t.cross-sections-or-a-grid-of.205271', 'Cross sections or a grid of heights (earthwork, ponds)', '断面積の表や、格子の点の高さから（土量・池など）'),
-      'cross section measured earthwork soil grid heights simpson average end area 断面 土量 点高法 平均断面法 シンプソン 盛土 切土 どりょう Querschnitt Erdmasse Aushub sección transversal movimiento de tierras profil en travers cubature terrassement 단면 토량 斷面 土方',
+      'cross section measured earthwork soil grid heights simpson average end area 断面 土量 点高法 平均断面法 シンプソン 盛土 切土 どりょう Querschnitt Erdmasse Aushub sección transversal movimiento de tierras profil en travers cubature terrassement 단면 토량 斷面 土方 sezione trasversale volume di terra scavo seção transversal terraplenagem escavação penampang melintang volume tanah galian',
       () => openSections()],
     ['revolution', 'geo', '🔄', tr('t.solid-of-revolution-graph.a453a4', 'Solid of revolution (graph)', '回転体（グラフ）'), tr('t.turn-the-region-between-two.1d9937', 'Turn the region between two curves around an axis', '2 つの曲線の間を軸のまわりに回した立体'),
-      'revolution solid rotate axis washer shell volume make 回転体 回転 体積 軸 立体 立体にする かいてんたい りったい Rotationskörper Drehkörper Körper Volumen sólido de revolución sólido volumen solide de révolution solide volume 회전체 입체 부피 旋轉體 立體 體積',
+      'revolution solid rotate axis washer shell volume make 回転体 回転 体積 軸 立体 立体にする かいてんたい りったい Rotationskörper Drehkörper Körper Volumen sólido de revolución sólido volumen solide de révolution solide volume 회전체 입체 부피 旋轉體 立體 體積 solido di rotazione sólido de revolução benda putar',
       () => openRevolutionTool()],
     // 1.12.0 (D2, QCalc Pro): a solid from a measured profile
     // (2.0.0, group 4) CAD drawings and models
     // ((2.0.0, items 28–31) its gate is the tool's own: QCalc Pro, tried once for free (cadOk); the key 'cad_tool' is not a gate)
     ['cad', 'geo', '🗂', tr('t.cad-drawings-and-models.90db13', 'CAD drawings and models', 'CAD の図面とモデル'), tr('t.open-dxf-svg-stl-obj-ply.804c8e', 'Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring', 'DXF・SVG・STL・OBJ・PLY・STEP・IGES を開く：レイヤー、3D、断面、計測'),
-      'cad dxf svg stl obj ply step stp iges igs mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面',
+      'cad dxf svg stl obj ply step stp iges igs mesh model 3d drawing drawings plan blueprint layer layers units insunits autocad librecad jw_cad inkscape fusion freecad blender 3d printer vector open file measure measuring distance diameter hole area volume weight section cut 図面 製図 CAD レイヤー 単位 ベクター ファイルを開く 3D モデル メッシュ 3D プリンター 計測 寸法 距離 直径 穴 面積 体積 重さ 断面 Zeichnung Modell plano dibujo modelo dessin plan modèle 도면 모델 圖面 模型 disegno modello desenho modelo planta gambar model',
       () => openCAD(), 'cad_tool'],
     // ((2.0.0, item 33) AR measuring with the camera (ARCore): the distance and the height free; floors and boxes QCalc Pro ('ar_work', 12-07 23:58)
     ['ar', 'geo', '📷', tr('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), tr('t.distance-height-floor-area.33ec31', 'Distance, height, floor area and boxes (volume, weight) with the camera', 'カメラで距離・高さ・床の面積・箱（体積・重さ）を測る'),
       'ar augmented reality arcore camera measure measuring tape measure distance length height floor area room box volume weight size dimensions width depth 拡張現実 AR カメラ 計測 測る 巻き尺 メジャー 距離 長さ 高さ 床 面積 部屋 箱 体積 重さ 寸法 幅 奥行き かくちょうげんじつ けいそく Kamera messen Maßband Entfernung Höhe Bodenfläche Raum Kiste Volumen realidad aumentada cámara medir cinta métrica distancia altura superficie habitación caja réalité augmentée caméra mesurer mètre ruban distance hauteur surface pièce boîte 증강현실 카메라 측정 줄자 거리 높이 바닥 면적 상자 부피 擴增實境 相機 測量 捲尺 距離 高度 地板 面積 箱子 體積 realtà aumentata fotocamera misurare metro distanza altezza superficie scatola realidade aumentada câmera medir trena distância altura área caixa realitas tertambah kamera mengukur meteran jarak tinggi luas lantai kotak',
       () => openAR(), 'ar'],
     ['profile', 'geo', '🏺', tr('t.solid-from-a-profile.6abbc0', 'Solid from a profile', '輪郭から回転体'), tr('t.positions-and-diameters.04141a', 'Positions and diameters along an axis: volume, capacity, weight, surface', '軸に沿った位置と直径から：体積・容量・重さ・表面積'),
-      'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮',
+      'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮 profilo pezzo tornito albero vaso perfil peça torneada eixo profil benda bubut poros vas',
       () => openProfileTool()],
     // ((2.0.0, group 2, item 10) a ruler and a protractor on the screen, set with a coin (free)
-    ['ruler', 'geo', '📏', tr('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), tr('t.set-once-with-a-coin-measure.674ad9', 'Set once with a coin; measure a length or an angle and use it in Shapes, tanks, the notes or the history', '硬貨で一度合わせて、長さや角度を測り、図形・容器・メモ・履歴で使う'),
+    ['ruler', 'geo', '📏', tr('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), tr('t.set-once-with-a-coin-measure.674ad9', 'Set once with a coin; measure a length or an angle and use it in Shapes, tanks, the notes or the history', '硬貨で一度大きさを合わせれば、長さや角度を測って、図形・容器・メモ・履歴で使えます'),
       'ruler protractor screen measure length angle mm cm inch coin calibrate on screen tape measure scale 定規 ものさし 分度器 画面 測る 長さ 角度 ミリ センチ インチ 硬貨 1円玉 合わせる じょうぎ ぶんどき Lineal Winkelmesser Bildschirm messen regla transportador pantalla règle rapporteur écran 자 각도기 화면 尺 量角器 螢幕 righello goniometro schermo régua transferidor tela penggaris busur derajat layar',
       () => openIT('ruler')],
     ['area2d', 'geo', '📈', tr('t.area-and-length-in-a-graph.7ad0f3', 'Area and length in a graph', 'グラフの面積・長さ'), tr('t.area-between-curves-and-the.e371c0', 'Area between curves and the length of a curve', '曲線の間の面積、曲線の長さ'),
-      'area integral between curves length curve graph 面積 積分 曲線 長さ めんせき Fläche Integral Kurvenlänge área integral longitud de curva aire intégrale longueur 넓이 적분 곡선 길이 面積 積分 曲線 長度',
+      'area integral between curves length curve graph 面積 積分 曲線 長さ めんせき Fläche Integral Kurvenlänge área integral longitud de curva gráfica gráfico aire intégrale longueur 넓이 적분 곡선 길이 面積 積分 曲線 長度 area integrale tra curve lunghezza área entre curvas comprimento luas integral kurva panjang',
       () => openAreaTool()],
     // 1.18.0 (②): physics formulas (free; your own formulas saved: the key physics_own)
-    ['physics', 'learn', '⚛', tr('t.physics-formulas.bb972f', 'Physics formulas', '物理の公式'), tr('t.46-formulas-the-quantity-you.c4c075', '46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を、単位と確かめつきで'),
-      'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量',
+    ['physics', 'learn', '⚛', tr('t.physics-formulas.bb972f', 'Physics formulas', '物理の公式'), tr('t.46-formulas-the-quantity-you.c4c075', '46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を求めます。単位つきで、検算もします'),
+      'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía fricción rozamiento capacitor condensador voltaje tensión physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量 fisica formula forza energia tensione resistenza física fórmula força tensão resistência fisika rumus gaya energi tegangan hambatan',
       () => openPhysicsTool()],
     // 1.18.0 (⑤): practice problems (free; printing them for a class: the key practice_print)
     ['practice', 'learn', '✏️', tr('t.practice-problems.deb54a', 'Practice problems', '練習問題'), tr('t.equations-derivatives-and-it.2f49fe', 'Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer', '方程式・微分・IT の数学（基数変換・2 の補数・確率・稼働率・サブネット・待ち行列）を 3 段階で：答えはエンジンが確かめます'),
-      'binary decimal hexadecimal base conversion two’s complement probability dice bayes availability mtbf subnet hosts broadcast queue m/m/1 utilization 基数変換 2 進数 16 進数 補数 確率 さいころ ベイズ 稼働率 サブネット ホスト数 ブロードキャスト 待ち行列 利用率 practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分',
+      'binary decimal hexadecimal base conversion two’s complement probability dice bayes availability mtbf subnet hosts broadcast queue m/m/1 utilization 基数変換 2 進数 16 進数 補数 確率 さいころ ベイズ 稼働率 サブネット ホスト数 ブロードキャスト 待ち行列 利用率 practice problems exercise quiz drill test homework equation linear quadratic derivative differentiate solve answer check hint teacher print worksheet 練習 問題 練習問題 ドリル テスト 宿題 方程式 一次方程式 二次方程式 微分 導関数 答え合わせ ヒント 先生 プリント れんしゅう もんだい Übung Aufgaben Gleichung Ableitung práctica ejercicios ecuación derivada exercices entraînement équation dérivée 연습 문제 방정식 미분 練習 題目 方程式 微分 esercizi equazione derivata exercícios equação latihan soal persamaan turunan',
       () => openPracticeTool()],
     // ((2.0.0, group 1) IT and computing: it.js, free (the reviewer's rules of 12-06: what is learnt is free)
     // (2.0.0, item 27) the index of IT math
     ['itmath', 'it', '🗺', tr('t.it-math-the-index.386fba', 'IT math: the index', 'IT の数学：目次'), tr('t.the-fields-of-computing-each.c1d3f0', 'The fields of computing, each with its tools, the cards of its math and practice problems', '情報の分野ごとに、道具・数学のカード・練習問題'),
-      'it math index fields contents syllabus computing information technology exam fundamental applied information technology engineer study map 目次 分野 IT の数学 情報 数学 基本情報 応用情報 情報処理 試験 勉強 学習 一覧',
+      'it math index fields contents syllabus computing information technology exam fundamental applied information technology engineer study map 目次 分野 IT の数学 情報 数学 基本情報 応用情報 情報処理 試験 勉強 学習 一覧 Informatik Mathematik informática matemáticas informatique mathématiques 정보 수학 資訊 數學 informatica matematica matemática informatika matematika',
       () => openITIndex()],
     ['sets', 'it', '∪', tr('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図'), tr('t.complement-power-set-and.70cf72', '∪ ∩ − Δ, complement, ∈ ⊆, power set and product, with a Venn diagram', '∪・∩・差・対称差・補集合・∈・⊆・べき集合・直積とベン図'),
       'set sets union intersection difference symmetric complement venn diagram subset element power product cardinality 集合 和集合 積集合 共通部分 差集合 対称差 補集合 ベン図 部分集合 真部分集合 要素 べき集合 直積 要素の数 しゅうごう べんず Menge Vereinigung Schnittmenge Differenz Komplement Venn-Diagramm Teilmenge Potenzmenge conjunto unión intersección diferencia complemento diagrama de Venn subconjunto ensemble union intersection différence complémentaire diagramme de Venn sous-ensemble 집합 합집합 교집합 차집합 여집합 벤다이어그램 부분집합 集合 聯集 交集 差集 補集 文氏圖 子集 insieme unione intersezione differenza complemento diagramma di Venn conjunto união interseção diferença complemento diagrama de Venn himpunan gabungan irisan selisih komplemen diagram Venn',
@@ -131,7 +131,7 @@
     ['automata', 'it', '◎', tr('t.finite-automata-dfa-nfa.7343ea', 'Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), tr('t.a-k-q-f-the-state-diagram.ad86dc', 'A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time', 'A = ⟨K, Σ, δ, q₀, F⟩、状態遷移図、文字列を 1 文字ずつ動かす'),
       'automaton automata finite state machine dfa nfa epsilon transition diagram state accept reject tape alphabet delta regular language オートマトン 有限オートマトン 状態遷移図 状態遷移表 決定性 非決定性 受理 状態 遷移 初期状態 受理状態 テープ 正規言語 おーとまとん じょうたいせんいず Automat endlicher Automat Zustandsdiagramm Übergang akzeptieren autómata finito diagrama de estados transición aceptar automate fini diagramme d’états transition accepter 오토마타 유한 오토마톤 상태 전이도 수락 自動機 有限自動機 狀態轉移圖 接受 automa a stati finiti diagramma degli stati transizione autômato finito diagrama de estados transição aceitar automata hingga diagram keadaan transisi diterima',
       () => openIT('automata')],
-    ['regex', 'it', '⇆', tr('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), tr('t.test-strings-with-the-parts.99cd14', 'Test strings with the parts in colours, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA', '文字列を試す（部品ごとに色）、構文図と意味、すべての一致、置換、NFA・DFA・最小 DFA'),
+    ['regex', 'it', '⇆', tr('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), tr('t.test-strings-with-the-parts.99cd14', 'Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA', '文字列を試す（部品ごとに色）、構文図と意味、すべての一致、置換、NFA・DFA・最小 DFA'),
       'regular expression regex tester test match matches replace extract grep pattern railroad syntax diagram capture group digit phone postal code date email 正規表現 テスト 試す 一致 置換 抽出 パターン 構文図 線路図 グループ 電話番号 郵便番号 日付 メール regex tester expresión regular probar coincidencia reemplazar expression régulière tester correspondance remplacer regulärer Ausdruck testen Treffer ersetzen 정규식 테스트 일치 치환 正規表示式 測試 比對 取代 regular expression thompson nfa dfa subset construction powerset minimize minimization state elimination equivalent language grep 正規表現 トンプソン 部分集合構成法 最小化 状態消去 同値 言語 せいきひょうげん regulärer Ausdruck Teilmengenkonstruktion Minimierung expresión regular construcción de subconjuntos minimización expression régulière construction des sous-ensembles minimisation 정규 표현식 부분집합 구성 최소화 正規表示式 子集構造 最小化 espressione regolare costruzione dei sottoinsiemi minimizzazione expressão regular construção de subconjuntos minimização ekspresi reguler konstruksi subhimpunan minimisasi',
       () => openIT('regex')],
     ['machines', 'it', '↻', tr('t.sequential-machines-mealy.d971dd', 'Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), tr('t.the-state-table-b-1-the.a9d0cd', 'The state table (B/1), the diagram (1/0), the outputs of an input string step by step', '状態遷移表（B/1）、状態遷移図（1/0）、入力の列から出力の列を 1 手ずつ'),
@@ -148,14 +148,14 @@
       'pert cpm critical path method project schedule task tasks dependency predecessor duration earliest latest start finish float slack total free gantt chart working days holidays milestone three point estimate クリティカルパス パート PERT アローダイアグラム 日程 工程 作業 先行作業 所要日数 最早開始 最遅開始 余裕日数 全余裕 自由余裕 ガントチャート 稼働日 休日 マイルストーン 三点見積り くりてぃかるぱす Netzplan kritischer Pfad Puffer Gantt Arbeitstage ruta crítica holgura diagrama de Gantt chemin critique marge diagramme de Gantt 주공정 크리티컬 패스 간트 차트 要徑 甘特圖 percorso critico margine diagramma di Gantt caminho crítico folga gráfico de Gantt jalur kritis',
       () => openIT('pert')],
     // ((2.0.0, group 2, item 9) pushdown automata and Turing machines: the stack and the tape drawn, step by step (free)
-    ['pda', 'it', '⊻', tr('t.pushdown-automata-pda.816568', 'Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), tr('t.the-stack-drawn-one-step-at.fd635f', 'The stack drawn, one step at a time forwards and backwards; deterministic or not, the strings accepted', 'スタックを絵で、1 手ずつ進む・戻る。決定性かどうか、受理する文字列'),
+    ['pda', 'it', '⊻', tr('t.pushdown-automata-pda.816568', 'Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), tr('t.the-stack-drawn-one-step-at.fd635f', 'The stack drawn, one step at a time forward and backward; deterministic or not, the strings accepted', 'スタックを絵で、1 手ずつ進む・戻る。決定性かどうか、受理する文字列'),
       'pushdown automaton automata pda dpda stack context free language push pop epsilon accept empty stack final state anbn parentheses palindrome プッシュダウン オートマトン スタック 文脈自由 言語 積む 降ろす 受理 空 ぷっしゅだうん Kellerautomat Stapel kontextfrei autómata de pila pila autómate à pile pile 푸시다운 오토마타 스택 下推自動機 堆疊 automa a pila pilha autômato de pilha automata pushdown tumpukan',
       () => openIT('pda')],
-    ['turing', 'it', '▭', tr('t.turing-machines.dfd94c', 'Turing machines', 'チューリング機械'), tr('t.the-tape-and-the-head-drawn.23646c', 'The tape and the head drawn, one step at a time forwards and backwards, a limit of steps', 'テープとヘッドを絵で、1 手ずつ進む・戻る、手数の上限'),
+    ['turing', 'it', '▭', tr('t.turing-machines.dfd94c', 'Turing machines', 'チューリング機械'), tr('t.the-tape-and-the-head-drawn.23646c', 'The tape and the head drawn, one step at a time forward and backward, a limit of steps', 'テープとヘッドを絵で、1 手ずつ進む・戻る、手数の上限'),
       'turing machine tm tape head state move left right blank halt accept reject computation algorithm binary increment addition palindrome チューリング機械 チューリングマシン テープ ヘッド 状態 停止 受理 拒否 計算 ちゅーりんぐ Turingmaschine Band Kopf máquina de Turing cinta cabezal machine de Turing ruban tête 튜링 기계 테이프 헤드 圖靈機 紙帶 讀寫頭 macchina di Turing nastro testina máquina de Turing fita cabeçote mesin Turing pita kepala',
       () => openIT('turing')],
     // ((2.0.0, group 3) the math of IT, each tool in a file of its own (it-*.js); what is learnt is free
-    ['numrep', 'it', '⒉', tr('t.number-representation-and.2f678c', 'Number representation and errors', '数値表現と誤差'), tr('t.bases-2-36-with-fractions.7f1064', 'Bases 2–36 with fractions, complements, IEEE 754 in colours, zoned and packed decimals, the errors of floating point', '基数変換（小数も）、補数、IEEE 754 を色分けで、ゾーン・パック 10 進数、浮動小数点の誤差'),
+    ['numrep', 'it', '⒉', tr('t.number-representation-and.2f678c', 'Number representation and errors', '数値表現と誤差'), tr('t.bases-2-36-with-fractions.7f1064', 'Bases 2–36 with fractions, complements, IEEE 754 in colors, zoned and packed decimals, the errors of floating point', '基数変換（小数も）、補数、IEEE 754 を色分けで、ゾーン・パック 10 進数、浮動小数点の誤差'),
       'number representation base radix conversion binary octal decimal hexadecimal fraction recurring complement two\'s one\'s ieee 754 floating point float double single half precision exponent mantissa fraction bias subnormal denormal nan infinity zoned packed decimal bcd error cancellation loss rounding truncation overflow underflow absolute relative 基数変換 進数 2進数 16進数 小数 循環小数 補数 2の補数 1の補数 浮動小数点 単精度 倍精度 半精度 指数部 仮数部 バイアス 非正規化数 ゾーン10進数 パック10進数 誤差 桁落ち 情報落ち 丸め誤差 打切り誤差 オーバーフロー アンダーフロー 絶対誤差 相対誤差 きすうへんかん ふどうしょうすうてん ごさ Zahlendarstellung Basis Zweierkomplement Gleitkomma Fehler Auslöschung representación base complemento coma flotante error représentation base complément virgule flottante erreur rappresentazione complemento virgola mobile errore representação complemento ponto flutuante erro representasi basis komplemen floating point galat 진법 변환 보수 부동소수점 오차 基數轉換 補數 浮點數 誤差',
       () => openIT('numrep')],
     ['circuit', 'it', '⊐', tr('t.predicate-logic-and-logic.a3fed2', 'Predicate logic and logic circuits', '述語論理と論理回路'), tr('t.and-with-counterexamples.8ee0e0', '∀ and ∃ with counterexamples, gates, a circuit from an expression with switches, adders, flip-flops with a timing chart', '∀・∃と反例、ゲート、式から回路（スイッチつき）、加算器、フリップフロップとタイミングチャート'),
@@ -188,7 +188,7 @@
     ['ml', 'data', '🤖', tr('t.ai-and-machine-learning.1743b5', 'AI and machine learning', 'AI・機械学習'), tr('t.confusion-matrix-measures.a177ed', 'Confusion matrix measures, ROC and AUC, regression errors and R², standardization, k-means, gradient descent, the perceptron, cross-validation, activations and softmax with temperature, entropy and Gini', '混同行列の指標、ROC と AUC、回帰の誤差と R²、標準化・正規化、k-means、勾配降下法、パーセプトロン、交差検証、活性化関数と温度つきソフトマックス、エントロピーとジニ'),
       'ai artificial intelligence machine learning ml confusion matrix accuracy precision recall sensitivity specificity f1 score true positive false positive roc curve auc regression metrics mae mse rmse mape r squared standardization standardize z-score normalization min max scaling k-means clustering centroid gradient descent learning rate perceptron neural network weights cross validation k-fold leave one out activation function sigmoid tanh relu softmax temperature entropy gini impurity information gain decision tree 人工知能 AI 機械学習 混同行列 正解率 適合率 再現率 感度 特異度 F値 F1 真陽性 偽陽性 ROC曲線 AUC 回帰 MAE MSE RMSE MAPE 決定係数 標準化 正規化 zスコア k平均法 クラスタリング 勾配降下法 学習率 パーセプトロン ニューラルネットワーク 重み 交差検証 k分割 活性化関数 シグモイド ReLU ソフトマックス 温度 エントロピー ジニ不純度 情報利得 決定木 künstliche Intelligenz maschinelles Lernen Konfusionsmatrix Genauigkeit Präzision Sensitivität ROC AUC Standardisierung Normalisierung k-Means Gradientenverfahren Perzeptron Kreuzvalidierung Aktivierungsfunktion Softmax Entropie Gini Informationsgewinn inteligencia artificial aprendizaje automático matriz de confusión exactitud precisión exhaustividad ROC AUC estandarización normalización k-medias descenso de gradiente perceptrón validación cruzada función de activación softmax entropía Gini ganancia de información intelligence artificielle apprentissage automatique matrice de confusion exactitude précision rappel ROC AUC standardisation normalisation k-moyennes descente de gradient perceptron validation croisée fonction d’activation softmax entropie Gini gain d’information intelligenza artificiale apprendimento automatico matrice di confusione accuratezza precisione richiamo ROC AUC standardizzazione normalizzazione k-means discesa del gradiente percettrone validazione incrociata funzione di attivazione softmax entropia Gini guadagno di informazione inteligência artificial aprendizado de máquina matriz de confusão acurácia precisão revocação ROC AUC padronização normalização k-médias gradiente descendente perceptron validação cruzada função de ativação softmax entropia Gini ganho de informação kecerdasan buatan pembelajaran mesin matriks kebingungan akurasi presisi recall ROC AUC standardisasi normalisasi k-means penurunan gradien perceptron validasi silang fungsi aktivasi softmax entropi Gini perolehan informasi 인공지능 머신러닝 혼동 행렬 정확도 정밀도 재현율 ROC AUC 표준화 정규화 k-평균 경사 하강법 퍼셉트론 교차 검증 활성화 함수 소프트맥스 엔트로피 지니 정보 이득 人工智慧 機器學習 混淆矩陣 準確率 精確率 召回率 ROC AUC 標準化 正規化 k平均 梯度下降 感知器 交叉驗證 活化函數 softmax 熵 吉尼 資訊增益',
       () => openIT('ml')],
-    ['prac', 'it', '🛠', tr('t.practical-it-calculations.590897', 'Practical IT calculations', '実務の IT 計算'), tr('t.ipv4-subnets-split-vlsm.9b74a3', 'IPv4 subnets split (VLSM), aggregated and looked up, IPv6, KB and KiB, backup windows, SLA and downtime, servers needed (M/M/c), text as UTF-8, UTF-16 and Shift_JIS, bytes to text, CRC-32 and SHA, UNIX time and ISO 8601, chmod and umask, bit masks, colours and contrast ratio', 'IPv4 サブネットの分割（VLSM）・集約・検索、IPv6、KB と KiB、バックアップ時間、SLA と停止時間、必要な台数（M/M/c）、文字の UTF-8・UTF-16・Shift_JIS、バイトから文字、CRC-32 と SHA、UNIX 時間と ISO 8601、chmod と umask、ビットマスク、色とコントラスト比'),
+    ['prac', 'it', '🛠', tr('t.practical-it-calculations.590897', 'Practical IT calculations', '実務の IT 計算'), tr('t.ipv4-subnets-split-vlsm.9b74a3', 'IPv4 subnets split (VLSM), aggregated and looked up, IPv6, KB and KiB, backup windows, SLA and downtime, servers needed (M/M/c), text as UTF-8, UTF-16 and Shift_JIS, bytes to text, CRC-32 and SHA, UNIX time and ISO 8601, chmod and umask, bit masks, colors and contrast ratio', 'IPv4 サブネットの分割（VLSM）・集約・検索、IPv6、KB と KiB、バックアップ時間、SLA と停止時間、必要な台数（M/M/c）、文字の UTF-8・UTF-16・Shift_JIS、バイトから文字、CRC-32 と SHA、UNIX 時間と ISO 8601、chmod と umask、ビットマスク、色とコントラスト比'),
       'ipv4 ipv6 subnet subnetting split vlsm cidr prefix netmask supernet aggregate summarize route summarization longest prefix match acl routing table eui-64 mac address kb kib mb mib gb gib tb tib binary prefix decimal prefix byte bit backup window incremental differential full backup restore retention sla availability uptime downtime nines m/m/c servers staffing call centre call center service level erlang c queue unicode code point utf-8 utf-16 surrogate shift_jis sjis euc-jp mojibake encoding decode base64 url encode percent encoding hex dump crc32 crc-32 sha-1 sha-256 sha-512 checksum hash unix time epoch timestamp iso 8601 time zone 2038 chmod umask permissions rwx setuid sticky bit mask bitmask flags and or xor shift colour color hex rgb hsl contrast ratio wcag accessibility サブネット 分割 集約 経路集約 ルート集約 最長一致 ルーティングテーブル プレフィックス サブネットマスク IPv6 アドレス 省略 EUI-64 キロバイト キビバイト 2進接頭語 バックアップ 増分 差分 フルバックアップ 復元 世代 稼働率 停止時間 SLA ナイン 窓口数 台数 コールセンター サービスレベル アーラン 文字コード コードポイント サロゲートペア シフトJIS 文字化け デコード エンコード Base64 URLエンコード 16進ダンプ CRC32 ハッシュ値 SHA-256 UNIX時間 エポック秒 タイムスタンプ タイムゾーン 2038年問題 パーミッション 権限 ビットマスク フラグ 論理積 論理和 排他的論理和 シフト 色 カラーコード コントラスト比 アクセシビリティ Subnetz Subnetting Routenzusammenfassung Präfix Netzmaske Verfügbarkeit Ausfallzeit Datensicherung inkrementell differenziell Zeichenkodierung Zeitstempel Zeitzone Berechtigungen Bitmaske Farbe Kontrastverhältnis subred división agregación de rutas máscara de red disponibilidad tiempo de inactividad copia de seguridad incremental diferencial codificación marca de tiempo zona horaria permisos máscara de bits color contraste sous-réseau agrégation de routes masque disponibilité temps d’arrêt sauvegarde incrémentale différentielle encodage horodatage fuseau horaire permissions masque de bits couleur contraste sottorete aggregazione maschera disponibilità tempo di fermo backup incrementale differenziale codifica marca temporale fuso orario permessi maschera di bit colore contrasto sub-rede agregação de rotas máscara disponibilidade tempo de inatividade backup incremental diferencial codificação carimbo de tempo fuso horário permissões máscara de bits cor contraste subnet agregasi rute netmask ketersediaan waktu henti cadangan inkremental diferensial pengodean stempel waktu zona waktu izin bitmask warna kontras 서브넷 분할 경로 요약 넷마스크 가용성 다운타임 백업 증분 차등 문자 인코딩 타임스탬프 시간대 권한 비트마스크 색상 명암비 子網路 子網切割 路由彙總 網路遮罩 可用率 停機時間 備份 增量 差異 字元編碼 時間戳記 時區 權限 位元遮罩 顏色 對比度',
       () => openIT('prac')],
     ['testd', 'it', '🧪', tr('t.test-design.7b32da', 'Test design', 'テスト設計'), tr('t.equivalence-classes-and.48dde1', 'Equivalence classes and boundary values on a number line, decision tables checked for contradictions and missing rules, pairwise tests with constraints, the coverage of a decision (C1, C2, MC/DC) with the smallest sets', '数直線で同値分割と境界値、デシジョンテーブルの矛盾と抜け、制約つきのペアワイズ、判定の網羅（C1・C2・MC/DC）と最小のテストの組'),
@@ -201,9 +201,6 @@
       'graphics games game math computer graphics cg homogeneous coordinates transformation matrix affine translate rotate rotation scale scaling shear reflect reflection mirror 2d 3d 4x4 3x3 rodrigues vector vectors dot product inner product cross product outer product scalar product norm length magnitude angle between vectors projection unit vector normal parallelogram area distance point line segment perpendicular foot collision lerp linear interpolation inverse lerp remap easing smoothstep ease in ease out color gradient bezier bézier curve control point de casteljau bernstein tangent arc length quaternion slerp axis angle euler angles gimbal lock unity unreal 同次座標 座標変換 変換行列 アフィン変換 平行移動 回転 拡大 縮小 せん断 対称移動 鏡映 ベクトル 内積 外積 なす角 正射影 単位ベクトル 法線 面積 点と直線の距離 垂線 当たり判定 線形補間 補間 イージング ベジェ曲線 ベジエ 制御点 接線 曲線の長さ クォータニオン 四元数 ゲーム グラフィックス cg',
       () => openIT('gfx')]
   ];
-  // what is typed in the search box and the words of the tools, made comparable: width, case,
-  // katakana as hiragana (タンク and たんく), no spaces
-  const toolNorm = (t) => String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function toolMatches(t, q) {
     const words = toolNorm(q).split(' ').filter(Boolean);
     if (!words.length) return false;
@@ -253,7 +250,7 @@
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, PCT: QC.PCT, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -272,7 +269,7 @@
     return cadLoading();
   }
   function cadApi() {
-    return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
+    return { el, tr, trf, PCT: QC.PCT, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
       pickCad, saveTableCsv, keepLine: toolKeep, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
@@ -420,6 +417,8 @@
     // the tool had read 1 as true and 10 as two bits)
     if (/[<>≤≥≦≧≠=]/.test(t.replace(/[⇔⇒↔→]/g, ''))) return null;
     if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words.replace(/[πℯ]/g, '')) || (/^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t) && /[∧∨⊕↔⇔⇒↑↓→]/.test(t)))) return 'logic';
+    // ((2.3.1, T-13) 0 and 1 joined by → alone: p → q of values, as 1 ⇒ 0; it was a conversion "to 0", and 1 → 0 was 1)
+    if (/^[\s01()→]+$/.test(t) && /[01)]\s*→\s*[01(]/.test(t) && !/[01]\s*[01]/.test(t)) return 'logic';
     if (/→/.test(t) && /^[\s()A-Za-z¬→↔∧∨]+$/.test(t) && !/[A-Za-z]{2}/.test(t)) return 'logic';
     return null;
   }
@@ -442,8 +441,10 @@
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     // ((2.3.0, NG-735) its answer a number (1 (true), |{1, 2, 3}| = 3): the engine keeps it as ans, as of any line; until then ans × 3 after it went on
     // from the line before it, and #n of it could not be used
+    const line = Object.assign({}, w.r, { again: (st) => window.QIT.again(kind, st, itApi()) }), passed = toolLinePassed(line); // (before ans is given it)
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; } // (not in msgEl: the live answer that comes a moment later empties it)
     const kept1 = w.r.value !== undefined && histStore.room() ? await Bridge.eqCalc(w.r.value, engineOpts.value(), 0, true) : null;
-    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
+    addToolLine(Object.assign({}, line, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
     if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
@@ -458,7 +459,7 @@
     if (!k || k === itBandKind) return;
     itBandKind = k;
     itBand.textContent = '';
-    itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Signs of sets', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Signs of logic', '論理の記号'));
+    itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Set symbols', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Logic symbols', '論理の記号'));
     const signs = k === 'sets' ? ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }', '|'] : ['¬', '∧', '∨', '⊕', '→', '↔', '( )'];
     for (const sg of signs) itBand.append(tapButton({ class: 'chip it-band-b', type: 'button', text: sg }, () => { const pair = { '{ }': '{}', '( )': '()' }; if (pair[sg]) insert(pair[sg], 1); else insert(sg); exprChanged(true); }));
     itBand.append(tapButton({ class: 'chip it-band-b it-band-open', type: 'button', text: k === 'sets' ? tr('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図') + ' ›' : tr('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表') + ' ›' }, async () => {
@@ -477,6 +478,7 @@
     const recent = (store.get('qalc.tools.recent', []) || []).filter((id) => id !== t[0] && TOOLS.some((x) => x[0] === id));
     recent.unshift(t[0]);
     store.persist('qalc.tools.recent', recent.slice(0, 4));
+    QC.now.way('tool', t[0]);
     t[6]();
     // "Used last" is up to date when Tools is seen again (after the tool's panel has covered it)
     setTimeout(() => { if (panels.tools && panels.tools.refresh) panels.tools.refresh(); }, 400);
@@ -486,7 +488,9 @@
       .appendChild(el('span', { class: 'ico', text: t[2] })).parentNode
       .appendChild(el('span', { class: 'tool-t' }, el('span', { class: 'n', text: t[3] }), el('span', { class: 'd', text: t[4] }))).parentNode;
   }
+  QC.give.tools = () => openTools();
   function openTools() {
+    const left = document.querySelector('.panel[data-panel="tools"]:not(.open) input.search'); if (left instanceof HTMLInputElement) left.value = ''; // ((2.3.2, SC-5) opened again from the menu: the whole list, not what was searched for before)
     const p = panel('tools', tr('t.tools.4fa8cc', 'Tools', '道具'), (p) => {
       const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', spellcheck: 'false',
         placeholder: tr('t.what-do-you-want-to-do.8d4f6e', 'What do you want to do?', 'やりたいことで探す'), 'aria-label': tr('t.find-a-tool-by-what-you-want.4e2066', 'Find a tool by what you want to do', 'やりたいことで道具を探す') });
@@ -517,7 +521,7 @@
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Recently used', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -532,7 +536,8 @@
         found.textContent = '';
         lists.hidden = jump.hidden = !!q.trim();
         if (!q.trim()) return;
-        const hits = TOOLS.filter((t) => toolMatches(t, q)).map(toolRow);
+        const hit = TOOLS.filter((t) => toolMatches(t, q)), own1 = hit.find((t) => toolNorm(t[3]) === toolNorm(q)); // (the tool called so first)
+        const hits = (own1 ? [own1].concat(hit.filter((t) => t !== own1)) : hit).map(toolRow);
         if (quickMatches(q)) hits.push(quickRow());
         if (hits.length) found.append(el('div', { class: 'card tool-list' }, ...hits));
         else found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
@@ -586,8 +591,10 @@
       tr('t.a-straight-line-with-a.cb4d27', 'A straight line with a constant acceleration', '一直線上で、加速度が一定のとき'), tr('t.choose-the-positive.584208', 'Choose the positive direction first: slowing down is a negative a', '先に正の向きを決めます。減速なら a は負'), { v0: '10', a: '2', t: '3', v: '16' }],
     ['uam2', 'mech', tr('t.uniform-acceleration.b1e071', 'Uniform acceleration: displacement', '等加速度運動：変位'), 'x = v₀t + ½at²', [['x', 'x', 'x', 'm'], ['v0', 'v₀', 'v0', 'm/s'], ['t', 't', 't', 's'], ['a', 'a', 'a', 'm/s^2']],
       { x: ['x = v₀t + ½at²', '{v0}*{t} + {a}*{t}^2/2'], v0: ['v₀ = x/t − ½at', '{x}/{t} - {a}*{t}/2'], a: ['a = 2(x − v₀t) / t²', '2*({x} - {v0}*{t})/{t}^2'],
-        t: ['t = (−v₀ + √(v₀² + 2ax)) / a', '(-{v0} + sqrt({v0}^2 + 2*{a}*{x}))/{a}'] },
-      tr('t.a-constant-acceleration-t-is.2c4891', 'A constant acceleration; t is the first time it is at x (a ≠ 0; with a = 0, t = x / v₀)', '加速度が一定。t は x に初めて着く時刻（a ≠ 0。a = 0 なら t = x / v₀）'), tr('t.x-is-the-displacement-from.9fd958', 'x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
+        // ((2.3.1, T-06) the first time from 0 on, whatever the signs, and with a = 0: (−v₀ + √…)/a was the second one when v₀ and a are opposed (thrown up
+        // from a cliff: −1.24 s). A time before 0 (the third entry) is no answer
+        t: ['t = 2x / (v₀ ± √(v₀² + 2ax))', '2*{x}/({v0} + sgn({x})*sqrt({v0}^2 + 2*{a}*{x}))', (t) => (t < 0 ? tr('t.it-is-not-at-x-at-any-time.7c5c19', 'It is not at x at any time from 0 on', '0 秒より後に x に着くことはありません') : '')] },
+      tr('t.a-constant-acceleration-t-is.130355', 'A constant acceleration; t is the first time from 0 on at which it is at x (± is + for x > 0, − for x < 0)', '加速度が一定。t は 0 秒から後で x に初めて着く時刻（± は x > 0 なら +、x < 0 なら −）'), tr('t.x-is-the-displacement-from.9fd958', 'x is the displacement (from the start, with its sign), not the distance traveled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
     ['uam3', 'mech', tr('t.uniform-acceleration-without.2ad446', 'Uniform acceleration: without the time', '等加速度運動：時間を使わない式'), 'v² − v₀² = 2ax', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['x', 'x', 'x', 'm']],
       { v: ['v = √(v₀² + 2ax)', 'sqrt({v0}^2 + 2*{a}*{x})'], v0: ['v₀ = √(v² − 2ax)', 'sqrt({v}^2 - 2*{a}*{x})'], a: ['a = (v² − v₀²) / (2x)', '({v}^2 - {v0}^2)/(2*{x})'], x: ['x = (v² − v₀²) / (2a)', '({v}^2 - {v0}^2)/(2*{a})'] },
       tr('t.a-constant-acceleration-v.15afe3', 'A constant acceleration; v and v₀ here are speeds (√ gives the positive one)', '加速度が一定。ここでの v・v₀ は速さ（√ は正の値）'), tr('t.forgetting-the-square-of-v.6eceab', 'Forgetting the square of v₀, or the 2 of 2ax', 'v₀ の 2 乗や 2ax の 2 を忘れる'), { v0: '10', a: '2', x: '75', v: '20' }],
@@ -611,7 +618,7 @@
       tr('t.a-constant-force-is-the.d5553c', 'A constant force; θ is the angle between the force and the motion', '力が一定。θ は力と移動の向きのなす角'), tr('t.a-force-at-right-angles-to.91ff42', 'A force at right angles to the motion does no work (cos 90° = 0)', '移動に垂直な力は仕事をしません（cos 90° = 0）'), { F: '10', x: '5', th: '60', W: '25' }],
     ['kinetic', 'mech', tr('t.kinetic-energy.732827', 'Kinetic energy', '運動エネルギー'), 'K = ½mv²', [['K', 'K', 'K', 'J'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
       { K: ['K = ½mv²', '{m}*{v}^2/2'], m: ['m = 2K / v²', '2*{K}/{v}^2'], v: ['v = √(2K / m)', 'sqrt(2*{K}/{m})'] },
-      tr('t.speeds-much-less-than-light.af94c4', 'Speeds much less than light', '光より十分遅いとき'), tr('t.twice-the-speed-is-four.4837fd', 'Twice the speed is four times the energy', '速さが 2 倍でエネルギーは 4 倍'), { m: '2', v: '3', K: '9' }],
+      tr('t.speeds-much-less-than-light.af94c4', 'Speeds much less than light', '光より十分遅いとき'), tr('t.twice-the-speed-is-four.4837fd', 'Twice the speed is four times the energy', '速さが 2 倍になると、エネルギーは 4 倍'), { m: '2', v: '3', K: '9' }],
     ['potential', 'mech', tr('t.gravitational-potential.e54755', 'Gravitational potential energy', '重力による位置エネルギー'), 'U = mgh', [['U', 'U', 'U', 'J'], ['m', 'm', 'm', 'kg'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['h', 'h', 'h', 'm']],
       { U: ['U = mgh', '{m}*{g}*{h}'], m: ['m = U / (gh)', '{U}/({g}*{h})'], g: ['g = U / (mh)', '{U}/({m}*{h})'], h: ['h = U / (mg)', '{U}/({m}*{g})'] },
       tr('t.near-the-surface-of-the.0f7355', 'Near the surface of the Earth; h from the level you choose as 0', '地表の近く。h は基準に選んだ高さから'), tr('t.the-level-of-h-0-can-be.974355', 'The level of h = 0 can be chosen; only differences of U matter', 'h = 0 の高さは選べます。意味があるのは U の差'), { m: '2', h: '5', U: '98' }],
@@ -632,7 +639,7 @@
       tr('t.f-is-the-average-force.1e774a', 'F is the average force during Δt', 'F は Δt の間の平均の力'), tr('t.a-bounce-v-is-the-final.c0145e', 'A bounce: Δv is the final minus the first velocity, with signs (10 → −8: Δv = −18)', 'はね返り：Δv は後の速度 − 前の速度（符号つき。10 → −8 なら −18）'), { m: '0.15', dv: '30', dt: '0.01', F: '450' }],
     ['centripetal', 'mech', tr('t.centripetal-force.547862', 'Centripetal force', '向心力'), 'F = mv² / r', [['F', 'F', 'Fc', 'N'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s'], ['r', 'r', 'r', 'm']],
       { F: ['F = mv² / r', '{m}*{v}^2/{r}'], m: ['m = Fr / v²', '{F}*{r}/{v}^2'], v: ['v = √(Fr / m)', 'sqrt({F}*{r}/{m})'], r: ['r = mv² / F', '{m}*{v}^2/{F}'] },
-      tr('t.uniform-circular-motion-also.b6f185', 'Uniform circular motion (also F = mrω²)', '等速円運動（F = mrω² とも書けます）'), tr('t.the-centripetal-force-is-the.ba6651', 'The centripetal force is the sum of the real forces toward the centre, not another force', '向心力は中心向きの力の合力で、別の新しい力ではありません'), { m: '1', v: '4', r: '2', F: '8' }],
+      tr('t.uniform-circular-motion-also.b6f185', 'Uniform circular motion (also F = mrω²)', '等速円運動（F = mrω² とも書けます）'), tr('t.the-centripetal-force-is-the.ba6651', 'The centripetal force is the sum of the real forces toward the center, not another force', '向心力は中心向きの力の合力で、別の新しい力ではありません'), { m: '1', v: '4', r: '2', F: '8' }],
     ['circleT', 'mech', tr('t.circular-motion-period.401890', 'Circular motion: period', '円運動の周期'), 'T = 2πr / v', [['T', 'T', 'T', 's'], ['r', 'r', 'r', 'm'], ['v', 'v', 'v', 'm/s']],
       { T: ['T = 2πr / v', '2*pi*{r}/{v}'], r: ['r = vT / (2π)', '{v}*{T}/(2*pi)'], v: ['v = 2πr / T', '2*pi*{r}/{T}'] },
       tr('t.uniform-circular-motion.c4f179', 'Uniform circular motion', '等速円運動'), tr('t.2-t-is-the-angular-velocity.874d89', 'ω = 2π / T is the angular velocity, not the frequency 1/T', 'ω = 2π / T は角速度で、振動数 1/T とは違います'), { r: '2', v: '4', T: '3.14' }],
@@ -641,14 +648,14 @@
       tr('t.simple-harmonic-motion-of-a.252d60', 'Simple harmonic motion of a mass on a spring (no friction); the period does not depend on the amplitude', 'ばねにつけた物体の単振動（摩擦なし）。周期は振幅によりません'), tr('t.using-g-the-period-of-a.8923a0', 'Using g: the period of a spring does not depend on g', 'g を使う：ばね振り子の周期は g によりません'), { m: '0.5', k: '50', T: '0.63' }],
     ['pendulum', 'mech', tr('t.pendulum-period-small-swings.d527c3', 'Pendulum: period (small swings)', '単振り子の周期（小さい振れ）'), 'T = 2π√(L / g)', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8']],
       { T: ['T = 2π√(L / g)', '2*pi*sqrt({L}/{g})'], L: ['L = g (T / 2π)²', '{g}*({T}/(2*pi))^2'], g: ['g = L (2π / T)²', '{L}*(2*pi/{T})^2'] },
-      tr('t.small-swings-sin-10-makes.b94b9c', 'Small swings (sin θ ≈ θ): 10° makes the period 0.19 % longer, 30° 1.7 %, 60° 7.3 %; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19 %、30° で 1.7 %、60° で 7.3 % 長くなります。大きい振れは次の公式で'), tr('t.the-period-does-not-depend.338687', 'The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
+      tr('t.small-swings-sin-10-makes.b94b9c', 'Small swings (sin θ ≈ θ): 10° makes the period 0.19% longer, 30° 1.7%, 60° 7.3%; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19%、30° で 1.7%、60° で 7.3% 長くなります。大きい振れは次の公式で'), tr('t.the-period-does-not-depend.338687', 'The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
     ['pendulumL', 'mech', tr('t.pendulum-exact-period-large.c42ea3', 'Pendulum: exact period (large swings)', '単振り子の正確な周期（大きい振れ）'), 'T = 4√(L / g) K(sin²(θ₀/2))', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['th0', 'θ₀', 'th0', '°']],
       { T: ['T = 4√(L / g) K(sin²(θ₀/2))', '4*sqrt({L}/{g})*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)'],
         L: ['L = g (T / (4K))²', '{g}*({T}/(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)))^2'], g: ['g = L (4K / T)²', '{L}*(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)/{T})^2'] },
       tr('t.any-swing-below-180-a-string.24d6fc', 'Any swing below 180°, a string that does not stretch, no air; K(m) = ∫₀^{π/2} dφ / √(1 − m sin²φ), worked out by the engine', '180° 未満のどんな振れでも（糸は伸びない、空気なし）。K(m) = ∫₀^{π/2} dφ / √(1 − m sin²φ) はエンジンが数値で計算'), tr('t.is-the-amplitude-the-largest.5306f2', 'θ₀ is the amplitude (the largest angle from the vertical), not the whole swing', 'θ₀ は振れ幅（鉛直からいちばん開いた角）で、端から端の角ではありません'), { L: '1', th0: '60', T: '2.2' }],
     ['gravity', 'mech', tr('t.universal-gravitation.29d1b6', 'Universal gravitation', '万有引力'), 'F = GMm / r²', [['F', 'F', 'Fg', 'N'], ['M', 'M', 'M', 'kg'], ['m', 'm', 'm2', 'kg'], ['r', 'r', 'd', 'm']],
       { F: ['F = GMm / r²', 'G*{M}*{m}/{r}^2'], M: ['M = Fr² / (Gm)', '{F}*{r}^2/(G*{m})'], m: ['m = Fr² / (GM)', '{F}*{r}^2/(G*{M})'], r: ['r = √(GMm / F)', 'sqrt(G*{M}*{m}/{F})'] },
-      tr('t.r-between-the-centres-of-the.4ca3c1', 'r between the centres of the two bodies (spheres or points); G from the engine (CODATA 2022)', 'r は 2 つの物体の中心の間の距離（球か点）。G はエンジンの値（CODATA 2022）'), tr('t.r-from-the-surface-instead.6fa7d9', 'r from the surface instead of the centre (add the radius of the Earth, 6.37 × 10⁶ m)', '中心でなく地表からの距離を使う（地球の半径 6.37 × 10⁶ m を足す）'), { M: '5.97E24', m: '1', r: '6.37E6', F: '9.8' }],
+      tr('t.r-between-the-centres-of-the.4ca3c1', 'r between the centers of the two bodies (spheres or points); G from the engine (CODATA 2022)', 'r は 2 つの物体の中心の間の距離（球か点）。G はエンジンの値（CODATA 2022）'), tr('t.r-from-the-surface-instead.6fa7d9', 'r from the surface instead of the center (add the radius of the Earth, 6.37 × 10⁶ m)', '中心でなく地表からの距離を使う（地球の半径 6.37 × 10⁶ m を足す）'), { M: '5.97E24', m: '1', r: '6.37E6', F: '9.8' }],
     ['orbit', 'mech', tr('t.circular-orbit-speed.9cc3d6', 'Circular orbit: speed', '円軌道の速さ'), 'v = √(GM / r)', [['v', 'v', 'vo', 'm/s'], ['M', 'M', 'M', 'kg'], ['r', 'r', 'r', 'm']],
       { v: ['v = √(GM / r)', 'sqrt(G*{M}/{r})'], M: ['M = v²r / G', '{v}^2*{r}/G'], r: ['r = GM / v²', 'G*{M}/{v}^2'] },
       tr('t.a-circular-orbit-around-a.ac865f', 'A circular orbit around a much heavier body', 'ずっと重い物体のまわりの円軌道'), tr('t.the-speed-does-not-depend-on.f3e013', 'The speed does not depend on the mass of the satellite', '速さは衛星の質量によりません'), { M: '5.97E24', r: '6.77E6', v: '7670' }],
@@ -686,7 +693,7 @@
       tr('t.direct-current-or-effective.3e4b88', 'Direct current (or effective values of alternating current with a resistor)', '直流（交流で抵抗なら実効値）'), tr('t.energy-is-power-time-1-kwh-3.e8182f', 'Energy is power × time: 1 kWh = 3.6 × 10⁶ J', 'エネルギーは電力 × 時間：1 kWh = 3.6 × 10⁶ J'), { V: '100', I: '2', P: '200' }],
     ['joule', 'em', tr('t.power-in-a-resistor.18482d', 'Power in a resistor', '抵抗での電力（ジュール熱）'), 'P = RI²', [['P', 'P', 'Pe', 'W'], ['R', 'R', 'R', 'Ω'], ['I', 'I', 'I', 'A']],
       { P: ['P = RI²', '{R}*{I}^2'], R: ['R = P / I²', '{P}/{I}^2'], I: ['I = √(P / R)', 'sqrt({P}/{R})'] },
-      tr('t.a-resistor-also-p-v-r.1654be', 'A resistor; also P = V² / R', '抵抗。P = V² / R とも書けます'), tr('t.twice-the-current-is-four.70fb64', 'Twice the current is four times the heat', '電流が 2 倍で熱は 4 倍'), { R: '10', I: '2', P: '40' }],
+      tr('t.a-resistor-also-p-v-r.1654be', 'A resistor; also P = V² / R', '抵抗。P = V² / R とも書けます'), tr('t.twice-the-current-is-four.70fb64', 'Twice the current is four times the heat', '電流が 2 倍になると、発熱は 4 倍'), { R: '10', I: '2', P: '40' }],
     ['resistivity', 'em', tr('t.resistance-of-a-wire.30bd56', 'Resistance of a wire', '導線の抵抗'), 'R = ρL / S', [['R', 'R', 'R', 'Ω'], ['rho', 'ρ', 'rho', 'Ω*m'], ['L', 'L', 'Lw', 'm'], ['S', 'S', 'S', 'm^2']],
       { R: ['R = ρL / S', '{rho}*{L}/{S}'], rho: ['ρ = RS / L', '{R}*{S}/{L}'], L: ['L = RS / ρ', '{R}*{S}/{rho}'], S: ['S = ρL / R', '{rho}*{L}/{R}'] },
       tr('t.a-uniform-wire-copper-1-7-10.8f0e23', 'A uniform wire; copper: ρ ≈ 1.7 × 10⁻⁸ Ω·m', '太さが一様な導線。銅は ρ ≈ 1.7 × 10⁻⁸ Ω·m'), tr('t.mm-to-m-1-mm-10-m.b15613', 'mm² to m²: 1 mm² = 10⁻⁶ m²', 'mm² と m² の換算：1 mm² = 10⁻⁶ m²'), { rho: '1.7E-8', L: '10', S: '1 mm^2', R: '0.17' }],
@@ -725,7 +732,8 @@
       tr('t.the-energy-of-a-mass-at-rest.e8a26b', 'The energy of a mass at rest; c from the engine (exact)', '静止した質量のエネルギー。c はエンジンの値（正確な値）'), tr('t.c-is-about-9-10-m-s-1-g-is.d52db5', 'c² is about 9 × 10¹⁶ m²/s²: 1 g is about 9 × 10¹³ J', 'c² は約 9 × 10¹⁶ m²/s²：1 g で約 9 × 10¹³ J'), { m: '0.001', E: '9E13' }]
   ];
   // the significant digits of a value as typed ("0.050" 2, "1.20E3" 3, "1500" 4, "7.5 m/s" 2); 0 when there is no number
-  function sigDigits(t) {
+  // ((2.3.2) its own name: as sigDigits it took the place of that of 0120, of the engine's decimals, which had the same name)
+  function typedSig(t) {
     const m = /[−-]?(\d[\d\s .,]*)(?:[eE][−+-]?\d+)?/.exec(String(t || '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)));
     if (!m) return 0;
     let s = m[1].replace(/[\s ]/g, '');
@@ -735,7 +743,13 @@
   }
   // a value rounded to n significant digits, in the number format: 2.0, 0.0031, 2.5 × 10⁴ (an integer part longer than the digits, or
   // a very large or small value, with a power of ten); trim: no zeros at the end (the value not rounded)
+  // ((2.3.1, T-12) x may be the engine's decimal (a text): beyond the numbers of JavaScript (1.2E999, 1E-999) it is written from its digits; v = 10^999 was
+  // shown as "v =  m/s")
   function sigRound(x, n, trim) {
+    const far = QC.fn.farNumber(x, n, trim);
+    if (far) return decSign(far.m).replace(/^-/, '−') + ' × 10' + supNum(far.e);
+    // ((fix/more-7b-231) rounded on the decimal, half away from 0: 0.175 with 2 digits was 0.17, as its number in JavaScript is a hair below, and 0.125 was 0.13)
+    if (typeof x === 'string') x = QC.fn.near(QalcCore.numbers.sigText(x.replace(/−/g, '-'), n));
     if (!isFinite(x)) return '';
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
@@ -794,6 +808,36 @@
     return k && k.unit === 'K' ? k : null;
   };
   // the answer of a formula: rows, or a message
+  // ---- (2.3.1, the gate of the answers, D-189) an answer is shown only when the engine finds that it belongs to the values typed: put back into the
+  // formula as it is written (the two sides within 10^-9 of each other: the answer itself, not its rounded number), and every quantity, typed or
+  // found, one that can be (PH_RANGE). The form for the unknown is not trusted: a period of −2 s gave a pendulum of 0.99 m
+  // (the formula, where it is not "first quantity = its form": squares, so that a speed typed with a sign is the speed)
+  const PH_EQ = { uam3: ['{v}^2 - {v0}^2', '2*{a}*{x}'], fallv: ['{v}^2', '2*{g}*{h}'], lens: ['1/{a} + 1/{b}', '1/{f}'] };
+  // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
+  const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
+  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
+  // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
+  async function physGate(F, find, known, calc, found) {
+    // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
+    // expression, which has the integral again, squared: too long)
+    const [id, , , , vars, forms] = F, unit = (vars.find((v) => v[0] === find) || vars[0])[3], long = /integrate/.test(forms[vars[0][0]][1]);
+    const all = Object.assign({}, known, { [find]: long ? `(${found.dec} ${unit})` : unit === '°' ? `((${calc}) × 1 rad)` : '(' + calc + ')' }), put = (e) => QalcCore.vars.constantsKept(QalcCore.angles.radians(e, 'rad')).replace(/\{(\w+)\}/g, (m, k) => all[k]);
+    const [a, b] = (PH_EQ[id] || ['{' + vars[0][0] + '}', forms[vars[0][0]][1]]).map(put), asks = [['', !PH_EQ[id] && find === vars[0][0] ? '0' : `sgn(abs((${a}) − (${b})) − 10^(−9) × ` + (long ? `abs(${a}))` : `(abs(${a}) + abs(${b})))`), 0]];
+    for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
+    const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
+    const k = kindOf(r);
+    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
+    const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+    const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
+    return QalcCore.gate.gate('answer', found, () => {
+      const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;
+      if (i > 0) {
+        const key = String(asks[i][0]), q = PH_RANGE[(vars.find((x) => x[0] === key) || vars[0])[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
+        return key === find ? { what: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { what: can, first: key };
+      }
+      return whole && /^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x)) ? null : { what: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+    });
+  }
   async function physSolve(F, find, vals) {
     const PVn = PV();
     const [, , , , vars, forms] = F;
@@ -819,7 +863,7 @@
       }
       known[k] = v.e;
       if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));
-      const d = sigDigits(t);
+      const d = typedSig(t);
       if (d) digits = Math.min(digits, d);
     }
     const target = vars.find((v) => v[0] === find), unit = target[3];
@@ -827,7 +871,7 @@
     const calc = QalcCore.vars.constantsKept(QalcCore.angles.radians(forms[find][1], '')).replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
-    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
+    const r = await physAsk(expr, { precision: 15, units: unit ? 'none' : 'base' });
     const k = kindOf(r);
     if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
     if (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why)) return { msg: localMessage(k.message || '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
@@ -836,8 +880,13 @@
     // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
     if (!pr || k.kind !== 'value' || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(k.text)) return { msg: F[0] === 'snell' ? tr('t.no-angle-the-light-is.377bfb', 'No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('t.no-real-answer-for-these.89cdbe', 'No real answer for these values', 'この値では実数の答えがありません') };
     if (unit === 'K' && find !== 'dT' && pr.unit === 'K' && pr.num < 0) return { msg: Bridge.tooColdText() };
+    const never = forms[find][2] ? forms[find][2](pr.num) : '';
+    if (never) return { msg: never };
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
+    // (an answer of another dimension is shown as such, not compared)
+    const passed = okUnit ? await physGate(F, find, known, calc, pr) : pr;
+    if (QalcCore.gate.isStop(passed)) return { msg: passed.what, bad: passed.first };
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
     return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
   }
@@ -903,12 +952,12 @@
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
         }
-        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
+        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it applies: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'Common mistake: ', 'よくある間違い：') }), F[7]));
       };
       const physGen = QalcCore.async.latest('physics');
-      const run = debounce(async () => {
+      const run = QC.fn.answersOf([outs], async () => {
         const my = physGen.next();
-        if (/^own:/.test(st.id)) { runOwn(my); return; }
+        if (/^own:/.test(st.id)) { await runOwn(my); return; }
         const F = cur(); if (!F) return;
         const f = findOf(F), PVn = PV();
         let res;
@@ -921,7 +970,7 @@
         outs.hidden = false;
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
-        const value = sigRound(res.pr.num, res.nd) + unitShown;
+        const value = sigRound(res.pr.dec, res.nd) + unitShown;
         const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { ask: res.expr, near: true } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
@@ -933,13 +982,13 @@
         const q = res.got ? quantityName(res.got) : '';
         const sameUnit = res.unit && res.got && dimText(res.got) === (res.pr.unit || unitShow(res.unit));
         row(tr('t.units.127482 (CAD)', 'Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr('t.x.d21048', ' (', '（') + q + tr('t.x.e7064f', ')', '）') : '') : tr('t.no-unit.2d85d8', 'no unit', '単位なし'))
-          : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
-        if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
-        row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.num, 15, true) + unitShown);
+          : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入力した値の単位では、この量を計算できません。単位を確認してください'), res.okUnit ? 'phys-ok' : 'phys-bad');
+        if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入力した値の単位を確認してください（この量を計算できません）');
+        row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.dec, 15, true) + unitShown);
         if (res.assumed.length) row(tr('t.taken-in-the-units-shown.cd6c9b', 'Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr('t.x.d3bc9a', ', ', '、')));
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
-      }, 150);
+      }, 150, physGen);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
       const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
       const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });
@@ -1156,7 +1205,7 @@
   }
   // the parts of an answer typed: "2, −1/2", "x = 2 or x = 3", "2; 3" (the decimal comma read first)
   function prParts(t) {
-    return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
+    return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\boppure\b|\batau\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
       .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean)
       // ((1.18.1, the review of 11-30) "±3" and "(5 ± 1)/2", as the two solutions are written in the textbooks, are both solutions: the
       // engine ignored the ± of "±3" (3 alone: "one of the two") and read "5 ± 1" as 5 with an uncertainty of 1)
@@ -1166,9 +1215,9 @@
   async function prJudge(P, text) {
     if (prIsIT(P.u)) return prJudgeIT(P, text);
     // ("f′(x) = …", "y′ = …", "f′(1) = …" and "x = …" in front are left out)
-    const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′]?)\s*=\s*/i, '');
+    const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′’]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′’]?)\s*=\s*/i, '');
     if (!raw) return { empty: true };
-    if (/(?:^|[^A-Za-z_])(?:diff|deriv|derivative|integrate|solve|dsolve|taylor|limit)\s*\(/i.test(raw) || /['′]/.test(raw)) return { msg: tr('t.write-the-answer-itself.a153a5', 'Write the answer itself, without diff() or solve()', '答えそのものを書いてください（diff や solve は使わずに）') };
+    if (/(?:^|[^A-Za-z_])(?:diff|deriv|derivative|integrate|solve|dsolve|taylor|limit)\s*\(/i.test(raw) || /['′’]/.test(raw)) return { msg: tr('t.write-the-answer-itself.a153a5', 'Write the answer itself, without diff() or solve()', '答えそのものを書いてください（diff や solve は使わずに）') };
     if (P.ask === 'fx') {
       const t = toInternal(raw);
       const pts = ['0.37', '1.29', '2.63'];
@@ -1347,7 +1396,7 @@
       tod: [tr('t.add-up-each-digit-times-the.5722b6', 'Add up each digit times the weight of its place', '各桁 × 位の重みを足します'), P.expr.indexOf('₁₆') >= 0 ? '… + d₂×16² + d₁×16 + d₀' : '… + d₂×4 + d₁×2 + d₀ + d₋₁×0.5 + d₋₂×0.25 …'],
       tob: [tr('t.divide-by-2-again-and-again.45ad92', 'Divide by 2 again and again and read the remainders from the bottom (after the point: multiply by 2 and take the whole parts)', '2 で割り続けて余りを下から読みます（小数部は 2 を掛けて整数部を取る）'), 'n = 2q + r'],
       toh: [tr('t.group-the-bits-by-4-from-the.2f898d', 'Group the bits by 4 from the right, or divide by 16 again and again', '2 進数を右から 4 桁ずつ区切るか、16 で割り続けます'), '1111₂ = F₁₆'],
-      tc: [tr('t.turn-every-bit-over-and-add.c868fc', 'Turn every bit over and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
+      tc: [tr('t.turn-every-bit-over-and-add.c868fc', 'Invert every bit and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
       tcr: [tr('t.the-top-bit-1-means-negative.f2c745', 'The top bit 1 means negative: the value as unsigned minus 2ⁿ', '先頭のビットが 1 なら負：符号なしの値 − 2ⁿ'), P.p && P.p[0] === 16 ? 'v − 2¹⁶' : 'v − 2⁸'],
       dice: [tr('t.count-the-pairs-out-of-6-6.73ddfe', 'Count the pairs out of 6 × 6 = 36', '6 × 6 = 36 通りのうち何通りか数えます'), 'P = n / 36'],
       good: [tr('t.ways-to-take-2-good-ones.a5fc8f', 'Ways to take 2 good ones ÷ ways to take any 2', '良品 2 個の選び方 ÷ 2 個の選び方'), 'C(good, 2) ÷ C(all, 2)'],

@@ -6,8 +6,9 @@
 //   SS04 one size with a unit and the others without: the same unit for all, in a tank with heads too (— until then), and the limit holds
 //   SS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-shapesizes221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('SS');
 (async () => {
   const browser = await chromium.launch();
@@ -33,14 +34,14 @@ const C = counter('SS');
   const refused = async (id, name, a, re) => { const r = await run(...a); C.check(id, name, re.test(r.msg) && (r.v || []).every((x) => !/\d/.test(x)), r); };
   const worked = async (id, name, a, re) => { const r = await run(...a); C.check(id, name, !r.msg && re.test((r.v || []).join(' | ')), r); };
   try {
-    const T = 'Cylinder standing', TH = /higher than the tank/;
+    const T = 'Vertical cylinder', TH = /higher than the tank/;
     for (const h of ['4 m', '400 cm', '4']) await refused('SS01', 'H 3 m, h ' + h, ['tanks', T, ['1 m', '3 m', h]], TH);
     await refused('SS01', 'H 3, h 2×2', ['tanks', T, ['1', '3', '2×2']], TH);
     await worked('SS03', 'H 3 m, h 300 cm: full', ['tanks', T, ['1 m', '3 m', '300 cm']], /100 ?%/);
     await worked('SS03', 'a sphere r √2, h 2×√2: full', ['tanks', 'Sphere', ['√2', '2×√2']], /100 ?%/);
     await refused('SS01', 'a sphere r 1 m, h 2.1 m', ['tanks', 'Sphere', ['1 m', '2.1 m']], TH);
     await refused('SS02', 'a pipe R 2 cm, r 3 cm', ['solids', 'Pipe', ['2 cm', '3 cm', '10 cm']], /inner size/);
-    await worked('SS03', 'a pipe R 2 cm, r 19 mm', ['solids', 'Pipe', ['2 cm', '19 mm', '10 cm']], /12,?252/);
+    await worked('SS03', 'a pipe R 2 cm, r 19 mm', ['solids', 'Pipe', ['2 cm', '19 mm', '10 cm']], /12\.2522 cm³/); // (in the larger of the units typed since 2.3.2, US-1; it was 12,252.2 mm³)
     await refused('SS02', 'a cap h 5 m, r 2 m', ['solids', 'Spherical cap', ['2 m', '5 m']], /cap is at most/);
     await refused('SS02', 'sides 1 m, 1 m, 3 m', ['flat', 'Triangle (3 sides)', ['1 m', '1 m', '3 m']], /do not make a triangle/);
     await refused('SS02', '√10 sides', ['flat', 'Regular polygon', ['√10', '1']], /number of sides/);

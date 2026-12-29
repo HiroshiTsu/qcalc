@@ -7,11 +7,12 @@
 //   IL04 (29) PERT: two critical paths in the answer, each with its σ (three-point), a milestone at the start and the end
 //   IL05 (30) Shift_JIS (CP932 of Windows): 〜 − ‖ — ¢ £ ¬ as 81 60 81 7C 81 61 81 5C 81 91 81 92 81 CA, the Windows forms the same, said
 //   IL06 (31) predicate logic: 0 | 0 true, ∀x (x | 0) true, 0 | x false for x ≠ 0; the line of the definition
-//   IL07 (32) PID: set point −1 gives the overshoot and the rise time of +1 (4.285 %, 2.69 s)
+//   IL07 (32) PID: set point −1 gives the overshoot and the rise time of +1 (4.215%, 2.722 s (until 2.3.1 4.285% and 2.69 s, by coarser steps: EM-6))
 //   IL08 (33) IPv6 [2001:db8::1]:8080 (the port), a port over 65535 said; EST, IST, CST, CDT read as fixed offsets and said
 //   IL09 German, 360 px, dark, large text: the new notes in German, nothing wider than the screen
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8860/';
+const BASE = ARGS.base(8860);
 const C = counter(), check = C.check;
 const notesOf = (page, sel) => page.evaluate((sel) => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll(sel || '.it-note')).map((x) => x.textContent), sel);
 (async () => {
@@ -53,7 +54,7 @@ const notesOf = (page, sel) => page.evaluate((sel) => Array.from(Array.from(docu
   const a9 = await sets('A = {ａ, ｂ, １}', 'A ∩ {a, 1}'), a10 = await sets('A = {1..5}', '{x | x > 3}');
   check('IL03', 'sets: U with the sets of the expression (7 kept, said), ⊂ of equal sets said, Ā and A̅, {1, …, 10}, the set-builder, full-width; a rule without a range said',
     a1.ans === '{7}' && /and those written in the expression/.test(a1.notes) && /false/.test(a2.ans) && /Read ⊂ as a proper subset/.test(a2.notes) && a3.ans === '{4, 5, 6}' && a4.ans === '{1, 4, 5, 6}' && a5.ans === '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}'
-    && a6.ans === '{4, 5, 6, 7, 8, 9, 10}' && a7.ans === '{2, 4, 6, 8, 10, 12}' && a8.ans === '{1, 12, 15, 18}' && a9.ans === '{1, a}' && /Say where x runs/.test(a10.msg), { a1, a2: a2.notes, a3: a3.ans, a4: a4.ans, a5: a5.ans, a6: a6.ans, a7: a7.ans, a8, a9: a9.ans, a10: a10.msg });
+    && a6.ans === '{4, 5, 6, 7, 8, 9, 10}' && a7.ans === '{2, 4, 6, 8, 10, 12}' && a8.ans === '{1, 12, 15, 18}' && a9.ans === '{1, a}' && /Give the range of x/.test(a10.msg), { a1, a2: a2.notes, a3: a3.ans, a4: a4.ans, a5: a5.ans, a6: a6.ans, a7: a7.ans, a8, a9: a9.ans, a10: a10.msg });
   // IL04
   await page.evaluate(() => window.QalcLearn.it('pert')); await sleep(900);
   const pert = async (t) => page.evaluate(async (t) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), ta = p.querySelector('textarea'); ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 600)); return { ans: (p.querySelector('.it-ans') || {}).textContent || '', notes: Array.from(p.querySelectorAll('.it-note')).map((x) => x.textContent).join(' | ') }; }, t);
@@ -92,7 +93,7 @@ const notesOf = (page, sel) => page.evaluate((sel) => Array.from(Array.from(docu
   await H7.openTool('emb'); await H7.mode('pid');
   const pid = [];
   for (const sp of ['1', '-1']) { const s = await H7.set({ K: '2', tau: '5 s', L: '1 s', kp: '1.2', ki: '0.25', kd: '0.5', sp, lim: '' }); pid.push(s.rows.slice(1, 3).map((r) => r[1]).join(' ')); }
-  check('IL07', 'PID: a set point of −1 measured as +1: 4.285 %, 2.69 s', pid[0] === '4.285 % 2.69 s' && pid[1] === pid[0], pid);
+  check('IL07', 'PID: a set point of −1 measured as +1: 4.215%, 2.722 s (until 2.3.1 4.285% and 2.69 s, by coarser steps: EM-6)', pid[0] === '4.215% 2.722 s' && pid[1] === pid[0], pid);
   // IL09
   const G = await open(browser, BASE, C, { w: 360, h: 780, pro: true, lang: 'de', dark: true, big: true });
   await G.openTool('prac'); await G.mode('time');

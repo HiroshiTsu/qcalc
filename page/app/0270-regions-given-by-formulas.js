@@ -9,7 +9,7 @@
   // where they hold with equality, solved for y (x²/4 + y² ≤ 1 and y ≥ 0: 0 ≤ y ≤ √(1 − x²/4) for x
   // from −2 to 2); when that fails, they are measured on a fine grid only.
   const CUS_KINDS = [
-    ['rect', tr('t.rectangle.c15869', 'Rectangle', '長方形')], ['disk', tr('t.disk-with-a-centre.0b7f50', 'Disk with a centre', '中心のある円')], ['ring', tr('t.ring.96ddac', 'Ring', '環')], ['sector', tr('t.sector.39fd20', 'Sector', '扇形')],
+    ['rect', tr('t.rectangle.c15869', 'Rectangle', '長方形')], ['disk', tr('t.disk-with-a-centre.0b7f50', 'Disk with a center', '中心のある円')], ['ring', tr('t.ring.96ddac', 'Ring', '環')], ['sector', tr('t.sector.39fd20', 'Sector', '扇形')],
     ['xs', tr('t.between-curves-g-x-y-g-x.7664da', 'Between curves g₁(x) ≤ y ≤ g₂(x)', '曲線ではさむ g₁(x) ≤ y ≤ g₂(x)')], ['ys', tr('t.between-curves-h-y-x-h-y.9c3bef', 'Between curves h₁(y) ≤ x ≤ h₂(y)', '曲線ではさむ h₁(y) ≤ x ≤ h₂(y)')],
     ['ineq', tr('t.inequalities.e564d5', 'Inequalities', '不等式')]
   ];
@@ -21,9 +21,9 @@
   // the rows of fields of each kind: a field is [key, placeholder, aria-label], a text is put between
   const CUS_ROWS = {
     rect: [[['a', 'a'], '≤ x ≤', ['b', 'b']], [['c', 'c'], '≤ y ≤', ['d', 'd']]],
-    disk: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], ['R =', ['R', 'R']]],
-    ring: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], [['r1', 'r₁'], '≤ r ≤', ['r2', 'r₂']]],
-    sector: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')', 'r ≤', ['R', 'R']], [['t1', 'θ₁'], '≤ θ ≤', ['t2', 'θ₂']]],
+    disk: [[tr('t.centre.36c00b', 'center (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], ['R =', ['R', 'R']]],
+    ring: [[tr('t.centre.36c00b', 'center (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], [['r1', 'r₁'], '≤ r ≤', ['r2', 'r₂']]],
+    sector: [[tr('t.centre.36c00b', 'center (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')', 'r ≤', ['R', 'R']], [['t1', 'θ₁'], '≤ θ ≤', ['t2', 'θ₂']]],
     xs: [[['a', 'a'], '≤ x ≤', ['b', 'b']], [['g1', 'g₁(x)'], '≤ y ≤', ['g2', 'g₂(x)']]],
     ys: [[['c', 'c'], '≤ y ≤', ['d', 'd']], [['h1', 'h₁(y)'], '≤ x ≤', ['h2', 'h₂(y)']]],
     ineq: [[['ineq', 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0']]]
@@ -54,7 +54,7 @@
       const seg = t.split(/(≤|≥|<|>)/).map((s) => s.trim());
       if (seg.length < 3 || seg.length % 2 === 0) return null;
       for (let i = 0; i + 2 < seg.length; i += 2) {
-        const L = normalizeExpr(seg[i]), op = seg[i + 1], R = normalizeExpr(seg[i + 2]);
+        const L = normalizeExpr.ofX(seg[i]), op = seg[i + 1], R = normalizeExpr.ofX(seg[i + 2]);
         if (!L || !R) return null;
         out.push({ L, op, R, d: op === '≤' || op === '<' ? `(${R}) − (${L})` : `(${L}) − (${R})` });
       }
@@ -65,7 +65,7 @@
   const cusP = (t) => (/^[\d.]+$|^[\p{L}π]+$/u.test(t) ? t : '(' + t + ')');
   // the region of the kind with the typed values: { pieces, d, text, cutBox } or { error, field }
   async function customRegion(kind, vals, unit) {
-    const need = (k, name) => { const t = normalizeExpr(vals[k] || ''); return t ? t : null; };
+    const need = (k, name) => { const t = normalizeExpr.typed(vals[k] || ''); return t ? t : null; };
     const bad = (field, text) => ({ error: text, field });
     const nums = {};
     const num = async (k) => {
@@ -77,7 +77,7 @@
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
     };
-    const tx = (k) => normalizeExpr(vals[k]);
+    const tx = (k) => normalizeExpr.typed(vals[k]);
     if (kind === 'rect' || kind === 'xs') {
       for (const k of ['a', 'b']) { const e = await num(k); if (e) return e; }
       if (!(nums.b > nums.a)) return bad('b', tr('t.b-must-be-larger-than-a.75eaae', 'b must be larger than a', 'b は a より大きくしてください'));
@@ -410,7 +410,7 @@
     surf.textContent = tr('t.calculating-the-surface-area.a88a2a', 'Calculating the surface area…', '表面積を計算中…');
     const A = [];
     for (const s1 of S.g ? [S.f, S.g] : [S.f]) {
-      const a = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));
+      const a = await surfaceText(s1.expr);
       if (stale()) return;
       if (!a) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
       A.push({ a, name: clip(s1.expr, 24) });
@@ -443,7 +443,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map((t) => normalizeExpr(t)).filter(Boolean);
+    const list = all.map(normalizeExpr.ofX).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;
@@ -453,7 +453,7 @@
     if (err) return localMessage(err.text);
     const notes = [], vars = three ? tr('t.x-and-y.9c7489', 'x and y', 'x と y') : 'x';
     if (exprs.more > 0) notes.push(trf('t.up-to-functions-are-drawn.af846b', 'Up to {0} functions are drawn: {1} more left out', '描けるのは {0} つまでです（残りの {1} つは描いていません）', max, exprs.more));
-    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}は値が出ません。式と範囲を確認してください（変数は {1}）',
+    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}は値を計算できません。式と範囲を確認してください（変数は {1}）',
       JA ? empty.map((e) => '「' + clip(e, 18) + '」').join('、') : empty.map((e) => '"' + clip(e, 18) + '"').join(', '), vars));
     // (a letter that has a value of its own is no longer the variable of the tools below the graph)
     const dv = (three ? ['x', 'y'] : ['x']).find((l) => definedVars.has(l));

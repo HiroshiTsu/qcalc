@@ -11,8 +11,9 @@
 //   KA07 dot: the same price: 14,580円; kept: #n = 14,580
 //   KA--  no page errors
 // Usage: node tests/ui/test-keptapprox210.js http://127.0.0.1:8787/   (a server with the engine)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const digits = (s) => String(s || '').replace(/[^\d]/g, '');
 (async () => {
@@ -30,8 +31,8 @@ const digits = (s) => String(s || '').replace(/[^\d]/g, '');
         Array.from(P.querySelectorAll('.tool-out .geo-row')).find((r) => r.textContent.startsWith(name)).click(); await wait(500);
         Array.from(document.querySelectorAll('#sheet button')).find((b) => b.textContent === '履歴に残す').click();
       }, [name, button]);
-      await sleep(600);
-      const h = await H.hist();
+      // (until the line is there: it is worked out again before it is kept, 2.3.1)
+      let h = await H.hist(); for (let i = 0; i < 40 && h.length <= n0; i++) { await sleep(100); h = await H.hist(); }
       const l = h.length > n0 ? h[h.length - 1] : null;
       return l && { n: l.n, result: l.result, approx: !!l.approx, input: l.input || null };
     };

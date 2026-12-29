@@ -13,8 +13,9 @@
 //   CR05 (C1) a decimal comma: x^2 = 2.25 and [1.5, 2.25] exported and read back: #n + 0 gives [1,5  −1,5] and [1,5  2,25]
 //   CR--  no page errors
 // Usage: node tests/ui/test-csvresults210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -75,11 +76,11 @@ async function open(browser, o) {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btn-hist').click(); await wait(500);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file/.test(x.textContent)).click();
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     await sleep(1200);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1500);
   };
   return { ctx, page, hist, calc, keepFit, exportText, read };

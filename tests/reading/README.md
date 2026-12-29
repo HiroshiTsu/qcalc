@@ -92,6 +92,11 @@ handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（fo
 - 新しい書き方を見つけたら people.txt に足す（日付・乱数・通貨の式は入れない）。
 - 正しさの元：12-23 に 2.2.0 と並べて、違いを全部目で読んだ。両方の版が同じ間違いをする式は、ここでは分からない（tree-oracle.cjs と formulas.cjs の役目）。
 
+## same-ways.cjs：1 つの意味を、いくつもの書き方で（2.3.2、WR）
+
+`$100 ÷ $20/h`・`USD 100 ÷ USD 20/h`・`100 dollars divided by 20 dollars an hour` のように、意味（単位の付いた値）を先に無作為に作り、値を Python の分数で求め、人が書く書き方で 6 通りずつ書いて（same-ways.py）、画面のコードとエンジンに打つ。どれも同じ値でなければ不合格。断る物（`1 1/2`、`12 sec`）は数だけ。答えの表示を打ち直した値も比べる。`--comma`（小数点が「,」の画面）、`--tex`（テキストブック入力の LaTeX）、`--words 0.7`（英語の言葉だけの文）、`--long 0.8`（3〜4 段の式）。
+決まりで 1 通りに読む形（`9/2 g` = (9/2) g、`60 km/h × 1/2 h`）は、かっこを付けて書く。
+
 ## まだ通っていない所へ進む式を自動で作る試験（explore.cjs、2.2.1、D-154）
 
 ```
@@ -113,3 +118,25 @@ node tests/reading/explore.cjs --expr "2x^2" "5 ± 1"    # 1 つの式の、書�
 - 説明書に新しい式を足したら：計算できればそのままでよい。文で答えを言っているなら `manual-says.cjs` に 1 行足す。計算する式でない物（道具の書き方、名前）は `NOT_ONE` に理由と一緒に書く。
 - 「学ぶ」や例の式を変えたら：出た行を**読んで**から `--accept`（manual-examples.tsv）。
 - `manual-equations.json` は、文から切り出した所が式の途中だった物。1 つずつ見た。本当の誤りをここに入れない。
+
+## 更新した人の、自分で決めた名前（own-since.cjs、2.3.1 の後）
+
+前の版で決めた変数・関数の名前を、新しい版が単位・言葉・関数として知るようになっても、答えが変わらない事を見る（OF-1：2.3.0 で決めた sen(x) が、2.3.1 で sin になった）。words-*.js の全部の言葉と、学校の名前・別名を、変数と関数にして、エンジンに送る式を 2 つの版で比べる。10 言語、84,021 の式で 20 秒。**言葉・単位・関数の名前を足したら流す。**
+
+```
+mkdir -p /tmp/old && git archive origin/release/2.3.0 app/assets | tar x -C /tmp/old
+node tests/reading/own-since.cjs /tmp/old
+```
+
+## 公開中の版との比べ（against-last.cjs、2.3.2 から）
+
+「今できている計算を壊さない」を確かめる。同じ式を、公開中の版と今の版で計算し、違いを全部出す（値、`#n × 3`、メモリ × 3、`=` と `≈`、言葉、断る・読める）。違いには against-last.tsv に理由（mended か neither、番号）が要る。理由のない違いがあれば不合格。
+
+```
+mkdir -p /tmp/out && git archive fd2531b7 app/assets app/jniLibs/arm64-v8a version.properties | tar x -C /tmp/out
+node tests/reading/against-last.cjs /tmp/out 式のファイル…
+```
+
+- 違いが出たら：まず、公開中の版の答えが正しいかを見る。正しければ、もとの所を直す。tsv に足すのは、直した物とどちらでもない物だけ。
+- 画面のメモリのキーと、英語のほかの言語は見ない。そこは tests/ui/test-lastmem232.js と、その言語のページで見る（BR-2・BR-4 は、そこでしか見えなかった）。
+- 次の版を出したら、相手をその版に替え、tsv を空から始める。

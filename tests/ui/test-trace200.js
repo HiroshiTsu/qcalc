@@ -8,8 +8,9 @@
 //        a block not closed, an undeclared variable — each said, with the line; no page errors
 //   TR04 in the IT index (Algorithms and data structures) and kept as a line of the history
 // Usage: node test-trace200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();
@@ -42,7 +43,7 @@ const C = counter(), check = C.check;
   const chg = await page.evaluate(() => document.querySelectorAll('.panel.open .it-form:not([hidden]) .it-trace-tbl td.it-chg').length);
   check('TR02', 'the table: steps, lines, function and depth, variables; a changed value marked; a row lights up its line', /fact\(3\) = 6/.test(s.ans) && chg >= 6 && t2.head.join('|').startsWith('ステップ|行|手続|処理|結果|n') && t2.rows.some((r) => /fact \(3\)/.test(r[2])) && t2.lit.length === 1 && t2.lit[0].startsWith(t2.lk.slice(1)), [s.ans, chg, t2]);
   const stops = [];
-  for (const [src, call, want] of [['○g()\n  整数型: i ← 0\n  while (true)\n    i ← i + 1\n  endwhile', 'g()', /3000 ステップで止めました/], ['○整数型: f(整数型: n)\n  return f(n)', 'f(1)', /呼出しの深さが 100 を超えました/],
+  for (const [src, call, want] of [['○g()\n  整数型: i ← 0\n  while (true)\n    i ← i + 1\n  endwhile', 'g()', /3000 ステップで中止しました/], ['○整数型: f(整数型: n)\n  return f(n)', 'f(1)', /呼出しの深さが 100 を超えました/],
     ['○整数型: h(整数型の配列: a)\n  return a[5]', 'h({1, 2})', /2 行目：添字 5 が 1〜2 の外です/], ['○整数型: e()\n  if (1 > 0)\n    return 1', 'e()', /2 行目の「if」が閉じていません/], ['○整数型: u()\n  return zz + 1', 'u()', /2 行目：zz は宣言されていません/]]) {
     const r = await H.set({ src, call });
     const n = await page.evaluate(() => document.querySelectorAll('.panel.open .it-form:not([hidden]) .it-trace-tbl tbody tr').length);

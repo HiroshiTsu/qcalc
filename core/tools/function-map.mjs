@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
+// (start() of app.js: const start = (function start() {…}), compiled while it is read, item 46; before 2.3.2 a declaration)
+const startFn = (s) => { if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start') return s; if (!ts.isVariableStatement(s)) return null; let i = s.declarationList.declarations[0].initializer; while (i && ts.isParenthesizedExpression(i)) i = i.expression; return i && ts.isFunctionExpression(i) && i.name && i.name.text === 'start' ? i : null; };
 const OUT = join(repo, 'handoff', 'refactor', 'function-map.md');
 const text = readFileSync(join(repo, 'app', 'assets', 'app.js'), 'utf8');
 const sf = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
@@ -27,7 +29,7 @@ for (const st of sf.statements) {
   if (!ts.isCallExpression(e)) continue;
   let fe = e.expression;
   while (ts.isParenthesizedExpression(fe)) fe = fe.expression;
-  if (ts.isFunctionExpression(fe)) for (const s2 of fe.body.statements) if (ts.isFunctionDeclaration(s2) && s2.name && s2.name.text === 'start' && s2.body) body = s2.body;
+  if (ts.isFunctionExpression(fe)) for (const s2 of fe.body.statements) if (startFn(s2) && startFn(s2).body) body = startFn(s2).body;
 }
 if (!body) { console.error('function-map: function start() of app.js was not found'); process.exit(1); }
 

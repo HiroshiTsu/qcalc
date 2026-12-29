@@ -3,6 +3,7 @@
 // Where the right value of the last step is known (JavaScript, defs-texts.cjs), each version is held to it: an answer of today that is another number, without a word, is a failure
 // whatever 2.2.0 says. Where it is not known, another answer than that of 2.2.0 needs a reason here (WHY).
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const { DEFS } = require('./defs-texts.cjs');
 const { valueOf } = require('./engine.cjs');
 const WHY = require('./defs-why.json').map((w) => Object.assign(w, { re: new RegExp(w.steps, 'u') }));
@@ -61,7 +62,7 @@ const right = (o, v) => { const n = numberOf(o); return n !== null && Math.abs(n
 
 /** make: a new Version of the old files or of these; differ: how two answers differ (against-old.cjs). */
 async function defs({ make, differ, part, of, jobs, only, seconds, texts }) {
-  const L = (texts || DEFS).filter((q) => !only || only.test(textOf(q))).filter((q, i) => i % of === part - 1), rows = [], count = {}; let k = 0;
+  const L = (texts || DEFS).filter((q) => !only || only.test(textOf(q))).filter((q) => inPart(textOf(q), part, of)), rows = [], count = {}; let k = 0;
   const t0 = Date.now(), ask = async (V, q) => { // now-ok: the time it took
     let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 15000); });
     const r = await Promise.race([run(V, q).catch((e) => ({ no: 'THROWS ' + String(e && e.message).slice(0, 90) })), late]); clearTimeout(t);

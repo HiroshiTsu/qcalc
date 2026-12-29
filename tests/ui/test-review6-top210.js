@@ -1,6 +1,6 @@
 // (2.1.0, ChatGPT's sixth review of 12-14: the reviewer's own check on the page, not ChatGPT's check6.cjs (Node VM)) The three first
 // items, on the page itself with the engine (Chromium and the test server): what a person does and sees.
-//   RB01 R6-04 "Read a history file", added at the end: the history 1, ans + 1 (2); the file 8, ans + 1 (9), #2 × 2 (18), all in the
+//   RB01 R6-04 "Import a history file", added at the end: the history 1, ans + 1 (2); the file 8, ans + 1 (9), #2 × 2 (18), all in the
 //        same minute. The file's ans + 1 (9) is not the history's ans + 1 (2): 5 lines, the 9 kept, the last line refers to the 9 and is
 //        18 when worked out again (it was 4 lines: the 9 dropped as "the same", the last line #2 × 2 = 18 shown and 4 worked out again);
 //        the file read again adds nothing
@@ -11,8 +11,9 @@
 //        in Settings: the tool opened again keeps the sum 3579 (it was 3,579 with a decimal comma: 3.579)
 //   RB--  no page errors
 // Usage: node tests/ui/test-review6-top210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -83,11 +84,11 @@ const parse = (t, f) => { let s = String(t || '').replace(/[\s  ]/g, '').repl
     const [fc] = await Promise.all([P.page.waitForEvent('filechooser', { timeout: 20000 }), P.page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btn-hist').click(); await wait(500);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file/.test(x.textContent)).click();
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });
     await sleep(1200);
-    await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1500);
   };
   await read();

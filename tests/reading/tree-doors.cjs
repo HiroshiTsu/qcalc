@@ -23,7 +23,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: (QalcCore.answer && QalcCore.answer.fullInput) || ((input) => input), normalizeJa, connect: (f) => { native = f; }, refused: (t) => Bridge.refused(t), send: (cmd, p) => Bridge.send(cmd, p), refreshDefined, refine: (e, n, prec) => (typeof refineRefs === 'function' ? refineRefs(e, n, prec, (typeof clock === 'undefined' ? Date.now() : clock.now()) + 8000, 0) : null), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, inputNotes: typeof inputNotes === 'undefined' ? null : inputNotes, settleUnc, settleLoss, refineRefs, lineRefs, insertText, casKind, keptValue: typeof keptValue === 'undefined' ? null : keptValue, memory: typeof memRecall === 'undefined' ? null : memRecall,
+  window.qa = { fresh: Bridge.fresh, way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: (QalcCore.answer && QalcCore.answer.fullInput) || ((input) => input), normalizeJa, connect: (f) => { native = f; }, refused: (t) => Bridge.refused(t), send: (cmd, p) => Bridge.send(cmd, p), ask: (cmd, p) => Bridge.ask(cmd, p), commit: (cmd, p) => Bridge.commit(cmd, p), refreshDefined, refine: (e, n, prec) => (typeof refineRefs === 'function' ? refineRefs(e, n, prec, (typeof clock === 'undefined' ? Date.now() : clock.now()) + 8000, 0) : null), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, inputNotes: typeof inputNotes === 'undefined' ? null : inputNotes, settleUnc, settleLoss, refineRefs, lineRefs, insertText, casKind, keptValue: typeof keptValue === 'undefined' ? null : keptValue, memory: typeof memRecall === 'undefined' ? null : memRecall,
     defs: { refresh: refreshDefined, made: definitionMade, again: defineAgain, list: userDefs, vars: definedVars, temp: tempFuncs, expand: noteExpand, assign: typeof NOTE_ASSIGN !== 'undefined' ? NOTE_ASSIGN /* (2.2.0) */ : { exec: (s) => { const m = QalcCore.names.noteLine(s); return m && [s, m.name, m.body]; } }, refs: expandLineRefs, giac: withGiac },
     own: Bridge.formulaOf || null,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !keyTurn.busy(), work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
@@ -32,7 +32,7 @@ function pages(root, set, history) {
   const assets = path.join(root, 'app/assets'), one = (locale, numfmt) => pageVm(assets, locale, numfmt, 'en', history || [], HOOK, set ? { 'qalc.settings': Object.assign({ natural: false, auto_rates: false, angle: 'rad', numfmt }, set) } : {});
   return { dot: one('en-US', 'dot'), comma: one('de-DE', 'comma') };
 }
-function script(root, files, ctx) { vm.createContext(ctx); for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, 'app/assets', f), 'utf8'), ctx); return ctx; }
+function script(root, files, ctx) { vm.createContext(ctx); for (const f of files) if (f !== 'qalc-tex.js' || fs.existsSync(path.join(root, 'app/assets', f))) vm.runInContext(fs.readFileSync(path.join(root, 'app/assets', f), 'utf8'), ctx); return ctx; } // (the reader of LaTeX is in a script of its own since 2.3.1)
 const says = (r) => ((r && r.messages) || []).map((m) => String(m.text)).join(' / ');
 
 // (the page of a test has its settings, and more = { angle: 'deg' } goes to the engine beside them: what is written of a line is for that unit too, NG-172)
@@ -66,7 +66,7 @@ const textbook = {
   oneWay: true, // (the LaTeX has its bars as \left| \right|)
   async run(w, tree, tex, x) {
     let e;
-    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'mathview.js'], { window: {} }).window));
+    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'qalc-tex.js', 'mathview.js'], { window: {} }).window));
     try { e = L(tex); } catch (err) { return { refused: 'LaTeX: ' + (err && err.message) }; }
     const r = await calc.run(w, tree, w.page(tree).toDisplay(e), x);
     return r.sent ? Object.assign(r, { sent: e + '  →  ' + r.sent }) : r;

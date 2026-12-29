@@ -11,6 +11,8 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
+// (start() of app.js: const start = (function start() {…}), compiled while it is read, item 46; before 2.3.2 a declaration)
+const startFn = (s) => { if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start') return s; if (!ts.isVariableStatement(s)) return null; let i = s.declarationList.declarations[0].initializer; while (i && ts.isParenthesizedExpression(i)) i = i.expression; return i && ts.isFunctionExpression(i) && i.name && i.name.text === 'start' ? i : null; };
 const DIR = join(repo, 'page', 'app');
 if (existsSync(DIR) && readdirSync(DIR).some((f) => f.endsWith('.js'))) { console.error('split-app: page/app has parts already'); process.exit(1); }
 const text = readFileSync(join(repo, 'app', 'assets', 'app.js'), 'utf8');
@@ -31,7 +33,7 @@ for (const st of sf.statements) {
     while (ts.isParenthesizedExpression(f)) f = f.expression;
     if (ts.isFunctionExpression(f)) {
       addStmts(f.body.statements);
-      for (const s of f.body.statements) if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start' && s.body) addStmts(s.body.statements);
+      for (const s of f.body.statements) if (startFn(s) && startFn(s).body) addStmts(startFn(s).body.statements);
     }
   }
 }

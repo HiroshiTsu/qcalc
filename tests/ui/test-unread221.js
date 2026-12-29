@@ -1,14 +1,15 @@
 // QCalc 2.2.1 (D-140, NG-83 to NG-85): what cannot be read is said, and does not go to the engine as it is typed.
-//   UR01 while more may be typed (5 +, max(5, , 2 × ( , 3 ÷ ): the answer up to there, pale, and no word (D-144); = keeps it, and says what was left out.
+//   UR01 while more may be typed (5 +, max(5, , 2 × ( , 3 ÷ ): the answer up to there, pale, and no word (D-144); = keeps it, and says what was ignored (reworded, D-205). 1.5 + sin( is stopped by = (LO-1).
 //        Nothing but signs (−, 2.2.0's too): no answer, no word
-//   UR02 7 ×× 3, max(5,), 8+%, (=70)!, 1.2.3, ⌊2.5): said in the preview and after =, no answer, no line in the history
+//   UR02 7 ×× 3, max(5,), 8+%, (=70)!, 1.2.3, ⌊2.5): said in the preview and after =, no answer, no line in the history (2.3.1, D-195 (1): max(5,), a place still empty, is said only after =)
 //   UR03 ½, 2½, 5‱, 5_000, 1…5, .* have their answers
 //   UR04 a ")" too many: worked out, and the reading line has the bracket that was put in (5+3)×2 as (5 + 3) × 2
 //   UR05 the answer −γ of digamma(1), and one with ℑ, used by ans and #n: the constant and the function, not letters (NG-113, NG-117)
 //   UR--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-unread221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('UR');
 (async () => {
   const browser = await chromium.launch();
@@ -21,10 +22,12 @@ const C = counter('UR');
     const enter = async () => { const n = await lines(); await page.keyboard.press('Enter'); await wait(1200); return Object.assign(await shown(), { kept: (await lines()) !== n }); };
     const a = [], b = [], c = [], d = [];
     await type('1 + 1'); await enter(); await wait(4000); // (the lists of names, read once after the first line, before the times below: 1.6 s on a slow PC)
-    for (const [t, v] of [['5 +', 5], ['max(5,', 5], ['2 × (', 2], ['3 ÷', 3], ['1.5 + sin(', 1.5], ['7 mod', 7]]) { const p = await type(t), pale = await page.evaluate(() => document.getElementById('preview').classList.contains('pending')), e = await enter(); if (p.pv !== '= ' + v || !pale || p.msg || !e.kept || !/was left out/.test(e.msg)) a.push([t, p, pale, e]); }
+    for (const [t, v] of [['5 +', 5], ['max(5,', 5], ['2 × (', 2], ['3 ÷', 3]]) { const p = await type(t), pale = await page.evaluate(() => document.getElementById('preview').classList.contains('pending')), e = await enter(); if (p.pv !== '= ' + v || !pale || p.msg || !e.kept || !/was ignored: worked out as/.test(e.msg)) a.push([t, p, pale, e]); }
+    // (a function without its value is no answer since 2.3.2, LO-1: 9 square root was 9, 5 sin 5)
+    { const p = await type('1.5 + sin('), e = await enter(); if (p.msg || e.kept || !/A value is missing/.test(e.msg)) a.push(['1.5 + sin(', p, e]); }
     { const p = await type('−'); if (p.pv || p.msg) a.push(['−', p]); }
     C.check('UR01', 'more may come: the answer up to there, pale, without a word; = says what was left out', !a.length, a);
-    for (const [t, w] of [['7××3', /missing at “××”/], ['max(5,)', /missing at “,\)”/], ['8+%', /missing at “\+%”/], ['(=70)!', /missing at “\(=”/], ['1.2.3', /“1\.2\.3” cannot be read/], ['⌊2.5)', /cannot be read/]]) { const p = await type(t), e = await enter(); if (p.pv || !w.test(p.msg) || e.kept || !w.test(e.msg)) b.push([t, p, e]); }
+    for (const [t, w] of [['7××3', /missing at “××”/], ['max(5,)', /missing at “,\)”/], ['8+%', /missing at “\+%”/], ['(=70)!', /missing at “\(=”/], ['1.2.3', /“1\.2\.3” cannot be read/], ['⌊2.5)', /cannot be read/]]) { const p = await type(t), e = await enter(), still = t === 'max(5,)'; if (p.pv || (still ? p.msg : !w.test(p.msg)) || e.kept || !w.test(e.msg)) b.push([t, p, e]); }
     C.check('UR02', 'no value: said, not worked out', !b.length, b);
     for (const [t, w] of [['4 × ½', /= 2$/], ['2½', /2\.5$/], ['5‱', /0\.0005$/], ['5_000 + 1', /5[,  ]?001$/], ['total(1…5)', /= 15$/], ['total([1 2] .* [3 4])', /= 11$/], ['5 km to', /5 km$/], ['2+3=', /= 5$/]]) { const p = await type(t); if (!w.test(p.pv)) c.push([t, p]); }
     C.check('UR03', 'the rare forms have their answers', !c.length, c);

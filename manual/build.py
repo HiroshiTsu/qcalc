@@ -24,7 +24,7 @@ ASSETS = os.path.join(R, 'app', 'assets')
 DOCS = os.path.join(R, 'docs', 'manual')
 LANGS = ['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']  # ((2.0.0, group 6) Italian, Portuguese of Brazil, Indonesian)
 NAMES = {'en': 'English', 'ja': '日本語', 'es': 'Español', 'de': 'Deutsch', 'fr': 'Français', 'ko': '한국어', 'zh-TW': '繁體中文', 'it': 'Italiano', 'pt-BR': 'Português (Brasil)', 'id': 'Bahasa Indonesia'}
-VERSION, DATE = '2.3.0', '2026-12-25'
+VERSION, DATE = '2.3.1', '2026-12-26'
 BASE = 'https://hiroshitsu.github.io/qcalc/manual/'
 
 # the words of the page in each language (labels of the blocks, the contents, the search)
@@ -383,12 +383,15 @@ JS = r'''
 (function () {
   var q = document.getElementById('m-q'), none = document.getElementById('m-none');
   var secs = Array.prototype.slice.call(document.querySelectorAll('.m-doc section.m-ch'));
+  // without accents, katakana as hiragana: as the search boxes of the app (toolNorm)
+  function plain(t) { return t.normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   q.addEventListener('input', function () {
-    var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), any = false;
+    var words = plain(q.value).split(/\s+/).filter(Boolean), any = false;
     secs.forEach(function (ch) {
       var subs = ch.querySelectorAll('section'), hitCh = false;
       Array.prototype.forEach.call(subs.length ? subs : [ch], function (s) {
-        var hit = !words.length || words.every(function (w) { return s.textContent.toLowerCase().indexOf(w) >= 0; });
+        if (!s.plain) s.plain = plain(s.textContent);
+        var hit = !words.length || words.every(function (w) { return s.plain.indexOf(w) >= 0; });
         s.hidden = !hit; hitCh = hitCh || hit;
       });
       ch.hidden = !hitCh; any = any || hitCh;

@@ -3,8 +3,9 @@
 //   MF02  after ans × 3 = (21, the line kept in the field): 21 (until then 63)
 //   MF--  no page errors
 // Usage: node test-mem-refs221.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 const errors = [];

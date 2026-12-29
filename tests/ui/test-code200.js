@@ -1,6 +1,6 @@
 // QCalc 2.0.0 (group 3, item 14): information theory and codes (it-code.js, free)
 //   CO01 entropy: A 0.5, B 0.25, C 0.125, D 0.125 → 1.75 bit (the engine), the table of log₂(1/p); a fair die → log₂ 6 ≈ 2.584962501; a text counted
-//   CO02 Huffman: A 0.4 B 0.2 C 0.2 D 0.1 E 0.1 → average 2.2 bits (73.33 % of 3), the four joins, the tree drawn, the message ABACDE encoded;
+//   CO02 Huffman: A 0.4 B 0.2 C 0.2 D 0.1 E 0.1 → average 2.2 bits (73.33% of 3), the four joins, the tree drawn, the message ABACDE encoded;
 //        25 random distributions: the average length equals Python's heapq Huffman and lies in [H, H + 1)
 //   CO03 run-length: AAAABBBCCD → A4B3C2D1 (10 → 8 letters), A4B3C2D1 → AAAABBBCCD, ABCD gets longer (said)
 //   CO04 parity: 1011/0110/1100 → rows 10111/01100/11000 and the column row 00011 (even); a received block with one bit wrong → its row and column,
@@ -11,12 +11,13 @@
 //        with Python's polynomial division
 //   CO07 checksums and check digits: mod 256, 2's complement, the Internet checksum (agrees with Python); JAN 490123456789 → 4, ISBN 123456789 → X,
 //        Luhn 3141592653 → 9; weights of your own / 11; 20 random numbers agree with Python
-//   CO08 what is wrong says why; German at 360 px, dark, text 200 %: nothing wider than the screen
+//   CO08 what is wrong says why; German at 360 px, dark, text 200%: nothing wider than the screen
 //   CO--  no page errors
 // Usage: node test-code200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { execFileSync } = require('child_process');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[    ]/g, '');
 const py = (code, input) => JSON.parse(execFileSync('python3', ['-c', code], { input: input ? JSON.stringify(input) : '', encoding: 'utf8' }));
@@ -38,8 +39,8 @@ const py = (code, input) => JSON.parse(execFileSync('python3', ['-c', code], { i
   const codes = {}; h1.rows.slice(1).forEach((r) => { codes[r[0]] = r[2]; });
   const encWant = 'ABACDE'.split('').map((c) => codes[c]).join('');
   const mono = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return (p.querySelector('.it-form:not([hidden]) .it-mono') || {}).textContent || ''; });
-  check('CO02a', 'Huffman: average 2.2 bits (73.33 % of 3 bits), 4 joins, the tree with 5 leaves, ABACDE encoded with the codes of the table',
-    /^2\.2 bits a symbol on average$/.test(h1.ansV) && /73\.33 %/.test(h1.ans) && h1.steps.length === 4 && /Join D \(0\.1\) and E \(0\.1\) → 0\.2/.test(h1.steps[0]) && tree === 5 && mono === encWant, [h1, tree, mono, encWant]);
+  check('CO02a', 'Huffman: average 2.2 bits (73.33% of 3 bits), 4 joins, the tree with 5 leaves, ABACDE encoded with the codes of the table',
+    /^2\.2 bits per symbol on average$/.test(h1.ansV) && /73\.33%/.test(h1.ans) && h1.steps.length === 4 && /Join D \(0\.1\) and E \(0\.1\) → 0\.2/.test(h1.steps[0]) && tree === 5 && mono === encWant, [h1, tree, mono, encWant]);
   const dists = py(`
 import random, json, heapq
 random.seed(5)
@@ -63,7 +64,7 @@ print(json.dumps(out))`);
   const r1 = await H.set({ x: 'AAAABBBCCD' });
   const r2 = await H.set({ x: 'A4B3C2D1' });
   const r3 = await H.set({ x: 'ABCD' });
-  check('CO03', 'run-length: AAAABBBCCD → A4B3C2D1 (10 → 8, 80 %); back; ABCD gets longer', r1.ansV === 'A4B3C2D1' && /10 → 8 letters, 80 %/.test(r1.ans) && r2.ansV === 'AAAABBBCCD' && r3.notes.some((n) => /Longer than the text/.test(n)), [r1.ans, r2.ansV, r3.notes]);
+  check('CO03', 'run-length: AAAABBBCCD → A4B3C2D1 (10 → 8, 80%); back; ABCD gets longer', r1.ansV === 'A4B3C2D1' && /10 → 8 letters, 80%/.test(r1.ans) && r2.ansV === 'AAAABBBCCD' && r3.notes.some((n) => /Longer than the text/.test(n)), [r1.ans, r2.ansV, r3.notes]);
   // CO04
   await H.mode('parity');
   const p1 = await H.set({ x: '1011\n0110\n1100', eo: 'even', rx: 'data' });
@@ -150,7 +151,7 @@ print(json.dumps(out))`);
   for (const [m, v] of [['info', { p: 'A 0,5\nB 0,25\nC 0,25', src: 'list' }], ['huff', { p: 'TOMATO POTATO', src: 'text', msg: 'TOMATO POTATO' }], ['parity', { x: '1011\n0110\n1100', rx: 'data' }], ['crc', { x: '1110001101', g: 'x^4 + x + 1', rx: 'send' }], ['cd', { x: '490123456789', w: 'ean' }]]) {
     await G.mode(m); const st = await G.set(v); res.push([m, await G.wide(), st.ansV]);
   }
-  check('CO08', 'messages: not 0/1, 3 bits, degree 40, ISBN of 5 digits; German 360 px dark 200 %: nothing wider (0,5 read as 0.5 → 1,5 bit)',
+  check('CO08', 'messages: not 0/1, 3 bits, degree 40, ISBN of 5 digits; German 360 px dark 200%: nothing wider (0,5 read as 0.5 → 1,5 bit)',
     /0 and 1/.test(w1.msg) && /4 bits \(to encode\) or 7 bits/.test(w2.msg) && /degree 32/.test(w3.msg) && /9 digits/.test(w4.msg) && res.every(([m, w]) => !w.bad.length && w.sw <= w.W + 1) && sp(res[0][2]) === '1,5Bit', [w1.msg, w2.msg, w3.msg, w4.msg, res]);
   check('CO--', 'no page errors', C.errors.length === 0, C.errors);
   await browser.close();

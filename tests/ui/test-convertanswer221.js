@@ -1,6 +1,6 @@
 // QCalc 2.2.1 (fix/convert-answer-221; CV-3 and CV-2, QCalc実装3): "Convert…" under an answer opens the converter on its value AND its unit, and
 // the converter keeps what was typed in its second box. With the app's engine.
-//   CA01 the converter not opened yet: 5 g, 50 mm, 86 °F, 5 mi, 25 min, a currency: the first box has the value with its own unit, and the second
+//   CA01 the converter not opened yet: 5 g, 5 cm (50 mm until 2.3.2, US-1), 86 °F, 5 mi, 25 min, a currency: the first box has the value with its own unit, and the second
 //        another unit. Until then the value came with the first unit of its kind (5 g was 5 kg = 11.02 lb, 50 mm was 50 km), without a word
 //   CA02 the converter opened before in the same run: the same. Until then it stayed as it was (1 km), whatever the answer
 //   CA03 what came is kept: the same after the app is opened again
@@ -12,10 +12,11 @@
 //        number is the error of its box, as the rule of the boxes in AGENTS.md says: the expected value changed with it)
 //   CA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-convertanswer221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CA');
-const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', '86', '°F'], ['3 mi + 2 mi', '5', 'mi'], ['20 min + 5 min', '25', 'min'], ['5 EUR + 1 EUR', '6', 'EUR']];
+const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '5', 'cm'], ['30 °C', '86', '°F'], ['3 mi + 2 mi', '5', 'mi'], ['20 min + 5 min', '25', 'min'], ['5 EUR + 1 EUR', '6', 'EUR']];
 (async () => {
   const browser = await chromium.launch();
   const conv = (H) => H.page.evaluate(() => { const p = document.querySelector('.panel.open .conv-row') ? Array.from(document.querySelectorAll('.panel.open .conv-row')) : []; return p.map((r) => { const s = r.querySelector('select'), o = s.selectedOptions[0]; return [r.querySelector('input').value, o ? o.textContent.split(/\s{2,}/)[0] : '']; }); });
@@ -39,7 +40,7 @@ const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', 
     for (const [e, v, u] of CASES) {
       const H = await open(browser, BASE, C, {});
       const c = await answer(H, e); cold.push([e, c, right(c, v, u)]);
-      if (u === 'mm') { await again(H); await H.tool('convert'); await sleep(1800); kept = await conv(H); }
+      if (u === 'cm') { await again(H); await H.tool('convert'); await sleep(1800); kept = await conv(H); }
       await H.ctx.close();
     }
     C.check('CA01', 'an answer converted, the converter not opened yet: its value with its unit', cold.every((x) => x[2]), cold);
@@ -47,7 +48,7 @@ const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', 
     await H.tool('convert'); await sleep(1800);
     for (const [e, v, u] of CASES) { const c = await answer(H, e); warm.push([e, c, right(c, v, u)]); }
     C.check('CA02', 'the converter opened before: the same', warm.every((x) => x[2]), warm);
-    C.check('CA03', '50 mm still there after the app is opened again', right(kept, '50', 'mm'), kept);
+    C.check('CA03', '5 cm still there after the app is opened again', right(kept, '5', 'cm'), kept);
 
     await H.back(); await H.tool('convert'); await sleep(1000); await answer(H, '3 mi + 2 mi');
     await set(H, 1, '2.5'); const typed = await conv(H);

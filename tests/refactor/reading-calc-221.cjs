@@ -61,7 +61,7 @@ test('RQ04 the textbook input', () => {
   const W = { window: {} };
   vm.createContext(W);
   W.window = W; W.console = console;
-  vm.runInContext(T.read('app/assets', 'qalc-core.js'), W);
+  vm.runInContext(T.read('app/assets', 'qalc-core.js'), W); vm.runInContext(T.read('app/assets', 'qalc-tex.js'), W);
   const L = require('../lib/alike.cjs')(W);
   for (const [tex, want] of [['7\\div2\\pi', '7/(2π)'], ['7\\div2\\left(1+2\\right)', '7/(2(1+2))'], ['7\\div2\\times\\pi', '7/2*π'], ['7\\div2\\,\\pi', '7/2 π'], ['7\\div2!', '7/2!'], ['7\\div-2x+1', '7/(-2 x)+1'], ['7\\div2', '7/2'], ['7\\div x^2y\\div3z', '7/(x^(2)y)/(3 z)'], ['\\sqrt{7\\div2\\pi}', 'sqrt(7/(2π))'], ['6\\div2\\%', '6/2%']])
     L.alike(L.read(tex), want, tex);

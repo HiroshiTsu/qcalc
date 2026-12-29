@@ -36,7 +36,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
 // (the harness of tests/refactor/graph-review8.cjs: the stock fake DOM, the source parts instead of the generated bundle; the store of
 // the page kept in a Map that a test can read and give to another page)
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s; s.__values=values;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
@@ -266,12 +266,12 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
   const q = setup('dot', { 'qalc.digits.price': { m: 'sig', n: 2 }, 'qalc.tool.loan': { f: '.,' }, 'qalc.plot.foo': 1, 'qalc.langsys': 'de' });
   const keys = Object.keys(core.persist.PAGE_KEYS).filter((k) => k.indexOf('*') < 0).concat(['qalc.digits.price', 'qalc.tool.loan', 'qalc.plot.foo', 'qalc.dev.gl3d']).sort();
   const reset = (part) => Array.from(q.resetKeys(part)).filter((k) => keys.includes(k)).sort();
-  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory']);
+  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory', 'qalc.widths']);
   assert.deepEqual(reset('notes'), ['qalc.notes']);
   assert.deepEqual(reset('study'), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
   assert.deepEqual(reset('defs'), ['qalc.it.setvars']); // ((M4-5, the owner 12-22) the sets with the variables; the tools of IT and AR with the settings)
   // (the settings as at 9a3e88c5, with qalc.rev; qalc.plot.foo, no key of the page, out; qalc.tool.fmt0 and qalc.tool.vtable whether here or not)
-  assert.deepEqual(reset('settings'), ['qalc.ar', 'qalc.it.code', 'qalc.it.stepsopen', 'qalc.area.mode', 'qalc.area' /* RW-8 */, 'qalc.conv', 'qalc.conv.recent', 'qalc.digits.price', 'qalc.forms', 'qalc.lang', 'qalc.langsys',
+  assert.deepEqual(reset('settings'), ['qalc.ar', 'qalc.it.code', 'qalc.it.stepsopen', 'qalc.area.mode', 'qalc.area' /* RW-8 */, 'qalc.conv', 'qalc.conv.recent', 'qalc.units.recent' /* 2.3.1 */, 'qalc.digits.price', 'qalc.forms', 'qalc.lang', 'qalc.langsys',
     'qalc.lists.tab', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.exprs', 'qalc.plot.max', 'qalc.plot.min', 'qalc.plot.mode', 'qalc.plot.param.max',
     'qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot.polar.min', 'qalc.plot.sliders', 'qalc.plot3d.equal', 'qalc.plot3d.exprs', 'qalc.plot3d.res',
     'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.sliders', 'qalc.plot3d.xmax', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.plot3d.ymin', 'qalc.prog',

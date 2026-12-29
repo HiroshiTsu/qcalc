@@ -19,7 +19,7 @@ const tree = treeOf(), root = tree.at('app/assets');
 const page = tree.list('page/app', '.js').map((f) => tree.read('page/app', f)).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
@@ -65,7 +65,7 @@ test('FP-03 a form opened from the expression in the field, or from a line of th
 test('FP-04 #n in a box', async () => {
   const lines = [{ n: 1, t: 1, expr: '10/4', result: '2.5', approx: false, base: 10, angle: 'rad', msgs: [], input: '2.5', prec: 15 }];
   const [, , , drawn, asked] = await form({ result: '5' }, { f: '#1 × x', a: '0', b: '2' }, lines);
-  assert.ok(drawn > 0); assert.ok(asked.some((e) => e === 'integrate((2.5)*x, 0, 2)'), JSON.stringify(asked)); assert.ok(!asked.some((e) => /#/.test(e || '')));
+  assert.ok(drawn > 0); assert.ok(asked.some((e) => e === 'integrate((1*(2.5))*x, 0, 2)'), JSON.stringify(asked)); assert.ok(!asked.some((e) => /#/.test(e || '')));
   const [, msg] = await form({ result: '5' }, { f: '#3 × x', a: '0', b: '2' }, lines);
   assert.match(msg, /#3/);
 });

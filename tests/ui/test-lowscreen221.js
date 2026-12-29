@@ -8,8 +8,9 @@
 // Every one with: normal and extra large letters (with the top row of keys open, as on that phone), the line empty, typed, in the notation, after = and
 // with a note under it; the natural display, one line, and the textbook input.
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lowscreen221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LS');
 const FULL = 926, LOW = [609, 520, 470, 430];
 const INPUTS = { natural: { natural: true }, line: { natural: false }, textbook: { natural: true, textbook: true } };

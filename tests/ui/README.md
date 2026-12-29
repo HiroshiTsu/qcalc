@@ -57,6 +57,10 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-typing221.js` | (2.2.1, NG-103) While an expression ends with an operator the answer so far is shown, pale and with no warning (11 fixed, 24 at random; SEED); after = the operator left out is said |
 | `test-exprkeys230.js`, `test-exprboxes230.js` | (2.3.0) The keys for the formulas typed in a box: the graphs in full (EK), and every screen gone through, no box for a formula without them, on four sizes (XB; about 20 minutes) |
 | `test-polararea230.js` | (2.3.0, NG-245, NG-246) The area inside a polar line: roses, limaçons, lemniscates, spirals of known areas, and each against points of the plane counted one by one |
+| `test-arctext231.js` | (2.3.1, M7-3) The length of e^(−x), the surface z = e^(−x) and the solid of e^(−x): √(1 / e^(2x) + 1) was read as 1 / √(e^(2x) + 1) (0.66 for 1.71). `BASE=… node tests/ui/test-arctext231.js` |
+| `test-selunits232.js` | (2.3.2, M7-6) Lines selected in the history to the statistics: 5 ft 3 in counted, 5 km and 300 m in one unit, km and kg refused. `BASE=… node tests/ui/test-selunits232.js` |
+| `test-itexact232.js` | (2.3.2, M7-7 to M7-9) Eigenvalues over 10⁶ and repeated ones; numbers that are all equal in the t-test, the correlation and R²; a negative ratio in χ². `node tests/ui/test-itexact232.js URL` |
+| `test-detailunits232.js` | (2.3.2, M7-10, M7-11) "Other units" of Details: no J for a temperature or a frequency, knots for a speed. `BASE=… node tests/ui/test-detailunits232.js` |
 | `test-graphvalues230.js` | (2.3.0, NG-247 to NG-274) The values of the graph's tools where a wrong one was shown without a word: areas, lengths, solids and surfaces, zeros, parametric and polar lines, volumes in 3D, each against a value worked out another way |
 | `test-deletekey230.js` | (2.3.0, NG-155 to NG-158, NG-161 to NG-163) ⌫ after every key of every page, on one line, in the natural display and in the textbook input: what the key put in goes, in one press, and nothing typed before it; n and a, then a function; the keys of the symbols in the textbook input, filled in, are the same expression as on one line |
 | `test-histgrip230.js` | (2.3.0, D-173, D-174) The upright drum at the right edge of the history, also for a thick finger (5, 20 and 40 px from the edge, 60 px with a wide touch): slow, fast, let go in motion, stopped by a touch; a finger beside it scrolls, taps and holds as before; the keys fold when it is let go; choosing lines; the number of a line as a button of 48 x 48 px to touch; the color of the history readable |
@@ -64,6 +68,24 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-staleshape222.js` | (2.2.2, NG-151, NG-152, NG-846) Every screen turned, made low and back: each part as large and in the place as when the screen is opened there (`--part 1/2` for half of them, `--only` for some) |
 | `test-modeslook230.js` | (2.3.0) Simple, Functions and Convert in 10 languages, 9 sizes of the screen, letters 100 % and 200 %, light and dark: the field in sight, the keys on the screen, nothing cut (about 1,080 screens, 15 minutes) |
 | `test-lowkeys230.js` | (2.3.0, NG-847, NG-848) Screens 430 to 520 px high: every key on the screen, 36 px or more, the field in sight, the names to choose over the tabs |
+| `test-firstminute231.js` | (2.3.1, D-196) A key of the page Functions that opens a bracket goes back to 123 (not in landscape, with two pages, or turned off); the choice of Simple, Scientific and Conversion on the first screen of a new user, gone after one calculation |
+| `test-schoolnames.js` | (after 2.3.1) The functions of the lower school by their names in other languages (mcd, mcm, ggT, kgV, raíz, máx …); raíz(8, 3) and mcd(12) are refused; now to CST names both ways to write it (`--langs`) |
+| `test-ownfn231.js` | (2.3.1, OF-1) sen(x) and tg(x) of one's own are called, not the sine and the tangent (`--langs`) |
+| `test-unitlist231.js` | (after 2.3.1, UL-1, UL-2) "Convert" of the list of units (chain, grain, the atomic units); the converter: grains, chains, min/km and km/h both ways |
+| `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
+| `test-stray231.js` | (2.3.1, WD-1) A word outside the table that is a unit or a constant by chance gives no other value (o dólar em reais, e 5 dólares en euros, 3千5) |
+| `test-article231.js` | (2.3.2, VO-1 to VO-6) Numbers in words and what is said with them: a hundred, half an hour, un metro, 5 dollars 50 cents, 10 dollars an hour, 60 km à l'heure; $100 ÷ $20/h is 5 h |
+| `test-scales231.js` | (2.3.1, SC-1, SC-2, PT-1, PT-2) 1 juta 200 ribu, 2 mil 500 are one number; 一百二 is 120; um dólar, o dólar em reais |
+| `test-speak231.js` | (2.3.2, SP-1, SP-2) Formulas that are not the same are not read aloud in the same words |
+| `test-pastetex231.js` | (2.3.2, TX-1 to TX-4) LaTeX pasted from other programs: \ln{(2+3)}^{2}, a derivative at a point, \text{m/s} |
+| `test-echo231.js` | (2.3.2, EQ-1) A function outside its range is no answer that repeats the question: root(−16, 4), erfinv(2) |
+| `test-wordsfile232.js` | (2.3.2) The readers of words (15% de 200, 60 km an hour) in a script read after the first screen: "=" waits for them, and without them the rest works |
+| `test-phrases232.js` | (2.3.2, PH-1, WD-3) Everyday sums said in words that have one reading (8 hours at $15 an hour, 時給1200円で8時間) are worked out in ten languages; those of two readings (2 hours 15 dollars) are asked about |
+| `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
+| `test-graphwritten234.js` | （次の版、next-34b）グラフの札の数と点の書き方：マイナスは −、小数点が「,」の言語の点は (x; y)、とても小さい数は E |
+| `test-listorder231.js` | （2.3.1、GZ-1・GZ-2）solve() の正確な値と近似値が同じ並び（方程式 120）、ans と #1 も同じ並び、グラフの零点と面積、別の式を描いたら前の零点の一覧が消える |
+| `test-steps-read231.js` | （2.3.1、SD-1・SD-2）途中式を、画面に出る文字のとおりに読んで確かめる。3 × 2^x が 32^x と出ない、(2x + 1)² をふくむ積・商・合成にも途中式が出る、無作為の 2,100 問の全部の行が打った物と同じ（`TEST_SEED=…` で別の問題） |
+| `test-pastegate231.js` | (2.3.1, S-09) The gate of pasted tables and of CSV, in every place: two ways to read are asked about, two decimal signs in one table refused, "," taken for the decimal sign said |
 | `test-everyscreen230.js` | (2.3.0, NG-850 to NG-852, NG-855) Every screen: the back button closes one thing at a time, what a screen reader gets (names, order), two quick taps do what one does (`--do back,read,taps`, `--part 1/4`, `--only`, `--lang de`; all of it 80 minutes, in parts side by side) |
 | `test-largetouch230.js` | (2.3.0, NG-857, NG-858) With the letters of the phone at 100, 130 and 200 %: the ruler, a tap on a drawing of CAD and on a 3D graph, where the finger is |
 | `test-shadow3d230.js` | (2.3.0, NG-153, NG-154) The 3D graph upside down: a shadow on the lower face, as faint as a see-through surface is; no white dots where the solid is as thin as nothing |
@@ -219,11 +241,30 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-typing221.js` | （2.2.1、NG-103）終わりが演算子の式を打っている間は、そこまでの答えを薄く、注意なしで出す（決まった 11 と、種で作る 24）。＝ の後は、省いた演算子を知らせる |
 | `test-exprkeys230.js`、`test-exprboxes230.js` | （2.3.0）式の欄のキー：グラフは全部（EK）、すべての画面を回って、キーのない式の欄がないこと、4 つの大きさ（XB、約 20 分） |
 | `test-polararea230.js` | （2.3.0、NG-245・NG-246）極座標の線が囲む面積：バラ曲線・リマソン・レムニスケート・うずまきの分かっている値と、平面の点を 1 つずつ数えた値 |
+| `test-arctext231.js` | （2.3.1、M7-3）e^(−x) の長さ、z = e^(−x) の面積、e^(−x) の回転体の側面積：√(1 / e^(2x) + 1) を 1 / √(e^(2x) + 1) と読んでいた（1.71 が 0.66）。`BASE=… node tests/ui/test-arctext231.js` |
+| `test-selunits232.js` | （2.3.2、M7-6）履歴で選んだ行を統計へ：5 ft 3 in も数える、5 km と 300 m は 1 つの単位に、km と kg は断る。`BASE=… node tests/ui/test-selunits232.js` |
+| `test-itexact232.js` | （2.3.2、M7-7〜M7-9）10⁶ を超える固有値と重根、すべて同じ数の t 検定・相関・R²、χ² の負の比。`node tests/ui/test-itexact232.js URL` |
+| `test-detailunits232.js` | （2.3.2、M7-10・M7-11）「詳しく見る」のほかの単位：温度と周波数に J を出さない、速さにノットを出す。`BASE=… node tests/ui/test-detailunits232.js` |
 | `test-graphvalues230.js` | （2.3.0、NG-247〜274）グラフの道具の値：面積、長さ、回転体と表面積、零点、媒介変数・極座標の線、3D の体積。黙って違う値を出していた形を、別の計算の値と比べる |
 | `test-lowscreen221.js`、`test-entrywalk221.js` | （2.2.1、NG-150）画面を低くして戻しても（スマホのキーボードの開け閉め）、式を入力する所が元の高さで見える。入力する所をでたらめに使う（種 1〜6、60 手） |
 | `test-staleshape222.js` | （2.2.2、NG-151、NG-152、NG-846）全部の画面を、低く・横・細くして戻す：どの部分の大きさと位置も、その画面で開いた時と同じ（`--part 1/2` で半分、`--only` で一部） |
 | `test-modeslook230.js` | （2.3.0）かんたん・関数・換算を、10 言語、画面 9 種類、文字 100 % と 200 %、明暗で：式の欄が見える、キーが画面にある、切れない（約 1,080 画面、15 分） |
 | `test-lowkeys230.js` | （2.3.0、NG-847・NG-848）高さ 430〜520 px の画面：キーが全部画面にあり 36 px 以上、式が見える、候補の一覧はタブの上に出る |
+| `test-firstminute231.js` | （2.3.1、D-196）「関数」のページで、かっこが開くキーの後に「123」に戻る（横向き・2 ページ・設定で切った時は戻らない）。初めて入れた人の最初の画面で「かんたん・関数電卓・換算」を選ぶ行（1 回計算したら消える） |
+| `test-schoolnames.js` | （2.3.1 の後）学校で習う関数を、ほかの言語の名前で打つ（mcd、mcm、ggT、kgV、raíz、máx…）。raíz(8, 3) と mcd(12) は断る。now to CST は 2 つの書き方を知らせる（`--langs`） |
+| `test-ownfn231.js` | （2.3.1、OF-1）自分で決めた sen(x)・tg(x) が、sin・tan にならずに呼ばれる（`--langs`） |
+| `test-unitlist231.js` | （2.3.1 の後、UL-1・UL-2）単位の一覧の「Convert」（chain、grain、原子単位）と、換算の画面の grain・chain・min/km ⇄ km/h |
+| `test-next1-231.js` | （2.3.1、D-195）sin や √ のキーだけ・gcd(12,) で、入力中は赤い誤りを出さない（＝ では出す）、閉じかっこが二重にならない、#1π は 5π ≈、5 choose 2、now to JST など意味が 1 つの時間帯 |
+| `test-stray231.js` | （2.3.1、WD-1）ことばの表に無い字が、たまたま単位や定数の名前でも、黙って違う値にしない（o dólar em reais、e 5 dólares en euros、3千5） |
+| `test-article231.js` | （2.3.2、VO-1〜VO-6）言葉の数とその言い方：a hundred、half an hour、un metro、5 dollars 50 cents、10 dollars an hour、60 km à l'heure。$100 ÷ $20/h は 5 h |
+| `test-scales231.js` | （2.3.1、SC-1・SC-2・PT-1・PT-2）1 juta 200 ribu、2 mil 500 は 1 つの数、一百二 は 120、um dólar・o dólar em reais |
+| `test-speak231.js` | （2.3.2、SP-1・SP-2）違う式が、読み上げで同じ言葉にならない |
+| `test-pastetex231.js` | （2.3.2、TX-1〜TX-4）ほかのソフトの LaTeX の貼り付け：\ln{(2+3)}^{2}、点での微分、\text{m/s} |
+| `test-echo231.js` | （2.3.2、EQ-1）範囲の外の関数が、問いのままの「答え」にならない：root(−16, 4)、erfinv(2) |
+| `test-wordsfile232.js` | （2.3.2）言葉の読み手（15% de 200、60 km an hour）は、最初の画面の後に読む別のファイル：「=」は待ち、読めなくてもほかは動く |
+| `test-phrases232.js` | （2.3.2、PH-1・WD-3）読み方が 1 つのふつうの言い回し（8 hours at $15 an hour、時給1200円で8時間）を 10 言語で計算する。2 つある物（2 hours 15 dollars）は聞き返す |
+| `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
+| `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |
 | `test-everyscreen230.js` | （2.3.0、NG-850〜852・855）全部の画面で：戻るボタンは 1 つずつ閉じる、読み上げの名前と順番、とても速い 2 度押しは 1 回と同じ（`--do back,read,taps`、`--part 1/4`、`--only`、`--lang de`。全部で 80 分。分けて並べて流す） |
 | `test-largetouch230.js` | （2.3.0、NG-857・NG-858）スマホの文字 100・130・200 % で：定規、CAD の図と 3D グラフを押した所が、指の下の点になる |
 | `test-shadow3d230.js` | （2.3.0、NG-153・NG-154）3D のグラフをさかさまにしても、画面で下の面に影が出る。透かした面の影は薄い。立体の厚さが 0 の所に白い点が出ない |

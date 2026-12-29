@@ -34,20 +34,24 @@
       const cell = (list, r, c, ph, label) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
         inp.addEventListener('input', () => { list[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n,;]/.test(t.trim())) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          const lines = tableIn.rowsOf(t);
           // (a first row of headings, such as "distance, area", without any number in it, is left out)
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
-          // (pasted into the first box: the table is the pasted one, the rows below it go)
-          if (r === 0 && c === 0 && lines.length >= 2) list.length = Math.min(list.length, lines.length);
-          const table = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
-          lines.forEach((l, i) => {
-            const vals = table[i];
+          const T = await tableIn.lines(lines, false);
+          if (!T || !inp.isConnected) return;
+          const table = T.rows;
+          if (T.said) toast(T.said, 3500);
+          // ((2.3.1, WA-2) two rows or more pasted into the first box are the whole table, of its own size: a value that is missing there is an empty box, and no value of the table before
+          // stays beside or under it (2 × 2 heights in a table of 3 × 3 were 350 m³, not 200 m³). Pasted into another box, or one row: those boxes only)
+          const sec = M.mode === 'sec', whole = r === 0 && c === 0 && table.length >= 2, wide = Math.max(2, ...table.map((v) => v.length));
+          if (whole) list.splice(0, list.length, ...table.map((v) => Array.from({ length: sec ? 2 : wide }, (_x, j) => v[j] || '')));
+          else table.forEach((vals, i) => {
             while (list.length <= r + i) list.push(new Array(list[0].length).fill(''));
-            vals.forEach((v, j) => { if (M.mode === 'sec' ? c + j < 2 : true) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
+            vals.forEach((v, j) => { if (!sec || c + j < 2) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
           });
           save(); build(); run();
         });
@@ -104,7 +108,8 @@
       };
       // the volume of the expression e (in the unit cubed): "= 64/3 m³ ≈ 21.33333333 m³ = 21333.33333 L"
       // (in m³ too when the unit is another one); the expression for the input field has the unit
-      const show = async (r, e, seq) => {
+      // near: the formula is used for steps that are not quite equal: the value is about the volume (≈)
+      const show = async (r, e, seq, near = false) => {
         const u = M.unit, withUnit = `(${e}) × 1 ${QalcCore.vars.unitsKept(u)}^3`;
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
         if (!M.gen.current(seq)) return false;
@@ -112,7 +117,7 @@
         if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
         const exact = k.first, dec = numberPart(k.last).replace(/-/g, '−');
         // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
-        const about = !k.exact, twice = k.approx || k.text.includes(' ≈ ');
+        const about = !k.exact || near, twice = near || k.approx || k.text.includes(' ≈ ');
         let text = (about ? '≈ ' : '= ') + exact + ' ' + u + '³';
         if (dec !== exact) text += (twice ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
         for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
@@ -127,14 +132,27 @@
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, Bridge.noAnswer) } : null; };
+      const { decAdd, decNeg, decMul, decCmp, decText } = QC.num, { decOf, decIs } = QalcCore.numbers;
+      // ((2.3.1, WA-7) a number typed is kept as that decimal (d), and its sign, its order and its steps are of that decimal; until then of the double near it,
+      // to which 9007199254740992 and …993 are the same. An expression has its double (v), and its differences are asked of the engine)
+      const ask = (e) => askEngine(e, iOpts({ approx: 'approx', precision: 60, grouping: false, fraction: 'decimal' }), 3000);
+      const num = async (t) => { const s = normalizeExpr.typed(t), d = s ? QalcCore.numbers.parseDec(s.replace(/^−/, '-')) : null; return s ? { t: s, d, v: d ? Number(decText(d)) : QalcCore.box.unread(s) ? NaN : QalcCore.answer.numberOr(QalcCore.answer.numberOf(await ask(s)), NaN, Bridge.noAnswer) } : null; }; // num-ok: approx
+      const isNum = (q) => !!q && (!!q.d || isFinite(q.v)), above0 = (q) => !!q && (q.d ? decIs(q.d, '>', 0) : q.v > 0), below0 = (q) => (q.d ? decIs(q.d, '<', 0) : q.v < 0);
+      // b − a as a decimal; of an expression 60 digits, and what is left of two equal values (√2 and 2^0.5) at the 40th digit of them is 0. A text: no answer came; null: no number
+      const step = async (a, b) => {
+        if (a.d && b.d) return decAdd(b.d, decNeg(a.d));
+        const k = await ask(`(${b.t}) − (${a.t})`);
+        if (k.kind === 'absent') return Bridge.noAnswer(k.why);
+        const d = k.kind === 'value' ? QalcCore.numbers.parseDec(k.last.replace(/−/g, '-')) : null;
+        return d && k.kind === 'value' && k.approx && Math.abs(Number(decText(d))) <= 1e-40 * Math.max(Math.abs(a.v), Math.abs(b.v)) ? decOf(0) : d; // num-ok: approx
+      };
       // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
       const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
       store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
-      const run = async () => { // await-ok(9): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
+      const run = async () => { // await-ok(10): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
         const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {
@@ -146,19 +164,29 @@
             const nx = await num(x), nA = await num(A);
             if (!M.gen.current(seq)) return;
             if (gone(nx, nA)) return;
-            if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
-            if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
-            if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
+            if (!isNum(nx)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離には数を入れてください', r + 1));
+            if (!isNum(nA)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積には数を入れてください', r + 1));
+            if (below0(nA)) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積に負の数は使えません', r + 1));
             pts.push({ x: nx, A: nA, r });
           }
           if (pts.length < 2) return bad(null, tr('t.enter-at-least-two-sections.08d1fc', 'Enter at least two sections', '断面を 2 つ以上入れてください'));
-          for (let i = 1; i < pts.length; i++) if (!(pts[i].x.v > pts[i - 1].x.v)) return bad(inputAt(pts[i].r, 0), trf('t.row-the-distances-must-grow.3b3d08', 'Row {0}: the distances must grow from row to row', '{0} 行目：距離は行ごとに大きくしてください', pts[i].r + 1));
+          const steps = [];
+          for (let i = 1; i < pts.length; i++) {
+            const d = await step(pts[i - 1].x, pts[i].x);
+            if (!M.gen.current(seq)) return;
+            if (typeof d === 'string') return bad(null, d);
+            if (!decIs(d, '>', 0)) return bad(inputAt(pts[i].r, 0), trf('t.row-the-distances-must-grow.3b3d08', 'Row {0}: the distances must grow from row to row', '{0} 行目：距離は行ごとに大きくしてください', pts[i].r + 1));
+            steps.push(d);
+          }
           const n = pts.length - 1, P = (q) => '(' + q.t + ')';
           const trap = pts.slice(1).map((q, i) => `(${P(pts[i].A)} + ${P(q.A)}) / 2 × (${P(q.x)} − ${P(pts[i].x)})`).join(' + ');
           const r1 = row(tr('t.average-end-area-trapezoids.cb1e72', 'Average end area (trapezoids)', '平均断面法（台形）'), 'Σ (Aᵢ + Aᵢ₊₁)/2 · Δx');
           if (!(await show(r1, trap, seq))) return;
           // Simpson: equal steps and an even number of them
-          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * h0 + 1e-15 * Math.max(Math.abs(pts[0].x.v), Math.abs(pts[n].x.v))); // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal)
+          // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal. (WA-7) equal to a billionth of the step (0.333333333333333 and
+          // 0.666666666666667 from a spreadsheet) they are used, and the volume is then said to be about that. same: quite equal, but for the 40th digit of an expression)
+          const far = Math.max(...pts.map((q) => (q.x.d ? 0 : Math.abs(q.x.v)))), most = steps.map((d) => { const x = decAdd(d, decNeg(steps[0])); return x.m < 0n ? decNeg(x) : x; }).reduce((a, x) => (decCmp(x, a) > 0 ? x : a), decOf(0));
+          const even = decCmp(most, decMul(steps[0], { m: 1n, e: -9 })) <= 0, same = decIs(most, '=', 0) || far > 0 && Number(decText(most)) <= 1e-40 * far; // num-ok: approx
           const h = `((${P(pts[n].x)} − ${P(pts[0].x)}) / ${n})`;
           const simp = (from, to) => { const t = []; for (let i = from; i <= to; i++) t.push((i === from || i === to ? '' : (i - from) % 2 ? '4 × ' : '2 × ') + P(pts[i].A)); return `${h} / 3 × (${t.join(' + ')})`; };
           const r2 = row(tr('t.simpson-s-rule.5cd8cb', "Simpson's rule", 'シンプソンの公式'), 'h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)');
@@ -170,18 +198,18 @@
               // the last three steps by Simpson's 3/8 rule, the others by Simpson's rule
               const k = n - 3, t38 = `3 × ${h} / 8 × (${P(pts[k].A)} + 3 × ${P(pts[k + 1].A)} + 3 × ${P(pts[k + 2].A)} + ${P(pts[n].A)})`;
               const r3 = row(tr('t.simpson-s-rule-with-the-3-8.db24ba', "Simpson's rule with the 3/8 rule for the last three steps", 'シンプソン（最後の 3 区間は 3/8 公式）'), k ? '1/3 + 3/8' : '3h/8 (A₀ + 3A₁ + 3A₂ + A₃)');
-              if (!(await show(r3, k ? `${simp(0, k)} + ${t38}` : t38, seq))) return;
+              if (!(await show(r3, k ? `${simp(0, k)} + ${t38}` : t38, seq, !same))) return;
               how.textContent = tr('t.simpson-s-rule-needs-an-even.098e27', "Simpson's rule needs an even number of steps. Instead the last three steps are taken by Simpson's 3/8 rule; or add or drop one section.", 'シンプソンの公式には偶数個の区間が必要です。代わりに最後の 3 区間をシンプソンの 3/8 公式で計算しました（断面を 1 つ足すか減らしても使えます）。');
             }
-          } else if (!(await show(r2, simp(0, n), seq))) return;
+          } else if (!(await show(r2, simp(0, n), seq, !same))) return;
           return;
         }
         // the grid of heights
         const na = await num(M.a), nb = await num(M.b);
         if (!M.gen.current(seq)) return;
         if (gone(na, nb)) return;
-        if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
-        if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
+        if (!above0(na)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a には正の数を入れてください'));
+        if (!above0(nb)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b には正の数を入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
         for (let r = 0; r < R; r++) {
           H.push([]);
@@ -191,7 +219,7 @@
             const v = await num(t);
             if (!M.gen.current(seq)) return;
             if (gone(v)) return;
-            if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
+            if (!isNum(v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さには数を入れてください', r + 1, c + 1));
             H[r].push(v);
           }
         }

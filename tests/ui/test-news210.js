@@ -1,5 +1,6 @@
 // (2.2.0, D-054 S1) SUPERSEDED: the card of what is new is the card of 2.2 (NEWS_VERSION '2.2'), tested by test-news220.js. This test of the
 // card of 2.1 only says so and passes; it is kept for its history (NEWS210_FORCE=1 runs it against a page of 2.1).
+const ARGS = require('../lib/testrun.cjs');
 if (!process.env.NEWS210_FORCE) { console.log('SKIP NW01–NW07: the card of 2.1 is replaced by the card of 2.2 (test-news220.js)'); console.log('0 passed, 0 failed'); process.exit(0); }
 // (2.1.0, feature/news-2-1, D-030) The card of what is new in 2.1, for those who used 2.0 or earlier: the textbook input (off at first; Try
 // it turns it on there and then, the owner's decision of 12-13 15:26), the symbolic calculations with Giac, and the statistics; the link to
@@ -17,8 +18,8 @@ if (!process.env.NEWS210_FORCE) { console.log('SKIP NW01–NW07: the card of 2.1
 //   NW--  no page errors
 // Usage: node test-news210.js [base url] [ja|en]   (a test server with Giac for NW03: tests/server/dev_server.py with DEV_GIAC)
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787);
+const LANG = ARGS.lang('ja');
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

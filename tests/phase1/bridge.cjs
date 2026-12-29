@@ -18,7 +18,7 @@ async function test(ref) {
   const timers = new Map(), sent = [];
   let seq = 0;
   const ctx = vm.createContext({
-    QalcCore: coreOf(),
+    QalcCore: coreOf(), QC: {}, // (qc-num.js: what the piece puts there, QC.equationNote)
     window: { QalcNative: { send: msg => sent.push(JSON.parse(msg)), autoRatesAllowed: () => false } },
     tr: en => en,
     setTimeout(fn, ms) { timers.set(++seq, { fn, ms }); return seq; },
@@ -26,7 +26,7 @@ async function test(ref) {
   });
   const body = js.slice(start, end);
   if (body.includes('window.QalcEngineBridge')) {
-    assert.match(read('index.html'), /src="engine-bridge\.js"[\s\S]*src="app\.js"/);
+    assert.match(read('index.html'), /src="engine-bridge\.js"[\s\S]*src="app(?:-1)?\.js"/);
     vm.runInContext(read('engine-bridge.js'), ctx);
   }
   // ((2.3.0, NG-750) Bridge.ratesTold is put there by page/app/0390, which is not in this piece: it only adds the notice of old rates)

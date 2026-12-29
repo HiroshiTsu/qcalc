@@ -23,10 +23,11 @@
 //   IA11  (2.3.0, NG-461) the eigenvalues Giac gives as decimals are ≈, not =
 //   IA12  (2.3.0, NG-462) dsolve(x·y′ = 2y) is C·x², not 0
 //   IA--  no page errors
-// (IA03's texts are the lines as integration ab2deaa0 keeps them: √2 and 1/3 as their decimals, the sum as a mixed fraction)
+// (IA03's texts are the lines as integration ab2deaa0 keeps them: √2 as its decimal, 1/3 with its fraction since 2.3.1 (D-196), the sum as a mixed fraction)
 // Usage: node tests/ui/test-intervalanswer210.js <url> <url2> <url3>   (QCALC_TIME_LIMIT: the time limit in seconds, default the app's 20)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', SIM = process.argv[3] || '', SIMG = process.argv[4] || '';
+const BASE = ARGS.base(8787), SIM = ARGS.base2('', 1), SIMG = ARGS.base2('', 2);
 const LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 0;
 const C = counter(), check = C.check;
 // the true values (mpmath quad, 60 digits), with 15 significant digits and no 0 at the end
@@ -72,7 +73,7 @@ const TRUE = {
   const want3 = {
     'integrate(x^2, 0, 1)': '1/3 ≈ 0.333333333333333', 'integrate(x^30*e^(2x), 0, 1)': '0.224311989051645', 'integrate(sin(x^3), -1, 1)': '0',
     'integrate(e^(x^2), 0, 1)': '(√(π) × erfi(1)) / 2 ≈ 1.46265174590718', 'sum(1/n^2, n, 1, 10)': '1 + 698249/1270080 ≈ 1.54976773116654',
-    'sqrt(2)': '1.4142135623731', '1/3': '0.333333333333333', 'integrate(x^7*ln(1+x), 0, 1)': '533/6720 ≈ 0.0793154761904762'
+    'sqrt(2)': '1.4142135623731', '1/3': '1/3 ≈ 0.333333333333333', 'integrate(x^7*ln(1+x), 0, 1)': '533/6720 ≈ 0.0793154761904762'
   };
   const f3 = {};
   for (const e of Object.keys(want3)) f3[e] = await H.eq(e);
@@ -114,7 +115,7 @@ const TRUE = {
     // IA08 (simulation)
     const words = {};
     for (const lang of ['ja', 'de']) { const L = await page(SIM, lang); words[lang] = (await L.eq('integrate(x^60*e^x, 0, 1)')).msg; await L.ctx.close(); }
-    check('IA08', '(simulation) Japanese and German', words.ja === '正確に計算できませんでした（1380 桁まで上げても、確かな桁が残りませんでした）' && /^Konnte nicht genau berechnen: /.test(words.de || '') && /1380/.test(words.de || ''), words);
+    check('IA08', '(simulation) Japanese and German', words.ja === '正確に計算できませんでした（1380 桁まで上げても、正しいと言える桁が残りませんでした）' && /^Nicht genau berechenbar: /.test(words.de || '') && /1380/.test(words.de || ''), words);
   }
   if (SIMG) {
     // IA09 (simulation, with Giac)

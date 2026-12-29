@@ -3,7 +3,7 @@
 // left them (A ∪ {9} still knew A), "Export data…" did not write them, and a number typed with "," was not read after a change to ".".
 //   TK01 "Reset everything…", the variables and functions alone: the set goes, the tools' values stay; the settings alone: the values go, the
 //        set stays; Undo brings them back
-//   TK02 "Export data…" has them, and "Read data…" brings them back on another phone; a file without sets (2.2.0) leaves the sets here
+//   TK02 "Export data…" has them, and "Import data…" brings them back on another phone; a file without sets (2.2.0) leaves the sets here
 //   TK03 a number typed with "," is the same number after a change to "." (in the same run, and after a start again), and back as typed;
 //        a list, a text and an address (1, 2, 3; 255.255.255.0) stay as typed
 //   TK04 the values as 2.2.0 kept them (no format) are read, also when the format changes after the first start of this version
@@ -11,9 +11,10 @@
 //   TK06 a range (0..100) and a list of whole numbers (1, 2, 4) kept with ".": read with "," as they are; a list with a decimal (1.5, 2.5) written in it
 //   TK-- no page errors, and no key without its registration (lib-invariants K8)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolkeep221.js
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('TK');
 const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse(x) : null))(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t));
 

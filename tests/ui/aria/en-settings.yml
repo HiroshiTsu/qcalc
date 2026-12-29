@@ -5,7 +5,7 @@
   - heading "Settings" [level=1]
   - button "How to use this (opens the user manual)": "?"
   - heading "Language" [level=2]
-  - text: Language When QCalc does not have the language of the device, it is in English
+  - text: Language If QCalc does not have the language of the device, it is shown in English
   - combobox "Language":
     - option "Same as device (now English)"
     - option "English" [selected]
@@ -68,8 +68,8 @@
     - option "At the right edge" [selected]
     - option "After 80 characters"
     - option "Never (scroll sideways)"
-  - text: Signs of logic and sets (IT tools) How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed
-  - combobox "Signs of logic and sets (IT tools)":
+  - text: Logic and set symbols (IT tools) How the IT tools write AND, OR, NOT and the complement. Both ways are understood when typed
+  - combobox "Logic and set symbols (IT tools)":
     - option "X・Y, X＋Y, X̄, Ā (the IT exams of Japan)"
     - option "p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)" [selected]
   - text: Color theme The color of the keys and the highlights of the Standard theme, in the light and the dark look
@@ -84,14 +84,16 @@
   - heading "Input" [level=2]
   - text: Show the result while typing
   - checkbox "Show the result while typing" [checked]
-  - text: "After =, keep the expression in the field with its answer A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0"
+  - text: "After =, keep the expression in the field with its answer A number or a function typed then starts a new calculation, an operator continues from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as in versions up to 1.17.0"
   - checkbox "After =, keep the expression in the field with its answer" [checked]
   - text: "Natural display: fractions, roots and powers in boxes xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box"
   - 'checkbox "Natural display: fractions, roots and powers in boxes" [checked]'
   - text: "Textbook input (MathLive): fractions, powers and roots typed as in a textbook Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display"
   - 'checkbox "Textbook input (MathLive): fractions, powers and roots typed as in a textbook"'
-  - text: "Hide the keys when scrolling back the history More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns"
+  - text: Hide the keys when scrolling back the history When you scroll more than a screen above the newest answer with a finger, the keys fold away (as with ⌄). They come back at the end of the history, or with a tap on the field, ⌃ or an answer put into the field. Not in landscape or with two columns
   - checkbox "Hide the keys when scrolling back the history" [checked]
+  - text: "Go back to 123 after a function key (sin, ln …) On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side"
+  - checkbox "Go back to 123 after a function key (sin, ln …)" [checked]
   - text: "Suggest the next steps under the newest answer Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like"
   - checkbox "Suggest the next steps under the newest answer" [checked]
   - text: "Show the arguments of a function while typing After a function name and \"(\", above the keys: its arguments (the one being typed in bold), what it does and an example"

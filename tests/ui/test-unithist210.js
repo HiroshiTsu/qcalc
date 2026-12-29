@@ -10,8 +10,9 @@
 //        before), #n = 1458 (in Japanese it was refused: "1458円", the yen not a unit of the engine; in English it was 1458)
 //   UH--  no page errors
 // Usage: node tests/ui/test-unithist210.js http://127.0.0.1:8787/   (a server with the engine)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();
@@ -27,8 +28,8 @@ const C = counter(), check = C.check;
       Array.from(P.querySelectorAll('.tool-out .geo-row')).find((r) => r.textContent.startsWith(name)).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet button')).find((b) => b.textContent === '履歴に残す').click();
     }, [name, button]);
-    await sleep(600);
-    const h = await hist();
+    // (until the line is there: it is worked out again before it is kept, 2.3.1)
+    let h = await hist(); for (let i = 0; i < 40 && h.length <= n0; i++) { await sleep(100); h = await hist(); }
     return h.length > n0 ? h[h.length - 1] : null;
   };
   const line = (h) => h && { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, input: h.input || null };

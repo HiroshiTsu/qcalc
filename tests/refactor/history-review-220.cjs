@@ -20,7 +20,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 // Use the stock fake DOM. Give it selectionStart/End, load source parts instead of generated bundles.
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
   .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
@@ -74,7 +74,7 @@ const approx=()=>[row(1,'sqrt(2)','1.414',{approx:true}),row(2,'-1.4141')];
 test('53 editing preview and commit bind the same ans',async()=>{
   const q=setup([row(1,'2'),row(2,'ans+1','3',{ansAt:[1]}),row(3,'100')]);
   q.edit(q.get()[1]);q.input('ans+2');await q.runPreview();await q.recalcLine(1,'ans+2');
-  same(q.calls,['(2)+2','(2)+2']);
+  same(q.calls,['(1*(2))+2','(1*(2))+2']); // (2.3.1, UW02: an exact ans of the line is sent as a value, 1 × (2), as the engine's own ans is one)
 });
 test('53 more digits after deletion cannot use current ans',async()=>{
   const q=setup([row(2,'ans+1','3',{ansAt:[1]}),row(3,'100')]);
@@ -82,15 +82,22 @@ test('53 more digits after deletion cannot use current ans',async()=>{
 });
 test('64 do not resolve quoted references',()=>{
   const q=setup([row(1,'23'),row(2,'1')]);
-  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans"+"#1"+(23)');
+  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans"+"#1"+(1*(23))');
   assert.ok(!q.expandHistRefs('"#99"',3).error);
 });
 // Controls independent of the proposed changes.
 test('control: repeat = with keep_eq and undo of clear',async()=>{
   const q=setup([row(1,'2'),row(2,'3')]);q.input('3');q.kept(q.get()[1]);await q.commitWork();
   same(q.calls,[]);assert.equal(q.get().length,2);
-  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult({expr:'9',engine:'9',value:undefined});p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();await p.keepResult({expr:'9',engine:'9',value:undefined});await p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();
   same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
+});
+// ((2.3.1) keepResult asks the engine whether the expression gives the answer shown (the gate of the history): waited for)
+test('T-22 (2.3.1) a line renumbered or gone while a result that names it is being kept',async()=>{
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();await p.keepResult({expr:'9',engine:'9',value:undefined});const k=p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();await k;
+  same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
+  const q=setup([row(1,'2')]),g=q.keepResult({expr:'#1+1',engine:'3',value:undefined});q.clearAllHistory();await g;
+  same(q.get().map(h=>h.expr),['#?+1']);
 });
 test('control: range excludes the pin between two unpinned numbers',()=>{
   const q=setup([row(1,'1'),row(2,'2','2',{star:true}),row(3,'3')]);
@@ -109,7 +116,7 @@ test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
   assert.equal(q.engineForm(q.normalizeExpr('２≦３')).expr,'2 <= 3');/* ((2.2.1, S5) the field keeps ≦ as typed; the engine is sent <=) */assert.equal(q.normalizeExpr('ε_0'),'ε_0');
   assert.equal(q.engineForm(q.normalizeExpr('θ(x)')).expr,'\\θ*(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);const C=ctx.window.QalcCore;
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);vm.runInContext(read('app/assets/qalc-tex.js'),ctx);const C=ctx.window.QalcCore;
   assert.equal(C.typed.typedText(C.texread.readTeX('\\frac{1}{2}')),'1/2');
 });
 test('control: 200,000 decimal digits and fitHistory',()=>{
@@ -147,31 +154,31 @@ test('control: delete one row then undo keeps number, star and note',async()=>{
 });
 test('control: ans2 through ans5 on a saved row',()=>{
   const q=setup([...Array.from({length:5},(_,i)=>row(i+1,String(i+1))),row(6,'ans','5',{ansAt:[5,4,3,2,1]})]);
-  assert.equal(q.withAns('ans+ans2+ans3+ans4+ans5',5),'(5)+(4)+(3)+(2)+(1)');
+  assert.equal(q.withAns('ans+ans2+ans3+ans4+ans5',5),'(1*(5))+(1*(4))+(1*(3))+(1*(2))+(1*(1))');
 });
 test('control: CSV decimal comma and duplicate detection',async()=>{
   const q=setup([row(1,'1.2'),row(2,'ans+1','2.2',{ansAt:[1],star:true,note:'memo'})],{},'comma');
   const out=q.historyFileText();assert.ok(out.ok);
   const p=setup([],{},'comma');p.choose('add');await p.readHistoryFile(out.text);await p.readHistoryFile(out.text);
   assert.equal(p.get().length,2);assert.equal(p.get()[1].note,'memo');
-  assert.equal(p.withAns('ans+1',1),'(1.2)+1');
+  assert.equal(p.withAns('ans+1',1),'(1*(1.2))+1');
 });
 test('control: currency mismatch in stats and 20-digit decimal kept as text',async()=>{
   const q=setup([row(1,'1 USD'),row(2,'3 EUR')]);assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
   const t='12345678901234567890';assert.equal((await q.answerNumber(row(3,t))).v,t);
 });
 // The other items of QCalc実装2 in ChatGPT's proposal (fix/qrf-52-78)
-test('52 Ctrl-Z after clear',()=>{
+test('52 Ctrl-Z after clear',async()=>{
   const q=setup([row(1,'2')]);
   q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
-  q.clearAllHistory();q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
+  q.clearAllHistory();await q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
   assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
 });
 test('54 CSV deleted ans, live ans2 and angle',async()=>{
   const q=setup([row(1,'2'),row(3,'ans+1','101',{ansAt:[2,1]}),row(4,'sin(30)','0.5',{angle:'deg'})]);
   const csv=q.historyFileText();assert.ok(csv.ok);
   const p=setup([row(7,'77')]);p.choose('add');await p.readHistoryFile(csv.text);
-  assert.ok(p.ansGone('ans+1',2));assert.equal(p.withAns('ans2+1',2),'(2)+1');
+  assert.ok(p.ansGone('ans+1',2));assert.equal(p.withAns('ans2+1',2),'(1*(2))+1');
   assert.equal(p.get()[3].angle,'deg');
 });
 test('54 angle also survives a round trip to an empty history',async()=>{
@@ -250,12 +257,12 @@ test('63 typed while an edit is pending',async()=>{
   const p=q.commitWork();await tick();q.input('99');resolve({ok:true,result:'4',input:'4'});await p;
   assert.equal(q.exprEl.value,'99');assert.equal(q.get()[0].result,'2');
 });
-test('69 no false success with 300 pins',()=>{
+test('69 no false success with 300 pins',async()=>{
   const q=setup(Array.from({length:300},(_,i)=>row(i+1,'1','1',{star:true})));
-  q.keepResult({expr:'3',engine:'3',value:undefined});assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
+  await q.keepResult({expr:'3',engine:'3',value:undefined});assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
 });
 test('70 never allocate a previously deleted or ten-digit number',async()=>{
-  const q=setup([row(999999999,'#1+1','3')]);q.keepResult({expr:'9',engine:'9',value:undefined});q.choose('add');
+  const q=setup([row(999999999,'#1+1','3')]);await q.keepResult({expr:'9',engine:'9',value:undefined});q.choose('add');
   await q.readHistoryFile(setup([row(3,'4')]).historyFileText().text);
   same(q.get().map(h=>h.n),[999999999]);assert.ok(q.expandHistRefs('#1',999999999).error);
 });

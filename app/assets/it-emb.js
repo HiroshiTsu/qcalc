@@ -12,7 +12,7 @@
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
   const REAL = window.QalcCore.real, SN = (x, d) => S0(Number(REAL.need(x).toPrecision(12)), d || 6);
   // a signed percentage: +2.12 %, −3.55 %, and 0 % without a sign
-  const pcS = (e, d) => (Math.abs(e) < 5e-10 ? '0' : (e > 0 ? '+' : '−') + SN(Math.abs(e), d)) + ' %';
+  const pcS = (e, d) => (Math.abs(e) < 5e-10 ? '0' : (e > 0 ? '+' : '−') + SN(Math.abs(e), d)) + A.PCT;
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
   const LJ = () => (A.commaMode() ? '; ' : ', ');
   const G = (n) => A.groupText(String(n)).replace(/-/g, '−');
@@ -20,11 +20,12 @@
   const lkRow = (k, cells, cls) => ({ cells, attrs: { 'data-lk': k, tabindex: '0' }, cls: cls || '' });
   const nums = (t, what, max) => H.numList(t, what, max || 4096);
   // a frequency or a time with its unit: 16 MHz, 72 MHz, 9600, 1 ms, 250 µs
-  const FU = { hz: 1, khz: 1e3, mhz: 1e6, ghz: 1e9 }, TU = { s: 1, ms: 1e-3, us: 1e-6, 'µs': 1e-6, ns: 1e-9, min: 60 };
+  const FU = { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, mHz: 1e-3, mhz: 1e6 }, TU = { s: 1, ms: 1e-3, us: 1e-6, 'µs': 1e-6, ns: 1e-9, min: 60 };
   function freqIn(t, what) {
     const m = /^([\d.,]+)\s*([kKmMgG]?[hH][zZ])?$/.exec(String(t || '').trim());
-    if (!m) throw SetErr('t.a-frequency-16-mhz-1-khz.e4ffbf', '{0}: a frequency (16 MHz, 1 kHz, 9600)', '{0}：周波数です（16 MHz、1 kHz、9600）', what);
-    return realIn(m[1], what) * (m[2] ? FU[m[2].toLowerCase()] : 1);
+    const u = m && (m[2] ? H.unitKey(m[2], FU) : 'Hz');
+    if (!u) throw SetErr('t.a-frequency-16-mhz-1-khz.e4ffbf', '{0}: a frequency (16 MHz, 1 kHz, 9600)', '{0}：周波数です（16 MHz、1 kHz、9600）', what);
+    return realIn(m[1], what) * FU[u];
   }
   function timeIn(t, what) {
     const m = /^([\d.,]+)\s*(s|ms|us|µs|ns|min)?$/.exec(String(t || '').trim());
@@ -33,7 +34,7 @@
   }
   // a frequency shown in a fitting unit
   const fShow = (f) => { const a = Math.abs(f); return a >= 1e9 ? SN(f / 1e9) + ' GHz' : a >= 1e6 ? SN(f / 1e6) + ' MHz' : a >= 1e3 ? SN(f / 1e3) + ' kHz' : SN(f) + ' Hz'; };
-  const tShow = (s) => { const a = Math.abs(s); return a >= 1 ? SN(s) + ' s' : a >= 1e-3 ? SN(s * 1e3) + ' ms' : a >= 1e-6 ? SN(s * 1e6) + ' µs' : SN(s * 1e9) + ' ns'; };
+  const tShow = (s, d) => { const a = Math.abs(s); return a >= 1 ? SN(s, d) + ' s' : a >= 1e-3 ? SN(s * 1e3, d) + ' ms' : a >= 1e-6 ? SN(s * 1e6, d) + ' µs' : SN(s * 1e9, d) + ' ns'; };
   const wShow = (P) => { const a = Math.abs(P); return a >= 1e3 ? SN(P / 1e3) + ' kW' : a >= 1 ? SN(P) + ' W' : a >= 1e-3 ? SN(P * 1e3) + ' mW' : a >= 1e-6 ? SN(P * 1e6) + ' µW' : SN(P * 1e9) + ' nW'; };
   const linkBtn = (label, f) => el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: label + ' ›' }, f));
 
@@ -93,7 +94,7 @@
   const bs = (v) => A.groupText(v.toString()).replace('-', '−');
 
   // ------------------------------------------------------------ the DFT, and the FFT (radix 2) to check it
-  function dft(x) { const N = x.length, re = [], im = []; for (let k = 0; k < N; k++) { let a = 0, b = 0; for (let n = 0; n < N; n++) { const t = -2 * Math.PI * k * n / N; a += x[n] * Math.cos(t); b += x[n] * Math.sin(t); } re.push(a); im.push(b); } return { re, im }; }
+  function dft(x) { const N = x.length, re = [], im = []; for (let k = 0; k < N; k++) { let a = 0, b = 0; for (let n = 0; n < N; n++) { const t = -2 * Math.PI * ((k * n) % N) / N; a += x[n] * Math.cos(t); b += x[n] * Math.sin(t); } re.push(a); im.push(b); } return { re, im }; }
   function fft(re, im) {
     const N = re.length; if (N <= 1) return { re: re.slice(), im: im.slice() };
     const e = fft(re.filter((_, i) => i % 2 === 0), im.filter((_, i) => i % 2 === 0)), o = fft(re.filter((_, i) => i % 2), im.filter((_, i) => i % 2));
@@ -101,24 +102,34 @@
     for (let k = 0; k < N / 2; k++) { const t = -2 * Math.PI * k / N, c = Math.cos(t), s = Math.sin(t), xr = c * o.re[k] - s * o.im[k], xi = c * o.im[k] + s * o.re[k]; R[k] = e.re[k] + xr; I[k] = e.im[k] + xi; R[k + N / 2] = e.re[k] - xr; I[k + N / 2] = e.im[k] - xi; }
     return { re: R, im: I };
   }
-  const clean = (x) => (Math.abs(x) < 1e-9 ? 0 : x);
 
-  // ------------------------------------------------------------ a PID loop on a first-order plant with dead time (Euler steps)
+  // ------------------------------------------------------------ a PID loop on a first-order plant with dead time
+  // (EM-6, 2.3.2) τ y′ + y = K u(t − L), u = Kp e + Ki ∫e + Kd e′ held within the limits. Each step is the plant's own answer to an input that goes straight from its value at the
+  // start of the step to the one at its end, the integral is by trapezoids and e′ = −y′ is the plant's; the dead time is a whole number of steps, and u is kept from both
+  // sides of a step (it jumps at L, 2L …, with Kd). Until now steps of Euler: with 100 of them in τ or L the rise time was up to 10 % off and the overshoot 1.7 points, shown with 4 digits
   function pidSim(p) {
-    const { K, tau, L, Kp, Ki, Kd, sp, dt, tEnd, umin, umax } = p;
-    const n = Math.min(20000, Math.ceil(tEnd / dt)), delay = Math.round(L / dt), uq = new Array(delay + 1).fill(0);
-    let y = 0, I = 0, prevE = sp, out = [];
+    const { K, tau, Kp, Ki, Kd, sp, tEnd, umin, umax } = p;
+    const m = p.L > tEnd / 100000 ? Math.max(1, Math.ceil(p.L / p.dt)) : 0, h = m ? p.L / m : Math.max(tEnd / 120000, Math.min(p.dt, tau / (1 + Math.abs(K * Kp)) / 20)), n = Math.min(120000, Math.ceil(tEnd / h));
+    const E = Math.exp(-h / tau), A1 = 1 - E, B1 = 1 - tau / h * A1, den = 1 + Kd * K / tau;
+    const hold = (u) => Math.max(umin, Math.min(umax, u)), next = (y, w0, w1) => y * E + K * (w0 * A1 + (w1 - w0) * B1);
+    // the control for y, the integral I and the delayed input ud; without dead time ud is u itself (one equation), or the last u where that has no answer
+    const ctl = (y, I, ud, last) => { const pi = Kp * (sp - y) + Ki * I; return ud === null && den > 0 ? (pi + Kd * y / tau) / den : pi - Kd * (K * (ud === null ? last : ud) - y) / tau; };
+    const UL = [], UR = [], out = []; let y = 0, I = 0;
     for (let i = 0; i <= n; i++) {
-      const t = i * dt, e = sp - y;
-      const D = i ? (e - prevE) / dt : 0;
-      let u = Kp * e + Ki * I + Kd * D;
-      const sat = u > umax || u < umin;
-      u = Math.max(umin, Math.min(umax, u));
-      if (!sat) I += e * dt; // no integration while the output is at its limit (anti-windup)
-      uq.push(u); const ud = uq.shift();
-      out.push([t, y, u]);
-      y += dt * (K * ud - y) / tau;
-      prevE = e;
+      const dl = m ? (i > m ? UL[i - m] : 0) : null, dr = m ? (i >= m ? UR[i - m] : 0) : null, raw = i ? ctl(y, I, dr, UR[i - 1]) : Kp * sp, u = hold(raw), sat = raw !== u;
+      UL.push(i ? hold(ctl(y, I, dl, UR[i - 1])) : 0); UR.push(u); out.push([i * h, y, u]);
+      let y1;
+      if (m) y1 = i < m ? next(y, 0, 0) : next(y, UR[i - m], i + 1 > m ? UL[i + 1 - m] : 0);
+      else { // without dead time the input at the end of the step hangs on y there: one equation of the first degree in it, w = g(w). With a gain so large that the steps do not follow it, the end's
+        // value for the whole step: it comes to rest, where the other would swing
+        const w0 = (w) => (Math.abs(K * Kp) * h > tau ? w : u), g = (w) => { const z = next(y, w0(w), w); return ctl(z, I + (sat ? 0 : h * (sp - (y + z) / 2)), null, u); }, g0 = g(0), sl = g(1) - g0, w = sl < 1 ? hold(g0 / (1 - sl)) : u;
+        y1 = next(y, w0(w), w);
+      }
+      // no integration while the output is at its limit (anti-windup), and for a part of the step where it comes to the limit or leaves it
+      const eh = h * (sp - (y + y1) / 2), r1 = ctl(y1, sat ? I : I + eh, m ? (i + 1 > m ? UL[i + 1 - m] : 0) : null, u), lim = hold(sat ? raw : r1), g = sat === (hold(r1) !== r1) ? 0 : (lim - raw) / (r1 - raw);
+      I += (sat ? (g ? 1 - g : 0) : g || 1) * eh;
+      if (!(Math.abs(y1) < 1e60)) break; // it grows without end
+      y = y1;
     }
     return out;
   }
@@ -126,12 +137,14 @@
     // overshoot, rise and settling against the final value (the usual definitions); the error against the set point
     // ((2.0.0, the review of 12-07 16:28, 32) in the direction of the final value: a set point below 0 (or a response going down) was measured
     // by the largest value and "≥ 0.1 × the final value", giving 100 % and 0 s; the response is turned over (s = −1) for the measures)
-    const ys = out.map((p) => p[1]), yEnd = ys[ys.length - 1], ref = yEnd || sp, s = ref < 0 ? -1 : 1;
-    const zs = ys.map((y) => s * y), r = s * ref, mx = Math.max(...zs);
+    const N = out.length, yEnd = out[N - 1][1], ref = yEnd || sp, s = ref < 0 ? -1 : 1, r = s * ref;
+    let mx = -Infinity, im = 0; for (let i = 0; i < N; i++) if (s * out[i][1] > mx) { mx = s * out[i][1]; im = i; }
+    // the time at which s·y is v, between the points i − 1 and i
+    const when = (i, v) => { if (!i) return out[0][0]; const a = s * out[i - 1][1], b = s * out[i][1]; return a === b ? out[i][0] : out[i - 1][0] + (out[i][0] - out[i - 1][0]) * (v - a) / (b - a); };
     const over = r ? Math.max(0, (mx - r) / r) : 0;
-    let settle = null; for (let i = out.length - 1; i >= 0; i--) if (Math.abs(ys[i] - ref) > 0.02 * Math.abs(ref)) { settle = i + 1 < out.length ? out[i + 1][0] : null; break; } else if (i === 0) settle = 0;
-    let rise = null; const i10 = zs.findIndex((y) => y >= 0.1 * r), i90 = zs.findIndex((y) => y >= 0.9 * r); if (i10 >= 0 && i90 >= 0) rise = out[i90][0] - out[i10][0];
-    return { over, settle, rise, err: sp - yEnd, yEnd, peak: s * mx, tPeak: out[zs.indexOf(mx)][0] };
+    let settle = null; for (let i = N - 1; i >= 0; i--) { const d = s * out[i][1] - r; if (Math.abs(d) > 0.02 * r) { settle = i + 1 < N ? when(i + 1, r + Math.sign(d) * 0.02 * r) : null; break; } else if (i === 0) settle = 0; }
+    const first = (v) => { for (let i = 0; i < N; i++) if (s * out[i][1] >= v) return when(i, v); return null; }, t10 = first(0.1 * r), t90 = first(0.9 * r);
+    return { over, settle, rise: t10 === null || t90 === null ? null : t90 - t10, err: sp - yEnd, yEnd, peak: s * mx, tPeak: out[im][0] };
   }
   // ((2.2.1, NG-705) the stored word of a value, value × 2ⁿ to the nearest (half away from 0, as the product below and as round() of C), and the code of an A/D, from
   // the decimal typed: 0.1 in Q0.63 ended in 632 for 581, and 1.4 V of 1.3..1.5 V with 12 bits was the code 2047
@@ -158,11 +171,11 @@
         if (w < 2 || w > 64) throw SetErr('t.from-2-to-64-bits-in-all.afe776', 'From 2 to 64 bits in all', '全体で 2〜64 ビットです');
         const lo = sg ? -(1n << BigInt(w - 1)) : 0n, hi = sg ? (1n << BigInt(w - 1)) - 1n : (1n << BigInt(w)) - 1n, sc = 2 ** n;
         const notes = [], steps = [];
-        let raw, x = null;
+        let raw, x = null, typed = null;
         const sx = String(v.x).trim();
         if (/^(0x|0b)/i.test(sx)) { raw = wrap(BigInt(sx.replace(/_/g, '')), w, sg); steps.push(TF('t.the-word-read-as-bits.99ece5', 'The word {0} read as {1} bits {2}', '語 {0} を {1} ビットの{2}として読む', sx, w, sg ? T('t.two-s-complement.2519bc', 'two’s complement', '2 の補数') : T('t.unsigned.9861ca', 'unsigned', '符号なし'))); }
         else {
-          const typed = FR.rDec(H.numIn(sx, T('t.value.8dce17', 'Value', '値')));
+          typed = FR.rDec(H.numIn(sx, T('t.value.8dce17', 'Value', '値')));
           x = FR.num(typed); raw = wordOf(typed, n);
           steps.push(TF('t.2-round.a27f40', '{0} × 2^{1} = {2} → round → {3}', '{0} × 2^{1} = {2} → 丸め → {3}', SN(x, 10), n, SN(x * sc, 12), bs(raw)));
           if (raw > hi || raw < lo) { notes.push(TF('t.out-of-range-held-at.c2af6e', 'Out of range: held at {0} (saturation)', '範囲外：{0} にしました（飽和）', bs(raw > hi ? hi : lo))); raw = raw > hi ? hi : lo; }
@@ -173,11 +186,13 @@
         steps.push(TF('t.2.848f66', '{0} ÷ 2^{1} = {2}', '{0} ÷ 2^{1} = {2}', bs(raw), n, SN(val, 12)));
         const rows = [[T('t.word.44363c', 'Word', '語'), bs(raw) + ' = ' + hexW(raw, Math.ceil(w / 4) * 4)], [T('t.bits.a36a25', 'Bits', 'ビット'), (signP ? signP + ' | ' : '') + (intP || '·') + ' . ' + fracP], [T('t.value.8dce17', 'Value', '値'), SN(val, 12)],
           [T('t.step-2.eb2aa5', 'Step (2⁻ⁿ)', '刻み（2⁻ⁿ）'), SN(1 / sc, 8)], [TC('values', 't.range.a16c5b', 'Range', '範囲'), SN(Number(lo) / sc, 10) + ' … ' + SN(Number(hi) / sc, 10)]];
-        if (x !== null) rows.push([T('t.rounding-error.667050', 'Rounding error', '丸め誤差'), SN(val - x, 6)]);
+        if (x !== null) rows.push([T('t.rounding-error.667050', 'Rounding error', '丸め誤差'), SN(FR.num(FR.sub(FR.R(raw, 1n << BigInt(n)), typed)), 6)]);
         let ans = TF('t.word.5e4610', '{0} → {1} (word {2})', '{0} → {1}（語 {2}）', x === null ? sx : SN(x, 10), SN(val, 10), hexW(raw, Math.ceil(w / 4) * 4));
         if (opt(v.y)) {
           const yT = FR.rDec(H.numIn(v.y, T('t.multiply-by.ec0087', 'Multiply by', '掛ける値'))), y = FR.num(yT), yw = wordOf(yT, n), ry = yw > hi ? hi : yw < lo ? lo : yw;
           const prod = raw * ry, half = n ? 1n << BigInt(n - 1) : 0n, sh = n ? (prod + (prod >= 0n ? half : -half)) / (1n << BigInt(n)) : prod;
+          // (EM-5, 2.3.2: 2 does not fit in Q15 and is held at 0.99997: said, as for the value itself; the product was −0.29 for −0.29 × 2 with no word)
+          if (ry !== yw) notes.push('× ' + SN(y, 8) + ': ' + TF('t.out-of-range-held-at.c2af6e', 'Out of range: held at {0} (saturation)', '範囲外：{0} にしました（飽和）', bs(ry) + ' = ' + SN(FR.num(FR.R(ry, 1n << BigInt(n))), 10)));
           let r2 = sh; const ovf = r2 > hi || r2 < lo; if (ovf) r2 = r2 > hi ? hi : lo;
           steps.push(TF('t.words-2n-fraction-bits.748131', '× {0}: words {1} × {2} = {3} (2n = {4} fraction bits)', '× {0}：語 {1} × {2} = {3}（小数部 2n = {4} ビット）', SN(y, 8), bs(raw), bs(ry), bs(prod), 2 * n), TF('t.shift-right-by-with-rounding.52de8a', 'Shift right by {0} with rounding: {1} → {2}', '丸めつきで {0} ビット右へ：{1} → {2}', n, bs(sh), SN(Number(r2) / sc, 10)));
           rows.push([TF('t.x.171a94', '× {0}', '× {0}', SN(y, 8)), SN(Number(r2) / sc, 10) + ' (' + T('t.exact.b55e22', 'exact', '正確な値') + ' ' + SN(val * y, 10) + ')']);
@@ -191,7 +206,7 @@
       fields: [['t', T('t.type.3deb74', 'Type', '型'), 'int8', { pick: Object.keys(TYPES).map((k) => [k, k]) }], ['a', 'a', '100', {}], ['op', TC('bits', 't.operation.430d32', 'Operation', '演算'), '+', { pick: [['+', '+'], ['-', '−'], ['*', '×'], ['<<', '<<'], ['neg', '−a']] }], ['b', 'b', '50', {}]],
       ex: [[T('t.int8-100-50.941d32', 'int8: 100 + 50', 'int8：100 + 50'), { t: 'int8', a: '100', op: '+', b: '50' }], [T('t.uint8-3-5.225b6f', 'uint8: 3 − 5', 'uint8：3 − 5'), { t: 'uint8', a: '3', op: '-', b: '5' }], [T('t.int32-a-large-product.5ed837', 'int32: a large product', 'int32：大きな積'), { t: 'int32', a: '50000', op: '*', b: '50000' }],
         [T('t.128-in-int8.ba9b68', '−(−128) in int8', 'int8 で −(−128)'), { t: 'int8', a: '-128', op: 'neg', b: '' }], [T('t.uint64-milliseconds.c94b50', 'uint64 milliseconds', 'uint64 のミリ秒'), { t: 'uint64', a: '18446744073709551615', op: '+', b: '1' }]],
-      hint: T('t.a-type-of-w-bits-holds-2.cec092', 'A type of w bits holds 2ʷ values: unsigned 0 … 2ʷ − 1, signed (two’s complement) −2ʷ⁻¹ … 2ʷ⁻¹ − 1. The exact result is worked out first; the stored one keeps the low w bits (modulo 2ʷ). In C and C++, unsigned arithmetic wraps like this, but signed overflow is undefined behaviour (the compiler may assume it never happens); Java and C# wrap, Rust panics in debug builds.', 'w ビットの型は 2ʷ 個の値を持ちます：符号なし 0 … 2ʷ − 1、符号付き（2 の補数）−2ʷ⁻¹ … 2ʷ⁻¹ − 1。まず正確な結果を出し、格納されるのは下位 w ビット（2ʷ の剰余）。C・C++ では符号なしはこのように回りますが、符号付きのあふれは未定義動作です（コンパイラは起きないものとみなしてよい）。Java・C# は回り、Rust はデバッグビルドで停止します。'),
+      hint: T('t.a-type-of-w-bits-holds-2.cec092', 'A type of w bits holds 2ʷ values: unsigned 0 … 2ʷ − 1, signed (two’s complement) −2ʷ⁻¹ … 2ʷ⁻¹ − 1. The exact result is worked out first; the stored one keeps the low w bits (modulo 2ʷ). In C and C++, unsigned arithmetic wraps like this, but signed overflow is undefined behavior (the compiler may assume it never happens); Java and C# wrap, Rust panics in debug builds.', 'w ビットの型は 2ʷ 個の値を持ちます：符号なし 0 … 2ʷ − 1、符号付き（2 の補数）−2ʷ⁻¹ … 2ʷ⁻¹ − 1。まず正確な結果を出し、格納されるのは下位 w ビット（2ʷ の剰余）。C・C++ では符号なしはこのように回りますが、符号付きのあふれは未定義動作です（コンパイラは起きないものとみなしてよい）。Java・C# は回り、Rust はデバッグビルドで停止します。'),
       input: (v) => v.t + ': ' + v.a + ' ' + v.op + ' ' + v.b,
       compute: async (v) => {
         if (!opt(v.a)) return null;
@@ -203,7 +218,8 @@
         for (const [nm, x] of unary ? [['a', a]] : [['a', a], ['b', b]]) if (x < lo || x > hi) notes.push(TF('t.does-not-fit-in-it-is-stored.2ab455', '{0} = {1} does not fit in {2} ({3} … {4}); it is stored as {5}', '{0} = {1} は {2}（{3} … {4}）に入りません。格納すると {5}', nm, bs(x), v.t, bs(lo), bs(hi), bs(wrap(x, w, sg))));
         const aw = wrap(a, w, sg), bw = wrap(b, w, sg);
         if (v.op === '<<' && (bw < 0n || bw >= BigInt(w))) throw SetErr('t.the-shift-must-be-from-0-to.a76711', 'The shift must be from 0 to {0}', 'シフト量は 0〜{0} です', w - 1);
-        const exact = { '+': aw + bw, '-': aw - bw, '*': aw * bw, '<<': aw << bw, neg: -aw }[v.op];
+        // (EM-1, 2.3.2: only the one that was chosen: a << b was worked out for a + b too, and with b of a thousand million its value has too many bits to be kept: 2000000000 + 2000000000 in int32 gave no answer)
+        const exact = v.op === '+' ? aw + bw : v.op === '-' ? aw - bw : v.op === '*' ? aw * bw : v.op === '<<' ? aw << bw : -aw;
         const r = wrap(exact, w, sg), over = exact !== r;
         const opS = { '+': '+', '-': '−', '*': '×', '<<': '<<', neg: '−' }[v.op];
         const expr = unary ? '−(' + bs(aw) + ')' : bs(aw) + ' ' + opS + ' ' + bs(bw);
@@ -213,7 +229,7 @@
         const rows = [['a', bs(aw), bits(aw, w), hexW(aw, w)]];
         if (!unary) rows.push(['b', bs(bw), bits(bw, w), hexW(bw, w)]);
         rows.push({ cells: [T('t.result.5faa59', 'Result', '結果'), bs(r), bits(r, w), hexW(r, w)], cls: over ? 'it-bad-r' : 'it-ok' });
-        if (over) notes.push(sg ? T('t.signed-overflow-undefined.1e255d', 'Signed overflow: undefined behaviour in C and C++', '符号付きのあふれ：C・C++ では未定義動作') : T('t.unsigned-wrap-around-modulo.7b2592', 'Unsigned wrap-around (modulo 2ʷ): defined in C', '符号なしの回り込み（2ʷ の剰余）：C でも定義どおり'));
+        if (over) notes.push(sg ? T('t.signed-overflow-undefined.1e255d', 'Signed overflow: undefined behavior in C and C++', '符号付きのあふれ：C・C++ では未定義動作') : T('t.unsigned-wrap-around-modulo.7b2592', 'Unsigned wrap-around (modulo 2ʷ): defined in C', '符号なしの回り込み（2ʷ の剰余）：C でも定義どおり'));
         if (over && lostW) notes.push(TF('t.bits-lost-on-the-left.1465ba', 'Bits lost on the left: {0}', '左で失われるビット：{0}', lostW));
         const ans = over ? TF('t.overflow-is-stored-as.ca9a5d', 'Overflow: {0} is stored as {1}', 'あふれ：{0} は {1} として格納', bs(exact), bs(r)) : TF('t.no-overflow.8e1d70', '{0} = {1} (no overflow)', '{0} = {1}（あふれなし）', expr, bs(r));
         return { ans, note: notes.join(' · '), steps, blocks: [table(['', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進'), T('t.hex.2eb18b', 'Hex', '16 進')], rows)], answer: v.t + ': ' + expr + ' → ' + bs(r) + (over ? ' (' + T('t.overflow.10e805', 'overflow', 'あふれ') + ')' : ''), table: { head: ['', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進'), T('t.hex.2eb18b', 'Hex', '16 進')], rows: rows.map((r2) => r2.cells || r2), title: v.t } };
@@ -240,7 +256,7 @@
           vIn = FR.num(inV); code = codeOf(inV, loV, hiV, n, v.how);
           const q = FR.num(FR.div(FR.mul(FR.sub(inV, loV), FR.R(1n << BigInt(n))), FR.sub(hiV, loV)));
           steps.push(TF('t.code.40f81a', '({0} − {1}) ÷ {2} = {3} → code {4}', '({0} − {1}) ÷ {2} = {3} → コード {4}', SN(vIn), vmin < 0 ? '(' + SN(vmin) + ')' : SN(vmin), SN(lsb, 8), SN(q, 8), G(code)));
-          rows.push([T('t.code-of-the-input.0dba78', 'Code of the input', '入力のコード'), G(code) + ' = 0x' + code.toString(16).toUpperCase() + ' = ' + code.toString(2).padStart(n, '0')], [T('t.it-stands-for.e85382', 'It stands for', '表す電圧'), SN(vmin + code * lsb, 8) + ' V (' + T('t.error.11f957', 'error', '誤差') + ' ' + SN((vmin + code * lsb - vIn) * 1e3, 4) + ' mV)']);
+          rows.push([T('t.code-of-the-input.0dba78', 'Code of the input', '入力のコード'), G(code) + ' = 0x' + code.toString(16).toUpperCase() + ' = ' + code.toString(2).padStart(n, '0')], [T('t.it-stands-for.e85382', 'Voltage it stands for', '表す電圧'), SN(vmin + code * lsb, 8) + ' V (' + T('t.error.11f957', 'error', '誤差') + ' ' + SN(FR.num(FR.sub(FR.add(loV, FR.div(FR.mul(FR.R(BigInt(code)), FR.sub(hiV, loV)), FR.R(1n << BigInt(n)))), inV)) * 1e3, 4) + ' mV)']);
           if (q < 0 || q >= N) rows.push([T('t.note.2c924e', 'Note', '注意'), T('t.out-of-the-range-the-code-is.34cddb', 'Out of the range: the code is held at the end', '範囲外：コードは端の値になります')]);
           ans = TF('t.v-code.38cec3', '{0} V → code {1}', '{0} V → コード {1}', SN(vIn), G(code)) + ' (LSB ' + SN(lsb * 1e3, 6) + ' mV)';
         }
@@ -272,15 +288,15 @@
       compute: async (v, ctx) => {
         if (!opt(v.x)) return null;
         const s = String(v.x).trim().replace('−', '-');
-        const m = /^([-+]?[\d.,]+)\s*(dBm|dBW|dB|W|mW|µW|uW|kW|nW)?$/i.exec(s);
-        if (!m) throw SetErr('t.a-power-2-w-13-dbm-or-a.c525fa', 'A power (2 W, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、13 dBm）か比（100、20 dB）です');
-        const x = realIn(m[1].replace('+', ''), T('t.value.8dce17', 'Value', '値')), u = (m[2] || '').replace('uW', 'µW');
+        const WU = { W: 1, mW: 1e-3, 'µW': 1e-6, uW: 1e-6, kW: 1e3, MW: 1e6, GW: 1e9, nW: 1e-9, pW: 1e-12 };
+        const m = /^([-+]?[\d.,]+)\s*([a-zµ]+)?$/i.exec(s), u = m && (m[2] ? H.unitKey(m[2], Object.assign({ dBm: 0, dBW: 0, dB: 0 }, WU)) : '');
+        if (!m || u === null) throw SetErr('t.a-power-2-w-13-dbm-or-a.c525fa', 'A power (2 W, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、13 dBm）か比（100、20 dB）です');
+        const x = realIn(m[1].replace('+', ''), T('t.value.8dce17', 'Value', '値'));
         // ((2.0.0, the review of 12-07 14:38, 5) levels in dB from −300 to 300 (a ratio of 10³⁰): beyond, the power was infinite or 0)
         const dbLim = (d, what) => { if (!(Math.abs(d) <= 300)) throw SetErr('t.from-300-to-300-db.887627', '{0}: from −300 to 300 dB', '{0}：−300〜300 dB にしてください', what); return d; };
         if (/^db/i.test(u)) dbLim(x, T('t.value.8dce17', 'Value', '値'));
         const steps = [], rows = [];
-        let ans, dbm = null;
-        const WU = { W: 1, mW: 1e-3, 'µW': 1e-6, kW: 1e3, nW: 1e-9 };
+        let ans, dbm = null, ratio = null;
         const k = v.kind === 'v' ? 20 : 10;
         if (/^dbm$/i.test(u) || /^dbw$/i.test(u) || WU[u] !== undefined) {
           let P;
@@ -293,20 +309,27 @@
           if (ctx.stale()) return null;
           if (e && Math.abs(Number(e.v) - dbm) < 1e-9 * Math.max(1, Math.abs(dbm))) rows.push([TC('proof', 't.check.4b5e84', 'Check', '確かめ'), T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました')]);
         } else if (/^db$/i.test(u)) {
+          ratio = x;
           const r = 10 ** (x / k);
           steps.push(TF('t.10.288901', '10^({0} ÷ {1}) = {2}', '10^({0} ÷ {1}) = {2}', SN(x), k, SN(r, 8)));
           rows.push(['dB', SN(x)], [v.kind === 'v' ? T('t.voltage-ratio.37b9cb', 'Voltage ratio', '電圧比') : T('t.power-ratio.e80859', 'Power ratio', '電力比'), SN(r, 8)], [v.kind === 'v' ? T('t.power-ratio.e80859', 'Power ratio', '電力比') : T('t.voltage-ratio.37b9cb', 'Voltage ratio', '電圧比'), SN(v.kind === 'v' ? r * r : Math.sqrt(r), 8)]);
           ans = SN(x) + ' dB = ' + (v.kind === 'v' ? T('t.voltage.cb8dbf', 'voltage', '電圧') : T('t.power.b573f2', 'power', '電力')) + ' × ' + SN(r, 8);
         } else {
           if (!(x > 0)) throw SetErr('t.a-ratio-must-be-more-than-0.c4976c', 'A ratio must be more than 0', '比は 0 より大きくしてください');
-          const d = k * Math.log10(x);
+          const d = ratio = k * Math.log10(x);
           steps.push(TF('t.log-db.546e06', '{0} log₁₀ {1} = {2} dB', '{0} log₁₀ {1} = {2} dB', k, SN(x), SN(d, 8)));
           rows.push([v.kind === 'v' ? T('t.voltage-ratio.37b9cb', 'Voltage ratio', '電圧比') : T('t.power-ratio.e80859', 'Power ratio', '電力比'), SN(x)], ['dB', SN(d, 8)]);
           ans = TF('t.times-the-db.28790f', '{0} times the {1} = {2} dB', '{1}の {0} 倍 = {2} dB', SN(x), v.kind === 'v' ? T('t.voltage.cb8dbf', 'voltage', '電圧') : T('t.power.b573f2', 'power', '電力'), SN(d, 8));
         }
         const blocks = [table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)];
-        if (opt(v.g) && dbm !== null) {
+        if (opt(v.g)) {
           const gs = String(v.g).replace(/−/g, '-').trim().split(/[\s;]+/).filter(Boolean).map((g) => realIn(g.replace(/^\+/, '').replace(/dB$/i, ''), TC('signal', 't.gain.96dd91', 'Gain', '利得')));
+          if (dbm === null) { // ((2.3.1, T-17) after a ratio they were left out without a word)
+            const sum = gs.reduce((a, g) => a + g, ratio); dbLim(sum, 'dB');
+            steps.push(SN(ratio, 6) + ' ' + gs.map((g) => (g >= 0 ? '+ ' : '− ') + SN(Math.abs(g))).join(' ') + ' = ' + SN(sum, 6) + ' dB');
+            ans += ' → ' + SN(sum, 6) + ' dB';
+            return { ans, steps, blocks, answer: ans, table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows, title: 'dB' } };
+          }
           let lvl = dbm; const crows = [[TC('signal', 't.start.952f37', 'Start', '入力'), '', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))]];
           gs.forEach((g, i) => { lvl += g; dbLim(lvl, TF('t.stage.bb94d0', 'Stage {0}', '{0} 段目', i + 1)); crows.push(lkRow('g' + i, [TF('t.stage.bb94d0', 'Stage {0}', '{0} 段目', i + 1), (g >= 0 ? '+' : '−') + SN(Math.abs(g)) + ' dB', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))])); });
           steps.push(SN(dbm, 6) + ' ' + gs.map((g) => (g >= 0 ? '+ ' : '− ') + SN(Math.abs(g))).join(' ') + ' = ' + SN(lvl, 6) + ' dBm');
@@ -321,7 +344,7 @@
       fields: [['f', T('t.clock.04f6b3', 'Clock', 'クロック'), '16 MHz', {}], ['b', T('t.baud-rate.5a803a', 'Baud rate', 'ボーレート'), '115200', {}], ['os', T('t.oversampling.75358a', 'Oversampling', 'オーバーサンプリング'), '16', { pick: [['16', '16'], ['8', '8']] }],
         ['fr', T('t.divisor.67764d', 'Divisor', '分周比'), 'int', { pick: [['int', T('t.whole-number.048983', 'whole number', '整数')], ['frac', T('t.with-1-16-steps.c897ae', 'with 1/16 steps', '1/16 刻み')]] }]],
       ex: [[T('t.16-mhz-115200.c20008', '16 MHz, 115200', '16 MHz・115200'), { f: '16 MHz', b: '115200', os: '16', fr: 'int' }], [T('t.doubled-speed-8.5a0523', 'Doubled speed (×8)', '倍速（×8）'), { f: '16 MHz', b: '115200', os: '8', fr: 'int' }], [T('t.72-mhz-fractional.129857', '72 MHz, fractional', '72 MHz・小数'), { f: '72 MHz', b: '921600', os: '16', fr: 'frac' }], [T('t.a-baud-rate-crystal.7a55bd', 'A baud-rate crystal', 'ボーレート用水晶'), { f: '18.432 MHz', b: '115200', os: '16', fr: 'int' }]],
-      hint: T('t.the-uart-divides-the-clock.dd7254', 'The UART divides the clock: baud = clock ÷ (oversampling × divisor). The divisor is rounded (to a whole number, or to 1/16 on parts with a fractional divisor), so the real baud rate differs. Both ends together may be off by about 2–4 % at most (the receiver samples the middle of each of 10 bits); under ±2 % on each side is usually safe, under ±1 % is good. Crystals like 18.432 MHz divide exactly.', 'UART はクロックを分周します：ボーレート = クロック ÷ (オーバーサンプリング × 分周比)。分周比は丸められる（整数、または小数の分周比を持つ部品では 1/16 刻み）ので、実際のボーレートはずれます。両端合わせたずれの許容はおよそ 2〜4 %（受信側は 10 ビットそれぞれの真ん中を読む）。片側 ±2 % 以内ならたいてい大丈夫、±1 % 以内ならよい。18.432 MHz のような水晶はちょうど割り切れます。'),
+      hint: T('t.the-uart-divides-the-clock.dd7254', 'The UART divides the clock: baud = clock ÷ (oversampling × divisor). The divisor is rounded (to a whole number, or to 1/16 on parts with a fractional divisor), so the real baud rate differs. Both ends together may be off by about 2–4% at most (the receiver samples the middle of each of 10 bits); under ±2% on each side is usually safe, under ±1% is good. Crystals like 18.432 MHz divide exactly.', 'UART はクロックを分周します：ボーレート = クロック ÷ (オーバーサンプリング × 分周比)。分周比は丸められる（整数、または小数の分周比を持つ部品では 1/16 刻み）ので、実際のボーレートはずれます。両端合わせたずれの許容はおよそ 2〜4%（受信側は 10 ビットそれぞれの真ん中を読む）。片側 ±2% 以内ならたいてい大丈夫、±1% 以内ならよい。18.432 MHz のような水晶はちょうど割り切れます。'),
       input: (v) => v.f + ', ' + v.b,
       compute: async (v) => {
         if (!opt(v.f) || !opt(v.b)) return null;
@@ -336,11 +359,11 @@
         const head = [T('t.baud-rate.5a803a', 'Baud rate', 'ボーレート'), T('t.divisor.67764d', 'Divisor', '分周比'), T('t.real.8e16e5', 'Real', '実際'), T('t.error.7f2f6a', 'Error', '誤差'), ''];
         const rows = std.map((s) => { const c = calc(s); return lkRow('b' + s, [G(s), v.fr === 'frac' ? SN(c.dd, 10) : String(c.dd), SN(c.act, 7), pcS(c.err, 3), grade(c.err)], s === b ? 'on' : Math.abs(c.err) > 2 ? 'it-bad-r' : ''); });
         const steps = [TF('t.x.0a3b3f', '{0} ÷ ({1} × {2}) = {3}', '{0} ÷ ({1} × {2}) = {3}', fShow(f), os, G(b), SN(r.d, 8)), TF('t.divisor-baud.3efc78', 'Divisor {0} → {1} ÷ ({2} × {0}) = {3} baud', '分周比 {0} → {1} ÷ ({2} × {0}) = {3}', v.fr === 'frac' ? SN(r.dd, 10) : r.dd, fShow(f), os, SN(r.act, 8)), TF('t.error.deda4a', 'Error ({0} − {1}) ÷ {1} = {2}', '誤差 ({0} − {1}) ÷ {1} = {2}', SN(r.act, 8), G(b), pcS(r.err, 4))];
-        const bars = std.map((s, i) => { const c = calc(s); return { x: i, y: Math.max(-6, Math.min(6, c.err)), w: (DW - 60) / std.length * 0.6, lk: 'b' + s, c: Math.abs(c.err) > 2 ? 'it-pr-over' : s === b ? 'sel' : '', title: G(s) + ': ' + SN(c.err, 3) + ' %' }; });
-        const chart = lineChart([{ pts: [[-0.5, 0], [std.length - 0.5, 0]], noline: true }], { bars, xends: false, hlines: [{ y: 2 }, { y: -2 }], y0: -6, y1: 6, x0: -0.5, x1: std.length - 0.5, aria: T('t.error-of-each-baud-rate.e7c423', 'Error of each baud rate', 'ボーレートごとの誤差'), xl: T('t.1200-921600-baud-2.7ff1ba', '1200 … 921600 baud · ±2 %', '1200 … 921600 · ±2 %') });
+        const bars = std.map((s, i) => { const c = calc(s); return { x: i, y: Math.max(-6, Math.min(6, c.err)), w: (DW - 60) / std.length * 0.6, lk: 'b' + s, c: Math.abs(c.err) > 2 ? 'it-pr-over' : s === b ? 'sel' : '', title: G(s) + ': ' + SN(c.err, 3) + A.PCT }; });
+        const chart = lineChart([{ pts: [[-0.5, 0], [std.length - 0.5, 0]], noline: true }], { bars, xends: false, hlines: [{ y: 2 }, { y: -2 }], y0: -6, y1: 6, x0: -0.5, x1: std.length - 0.5, aria: T('t.error-of-each-baud-rate.e7c423', 'Error of each baud rate', 'ボーレートごとの誤差'), xl: T('t.1200-921600-baud-2.7ff1ba', '1200 … 921600 baud · ±2%', '1200 … 921600 · ±2%') });
         const ans = TF('t.error.b12e0c', 'Error {0}', '誤差 {0}', pcS(r.err, 4)) + ' ' + grade(r.err);
         return { ans: el('span', { 'data-lk': 'b' + b, tabindex: '0', text: ans }), sub: TF('t.real-baud-divisor.0d7a23', '(real {0} baud, divisor {1})', '（実際 {0}、分周比 {1}）', SN(r.act, 7), v.fr === 'frac' ? SN(r.dd, 10) : r.dd), steps,
-          note: T('t.within-1-within-2-more.9fa2ae', '✓ within ±1 % · △ within ±2 % · ✗ more', '✓ ±1 % 以内・△ ±2 % 以内・✗ それより大きい'), blocks: [chart, table(head, rows)], answer: G(b) + ' @ ' + fShow(f) + ': ' + ans, table: { head, rows: rows.map((x) => x.cells), title: T('t.baud-rate-error.8d4a7e', 'Baud rate error', 'ボーレート誤差') } };
+          note: T('t.within-1-within-2-more.9fa2ae', '✓ within ±1% · △ within ±2% · ✗ more', '✓ ±1% 以内・△ ±2% 以内・✗ それより大きい'), blocks: [chart, table(head, rows)], answer: G(b) + ' @ ' + fShow(f) + ': ' + ans, table: { head, rows: rows.map((x) => x.cells), title: T('t.baud-rate-error.8d4a7e', 'Baud rate error', 'ボーレート誤差') } };
       } },
     { k: 'timer', label: T('t.timer-prescaler.6a13a2', 'Timer prescaler', 'タイマーの分周'),
       fields: [['f', T('t.clock.04f6b3', 'Clock', 'クロック'), '16 MHz', {}], ['want', T('t.wanted-frequency-or-period.74d9a8', 'Wanted frequency or period', '欲しい周波数か周期'), '1 kHz', {}], ['bits', TC('timer', 't.counter.f40180', 'Counter', 'カウンター'), '8', { pick: [['8', T('t.8-bits.6c0b76', '8 bits', '8 ビット')], ['16', T('t.16-bits.66977e', '16 bits', '16 ビット')], ['32', T('t.32-bits.9c2d25', '32 bits', '32 ビット')]] }],
@@ -365,7 +388,7 @@
         const best = okc.slice().sort((a, b) => Math.abs(a.err) - Math.abs(b.err) || b.N - a.N)[0];
         const head = [T('t.prescaler.a1a1a8', 'Prescaler', 'プリスケーラー'), 'N', T('t.register-n-1.c0266b', 'Register N − 1', 'レジスタ N − 1'), T('t.real.8e16e5', 'Real', '実際'), T('t.error.7f2f6a', 'Error', '誤差')];
         const rows = cands.map((c) => lkRow('p' + c.p, [String(c.p), c.ok ? G(c.N) : T('t.out-of-range.9136fc', 'out of range', '範囲外'), c.ok ? G(c.N - 1) : '—', c.ok ? fShow(c.act) : '—', c.ok ? pcS(c.err, 3) : '—'], c === best ? 'it-ok' : c.ok ? '' : 'it-bad-r'));
-        const steps = [TF('t.clocks-a-period.b4eb50', '{0} ÷ {1} = {2} clocks a period', '{0} ÷ {1} = 1 周期あたり {2} クロック', fShow(f), fShow(want), SN(f / want, 10))].concat(okc.slice(0, 6).map((c) => TF('t.n.a07160', '÷ {0}: N = {1} → {2}', '÷ {0}：N = {1} → {2}', c.p, G(c.N), fShow(c.act))));
+        const steps = [TF('t.clocks-a-period.b4eb50', '{0} ÷ {1} = {2} clocks per period', '{0} ÷ {1} = 1 周期あたり {2} クロック', fShow(f), fShow(want), SN(f / want, 10))].concat(okc.slice(0, 6).map((c) => TF('t.n.a07160', '÷ {0}: N = {1} → {2}', '÷ {0}：N = {1} → {2}', c.p, G(c.N), fShow(c.act))));
         const ans = TF('t.prescaler-n.90d54d', 'Prescaler {0}, N = {1}', 'プリスケーラー {0}、N = {1}', best.p, G(best.N));
         return { ans: el('span', { 'data-lk': 'p' + best.p, tabindex: '0', text: ans }), sub: TF('t.error-register.db200c', '({0}, error {1}; register {2})', '（{0}、誤差 {1}、レジスタ {2}）', fShow(best.act), pcS(best.err, 4), G(best.N - 1)), steps,
           note: TF('t.pwm-steps-bits.dd9911', 'PWM steps: {0} ({1} bits)', 'PWM の刻み：{0}（{1} ビット）', G(best.N), SN(Math.log2(best.N), 3)), blocks: [table(head, rows)], answer: ans + ' → ' + fShow(best.act), table: { head, rows: rows.map((x) => x.cells), title: T('t.timer-prescaler.6a13a2', 'Timer prescaler', 'タイマーの分周') } };
@@ -382,19 +405,23 @@
         const D = dft(x), pow2 = (N & (N - 1)) === 0;
         let diff = null;
         if (pow2) { const F = fft(x.slice(), new Array(N).fill(0)); diff = Math.max(...D.re.map((r, k) => Math.hypot(r - F.re[k], D.im[k] - F.im[k]))); }
-        const mag = D.re.map((r, k) => Math.hypot(r, D.im[k])), half = Math.floor(N / 2);
+        const half = Math.floor(N / 2);
+        // (EM-3, 2.3.2: what is 0 but for the rounding is measured by the samples: with a limit of 10⁻⁹ samples of 10⁻¹⁰ were "All zero", and those of 10⁷ showed 7.7 × 10⁻⁸ where
+        // it is 0, and a phase of −180° beside 180°)
+        const tiny = 1e-14 * x.reduce((a, b) => a + Math.abs(b), 0), clean = (v2) => (Math.abs(v2) <= tiny ? 0 : v2);
+        for (let k = 0; k < N; k++) { D.re[k] = clean(D.re[k]); D.im[k] = clean(D.im[k]); }
+        const mag = D.re.map((r, k) => Math.hypot(r, D.im[k]));
         const e1 = x.reduce((a, b) => a + b * b, 0), e2 = mag.reduce((a, b) => a + b * b, 0) / N;
         const fk = (k) => (fs ? fShow(k * fs / N) : 'k = ' + k);
         const head = ['k', fs ? T('t.frequency.89836a', 'Frequency', '周波数') : '', 'Re', 'Im', '|X[k]|', T('t.phase.f6371a', 'Phase', '位相')].filter((h, i) => i !== 1 || fs);
         const rows = [];
-        for (let k = 0; k <= half; k++) { const r = [String(k)].concat(fs ? [fShow(k * fs / N)] : [], [SN(clean(D.re[k]), 6), SN(clean(D.im[k]), 6), SN(clean(mag[k]), 6), mag[k] < 1e-9 ? '—' : SN(Math.atan2(D.im[k], D.re[k]) * 180 / Math.PI, 4) + '°']); rows.push(lkRow('k' + k, r, mag[k] > 1e-9 * Math.max(...mag) && mag[k] >= 0.1 * Math.max(...mag.slice(0, half + 1)) ? 'on' : '')); }
-        const peaks = mag.slice(0, half + 1).map((m, k) => [k, m]).filter(([, m]) => m > 1e-9).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        for (let k = 0; k <= half; k++) { const r = [String(k)].concat(fs ? [fShow(k * fs / N)] : [], [SN(D.re[k], 6), SN(D.im[k], 6), SN(mag[k], 6), !mag[k] ? '—' : SN(Math.atan2(D.im[k], D.re[k]) * 180 / Math.PI, 4) + '°']); rows.push(lkRow('k' + k, r, mag[k] > 1e-9 * Math.max(...mag) && mag[k] >= 0.1 * Math.max(...mag.slice(0, half + 1)) ? 'on' : '')); }
+        const peaks = mag.slice(0, half + 1).map((m, k) => [k, m]).filter(([, m]) => m > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
         const steps = [TF('t.n-one-bin.1837f7', 'N = {0}; one bin = {1}', 'N = {0}、1 つの区間 = {1}', N, fs ? fShow(fs / N) : 'fs ÷ ' + N)];
-        const tiny = 1e-9 * Math.max(1, ...x.map(Math.abs)) * N, cl = (v2) => (Math.abs(v2) < tiny ? 0 : v2);
-        if (N <= 8) { const k = 1; steps.push('X[1] = ' + x.map((xn, n) => (n ? (xn < 0 ? ' − ' : ' + ') : xn < 0 ? '−' : '') + SN(Math.abs(xn), 4) + '·e^(−2πi·' + n + '/' + N + ')').join('') + ' = ' + SN(cl(D.re[k]), 6) + (cl(D.im[k]) < 0 ? ' − ' : ' + ') + SN(Math.abs(cl(D.im[k])), 6) + 'i'); }
-        steps.push(TF('t.dc-x-0-x-mean.b4b607', 'DC: X[0] = Σ x = {0} (mean {1})', '直流：X[0] = Σ x = {0}（平均 {1}）', SN(cl(D.re[0]), 8), SN(cl(D.re[0]) / N, 8)), TF('t.parseval-x-x-n.c46362', 'Parseval: Σ x² = {0}, Σ |X|² ÷ N = {1}', 'パーセバル：Σ x² = {0}、Σ |X|² ÷ N = {1}', SN(e1, 8), SN(e2, 8)));
+        if (N <= 8) { const k = 1; steps.push('X[1] = ' + x.map((xn, n) => (n ? (xn < 0 ? ' − ' : ' + ') : xn < 0 ? '−' : '') + SN(Math.abs(xn), 4) + '·e^(−2πi·' + n + '/' + N + ')').join('') + ' = ' + SN(D.re[k], 6) + (D.im[k] < 0 ? ' − ' : ' + ') + SN(Math.abs(D.im[k]), 6) + 'i'); }
+        steps.push(TF('t.dc-x-0-x-mean.b4b607', 'DC: X[0] = Σ x = {0} (mean {1})', '直流：X[0] = Σ x = {0}（平均 {1}）', SN(D.re[0], 8), SN(D.re[0] / N, 8)), TF('t.parseval-x-x-n.c46362', 'Parseval: Σ x² = {0}, Σ |X|² ÷ N = {1}', 'パーセバル：Σ x² = {0}、Σ |X|² ÷ N = {1}', SN(e1, 8), SN(e2, 8)));
         const notes = [diff !== null ? TF('t.fft-and-dft-agree-largest.9c1c0e', 'FFT and DFT agree (largest difference {0})', 'FFT と DFT が一致（最大の差 {0}）', diff < 1e-9 ? '< 10⁻⁹' : S0(diff, 3)) : T('t.n-is-not-a-power-of-2-the.955973', 'N is not a power of 2: the DFT only', 'N が 2 のべき乗でないので DFT だけ')];
-        const bars = mag.slice(0, half + 1).map((m, k) => ({ x: k, y: clean(m), w: Math.max(2, (DW - 60) / (half + 1) * 0.6), lk: 'k' + k, title: fk(k) + ': ' + SN(m, 5) }));
+        const bars = mag.slice(0, half + 1).map((m, k) => ({ x: k, y: m, w: Math.max(2, (DW - 60) / (half + 1) * 0.6), lk: 'k' + k, title: fk(k) + ': ' + SN(m, 5) }));
         const chart = lineChart([{ pts: [[0, 0], [half, 0]], noline: true }], { bars, xends: false, y0: 0, x0: -0.5, x1: half + 0.5, aria: T('t.spectrum.9620cf', 'Spectrum', 'スペクトル'), xl: fs ? '0 … ' + fShow(fs / 2) : 'k = 0 … ' + half });
         const ans = peaks.length ? TF('t.largest-at-x.052bd4', 'Largest at {0}: |X| = {1}', 'いちばん大きいのは {0}：|X| = {1}', fk(peaks[0][0]), SN(peaks[0][1], 6)) : T('t.all-zero.3e3a66', 'All zero', 'すべて 0');
         return { ans, sub: peaks.length > 1 ? '(' + peaks.slice(1).map(([k, m]) => fk(k) + ': ' + SN(m, 5)).join(LJ()) + ')' : '', note: notes.join(' · '), steps, blocks: [chart, table(head, rows.slice(0, 600))],
@@ -403,7 +430,7 @@
     { k: 'filt', label: T('t.moving-average-iir.5c0f4d', 'Moving average, IIR', '移動平均・IIR'),
       fields: [['x', TC('data', 't.samples.0fb594', 'Samples', '標本'), '0 0 0 10 9 11 10 12 9 10 11 10 3 10', {}], ['n', T('t.moving-average-samples.502c9f', 'Moving average: samples', '移動平均：標本数'), '4', { mode: 'numeric' }], ['a', T('t.iir-0-to-1.7f4d82', 'IIR: α (0 to 1)', 'IIR：α（0〜1）'), '0.3', {}], ['fs', T('t.sampling-frequency-optional.336bcd', 'Sampling frequency (optional)', '標本化周波数（なくてもよい）'), '100 Hz', {}]],
       ex: [[T('t.a-noisy-step.6f41fb', 'A noisy step', 'ノイズのあるステップ'), { x: '0 0 0 10 9 11 10 12 9 10 11 10 3 10', n: '4', a: '0.3', fs: '100 Hz' }], [T('t.a-spike.0a1f4f', 'A spike', 'スパイク'), { x: '5 5 5 5 50 5 5 5 5 5', n: '3', a: '0.2', fs: '' }], [T('t.slow.c4d195', 'Slow α', 'ゆっくりの α'), { x: '0 0 10 10 10 10 10 10 10 10 10 10 10 10 10 10', n: '8', a: '0.1', fs: '1 kHz' }]],
-      hint: T('t.moving-average-y-n-the-mean.a10280', 'Moving average: y[n] = the mean of the last N samples (a delay of (N − 1)/2 samples; a spike becomes 1/N as high but N samples long). First-order IIR (exponential smoothing): y[n] = y[n−1] + α (x[n] − y[n−1]); after a step it reaches 63 % in about 1/α samples (time constant τ = −Ts ÷ ln(1 − α)), and its cut-off is fc = fs · (−ln(1 − α)) ÷ 2π. It needs one memory and one multiplication.', '移動平均：y[n] = 直近 N 個の標本の平均（(N − 1)/2 標本の遅れ。スパイクは高さ 1/N で N 標本分の長さになる）。1 次 IIR（指数平滑）：y[n] = y[n−1] + α (x[n] − y[n−1])。ステップのあと約 1/α 標本で 63 % に達し（時定数 τ = −Ts ÷ ln(1 − α)）、遮断周波数は fc = fs · (−ln(1 − α)) ÷ 2π。記憶 1 つと掛け算 1 回で済みます。'),
+      hint: T('t.moving-average-y-n-the-mean.a10280', 'Moving average: y[n] = the mean of the last N samples (a delay of (N − 1)/2 samples; a spike becomes 1/N as high but N samples long). First-order IIR (exponential smoothing): y[n] = y[n−1] + α (x[n] − y[n−1]); after a step it reaches 63% in about 1/α samples (time constant τ = −Ts ÷ ln(1 − α)), and its cut-off is fc = fs · (−ln(1 − α)) ÷ 2π. It needs one memory and one multiplication.', '移動平均：y[n] = 直近 N 個の標本の平均（(N − 1)/2 標本の遅れ。スパイクは高さ 1/N で N 標本分の長さになる）。1 次 IIR（指数平滑）：y[n] = y[n−1] + α (x[n] − y[n−1])。ステップのあと約 1/α 標本で 63% に達し（時定数 τ = −Ts ÷ ln(1 − α)）、遮断周波数は fc = fs · (−ln(1 − α)) ÷ 2π。記憶 1 つと掛け算 1 回で済みます。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
         const x = nums(v.x, TC('data', 't.samples.0fb594', 'Samples', '標本'), 5000);
@@ -423,7 +450,8 @@
         const steps = [TF('t.ma-y.67e985', 'MA: y[{0}] = ({1}) ÷ {2} = {3}', 'MA：y[{0}] = ({1}) ÷ {2} = {3}', im, x.slice(lo, im + 1).map((t) => SN(t, 4)).join(' + '), im - lo + 1, SN(ma[im], 6)),
           TF('t.iir-y.a2e808', 'IIR: y[{4}] = {0} + {1} × ({2} − {0}) = {3}', 'IIR：y[{4}] = {0} + {1} × ({2} − {0}) = {3}', SN(ir[i0 - 1], 6), SN(a), SN(x[i0], 6), SN(ir[i0], 6), i0), TF('t.1-ln-1-samples.c715a1', 'τ = −1 ÷ ln(1 − {0}) = {1} samples', 'τ = −1 ÷ ln(1 − {0}) = {1} 標本', SN(a), SN(tauS, 5))];
         const notes = [];
-        if (fs) notes.push(TF('t.iir-cut-off-fc-ma-first-zero.2fca8e', 'IIR: τ = {0}, cut-off fc = {1}; MA: first zero at {2}', 'IIR：τ = {0}、遮断周波数 fc = {1}、MA：最初の零点 {2}', tShow(tauS / fs), fShow(fs * -Math.log(1 - a) / (2 * Math.PI)), fShow(fs / N)));
+        // (EM-2, 2.3.2: with α = 1 the output is the input: no cut-off, where the tool said "no value" for everything)
+        if (fs) notes.push(TF('t.iir-cut-off-fc-ma-first-zero.2fca8e', 'IIR: τ = {0}, cut-off fc = {1}; MA: first zero at {2}', 'IIR：τ = {0}、遮断周波数 fc = {1}、MA：最初の零点 {2}', tShow(tauS / fs), a < 1 ? fShow(fs * -Math.log(1 - a) / (2 * Math.PI)) : '—', fShow(fs / N)));
         const pts = (arr) => arr.map((yy, i) => [i, yy]);
         const chart = lineChart([{ pts: pts(x), marks: true, c: 'c0', label: 'x', lk: 'n', r: 2.6, noline: false, dash: true }, { pts: pts(ma), c: 'c4', label: TF('t.ma.1cee14', 'MA({0})', 'MA({0})', N) }, { pts: pts(ir), c: 'c6', label: 'IIR α = ' + SN(a) }], { aria: T('t.input-and-outputs.f754da', 'Input and outputs', '入力と出力'), xl: 'n' });
         return { ans: TF('t.last-ma-iir.e06f42', 'Last: MA {0}, IIR {1}', '最後：MA {0}、IIR {1}', SN(ma[ma.length - 1], 6), SN(ir[ir.length - 1], 6)), sub: TF('t.samples.e9050a', '(τ ≈ {0} samples)', '（τ ≈ {0} 標本）', SN(tauS, 4)), note: notes.join(' · '), steps, blocks: [chart, table(head, rows.slice(0, 500))],
@@ -468,7 +496,7 @@
         const Kp = realIn(v.kp, 'Kp'), Ki = opt(v.ki) ? realIn(v.ki, 'Ki') : 0, Kd = opt(v.kd) ? realIn(v.kd, 'Kd') : 0, sp = opt(v.sp) ? realIn(v.sp, T('t.set-point.6ca880', 'Set point', '目標値')) : 1;
         let umin = -Infinity, umax = Infinity;
         if (opt(v.lim)) { const m = /^\s*([−-]?[\d.,]+)\s*(?:\.\.|〜|～)\s*([−-]?[\d.,]+)\s*$/.exec(v.lim); if (!m) throw SetErr('t.limits-low-high-0-100.0f0406', 'Limits: low..high (0..100)', '上下限：下..上（0..100）'); umin = realIn(m[1].replace('−', '-'), T('t.output-limits.dc631d', 'Output limits', '出力の上下限')); umax = realIn(m[2].replace('−', '-'), T('t.output-limits.dc631d', 'Output limits', '出力の上下限')); }
-        const tEnd = Math.max(10 * tau, 20 * L, 1e-6), dt = Math.max(tEnd / 10000, Math.min(tau, L || tau) / 100);
+        const tEnd = Math.max(10 * tau, 20 * L, 1e-6), dt = tEnd / 10000;
         const out = pidSim({ K, tau, L, Kp, Ki, Kd, sp, dt, tEnd, umin, umax });
         const info = stepInfo(out, sp);
         const tail = out.slice(-Math.floor(out.length / 10)).map((p) => p[1]), diverge = !Number.isFinite(info.yEnd) || Math.abs(info.yEnd) > 1e6 || Math.max(...tail) - Math.min(...tail) > 0.05 * Math.max(Math.abs(sp), Math.abs(info.yEnd));
@@ -479,10 +507,10 @@
         const series = [{ pts: yPts, c: 'c2', label: T('t.output-y.5e163d', 'output y', '出力 y') }, { pts: uPts, c: 'c4', label: T('t.control-u.5b872d', 'control u', '操作量 u'), dash: true }];
         if (pOnly) series.push({ pts: thin(pOnly, kk).map((p) => [p[0], p[1]]), c: 'c0', label: T('t.p-only.2d53bf', 'P only', 'P だけ'), dash: true });
         const chart = lineChart(series, { hlines: [{ y: sp }], aria: T('t.step-response.789485', 'Step response', 'ステップ応答'), xl: 't [s]', pl: 40 });
-        const rows = [[T('t.overshoot.3754f7', 'Overshoot', '行き過ぎ量'), diverge ? '—' : SN(info.over * 100, 4) + ' %'], [T('t.rise-time-10-90.f667fc', 'Rise time (10 → 90 %)', '立ち上がり時間（10 → 90 %）'), info.rise === null || diverge ? '—' : tShow(info.rise)], [T('t.settling-time-2.058ad4', 'Settling time (±2 %)', '整定時間（±2 %）'), info.settle === null || diverge ? '—' : tShow(info.settle)],
-          [T('t.steady-state-error.3789c9', 'Steady-state error', '定常偏差'), diverge ? '—' : SN(info.err, 4)], [T('t.peak.c83dbb', 'Peak', 'ピーク'), SN(info.peak, 5) + ' @ ' + tShow(info.tPeak)]];
-        const steps = [TF('t.simulated-in-steps-of.dbb9b7', 'Simulated {0} in steps of {1}', '{0} を {1} 刻みで計算', tShow(tEnd), tShow(dt)), TF('t.p-only-would-leave-1-1-kp-k.3b73fd', 'P only would leave 1 ÷ (1 + Kp·K) = {0} of the step', 'P だけならステップの 1 ÷ (1 + Kp·K) = {0} が残る', SN(1 / (1 + Kp * K), 5))];
-        const ans = diverge ? T('t.unstable-it-does-not-settle.8fcac8', 'Unstable: it does not settle', '不安定：整定しません') : TF('t.overshoot-settles-in.882cd0', 'Overshoot {0}, settles in {1}', '行き過ぎ {0}、整定 {1}', SN(info.over * 100, 3) + ' %', info.settle === null ? '—' : tShow(info.settle));
+        const rows = [[T('t.overshoot.3754f7', 'Overshoot', '行き過ぎ量'), diverge ? '—' : SN(info.over * 100, 4) + A.PCT], [T('t.rise-time-10-90.f667fc', 'Rise time (10 → 90%)', '立ち上がり時間（10 → 90%）'), info.rise === null || diverge ? '—' : tShow(info.rise, 4)], [T('t.settling-time-2.058ad4', 'Settling time (±2%)', '整定時間（±2%）'), info.settle === null || diverge ? '—' : tShow(info.settle, 4)],
+          [T('t.steady-state-error.3789c9', 'Steady-state error', '定常偏差'), diverge ? '—' : SN(info.err, 4)], [T('t.peak.c83dbb', 'Peak', 'ピーク'), SN(info.peak, 4) + ' @ ' + tShow(info.tPeak, 4)]];
+        const steps = [TF('t.simulated-in-steps-of.dbb9b7', 'Simulated {0} in steps of {1}', '{0} を {1} 刻みで計算', tShow(tEnd), tShow(out[1][0], 3)), TF('t.p-only-would-leave-1-1-kp-k.3b73fd', 'P only would leave 1 ÷ (1 + Kp·K) = {0} of the step', 'P だけならステップの 1 ÷ (1 + Kp·K) = {0} が残る', SN(1 / (1 + Kp * K), 5))];
+        const ans = diverge ? T('t.unstable-it-does-not-settle.8fcac8', 'Unstable: it does not settle', '不安定：整定しません') : TF('t.overshoot-settles-in.882cd0', 'Overshoot {0}, settles in {1}', '行き過ぎ {0}、整定 {1}', SN(info.over * 100, 3) + A.PCT, info.settle === null ? '—' : tShow(info.settle, 4));
         return { ans, sub: diverge ? '' : TF('t.steady-state-error.a3e043', '(steady-state error {0})', '（定常偏差 {0}）', SN(info.err, 3)), steps, blocks: [chart, table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)], answer: 'PID Kp ' + Kp + ' Ki ' + Ki + ' Kd ' + Kd + ': ' + ans, table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows, title: T('t.pid-response.defb42', 'PID response', 'PID の応答') } };
       } }
   ];

@@ -1,9 +1,9 @@
 // QCalc 2.0.0 (the review of 12-06 18:11): diagrams for the four modes of "OR, projects and accounting" that had none, linked with the
 // answer and the table (a tap on one lights the same thing in the others), against SciPy (norm.cdf)
 //   MD01 three-point: the normal curve of the whole with te, ±1σ, ±2σ and the part up to the due time filled; the probability on the
-//        diagram the same as the answer's (26: ≈ 68.75 %); one bar for each task (O to P, M, te)
+//        diagram the same as the answer's (26: ≈ 68.75%); one bar for each task (O to P, M, te)
 //   MD02 the due line moved by a finger to 28: the probability follows while moving, on letting go the due field says 28 and the answer
-//        ≈ 88.91 %; the arrow key moves it by a tenth (26.1: ≈ 70.03 %) and keeps the focus on the handle; empty due: "drag" said, no fill
+//        ≈ 88.91%; the arrow key moves it by a tenth (26.1: ≈ 70.03%) and keeps the focus on the handle; empty due: "drag" said, no fill
 //   MD03 linked: the Total row lights te in the answer and the te line; a task's bar lights its row; tapped again: off
 //   MD04 EVM: PV, EV and AC as lines to today, BAC and the forecast EAC; SV and CV arrows red when behind and over (down from PV and AC to
 //        EV), green when ahead and under; the SV row lights the "behind schedule" of the answer and both SV arrows (the chart and today
@@ -14,11 +14,12 @@
 //        values on the chosen line are the table's; the salvage line; a year's row lights its bars and point
 //   MD07 function points: the stacked bars by type, the adjusted one each type × VAF (1.07), the difference +6.37; the EI row lights EI in
 //        both bars and the legend; without VAF one bar only
-//   MD08 German at 360 px, dark, text 200 %: no text of these diagrams cut (counted), none wider than the screen, the page not wider;
+//   MD08 German at 360 px, dark, text 200%: no text of these diagrams cut (counted), none wider than the screen, the page not wider;
 //        no page errors
 // Usage: node test-mgd200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[\u2009\u202f\u00a0]/g, '');
 const close = (x, w, tol) => Math.abs(x - w) <= tol;
@@ -39,7 +40,7 @@ const pnum = (t) => { const m = /(-?\d+(?:[.,]\d+)?)\s*%/.exec(sp(t).replace(/�
     return { txt, fill: (s.querySelector('.it-mgd-fill').getAttribute('d') || '').length, sd: s.querySelectorAll('[data-lk="sd"]').length, te: !!s.querySelector('[data-lk="te"] line'), bars: f.querySelectorAll('svg.it-mgd [data-lk^="t"] .it-mgd-op').length, dots: f.querySelectorAll('svg.it-mgd .it-mgd-ted').length };
   });
   const pTxt = d1 ? d1.txt.find((t) => /^P\(T ≤/.test(t)) : '';
-  check('MD01', 'three-point: curve, te, ±1σ ±2σ, filled to 26, P on the diagram ≈ 68.75 % = the answer; 3 task bars', d1 && d1.fill > 50 && d1.sd === 4 && d1.te && /^P\(T ≤ 26\) ≈ 68\.75 %$/.test(sp(pTxt)) &&
+  check('MD01', 'three-point: curve, te, ±1σ ±2σ, filled to 26, P on the diagram ≈ 68.75% = the answer; 3 task bars', d1 && d1.fill > 50 && d1.sd === 4 && d1.te && /^P\(T ≤ 26\) ≈ 68\.75%$/.test(sp(pTxt)) &&
     close(pnum(t1.notes[0]), 68.7465, 0.006) && d1.bars === 3 && d1.dots >= 3 && ['−2σ', '−1σ', '+1σ', '+2σ'].every((x) => d1.txt.includes(x)) && d1.txt.some((t) => /^te ≈ 24\.6667$/.test(sp(t))), [d1, pTxt, t1.notes]);
   // drag the due line to 28: the x of 28 from the te and σ lines' places
   const geo = await ev(() => {
@@ -70,7 +71,7 @@ const pnum = (t) => { const m = /(-?\d+(?:[.,]\d+)?)\s*%/.exec(sp(t).replace(/�
   const k3 = await ev(() => { const f = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-form:not([hidden])'); return { due: f.querySelector('.it-in[data-k="due"]').value, focus: document.activeElement && document.activeElement.classList.contains('it-mgd-hg') }; });
   const t4 = await H.set({ due: '' });
   const e4 = await ev(() => { const s = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-form:not([hidden]) svg.it-mgd-norm'); return { fill: s.querySelector('.it-mgd-fill').getAttribute('d'), hint: Array.from(s.querySelectorAll('text')).filter((t) => t.style.display !== 'none').map((t) => t.textContent).some((t) => /Drag/.test(t)) }; });
-  check('MD02', 'due moved by a finger: P follows while moving; let go at 28: field 28, ≈ 88.91 %; → key: 26.1, ≈ 70.03 %, focus kept; empty: drag said, no fill',
+  check('MD02', 'due moved by a finger: P follows while moving; let go at 28: field 28, ≈ 88.91%; → key: 26.1, ≈ 70.03%, focus kept; empty: drag said, no fill',
     /^P\(T ≤ 27(\.\d)?\)/.test(mid) && Math.abs(Number(due2) - 28) <= 0.1 && close(pnum(t2.notes[0]), 100 * 0.8890884, 0.6) && k3.due === '26.1' && close(pnum(t3.notes[0]), 70.0323, 0.006) && k3.focus && !e4.fill && e4.hint && !t4.notes.length,
     [mid, due2, t2.notes, k3, t3.notes, e4]);
   // linked: the Total row, a task's bar, again off
@@ -147,7 +148,7 @@ const pnum = (t) => { const m = /(-?\d+(?:[.,]\d+)?)\s*%/.exec(sp(t).replace(/�
   check('MD07', 'FP: 5 types × 2 bars + legend, adjusted EI = 1.07 × EI, +6.37; the EI row lights EI in both bars and the legend; without VAF one bar',
     p1.n === 15 && close(p1.ei[1] / p1.ei[0], 1.07, 0.02) && p1.txt.some((t) => /^\+6\.37 \(VAF 1\.07\)$/.test(t)) && p1.txt.includes('EI 23') && l6.filter((x) => x === 'g:fpEI').length === 3 && l6.includes('tr:fpEI') &&
     sp(f1.ans) === 'FP = 97.37 (UFP = 91)' && p2.n === 10 && p2.outline && f2.ansV === 'FP = 91', [p1, l6, p2, f2.ansV]);
-  // German, 360 px, dark, text 200 %
+  // German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('mgmt');
   const cases = [['three', { x: 'Entwurf 4 6 10\nImplementierung und Integrationstest 8 12 22\nTest 3 5 9', due: '26' }], ['three', { x: '設計 4 6 10\n実装とテストの準備 8 12 22', due: '15' }],
@@ -173,7 +174,7 @@ const pnum = (t) => { const m = /(-?\d+(?:[.,]\d+)?)\s*%/.exec(sp(t).replace(/�
     res.push([m, r, await G.wide()]);
   }
   const bad = res.filter(([, r, w]) => !r.svgs || r.cut.length || r.wide.length || r.page > 360 || w.bad.length);
-  check('MD08', 'German, 360 px, dark, text 200 %: ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' texts in ' + res.reduce((t, [, r]) => t + r.svgs, 0) + ' diagrams of ' + cases.length + ' cases, none cut, none wider; no page errors',
+  check('MD08', 'German, 360 px, dark, text 200%: ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' texts in ' + res.reduce((t, [, r]) => t + r.svgs, 0) + ' diagrams of ' + cases.length + ' cases, none cut, none wider; no page errors',
     bad.length === 0 && C.errors.length === 0, [bad, C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');

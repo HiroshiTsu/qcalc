@@ -220,7 +220,7 @@
         const rows = W.list.map((x) => { const p = x.w / W.total; return [x.k, (W.counts ? x.w + ' → ' : '') + showN(p, 6).replace(/^≈ /, ''), p ? showN(-Math.log2(p), 6) : '—', p ? showN(-p * Math.log2(p), 6) : '0']; });
         const notes = [];
         if (!W.counts && Math.abs(W.total - 1) > 1e-6) notes.push(TF('t.the-probabilities-add-up-to.2dbd78', 'The probabilities add up to {0}: each divided by it', '確率の合計が {0} なので、合計で割りました', showN(W.total, 6)));
-        return { ans: (he ? show(he.v, he.approx) : showN(h, 10)) + ' ' + T('t.bit.026e99', 'bit', 'ビット'), sub: T('t.entropy-bits-a-symbol.05cf4d', '(entropy, bits a symbol)', '（エントロピー、1 記号あたり）'), note: notes.join(' '),
+        return { ans: (he ? show(he.v, he.approx) : showN(h, 10)) + ' ' + T('t.bit.026e99', 'bit', 'ビット'), sub: T('t.entropy-bits-a-symbol.05cf4d', '(entropy, bits per symbol)', '（エントロピー、1 記号あたり）'), note: notes.join(' '),
           steps: [TF('t.h-p-log-1-p.24b4fd', 'H = Σ p·log₂(1/p) = {0}', 'H = Σ p・log₂(1/p) = {0}', W.list.filter((x) => x.w > 0).slice(0, 8).map((x) => showN(x.w / W.total, 4).replace(/^≈ /, '') + '·log₂(' + showN(W.total / x.w, 4).replace(/^≈ /, '') + ')').join(' + ') + (W.list.length > 8 ? ' + …' : '')),
             TF('t.the-largest-for-symbols-log.cb7341', 'The largest for {0} symbols: log₂ {0} = {1} bit (all equally likely)', '{0} 種類の最大値：log₂ {0} = {1} ビット（すべて同じ確率のとき）', n, showN(hmax, 6)),
             TF('t.redundancy-1-h-hmax.d87af9', 'Redundancy 1 − H/Hmax = {0}', '冗長度 1 − H/Hmax = {0}', n > 1 ? showN(1 - h / hmax, 4) : '0')],
@@ -252,10 +252,10 @@
           enc = a.map((c) => h.codes[c]).join('');
         }
         const ratio = L / fixed;
-        return { ans: TF('t.bits-a-symbol-on-average.6e48ef', '{0} bits a symbol on average', '平均 {0} ビット／記号', showN(L, 6)), sub: TF('t.fixed-length-bits.c060ab', '(fixed length {0} bits: {1} %)', '（固定長 {0} ビットの {1} %）', fixed, showN(ratio * 100, 4).replace(/^≈ /, '')),
+        return { ans: TF('t.bits-a-symbol-on-average.6e48ef', '{0} bits per symbol on average', '平均 {0} ビット／記号', showN(L, 6)), sub: TF('t.fixed-length-bits.c060ab', '(fixed length {0} bits: {1}%)', '（固定長 {0} ビットの {1}%）', fixed, showN(ratio * 100, 4).replace(/^≈ /, '')),
           note: TF('t.entropy-average-length.2295b1', 'Entropy {0} ≤ average length {1} < entropy + 1', 'エントロピー {0} ≤ 平均符号長 {1} < エントロピー + 1', showN(Hn, 6), showN(L, 6)),
           steps, blocks: [table([T('t.symbol.3f84ef', 'Symbol', '記号'), W.counts ? T('t.count.66e129', 'Count', '回数') : 'p', T('t.code.adac69', 'Code', '符号'), T('t.length.3bade3', 'Length', '長さ')], rows), block(T('t.huffman-tree.9be19f', 'Huffman tree', 'ハフマン木'), huffTree(h.root, W.total, W.counts)),
-            enc ? block(T('t.the-message-encoded.39a44a', 'The message encoded', '符号化した文'), mono(enc), el('div', { class: 'it-note', text: TF('t.bits-fixed-length-bits.c89916', '{0} bits (fixed length: {1} bits; compression {2} %)', '{0} ビット（固定長なら {1} ビット、圧縮率 {2} %）', enc.length, Array.from(String(v.msg).trim()).length * fixed, showN(enc.length / (Array.from(String(v.msg).trim()).length * fixed) * 100, 4).replace(/^≈ /, '')) })) : ''],
+            enc ? block(T('t.the-message-encoded.39a44a', 'The message encoded', '符号化した文'), mono(enc), el('div', { class: 'it-note', text: TF('t.bits-fixed-length-bits.c89916', '{0} bits (fixed length: {1} bits; compression {2}%)', '{0} ビット（固定長なら {1} ビット、圧縮率 {2}%）', enc.length, Array.from(String(v.msg).trim()).length * fixed, showN(enc.length / (Array.from(String(v.msg).trim()).length * fixed) * 100, 4).replace(/^≈ /, '')) })) : ''],
           answer: TF('t.huffman-average-bits.c7b267', 'Huffman: average {0} bits ({1})', 'ハフマン：平均 {0} ビット（{1}）', showN(L, 6), rows.map((r) => r[0] + '=' + r[2]).join(' ')),
           table: { head: [T('t.symbol.3f84ef', 'Symbol', '記号'), W.counts ? T('t.count.66e129', 'Count', '回数') : 'p', T('t.code.adac69', 'Code', '符号'), T('t.length.3bade3', 'Length', '長さ')], rows, title: T('t.huffman-code.ee3a2d', 'Huffman code', 'ハフマン符号') } };
       } },
@@ -274,12 +274,12 @@
         const runs = rle(x);
         const enc = runs.map((r) => r.c + r.n).join('');
         const n0 = Array.from(x).length, n1 = Array.from(enc).length;
-        return { ans: clipT(enc, 400), sub: TF('t.letters.7e3054', '({0} → {1} letters, {2} %)', '（{0} → {1} 文字、{2} %）', n0, n1, showN(n1 / n0 * 100, 4).replace(/^≈ /, '')),
+        return { ans: clipT(enc, 400), sub: TF('t.letters.7e3054', '({0} → {1} letters, {2}%)', '（{0} → {1} 文字、{2}%）', n0, n1, showN(n1 / n0 * 100, 4).replace(/^≈ /, '')),
           note: n1 > n0 ? T('t.longer-than-the-text-run.5c354c', 'Longer than the text: run-length only helps long runs', '元より長くなりました：ランレングスは長い並びにだけ効きます') : '',
           blocks: [table([T('t.letter.ee1405', 'Letter', '文字'), T('t.run.b1b392', 'Run', '回数')], runs.slice(0, 200).map((r) => [r.c, String(r.n)]))], answer: clipT(x, 60) + ' → ' + clipT(enc, 200), copy: enc };
       } },
     { k: 'parity', label: T('t.parity.73fe3c', 'Parity', 'パリティ'),
-      fields: [['x', T('t.rows-of-bits-one-row-a-line.bd6b0e', 'Rows of bits (one row a line)', 'ビットの行（1 行に 1 つ）'), '1011\n0110\n1100', { multi: true, rows: 4 }], ['eo', T('t.parity.73fe3c', 'Parity', 'パリティ'), 'even', { pick: [['even', T('t.even.9e767a', 'Even', '偶数')], ['odd', T('t.odd.dc28f5', 'Odd', '奇数')]] }],
+      fields: [['x', T('t.rows-of-bits-one-row-a-line.bd6b0e', 'Rows of bits (one row per line)', 'ビットの行（1 行に 1 つ）'), '1011\n0110\n1100', { multi: true, rows: 4 }], ['eo', T('t.parity.73fe3c', 'Parity', 'パリティ'), 'even', { pick: [['even', T('t.even.9e767a', 'Even', '偶数')], ['odd', T('t.odd.dc28f5', 'Odd', '奇数')]] }],
         ['rx', T('t.the-rows-are.3d41e6', 'The rows are', '行の内容'), 'data', { pick: [['data', T('t.data-add-the-parity.029f61', 'Data (add the parity)', 'データ（パリティを付ける）')], ['recv', T('t.received-check.533365', 'Received (check)', '受信（検査する）')]] }]],
       ex: [[T('t.add-the-parity.21635a', 'Add the parity', 'パリティを付ける'), { x: '1011\n0110\n1100', rx: 'data', eo: 'even' }], [T('t.one-bit-wrong.40a3df', 'One bit wrong', '1 ビット誤り'), { x: '10111\n01000\n11000\n00011', rx: 'recv', eo: 'even' }], [T('t.one-row.810e43', 'One row', '1 行'), { x: '1101001', rx: 'data', eo: 'even' }]],
       hint: T('t.even-parity-the-parity-bit.949ef6', 'Even parity: the parity bit makes the number of 1s even (odd parity: odd). One parity bit finds an odd number of wrong bits but not where. With a parity on every row and every column (horizontal and vertical), one wrong bit is found where its row and column fail, and corrected.',
@@ -337,7 +337,7 @@
           TF('t.s4-b4-b5-b6-b7.38c112', 's4 = b4 ⊕ b5 ⊕ b6 ⊕ b7 = {0}', 's4 = b4 ⊕ b5 ⊕ b6 ⊕ b7 = {0}', d.s[0]), TF('t.syndrome-s4-s2-s1.c99b2b', 'Syndrome s4 s2 s1 = {0}₂ = {1}', 'シンドローム s4 s2 s1 = {0}₍₂₎ = {1}', d.s.join(''), d.pos)];
         return { ans: d.pos ? TF('t.bit-is-wrong-data.c3d10f', 'Bit {0} is wrong: {1} → data {2}', '{0} ビット目が誤り：{1} → データ {2}', d.pos, d.fixed, d.data) : TF('t.no-error-data.131261', 'No error: data {0}', '誤りなし：データ {0}', d.data),
           steps, blocks: [table(['1', '2', '3', '4', '5', '6', '7'], [{ cells: ['p1', 'p2', 'd1', 'p4', 'd2', 'd3', 'd4'] }, { cells: x.split('').map((c, i) => (i + 1 === d.pos ? { text: c + '→' + (c === '1' ? '0' : '1'), class: 'it-bad' } : c)) }])],
-          note: T('t.two-wrong-bits-are-not-found.a3eb7d', 'Two wrong bits are not found right by (7,4): it corrects one bit', '(7,4) は 1 ビットの訂正までで、2 ビットの誤りは正しく見つけられません'), answer: x + ': ' + (d.pos ? 'bit ' + d.pos + ' → ' + d.fixed : 'OK') + ', data ' + d.data };
+          note: T('t.two-wrong-bits-are-not-found.a3eb7d', '(7,4) does not find two wrong bits correctly: it corrects one bit', '(7,4) は 1 ビットの訂正までで、2 ビットの誤りは正しく見つけられません'), answer: x + ': ' + (d.pos ? 'bit ' + d.pos + ' → ' + d.fixed : 'OK') + ', data ' + d.data };
       } },
     { k: 'crc', label: 'CRC',
       fields: [['x', T('t.data-bits.3cc547', 'Data bits', 'データのビット'), '11010011101100', { ph: '1101011011' }], ['g', T('t.generator-polynomial.8b44e6', 'Generator polynomial', '生成多項式'), 'x^3 + x + 1', { ph: 'x^3 + x + 1, 1011' }],
@@ -368,9 +368,9 @@
           blocks: [block(T('t.long-division-xor.5036aa', 'Long division (XOR)', '筆算（XOR）'), mono(lines.join('\n')))], answer: x + ' / ' + polyText(g) + ' → CRC ' + c.rem + ', ' + x + c.rem, copy: x + c.rem };
       } },
     { k: 'sum', label: T('t.checksum.d8fcd1', 'Checksum', 'チェックサム'),
-      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46' }], ['m', TC('method', 't.way.1b4a70', 'Way', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
+      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46' }], ['m', TC('method', 't.way.1b4a70', 'Method', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
       ex: [['45 00 00 3C 1C 46', { x: '45 00 00 3C 1C 46', m: 'mod256' }], ['01 02 03 FF', { x: '01 02 03 FF', m: 'twos' }], [T('t.a-header-of-20-bytes.664bbc', 'A header of 20 bytes', '20 バイトのヘッダー'), { x: '45 00 00 54 1A 2B 40 00 40 01 00 00 0A 00 00 01 0A 00 00 02', m: 'inet' }]],
-      hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit turned over.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
+      hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit inverted.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
       input: (v) => v.x,
       compute: async (v) => {
         const toks = String(v.x || '').trim().split(/[\s,]+/).filter(Boolean);
@@ -383,7 +383,7 @@
           let s = 0; const st = [];
           for (let i = 0; i < bytes.length; i += 2) { const w = bytes[i] * 256 + bytes[i + 1]; s += w; while (s > 0xffff) s = (s & 0xffff) + (s >> 16); if (st.length < 30) st.push('+ ' + hx(w, 4) + ' = ' + hx(s, 4)); }
           const c = (~s) & 0xffff;
-          return { ans: hx(c, 4), sub: TF('t.the-sum-turned-over.70a3ba', '(the sum {0} turned over)', '（合計 {0} を反転）', hx(s, 4)), steps: st.concat([TF('t.turned-over.f55ceb', 'Turned over: {0}', '反転：{0}', hx(c, 4))]), answer: 'checksum ' + hx(c, 4) };
+          return { ans: hx(c, 4), sub: TF('t.the-sum-turned-over.70a3ba', '(the sum {0} inverted)', '（合計 {0} を反転）', hx(s, 4)), steps: st.concat([TF('t.turned-over.f55ceb', 'Inverted: {0}', '反転：{0}', hx(c, 4))]), answer: 'checksum ' + hx(c, 4) };
         }
         const sum = bytes.reduce((a, b) => a + b, 0), m = sum % 256;
         const c = v.m === 'twos' ? (256 - m) % 256 : m;
@@ -393,9 +393,9 @@
       } },
     { k: 'cd', label: T('t.check-digits.1e230f', 'Check digits', 'チェックディジット'),
       fields: [['x', T('t.digits-without-the-check.42f7ac', 'Digits (without the check digit)', '数字（チェックディジットなし）'), '490123456789', { ph: '490123456789', mode: 'numeric' }],
-        ['w', T('t.kind.e00ac2', 'Kind', '種類'), 'ean', { pick: [['ean', T('t.jan-ean-13-mod-10-1-3.561ffa', 'JAN/EAN-13 (mod 10, 1·3)', 'JAN/EAN-13（mod 10、重み 1・3）')], ['isbn', T('t.isbn-10-mod-11-10-2.6f3789', 'ISBN-10 (mod 11, 10…2)', 'ISBN-10（mod 11、重み 10〜2）')], ['luhn', T('t.luhn-mod-10.c1d727', 'Luhn (mod 10)', 'ルーン（mod 10）')], ['own', T('t.weights-of-your-own.f265db', 'Weights of your own', '重みを指定')]] }],
-        ['ww', T('t.weights-and-modulus-own.6020b7', 'Weights and modulus (own)', '重みと法（指定するとき）'), '3 2 7 6 5 4 3 2 / 11', { ph: '3 2 7 6 5 4 3 2 / 11' }]],
-      ex: [['JAN 490123456789', { x: '490123456789', w: 'ean' }], ['ISBN 123456789', { x: '123456789', w: 'isbn' }], ['Luhn 3141592653', { x: '3141592653', w: 'luhn' }], [T('t.own-mod-11.e333a7', 'Own: mod 11', '指定：mod 11'), { x: '12345678', w: 'own', ww: '3 2 7 6 5 4 3 2 / 11' }]],
+        ['w', T('t.kind.e00ac2', 'Kind', '種類'), 'ean', { pick: [['ean', T('t.jan-ean-13-mod-10-1-3.561ffa', 'JAN/EAN-13 (mod 10, 1·3)', 'JAN/EAN-13（mod 10、重み 1・3）')], ['isbn', T('t.isbn-10-mod-11-10-2.6f3789', 'ISBN-10 (mod 11, 10…2)', 'ISBN-10（mod 11、重み 10〜2）')], ['luhn', T('t.luhn-mod-10.c1d727', 'Luhn (mod 10)', 'ルーン（mod 10）')], ['own', T('t.weights-of-your-own.f265db', 'Custom weights', '重みを指定')]] }],
+        ['ww', T('t.weights-and-modulus-own.6020b7', 'Weights and modulus (custom)', '重みと法（指定するとき）'), '3 2 7 6 5 4 3 2 / 11', { ph: '3 2 7 6 5 4 3 2 / 11' }]],
+      ex: [['JAN 490123456789', { x: '490123456789', w: 'ean' }], ['ISBN 123456789', { x: '123456789', w: 'isbn' }], ['Luhn 3141592653', { x: '3141592653', w: 'luhn' }], [T('t.own-mod-11.e333a7', 'Custom: mod 11', '指定：mod 11'), { x: '12345678', w: 'own', ww: '3 2 7 6 5 4 3 2 / 11' }]],
       hint: T('t.each-digit-times-its-weight.a02382', 'Each digit times its weight, added; the check digit makes the total a multiple of the modulus: (m − sum mod m) mod m. ISBN-10 writes 10 as X. Luhn doubles every second digit from the right (a product over 9 minus 9). A wrong digit or two digits swapped change the check digit.',
         '各桁に重みを掛けて足し、合計が法の倍数になるようにチェックディジットを決めます：(m − 合計 mod m) mod m。ISBN-10 では 10 を X と書きます。ルーンは右から 1 つおきに 2 倍します（9 を超えたら 9 を引く）。1 桁の誤りや隣どうしの入れ替えで値が変わります。'),
       input: (v) => v.x + ' (' + v.w + ')',

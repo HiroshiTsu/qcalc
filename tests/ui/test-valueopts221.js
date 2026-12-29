@@ -11,8 +11,9 @@
 //   VO08 (a control) the line itself is shown with 2 places
 //   VO-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-valueopts221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('VO');
 const J = (t) => JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || 'null');
 const flat = (t) => String(t).replace(/[\u202f\u2009\s]+/g, ' ').trim();

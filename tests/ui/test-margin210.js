@@ -11,8 +11,9 @@
 //   MG03 (R5-01) the words in German and Japanese: on the line, below
 //   MG--  no page errors
 // Usage: node tests/ui/test-margin210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 // exact decimals: { m, e } = m × 10^e
 const D = (t) => { const s = String(t).trim(); const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(s); if (!m) throw new Error('not a decimal ' + s); const f = m[3] || ''; return { m: BigInt(m[1] + (m[2] || '0') + f), e: -f.length }; };

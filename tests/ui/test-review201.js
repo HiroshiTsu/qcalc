@@ -27,9 +27,10 @@
 //        mode of CAD chosen without measuring: not asked
 //   RW--  no page errors
 // Usage: node tests/ui/test-review201.js [base url] [ja|en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787);
+const LANG = ARGS.lang('ja');
 const J = LANG === 'ja';
 const T = (en, ja) => (J ? ja : en);
 let passed = 0, failed = 0;

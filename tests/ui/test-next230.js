@@ -7,8 +7,9 @@
 //   NX08 (NG-323) lines of 2.2.0, one above edited: the line whose reading changed says so, one whose value changed with it does not; the line itself worked out again too
 //   NX-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-next230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('NX');
 (async () => {
   const browser = await chromium.launch(), BASIC = { natural: false, auto_rates: false, numfmt: 'dot' };

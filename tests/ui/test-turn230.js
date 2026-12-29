@@ -1,9 +1,10 @@
 // QCalc 2.3.0 (NG-659, NG-660, seen again by another): the keys pressed while an answer is awaited, with something else done meanwhile. Each row is done twice, quickly with the engine
 // late (LAG) and slowly, each step waited for: the history, the field, the box in sight are the same.   TU01 the rows   TU-- no page errors
 // Run: node tests/ui/test-turn230.js http://127.0.0.1:PORT/ [--only RE] [--say]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), { keyMode } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] || '' : ''; };
-const ONLY = new RegExp(arg('--only') || '.'), SAY = process.argv.includes('--say'), LAG = Number(process.env.LAG || 700), C = counter('TU');
+const BASE = ARGS.base(8787), arg = (n) => ARGS.opt(n, '');
+const ONLY = new RegExp(arg('--only') || '.'), SAY = ARGS.flag('say'), LAG = Number(process.env.LAG || 700), C = counter('TU');
 // a row: its name, the steps (a key by its label; {do} something else), what it is set with
 const act = (name, arg) => ({ name, arg });
 const ROWS = [

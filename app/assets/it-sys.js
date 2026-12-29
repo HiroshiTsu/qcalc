@@ -17,13 +17,13 @@
   const rs = (r, d) => { const s = rDecStr(r); return s !== null ? show(s, false) : showN(num(r), d || 10); };
   const prIn = (t, what) => { const r = rIn(t, what); if (r.n < 0n || r.n > r.d) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', what); return r; };
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
-  const pc = (x, d) => S(x * 100, d || 4) + ' %';
+  const pc = (x, d) => S(x * 100, d || 4) + A.PCT;
   // an efficiency: 80 %, 80 (more than 1: per cent) or 0.8; empty: 100 %
   const effIn = (t) => { const s = String(t || '').trim(); if (!s) return ONE; let r = rIn(s, T('t.efficiency.12c4ff', 'Efficiency', '伝送効率'), { pos: true }); if (!/%$/.test(s) && num(r) > 1) r = div(r, R(100n)); return r; };
   // units typed: Mbps as Mbit/s, KB as kB (1000 B), and Japanese words for time and data
   // (no change of the decimal sign here: qty() and numIn() do it)
   const unitFix = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/マイクロ秒/g, ' µs').replace(/ナノ秒/g, ' ns').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d')
-    .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
+    .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])m(?=(?:bps|bits?)\b)/g, 'M').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
   const hasU = (t) => /[a-zµ]/i.test(t);
   const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { return null; } };
   // a time in seconds shown in a fitting unit
@@ -104,7 +104,7 @@
         i++;
         let kids = e.t === 'par' ? e.kids : [e];
         if (kids.length === 1 && n > 1) kids = Array.from({ length: n }, (z, j) => (kids[0].t === 'leaf' && kids[0].name ? leaf(kids[0].name + '#' + (j + 1), kids[0].p, kids[0].label) : kids[0].t === 'leaf' ? leaf(null, kids[0].p, kids[0].label) : kids[0]));
-        if (kids.length !== n) throw SetErr('t.needs-devices-now.46f368', '{0}/{1}( … ) needs {1} devices (now {2})', '{0}/{1}( … ) には装置が {1} 個要ります（今 {2} 個）', k, n, kids.length);
+        if (kids.length !== n) throw SetErr('t.needs-devices-now.46f368', '{0}/{1}( … ) needs {1} devices (now {2})', '{0}/{1}( … ) には装置が {1} 個必要です（今 {2} 個）', k, n, kids.length);
         return { t: 'kofn', k, n, kids };
       }
       if (s[i] === '(') { i++; const e = par(); if (peek() !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return e; }
@@ -116,7 +116,7 @@
         if (!vals.has(mw[0])) throw SetErr('t.no-value-for-add-0-9-to-the.3e20e4', 'No value for “{0}” (add {0}=0.9 to the list)', '「{0}」の値がありません（一覧に {0}=0.9 を足してください）', mw[0]);
         return leaf(mw[0], vals.get(mw[0]), rs(vals.get(mw[0])));
       }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8) || '…');
+      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8) || '…');
     }
     function ser() {
       const kids = [];
@@ -131,7 +131,7 @@
     }
     if (!s.trim()) return null;
     const e = par();
-    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8));
     return e;
   }
   function relVals(t) {
@@ -291,7 +291,7 @@
           if (!(await qtyOr(tt, 's'))) throw SetErr('t.ts-a-time-6-min.d6084e', 'Ts: a time (6 min)', 'Ts は時間です（6 min）');
           if (await qtyOr(lt, 's')) { byInterval = true; rhoE = '((' + H.toEng(tt) + ')/(' + H.toEng(lt) + '))'; }
           else if (await qtyOr(lt, 'Hz')) rhoE = '((' + H.toEng(lt) + ')*(' + H.toEng(tt) + '))';
-          else throw SetErr('t.per-a-time-6-h-or-a-time-10.6ec0c5', 'λ: per a time (6/h) or a time (10 min)', 'λ は「時間あたり」（6/h）か時間（10 min）です');
+          else throw SetErr('t.per-a-time-6-h-or-a-time-10.6ec0c5', 'λ: a rate (6/h) or a time (10 min)', 'λ は「時間あたり」（6/h）か時間（10 min）です');
           const um = /(ms|µs|s|min|h|d)\s*$/.exec(tt);
           u = um ? um[1] : 's';
         } else rhoE = '((' + numIn(lt, 'λ', { min: 0 }) + ')*(' + numIn(tt, 'Ts', { min: 0 }) + '))';
@@ -301,7 +301,7 @@
         if (!rho) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', lt);
         const r = Number(rho.v);
         if (!(r > 0)) throw SetErr('t.must-be-more-than-0.6dc336', 'ρ must be more than 0', 'ρ は 0 より大きくしてください');
-        if (r >= 1) throw SetErr('t.1-the-queue-grows-without.f7e322', 'ρ = {0} ≥ 1: the queue grows without end (more servers or faster service)', 'ρ = {0} ≥ 1：行列は限りなく延びます（窓口を増やすかサービスを速く）', show(rho.v, rho.approx));
+        if (r >= 1) throw SetErr('t.1-the-queue-grows-without.f7e322', 'ρ = {0} ≥ 1: the queue grows without end (more servers or faster service)', 'ρ = {0} ≥ 1：行列は限りなく延びます（窓口を増やすか、サービスを速くしてください）', show(rho.v, rho.approx));
         const [wq, w, ts, L, Lq] = await Promise.all([eng(rhoE + '/(1-' + rhoE + ')*' + tsE), eng(tsE + '/(1-' + rhoE + ')'), eng(tsE), eng(rhoE + '/(1-' + rhoE + ')'), eng(rhoE + '^2/(1-' + rhoE + ')')]);
         if (ctx.stale() || !wq || !w || !ts) return null;
         const U = u ? ' ' + u : '', R_ = show(rho.v, rho.approx);
@@ -321,8 +321,8 @@
       } },
     { k: 'erl', label: T('t.erlang-b-c.987534', 'Erlang B, C', 'アーラン B・C'),
       fields: [['a', T('t.traffic-a-in-erlangs.9bbab6', 'Traffic A in erlangs (= arrivals × mean holding time, e.g. 120/h × 5 min)', '呼量 A（アーラン）（= 到着数 × 平均保留時間、120/h × 5 min など）'), '10', {}], ['c', T('t.lines-servers-c.ed3722', 'Lines (servers) c', '回線数（窓口数）c'), '12', { mode: 'numeric' }],
-        ['tgt', T('t.target-loss-rate-to-find-c.ef8a7d', 'Target loss rate (to find c)', '目標の呼損率（c を求める）'), '1 %', {}], ['ts', T('t.mean-holding-time-for-the.9ef8cc', 'Mean holding time (for the wait, M/M/c)', '平均保留時間（待ち時間、M/M/c）'), '', {}]],
-      ex: [[T('t.call-centre.8f9463', 'Call centre', 'コールセンター'), { a: '10', c: '12', tgt: '1 %', ts: '3 min' }], [T('t.from-and-time.82f7dd', 'From λ and time', 'λ と時間から'), { a: '120/h × 5 min', c: '14', tgt: '0.5 %', ts: '5 min' }], [T('t.small.c74fd9', 'Small', '小さい'), { a: '2', c: '3', tgt: '', ts: '' }]],
+        ['tgt', T('t.target-loss-rate-to-find-c.ef8a7d', 'Target loss rate (to find c)', '目標の呼損率（c を求める）'), '1%', {}], ['ts', T('t.mean-holding-time-for-the.9ef8cc', 'Mean holding time (for the wait, M/M/c)', '平均保留時間（待ち時間、M/M/c）'), '', {}]],
+      ex: [[T('t.call-centre.8f9463', 'Call center', 'コールセンター'), { a: '10', c: '12', tgt: '1%', ts: '3 min' }], [T('t.from-and-time.82f7dd', 'From λ and time', 'λ と時間から'), { a: '120/h × 5 min', c: '14', tgt: '0.5%', ts: '5 min' }], [T('t.small.c74fd9', 'Small', '小さい'), { a: '2', c: '3', tgt: '', ts: '' }]],
       hint: T('t.erlang-b-the-share-of-calls.74c902', 'Erlang B: the share of calls lost when all c lines are busy (no queue): B(c, A) = (Aᶜ/c!) ÷ Σₖ₌₀ᶜ Aᵏ/k!, worked by B(k) = A·B(k−1) ÷ (k + A·B(k−1)). Erlang C: the probability of waiting when calls queue (M/M/c, A < c): C = c·B ÷ (c − A(1 − B)); mean wait Wq = C × Ts ÷ (c − A).', 'アーラン B 式：c 回線がすべてふさがると呼が失われる（待たない）ときの呼損率 B(c, A) = (Aᶜ/c!) ÷ Σₖ₌₀ᶜ Aᵏ/k!（B(k) = A・B(k−1) ÷ (k + A・B(k−1)) で計算）。アーラン C 式：待つとき（M/M/c、A < c）の待たされる確率 C = c・B ÷ (c − A(1 − B))、平均待ち時間 Wq = C × Ts ÷ (c − A)。'),
       input: (v) => 'A = ' + v.a + ', c = ' + v.c,
       compute: async (v, ctx) => {
@@ -345,7 +345,7 @@
         const lo = Math.max(1, Math.min(cc, cNeed || cc) - 3), hi = Math.min(Math.max(cc, cNeed || cc) + 3, lo + 40);
         const rows = []; for (let k = lo; k <= hi; k++) { const b = erlangB(k, a); rows.push({ cells: [String(k), S(b, 5) + ' (' + pc(b, 3) + ')', a < k ? S(erlangC(k, a), 5) : '—'], cls: k === cc ? 'sel' : (k === cNeed ? 'it-ok' : '') }); }
         const notes = [];
-        if (cNeed !== null) notes.push(TF('t.lines-needed-for-a-loss-rate.07b0fc', 'Lines needed for a loss rate of at most {0}: {1}', '呼損率 {0} 以下に要る回線数：{1}', pc(tgt, 4), cNeed));
+        if (cNeed !== null) notes.push(TF('t.lines-needed-for-a-loss-rate.07b0fc', 'Lines needed for a loss rate of at most {0}: {1}', '呼損率を {0} 以下にするのに必要な回線数：{1}', pc(tgt, 4), cNeed));
         if (a < cc) notes.push(TF('t.erlang-c-waiting-m-m-c.9321fc', 'Erlang C (waiting, M/M/c): {0}', 'アーラン C（待たされる確率、M/M/c）：{0}', S(C, 5)) + (tsS !== null ? ' · ' + TF('t.mean-wait-wq.b1c496', 'mean wait Wq = {0}', '平均待ち時間 Wq = {0}', tShow(C * tsS / (cc - a))) : ''));
         else notes.push(TF('t.a-c-with-a-queue-m-m-c-the.a7008b', 'A ≥ c: with a queue (M/M/c) the wait grows without end', 'A ≥ c：待つとき（M/M/c）は待ち行列が限りなく延びます'));
         if (chk) notes.push(TF('t.the-engine-b.e351a1', 'The engine: B = {0}', 'エンジン：B = {0}', show(chk.v, chk.approx)));
@@ -387,7 +387,7 @@
       } },
     { k: 'mtbf', label: 'MTBF, MTTR',
       fields: [['mtbf', T('t.mtbf-hours-several-devices.d220e9', 'MTBF (hours; several: devices in series)', 'MTBF（時間、複数なら直列の装置）'), '980', {}], ['mttr', T('t.mttr-hours.9d01d1', 'MTTR (hours)', 'MTTR（時間）'), '20', {}], ['t', T('t.time-for-the-reliability-r-t.441251', 'Time for the reliability R(t) (hours, optional)', '信頼度 R(t) の時間（時間、なくてもよい）'), '100', {}],
-        ['log', T('t.or-a-record-hours-up-and.d5cae8', 'Or a record: hours up and hours down, a line each', 'または記録：動いた時間と止まった時間（1 行に 1 回）'), '', { multi: true, rows: 3 }]],
+        ['log', T('t.or-a-record-hours-up-and.d5cae8', 'Or a record: hours up and hours down, one per line', 'または記録：動いた時間と止まった時間（1 行に 1 回）'), '', { multi: true, rows: 3 }]],
       ex: [[T('t.one-device.71b9db', 'One device', '装置 1 台'), { mtbf: '980', mttr: '20', t: '100', log: '' }], [T('t.two-in-series.84e3e6', 'Two in series', '2 台を直列'), { mtbf: '1000 4000', mttr: '10 20', t: '', log: '' }], [T('t.from-a-record.6b33ee', 'From a record', '記録から'), { mtbf: '', mttr: '', t: '', log: '400 6\n310 4\n520 8\n290 2' }]],
       hint: T('t.availability-mtbf-mtbf-mttr.73af9c', 'Availability = MTBF ÷ (MTBF + MTTR) (MTBF: mean time between failures, MTTR: mean time to repair). Failure rate λ = 1/MTBF; the reliability for a time t (no failure from 0 to t) R(t) = e^(−λt). In series the failure rates add: λ = Σ 1/MTBFᵢ, and the availabilities multiply. A year: 365 days = 8,760 hours.', '稼働率 = MTBF ÷ (MTBF + MTTR)（MTBF：平均故障間隔、MTTR：平均修理時間）。故障率 λ = 1/MTBF、時間 t の信頼度（0〜t に故障しない確率）R(t) = e^(−λt)。直列では故障率が足し算になり（λ = Σ 1/MTBFᵢ）、稼働率は掛け算になります。1 年は 365 日 = 8,760 時間。'),
       input: (v) => (String(v.log || '').trim() ? H.oneLine(v.log) : 'MTBF ' + v.mtbf + ', MTTR ' + v.mttr),
@@ -400,7 +400,7 @@
           bs = [div(up, n)]; rs_ = [div(dn, n)];
           steps.push(TF('t.mtbf-h-h.9e70ec', 'MTBF = {0} h ÷ {1} = {2} h', 'MTBF = {0} h ÷ {1} 回 = {2} h', rs(up), L.length, rs(bs[0])), TF('t.mttr-h-h.377e4c', 'MTTR = {0} h ÷ {1} = {2} h', 'MTTR = {0} h ÷ {1} 回 = {2} h', rs(dn), L.length, rs(rs_[0])));
         } else {
-          const p = (t, nm) => String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean).map((x) => rIn(x, nm, { pos: true }));
+          const p = (t, nm) => H.oneOrMore(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/).map((x) => rIn(x, nm, { pos: true })); // ((2.3.1, T-16) as every list of numbers)
           bs = p(v.mtbf, 'MTBF'); rs_ = p(v.mttr, 'MTTR');
           if (!bs.length || !rs_.length) return null;
           if (bs.length > 50) throw SetErr('t.up-to-devices.c7b022', 'Up to {0} devices', '装置は {0} 個までです', 50);
@@ -412,7 +412,7 @@
         const Atot = As.reduce(mul, ONE), lam = bs.reduce((s, b) => add(s, div(ONE, b)), ZERO), mtbfS = div(ONE, lam);
         if (As.length > 1) steps.push(TF('t.in-series-a-per-hour-mtbf-1.c79fd4', 'In series: A = {0} = {1}; λ = {2} per hour, MTBF = 1/λ = {3} h', '直列：A = {0} = {1}、λ = {2}（1 時間あたり）、MTBF = 1/λ = {3} h', As.map((a) => rs(a)).join(' × '), rs(Atot), rs(lam), rs(mtbfS)));
         const down = mul(sub(ONE, Atot), R(8760n));
-        steps.push(TF('t.down-a-year-1-8-760-h-h.2d1923', 'Down a year: (1 − {0}) × 8,760 h = {1} h', '1 年の停止時間：(1 − {0}) × 8,760 h = {1} h', rs(Atot), rs(down)));
+        steps.push(TF('t.down-a-year-1-8-760-h-h.2d1923', 'Downtime per year: (1 − {0}) × 8,760 h = {1} h', '1 年の停止時間：(1 − {0}) × 8,760 h = {1} h', rs(Atot), rs(down)));
         let rt = null;
         if (String(v.t || '').trim()) {
           const t = rIn(v.t, 't', { min: 0 });
@@ -425,10 +425,10 @@
           steps, answer: T('t.availability.681b5b', 'Availability', '稼働率') + ' ' + eqv(rs(Atot)) };
       } },
     { k: 'cpu', label: T('t.cpi-mips-clock.a68aa6', 'CPI, MIPS, clock', 'CPI・MIPS・クロック'),
-      fields: [['f', T('t.clock-frequency-2-ghz.4b9168', 'Clock frequency (2 GHz)', 'クロック周波数（2 GHz）'), '2 GHz', {}], ['mix', T('t.mix-ratio-and-cycles-a-line.0d5ca3', 'Mix: ratio and cycles a line (40 % 4), or the CPI alone', '命令の割合とサイクル数（1 行に 40 % 4 など）、または CPI だけ'), '40 % 4\n30 % 6\n20 % 5\n10 % 6', { multi: true, rows: 4 }],
+      fields: [['f', T('t.clock-frequency-2-ghz.4b9168', 'Clock frequency (2 GHz)', 'クロック周波数（2 GHz）'), '2 GHz', {}], ['mix', T('t.mix-ratio-and-cycles-a-line.0d5ca3', 'Mix: ratio and cycles per line (40% 4), or the CPI alone', '命令の割合とサイクル数（1 行に 40% 4 など）、または CPI だけ'), '40% 4\n30% 6\n20% 5\n10% 6', { multi: true, rows: 4 }],
         ['n', T('t.instructions-in-the-program.91432a', 'Instructions in the program (optional)', 'プログラムの命令数（なくてもよい）'), '1e9', {}]],
-      ex: [[T('t.mix-of-four.df7c2e', 'Mix of four', '4 種類の命令'), { f: '2 GHz', mix: '40 % 4\n30 % 6\n20 % 5\n10 % 6', n: '1e9' }], [T('t.cpi-given.671cc5', 'CPI given', 'CPI だけ'), { f: '500 MHz', mix: '2.5', n: '' }], [T('t.with-names.fbf433', 'With names', '名前つき'), { f: '1.2 GHz', mix: 'load 0.2 5\nstore 0.1 4\nALU 0.5 2\nbranch 0.2 3', n: '' }]],
-      hint: T('t.cpi-cycles-per-instruction.f0b687', 'CPI (cycles per instruction) = Σ ratio × cycles. A clock cycle = 1 ÷ frequency; the time of an instruction = CPI × the clock cycle; MIPS (million instructions a second) = frequency ÷ (CPI × 10⁶); the time of a program = instructions × CPI ÷ frequency.', 'CPI（1 命令の平均サイクル数）= Σ 割合 × サイクル数。1 クロックの時間 = 1 ÷ 周波数、1 命令の平均時間 = CPI × 1 クロックの時間、MIPS（1 秒間に実行できる命令数（百万単位））= 周波数 ÷ (CPI × 10⁶)、プログラムの実行時間 = 命令数 × CPI ÷ 周波数。'),
+      ex: [[T('t.mix-of-four.df7c2e', 'Mix of four', '4 種類の命令'), { f: '2 GHz', mix: '40% 4\n30% 6\n20% 5\n10% 6', n: '1e9' }], [T('t.cpi-given.671cc5', 'CPI given', 'CPI だけ'), { f: '500 MHz', mix: '2.5', n: '' }], [T('t.with-names.fbf433', 'With names', '名前つき'), { f: '1.2 GHz', mix: 'load 0.2 5\nstore 0.1 4\nALU 0.5 2\nbranch 0.2 3', n: '' }]],
+      hint: T('t.cpi-cycles-per-instruction.f0b687', 'CPI (cycles per instruction) = Σ ratio × cycles. A clock cycle = 1 ÷ frequency; the time of an instruction = CPI × the clock cycle; MIPS (million instructions per second) = frequency ÷ (CPI × 10⁶); the time of a program = instructions × CPI ÷ frequency.', 'CPI（1 命令の平均サイクル数）= Σ 割合 × サイクル数。1 クロックの時間 = 1 ÷ 周波数、1 命令の平均時間 = CPI × 1 クロックの時間、MIPS（1 秒間に実行できる命令数（百万単位））= 周波数 ÷ (CPI × 10⁶)、プログラムの実行時間 = 命令数 × CPI ÷ 周波数。'),
       input: (v) => v.f + '; ' + H.oneLine(v.mix),
       compute: async (v, ctx) => {
         const ft = unitFix(v.f);
@@ -450,7 +450,7 @@
           let tot = items.reduce((s, x) => add(s, x.r), ZERO);
           // ratios as % without the sign, when they add up to 100
           if (!items.some((x) => x.pct) && Math.abs(num(tot) - 100) < 1e-9) { items.forEach((x) => { x.r = div(x.r, R(100n)); }); tot = R(1n); }
-          if (Math.abs(num(tot) - 1) > 1e-9) throw SetErr('t.the-ratios-add-up-to-100.8ea81f', 'The ratios add up to {0} (100 % needed)', '割合の合計が {0} です（100 % にしてください）', pc(num(tot), 6));
+          if (Math.abs(num(tot) - 1) > 1e-9) throw SetErr('t.the-ratios-add-up-to-100.8ea81f', 'The ratios add up to {0} (100% needed)', '割合の合計が {0} です（100% にしてください）', pc(num(tot), 6));
           cpi = items.reduce((s, x) => add(s, mul(x.r, x.c)), ZERO);
           rows = items.map((x) => [x.name || '—', pc(num(x.r), 6), rs(x.c), rs(mul(x.r, x.c))]);
           steps.push(TF('t.cpi.cde41f', 'CPI = {0} = {1}', 'CPI = {0} = {1}', items.map((x) => rs(x.r) + '×' + rs(x.c)).join(' + '), rs(cpi)));
@@ -464,14 +464,14 @@
         if (String(v.n || '').trim()) { const n = rIn(v.n, T('t.instructions.ed58f2', 'Instructions', '命令数'), { min: 0 }); const tp = mul(n, tins); note = TF('t.the-program.541f79', 'The program: {0} × {1} = {2}', 'プログラムの実行時間：{0} × {1} = {2}', big(num(n)), tShow(num(tins)), tShow(num(tp))); steps.push(note); }
         if (!hasU(ft)) note = [note, TF('t.the-frequency-was-taken-in.cfd50f', 'The frequency was taken in Hz (type the unit: 2 GHz)', '周波数は Hz として読みました（単位を付けてください：2 GHz）')].filter(Boolean).join(' · ');
         return { ans: 'MIPS = ' + (chk ? show(chk.v, chk.approx) : rs(mips)), sub: '(CPI = ' + rs(cpi) + ', ' + T('t.an-instruction.2f6b1d', 'an instruction', '1 命令') + ' ' + tShow(num(tins)) + ')', note, steps,
-          blocks: rows.length ? [table([T('t.instruction.d2bbe0', 'Instruction', '命令'), T('t.ratio.794f65', 'Ratio', '割合'), T('t.cycles.97f064', 'Cycles', 'サイクル数'), T('t.ratio-cycles.8f62e4', 'Ratio × cycles', '割合 × サイクル数')], rows.concat([[T('t.total.b25928', 'Total', '合計'), '100 %', '', rs(cpi)]]))] : [],
+          blocks: rows.length ? [table([T('t.instruction.d2bbe0', 'Instruction', '命令'), T('t.ratio.794f65', 'Ratio', '割合'), T('t.cycles.97f064', 'Cycles', 'サイクル数'), T('t.ratio-cycles.8f62e4', 'Ratio × cycles', '割合 × サイクル数')], rows.concat([[T('t.total.b25928', 'Total', '合計'), '100%', '', rs(cpi)]]))] : [],
           answer: 'CPI ' + eqv(rs(cpi)) + ', MIPS ' + eqv(chk ? show(chk.v, chk.approx) : rs(mips)) };
       } },
     { k: 'cache', label: T('t.cache-access-time.ec6902', 'Cache access time', 'キャッシュの実効アクセス時間'),
       fields: [['h', T('t.hit-rate-of-the-cache.e5ee25', 'Hit rate of the cache', 'キャッシュのヒット率'), '0.9', {}], ['tc', T('t.cache-access-time-ns.fba43e', 'Cache access time (ns)', 'キャッシュのアクセス時間（ns）'), '10', {}], ['tm', T('t.main-memory-access-time-ns.5d01c5', 'Main memory access time (ns)', '主記憶のアクセス時間（ns）'), '50', {}],
         ['h2', T('t.second-level-hit-rate.6ec213', 'Second level: hit rate (optional)', '2 次キャッシュ：ヒット率（なくてもよい）'), '', {}], ['t2', T('t.second-level-access-time-ns.b5cfa3', 'Second level: access time (ns)', '2 次キャッシュ：アクセス時間（ns）'), '', {}], ['tgt', T('t.target-time-to-find-the-hit.f2c029', 'Target time (to find the hit rate)', '目標の時間（ヒット率を求める）'), '', {}]],
       ex: [[T('t.one-level.5f1573', 'One level', '1 段'), { h: '0.9', tc: '10', tm: '50', h2: '', t2: '', tgt: '' }], [T('t.two-levels.448464', 'Two levels', '2 段'), { h: '0.95', tc: '2', tm: '80', h2: '0.8', t2: '10', tgt: '' }], [T('t.hit-rate-needed.f4e3b8', 'Hit rate needed', '必要なヒット率'), { h: '0.9', tc: '10', tm: '60', h2: '', t2: '', tgt: '15' }]],
-      hint: T('t.effective-access-time-h.c0b010', 'Effective access time = h × (cache time) + (1 − h) × (main memory time), h the hit rate. With a second level: h₁·t₁ + (1 − h₁)·(h₂·t₂ + (1 − h₂)·t_memory), h₂ the hit rate of the second level among the misses of the first. The hit rate for a target time T: h = (t_memory − T) ÷ (t_memory − t_cache).', '実効アクセス時間 = h × キャッシュのアクセス時間 + (1 − h) × 主記憶のアクセス時間（h はヒット率）。2 次キャッシュがあるとき：h₁・t₁ + (1 − h₁)・(h₂・t₂ + (1 − h₂)・t主記憶)（h₂ は 1 次で外れたときの 2 次のヒット率）。目標の時間 T に要るヒット率：h = (t主記憶 − T) ÷ (t主記憶 − tキャッシュ)。'),
+      hint: T('t.effective-access-time-h.c0b010', 'Effective access time = h × (cache time) + (1 − h) × (main memory time), h the hit rate. With a second level: h₁·t₁ + (1 − h₁)·(h₂·t₂ + (1 − h₂)·t_memory), h₂ the hit rate of the second level among the misses of the first. The hit rate for a target time T: h = (t_memory − T) ÷ (t_memory − t_cache).', '実効アクセス時間 = h × キャッシュのアクセス時間 + (1 − h) × 主記憶のアクセス時間（h はヒット率）。2 次キャッシュがあるとき：h₁・t₁ + (1 − h₁)・(h₂・t₂ + (1 − h₂)・t主記憶)（h₂ は 1 次で外れたときの 2 次のヒット率）。目標の時間 T に必要なヒット率：h = (t主記憶 − T) ÷ (t主記憶 − tキャッシュ)。'),
       input: (v) => 'h = ' + v.h + ', ' + v.tc + ' ns / ' + v.tm + ' ns' + (String(v.h2 || '').trim() ? ', L2 ' + v.h2 + ' ' + v.t2 + ' ns' : ''),
       compute: async (v) => {
         if (![v.h, v.tc, v.tm].every((x) => String(x).trim())) return null;
@@ -493,7 +493,7 @@
           const T0 = rIn(v.tgt, T('t.target.61ad50', 'Target', '目標'), { min: 0 });
           if (num(tm) === num(tc)) throw SetErr('t.the-two-times-are-the-same.72c42f', 'The two times are the same', '2 つの時間が同じです');
           const hn = div(sub(tm, T0), sub(tm, tc));
-          note = num(hn) > 1 || num(hn) < 0 ? TF('t.no-hit-rate-gives-ns-it-must.d678af', 'No hit rate gives {0} ns (it must be between the two times)', '{0} ns にするヒット率はありません（2 つの時間の間にしてください）', rs(T0)) : TF('t.hit-rate-for-ns.d56d20', 'Hit rate for {0} ns: ({1} − {0}) ÷ ({1} − {2}) = {3}', '{0} ns にするヒット率：({1} − {0}) ÷ ({1} − {2}) = {3}', rs(T0), rs(tm), rs(tc), rs(hn));
+          note = num(hn) > 1 || num(hn) < 0 ? TF('t.no-hit-rate-gives-ns-it-must.d678af', 'No hit rate gives {0} ns (it must be between the two times)', '平均が {0} ns になるヒット率はありません（2 つの時間の間にしてください）', rs(T0)) : TF('t.hit-rate-for-ns.d56d20', 'Hit rate for {0} ns: ({1} − {0}) ÷ ({1} − {2}) = {3}', '{0} ns にするヒット率：({1} − {0}) ÷ ({1} − {2}) = {3}', rs(T0), rs(tm), rs(tc), rs(hn));
           steps.push(note);
         }
         const pts = []; for (let x = 0; x <= 1.0001; x += 0.05) pts.push([x, x * num(tc) + (1 - x) * num(miss)]);
@@ -502,11 +502,11 @@
           answer: T('t.effective-access-time.255800', 'Effective access time', '実効アクセス時間') + ' ' + eqv(rs(te)) + ' ns' };
       } },
     { k: 'disk', label: T('t.disk-access-time.c62972', 'Disk access time', 'ディスクのアクセス時間'),
-      fields: [['rpm', T('t.rotations-a-minute.1b8f29', 'Rotations a minute', '回転数（回/分）'), '6000', { mode: 'numeric' }], ['seek', T('t.average-seek-time-ms.a34c3f', 'Average seek time (ms)', '平均シーク時間（ms）'), '10', {}],
-        ['by', T('t.transfer-given-by.603e3a', 'Transfer given by', '転送の与え方'), 'track', { pick: [['track', T('t.bytes-a-track.3b03e9', 'Bytes a track', '1 トラックのバイト数')], ['rate', T('t.rate-mb-s.ff615f', 'Rate (MB/s)', '転送速度（MB/s）')]] }], ['tr', T('t.bytes-a-track-or-mb-s-1-mb.976f8f', 'Bytes a track, or MB/s (1 MB = 10⁶ B)', '1 トラックのバイト数、または MB/s（1 MB = 10⁶ B）'), '20000', {}],
+      fields: [['rpm', T('t.rotations-a-minute.1b8f29', 'Rotations per minute', '回転数（回/分）'), '6000', { mode: 'numeric' }], ['seek', T('t.average-seek-time-ms.a34c3f', 'Average seek time (ms)', '平均シーク時間（ms）'), '10', {}],
+        ['by', T('t.transfer-given-by.603e3a', 'Transfer given by', '転送の与え方'), 'track', { pick: [['track', T('t.bytes-a-track.3b03e9', 'Bytes per track', '1 トラックのバイト数')], ['rate', T('t.rate-mb-s.ff615f', 'Rate (MB/s)', '転送速度（MB/s）')]] }], ['tr', T('t.bytes-a-track-or-mb-s-1-mb.976f8f', 'Bytes per track, or MB/s (1 MB = 10⁶ B)', '1 トラックのバイト数、または MB/s（1 MB = 10⁶ B）'), '20000', {}],
         ['size', T('t.data-to-read-bytes.fcbc05', 'Data to read (bytes)', '読むデータ（バイト）'), '4000', {}]],
       ex: [[T('t.track.b1c5a7', 'Track', 'トラック'), { rpm: '6000', seek: '10', by: 'track', tr: '20000', size: '4000' }], [T('t.rate.3a9c73', 'Rate', '転送速度'), { rpm: '7500', seek: '8.5', by: 'rate', tr: '125', size: '1000000' }], [T('t.fast-disk.6444d4', 'Fast disk', '速いディスク'), { rpm: '15000', seek: '3.5', by: 'rate', tr: '200', size: '4096' }]],
-      hint: T('t.average-access-time-average.30d0ee', 'Average access time = average seek time + average rotational latency + transfer time. A rotation takes 60 ÷ rpm seconds; the average latency is half a rotation. Transfer time = data ÷ (bytes a track) × the time of a rotation (or data ÷ the transfer rate).', '平均アクセス時間 = 平均シーク時間 + 平均回転待ち時間 + データ転送時間。1 回転の時間 = 60 ÷ 回転数（秒）、平均回転待ち時間はその半分。データ転送時間 = データ量 ÷ 1 トラックのバイト数 × 1 回転の時間（または データ量 ÷ 転送速度）。'),
+      hint: T('t.average-access-time-average.30d0ee', 'Average access time = average seek time + average rotational latency + transfer time. A rotation takes 60 ÷ rpm seconds; the average latency is half a rotation. Transfer time = data ÷ (bytes per track) × the time of a rotation (or data ÷ the transfer rate).', '平均アクセス時間 = 平均シーク時間 + 平均回転待ち時間 + データ転送時間。1 回転の時間 = 60 ÷ 回転数（秒）、平均回転待ち時間はその半分。データ転送時間 = データ量 ÷ 1 トラックのバイト数 × 1 回転の時間（または データ量 ÷ 転送速度）。'),
       input: (v) => v.rpm + ' rpm, ' + v.seek + ' ms, ' + v.size + ' B',
       compute: async (v) => {
         if (![v.rpm, v.seek, v.tr, v.size].every((x) => String(x).trim())) return null;
@@ -530,7 +530,7 @@
         if (!String(v.n).trim() || !String(v.size).trim()) return null;
         const n = countIn(v.n, T('t.disks.2b90b6', 'Disks', '台数'), { min: 1, max: 64 }), lv = String(v.lv);
         const need = { 0: 2, 1: 2, 5: 3, 6: 4, 10: 4 }[lv];
-        if (n < need) throw SetErr('t.raid-needs-at-least-disks.cdd68b', 'RAID {0} needs at least {1} disks', 'RAID {0} にはディスクが {1} 台以上要ります', lv, need);
+        if (n < need) throw SetErr('t.raid-needs-at-least-disks.cdd68b', 'RAID {0} needs at least {1} disks', 'RAID {0} にはディスクが {1} 台以上必要です', lv, need);
         if (lv === '10' && n % 2) throw SetErr('t.raid-10-needs-an-even-number.3c50ab', 'RAID 10 needs an even number of disks', 'RAID 10 のディスクは偶数台です');
         const m = /^\s*([\d.,]+)\s*(.*)$/.exec(String(v.size));
         if (!m) throw SetErr('t.size-a-number-and-a-unit-4.c23ecf', 'Size: a number and a unit (4 TB)', '容量は数と単位です（4 TB）');
@@ -568,16 +568,16 @@
           blocks: [el('div', { class: 'it-tw' }, s)], answer: 'RAID ' + lv + ' ' + n + ' × ' + v.size + ': ' + rs(cap) + ' ' + un };
       } },
     { k: 'xfer', label: T('t.transfer-time.4efc2f', 'Transfer time', '伝送時間'),
-      fields: [['size', T('t.data-500-mb-2-gib.abd054', 'Data (500 MB, 2 GiB …)', 'データ量（500 MB、2 GiB など）'), '500 MB', {}], ['speed', T('t.line-speed-100-mbps.a5bf61', 'Line speed (100 Mbps)', '回線速度（100 Mbps）'), '100 Mbps', {}], ['eff', T('t.transmission-efficiency.711657', 'Transmission efficiency (%)', '伝送効率（%）'), '80 %', {}]],
-      ex: [[T('t.file.2c3caf', 'File', 'ファイル'), { size: '500 MB', speed: '100 Mbps', eff: '80 %' }], [T('t.backup.dd9699', 'Backup', 'バックアップ'), { size: '2 TB', speed: '1 Gbps', eff: '70 %' }], [T('t.binary-units.ab90a1', 'Binary units', '2 進の単位'), { size: '4 GiB', speed: '1 Gbps', eff: '100 %' }]],
-      hint: T('t.transfer-time-data-in-bits.360323', 'Transfer time = data in bits ÷ (line speed × efficiency). 1 byte = 8 bits; k, M, G = 1000, 1000², 1000³; KiB, MiB, GiB = 1024, 1024², 1024³. Without a unit: bytes and bits a second.', '伝送時間 = データ量（ビット）÷（回線速度 × 伝送効率）。1 バイト = 8 ビット、k・M・G = 1000・1000²・1000³、KiB・MiB・GiB = 1024・1024²・1024³。単位なしはバイトとビット/秒。'),
+      fields: [['size', T('t.data-500-mb-2-gib.abd054', 'Data (500 MB, 2 GiB …)', 'データ量（500 MB、2 GiB など）'), '500 MB', {}], ['speed', T('t.line-speed-100-mbps.a5bf61', 'Line speed (100 Mbps)', '回線速度（100 Mbps）'), '100 Mbps', {}], ['eff', T('t.transmission-efficiency.711657', 'Transmission efficiency (%)', '伝送効率（%）'), '80%', {}]],
+      ex: [[T('t.file.2c3caf', 'File', 'ファイル'), { size: '500 MB', speed: '100 Mbps', eff: '80%' }], [T('t.backup.dd9699', 'Backup', 'バックアップ'), { size: '2 TB', speed: '1 Gbps', eff: '70%' }], [T('t.binary-units.ab90a1', 'Binary units', '2 進の単位'), { size: '4 GiB', speed: '1 Gbps', eff: '100%' }]],
+      hint: T('t.transfer-time-data-in-bits.360323', 'Transfer time = data in bits ÷ (line speed × efficiency). 1 byte = 8 bits; k, M, G = 1000, 1000², 1000³; KiB, MiB, GiB = 1024, 1024², 1024³. Without a unit: bytes and bits per second.', '伝送時間 = データ量（ビット）÷（回線速度 × 伝送効率）。1 バイト = 8 ビット、k・M・G = 1000・1000²・1000³、KiB・MiB・GiB = 1024・1024²・1024³。単位なしはバイトとビット/秒。'),
       input: (v) => v.size + ', ' + v.speed + ', ' + v.eff,
       compute: async (v, ctx) => {
         const st = unitFix(v.size), vt = unitFix(v.speed);
         if (!st || !vt) return null;
         const sz = hasU(st) ? await qty(st, 'B') : { v: numIn(st, T('t.data.e5e429', 'Data', 'データ量'), { min: 0 }) }, sp = hasU(vt) ? await qty(vt, 'bit/s') : { v: numIn(vt, T('t.line-speed.5dbe09', 'Line speed', '回線速度'), { min: 0 }) };
         const ef = effIn(v.eff);
-        if (num(ef) > 1) throw SetErr('t.efficiency-at-most-100.dfc3c3', 'Efficiency: at most 100 %', '伝送効率は 100 % 以下です');
+        if (num(ef) > 1) throw SetErr('t.efficiency-at-most-100.dfc3c3', 'Efficiency: at most 100%', '伝送効率は 100% 以下です');
         if (!(Number(sp.v) > 0)) throw SetErr('t.the-line-speed-must-be-more.2f2664', 'The line speed must be more than 0', '回線速度は 0 より大きくしてください');
         const t = await eng('(' + sz.v + ')*8/((' + sp.v + ')*(' + ef.n + '/' + ef.d + '))');
         if (ctx.stale() || !t) return null;
@@ -589,7 +589,7 @@
     { k: 'util', label: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率'),
       fields: [['size', T('t.size-of-a-message-bytes-or.bc4dc5', 'Size of a message (bytes, or with a unit)', '1 件の電文の大きさ（バイト、または単位付き）'), '1000', {}], ['cnt', T('t.messages-per-time-100-s-3600.76cb88', 'Messages per time (100/s, 3600/h)', '件数（100/s、3600/h）'), '100/s', {}], ['speed', T('t.line-speed-1-mbps.f74b8d', 'Line speed (1 Mbps)', '回線速度（1 Mbps）'), '1 Mbps', {}]],
       ex: [[T('t.messages.f1702b', 'Messages', '電文'), { size: '1000', cnt: '100/s', speed: '1 Mbps' }], [T('t.an-hour.1e1c72', 'An hour', '1 時間あたり'), { size: '2 kB', cnt: '36000/h', speed: '256 kbps' }], [T('t.overloaded.4f0f96', 'Overloaded', '過負荷'), { size: '1500', cnt: '1000/s', speed: '10 Mbps' }]],
-      hint: T('t.line-utilization-bits-sent-a.cf2c03', 'Line utilization = bits sent a second ÷ line speed = size × 8 × messages a second ÷ speed. Near 100 % the waits grow (M/M/1); the time to send one message is the service time Ts.', '回線利用率 = 1 秒あたりに送るビット数 ÷ 回線速度 = 大きさ × 8 × 1 秒あたりの件数 ÷ 回線速度。100 % に近いほど待ちが延びます（M/M/1）。1 件を送る時間がサービス時間 Ts です。'),
+      hint: T('t.line-utilization-bits-sent-a.cf2c03', 'Line utilization = bits sent per second ÷ line speed = size × 8 × messages per second ÷ speed. Near 100% the waits grow (M/M/1); the time to send one message is the service time Ts.', '回線利用率 = 1 秒あたりに送るビット数 ÷ 回線速度 = 大きさ × 8 × 1 秒あたりの件数 ÷ 回線速度。100% に近いほど待ちが延びます（M/M/1）。1 件を送る時間がサービス時間 Ts です。'),
       input: (v) => v.size + ' × ' + v.cnt + ' / ' + v.speed,
       compute: async (v, ctx) => {
         const st = unitFix(v.size), ct = unitFix(v.cnt), vt = unitFix(v.speed);
@@ -600,13 +600,13 @@
         if (ctx.stale() || !u || !ts) return null;
         const x = Number(u.v), bps = Number(sz.v) * 8 * Number(cn.v);
         return { ans: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' = ' + pc(x, 6), sub: '(' + show(u.v, u.approx) + ')',
-          note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100 %: the line cannot carry it (messages pile up)', '100 % 以上：回線が運べません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
-          steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits a second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
+          note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100%: the line cannot carry it (messages pile up)', '100% 以上：回線で送りきれません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
+          steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits per second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
           blocks: x < 1 ? [linkBtn(T('t.waiting-time-with-m-m-1.558d8a', 'Waiting time with M/M/1', 'M/M/1 で待ち時間'), () => Q.open('sysperf', { state: { m: 'mm1', v: { lam: (hasU(ct) ? v.cnt : v.cnt + '/s'), ts: A.toDisplay(ts.v) + ' s' } } }, H.A()))] : [],
           answer: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' ' + pc(x, 6) };
       } },
     { k: 'ipv4', label: T('t.ipv4-subnet.dc8dfe', 'IPv4 subnet', 'IPv4 サブネット'),
-      fields: [['ip', T('t.address-with-prefix-or-mask.b4f12b', 'Address with /prefix or mask', 'アドレスと /プレフィックスかマスク'), '192.168.10.77/26', {}], ['test', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', 'このアドレスは含まれる？（なくてもよい）'), '192.168.10.130', {}]],
+      fields: [['ip', T('t.address-with-prefix-or-mask.b4f12b', 'Address with /prefix or mask', 'アドレスと /プレフィックスかマスク'), '192.168.10.77/26', {}], ['test', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', '含まれるかを調べるアドレス（なくてもよい）'), '192.168.10.130', {}]],
       ex: [['/26', { ip: '192.168.10.77/26', test: '192.168.10.130' }], [T('t.mask.8aadf1', 'Mask', 'マスク'), { ip: '172.16.45.200 255.255.240.0', test: '172.16.47.1' }], ['/30', { ip: '10.0.0.6/30', test: '' }], ['/31', { ip: '10.1.2.3/31', test: '' }]],
       hint: T('t.the-mask-has-as-many-1s-as.e64f9a', 'The mask has as many 1s as the prefix length. Network address = address AND mask; broadcast = network OR (NOT mask); hosts = 2^(32 − prefix) − 2 (the network and the broadcast address are not given to hosts; /31: 2 for a point-to-point link, /32: one address). An address is in the subnet when (address AND mask) is the network address.', 'マスクはプレフィックス長だけ 1 が並びます。ネットワークアドレス = アドレス AND マスク、ブロードキャストアドレス = ネットワーク OR（NOT マスク）、ホスト数 = 2^(32 − プレフィックス長) − 2（ネットワークとブロードキャストのアドレスはホストに使わない。/31 は 1 対 1 の回線で 2、/32 は 1 つ）。（アドレス AND マスク）がネットワークアドレスと同じなら、そのサブネットに含まれます。'),
       input: (v) => v.ip + (String(v.test || '').trim() ? ' ∋ ' + v.test : ''),
@@ -621,7 +621,7 @@
           if (t === null) throw SetErr('t.not-an-ipv4-address-as-192.1cb6c2', 'Not an IPv4 address: {0} (as 192.168.10.77/26)', 'IPv4 アドレスとして読めません：{0}（192.168.10.77/26 のように）', H.clipT(String(v.test), 24));
           const inIt = ((t & I.mask) >>> 0) === I.net;
           notes.push(TF('t.and.6a57cb', '{0} AND {1} = {2}: {3}', '{0} AND {1} = {2}：{3}', String(v.test).trim(), ipStr(I.mask), ipStr((t & I.mask) >>> 0), inIt ? T('t.in-the-subnet.96e692', 'in the subnet', 'このサブネットに含まれる') : T('t.not-in-the-subnet.3acd4d', 'not in the subnet', 'このサブネットに含まれない')));
-          rows.push([T('t.tested.919003', 'Tested', '調べたアドレス'), t]);
+          rows.push([T('t.tested.919003', 'Address tested', '調べたアドレス'), t]);
         }
         const o1 = ip >>> 24, priv = o1 === 10 || (o1 === 172 && (ip >>> 16 & 255) >= 16 && (ip >>> 16 & 255) <= 31) || (o1 === 192 && (ip >>> 16 & 255) === 168);
         notes.push((o1 < 128 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'A') : o1 < 192 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'B') : o1 < 224 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'C') : o1 < 240 ? T('t.multicast-class-d.bc5583', 'Multicast (class D)', 'マルチキャスト（クラス D）') : T('t.reserved-class-e.d26273', 'Reserved (class E)', '予約（クラス E）')) + (priv ? ' · ' + T('t.a-private-address.434cb5', 'a private address', 'プライベートアドレス') : ''));
@@ -634,19 +634,19 @@
           table: { head: ['', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進')], rows: rows.map(([l, n]) => [l, ipStr(n), bits(n, p).textContent]), title: ipStr(ip) + '/' + p } };
       } },
     { k: 'media', label: T('t.images-and-video.cf0628', 'Images and video', '画像・動画のデータ量'),
-      fields: [['w', T('t.width-pixels.e73a0a', 'Width (pixels)', '横（画素）'), '1920', { mode: 'numeric' }], ['h', T('t.height-pixels.f81c3e', 'Height (pixels)', '縦（画素）'), '1080', { mode: 'numeric' }], ['bits', T('t.bits-a-pixel-24-full-colour.193623', 'Bits a pixel (24 = full colour)', '1 画素のビット数（24 = フルカラー）'), '24', { mode: 'numeric' }],
-        ['colors', T('t.or-the-number-of-colours-256.3e9bfd', 'Or the number of colours (256)', 'または色数（256）'), '', { mode: 'numeric' }], ['fps', T('t.frames-a-second-empty-a.2f5449', 'Frames a second (empty: a still image)', '1 秒のフレーム数（空：静止画）'), '30', {}], ['sec', T('t.seconds.5fb1db', 'Seconds', '秒数'), '60', {}], ['ratio', T('t.compression-1-100-or-100.2f7be4', 'Compression (1/100 or 100)', '圧縮率（1/100 または 100）'), '1/100', {}]],
-      ex: [[T('t.photo.d01d90', 'Photo', '写真'), { w: '4000', h: '3000', bits: '24', colors: '', fps: '', sec: '', ratio: '' }], [T('t.256-colours.447aaa', '256 colours', '256 色'), { w: '640', h: '480', bits: '', colors: '256', fps: '', sec: '', ratio: '' }], [T('t.video-1-minute.671fcf', 'Video, 1 minute', '動画 1 分'), { w: '1920', h: '1080', bits: '24', colors: '', fps: '30', sec: '60', ratio: '1/100' }], ['XGA', { w: '1024', h: '768', bits: '24', colors: '', fps: '', sec: '', ratio: '' }]],
-      hint: T('t.an-image-width-height-bits-a.d1edad', 'An image: width × height × bits a pixel ÷ 8 bytes (n colours need ⌈log₂ n⌉ bits). Video: × frames a second × seconds, then divided by the compression. Sound: the PCM tool.', '画像：横 × 縦 × 1 画素のビット数 ÷ 8 バイト（n 色には ⌈log₂ n⌉ ビット）。動画：× 1 秒のフレーム数 × 秒数、さらに圧縮率で割ります。音：PCM の道具へ。'),
+      fields: [['w', T('t.width-pixels.e73a0a', 'Width (pixels)', '横（画素）'), '1920', { mode: 'numeric' }], ['h', T('t.height-pixels.f81c3e', 'Height (pixels)', '縦（画素）'), '1080', { mode: 'numeric' }], ['bits', T('t.bits-a-pixel-24-full-colour.193623', 'Bits per pixel (24 = full color)', '1 画素のビット数（24 = フルカラー）'), '24', { mode: 'numeric' }],
+        ['colors', T('t.or-the-number-of-colours-256.3e9bfd', 'Or the number of colors (256)', 'または色数（256）'), '', { mode: 'numeric' }], ['fps', T('t.frames-a-second-empty-a.2f5449', 'Frames per second (empty: a still image)', '1 秒のフレーム数（空：静止画）'), '30', {}], ['sec', T('t.seconds.5fb1db', 'Seconds', '秒数'), '60', {}], ['ratio', T('t.compression-1-100-or-100.2f7be4', 'Compression (1/100 or 100)', '圧縮率（1/100 または 100）'), '1/100', {}]],
+      ex: [[T('t.photo.d01d90', 'Photo', '写真'), { w: '4000', h: '3000', bits: '24', colors: '', fps: '', sec: '', ratio: '' }], [T('t.256-colours.447aaa', '256 colors', '256 色'), { w: '640', h: '480', bits: '', colors: '256', fps: '', sec: '', ratio: '' }], [T('t.video-1-minute.671fcf', 'Video, 1 minute', '動画 1 分'), { w: '1920', h: '1080', bits: '24', colors: '', fps: '30', sec: '60', ratio: '1/100' }], ['XGA', { w: '1024', h: '768', bits: '24', colors: '', fps: '', sec: '', ratio: '' }]],
+      hint: T('t.an-image-width-height-bits-a.d1edad', 'An image: width × height × bits per pixel ÷ 8 bytes (n colors need ⌈log₂ n⌉ bits). Video: × frames per second × seconds, then divided by the compression. Sound: the PCM tool.', '画像：横 × 縦 × 1 画素のビット数 ÷ 8 バイト（n 色には ⌈log₂ n⌉ ビット）。動画：× 1 秒のフレーム数 × 秒数、さらに圧縮率で割ります。音：PCM の道具へ。'),
       input: (v) => v.w + '×' + v.h + ', ' + (String(v.colors || '').trim() ? v.colors + ' colours' : v.bits + ' bit') + (String(v.fps || '').trim() ? ', ' + v.fps + ' fps × ' + v.sec + ' s' : ''),
       compute: async (v) => {
         if (!String(v.w).trim() || !String(v.h).trim()) return null;
         const w = BigInt(countIn(v.w, T('t.width.a58ddf', 'Width', '横'), { min: 1, max: 1e6 })), hh = BigInt(countIn(v.h, T('t.height.3f608b', 'Height', '縦'), { min: 1, max: 1e6 }));
         let b, steps = [];
         if (String(v.colors || '').trim()) {
-          const c = countIn(v.colors, TC('count', 't.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
+          const c = countIn(v.colors, TC('count', 't.colours.eb4e91', 'Colors', '色数'), { min: 2, max: 2 ** 48 });
           let k = 0; while (2 ** k < c) k++;
-          b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colours: 2^{1} ≥ {0}, so {1} bits a pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
+          b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colors: 2^{1} ≥ {0}, so {1} bits per pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
         } else { if (!String(v.bits).trim()) return null; b = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 128 }); }
         const frameBits = w * hh * BigInt(b), frame = R(frameBits, 8n);
         steps.push(TF('t.bit-bit-b.bbb06e', '{0} × {1} × {2} bit = {3} bit = {4} B', '{0} × {1} × {2} bit = {3} bit = {4} B', S(Number(w)), S(Number(hh)), b, A.groupText(frameBits.toString()), rs(frame)));
@@ -654,7 +654,7 @@
         if (!still) {
           const fps = rIn(v.fps, 'fps', { pos: true }), sec = rIn(v.sec, T('t.seconds.5fb1db', 'Seconds', '秒数'), { pos: true });
           total = mul(mul(frame, fps), sec);
-          steps.push(TF('t.frames-a-second-s-b.850160', '× {0} frames a second × {1} s = {2} B', '× {0} フレーム/秒 × {1} 秒 = {2} B', rs(fps), rs(sec), rs(total)));
+          steps.push(TF('t.frames-a-second-s-b.850160', '× {0} frames per second × {1} s = {2} B', '× {0} フレーム/秒 × {1} 秒 = {2} B', rs(fps), rs(sec), rs(total)));
           rate = mul(R(frameBits), fps);
         }
         if (String(v.ratio || '').trim()) {

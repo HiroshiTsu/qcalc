@@ -8,8 +8,9 @@
 //   LW07 GR-25 German: the point tapped in the 3D graph with a decimal comma
 //   LW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-graphlow221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LW');
 (async () => {
   const browser = await chromium.launch();

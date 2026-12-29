@@ -7,10 +7,11 @@
 //   CS09  the area under a graph, a letter of a sum (no slider), the length and the area of a parametric and a polar line   CS10  the table of values
 //   CS11  the form ∫, its variable t     CS12  the steps of a derivative and an equation     CS--  no page errors
 // Run (about 5 minutes; QUICK=1: x, t and rate only): BASE=http://127.0.0.1:PORT/ node tests/ui/test-calculus-sweep221.js
+const ARGS = require('../lib/testrun.cjs');
 const path = require('path');
 const { chromium, counter, open, inPage, sleep, engine } = require('./lib-sweep2.js');
 const { pageVm } = require('../lib/page-vm.cjs');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CS');
 const page = pageVm(path.join(__dirname, '..', '..', 'app', 'assets'), 'en-US', 'dot', 'en', [], 'engineReady = true;\nwindow.qa = { engineForm, normalizeExpr, formatProblem };', {});
 const opts = { angle: 'rad', approx: 'approx', precision: 15, max_decimals: -1, base: 10, fraction: 'decimal', notation: 'auto', units: 'base', mixed_units: false, complex: 'rect', grouping: false };

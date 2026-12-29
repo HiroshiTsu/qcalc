@@ -80,14 +80,17 @@
      'WF:XPF WS:WST XK:EUR YE:YER YT:EUR ZA:ZAR ZM:ZMW ZW:USD').split(' ').forEach((p) => { m[p.slice(0, 2)] = p.slice(3); });
     return m;
   })();
+  // the country of the device's first locale ("es-MX": MX; "" when it names none: "es", "es-419"): the one reader of it, for the money and the tax
+  function deviceRegion() {
+    const m = String(deviceLocale() || '').match(/[-_]([A-Za-z]{2})(?=$|[-_])/g);
+    return (m && m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r])) || '';
+  }
   // the currency of the region: from the device's first locale ("de-DE" → EUR); a locale without a region
   // ("en") falls back on the language (ja JPY, ko KRW, zh-TW TWD, otherwise USD)
   function regionCurrency() {
-    const tag = String(deviceLocale() || '');
-    const m = tag.match(/[-_]([A-Za-z]{2})(?=$|[-_])/g);
-    const reg = m ? m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r]) : '';
+    const reg = deviceRegion();
     if (reg) return REGION_CURRENCY[reg];
-    const lang = tag.toLowerCase();
+    const lang = String(deviceLocale() || '').toLowerCase();
     return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
       : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }
@@ -96,7 +99,7 @@
     if (c === 'TWD') return 0;
     try { const d = new Intl.NumberFormat('en', { style: 'currency', currency: c }).resolvedOptions().maximumFractionDigits; return d >= 0 && d <= 4 ? d : 2; } catch (e) { return 2; }
   }
-  let moneyCur = null;
+  let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or
@@ -180,6 +183,17 @@
     const t = type || digitScreen(key)[2], cap = t === 'js' ? JS_DIGITS : Math.max(2, maxPrecision() - DIGITS_GUARD);
     return { m: c.m, n: Math.min(c.n, cap), zeros: c.zeros, round: c.round, chosen: true, capped: c.n > cap };
   }
+  // ((2.3.1, T-01) a value (a decimal text) rounded by a rule of digitsRule: the one place where the rule is put to use. least (true): a recommended rule
+  // of decimals for a price (not for an amount of money, which ends at its smallest unit) shows at least SMALL_SIG significant digits below 1: an
+  // average cost of 0.00010667 was "0.00". No zeros are added for them
+  // (r: the rule, or [the screen, its recommended rule] for the rule of that screen)
+  function ruleDigits(t, r, how) {
+    if (Array.isArray(r)) r = digitsRule(r[0], r[1], null, 'js');
+    const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, how || r.round);
+    if (!r.least || r.m !== 'dec' || p === null) return p;
+    const q = roundDigits(t, 'sig', SMALL_SIG, false, 0, false, how || r.round);
+    return /^-?0\.\d/.test(q) && q.length - q.indexOf('.') - 1 > r.n || /E-/.test(q) ? q : p;
+  }
   // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers that fmtDigits showed since the start of a calculation of a tool (digitsMark),
   // with the values they were rounded from: a row of the tool tapped says its value before rounding and offers to copy either
   let digitsSeen = [];
@@ -191,12 +205,16 @@
   // is very small), as the statistics do (R4-03): 1 of 10,000,000 was "0 %", it is "0.00001 %". Money keeps its smallest unit (a profit of
   // 0.0000001 is 0 yen), and digits chosen are kept. Each number shown is noted with its value (digitsSeen, for shownBefore)
   const SMALL_SIG = 3;
+  const leastWhy = () => trf('t.prices-below-1-at-least.9d7651', '; prices below 1: at least {0} significant digits', '（1 より小さい株価・単価は有効 {0} 桁以上）', SMALL_SIG);
   // ((2.2.0, fix/review7-stats-input, A16) v may also be a decimal worked out exactly, { m, e }, or a quotient { n, d }: shown by fmtDigitsDec)
   function fmtDigits(key, v, auto, kind, small) {
     if (v && typeof v === 'object') return fmtDigitsDec(key, v, auto, kind, small);
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
-    const p = roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round);
+    // ((2.3.1, T-14) no more decimals than a JavaScript number has digits (15 in all): the mean of 1e-10, 1 and 1e10 was 3,333,333,333.666667000000, its last
+    // six zeros made up)
+    const most = v === 0 || r.m !== 'dec' ? r.n : Math.max(0, 14 - Math.floor(Math.log10(Math.abs(v))));
+    const p = ruleDigits(jsDigits(v), most < r.n && r.zeros ? Object.assign({}, r, { n: most }) : r);
     const tiny = !!small && !r.chosen && v !== 0 && p !== null && !/[1-9]/.test(p);
     const out = tiny ? statNum(v, SMALL_SIG) : groupedNum(p);
     if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
@@ -221,7 +239,7 @@
       } else t = decText(x);
     }
     const r = digitsRule(key, auto, kind, 'js');
-    const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, r.round);
+    const p = ruleDigits(t, r);
     if (p === null) return '';
     const tiny = !!small && !r.chosen && p !== null && !/[1-9]/.test(p) && /[1-9]/.test(t);
     const p3 = tiny ? roundDigits(t, 'sig', SMALL_SIG, false, 0, false, 'half') : null;
@@ -363,12 +381,12 @@
     switch (key) {
       case 'price': case 'split': case 'loan': case 'savings':
         return { m: 'dec', n: M.dec, zeros: true, why: trf('t.decimals-the-smallest-unit.0659e9', '{0} decimals: the smallest unit of {1} (the calculation is exact in it)', '小数 {0} 桁：{1} の最小の単位（計算はこの単位で正確）', M.dec, M.cur) };
-      case 'unitprice': return { m: 'dec', n: M.dec + 1, zeros: true, why: trf('t.decimals-one-more-than-the.d93601', '{0} decimals: one more than the smallest unit of {1} (two more below 1)', '小数 {0} 桁：{1} の最小の単位より 1 桁多め（1 より小さい単価は 2 桁）', M.dec + 1, M.cur) };
-      case 'percent': return { m: 'dec', n: 3, why: tr('t.3-decimals-without-the-zeros.b8b21d', '3 decimals (without the zeros at the end)', '小数 3 桁（末尾の 0 は出さない）') };
+      case 'unitprice': return { m: 'dec', n: M.dec + 1, zeros: true, why: trf('t.decimals-one-more-than-the.d93601', '{0} decimals: one more than the smallest unit of {1} (two more below 1)', '小数 {0} 桁：{1} の最小の単位より 1 桁多め（1 より小さい単価は 2 桁）', M.dec + 1, M.cur) + leastWhy() };
+      case 'percent': return { m: 'dec', n: 3, why: tr('t.3-decimals-without-the-zeros.b8b21d', '3 decimals (without the zeros at the end)', '小数 3 桁（末尾の 0 は表示しない）') };
       case 'pnl': case 'avgcost': case 'margin': case 'possize': case 'yield': case 'carry': case 'fxstock':
-        return { m: 'dec', n: M.dec, zeros: true, why: trf('t.money-decimals-the-smallest.e201eb', 'Money: {0} decimals, the smallest unit of {1}; prices and averages: {2}; % and ratios: 2', '金額は小数 {0} 桁（{1} の最小の単位）、株価と平均は {2} 桁、% と倍率は 2 桁', M.dec, M.cur, Math.max(2, M.dec)) };
+        return { m: 'dec', n: M.dec, zeros: true, why: trf('t.money-decimals-the-smallest.e201eb', 'Money: {0} decimals, the smallest unit of {1}; prices and averages: {2}; % and ratios: 2', '金額は小数 {0} 桁（{1} の最小の単位）、株価と平均は {2} 桁、% と倍率は 2 桁', M.dec, M.cur, Math.max(2, M.dec)) + leastWhy() };
       case 'stats': return { m: 'dec', n: 2, zeros: true, why: tr('t.the-decimals-of-the-data-2.e2c401', 'The decimals of the data + 2 (the smallest, the largest and the sum: as the data; r and R²: 4)', 'データの小数の桁 ＋ 2 桁（最小・最大・合計はデータと同じ、r と R² は 4 桁）') };
-      case 'convert': return { m: 'sig', n: 8, why: tr('t.8-significant-digits-all-of.b1f63e', '8 significant digits (all of an exact answer); currencies: the smallest unit + 2 decimals; fuel economy: 2 decimals', '有効 8 桁（ぴったりの答えは全部）、通貨は最小の単位 ＋ 2 桁、燃費は小数 2 桁') };
+      case 'convert': return { m: 'sig', n: 8, why: tr('t.8-significant-digits-all-of.b1f63e', '8 significant digits (all of an exact answer); currencies: the smallest unit + 2 decimals; fuel economy: 2 decimals', '有効 8 桁（割り切れる答えはすべての桁）、通貨は最小の単位 ＋ 2 桁、燃費は小数 2 桁') + trf('t.at-least-significant-digits.097504', '; at least {0} significant digits below 1', '（1 より小さい時は有効 {0} 桁以上）', SMALL_SIG) };
       default: return { m: 'sig', n: 6, why: tr('t.6-significant-digits.be2c52', '6 significant digits', '有効 6 桁') };
     }
   }
@@ -376,7 +394,7 @@
   function digitsNow(key) {
     if (inGroup(key)) {
       const d = digits(), parts = [d.mode === 'auto' ? tr('t.recommended.9ef937', 'Recommended', 'おすすめ') : digitsDesc({ m: d.mode, n: d.n })];
-      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'each kind on its own', '量の種類ごと'));
+      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'set for each kind', '量の種類ごと'));
       if (d.pic.mode !== 'auto') parts.push(tr('t.3d-picture.34249b', '3D picture: ', '3D の絵：') + digitsDesc({ m: d.pic.mode, n: Math.min(d.pic.n, DIG_MAX) }));
       if (d.round !== 'half') parts.push(d.round === 'down' ? tr('t.rounded-down.24bbc0', 'rounded down', '切り捨て') : tr('t.rounded-up.27b58a', 'rounded up', '切り上げ'));
       if (!d.zeros) parts.push(tr('t.no-trailing-zeros.fab412', 'no trailing zeros', '末尾の 0 なし'));
@@ -490,12 +508,12 @@
         plus.disabled = kind === 'js' && c.n >= max;
       }
       line.textContent = !c ? tr('t.recommended-now.71aaef', 'Recommended now: ', 'おすすめ（今）：') + a.why
-        : kind === 'js' && c.n >= JS_DIGITS ? trf('t.at-most-digits-this-tool.f9e7ec', 'At most {0} digits: this tool calculates with the about 16 digits of a JavaScript number, and keeps 4 in reserve', '{0} 桁まで：この道具は JavaScript の数（約 16 桁）で計算するため、4 桁の余裕を残しています', JS_DIGITS)
-        : group && c.n > JS_DIGITS ? trf('t.the-numbers-worked-out-with.34379f', 'The numbers worked out with double precision (the height of a liquid, the tables of the tanks, the solids from a profile, the 3D picture) show {0} digits at most; numeric integration {1}. The engine works with {2} digits more than are shown.', '倍精度で計算する値（液面の高さ、容器の早見表、輪郭から回転体、3D の絵の中の数）は {0} 桁まで、数値積分の値は {1} 桁までです。計算は表示より {2} 桁多く行います。', JS_DIGITS, INT_DIGITS, ENGINE_GUARD)
-        : kind === 'integral' && c.m === 'sig' && c.n > INT_DIGITS ? trf('t.numeric-integration-is.9714ae', 'Numeric integration is certain to about {0} digits: {0} are shown (the engine works with {1})', '数値積分で確かなのは約 {0} 桁までです（{0} 桁で表示し、計算は {1} 桁）', INT_DIGITS, INT_PRECISION)
-        : kind === 'js' ? trf('t.worked-out-with-the-about-16.a194f8', 'Worked out with the about 16 digits of a JavaScript number ({0} at most)', 'JavaScript の数（約 16 桁）で計算します（{0} 桁まで）', JS_DIGITS)
-        : group ? trf('t.the-engine-works-with-digits.cb7e09', 'The engine works with {0} digits more than are shown (numeric integration: {1} more, {2} at most); the numbers worked out with double precision show {3} digits at most.', '計算は表示より {0} 桁多く行います（数値積分は {1} 桁多く、{2} 桁まで）。倍精度で計算する値は {3} 桁までです。', ENGINE_GUARD, DIGITS_GUARD, INT_PRECISION, JS_DIGITS)
-        : trf('t.the-engine-works-with-digits.64789f', 'The engine works with {0} digits more than are shown (at least {1} near its limit)', '計算は表示より {0} 桁多く行います（計算の上限の近くでは {1} 桁以上）', ENGINE_GUARD, DIGITS_GUARD);
+        : kind === 'js' && c.n >= JS_DIGITS ? trf('t.at-most-digits-this-tool.f9e7ec', 'At most {0} digits: this tool calculates with JavaScript numbers (about 16 digits) and keeps 4 in reserve', '{0} 桁まで：この道具は JavaScript の数（約 16 桁）で計算するため、4 桁の余裕を残しています', JS_DIGITS)
+        : group && c.n > JS_DIGITS ? trf('t.the-numbers-worked-out-with.34379f', 'The numbers worked out with double precision (the height of a liquid, the tables of the tanks, the solids from a profile, the 3D picture) show {0} digits at most; numeric integration {1}. The engine works with {2} more digits than are shown.', '倍精度で計算する値（液面の高さ、容器の早見表、輪郭から回転体、3D の絵の中の数）は {0} 桁まで、数値積分の値は {1} 桁までです。計算は表示より {2} 桁多く行います。', JS_DIGITS, INT_DIGITS, ENGINE_GUARD)
+        : kind === 'integral' && c.m === 'sig' && c.n > INT_DIGITS ? trf('t.numeric-integration-is.9714ae', 'Numeric integration is reliable to about {0} digits: {0} are shown (the engine works with {1})', '数値積分で確かなのは約 {0} 桁までです（{0} 桁で表示し、計算は {1} 桁）', INT_DIGITS, INT_PRECISION)
+        : kind === 'js' ? trf('t.worked-out-with-the-about-16.a194f8', 'Worked out with JavaScript numbers of about 16 digits ({0} at most)', 'JavaScript の数（約 16 桁）で計算します（{0} 桁まで）', JS_DIGITS)
+        : group ? trf('t.the-engine-works-with-digits.cb7e09', 'The engine works with {0} more digits than are shown (numeric integration: {1} more, {2} at most); the numbers worked out with double precision show {3} digits at most.', '計算は表示より {0} 桁多く行います（数値積分は {1} 桁多く、{2} 桁まで）。倍精度で計算する値は {3} 桁までです。', ENGINE_GUARD, DIGITS_GUARD, INT_PRECISION, JS_DIGITS)
+        : trf('t.the-engine-works-with-digits.64789f', 'The engine works with {0} more digits than are shown (at least {1} near its limit)', '計算は表示より {0} 桁多く行います（計算の上限の近くでは {1} 桁以上）', ENGINE_GUARD, DIGITS_GUARD);
     }
     const ui = { sync: () => { show(); if (rows) rows.sync(); } };
     sh.append(el('div', { class: 'stitle digits-title', text: tr('t.digits-shown.8f1d74', 'Digits shown: ', '表示桁数：') + digitScreen(key)[1] }), el('div', { class: 'digits-box' }, seg, row, zeroRow, line, where || ''), more || '', back,

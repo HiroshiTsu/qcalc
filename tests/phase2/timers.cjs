@@ -39,4 +39,4 @@ async function run() {
   assert.equal(active.size, baseline ? 10002 : 0);
 }
 const guard = setTimeout(() => { throw Error('stalled'); }, 5000);
-run().finally(() => clearTimeout(guard));
+run().then(() => console.log('PASS the timers of 10,000 requests are taken away')).finally(() => clearTimeout(guard));

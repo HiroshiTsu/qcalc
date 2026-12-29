@@ -2,13 +2,14 @@
 // kinds of units: worked out by the engine, then taken only as a number without a unit, finite and above 0. On the app's page with the
 // engine of the test server (the conversion itself is JavaScript). The answers are waited for (no fixed wait).
 //   FE01 km/L → L/100 km: 2 + 3 → 20, 1/3 → 300, 100 / 6.5 → 6.5, (4) → 25; a plain 15 → 6.67 as before (they were refused but 15)
-//   FE02 refused: 2 km (a unit), 0, −5, 1/0, abc, 10^400 (not finite here): "Enter a number above 0, such as 15", no value in the other
+//   FE02 refused: 2 km (a unit), 0, −5, 1/0, abc: "Enter a number above 0, such as 15", no value in the other (2.3.1, WA-3: 10^400 is worked out in decimals, 1E-398; it was refused as past JavaScript's numbers)
 //        box. ("2 +" is read by the engine as 2, as in the other kinds: 50)
 //   FE03 the other way (a value typed in the box of L/100 km): 10 / 2 → 20 km/L; mpg (US) 30 + 6 → 15.31 km/L
 //   FE--  no page errors
 // Usage: node tests/ui/test-fuelexpr210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 let passed = 0, failed = 0;
 const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }
@@ -60,8 +61,8 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     n(r1[0].out) === '20' && n(r1[1].out) === '300' && n(r1[2].out) === '6.5' && n(r1[3].out) === '25' && n(r1[4].out) === '6.67', r1);
   const r2 = [];
   for (const v of ['2 km', '0', '−5', '1/0', 'abc', '10^400']) r2.push(await conv('km/L', 'L/100', 'a', v));
-  check('FE02', 'refused: ' + r2.map((r) => r.v + ' → ' + (r.out ? r.out : r.msg ? 'refused' : r.err || 'nothing')).join(' | '),
-    r2.every((r) => r.out === '' && /number above 0/.test(r.msg)), r2);
+  check('FE02', 'refused, but 10^400: ' + r2.map((r) => r.v + ' → ' + (r.out ? r.out : r.msg ? 'refused' : r.err || 'nothing')).join(' | '),
+    r2.slice(0, 5).every((r) => r.out === '' && /number above 0/.test(r.msg)) && n(r2[5].out) === '1E-398', r2);
   const r3 = [await conv('km/L', 'L/100', 'b', '10 / 2'), await conv('km/L', 'mpg', 'b', '30 + 6')];
   check('FE03', 'the other way: ' + r3.map((r) => r.v + ' → ' + (r.out || r.msg || r.err)).join(' | '), n(r3[0].out) === '20' && n(r3[1].out) === '15.31', r3);
   check('FE--', 'no page errors', errors.length === 0, errors);

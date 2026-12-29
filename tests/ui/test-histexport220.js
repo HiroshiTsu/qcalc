@@ -10,8 +10,9 @@
 //         the history is exported at once (no question)
 //   HE--  no page errors
 // Usage: node tests/ui/test-histexport220.js [url]   (exit 0 only when every case ran and passed)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], errors = [];
 const check = (id, what, ok, info) => { results.push({ id, ok: !!ok }); console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + (ok ? '' : '  | ' + JSON.stringify(info).slice(0, 700))); };

@@ -243,7 +243,7 @@
       if (b.t === 'I' || b.t === 'Iu') return ' ';
       if ((a.t === 'div' && !hasX(a)) || (b.t === 'div' && !hasX(b) && a.t !== 'x')) return ' × '; // ((1.22.0, 8) (2 / 3) × (9 / 4))
       if (a.t === 'D' || b.t === 'D') return dot;
-      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n' && !hasX(b.b)) ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
+      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n') ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
       if (fnLike(a)) return b.t === 'add' || b.t === 'neg' || (b.t === 'pow' && b.a.t === 'add') ? dot : ' ';
       if (fnLike(b)) return ' ';
       if (b.t === 'n') return ' × ';
@@ -490,7 +490,7 @@
       if (u.t === 'neg') return basicOf(u.a, top);
       if (u.t === 'mul') { const v = u.a.filter((f) => !isConst(f)); return v.length === 1 && basicOf(v[0], top) && !(top && v[0].t === 'add'); }
       if (u.t === 'div' && isConst(u.b)) return basicOf(u.a, top);
-      if (!top) { const p = poly(u); if (p) return true; }
+      if (!top && u.t !== 'pow') { const p = poly(u); if (p) return true; } // ((2.3.1, SD-2) not (2x + 1)²: the chain rule)
       return false;
     }
     // the derivative of such a function
@@ -498,7 +498,7 @@
       if (isConst(u)) return N(0);
       if (u.t === 'x') return N(1);
       if (u.t === 'pow' && u.a.t === 'x') { const n = u.b; if (n.t === 'n') return qz(qa(n.q, [-1, 1])) ? N(n.q) : Mul([N(n.q), Pow(X(), N(qa(n.q, [-1, 1])))]); return Mul([n, Pow(X(), Add([n, N(-1)]))]); }
-      if (u.t === 'pow') return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
+      if (u.t === 'pow' && isConst(u.a)) return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
       if (u.t === 'fn') return { sin: () => Fn('cos', X()), cos: () => Neg(Fn('sin', X())), tan: () => Div(N(1), Pow(Fn('cos', X()), N(2))), ln: () => Div(N(1), X()), sqrt: () => Div(N(1), Mul([N(2), Fn('sqrt', X())])) }[u.f]();
       if (u.t === 'neg') return Neg(basic(u.a));
       if (u.t === 'mul') return Mul(u.a.map((f) => (isConst(f) ? f : basic(f))));
@@ -760,7 +760,7 @@
           steps.push(r ? [tr('t.a-b-a-2ab-b.32102f', '(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
             : [tr('t.a-b-a-2ab-b.53f3e2', '(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
           steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
-        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
+        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the expression times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
         else steps.push([trf('t.write-the-power-as-a-square.04073e', 'Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
         const last = steps[steps.length - 1][1];
         if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), collect(t)]);
@@ -1272,7 +1272,7 @@
     const seq = stepGen.next(), live = () => stepGen.current(seq);
     const sh = $('#sheet');
     sh.textContent = '';
-    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
+    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Method', '解き方'), hidden: true });
     const list = el('ol', { class: 'st-list', 'aria-live': 'polite' });
     const msg = el('div', { class: 'st-msg', text: tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
     const bNext = tapButton({ class: 'st-next', text: tr('t.next-line.56b522', 'Next line', '次の 1 行'), disabled: true }, () => reveal(1));
@@ -1293,7 +1293,7 @@
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || stepCommand(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
-    if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
+    if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は表示できませんでした'); return; }
     // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)
     const R = job.raw;
     const how = R.kind === 'diff' ? ['diff(' + R.F + ')', 'd/dx'] : R.kind === 'eq' ? ['solve(' + R.L + ' = ' + R.R + ')', 'solve']
@@ -1324,7 +1324,7 @@
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
     // ((2.3.0, NG-656) an error on the way says that the steps cannot be shown: "Checking each line…" stayed)
-    const show = (w) => showWay(w).catch((e) => { try { console.error('steps', e); } catch (e2) { } if (live() && way === w) { vis = []; shown = 0; list.textContent = ''; msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); } });
+    const show = (w) => showWay(w).catch((e) => { try { console.error('steps', e); } catch (e2) { } if (live() && way === w) { vis = []; shown = 0; list.textContent = ''; msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', 'エンジンで確認できなかったため、途中式は表示していません'); } });
     async function showWay(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
@@ -1338,7 +1338,7 @@
       if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
       const { ok } = got, ans = lines.findIndex((L) => L.ans);
-      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
+      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', 'エンジンで確認できなかったため、途中式は表示していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
       shown = 1;
@@ -1352,7 +1352,7 @@
         + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
           : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
             : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
-        + (left ? trf('t.lines-that-could-not-be.0cbbcb', ' ({0} lines that could not be checked are left out)', '（確かめられなかった {0} 行は出していません）', left) : '');
+        + (left ? trf('t.lines-that-could-not-be.0cbbcb', ' ({0} lines that could not be checked are left out)', '（確認できなかった {0} 行は表示していません）', left) : '');
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = false;
     }
     if (built.order.length > 1) {

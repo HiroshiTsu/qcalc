@@ -1,12 +1,13 @@
 // QCalc 2.2.1 (fix/copy-expr-221; CE-1, the owner's decision of 12-22): "Copy expression" copies the expression as it is on the screen, in the
 // number format, as "Copy" of the lines selected does. Until then with a decimal comma it copied the engine's form: 1.5 + 2, max(1.5, 2).
-//   CE01 "," and " ": the menu of a line, and "View whole" of a line: 1,5 + 2 and max(1,5; 2), the same as the expression of the lines selected
+//   CE01 "," and " ": the menu of a line, and "View in full" of a line: 1,5 + 2 and max(1,5; 2), the same as the expression of the lines selected
 //   CE02 what was copied, put back into the field, has the same answer
 //   CE03 with ".": as before
 //   CE-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-copyexpr221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CE');
 (async () => {
   const browser = await chromium.launch();
@@ -33,7 +34,7 @@ const put = async (text) => { const ok = await H.page.evaluate((text) => { const
       }
       await H.ctx.close();
     }
-    C.check('CE01', 'with a decimal comma: as on the screen, in the menu and in View whole', ['comma', 'space'].every((n) => out[n].every((x) => x.menu === x.e && x.whole === x.e)), out);
+    C.check('CE01', 'with a decimal comma: as on the screen, in the menu and in View in full', ['comma', 'space'].every((n) => out[n].every((x) => x.menu === x.e && x.whole === x.e)), out);
     C.check('CE02', 'put back: the same answer', Object.values(out).every((l) => l.every((x) => x.same)), out);
     C.check('CE03', 'with ".": as before', out.dot.every((x) => x.menu === x.e && x.whole === x.e), out.dot);
   } catch (e) { C.check('CE..', String(e && e.stack || e).slice(0, 700), false); }

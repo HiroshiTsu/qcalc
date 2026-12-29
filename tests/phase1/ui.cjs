@@ -65,10 +65,12 @@ async function run(browser, lang) {
     assert.equal(await page.locator('html').getAttribute('lang'), lang);
     await answer.first().waitFor({ state: 'attached' });
     if (lang === 'ja') {
+      await page.waitForFunction(() => window.QalcCad); // (the second half of the app is read after the first screen, 2.3.2)
       await page.evaluate(() => window.QalcCad.open({ sample: 'plate' }));
       await page.waitForFunction(() => window.QCAD?._.state.doc?.ents.filter(e => e.t === 'circle' && e.r === 4.5).length === 4);
     }
     if (lang === 'en') {
+      await page.waitForFunction(() => window.QalcAR);
       await page.evaluate(() => window.QalcAR.open());
       await page.waitForFunction(() => document.querySelectorAll('.panel.open .ar-mode').length === 4);
     }

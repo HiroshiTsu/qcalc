@@ -19,10 +19,11 @@
 //        ask for Pro (the chips say ⭐ Pro) and distance and height start; with Pro all four start and no chip says Pro
 //   AR08 Japanese (the panel, the texts of the AR screen); German at 360 px, dark, text 200 %: decimal comma, nothing wider; no page errors
 // Usage: node test-ar200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const JAVA = fs.readFileSync(path.join(__dirname, '../../app/src-ar/io/github/hiroshitsu/qcalc/ArMeasureActivity.java'), 'utf8');
 const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('};', JAVA.indexOf('DEFAULTS = {'))).matchAll(/\{ "(\w+)", "/g)).map((m) => m[1]);
@@ -155,7 +156,7 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
   await send(H, { mode: 'box', w: -1, d: 0.4, h: 0.3 });
   const after5 = await panelState(H);
   check('AR05', 'camera: “' + e5.camera.slice(0, 50) + '…”; never: “' + never.msg.slice(0, 40) + '…” + settings (' + never.log.join() + '); busy, not installed, unsupported, failed said; cancel: nothing; −1 m: refused (“' + after5.msg + '”)',
-    /camera was not allowed/.test(e5.camera) && /allow the camera in the app’s settings/.test(never.msg) && never.log[0] === 'settings' && /used by another app/.test(e5['camera-busy']) &&
+    /camera was not allowed/.test(e5.camera) && /allow the camera in the app’s settings/.test(never.msg) && never.log[0] === 'settings' && /Another app is using the camera/.test(e5['camera-busy']) &&
     /is not installed: install it/.test(e5.notinstalled) && /does not support ARCore/.test(e5.unsupported) && /could not be started/.test(e5.failed) &&
     JSON.stringify(after5.res) === JSON.stringify(before5) && /could not be read/.test(after5.msg), [e5, never, after5]);
 

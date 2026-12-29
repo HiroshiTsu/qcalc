@@ -4,9 +4,10 @@
 //   CF03 the units kept from the last time stay (kg → lb), with what is typed early     CF04 the tool "Convert units", typed in early     CF05 nothing typed: the value kept, chosen
 //   CF-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-convfirst230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-invariants.js');
 const { keyMode } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CF');
 (async () => {
   const browser = await chromium.launch();

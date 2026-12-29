@@ -38,9 +38,11 @@ all++; if (to('e^(-x)', 'x') !== 'e^(-x)' || to('e^(-x)') !== 'e^(-5)') { bad++;
 own = {};
 is('GO11', 'laplace(k t, t, s)', 'laplace(k*t,t,s)'); // no value: a letter, as before
 // (NG-204) every function that 2.2.0 asked of Giac is asked of it: the names went missing when its text was written from the tree
-for (const [f, g] of [['arccosh(x)', 'acosh(x)'], ['arctanh(x)', 'atanh(x)'], ['arcsinh(x)', 'asinh(x)'], ['arcosh(x)', 'acosh(x)'], ['signum(x)', 'sign(x)'], ['round(x)', 'sign(x)*floor(abs(x)+1/2)'], ['max(2, x)', 'max(2,x)'], ['min(x, 2, 3)', 'min(x,2,3)'], ['gcd(12, 8)*x', 'gcd(12,8)*x'],
+for (const [f, g] of [['arccosh(x)', 'acosh(x)'], ['arctanh(x)', 'atanh(x)'], ['arcsinh(x)', 'asinh(x)'], ['arcosh(x)', 'acosh(x)'], ['sgn(x)', 'sign(x)'], ['round(x)', 'sign(x)*floor(abs(x)+1/2)'], ['max(2, x)', 'max(2,x)'], ['min(x, 2, 3)', 'min(x,2,3)'], ['gcd(12, 8)*x', 'gcd(12,8)*x'],
   ['arcsin(x)', 'asin(x)'], ['Si(x)', 'Si(x)'], ['zeta(x)', 'Zeta(x)'], ['beta(2, x)', 'Beta(2,x)'], ['erfc(x)', 'erfc(x)']]) is('GO13', 'integrate(' + f + ', x)', 'integrate(' + g + ',x)');
+// ((2.3.1) signum is no name of the engine: refused by the reader with a word about its spelling; until 2.3.0 it was sent. sgn is the name)
+is('GO13', 'integrate(signum(x), x)', null);
 const none = (s) => (win.QCAS.fromGiac(s).none || win.QCAS.fromGiac(s).expr);
 for (const [s, want] of [['infinity', 'undef'], ['+infinity', '∞'], ['-infinity', '−∞'], ['(+infinity)!', '∞'], ['[1,infinity]', 'undef']]) { all++; if (none(s) !== want) { bad++; console.log('FAIL GO12 ' + s + '  | ' + none(s) + '  wanted ' + want); } }
 console.log((bad ? 'FAIL ' : 'PASS ') + 'giac-own-221: ' + (all - bad) + ' of ' + all);
-process.exitCode = bad || all !== 45 ? 1 : 0;
+process.exitCode = bad || all !== 46 ? 1 : 0;

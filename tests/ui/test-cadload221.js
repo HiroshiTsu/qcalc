@@ -5,8 +5,9 @@
 //   CL03 the cut of a large mesh moved while the cut before is measured, and that one fails: the cut of now is measured (until then "The cut
 //        could not be measured")
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadload221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CL');
 (async () => {
   const browser = await chromium.launch();

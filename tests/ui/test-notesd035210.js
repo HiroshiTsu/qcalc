@@ -10,8 +10,9 @@
 //   ND08 R3-12 5, #9, ans + 1, then line 2 made #1: 5 and 6 (worked out again)
 //   ND--  no page errors
 // Usage: node tests/ui/test-notesd035210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -41,7 +42,7 @@ async function open(browser, lines) {
   });
   const H = { ctx, page };
   // the lines and their results: [[text, result]]
-  H.lines = async () => { await sleep(1500); return page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-line')).map((r) => [r.querySelector('input').value, (r.querySelector('.note-res') || {}).textContent || ''])); };
+  H.lines = async () => { await sleep(1500); await page.waitForFunction(() => !document.querySelector('.panel.open [data-old]'), null, { timeout: 30000 }); return page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-line')).map((r) => [r.querySelector('input').value, (r.querySelector('.note-res') || {}).textContent || ''])); };
   H.paste = (k, text) => page.evaluate(([k, text]) => {
     const inp = document.querySelectorAll('.panel.open .note-line input')[k];
     inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);

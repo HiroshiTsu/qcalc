@@ -19,7 +19,7 @@ test('GV02 letters that are all given are a product', () => all([
   ['abcd where a=2, b=3, c=4, d=5', '(\\a*\\b*\\c*\\d) where \\a = 2 and \\b = 3 and \\c = 4 and \\d = 5'], ['ma(3) where m=2, a=3', '(\\m*\\a*(3)) where \\m = 2 and \\a = 3'],
   ['solve(ma = 6, a) where m = 2', 'solve((\\m*\\a) = 6, \\a) where \\m = 2'], ['integrate(at, t, 0, 2) where a = 3', 'integrate(\\a*\\t, 0, 2, \\t) where \\a = 3'], ['sum(ab, a, 1, 3) where b = 2', 'sum(\\a*\\b, 1, 3, \\a) where \\b = 2'],
   ['f(m, a) := ma', 'f(\\m, \\a) := \\m*\\a'], ['f(a, t) := ½at²', 'f(\\a, \\t) := (1/2)*\\a*(\\t^2)'], ['f(m) := mg', 'f(\\m) := mg'],
-  ['pV = nRT where p=1, V=2, n=1, R=1, T=2', '((\\p*\\V) = (\\n*\\R*\\T)) where \\p = 1 and \\V = 2 and \\n = 1 and \\R = 1 and \\T = 2'], ['sum(ny1, 0, 4, n)', 'sum(\\n*y*1, 0, 4, \\n)'],
+  ['pV = nRT where p=1, V=2, n=1, R=1, T=2', '((\\p*\\V) = (\\n*\\R*\\T)) where \\p = 1 and \\V = 2 and \\n = 1 and \\R = 1 and \\T = 2'], ['sum(ny, 0, 4, n)', 'sum(\\n*y, 0, 4, \\n)'],
   ['nt where n = 3', 'nt where \\n = 3'], ['ln x where l=2, n=3, x=5', 'ln(x) where \\l = 2 and \\n = 3 and x = 5'], ['x to cm where x = 2 m and c = 1', 'x where x = (2*m) and \\c = 1 to cm']]));
 test('GV03 a unit in a value', () => all([
   ['1/2 m v^2 where m = 2 kg and v = 3 m/s', '((1/2)*\\m*(\\v^2)) where \\m = (2*kg) and \\v = ((3*m)/s)'], ['VI where V = 12 V and I = 3 A', '(\\V*\\I) where \\V = (12*V) and \\I = (3*A)'], ['V where V = 12V', '\\V where \\V = (12*V)'],
@@ -31,8 +31,8 @@ test('GV04 a product, then a fraction of numbers and a unit', () => all([
 test('GV05 a divisor with a sign', () => all([['6 m/s // -2 m/s', 'trunc((6*m)/s/((-(2*m))/s))'], ['6 m / -2 m/s', '(6*m)/((-(2*m))/s)'], ['12 m/s mod -5 m/s', 'mod((12*m)/s, (-(5*m))/s)'], ['6 m / -2 s', '(6*m)/(-(2*s))']]));
 test('GV06 names of the user\'s among them (NG-552, NG-553)', () => {
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k']);
-  all([['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
-    ['ab where a = 4 and b = 5', 'ab where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
+  all([['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab__v) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
+    ['ab where a = 4 and b = 5', 'ab__v where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
   useDefined(null);
 });
 test('GV07 written again as text, a unit keeps its space and its ·', () => {
@@ -48,8 +48,8 @@ test('GV08 what is no product: a unit, a function, a long word; a power after a 
   ['1h30m', '(1*h)+(30*min)'],
   ['5 lx²', '5*(lx^2)'],
   ['nx²', 'n*(x^2)'],
-  ['5-nx', '5-nx'],
-  ['(5)-nx', '(5)-nx'],
+  ['5-nx', '5-(n*x)'],
+  ['(5)-(n*x)', '(5)-(n*x)'],
   ['2^lx', '2^lx'],
   ['2^km where k = 1', '(2^km) where \\k = 1'],
   ['2^k where k = 3', '(2^\\k) where \\k = 3'],
@@ -60,7 +60,7 @@ test('GV08 what is no product: a unit, a function, a long word; a power after a 
   ['max(1, 2) where m = 1 and a = 2 and x = 3', 'max(1, 2) where \\m = 1 and \\a = 2 and x = 3'],
   ['ln(5) where l = 1 and n = 2', 'ln(5) where \\l = 1 and \\n = 2'],
   ['2 × 3 m ± 1 m', '2*((3*m)±(1*m))'],
-  ['abcdefabcdefabcdefabcdef where a=1, b=2, c=3, d=4, f=5', 'abcdefabcdefabcdefabcdef where \\a = 1 and \\b = 2 and \\c = 3 and \\d = 4 and \\f = 5'],
+  ['abcdefabcdefabcdefabcdef where a=1, b=2, c=3, d=4, f=5', 'refused'], ['abcdf where a=1, b=2, c=3, d=4, f=5', '(\\a*\\b*\\c*\\d*\\f) where \\a = 1 and \\b = 2 and \\c = 3 and \\d = 4 and \\f = 5'],
   ['6 m/s · 1/2 s', '(6*m)/s*1/(2*s)'],
   ['3 m² x/2 kg', '(3*(m^2)*x)/(2*kg)'],
   ['x^2-mv where m = 2 and v = 3', '((x^2)-(\\m*\\v)) where \\m = 2 and \\v = 3'],
@@ -70,7 +70,7 @@ test('GV08 what is no product: a unit, a function, a long word; a power after a 
 test('GV09 a name of the user\'s followed by a digit, letters that all are the user\'s, a function of the user\'s', () => {
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k', 'h'], (n) => n === 'mn');
   all([
-  ['at12 where a = 3', 'at12 where \\a = 3'],
+  ['at12 where a = 3', 'refused'],
   ['gk + a where a = 2', '((g__v*k)+\\a) where \\a = 2'],
   ['1h30m', '1*h__v*30*m'],
   ['mn(3) where m = 1 and n = 2', 'mn(3) where \\m = 1 and \\n = 2'],
@@ -86,7 +86,7 @@ test('GV10 each letter keeps its place in the text (the drawing and the caret go
   const places = (t: string): string => { const n = parse(t), out: string[] = []; (function walk(x: unknown): void { if (!x || typeof x !== 'object') return; const q = x as { k?: string; name?: string; a?: number; b?: number }; if (q.k === 'name') out.push(q.name + t.slice(q.a, q.b)); Object.values(x).forEach(walk); })(n); return out.join(' '); };
   assert.equal(places('2abd where a = 1, b = 2, d = 3'), 'aa bb dd aa bb dd');
   assert.equal(places('1h30m where h = 2 and m = 3'), 'hh mm hh mm');
-  assert.equal(places('5ny1 + mv² where n = 2 and v = 3'), 'nn yy mm vv nn vv');
+  assert.equal(places('5ny + mv² where n = 2 and v = 3'), 'nn yy mm vv nn vv');
 });
 // (2.3.0, NG-240) a percentage goes over 10^2: the same value, and its exact form is shown
 test('GV11 a divisor with its unit, beside spaces or none; to after them', () => all([

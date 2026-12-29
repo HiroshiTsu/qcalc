@@ -1,0 +1,5214 @@
+R	!high
+R	!size
+R	"T0" + T0 + aT0 + T0x + T01
+R	#0000FF
+R	#00FF00
+R	#1 to cm
+R	#5f6778
+R	#9aa3b5
+R	((kmx)!)
+R	(2) E3m
+R	(3/4引く1/4)の2乗
+R	(4/3) C as #1 and as ans
+R	(5 h 30) × 2
+R	(5) mod
+R	(5)USD2
+R	(5*W) to J/s1
+R	(5*ch) to m
+R	(5*mil) to mm
+R	(5*mm^4) to cm4
+R	(Giac
+R	(J5-01) 9,000/3, 7,777/1, 2/3, 0/3
+R	(R3-05, R3-06) 1,000 graphs (
+R	(R3-06)
+R	(T0*\a) where \a = 2
+R	(\a*t1) where \a = 3
+R	(\n*\R*T0) where \n = 1 and \R = 8
+R	(a function with no name)
+R	(a|b)*abb
+R	(cut)
+R	(exit
+R	(foo, bar)
+R	(no line)
+R	(seed
+R	(tax
+R	(x1+x2)/2
+R	(y2 - y1)/(x2 - x1)
+R	+root(og, 4)
+R	+∜og
+R	--core
+R	--door
+R	--fmt
+R	--full
+R	--giac
+R	--id
+R	--ids
+R	--kind
+R	--lang
+R	--list
+R	--none
+R	--only
+R	--out
+R	--read
+R	--runs
+R	--said
+R	--say
+R	--seed
+R	--set
+R	--test
+R	--tol
+R	--tree
+R	--unit
+R	--url
+R	-1.234V→code24,681(LSB0.152588mV)
+R	-dark
+R	0.A972
+R	0270 nums
+R	0x0,F7
+R	0x0,F74A
+R	0x6,12DB
+R	0xE000→-0.25(word0xE000)
+R	0xFF,FF + 1,5
+R	0|axis|0,5|1/3+1
+R	1 (true) as ans and as #n
+R	1 + 5 choose
+R	1 + save(20,001 ones, "s22")
+R	1 = ABC
+R	1 GB to Gb
+R	1 MB to Mb
+R	1 m 80 to cm
+R	1 text
+R	1(C(e C1
+R	1(C(ℯC1
+R	1+foo
+R	1+func2()
+R	1.21 (it on)
+R	1.5 E3
+R	1.5e3 Cm
+R	1.5k + 2 to cm
+R	1.5m80
+R	1.65V→code2048(LSB0.805664mV)
+R	1/(1/R1 + 1/R2)
+R	1/2 a cup
+R	1/R1 + 1/R2
+R	1/π0,5
+R	10 meno 3
+R	10 to USD
+R	10% de 5²
+R	100 ch
+R	100 ch to kW
+R	100 km per 2 h
+R	100 kmh^-1
+R	100 kmh⁻¹
+R	100 kmh⁻¹ / (1 km/h)
+R	100 sek
+R	100 to km
+R	100 to m
+R	10:1
+R	10timesthevoltage=20dB
+R	10メートル/2の半分
+R	12abc
+R	13 dbm
+R	15 de 200
+R	15 di 200
+R	15% W N
+R	15% de (3)
+R	15% de 200
+R	15% di 200
+R	15% off A
+R	15% off N
+R	16 m² factorial
+R	1920x1080
+R	1:1
+R	1:3
+R	1:3 / 7|2:5+5
+R	1ee3
+R	1h75
+R	1mod
+R	2	imes10^3
+R	2	imes10^{-3}
+R	2 Kin
+R	2 Mb
+R	2 Spalten (x und y)
+R	2 TL
+R	2 \t + \t + at + t1
+R	2 a la 3
+R	2 a raiz de 3
+R	2 abxy
+R	2 al cubo
+R	2 alla 3
+R	2 an
+R	2 h 30
+R	2 hoch 10
+R	2 hoch −3
+R	2 kg d'or
+R	2 length1
+R	2 mais real(3+4i)
+R	2 of 3
+R	2 ons
+R	2 pin
+R	2 por 3
+R	2 t + \t + at + t1
+R	2 to km
+R	2 × budget²
+R	2% mod
+R	2((max59,32))
+R	2*x1
+R	2+3 to kg
+R	2+co+3
+R	2,5 fois 3
+R	2,5 kali 3
+R	2,5 mais 3
+R	2,5 mal 3
+R	2,5 per 3
+R	2/3 de 9
+R	2/3 di 9
+R	20 to K
+R	200 at 15%
+R	200→15.9375(word0xFF)
+R	2026-12-06T1811
+R	2026-W49
+R	2027-04-01 (Do)
+R	25 Grad Celsius in Fahrenheit
+R	250 kcal by (1/2)× 100 g
+R	250 kcal by 100 g
+R	250 kcal por 100 g
+R	255 to int8
+R	2:1
+R	2A1x + 1
+R	2M to km
+R	2R1
+R	2R1²
+R	2^gm
+R	2^nto
+R	2^x2
+R	2bqub
+R	2budget
+R	2budget²
+R	2cosec²(1)
+R	2diff(foo, bar)
+R	2expense
+R	2m2
+R	2mathrm{g}
+R	2pie
+R	2tg + 1
+R	2x1
+R	2x1 − x2
+R	2x2 + 1
+R	2x2y3
+R	2x3
+R	2xy3
+R	2π の3分の1
+R	3 " x4"
+R	3 + 10% de 200
+R	3 + save(kk; q9)
+R	3 Kid
+R	3 Rho
+R	3 USD2
+R	3 ans et 6 mois
+R	3 dan 4
+R	3 dx
+R	3 m to dry
+R	3 mas 4
+R	3 mil mais 5
+R	3 mil más 5
+R	3 piu 4
+R	3 pkm
+R	3 plus 4 fois 5
+R	3 plus 4 mal 5
+R	3 por 5 m
+R	3 quad
+R	3 sqFt
+R	3 to m
+R	3 und 4
+R	3 usd2
+R	3 ∫(x, x) dt
+R	3!rem(
+R	3!² factorial
+R	3*A4
+R	3*E1
+R	3*Tm
+R	3*h2 to g
+R	3*m2
+R	30 Grad
+R	30 sek
+R	30degreepm1degree
+R	30fractionbits
+R	30pm1degree
+R	30° = al
+R	320-de-dark
+R	320x640/de
+R	320x640/es/fs
+R	320x640/ja/dark
+R	360x740/de
+R	360x740/en
+R	360x740/en/
+R	360x740/es
+R	360x740/id
+R	360x740/it
+R	360x740/ja
+R	360x740/ko
+R	360x740/pt-BR
+R	360x740/zh-TW
+R	3:4
+R	3C2
+R	3x1 + x2
+R	3x4
+R	4 + x40%
+R	4261abfc9132
+R	4:3 + 1
+R	5 + E3
+R	5 + xab
+R	5 AN
+R	5 An
+R	5 C2
+R	5 E3m
+R	5 E3m²
+R	5 J2
+R	5 M to L
+R	5 Mb
+R	5 Sek
+R	5 USD2
+R	5 V by 2 A
+R	5 V per 2 A
+R	5 Zoll in cm
+R	5 Ztr
+R	5 aN fois 2
+R	5 an
+R	5 at 3 €
+R	5 by 3
+R	5 ch
+R	5 ch to m
+R	5 ch2
+R	5 em
+R	5 fois ans
+R	5 foo((
+R	5 ft 3
+R	5 ft 6
+R	5 ft 6 + 1 ft
+R	5 ft 6 to cm
+R	5 gm2
+R	5 gn
+R	5 gn + 1
+R	5 h 3
+R	5 km as m
+R	5 km of 3
+R	5 kvar
+R	5 lb 3
+R	5 m a pie
+R	5 m by 3 m
+R	5 m en cm
+R	5 m para cm
+R	5 m por 3 m
+R	5 mais
+R	5 mal
+R	5 mb/s
+R	5 mbox
+R	5 mil
+R	5 mil to mm
+R	5 min 3
+R	5 min 30
+R	5 mnt
+R	5 mod
+R	5 mt
+R	5 nCr
+R	5 pie
+R	5 pie a m
+R	5 sqft3
+R	5 sqm2
+R	5 to nCr
+R	5 to nPr
+R	5 to unit
+R	5 x2
+R	5*AU
+R	5*J2
+R	5*au
+R	5*ch2
+R	5*cm4
+R	5*gm2
+R	5*gn
+R	5*m2
+R	5*ml
+R	5*uAh7
+R	5.5 to float32
+R	5/Ft
+R	500 gr
+R	5C2
+R	5P2
+R	5\bmod
+R	5degC
+R	5k to cm
+R	5m30s
+R	5plus3
+R	5pulgadas a cm
+R	5sind
+R	5sind 30
+R	6 " x4"
+R	6 buah
+R	6 minus 2 per 4
+R	6 pcs
+R	6 por 2
+R	60 km per ora in m/s
+R	60 km/h by 2 h
+R	60 km/h por 2 h
+R	640-en
+R	6:2
+R	7 abx
+R	7 mod
+R	7 mod (sci[2, 3])
+R	7 quad
+R	740x360/de
+R	9	ext{$}
+R	9 to cm
+R	9.8 m/sec2
+R	90 km by 2 h
+R	90 km por 2 h
+R	900x1000/de
+R	95 B6 8E 9A 89 BB 82 AF
+R	9mathrm{kg}
+R	9mathrm{m}div2,x
+R	= inside (NG-83)
+R	= on
+R	A add B
+R	A factorial
+R	A per 100 g
+R	A,2A68
+R	A.2A6
+R	A.2A68
+R	A0,2
+R	A1
+R	A15
+R	A1x
+R	A1y
+R	A2
+R	A2 3B1
+R	A22
+R	A3
+R	A4
+R	A4 × 2
+R	A4, B3
+R	A4B
+R	A4B3
+R	A4B3C2D1
+R	A4BC3
+R	AA   B
+R	AA,2
+R	AA.2
+R	AA01
+R	AA02
+R	AA03
+R	AA04
+R	AA05
+R	AA06
+R	AA07
+R	AAB
+R	AB
+R	AB + BC + CA
+R	AB-1
+R	AB-2
+R	AB-3
+R	AB0
+R	AB01
+R	AB02
+R	AB09
+R	AB1
+R	AB2
+R	AB3
+R	AB??
+R	ABCD
+R	AC
+R	AC1032
+R	ACDT
+R	ACST
+R	AEDT
+R	AEST
+R	AF
+R	AF..
+R	AF01
+R	AF02
+R	AF03
+R	AF04
+R	AF05
+R	AF06
+R	AF07
+R	AF08
+R	AG01
+R	AG02
+R	AG03
+R	AG04
+R	AG05
+R	AKDT
+R	AKST
+R	AL01a
+R	AL01b
+R	AL02
+R	AL03
+R	AL04
+R	AL05
+R	AL06
+R	AL07
+R	AL08
+R	AL09
+R	AMT
+R	AN-1
+R	AN01
+R	AP01
+R	AP02
+R	AP03
+R	AP04
+R	AP05
+R	AP06
+R	AP07
+R	AP08
+R	AP09
+R	AP10
+R	AP11
+R	AP12
+R	AP13
+R	AP14
+R	AR01
+R	AR02
+R	AR02b
+R	AR03
+R	AR04
+R	AR05
+R	AR06
+R	AR07
+R	AR08
+R	ARC
+R	ART
+R	AS01
+R	AS02
+R	AS03
+R	AS04
+R	AST
+R	AT01
+R	AT02
+R	AT03
+R	AT04
+R	AT05
+R	AT06
+R	AU01
+R	AU02
+R	AU03
+R	AU04
+R	AU05
+R	AU06
+R	AU07
+R	AU08
+R	AU09
+R	AU10
+R	AU11
+R	AWST
+R	Age
+R	Ans
+R	At most 201 rows
+R	Atm
+R	B1
+R	B1 B2
+R	B12
+R	B3
+R	B4
+R	BA
+R	BA..
+R	BA01
+R	BA02
+R	BA03
+R	BA04
+R	BA05
+R	BA06
+R	BA07
+R	BD01
+R	BD02
+R	BD03
+R	BG-1
+R	BK01
+R	BK02
+R	BK03
+R	BK04
+R	BK05
+R	BK06
+R	BK07
+R	BK08
+R	BK09
+R	BK10
+R	BK11
+R	BK12
+R	BK13
+R	BN1
+R	BN2
+R	BR
+R	BR-ERR
+R	BR01
+R	BR02
+R	BR03
+R	BR04
+R	BR05
+R	BR06
+R	BR07
+R	BRT
+R	BS01
+R	BS02
+R	BS03
+R	BS04
+R	BS05
+R	BST
+R	BT
+R	BT..
+R	BT01
+R	BT02
+R	BT03
+R	BT04
+R	BT05
+R	BT06
+R	Bad
+R	Brot
+R	C1
+R	C10
+R	C11
+R	C2
+R	C3
+R	C3D01
+R	C3D02
+R	C3D03
+R	C3D04
+R	C3D05
+R	C3D06
+R	C4
+R	C5
+R	C6
+R	C8
+R	C9
+R	CA
+R	CA..
+R	CA01
+R	CA02
+R	CA03
+R	CA04
+R	CA05
+R	CA06
+R	CA07
+R	CAT
+R	CBF43926
+R	CC01
+R	CC02
+R	CC03
+R	CC04
+R	CC05
+R	CC06
+R	CC07
+R	CD
+R	CD01
+R	CD02
+R	CD03
+R	CD04
+R	CD05
+R	CD06
+R	CD1
+R	CD2
+R	CDT
+R	CE01
+R	CE02
+R	CE03
+R	CEST
+R	CET
+R	CF
+R	CF..
+R	CF01
+R	CF02
+R	CF03
+R	CF04
+R	CF05
+R	CF06
+R	CF07
+R	CF08
+R	CF09
+R	CK01
+R	CK02
+R	CK03
+R	CK04
+R	CK05
+R	CK06
+R	CL
+R	CL..
+R	CL01
+R	CL02
+R	CL03
+R	CLST
+R	CLT
+R	CN-1
+R	CP01
+R	CP02
+R	CP03
+R	CP04
+R	CP05
+R	CP06
+R	CPU ×
+R	CR00
+R	CR01
+R	CR02
+R	CR03
+R	CR04
+R	CR05
+R	CR06
+R	CR07
+R	CR08
+R	CS
+R	CS..
+R	CS01
+R	CS02
+R	CS03
+R	CS04
+R	CS05
+R	CS06
+R	CS07
+R	CS08
+R	CS09
+R	CS10
+R	CS11
+R	CS12
+R	CST
+R	CT01
+R	CT02
+R	CT03
+R	CT04
+R	CT05
+R	CT06
+R	CT07
+R	CU01
+R	CU02
+R	CU03
+R	CV −70
+R	CV01
+R	CV02
+R	CV03
+R	CV03b
+R	CV04
+R	CV05
+R	CV06
+R	CV07
+R	CV08
+R	CV09
+R	CV10
+R	CV11
+R	CW01
+R	CW02
+R	CW03
+R	CW04
+R	Characters as seen
+R	Ci(x) + Cu
+R	Condition (C2)
+R	Copy
+R	Copy as LaTeX
+R	D/A of code 3000
+R	D0
+R	DA
+R	DA31
+R	DA32
+R	DD01
+R	DD02
+R	DE01
+R	DE02
+R	DE03
+R	DE04
+R	DF01
+R	DF02
+R	DF03
+R	DF04
+R	DG
+R	DG..
+R	DG01
+R	DG02
+R	DG03
+R	DG04
+R	DG05
+R	DG06
+R	DK01
+R	DK02
+R	DK03
+R	DK04
+R	DL
+R	DL-01 ans and #n
+R	DL..
+R	DL01
+R	DL02
+R	DL03
+R	DL04
+R	DL05
+R	DL06
+R	DL07
+R	DL??
+R	DN01
+R	DN02
+R	DN03
+R	DN04
+R	DN05
+R	DN06
+R	DN07
+R	DN08
+R	DN09
+R	DN??
+R	DS
+R	DS-ERR
+R	DS01
+R	DS02
+R	DS03
+R	DS04
+R	DS05
+R	DT01
+R	DT02
+R	DT03
+R	DT03b
+R	DT04
+R	DUP
+R	Decision (C1)
+R	Del
+R	Depth (y)
+R	Disk
+R	E := mgh
+R	E lam
+R	E01
+R	E02
+R	E03
+R	E04
+R	E05
+R	E06
+R	E07
+R	E08
+R	E09
+R	E1
+R	E10
+R	E100
+R	E101
+R	E11
+R	E12
+R	E12 m
+R	E13
+R	E14
+R	E15
+R	E16
+R	E17
+R	E18
+R	E19
+R	E2
+R	E20
+R	E21
+R	E22
+R	E23
+R	E24
+R	E25
+R	E26
+R	E27
+R	E28
+R	E29
+R	E3
+R	E30
+R	E31
+R	E32
+R	E33
+R	E34
+R	E35
+R	E36
+R	E37
+R	E38
+R	E39
+R	E40
+R	E41
+R	E42
+R	E43
+R	E44
+R	E45
+R	E46
+R	E47
+R	E48
+R	E49
+R	E5
+R	E50
+R	E51
+R	E52
+R	E53
+R	E54
+R	E55
+R	E56
+R	E57
+R	E58
+R	E59
+R	E60
+R	E61
+R	E62
+R	E63
+R	E64
+R	E65
+R	E66
+R	E67
+R	E68
+R	E69
+R	E70
+R	E71
+R	E72
+R	E73
+R	E74
+R	E75
+R	E76
+R	E77
+R	E78
+R	E79
+R	E80
+R	E81
+R	E82
+R	E83
+R	E84
+R	E85
+R	E86
+R	E87
+R	E88
+R	E89
+R	E90
+R	E91
+R	E92
+R	E93
+R	E94
+R	E95
+R	E96
+R	E97
+R	E98
+R	E99
+R	EAT
+R	EDT
+R	EK01
+R	EK02
+R	EK03
+R	EK04
+R	EK05
+R	EK06
+R	EK07
+R	EK08
+R	EK09
+R	EK10
+R	EK11
+R	EK12
+R	EK13
+R	EK14
+R	EK15
+R	EK16
+R	EN01
+R	EN02
+R	EN03
+R	EN04
+R	EN05
+R	ERR
+R	ES01
+R	ES02
+R	ES03
+R	ES04
+R	EST
+R	EU
+R	EU-ERR
+R	EU01
+R	EU02
+R	EU03
+R	EU04
+R	EU05
+R	EU06
+R	EU07
+R	EU08
+R	EU09
+R	EU10
+R	EU11
+R	EU12
+R	EU13
+R	EU14
+R	EV1
+R	EV4
+R	EV5
+R	Edge
+R	Edit exp
+R	Egal
+R	Ein
+R	F y axis
+R	F(tax, ma)
+R	F1
+R	F1 F2 D3
+R	F4D
+R	FA
+R	FA01
+R	FA02
+R	FA03
+R	FB
+R	FE01
+R	FE02
+R	FE03
+R	FELL
+R	FF
+R	FF.8
+R	FFFF
+R	FG
+R	FG01
+R	FG02
+R	FK
+R	FK01
+R	FK02
+R	FK03
+R	FK04
+R	FK05
+R	FL
+R	FL..
+R	FL01
+R	FL02
+R	FL03
+R	FL04
+R	FL05
+R	FN01
+R	FN02
+R	FN03
+R	FN04
+R	FN05
+R	FP-04 #n in a box
+R	FR
+R	FR01
+R	FR02
+R	FR03
+R	FR04
+R	FR05
+R	FR06
+R	FR07
+R	FU
+R	FU..
+R	FU01
+R	FU02
+R	FU03
+R	FU04
+R	FU05
+R	Fa
+R	Fein (61×61)
+R	FirstMinute231
+R	Ft
+R	F₁ = 2m*a_x
+R	G01
+R	G02
+R	G03
+R	G04
+R	G05
+R	G06
+R	G07
+R	G08
+R	G09
+R	G10
+R	G11
+R	G12
+R	G13
+R	G14
+R	G15
+R	G16
+R	G17
+R	G18
+R	G19
+R	G20
+R	GA01
+R	GA02
+R	GA03
+R	GA04
+R	GA05
+R	GA06
+R	GA07
+R	GA08
+R	GA11
+R	GA12
+R	GA13
+R	GA14
+R	GA15
+R	GA16
+R	GA17
+R	GC01
+R	GC02
+R	GC03
+R	GC04
+R	GC05
+R	GC06
+R	GC07
+R	GC08
+R	GC09
+R	GC10
+R	GC11
+R	GC12
+R	GC13
+R	GC14
+R	GC15
+R	GE01
+R	GE02
+R	GE03
+R	GE04
+R	GE05
+R	GE06
+R	GE07
+R	GE08
+R	GE1
+R	GE2
+R	GE3
+R	GE4
+R	GET
+R	GL-ERR
+R	GL01
+R	GL02
+R	GL03
+R	GL04
+R	GL05
+R	GL06
+R	GL07
+R	GL08
+R	GL09
+R	GMP
+R	GMT-5
+R	GR
+R	GR-ERR
+R	GR01
+R	GR02
+R	GR03
+R	GR04
+R	GR05
+R	GR06
+R	GR07
+R	GR08
+R	GR09
+R	GR10
+R	GR11
+R	GR12
+R	GS00
+R	GS01
+R	GS02
+R	GS03
+R	GS04
+R	GS05
+R	GS06
+R	GS07
+R	GS08
+R	GST
+R	GT-ERR
+R	GT01
+R	GT02
+R	GT03
+R	GT04
+R	GT05
+R	GT06
+R	GT07a
+R	GT07b
+R	GT07c
+R	GT07d
+R	GT08
+R	GT09
+R	GT10a
+R	GT10b
+R	GT10c
+R	GV01
+R	GV02
+R	GV03
+R	GV04
+R	GV05
+R	GV06
+R	GW-ERR
+R	GW01
+R	GW02
+R	GW03
+R	GW04
+R	GW05
+R	GW06
+R	Giac 1.2
+R	Giac 7
+R	Giac {0}
+R	Giac（1.2）
+R	Gift
+R	Go
+R	Good
+R	Grob (25×25)
+R	HC0
+R	HC01
+R	HC02
+R	HC03
+R	HC04
+R	HC05
+R	HC06
+R	HC07
+R	HE01
+R	HE02
+R	HE03
+R	HE04
+R	HEAD
+R	HG
+R	HG01
+R	HG02
+R	HG03
+R	HG04
+R	HG05
+R	HG06
+R	HG07
+R	HG08
+R	HG09
+R	HKT
+R	HP
+R	HP01
+R	HP02
+R	HP03
+R	HP04
+R	HP05
+R	HST
+R	HT01
+R	HT01a
+R	HT01b
+R	HT02
+R	HT03
+R	HT04a
+R	HT04b
+R	HT04c
+R	HV-1a
+R	HV-1b
+R	HV-1c
+R	HV-2
+R	HV-3
+R	HV-4
+R	HV-6
+R	Height (z)
+R	Hi 5
+R	Hi!
+R	Hint
+R	Home
+R	J2
+R	J4
+R	JR01
+R	JR02
+R	JR03
+R	JR04
+R	JR05
+R	JR06
+R	JR08
+R	JST
+R	JST-9
+R	K(x1)
+R	K1
+R	K1-1
+R	K8
+R	K8-00
+R	K8-01
+R	K8-02
+R	K8-03
+R	K8-04
+R	K8-05
+R	K8-ERR
+R	K8-T
+R	KA01
+R	KA02
+R	KA03
+R	KA04
+R	KA05
+R	KA06
+R	KA07
+R	KB
+R	KB0
+R	KD01
+R	KD02
+R	KD03
+R	KD04
+R	KD05
+R	KE01
+R	KE02
+R	KE03
+R	KK
+R	KN01
+R	KN02
+R	KN03
+R	KN04
+R	KN05
+R	KN06
+R	KN07
+R	KN08
+R	KV01
+R	KV01b
+R	KV02
+R	KV03
+R	KV04
+R	KV05
+R	KV06
+R	KV07
+R	KV08
+R	KW
+R	KW1
+R	KW4
+R	Ka
+R	Kb
+R	Kc
+R	Kg
+R	Ki
+R	Kid
+R	Km
+R	Kmt
+R	KΩ
+R	L2
+R	LA01
+R	LA02
+R	LA03
+R	LA04
+R	LA05
+R	LA06
+R	LA07
+R	LA08
+R	LA09
+R	LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),
+R	LF-1
+R	LF01
+R	LF02
+R	LK
+R	LK-
+R	LK-ERR
+R	LK..
+R	LK01
+R	LK02
+R	LK03
+R	LK04
+R	LK05
+R	LK06
+R	LK07
+R	LK08
+R	LN01
+R	LN02
+R	LN03
+R	LN04
+R	LN05
+R	LN06
+R	LN07
+R	LS
+R	LS-ERR
+R	LS..
+R	LS01
+R	LS02
+R	LS03
+R	LS04
+R	LS05
+R	LS06
+R	LT
+R	LT..
+R	LT00
+R	LT01
+R	LT02
+R	LT03
+R	LT04
+R	LT05
+R	LT06
+R	LT07
+R	LW
+R	LW01
+R	LW02
+R	LW03
+R	LW04
+R	LW05
+R	LW06
+R	LW07
+R	LW1
+R	LW4
+R	Last
+R	Le
+R	Loan
+R	Loan 200,000 · 25 years
+R	Loan 300,000 · 30 years
+R	Loan 500,000,000 · 20 years
+R	M+ of 5 ± 0.1 and of 3
+R	M+ of save(9, "i1i")
+R	MA01
+R	MA02
+R	MA03
+R	MA04
+R	MA05
+R	MA06
+R	MA07
+R	MA08
+R	MA09
+R	MA10
+R	MC/DC
+R	MD01
+R	MD02
+R	MD03
+R	MD04
+R	MD05
+R	MD06
+R	MD07
+R	MD08
+R	MD09
+R	MD10
+R	MD11
+R	MD12
+R	MDT
+R	MF01
+R	MF02
+R	MH01
+R	MH02
+R	MH03-
+R	MH04-
+R	MK01
+R	MK02
+R	MK03
+R	MK04
+R	MK05
+R	MK06
+R	MK07
+R	MK08
+R	MK09
+R	ML01
+R	ML02
+R	ML03
+R	ML04
+R	ML05
+R	ML06
+R	ML07
+R	ML08
+R	ML09
+R	ML10
+R	ML11
+R	ML12
+R	ML13
+R	ML14
+R	ML15
+R	ML16
+R	ML30
+R	MPFR
+R	MR
+R	MR × 3
+R	MR × 3 V
+R	MS01
+R	MS02
+R	MS03
+R	MS04
+R	MSK
+R	MST
+R	MT01
+R	MT02
+R	MT03
+R	MT04
+R	MT05
+R	MU
+R	MU..
+R	MU01
+R	MU02
+R	MU03
+R	MV01
+R	MV02
+R	MV03
+R	MV04
+R	MV05
+R	MV06
+R	MV07
+R	MV08
+R	MV09
+R	MV10
+R	MV11
+R	MV12
+R	MV13
+R	MV14
+R	MV15
+R	MV16
+R	MV17
+R	MV18
+R	MV19
+R	MV20
+R	MV21
+R	MV22
+R	MV23
+R	MV24
+R	MV25
+R	MV26
+R	MV27
+R	MV28
+R	MV29
+R	MV30
+R	MV31
+R	MV32
+R	MV33
+R	MV34
+R	MV35
+R	MV36
+R	MV40
+R	MV41
+R	MV42
+R	MV43
+R	MV44
+R	MV45
+R	MV46
+R	MV47
+R	MV48
+R	MV49
+R	MV50
+R	MV51
+R	MV52
+R	MV53
+R	Ma
+R	Mai, 1,5
+R	Mare
+R	Mass
+R	Math.round
+R	Mb
+R	Min MiN add ramp Ramp foR coR doF Tau
+R	N1 m1
+R	N1 m1 rad-1
+R	NC01
+R	NC02
+R	NC03
+R	NC04
+R	NC05
+R	NC06
+R	ND01
+R	ND02
+R	ND02a
+R	ND02b
+R	ND03
+R	ND04
+R	ND05
+R	ND06
+R	ND06a
+R	ND06b
+R	ND06c
+R	ND07
+R	ND08
+R	ND09
+R	ND10
+R	ND11
+R	ND12
+R	NE01
+R	NE02
+R	NE03
+R	NE04
+R	NE05
+R	NE06
+R	NEW
+R	NF01
+R	NF02
+R	NF03
+R	NFC
+R	NFKC
+R	NG
+R	NG-1
+R	NG-10
+R	NG-100
+R	NG-102
+R	NG-11
+R	NG-114
+R	NG-115
+R	NG-12
+R	NG-125
+R	NG-127
+R	NG-128
+R	NG-13
+R	NG-130
+R	NG-133
+R	NG-134
+R	NG-135
+R	NG-136
+R	NG-137
+R	NG-138
+R	NG-146
+R	NG-15
+R	NG-159
+R	NG-164
+R	NG-165
+R	NG-17
+R	NG-174
+R	NG-18
+R	NG-19
+R	NG-201
+R	NG-203
+R	NG-205
+R	NG-207
+R	NG-209
+R	NG-21
+R	NG-211
+R	NG-215
+R	NG-216
+R	NG-22
+R	NG-221
+R	NG-222
+R	NG-223
+R	NG-224
+R	NG-234
+R	NG-235
+R	NG-3
+R	NG-30
+R	NG-31
+R	NG-313
+R	NG-314
+R	NG-315
+R	NG-316
+R	NG-317
+R	NG-318
+R	NG-319
+R	NG-320
+R	NG-326
+R	NG-329
+R	NG-33
+R	NG-331
+R	NG-333
+R	NG-335
+R	NG-336
+R	NG-34
+R	NG-342
+R	NG-344
+R	NG-346
+R	NG-348
+R	NG-35
+R	NG-357
+R	NG-36
+R	NG-37
+R	NG-379
+R	NG-38
+R	NG-380
+R	NG-39
+R	NG-40
+R	NG-400
+R	NG-401
+R	NG-412
+R	NG-413
+R	NG-415
+R	NG-424
+R	NG-429
+R	NG-430
+R	NG-431
+R	NG-45
+R	NG-46
+R	NG-48
+R	NG-500
+R	NG-509
+R	NG-510
+R	NG-511
+R	NG-512
+R	NG-52
+R	NG-536
+R	NG-545
+R	NG-554
+R	NG-557
+R	NG-559
+R	NG-560
+R	NG-561
+R	NG-562
+R	NG-563
+R	NG-564
+R	NG-565
+R	NG-567
+R	NG-572
+R	NG-573
+R	NG-575
+R	NG-583
+R	NG-68
+R	NG-69
+R	NG-70
+R	NG-71
+R	NG-712
+R	NG-72
+R	NG-73
+R	NG-734
+R	NG-735
+R	NG-747
+R	NG-75
+R	NG-755
+R	NG-77
+R	NG-78
+R	NG-79
+R	NG-800
+R	NG-813
+R	NG-815
+R	NG-82
+R	NG-820
+R	NG-821
+R	NG-823
+R	NG-83
+R	NG-84
+R	NG-85
+R	NG-86
+R	NG-87
+R	NG-88
+R	NG-89
+R	NG-9
+R	NG-90
+R	NG-903
+R	NG-905
+R	NG-91
+R	NG-92
+R	NG-93
+R	NG-96
+R	NG-99
+R	NL01
+R	NL02
+R	NL03
+R	NL04
+R	NL05
+R	NL06
+R	NL07
+R	NL08
+R	NL09
+R	NL10
+R	NN01
+R	NN02
+R	NOT READ
+R	NP01
+R	NP02
+R	NP03
+R	NP04
+R	NP05
+R	NPT
+R	NR01a
+R	NR01b
+R	NR02
+R	NR03a
+R	NR03b
+R	NR03c
+R	NR04
+R	NR05
+R	NR06
+R	NR07
+R	NR08
+R	NT01
+R	NT02
+R	NT03
+R	NT04
+R	NT05
+R	NT06
+R	NT07
+R	NT08
+R	NT09
+R	NT10
+R	NU01
+R	NU02
+R	NU03
+R	NU04
+R	NU05
+R	NU06
+R	NULL
+R	NV
+R	NV..
+R	NV01
+R	NV02
+R	NV03
+R	NV04
+R	NV05
+R	NV06
+R	NV07
+R	NV08
+R	NV09
+R	NV10
+R	NV11
+R	NV12
+R	NV13
+R	NW  seed
+R	NW01
+R	NW02
+R	NW03
+R	NW04
+R	NW05
+R	NW06
+R	NW07
+R	NW08
+R	NW09
+R	NW10
+R	NW11
+R	NW12
+R	NW13
+R	NZDT
+R	NZST
+R	NaN
+R	Nm
+R	NmN
+R	Normal (41×41)
+R	Ns
+R	P01 4 000
+R	P1
+R	P2
+R	P3
+R	P4
+R	P5
+R	PA01
+R	PA02
+R	PA03
+R	PA04
+R	PA05
+R	PA06
+R	PASS
+R	PB01
+R	PB02
+R	PB03
+R	PB04
+R	PB05
+R	PB06
+R	PB07
+R	PB08
+R	PC01
+R	PC02
+R	PC03
+R	PC04
+R	PC05
+R	PD01
+R	PDT
+R	PE01
+R	PE02
+R	PE03
+R	PE04
+R	PE05
+R	PE06
+R	PERF
+R	PET
+R	PF01
+R	PF02
+R	PF03
+R	PF04
+R	PG
+R	PG01
+R	PG02
+R	PG03
+R	PG04
+R	PG05
+R	PG06
+R	PG07
+R	PG08
+R	PG09
+R	PG10
+R	PG11
+R	PHT
+R	PICK
+R	PKT
+R	PP-1
+R	PR01
+R	PR02
+R	PR03
+R	PR04
+R	PR05
+R	PR06
+R	PR07
+R	PR08
+R	PR09
+R	PR10
+R	PR11
+R	PR12
+R	PR13
+R	PR14
+R	PR15
+R	PR16
+R	PS01
+R	PS02
+R	PS03
+R	PS04
+R	PS05
+R	PS06
+R	PS07
+R	PS08
+R	PST
+R	PT01
+R	PT02
+R	PT03
+R	PT04
+R	PT05
+R	PT06
+R	PT07
+R	PU01
+R	PU02
+R	PU03
+R	PU04
+R	PU05
+R	PU06
+R	PU07
+R	PU08
+R	Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil
+R	Pins
+R	Plan 1
+R	Plan 2
+R	Port
+R	Prescaler24,N=60,000(50Hz,error0%;register59,999)
+R	Prescaler256,N=62,500(1Hz,error0%;register62,499)
+R	Prescaler64,N=250(1kHz,error0%;register249)
+R	QC01
+R	QC02
+R	QC03
+R	QC04
+R	QN01
+R	QN02
+R	QN03
+R	QRF-31
+R	QRF-36
+R	QRF-37
+R	QRF-46
+R	QRF-47
+R	QRF-54
+R	R00
+R	R1
+R	R1 R2 R1
+R	R1 R2 R3 R1
+R	R1 R2/(R1 + R2)
+R	R1 R3 R2 R4
+R	R1 R5
+R	R1×R2/(R1+R2)
+R	R2
+R	R3
+R	R4
+R	R6
+R	R6-
+R	RA01
+R	RA02
+R	RA03
+R	RA04
+R	RA05
+R	RA06
+R	RA07
+R	RB01
+R	RB02
+R	RB03
+R	RC01
+R	RC02
+R	RC03
+R	RC04
+R	RC05
+R	RC06
+R	RD-1
+R	RD-2
+R	RD-3
+R	RD-4
+R	RD-5
+R	RD-7
+R	RD-A
+R	RD-B
+R	RD01
+R	RD02
+R	RD03
+R	RD04
+R	RD05
+R	RD06
+R	RD07
+R	RD08
+R	RD09
+R	RD1
+R	RD10
+R	RD11
+R	RD12
+R	RD13
+R	RD14
+R	RD2
+R	RD3
+R	RD4
+R	RD5
+R	RD6
+R	RD7
+R	RD8
+R	RE01
+R	RE02
+R	RE03
+R	RE04
+R	RE05
+R	RE06
+R	RE1
+R	RE2
+R	REF
+R	RF01
+R	RF02
+R	RF03
+R	RF04
+R	RF05
+R	RG01
+R	RG02
+R	RG03
+R	RG04
+R	RG05
+R	RG06
+R	RG07
+R	RG08
+R	RG09
+R	RG10
+R	RG100
+R	RG101
+R	RG102
+R	RG103
+R	RG104
+R	RG105
+R	RG11
+R	RG110
+R	RG111
+R	RG112
+R	RG113
+R	RG113b
+R	RG114
+R	RG115
+R	RG116
+R	RG117
+R	RG118
+R	RG119
+R	RG12
+R	RG120
+R	RG121
+R	RG122
+R	RG123
+R	RG13
+R	RG14
+R	RG140
+R	RG141
+R	RG142
+R	RG143
+R	RG15
+R	RG16
+R	RG17
+R	RG18
+R	RG19
+R	RG20
+R	RG21
+R	RG22
+R	RG23
+R	RG24
+R	RG25
+R	RG26
+R	RG27
+R	RG28
+R	RG29
+R	RG30
+R	RG31
+R	RG32
+R	RG33
+R	RG34
+R	RG35
+R	RG36
+R	RG37
+R	RG38
+R	RG39
+R	RG40
+R	RG41
+R	RG42
+R	RG43
+R	RG44
+R	RG45
+R	RG46
+R	RG47
+R	RG48
+R	RG49
+R	RG50
+R	RG51
+R	RG52
+R	RG53
+R	RG54
+R	RG58
+R	RG59
+R	RG60
+R	RG61
+R	RG62
+R	RG63
+R	RG64
+R	RG65
+R	RG66
+R	RG67
+R	RG68
+R	RG69
+R	RG70
+R	RG700
+R	RG71
+R	RG72
+R	RG73
+R	RG74
+R	RG75
+R	RG76
+R	RG77
+R	RG78
+R	RG79
+R	RG80
+R	RG90
+R	RG91
+R	RG92
+R	RG93
+R	RG94
+R	RG95
+R	RG96
+R	RG97
+R	RG98
+R	RG99
+R	RGJ1
+R	RGJ2
+R	RGJ3
+R	RK1
+R	RL01
+R	RL02
+R	RL03
+R	RL04
+R	RL05
+R	RL06
+R	RN1
+R	RP01
+R	RP02
+R	RP03
+R	RP04
+R	RP05
+R	RP06
+R	RP07
+R	RP08
+R	RP09
+R	RP10
+R	RP11
+R	RP12
+R	RP13
+R	RPN
+R	RR
+R	RR..
+R	RR01
+R	RR02
+R	RR03
+R	RR04
+R	RR05
+R	RR06
+R	RR07
+R	RR08
+R	RR09
+R	RR10
+R	RR11
+R	RR12
+R	RR13
+R	RR14
+R	RR15
+R	RS0
+R	RS01
+R	RS02
+R	RS03
+R	RS09
+R	RS10
+R	RS11
+R	RT01
+R	RT02
+R	RT03
+R	RT04
+R	RT05
+R	RU01
+R	RU02
+R	RU03
+R	RU04
+R	RU05
+R	RU06
+R	RU07
+R	RU08
+R	RV01
+R	RV02
+R	RV03
+R	RV04
+R	RV05
+R	RV05-pre
+R	RV06
+R	RV07
+R	RV08
+R	RV09
+R	RV10
+R	RV11
+R	RV12
+R	RV13
+R	RV14
+R	RV15
+R	RW  seed
+R	RW01
+R	RW02
+R	RW03
+R	RW04
+R	RW05
+R	RW06
+R	RW07
+R	RW08
+R	RW09
+R	RW11
+R	RW12
+R	Riga
+R	S1
+R	S1G1D0P0
+R	S2
+R	SA
+R	SA..
+R	SA00
+R	SA01
+R	SA02
+R	SA03
+R	SAST
+R	SB38a
+R	SB38b
+R	SB39a
+R	SB39b
+R	SB39c
+R	SB39d
+R	SB39e
+R	SC01
+R	SC02
+R	SC03
+R	SC04
+R	SD
+R	SD..
+R	SD01
+R	SD01b
+R	SD02
+R	SD03
+R	SD04
+R	SD05
+R	SD06
+R	SD07
+R	SD08
+R	SD09
+R	SE01
+R	SE02
+R	SE03
+R	SE04
+R	SE05
+R	SE06
+R	SE07
+R	SE08
+R	SELF
+R	SF01
+R	SF02
+R	SF03
+R	SF04
+R	SF05
+R	SF06
+R	SF07
+R	SF08
+R	SF09
+R	SF10
+R	SF11
+R	SG
+R	SG..
+R	SG01
+R	SG02
+R	SG03
+R	SG04
+R	SG05
+R	SG06
+R	SG07
+R	SG08
+R	SG09
+R	SG10
+R	SGT
+R	SH01
+R	SH02
+R	SH03
+R	SH04
+R	SH05
+R	SHA-1
+R	SHA-256
+R	SK01
+R	SK02
+R	SK03
+R	SK04
+R	SK05
+R	SK06
+R	SK07
+R	SK08
+R	SK10
+R	SL-1
+R	SL-2
+R	SL-3
+R	SL-4
+R	SL-5
+R	SL-6
+R	SL-7
+R	SL01
+R	SL02
+R	SL03
+R	SN
+R	SN..
+R	SN01
+R	SN02
+R	SN03
+R	SN04
+R	SN05
+R	SN06
+R	SN07
+R	SN08
+R	SN09
+R	SN10
+R	SN11
+R	SN12
+R	SN13
+R	SN14
+R	SP01
+R	SP02
+R	SP03
+R	SP04
+R	SP05
+R	SP06
+R	SP07
+R	SP08
+R	SR01
+R	SR02
+R	SR03
+R	SR04
+R	SR07
+R	SR08
+R	SR09
+R	SR10
+R	SR11
+R	SR12
+R	SR13
+R	SS
+R	SS..
+R	SS00
+R	SS01
+R	SS02
+R	SS03
+R	SS04
+R	ST
+R	ST..
+R	ST01
+R	ST02
+R	ST03
+R	ST04
+R	ST05
+R	ST11
+R	ST12
+R	ST13
+R	ST14
+R	STEP
+R	SU01
+R	SU02
+R	SU03
+R	SU04
+R	SV −50
+R	SVG
+R	SW
+R	SW-
+R	SW..
+R	SW01
+R	SW02
+R	SW03
+R	SW04
+R	SWAP
+R	Save as CSV
+R	Sign
+R	Sure
+R	T L th0
+R	T0
+R	T01
+R	T02
+R	T03
+R	T04
+R	T05
+R	T06
+R	T0a where a = 2
+R	T1
+R	T1 = 5, T2 = 6
+R	T12
+R	T14
+R	T15
+R	T16
+R	T2
+R	T2 + 1
+R	T21
+R	T3
+R	TB01
+R	TB02
+R	TB03
+R	TB04
+R	TB05
+R	TB06
+R	TB07
+R	TC01
+R	TC02
+R	TC03
+R	TC04
+R	TC05
+R	TCPI
+R	TD01
+R	TD02
+R	TD03
+R	TD04
+R	TD05
+R	TD06
+R	TE1
+R	TE2
+R	TE3
+R	TE4
+R	TE5
+R	TG
+R	TG01
+R	TG02
+R	TG03
+R	TJ01
+R	TJ02
+R	TJ03
+R	TJ04
+R	TJ99
+R	TK01
+R	TK02
+R	TK03
+R	TK04
+R	TK05
+R	TK06
+R	TL
+R	TL01
+R	TL02
+R	TL03
+R	TL04
+R	TL05
+R	TL06
+R	TL07
+R	TN01
+R	TN02
+R	TN03
+R	TN04
+R	TN05
+R	TN06
+R	TN07
+R	TN08
+R	TN09
+R	TN10
+R	TN11
+R	TR
+R	TR..
+R	TR01
+R	TR02
+R	TR03
+R	TR04
+R	TR09
+R	TR10
+R	TR11
+R	TR12
+R	TR3b
+R	TRT
+R	TS01
+R	TS02
+R	TS03
+R	TS04
+R	TS05
+R	TS06
+R	TS07
+R	TS08
+R	TS09
+R	TS10
+R	TS11
+R	TS12
+R	TT01
+R	TT02
+R	TT03
+R	TU
+R	TU01
+R	TW01
+R	TW02
+R	Tax
+R	The line
+R	The same
+R	The total must be a number
+R	Tool
+R	U101
+R	U101b
+R	U101c
+R	U101d
+R	U102
+R	U102b
+R	U102c
+R	U103
+R	U104
+R	U105
+R	U105b
+R	U105c
+R	U105d
+R	U105e
+R	U106
+R	U106b
+R	U106c
+R	U106d
+R	U106e
+R	U107
+R	U107b
+R	U108
+R	U108b
+R	U108c
+R	U109
+R	U109b
+R	U110
+R	U111
+R	U112
+R	U113
+R	U114
+R	U114b
+R	U115
+R	U199
+R	U201
+R	U202
+R	U202b
+R	U202c
+R	U203
+R	U203b
+R	U203c
+R	U203d
+R	U301
+R	U302
+R	U303
+R	U304
+R	U399
+R	U401
+R	U401b
+R	U402
+R	U403
+R	U403b
+R	U404
+R	U405
+R	U99
+R	UA
+R	UB01
+R	UB02
+R	UB03
+R	UB04
+R	UB05
+R	UB??
+R	UC01
+R	UC02
+R	UC03
+R	UC04
+R	UC05
+R	UD01
+R	UD02
+R	UD03
+R	UD04
+R	UD05
+R	UD06
+R	UF01
+R	UF02
+R	UF03
+R	UF04
+R	UF05
+R	UF06
+R	UF07
+R	UF08
+R	UF09
+R	UF99
+R	UH01
+R	UH02
+R	UH03
+R	UH04
+R	UP
+R	UP-00
+R	UP-01
+R	UP-02
+R	UP-03
+R	UP-04
+R	UP-05
+R	UP-06
+R	UP-ERR
+R	UP01
+R	UP02
+R	UP03
+R	UP04
+R	UP05
+R	UP06
+R	UP06b
+R	UP07
+R	UP08
+R	UP09
+R	UP10
+R	UP11
+R	UP12
+R	UP13
+R	UP14
+R	UP15
+R	UP16
+R	UR
+R	UR..
+R	UR01
+R	UR02
+R	UR03
+R	UR04
+R	UR05
+R	USD2x
+R	USft
+R	UTC
+R	UTC+9
+R	UTF-8
+R	UU
+R	UU-A
+R	UU-B
+R	UU-C
+R	UU-E
+R	UU..
+R	UW01
+R	UW02
+R	UW03
+R	UYT
+R	V1
+R	VAL
+R	VE01
+R	VE02
+R	VE03
+R	VE04
+R	VE05
+R	VERTEX_POINT('',
+R	VET
+R	VT01
+R	VT02
+R	VT03
+R	VT04
+R	VT04b
+R	VT05
+R	VT06
+R	VT07
+R	VT08
+R	VT09
+R	VT10a
+R	VT10b
+R	VT11
+R	VT12
+R	VTB01
+R	VTB02
+R	Vmax
+R	W1
+R	W1 rad1
+R	WA
+R	WA10
+R	WA11
+R	WA12
+R	WA20
+R	WA21
+R	WA22
+R	WA23
+R	WA24
+R	WA25
+R	WA30
+R	WA31
+R	WA32
+R	WA33
+R	WA34
+R	WA35
+R	WA70
+R	WA71
+R	WA72
+R	WA73
+R	WA74
+R	WAT
+R	WBR
+R	WD
+R	WD..
+R	WD01
+R	WD02
+R	WD03
+R	WD04
+R	WD05
+R	WD06
+R	WE01
+R	WE02
+R	WE03
+R	WE04
+R	WE05
+R	WE06
+R	WE07
+R	WEST
+R	WET
+R	WF01
+R	WF02
+R	WF03
+R	WF04
+R	WF04b
+R	WF04c
+R	WF04d
+R	WF05
+R	WF06
+R	WF07
+R	WF08
+R	WF09
+R	WF10
+R	WF11
+R	WF12
+R	WF13
+R	WF14
+R	WF15
+R	WF15b
+R	WF16
+R	WL
+R	WL..
+R	WL01
+R	WL02
+R	WL03
+R	WL04
+R	WL05
+R	WL06
+R	WL07
+R	WL08
+R	WL09
+R	WN
+R	WN..
+R	WN01
+R	WN02
+R	WN03
+R	WN04
+R	WR1
+R	WR2
+R	WRONG  (
+R	WW-3
+R	WW-4
+R	WW-5
+R	Web (AP1 | AP2) DB
+R	Web=0.99 AP1=0.95 AP2=0.95 DB=0.999
+R	Wh
+R	Whx
+R	Width (x)
+R	With tax
+R	Zinsen (Kauf)
+R	[ \u00a0]*n[CP]r[ \u00a0]*
+R	[1, 5*kg5]
+R	[2 kg10 3]
+R	[2 km5 3]
+R	[2*m3, 3]
+R	[AA.2
+R	[data-bt]
+R	[data-h="1"]
+R	[data-i="graph"]
+R	[data-xb]
+R	[foo, bar]
+R	\Bcat
+R	\bcat\b
+R	\foo
+R	\lb\left(2\right)
+R	\mathrm{not}\,1>2
+R	\q where \q = (2*foo)
+R	\square+1
+R	\t1
+R	\text{¬}\,2x+1
+R	\text{“a\hat{}2 \{b\} \backslash{}c \sim{} \$ \# \_ \&”}
+R	\ud800
+R	\α2
+R	\ε1
+R	\σ4
+R	a "memo", here
+R	a := √2, a^2 at once
+R	a circle of no size
+R	a gap of 5°
+R	a list
+R	a name
+R	a note
+R	a raiz de 16
+R	a soma de 3, 4 e 5
+R	a text
+R	a*2 where a=cm4
+R	a/bc
+R	a0
+R	a0 a2
+R	a0 b2
+R	a0-1
+R	a0-1 a1-2 x2-3
+R	a0-1 a2-3
+R	a0-1 a3-4
+R	a0-1 x1-2
+R	a0-1 x1-2 a2-3
+R	a0-1 x1-2 b5-6
+R	a0-1 x5-6
+R	a1
+R	a1 + b1
+R	a1-2
+R	a12
+R	a12x
+R	a1b2
+R	a1b2+
+R	a1x
+R	a2
+R	a2 (kθ)
+R	a2x
+R	a2θ
+R	a4-5
+R	a4-5 x6-7
+R	aCx
+R	aa
+R	aa bb
+R	aa bb dd aa bb dd
+R	aa(x)
+R	aa210-
+R	aaaaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)
+R	aaaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)
+R	aaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)
+R	aab
+R	aabb
+R	ab1
+R	ab12
+R	ab12 + 2ab12
+R	aba
+R	abab
+R	abb
+R	abba
+R	abc
+R	abc + 1
+R	abc+
+R	abc1+
+R	abc2y
+R	abcd
+R	abcm
+R	abcx
+R	abso
+R	abu
+R	abx
+R	abxy
+R	ac(x)
+R	act
+R	ad(x)
+R	adc
+R	add 5
+R	add 5 by 6
+R	add A and B
+R	add A and B and A
+R	add A to B
+R	add up to
+R	agamma²(3)
+R	al + 1
+R	al + θ
+R	al+1
+R	al+radtodef((θ)/rad)
+R	albedo(1)
+R	algo
+R	ali
+R	all5
+R	also
+R	alt
+R	amax(x, 1)
+R	ami
+R	amin
+R	amt.*
+R	an
+R	an + 1
+R	an error
+R	angle221
+R	ans12
+R	ans2b
+R	ansb
+R	ansb + 3
+R	ant
+R	anti
+R	any
+R	ao
+R	area2(3, 4)
+R	arm64
+R	as + s2 + sin(1)
+R	asen + 1
+R	asen+1
+R	asen²(0.5)
+R	asia
+R	at
+R	at 2025
+R	at 4
+R	at most
+R	at once
+R	at1 where a = 3
+R	at12 where a = 3
+R	atau
+R	atg 1
+R	atto
+R	au
+R	auto
+R	auto200
+R	autosize()
+R	ax10
+R	axb
+R	axis
+R	axln^-1(2)
+R	axln²(5)
+R	b1
+R	b1c2
+R	b1c2t
+R	b2
+R	b57600
+R	b64
+R	ba
+R	bad
+R	band
+R	bans
+R	bar bb
+R	bar qux
+R	bare
+R	bars|P1'|P1 × 1′|P1_2
+R	base1 = rate2 + 1
+R	bash
+R	baud
+R	bb
+R	bb cc
+R	bd210-
+R	bee
+R	bez
+R	bh
+R	big
+R	big2000
+R	bis
+R	blue
+R	bma
+R	body
+R	bom
+R	boot();
+R	boot200
+R	bor
+R	both
+R	box
+R	bq := aq*2
+R	bq := aq*ans
+R	bqu(
+R	bqub + 0
+R	bqub + 1
+R	bst
+R	bt
+R	budget²
+R	budget² + 1
+R	budget² × yy
+R	budget²yy
+R	budget³
+R	busy
+R	but
+R	buy
+R	buys
+R	bxor
+R	c1
+R	c16
+R	c2
+R	c250
+R	c3
+R	cagr
+R	calc
+R	calc-error
+R	call
+R	call, mode
+R	cas
+R	case
+R	cash
+R	cat
+R	cat-
+R	catalog(1)
+R	cbm2
+R	cdot
+R	cell
+R	ch
+R	chi
+R	ch²(1) − sh²(1)
+R	ci
+R	cm4
+R	coll
+R	cols
+R	concat("x", a)
+R	cond
+R	cong
+R	copy
+R	core
+R	cosd
+R	cosd 60
+R	cosec^2 1
+R	cost1
+R	cost1/2
+R	cpu
+R	ctg 45°
+R	cu
+R	cube root of 30 degrees factorial
+R	cum(2)
+R	cut
+R	cyl
+R	d/dx x² at 3
+R	d0|
+R	d1
+R	d1|
+R	d1|[["angle","rad"]]
+R	d800
+R	d997ed5e
+R	dad
+R	dan
+R	dark
+R	data
+R	data-bt
+R	data-e
+R	data-id
+R	data-sec=
+R	data-xb
+R	db
+R	db(2)
+R	dc(2)
+R	de
+R	de-CH
+R	de-lima
+R	deca
+R	deci
+R	decimal
+R	decimal-mark
+R	defaults115
+R	defs
+R	defs-row
+R	del
+R	derivative of x²
+R	det of a product
+R	dft
+R	dg-data
+R	dg-hist
+R	dh
+R	di
+R	dice
+R	diff 2(foo, bar)
+R	diff((gamma((x) + 1) at), x)
+R	diff(ae(x), x, 1, 2)
+R	diff(diff(aa, bb), cc)
+R	diff(foo , bar )
+R	diff(foo, \t)
+R	diff(foo, _aa)
+R	diff(foo, bar) + diff(aa, bb)
+R	diff(foo, bar)[2]
+R	diff(foo, x_1)
+R	diff(foo,"bar")
+R	diff(foo; bar)
+R	diff(gg(x), x, 1, 2)
+R	diff(max(aa), bar)
+R	diff(x^3,x), diff(x^3), diff(x^4,x,2), diff(x/2pi,x) at x = 2
+R	different(x)
+R	digitalroot
+R	digitsum
+R	disk
+R	dist
+R	dist.norm
+R	do
+R	do cut
+R	docs
+R	dol
+R	done
+R	door
+R	dx
+R	dx/x|
+R	e Co2)lC∜≤∜
+R	e gog1≤l‖∜(Γ
+R	e( root(o2Clo, 4)≤‖ +C
+R	e5
+R	ea
+R	ean
+R	easy
+R	edate(5, 2)
+R	edge
+R	edit
+R	eig
+R	eig(2)
+R	eint(2)
+R	em
+R	emb
+R	en
+R	en(3)
+R	en-AU
+R	en-CA
+R	en-GB
+R	en-US
+R	en.
+R	en1000.005
+R	end
+R	ends
+R	eng
+R	era
+R	erl
+R	es
+R	es-419
+R	es-ES
+R	et
+R	exa
+R	exam
+R	exbi
+R	exit
+R	expand
+R	expand((
+R	expo
+R	export let
+R	export let a = "a";
+R	ext{1:30:15}
+R	e∜(11gC+e
+R	f(x) := trans(x)
+R	f(x) := x + x1
+R	f(x) := x/7, f(14) at once
+R	f1(\n) := \n*(kk*(\n-1))
+R	f1(x) := x*kk
+R	fabs
+R	fabs(2)
+R	face
+R	fact
+R	fact(3)
+R	factorial(kmx)
+R	factors
+R	fd
+R	fh
+R	fh(1)
+R	fin
+R	fine
+R	fl oz
+R	flag
+R	flat
+R	float32
+R	floz
+R	fmt
+R	fold
+R	foo
+R	foo(
+R	foo()
+R	foo(2)
+R	foo(3)
+R	foo(3) + 1
+R	foo)
+R	foo**2(3)
+R	foo, bar
+R	foo2
+R	foo2x
+R	foo^(n+1)(3)
+R	foo^-2(3)
+R	foo^2 (3)
+R	foo^n(3)
+R	foo²(3)
+R	fox
+R	fraction
+R	ftlb(2)
+R	fuel
+R	full
+R	func
+R	function argName(
+R	function backupValue(
+R	function broken( {
+R	function checks(
+R	function digits() {
+R	function distExpr(
+R	function histFileSame(
+R	function historyCsv()
+R	function localMessage(
+R	function openPriceTool()
+R	function openStatsTool(
+R	function openStatsTool()
+R	function openUnitPriceTool(
+R	function parseHistoryFile(
+R	function simpleTool(
+R	function statModels(
+R	function statOne(
+R	function statOneDec(ts)
+R	function statSqrt(x)
+R	g(2≤(C1(oΓC
+R	g(2≦(C1(oΓC
+R	g0
+R	g1
+R	g1(3)
+R	g1(3, 4)
+R	g2
+R	g2(
+R	g3
+R	ga
+R	gam
+R	game
+R	game2
+R	gas
+R	gc
+R	gcc
+R	gd
+R	ge
+R	geo
+R	get
+R	gfx
+R	gg
+R	giac
+R	giac-integral
+R	gibi
+R	giga
+R	git
+R	gles
+R	gm
+R	gm2
+R	gm4
+R	gn
+R	gone
+R	gone message
+R	got
+R	gr
+R	gr1
+R	graph200
+R	graph3d
+R	grid
+R	grid-
+R	grow
+R	gs
+R	gsm
+R	gu
+R	h := kk*2
+R	h-cell
+R	h-tool
+R	h1
+R	h1(2)
+R	h1(2) + h2/kg
+R	h1(3)
+R	h1(5)
+R	h1(x)
+R	h1, h2, h3, h4
+R	h2
+R	h2(3)
+R	h2(x)
+R	h23
+R	h3
+R	h3(2)
+R	h3(x)
+R	h4
+R	h4(
+R	h4(2)
+R	h4(a, b, c, d)
+R	h4(x)
+R	h5
+R	h5(3)
+R	h5(x)
+R	h6
+R	h6(3, 4)
+R	h6(x, y)
+R	h7
+R	h7(1)
+R	h7(x)
+R	h75
+R	h8
+R	h8(-3)
+R	h8(x)
+R	half of A
+R	half of N
+R	half of a
+R	ham
+R	has
+R	has U+
+R	hash
+R	hc
+R	he
+R	head
+R	heat
+R	held
+R	hh mm hh mm
+R	hi
+R	high
+R	high)
+R	hist
+R	hist-
+R	hmc
+R	hms
+R	hmt
+R	hold
+R	hole
+R	home
+R	hoy
+R	hrx
+R	hsl(14, 90%, 40%)
+R	ht
+R	html
+R	i1
+R	i1-
+R	i18n-
+R	i1a
+R	i1b
+R	i1c
+R	i1d
+R	i1e
+R	i1g
+R	i1h
+R	i1i
+R	i1k
+R	i1l
+R	i1m
+R	i1n
+R	i1o
+R	i1s
+R	i1t
+R	i1u
+R	ia(2)
+R	ia(a)
+R	ia(x)
+R	iabs(-5)
+R	ib(2)
+R	id
+R	idiv
+R	idiv(7, 2)
+R	idle
+R	iges
+R	ign
+R	ill
+R	imax(3, 5)
+R	ime
+R	imes
+R	img
+R	imin(3, 5)
+R	implicitplot3d
+R	in a list
+R	inc
+R	inet
+R	info
+R	init
+R	inlb(2)
+R	input(x)
+R	intrac{1}{x}dx
+R	intrac{dx}{x}
+R	int32
+R	int8
+R	inte
+R	integral x² × dx
+R	integral(x²) + 3 dx
+R	integrate(foo)
+R	integrate(foo, 1, 2, bar)
+R	integrate(foo, bar, 1)
+R	integrate(foo, bar, 1, 2)
+R	integrate(signum(x), x)
+R	integrate(x dx)
+R	interactive_odeplot
+R	interactive_plotode
+R	into
+R	invlaplace(
+R	io
+R	iron
+R	isbn
+R	it
+R	it-base
+R	it-ex-l
+R	it-mgd-hg
+R	item
+R	item 1
+R	item 2
+R	its derivative
+R	its integral, area
+R	iu
+R	k-kbd
+R	k19 := 19,999 ones
+R	k20 := 20,000 ones
+R	k21 := 20,001 ones
+R	ka
+R	kau
+R	kb
+R	kb-bar
+R	kb-fold
+R	kbd
+R	kg5
+R	kibi
+R	kin
+R	kind
+R	kinds (
+R	kk := ans*aq
+R	km-easy
+R	km10
+R	kmL
+R	kmx
+R	ko
+R	ko-KR
+R	kpv
+R	krank(2)
+R	kv=7
+R	l-size
+R	l2l(22≤(oΓ≤∜
+R	l2l(22≦(oΓ≦∜
+R	la(2)
+R	lam m
+R	land
+R	lang
+R	lang/
+R	lang122-
+R	laplace(h12(t), t, s)
+R	last
+R	last 2
+R	late
+R	latin1
+R	lcs
+R	le
+R	lead
+R	left
+R	left integral
+R	left limit
+R	left sum
+R	less
+R	less + arcsin(0.5)
+R	lib
+R	libxml2
+R	lic
+R	limit(foo, 1, bar)
+R	limit(foo, bar)
+R	limit(foo, bar, 1)
+R	limit(foo, bar, 1, 1)
+R	lin
+R	line
+R	line #
+R	line(s) read
+R	line), ans × 2 =
+R	line); ans² =
+R	line, 40
+R	line-
+R	line.
+R	lis
+R	list
+R	list-
+R	list[3,-2]
+R	list[a,-a]
+R	lo
+R	lo-note
+R	lo-tiny
+R	loan
+R	log of 100 plus 1
+R	log_2(5) to cm
+R	loge
+R	loge 2
+R	logic200
+R	logn(3, 2)
+R	logn(5)
+R	logo
+R	logs
+R	logx2
+R	lone
+R	long
+R	long + arcsin(0.5)
+R	long in
+R	long+arcsin(0.5)
+R	lor
+R	lost
+R	lot
+R	ls
+R	lt
+R	luhn
+R	m0 a1
+R	m0-1 x1-2 b3-4
+R	m1
+R	m1 rad1
+R	m1 rad2
+R	m1 × 5 + m2 × 2
+R	m2
+R	m2 (kθ)
+R	m2 + 1
+R	m2 + 2m2
+R	m2 to ft2
+R	m3
+R	m4
+R	mR
+R	ma
+R	ma θ + maθ
+R	ma θ maθ
+R	mab where m = 2
+R	mach200
+R	made 4
+R	mais
+R	many
+R	mark
+R	mass
+R	mat
+R	math
+R	mau
+R	max1
+R	max2
+R	max5,57)+25%
+R	maxln²(5)
+R	maxln²(x)
+R	mc
+R	mc²
+R	md
+R	me
+R	mebi
+R	mega
+R	mele
+R	mem
+R	memo
+R	memo 1,5; 2.5
+R	memo a
+R	menu
+R	mesh
+R	mg-line
+R	mgh
+R	mgmt
+R	mgx
+R	mh
+R	mid200
+R	mine
+R	minus
+R	minus-plus
+R	miss
+R	mix
+R	ml
+R	ml-rt-
+R	mm1
+R	mmc
+R	mn
+R	months(D(2024,1,31), 1)
+R	more
+R	mround(7, 3)
+R	ms at 16,000 digits (×
+R	ms, sent in
+R	msg
+R	msgs
+R	msi
+R	mst
+R	mu N
+R	mu e^x
+R	mu x
+R	mul
+R	multiply A by B
+R	myarcsinh(2)
+R	myarctan(2)
+R	myinterval(1, 3)
+R	mysave(
+R	mysave(1, "s")
+R	myselect(1, t)
+R	n-e>e1
+R	n0
+R	n1
+R	n1 n2 th1 th2
+R	n1 sinθ1 = n2 sinθ2
+R	n1 θ1 n2 θ2
+R	nRT
+R	nRT0 where n = 1 and R = 8
+R	na
+R	nab
+R	name
+R	name × (
+R	name0
+R	nan
+R	nano
+R	nat-same
+R	nc
+R	nd
+R	net
+R	neu
+R	neu(x)
+R	next
+R	nfa
+R	ngamma(2)
+R	nine
+R	nint
+R	nint(2.5)
+R	nint(2.6)
+R	nisa
+R	niu
+R	nlog12
+R	nm210-
+R	nmin(1, 3)
+R	nn
+R	nnCr
+R	nnCr(5, 2) / n
+R	no 3D canvas (
+R	no Copy
+R	no box
+R	no card
+R	no edit
+R	no kind
+R	no line
+R	no line for
+R	no menu plot
+R	no name
+R	no room
+R	no tool
+R	no unit
+R	no-end-
+R	no-such
+R	no-tex
+R	none
+R	none2
+R	normcdf(1.5)
+R	not a decimal
+R	not a line
+R	not a text
+R	not as in
+R	not here
+R	not one at a time
+R	not read
+R	not sent
+R	not yet
+R	note
+R	npv
+R	nsin
+R	nsum(k, k, 1, 3) / n
+R	nt
+R	nu
+R	null
+R	num
+R	oAmt
+R	oPl
+R	oax
+R	oc
+R	occt
+R	ode
+R	oggi
+R	old
+R	ol≤ g(go
+R	ol≦ g(go
+R	on
+R	on(5)
+R	onScreen(
+R	once
+R	once (
+R	one
+R	one number
+R	only
+R	oo)+e
+R	oo)+ℯ
+R	open
+R	open 300
+R	ops
+R	org
+R	os
+R	ou
+R	out
+R	out of range
+R	out-
+R	pV = nRT where p = 1 and V = 2 and pV = 3
+R	pa
+R	pace(2, 3)
+R	pad
+R	page
+R	page 1
+R	page 2
+R	page 3
+R	pal
+R	pane
+R	path
+R	pau
+R	pcm200
+R	pd
+R	pebi
+R	percent-args
+R	peta
+R	pi E3
+R	pico
+R	pid
+R	pie
+R	pin
+R	pkm
+R	pl
+R	play
+R	plot3d
+R	plus
+R	pnorm(1.96)
+R	pois
+R	pole
+R	poly
+R	popcount
+R	por 3
+R	port
+R	pos
+R	post
+R	pre
+R	prev211-
+R	prim
+R	prod
+R	ps-menu
+R	pt-BR
+R	ptab
+R	pure
+R	purge(x)
+R	push 3
+R	put
+R	q where q = x2 m
+R	q9 := ("speed"*2) where "speed" = kk
+R	q9 := 5*km to kk
+R	qa
+R	qacm
+R	qalc.
+R	qalc.area
+R	qalc.area.mode
+R	qalc.plot.max
+R	qalc.plot.mode
+R	qemu-aarch64
+R	qh
+R	qm
+R	qmks
+R	qms
+R	qt
+R	qty
+R	quad
+R	quat
+R	que
+R	r = cos θ on 0 … 2π and 0 … π
+R	ra
+R	ra200-
+R	rac12
+R	rac92
+R	rac{
+R	rac{1.5E3}{2E-2}
+R	rac{dy}{dx}
+R	rac{x}{2}
+R	radtodef((30*deg)/rad) = al
+R	radtodef((less)/rad)+arcsin(0.5)
+R	raiz
+R	raiz de
+R	raiz de 2
+R	raiz de 9 m
+R	ran
+R	rat
+R	rb
+R	read
+R	read as
+R	read-
+R	read16
+R	read32
+R	real(3+4i)
+R	rec
+R	refs
+R	reg
+R	rel
+R	ren
+R	rent
+R	rent * 1,5
+R	rent * 1.5
+R	rent × 12
+R	replot(x)
+R	res
+R	return (
+R	rgb(232, 234, 240)
+R	rgba(
+R	rint
+R	risk
+R	rle
+R	robi
+R	roc
+R	role
+R	root(ol, 4)
+R	rose
+R	rsa
+R	rt
+R	ru
+R	rule
+R	runs
+R	s1
+R	s2
+R	s2 + 1
+R	s21
+R	s22
+R	s3
+R	sa
+R	sa(2)
+R	said
+R	said ×
+R	same
+R	samp
+R	sans|
+R	san|
+R	save( sent
+R	save(20,001 ones, "s21")
+R	save(err1 × err1, "v", "Temporary", "", 1)
+R	save(kk, "q9")
+R	save2(1)
+R	save2(1, "x")
+R	saved(1, "x")
+R	say
+R	say "hi"
+R	sc
+R	sci
+R	sd
+R	sd-syms
+R	se
+R	se08-
+R	second1
+R	see
+R	seed
+R	seed-
+R	seen
+R	sel
+R	sell
+R	sem x
+R	semi
+R	sen 30
+R	sen x
+R	send
+R	send(msg)
+R	senh sh
+R	seno de 2^2
+R	seno de 2π
+R	seno de 3!
+R	sent
+R	sent,
+R	sen² 30°
+R	sen² x
+R	sen⁻¹(1)
+R	set
+R	sets
+R	sets200
+R	sexa
+R	sg
+R	sha1
+R	sha256
+R	shareGraph3d
+R	shi
+R	shl
+R	shr
+R	si
+R	side
+R	sig
+R	sigm
+R	sign
+R	sign(x)
+R	sign(x)*floor(abs(x)+1/2)
+R	sin foo
+R	sin(((al)*rad/radtodef(1))+(30*deg))
+R	sin(al + 30°)
+R	sind
+R	sind(30)
+R	sind(x)
+R	sine 30
+R	sine of A
+R	sinxcosx
+R	six
+R	sixteen²
+R	size
+R	sizes (
+R	sl
+R	sla
+R	sm
+R	sn
+R	sn(3)
+R	sni
+R	sni(2)
+R	sni(30)
+R	solids3
+R	soma 10.000,00
+R	soma 100,01
+R	soma 7.777,00
+R	some
+R	span
+R	speed of light
+R	sph
+R	sqm(2)
+R	sqrt of 9
+R	square root of 16 factorial
+R	sr-only
+R	src
+R	srgb
+R	ss
+R	st
+R	st-ans
+R	st-box
+R	st-hist
+R	st-line
+R	steps200
+R	stl
+R	sto(5,a)
+R	stop
+R	sub
+R	sub2
+R	subst(
+R	sum(foo, 1, 3, bar)
+R	sum(foo, bar, 1, 3)
+R	sum(ny1, 0, 4, n)
+R	sym
+R	sym0
+R	t1
+R	t2
+R	t5 := a*2 where a=kk
+R	t6
+R	t7
+R	t8
+R	t9 := 5*cm4
+R	ta
+R	tab
+R	tab-
+R	tail
+R	tand
+R	tang
+R	taps
+R	taps)
+R	tax
+R	tax(2)
+R	tax2
+R	tax2(200)
+R	tax2(x)
+R	tax3
+R	tax3(200)
+R	tax3(x)
+R	taylor
+R	tb
+R	tc
+R	td
+R	te
+R	teal
+R	tebi
+R	tech
+R	ten
+R	ten + 1
+R	tera
+R	test
+R	tex
+R	text
+R	text 200 %
+R	text h
+R	texts (
+R	tg + 1
+R	tg 2
+R	tg 45°
+R	tg x
+R	tgh 1
+R	tgh th
+R	tg² + 1
+R	th[data-v="3"]
+R	theta2
+R	thou Thou/mil (1/1000 in)
+R	time1
+R	tin
+R	tiny
+R	tips
+R	tl
+R	tm
+R	tm-last
+R	tn
+R	tool
+R	tool-
+R	tool-sections
+R	tool|10
+R	top2
+R	topo
+R	toy × 2
+R	trans(x)
+R	tran|
+R	tree
+R	tri3
+R	try1
+R	try2
+R	try3d
+R	ts
+R	tt
+R	u1
+R	uam1
+R	uam2
+R	uam3
+R	ud
+R	ud-diff
+R	ud221-
+R	ud800
+R	ui
+R	uint8
+R	unc
+R	unc||
+R	und
+R	undo
+R	unit
+R	unit Nm N*m
+R	unit arcsec arcsec
+R	unit g g g
+R	unit km km
+R	unit kph kph km/h
+R	unit min min
+R	unit sqm m^2
+R	unit turn turn turn
+R	unit °C °C °C
+R	units200
+R	url
+R	usdx
+R	use
+R	used
+R	uses
+R	uses it
+R	utc
+R	utc+9
+R	utc-3
+R	utc-5
+R	util
+R	v1 := (a*2) where a = kk
+R	v1 := kk*3
+R	v1 = kk+1
+R	var1
+R	w1 = 2*kk
+R	work
+R	work 3
+R	x := kk
+R	x by y
+R	x dx
+R	x m30s
+R	x ≥ 0,5 und y ≤ 1,5
+R	x-dist
+R	x/gr²
+R	x0
+R	x0 y1
+R	x0-1
+R	x0-1 a1-2
+R	x0-1 a4-5
+R	x0-1 x3-4
+R	x1
+R	x1 + 1
+R	x1 + 10%
+R	x1 + 2x1
+R	x1 + a2
+R	x1 + x2
+R	x1 - x2
+R	x1 a2
+R	x1 x2
+R	x1 × 2
+R	x1(x1 + 1)
+R	x1*x2
+R	x1,A
+R	x1-2
+R	x11
+R	x11 + 2x11
+R	x12
+R	x1kg
+R	x1mc
+R	x1tln(t)
+R	x1x
+R	x1xx
+R	x2
+R	x2 + 1
+R	x2 + 2x2
+R	x2 ans
+R	x2%
+R	x2*y
+R	x2-3
+R	x2-3 x16-17 x31-32 x34-35
+R	x2k
+R	x2y
+R	x2²
+R	x3
+R	x3-4
+R	x4-5
+R	x4-5 y5-6 a6-7
+R	x5-6
+R	x6 ÷ 2 (1)
+R	xNm
+R	x^2 at x = 3
+R	x^2/4 + y^2 ≤ 1 und y ≥ 0
+R	x_save(1)
+R	xcm
+R	xdiff(2((x)!), x)
+R	xdiff(2gamma(x + 1), x)
+R	xdiff(2x!, x)
+R	xdiff(foo, bar)
+R	xdiffs(t², t)
+R	xeixlog(3)^(2)
+R	xeixlog(x) + 1
+R	xeixlog²(3)
+R	xmax
+R	xmin
+R	xnor
+R	xrem
+R	xsq
+R	xy2
+R	x² + y² = 4 on 10 … −10
+R	y0 x1
+R	y1
+R	y2
+R	y2 abs(x)
+R	y2|x|
+R	y3
+R	y4-5
+R	yen1
+R	ymax
+R	ymin
+R	yobi
+R	z0 a1 x2
+R	z1
+R	zebi
+R	zero
+R	zh-HK
+R	zh-Hant
+R	zz9
+R	{L}*sin({th0}/2)*sin(x rad)
+R	{L}*sin({th0}/2)*sin(x)
+R	|1| to m
+R	||cut
+R	¬2o≤1≤lo+C 2
+R	¬2o≦1≦lo+C 2
+R	µl
+R	½x1 × c
+R	α2
+R	γ2
+R	ε1
+R	ε|a(ba)*b
+R	θ1
+R	θ1 + \θ
+R	θ1 + θ
+R	θ2
+R	π0,8
+R	π2
+R	π5²
+R	πsi
+R	πxsq
+R	σ4
+R	ℯ( ∜o2Clo≦‖ +C
+R	ℯCo2)lC∜≦∜
+R	ℯgog1≦l‖∜(Γ
+R	ℯ∜(11gC+ℯ
+R	− that =
+R	√((x2-x1)^2+(y2-y1)^2)
+R	∜ol
+R	∫ (x, y) dx
+R	∫(0, 1) 2x dx
+R	∫(0, 1) x dx
+R	∫(0, 1) x² dx
+R	∫(0, x) t dt
+R	∫(2x, x) dx
+R	∫(foo, bar)
+R	∫(x², 0, 1) dx
+R	∫(∫(x, x) dy) + 1
+R	サイン 30 の 2 乗
+R	サイン x の 2 乗
+R	サイン30の2乗
+R	サイン30の階乗
+R	ルート16の階乗
+R,	1,5 Mio
+R,	FF,F
+R,	ggT(12; 8)
+R,	integrate(e^(sin(x)),0,1)
+R,	integrate(e^(sin(x)),0,1)*x
+R,	integrate(floor(sin(x)*3),0,6)
+R,	integrate(floor(x),0,3)
+R,	integrate(if(x>1,x,2),0,3)
+R,	integrate(min(x,1),0,3)
+R,	integrate(mod(x,1),0,3)
+R,	integrate(round(x),0,3)
+R,	integrate(sin(sin(x)),0,1)
+R,	integrate(sqrt(sin(x^3))+sqrt(cos(x^3))+sqrt(x+12345),0,1)
+R,	integrate(sqrt(sin(x^3)),0,1)
+R,	kgV(4; 6)
+R,	runden(2,5)
+V	#1 million
+V	#1をcmに
+V	#1換成cm
+V	#1을 cm로
+V	$5 a day
+V	$5 a meter
+V	$\big(2+3\big)^2$
+V	(#1 + 1) million
+V	((3-1)*percent) to hex
+V	((kmx)!)
+V	(1/2) an hour
+V	(1/2) an hour + 1 h
+V	(1/3) ∫ sin(u) du
+V	(10*percent)*200
+V	(100 kmh)^2
+V	(100 kmh)^2/(1 m/s)^2
+V	(16^2)*percent
+V	(2 + 3) Ft to in
+V	(2+3) a day
+V	(2+3) an hour
+V	(2+3) kg a day
+V	(2^(3^2)) × percent
+V	(2^factorial(3)) × percent
+V	(2^−3) × percent
+V	(3 percent + 1) × 2 percent
+V	(3*percent)+5
+V	(5 ft + 3 in) in cm
+V	(5 kWh)²
+V	(5 m) a cm
+V	(5 m) in cm
+V	(5 m°C)/W
+V	(5) Ft to in
+V	(5) an hour
+V	(5) mln
+V	(5*mil) to mm
+V	(a ∧ b) ∨ (c ⊕ d) → (e ↔ f)
+V	(lg = 0) xor 1
+V	(seed
+V	--all
+V	--full
+V	--id
+V	--none
+V	--say
+V	--seed
+V	--test
+V	-5 kWh
+V	-xOf
+V	0.5 M to mmol/L
+V	0.5 m°C^−1
+V	0.5 °C/W + 1.2 K/W
+V	0.6 W/(m K) to W/m°C
+V	1 + min 3, 5
+V	1 KPa to atm
+V	1 acre in square feet
+V	1 and 3/4 inch in mm
+V	1 atm in Pa
+V	1 btu / J
+V	1 btu to J
+V	1 cup 2 fl oz
+V	1 gal 2 qt
+V	1 h 30 min in min
+V	1 kWh / 100 W
+V	1 kWh to MJ
+V	1 meter 80 cm
+V	1 min in s
+V	1 text
+V	1 tonne 200 kg
+V	1.1overline{6}
+V	1.2 K/W − 0.5 °C/W
+V	1.944,25 × 4 personas (suma 7.777,00)
+V	1/2 a cup
+V	1/2 an hour
+V	1/2 of 5 kg
+V	1/ax
+V	1/kWh
+V	10 K/W + 1 m°C/W
+V	10 cms
+V	10 ft x 12 ft
+V	10 ft³ in L
+V	10 in in cm
+V	10 inch in cm
+V	10 kVA to kW
+V	10 km를
+V	10 m/s to KMH
+V	10 meno 3
+V	10 mps
+V	10 percent of 200
+V	10 ÷ 1/3 of 9
+V	10 ÷ 10% OF 200
+V	10 ÷ 10% of 20% of 100
+V	10 ÷ 10% of 200
+V	10 ÷ 10% of 200 × 3
+V	10% de 5²
+V	10/10% of 200
+V	10/5 kWh
+V	100 - 20 percent
+V	100 F to C = x
+V	100 cm2 in in2
+V	100 km/h in m/s
+V	100 kmh
+V	100 kmh to m/s
+V	100 kmh/s
+V	100 mLs
+V	100 mbps
+V	100 m² in ft²
+V	100 usd
+V	100 − 20 percent
+V	100 − 20 percent to x
+V	100*usd
+V	100+(5+3)*percent
+V	100-(20*percent)
+V	10000 m°C/W
+V	100\mathrm{kmh}
+V	100kmh to m/s
+V	100割る2時間
+V	1011 ⊕ 0110
+V	10\,\mu s
+V	10kmは何mi？
+V	10kmを
+V	10kmをmiに
+V	10kmをりんごに
+V	10km等於多少mi
+V	10km는 몇 mi?
+V	10°5′ + arctan(1)
+V	10÷(1+3)の半分
+V	10メートル/2の半分
+V	10割る4の半分
+V	10割るルート16の半分
+V	12 pt in mm
+V	12000 BTU/h to kW
+V	12:05 am
+V	12:30 am
+V	12:30 pm
+V	15 abA²
+V	15% W N
+V	15% de (3)
+V	15% de 200
+V	15% di 200
+V	15% off A
+V	15% off N
+V	150 lbs to kgs
+V	16 mhz
+V	16² × percent
+V	17 mod 10% of 50
+V	180 cm in feet and inches
+V	180° − 60° − arcsin(0.5)
+V	1:30 in min
+V	1h30m+5 lbs
+V	1÷2 x 3
+V	1 944,25 × 4 personnes (total 7 777,00)
+V	2 (1/1000) + 3 percent
+V	2 + xya
+V	2 + ya (3)
+V	2 EL
+V	2 KW
+V	2 KWH
+V	2 KWH/(1 J)
+V	2 Kft
+V	2 Kg + 3 Kg
+V	2 KiN
+V	2 Wh^2 ± 1 Wh^2
+V	2 a la 3
+V	2 a raiz de 3
+V	2 abxy
+V	2 al cubo
+V	2 alla 3
+V	2 an
+V	2 and 1/2 cups
+V	2 arctan(1) ≥ 90°
+V	2 atg(1)
+V	2 axy
+V	2 cups in mL
+V	2 e 1/2 km
+V	2 equals (3)
+V	2 ft in in
+V	2 gm + 3 gm
+V	2 hoch 10
+V	2 hoch −3
+V	2 hs
+V	2 kWh
+V	2 kWh^-1
+V	2 kWhs
+V	2 kilograms 300 grams
+V	2 lbs 8 ozs
+V	2 mais real(3+4i)
+V	2 metres 30 centimetres
+V	2 m°C to 1/m°C
+V	2 ons
+V	2 percent + 5 to km
+V	2 percent × 3 percent
+V	2 pin
+V	2 pints
+V	2 qt in L
+V	2 quarts to L
+V	2 x 3
+V	2 x where x = half of 10
+V	2 × 5 kWh
+V	2*(100-(20*percent))
+V	2*KiN
+V	2,5 fois 3
+V	2,5 kali 3
+V	2,5 mais 3
+V	2,5 mal 3
+V	2,5 más 3
+V	2,5 per 3
+V	2.5 km in m
+V	2.5 million
+V	2.5 m°F·W·h/(K·s)
+V	2.5 °C/W × 20 W/(5 K)
+V	2/3 de 9
+V	2/3 di 9
+V	2/3 of (9)
+V	2/3 of 9
+V	20 c to f
+V	20 mms
+V	20 percent
+V	20 percent of A plus B
+V	20 usd × 8
+V	20 °C in °F
+V	20 °C to F
+V	20% off 100 = 80
+V	20% off x = 80
+V	20% × 5 kWh
+V	200 kcals
+V	200 ma
+V	25 Grad Celsius in Fahrenheit
+V	25 celsius to f
+V	25 °C + 10 °C/W × 5 W + 2 K
+V	25 ℃ a Fahrenheit
+V	255 as hex
+V	255 in Hex
+V	255 in bin
+V	255 in hex
+V	255 in hex?
+V	25℃を°Fに
+V	2:30 pm
+V	2Lb c
+V	2\,\mu\mathrm{m}
+V	2^(3 × percent)
+V	2^gm
+V	2^sqrt(4 × percent)
+V	2ans2π + 1
+V	2senx
+V	2x*sine(y)
+V	2xa (3)
+V	2∫(x dx)
+V	2∫(x² dx)+1
+V	3 " x4"
+V	3 "+4 "
+V	3 + 10% de 200
+V	3 Aum
+V	3 HP
+V	3 HP + 1 HP
+V	3 Kcal
+V	3 Kgs
+V	3 Khz
+V	3 Khz/(1 Hz)
+V	3 Kib
+V	3 Km²/(1 m²)
+V	3 Kph
+V	3 Kph/(1 km/h)
+V	3 Mds
+V	3 MÁS 4
+V	3 Pi
+V	3 SQFT
+V	3 ans et 6 mois
+V	3 cbm
+V	3 h 20 min in s
+V	3 h ten min
+V	3 kBTU
+V	3 kWh / 2 kWh
+V	3 kWh 20%
+V	3 kμs
+V	3 lbs
+V	3 liters 500 ml
+V	3 m a s
+V	3 mAh^2
+V	3 mas 4
+V	3 mil mais 5
+V	3 nsec to s
+V	3 pa
+V	3 percent
+V	3 percent + 5
+V	3 percent to percent
+V	3 piu 4
+V	3 plus 4 fois 5
+V	3 plus 4 mal 5
+V	3 pounds in kg
+V	3 qm
+V	3 qt
+V	3 secs
+V	3 thm^2
+V	3 x 4
+V	3 x 5 ft
+V	3 xa(2)
+V	3 xbt
+V	3 yds
+V	3(arctan(1) + 45°)
+V	3*(thm^2)
+V	3*Kib
+V	3*Kph
+V	3*升
+V	3/4の平方根足す200の15%
+V	30 Grad
+V	30 PSI
+V	30 degrees 15 minutes
+V	30 kWh^-1
+V	30 mins
+V	30 mins to h
+V	30 mph in kmh
+V	30 tsubo to m^2
+V	300 K to C
+V	300 K to c
+V	300 K+5 °C/min*10 min
+V	300 km / 100 kmh
+V	300 km / 100 kmh / (1 h)
+V	3000 U/min
+V	3000 rpm to Hz
+V	30fractionbits
+V	30° < −atan2(1, 2)/2
+V	3升
+V	4 KΩ
+V	4 KΩ/(1 Ω)
+V	4 W/(m K) to W/(m m°C)
+V	4 db
+V	4 mh
+V	45 degs
+V	45 secs
+V	5 ''
+V	5 + (3 percent)
+V	5 + (3 percent)^2
+V	5 + 2 × 3 percent
+V	5 + 3 percent
+V	5 + 3 percent + 2 percent
+V	5 + sin(3 percent)
+V	5 + −(3 percent)
+V	5 + √(3 percent)
+V	5 AU
+V	5 Ft
+V	5 Ft to in
+V	5 J to kWh
+V	5 KB/(1 B)
+V	5 Kg
+V	5 Kg + 3Km
+V	5 Kg / (1 kg)
+V	5 Km to m
+V	5 Km²
+V	5 M a mol/L
+V	5 M to mol/L
+V	5 Md
+V	5 N m in J
+V	5 VA^max(1, 2)
+V	5 VAr
+V	5 Zoll in cm
+V	5 a day
+V	5 a in m²
+V	5 aN fois 2
+V	5 add 6
+V	5 an
+V	5 año
+V	5 bln
+V	5 cbm
+V	5 choose 2
+V	5 day a day
+V	5 em
+V	5 feet a miles
+V	5 fois ans
+V	5 ft 6 in in cm
+V	5 ft = x in cm
+V	5 ft in cm
+V	5 ft in cm < x
+V	5 ft in cm = 152.4 cm
+V	5 ft in cm = x
+V	5 ft in cm = x where y = 2
+V	5 ft in cm > 150 cm
+V	5 ft to cm = x
+V	5 ftlb
+V	5 gm
+V	5 gm + 3 HP
+V	5 hs
+V	5 kVA
+V	5 kWd
+V	5 kWh
+V	5 kWh 
+V	5 kWh + 1 kWh
+V	5 kWh + 10%
+V	5 kWh - 10%
+V	5 kWh / 2 kWh
+V	5 kWh 3
+V	5 kWh to J
+V	5 kWh × 2
+V	5 kWh × x
+V	5 kWh/2
+V	5 kWh^2
+V	5 kWh^max(1,2)
+V	5 kWh^√4
+V	5 kWh²
+V	5 kg a day
+V	5 kg a rem
+V	5 kg each day
+V	5 kg to W/m°C
+V	5 km in hex
+V	5 km in m
+V	5 km in miles
+V	5 km to kgm
+V	5 kms
+V	5 kvar
+V	5 lbs
+V	5 lbs to kg
+V	5 lbs/3 mins
+V	5 m a cm
+V	5 m a pie
+V	5 m em cm
+V	5 m en cm
+V	5 m in cm
+V	5 m para cm
+V	5 m per 3 cm
+V	5 m per 3 m
+V	5 m zu cm
+V	5 m à cm
+V	5 mAh
+V	5 mAs
+V	5 meters in cm
+V	5 mil
+V	5 mil to mm
+V	5 million
+V	5 mins (2)
+V	5 ml
+V	5 mln
+V	5 mln m
+V	5 mpg to L/100 km
+V	5 mps / (m/s)
+V	5 msec x
+V	5 más
+V	5 percent
+V	5 pie
+V	5 pie a m
+V	5 pies
+V	5 pouces
+V	5 pouces en cm
+V	5 qm
+V	5 qt
+V	5 rb
+V	5 rev/s to Hz
+V	5 sqm
+V	5 teaspoons in ml
+V	5 uAh
+V	5 xW
+V	5 yrs
+V	5 € 50 cent
+V	5 ⊕ 3
+V	5*gn
+V	5*kWh
+V	5+sqrt(4*percent)
+V	5-nx
+V	5.5e3 kWh
+V	5/Ft
+V	50 Hz to rpm
+V	50 kmh × 2 h / (1 km)
+V	50 m°C
+V	50 m°C + 1 K
+V	50 m°C to K
+V	50 out of 200
+V	5000 m°C/h
+V	5:15 pm - 8:30 am
+V	5Km
+V	5Km/(1 m)
+V	5\,\mathrm{gm}
+V	5\degree2
+V	5\degree30'20
+V	5\degree30+1
+V	5\mathrm{gm}
+V	5kWh
+V	5ny + mv² where n = 2 and v = 3
+V	5pulgadas a cm
+V	5quarts
+V	5tg
+V	5′ in cm
+V	5をcmに
+V	5インチをcmに
+V	5㎝をmmに
+V	5換成cm
+V	5를 cm로
+V	6 " x4"
+V	6 Fuß in Meter
+V	6 minus 2 per 4
+V	6 pies
+V	60 Hz to rpm
+V	60 km per ora in m/s
+V	60 km/h in (m/s)
+V	60 km/hをm/sに
+V	60 miles in 2 hours
+V	60 mph를 km/h로
+V	60 rpm in hz
+V	60 rpm to Hz
+V	640-en
+V	68 °F to C
+V	6″ in cm
+V	7 Md
+V	70°F in °C
+V	77 °Fを°Cに
+V	77 °F를 °C로
+V	8 fl  oz
+V	8 fl oz
+V	8 fl oz to mL
+V	8 fl oz/2
+V	8 fl oz
+V	8 ounces in ml
+V	85 db
+V	9	ext{$}
+V	9 °F/h + 1 K/h
+V	90 mins to h
+V	=0.29412ofthestep
+V	A factorial
+V	A over B
+V	A percent of B
+V	A ⊕ B ⊕ C
+V	AUC = 0.84
+V	Add 5 and 6 and 7
+V	Ans
+V	Area =
+V	Area = 12
+V	Area = 4
+V	Aᶜ
+V	Aᶜ ∩ B
+V	Aᶜ ∩ {5, 7}
+V	AのB乗
+V	AのB倍
+V	Aの半分
+V	Aの階乗
+V	AはB
+V	A割るB
+V	A引くB
+V	A足すB
+V	B分のA
+V	CV03b
+V	DL
+V	DL-01 ans and #n
+V	DL..
+V	DL??
+V	Del
+V	EU
+V	F 4Dπ / π)
+V	F y axis
+V	FELL
+V	FP = 41.82
+V	FP = 91
+V	FPB(12, 8)
+V	FPB(12; 8)
+V	Ft
+V	GT07b
+V	GT07d
+V	GT10a
+V	Giac（1.2）
+V	Good
+V	HP
+V	HT01a
+V	HT04a
+V	Infinity
+V	KBa
+V	KHZ
+V	KMH
+V	KPK(4, 6)
+V	KPK(4; 6)
+V	KST
+V	KW2
+V	KW3
+V	Kbar
+V	Khz
+V	KiN
+V	Kid
+V	Km2
+V	Kmh
+V	Kph
+V	KΩ
+V	KK
+V	MCD(12; 8)
+V	MCM(4; 6)
+V	MDT
+V	MIPS = 200
+V	MR
+V	MR × 3
+V	MR × 3 V
+V	MU
+V	MU..
+V	Mai, 1,5
+V	Mass
+V	NR01a
+V	NR03b
+V	NR03c
+V	P t to kWh
+V	PASS
+V	Pi
+V	RAD
+V	RG113b
+V	Rad
+V	SAST
+V	Sen 30
+V	Sine
+V	T0a where a = 2
+V	Tax
+V	Usd
+V	VA
+V	VA-1
+V	WF04b
+V	WF04c
+V	WF04d
+V	WF15b
+V	Whx
+V	Wq = 0.032 s (W = 0.04 s, ρ = 0.8)
+V	Wq = 32 min
+V	Wq = 6,4
+V	Wq = 6.4
+V	Wq = 9 min (W = 15 min, ρ = 0.6)
+V	[1, 2, sine(3)]
+V	[3 percent, 2]
+V	\exponentialE
+V	\frac{5\degree30}{2}
+V	\sin(5\degree30)
+V	a raiz de 16
+V	a soma de 3, 4 e 5
+V	a0x1,A
+V	a2x
+V	aax
+V	abba
+V	abx
+V	abxy
+V	abθ
+V	abπθ
+V	ac(x)
+V	acosec(2)
+V	acosech(2)
+V	acotg(2)
+V	actg(2)
+V	actgh(2)
+V	add 5 and 6
+V	add 5 to 6
+V	albedo(1)
+V	all
+V	aln x
+V	an
+V	an + 1
+V	an error
+V	ang
+V	ans million
+V	ans² million
+V	ansπ + ans α
+V	ant
+V	any
+V	arccosec(2)
+V	arcctg(1)
+V	arcsin(0.5) + 30°
+V	arcsin(0.5) = 30°
+V	arcsin(0.5) mod 20°
+V	arcsin(0.5)/45°
+V	arcsine(1)
+V	arctan(1) + (45 degrees)
+V	arctan(1) + 2(arctan(1) + 45°) + 30°
+V	arctan(1) + 45°
+V	arctan(1) + π/4 rad
+V	arctan(1) > 60°
+V	argcosh(2)
+V	argsenh(1)
+V	argtgh(0.5)
+V	asen
+V	asen(0.5)
+V	asenh(1)
+V	asen²(0.5)
+V	atg
+V	atg 1
+V	atgh
+V	atgh(0.5)
+V	ax + 1
+V	ax + b
+V	ax(y+1)
+V	ax/bx
+V	axy
+V	bars Ft
+V	bb = 6200 JPY
+V	bis
+V	bkl = 2^100000
+V	bps
+V	bqu(
+V	bqub + 0
+V	btu
+V	c-2.tgz
+V	cad
+V	cad-
+V	cad-2d
+V	cad-3d
+V	cad-part
+V	calc
+V	calc-error
+V	cbm
+V	cell
+V	ch(1)
+V	choose(5, 2)
+V	ch²(1) − sh²(1)
+V	cms3
+V	coll
+V	cos 100 gon + 1
+V	cos((arctan(3/4) + 60°)/2)
+V	cotg(1)
+V	cotg(45°)
+V	ctan(1)
+V	ctg 45°
+V	ctg(1)
+V	ctgh(1)
+V	cth(2)
+V	cuin
+V	cyl
+V	d == 5 km to m
+V	dal
+V	data
+V	db
+V	dc(2)
+V	det = 30
+V	det = −9
+V	diff(ae(x), x, 1, 2)
+V	diff(gg(x), x, 1, 2)
+V	ea
+V	eig
+V	eig(2)
+V	em
+V	en
+V	en(3)
+V	en-AU
+V	en-CA
+V	en-EG
+V	en-GB
+V	en-IN
+V	en-US
+V	en.
+V	en1000.005
+V	end
+V	eng
+V	es
+V	es-419
+V	es-ES
+V	et
+V	exa
+V	expand (3 percent) to factors
+V	expand (sine(1))
+V	expand 3 percent
+V	expand 3 percent × x
+V	expand((
+V	ext{1:30:15}
+V	fact(3)
+V	factor = 3
+V	factorize
+V	fh
+V	fh(1)
+V	fine
+V	fl oz
+V	foo(2)
+V	foo(3)
+V	foo(3) + 1
+V	foo**2(3)
+V	fox
+V	fq=x,kv=7
+V	fq=x^2 + 1,kv=7
+V	fraction
+V	function backupValue(
+V	function histFileSame(
+V	function kindText(
+V	function openStatsTool(
+V	function openUnitPriceTool(
+V	function parseHistoryFile(
+V	function saveTableCsv(
+V	function simpleTool(
+V	function splitExact(
+V	function statLine(
+V	function statModels(
+V	gcd = 1
+V	gcd = 18 (s = 4, t = −5)
+V	gcm
+V	geo
+V	gfx
+V	gg(q)
+V	ggT(12, 8)
+V	ggT(12; 8)
+V	giga
+V	git
+V	gm
+V	gΓg)2 e
+V	gΓg)2ℯ
+V	half an hour in minutes
+V	half of 10 = 5
+V	half of 3/4 cup in ml
+V	half of 5 ft in cm
+V	high
+V	high)
+V	hrx
+V	ia(2)
+V	ia(a)
+V	ia(x)
+V	ib(2)
+V	id
+V	if(arctan(1) > 30°, 1, 2)
+V	input(x)
+V	integral t² dt
+V	invlaplace(
+V	io
+V	it
+V	it-base
+V	it-ex-l
+V	iu
+V	ja,en,de,ko
+V	jpy
+V	kbd
+V	kgV(4, 6)
+V	kgV(4; 6)
+V	kgs
+V	khz
+V	kilo
+V	kin
+V	km/L → L/100 km:
+V	kmh
+V	kmhr
+V	kmx
+V	kyd Gyd Grd GRd khr myr GiP TRy php Php Ppt
+V	la metà di 10
+V	la(2)
+V	lbs
+V	lbs (3)
+V	lbs2
+V	len(abc)
+V	less
+V	lg=0 xor 1
+V	lic
+V	line(s) read
+V	mAh
+V	mNs
+V	ma
+V	ma θ + maθ
+V	ma θ maθ
+V	mass
+V	max = 5
+V	max(2 rad, atan(2))
+V	mcd(12, 8)
+V	mcd(12; 8)
+V	mcm((1 + 2) × 2, 4)
+V	mcm(4, 6)
+V	mcm(4; 6)
+V	mdc(12, 8)
+V	mdc(12; 8)
+V	memo
+V	memo 1,5; 2.5
+V	mh
+V	min 3, 5
+V	min 3, 5, 1
+V	mins
+V	mins (3)
+V	mins (3) + 1 h
+V	mins (m)
+V	mins(3)
+V	miss
+V	mix
+V	mln
+V	mln 2
+V	mln m
+V	mln x
+V	mmc(4, 6)
+V	mmc(4; 6)
+V	mps
+V	msgs
+V	msi
+V	mtr
+V	mtr2
+V	multiply 3 and 4
+V	multiply 3 by 4
+V	multiply 5 km by 3
+V	mx+b
+V	myv = 5
+V	myv = 7
+V	más
+V	mα
+V	mμ
+V	nan
+V	nc
+V	net
+V	neu
+V	neu(x)
+V	nfa
+V	nine
+V	nint(2.5)
+V	nint(2.6)
+V	niu
+V	nn
+V	nnCr(5, 2) / n
+V	none
+V	normcdf(1.5)
+V	now()
+V	nsin
+V	nsin (2)
+V	nsin x
+V	nu
+V	nx
+V	nπ/2
+V	oax
+V	occt
+V	oggi
+V	on(5)
+V	onScreen(
+V	once
+V	once (
+V	one
+V	pa
+V	partial fraction 1/(x²-1)
+V	pct
+V	pen
+V	percent
+V	percent + 5
+V	percent-args
+V	pgcd(12, 18)
+V	pgcd(12; 8)
+V	pi million
+V	pid
+V	placeVarPop(
+V	ppcm(4, 6)
+V	ppcm(4; 6)
+V	primepi
+V	purge(x)
+V	qh
+V	qm
+V	qty
+V	que
+V	racine(2)²
+V	racine(9)
+V	radice(9)
+V	raiz de 2
+V	raiz(9)
+V	rand() with 25,000 digits (
+V	rate = 3
+V	rate = 5
+V	rate = 5%
+V	raíz
+V	raíz de
+V	raíz de 4%
+V	raíz de 9 m
+V	rb
+V	real(3+4i)
+V	rec
+V	reg
+V	rel
+V	ren
+V	rent = 1234,5
+V	rent = 1234.5
+V	res
+V	rle
+V	rsa
+V	ru
+V	sa(2)
+V	se08-
+V	seed-
+V	seen
+V	sen 30
+V	sen x
+V	sen(0.5)
+V	sen(30)
+V	sen(30°)
+V	send(msg)
+V	senh sh
+V	senh(1)
+V	seno de 2^2
+V	seno de 2π
+V	seno de 3!
+V	sen² 30°
+V	sen² x
+V	sen⁻¹(1)
+V	sets
+V	sh
+V	sh(1)
+V	sig
+V	sign(x)
+V	sign(x)*floor(abs(x)+1/2)
+V	simplify
+V	simplify (x²-1)/(x-1)
+V	sin 2Lx
+V	sin 30 deg 15 arcmin
+V	sin 30 degrees 15 minutes 20 seconds
+V	sin día
+V	sin(((arctan(1) + (45 degrees))) + (30 degrees))
+V	sin((arcsin(0.5)) + (30 degrees))
+V	sin((arctan(1) + 45°) + 30°)
+V	sin(arcsin(0.5) + 30°)
+V	sine
+V	sine 30
+V	sine(1)
+V	sin⁻¹(0.5) = 30°
+V	sin⁻¹(arctan(1) + 45°)
+V	six
+V	sn(3)
+V	sni(2)
+V	sni(30)
+V	solve (x+1)(x-2)=0
+V	solve 2x+1=7
+V	solve x+y=3, x-y=1
+V	solve x^2-5x+6=0
+V	solve x^2-9
+V	solve x² = 4
+V	solve x²=4
+V	sqrt(16² × percent)
+V	sqrt(25) Ft to in
+V	square root of 3/4 plus 15% of 200
+V	sum(Lx n, n, 1, 3)
+V	sym
+V	tax = 10%
+V	tax(2)
+V	tb
+V	ten
+V	ten + 1
+V	test
+V	tex
+V	text
+V	text 200 %
+V	tg
+V	tg 2
+V	tg 45°
+V	tg = 5
+V	tg x
+V	tg(1)
+V	tg(2)
+V	tg2x
+V	tgh 1
+V	tgh th
+V	tgh(0) + senh(0)
+V	th(1)
+V	thou Thou/mil (1/1000 in)
+V	tln t where t = 1.2
+V	tool
+V	tool-
+V	tool|10
+V	topo
+V	toy = 4
+V	trans(x)
+V	tree
+V	tsin t where t = 1
+V	twice (3 + 1)
+V	type="composite"
+V	unc
+V	unc||
+V	und
+V	usd
+V	usd*5
+V	use
+V	uses
+V	x + 3 percent
+V	x + 3 percent to percent
+V	x + 5 ft in cm
+V	x + 5 ft in cm = 2 m
+V	x + y where x = 1/8 to % and y = 1
+V	x + y where x = 255 to hex and y = 1
+V	x + y where x = 5 ft in cm and y = 3 cm
+V	x + y where x = 5 ft in cm, y = 3 cm
+V	x = 5 ft in cm where y = 2
+V	x = 5 in hex
+V	x > 1/8 to %
+V	x > 5 ft in cm
+V	x e^x − ∫ e^x dx
+V	x ft in cm
+V	x ft in cm = 30 cm
+V	x in cm = 5 ft
+V	x million
+V	x sen(x)
+V	x to cm = 5 ft
+V	x to cm where x = 5 ft in m
+V	x where x = 10 K/W + 1 °C/W
+V	x where x = 100 F to C
+V	x where x = 1:30:00 to s
+V	x where x = 50 Hz to rpm
+V	x/2 where x = 1:30 and y = 2 to min
+V	x/2 where x = 1:30 to min
+V	x2e3
+V	xA.2
+V	xL
+V	xNm
+V	xa(x)
+V	xax(2)
+V	xm
+V	xrem
+V	xs
+V	xsin Lx
+V	xt
+V	xyt
+V	x² = 4 to %
+V	x³ / 6 + Cx + C
+V	x·2 where x = 5 ft in cm
+V	x·x where x = 5 ft in cm
+V	x·y where x = 5 ft in cm and y = 3 cm
+V	ym
+V	ys
+V	zax
+V	zh-TW
+V	¬(p ⊕ q)
+V	µl
+V	½ an hour
+V	ΓCg)e 1
+V	ΓCg)ℯ1
+V	Γo+¬‖2 e
+V	Γo+¬‖2ℯ
+V	Δt
+V	Σm(
+V	λC
+V	λCμ
+V	π\t + xt
+V	πsi
+V	σt
+V	ₙCᵣ
+V	ₙHᵣ
+V	ₙPᵣ
+V	− that =
+V	√(4 kWh)
+V	√(4) × 30° + arctan(1)
+V	√(9 m²) in cm
+V	∫ (2 C) dx
+V	∫ 1/x dx
+V	∫ 2t dt
+V	∫ 2x dx
+V	∫ d/dx x² dx
+V	∫ dx
+V	∫ dx/(1+x²)
+V	∫ e^x dx
+V	∫ integral(x²) dx
+V	∫ sin x dx =
+V	∫ sin(x) dx
+V	∫ t dt
+V	∫ t² dt
+V	∫ x dx
+V	∫ x dx / 2 + 1
+V	∫ x dx = 3
+V	∫ x dx/(1+x²)
+V	∫ x dx/2
+V	∫ x dx/2+1
+V	∫ x ∫(y, y) dx
+V	∫ x^2 dx
+V	∫ xt dt
+V	∫ x² + 1 dx
+V	∫ x² dx
+V	∫ x² dx + 1
+V	∫ ∫(2, 2, 5, y) da
+V	∫((x+1) dx)
+V	∫(1.5x dx)
+V	∫(2x, x) + ∫ y dy
+V	∫(dx/x)
+V	∫(t dt)
+V	∫(t² dt, 0, 1)
+V	∫(x dx)
+V	∫(x dx/(1+x²))
+V	∫(x+1)(x+2) dx
+V	∫(x+1)(x-1)dx
+V	∫(x+1)dx
+V	∫(x^2)dx
+V	∫(x² + 1) dx
+V	∫(x² dx) + 1
+V	∫(x² dx, 0, 1)
+V	∫(∫ x dx) dy
+V	をcmに
+V	コサイン60度の2乗
+V	サイン(30)^2
+V	サイン(30)の2乗
+V	サイン30の階乗
+V	サイン30度の2乗
+V	サイン30度の2乗足すコサイン30度の2乗
+V	サイン30度の2倍
+V	サインA
+V	ルート100の3割引
+V	ルート16の半分
+V	ルート16の階乗
+V	ルート9の2倍
+V	를 cm로
+V,	1,5 kWh^√4
+V,	FPB(12; 8)
+V,	KPK(4; 6)
+V,	MCD(12; 8)
+V,	MCM(4; 6)
+V,	ggT(12; 8)
+V,	kgV(4; 6)
+V,	mcd(12; 8)
+V,	mcm(4; 6)
+V,	mdc(12; 8)
+V,	mmc(4; 6)
+V,	pgcd(12; 8)
+V,	ppcm(4; 6)
+V,	runden(2,5)
+V,	∫(1,5x dx)

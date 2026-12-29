@@ -197,14 +197,21 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .empty .empty-t { color: var(--text); font-size: 14.5px; font-weight: 600; }
 .empty .empty-try { margin-top: 8px; font-size: 12.5px; }
-/* ((1.22.0) the line on the natural display, under the examples; a touch area of 48 dp) */
-.empty .empty-nat { font-size: 12.5px; line-height: 1.3; }
-.empty .empty-nat .linkish { padding: 14px 4px; color: color-mix(in srgb, var(--accent) 82%, var(--text)); } /* ((2.3.0, NG-854) 4.39 : 1 on the color that the history has since D-173) */
+/* ((2.3.1, D-196) the choice of the screen, the last line of the first screen; a touch area of 48 dp) */
+.first-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.first-mode { position: relative; }
+.first-mode::before { content: ""; position: absolute; left: -3px; right: -3px; top: -7px; bottom: -7px; }
+.first-mode.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+/* ((2.3.2, feature/first-232) somebody new: the errands too, and nothing under the edge at 360 × 740) */
+.history .empty.first { margin: 2px -4px 0; }
+.empty.first .ex-chips { margin: 4px 0 12px; column-gap: 5px; }
+.empty.first .ex-chip, .empty.first .first-mode { padding: 6px 8px; font-size: 12.5px; }
+.empty.first .first-modes { margin-top: 0; }
 .setting.setting-hl { animation: setting-hl 1.8s ease-out; }
 @keyframes setting-hl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .setting.setting-hl { animation: none; outline: 2px solid var(--accent); } }
 .ex-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 10px; }
-.ex-chip {
+.ex-chip, .first-mode {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--accent);
@@ -214,7 +221,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: 13px;
   font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace;
 }
-.ex-chip:active { background: var(--surface-2); }
+.ex-chip:active, .first-mode:active { background: var(--surface-2); }
 .h-item {
   padding: 6px 4px 7px; /* (1.16.2, V: a little closer, more lines in sight; a line stays over 48 px high) */
   border-bottom: 1px solid var(--line);
@@ -258,7 +265,7 @@ input, select, textarea { font: inherit; color: inherit; }
   border-radius: 7px;
 }
 .h-msg.error { color: var(--danger); }
-.h-msg.warning { color: var(--warn); }
+.h-msg.warning { color: color-mix(in srgb, var(--warn) 85%, var(--text)); } /* ((feature/next-8) 4.13:1 on the light ground of the history) */
 .h-msg.h-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) "Calculated with Giac" */
 .msg .kept-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) the same under the answer kept in the field */
 
@@ -336,7 +343,7 @@ input, select, textarea { font: inherit; color: inherit; }
   user-select: text;
   caret-color: var(--accent);
 }
-#expr::placeholder { color: var(--muted); opacity: 1; font-size: min(1em, 7.2vw); /* ((2.2.1, UI-09) "Escribe una expresión" whole at 320 px, text 200 %) */ } /* (1.12.0: readable, was .6; 1.16.2 R5: .85 left 4.2:1 on white, now 5.7:1) */
+#expr::placeholder { color: var(--muted); opacity: 1; font-size: min(1em, 6.6vw); /* ((2.2.1, UI-09) "Escribe una expresión" whole at 320 px, text 200 %) */ } /* (1.12.0: readable, was .6; 1.16.2 R5: .85 left 4.2:1 on white, now 5.7:1) */
 /* 1.12.0 (F, 要判断 39): the empty field keeps one line (the hint cut with …): with large text on a small screen the
    hint took two lines ("Ausdruck eingeben" at 320 px and 200 %), and the history lost a line for it */
 #expr:placeholder-shown { white-space: nowrap; overflow: hidden; }
@@ -472,7 +479,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .keypad.kb-compact .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); }
 .keypad.kb-compact .ptab { padding: 0 4px; min-width: 0; }
 .tb-toggle { flex-basis: 44px; }
-html.big-keys #expr::placeholder { font-size: .8em; }
+html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC-8) whole at 360 px with the text at 200 % too: "Saisissez une expressi") */
 .grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -540,7 +547,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   font-size: 15.5px;
 }
 .drawer button:active { background: var(--surface-2); }
-.drawer .ico { width: 24px; text-align: center; font-size: 18px; color: var(--accent); }
+.drawer .ico { flex: 0 0 auto; min-width: 24px; text-align: center; font-size: 18px; color: var(--accent); }
 .drawer hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 
 /* ((2.2.2, feature/expr-keys-222) the keys for a formula typed on a panel: at its foot, the body gives way (0087-expr-keys.js) */
@@ -1004,7 +1011,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 }
 .toast.show { opacity: 1; }
 .toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 8px 6px 16px; }
-.toast.show.with-action { pointer-events: auto; }
+.toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {
   flex: 0 0 auto;
   border: 0; background: transparent;
@@ -1086,7 +1093,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .pro-state .btn { display: block; width: 100%; margin-top: 10px; padding: 11px 12px; font-size: 15px; white-space: normal; }
 .pro-feat { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
 .pro-feat + .pro-feat { border-top: 1px solid var(--line); }
-.pro-feat .ico { flex: 0 0 28px; font-size: 22px; text-align: center; line-height: 1.4; }
+.pro-feat .ico { flex: 0 0 auto; min-width: 28px; font-size: 22px; text-align: center; line-height: 1.4; }
 .pro-feat .n { font-weight: 700; }
 .sheet button.accent { color: var(--accent); font-weight: 700; }
 .msg.note { color: var(--muted); }
@@ -1455,8 +1462,8 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* (2.1.0, B-10 R5-03) an example of a tool shown in place of the user's values: as that of the statistics */
 .tool-try { margin: 4px 0 10px; }
 /* (2.1.0, B-10 R5-11) the answer of before while the new one is worked out: dimmed, and it does nothing (inert) */
-.tool-out, .tool-table { transition: opacity .15s; }
-.tool-out[inert], .tool-table[inert] { opacity: .55; transition: opacity .15s .25s; } /* (dimmed only when it takes a while) */
+.tool-out, .tool-table, .geo-out, .it-out, .geo-amt .geo-val { transition: opacity .15s; }
+.tool-out[inert], .tool-table[inert], .geo-out[inert], .it-out[inert], .it-live[inert], .area-out[inert], .note-res[inert], .note-fx[inert], .geo-amt .geo-val[inert] { opacity: .55; transition: opacity .15s .25s; } /* (dimmed only when it takes a while) */
 /* (2.1.0, B-10 J5-03) the values of "More" that are not the defaults, over the answer */
 .tool-extra { margin: 8px 2px -2px; font-size: 14px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 #sheet .stat-read { padding: 0 6px 6px; }
@@ -1728,7 +1735,8 @@ body.hselect .h-no { pointer-events: none; }
 }
 .tool-row + .tool-row { border-top: 1px solid var(--line); }
 .tool-row:active { background: var(--surface-2); }
-.tool-row .ico { font-size: 22px; width: 28px; text-align: center; flex: 0 0 auto; }
+/* ((2.3.1) min-width: with the letters of the phone at 200 % a sign is wider than 28 px, and lay over the name) */
+.tool-row .ico { font-size: 22px; min-width: 28px; text-align: center; flex: 0 0 auto; }
 .tool-row .tool-t { display: flex; flex-direction: column; min-width: 0; }
 .tool-row .n { font-weight: 600; font-size: 15px; }
 .tool-row .d { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
@@ -2055,7 +2063,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-table .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
 .tool-tbl { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tool-tbl th, .tool-tbl td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
-.tool-tbl th { background: var(--surface-2); position: sticky; top: 0; }
+.tool-tbl th { background: var(--surface-2); position: sticky; top: 0; white-space: normal; word-break: keep-all; vertical-align: bottom; } /* (Total deposits in two lines when there is no room: 14 px too wide at 360 px, TT-1) */
 /* ((2.1.0, feature/table-months, J5-04) the last row of a table year by year ("1 J. 6 M. (18 Monate)"): breaks only before the "(…)",
    which is smaller and muted, so that the amounts stay on a screen 360 px wide */
 .tool-tbl td.wrap1 { white-space: normal; padding: 6px 4px 6px 6px; } .tool-tbl td.wrap1 > span { white-space: nowrap; }
@@ -2096,7 +2104,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .rev-n input[type="range"] { min-width: 60px; }
 .rev-n-v { min-width: 2em; text-align: right; }
 /* the small choices inside a field (tax rates, "today"): touch areas of 48 dp */
-.tool-mini-chips .area-chip { min-height: 48px; min-width: 48px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; }
+:is(.tool-mini-chips .area-chip, .tool-pick) { min-height: 48px; min-width: 48px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; }
 /* the first screen fits again at 360 × 740 (the keys became taller in A4, for 48 dp): on short screens
    the empty history is tighter, without the line on tapping results (also in the tips) */
 @media (max-height: 780px) {
@@ -2129,7 +2137,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    number, and the choices go under it when the row is too narrow */
 .geo-size:has(.tool-mini-chips) input { min-width: 88px; }
 .tool-mini-chips { margin-left: auto; }
-:is(.tool-mini-chips, .tool-units) .area-chip::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
+:is(.tool-mini-chips .area-chip, .tool-units .area-chip, .tool-pick)::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
 /* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
 .tool-units { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }
@@ -2264,6 +2272,14 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .r-line.nw { white-space: nowrap; }
 .r-line.nw wbr { display: none; } /* (Chromium breaks at <wbr> even in nowrap: no place to break until the line may) */
 .r-line.r-ap { font-size: .86em; margin-top: 1px; }
+.r-line .sol { display: inline-block; max-width: 100%; } /* (2.3.1, D-228) x = 3, x = 2: a line breaks between two solutions */
+/* (D-226, app.js nearFit) $160 ≈ ¥25,101.07: what an amount is in the money of the region, small beside the answer; on a line of its own where both do not fit in one */
+.r-near { display: block; font-size: .62em; font-weight: 500; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.r-near.nw { white-space: nowrap; }
+.r-near.nw wbr, .near1 > .r-near wbr, .h-one .r-near wbr { display: none; } /* (as .r-line.nw) */
+.near1 > .r-line { display: inline; }
+.near1 > .r-near { display: inline-block; margin-left: .5em; white-space: nowrap; }
+.h-item.h-one:not(.editing):not(.live) > .h-res > .r-near { margin-left: .5em; white-space: nowrap; }
 .r-line .r-exp { white-space: nowrap; }
 /* math notation in the same letters as the other results: the digits, signs and names of KaTeX in the app's font, its
    weight and size (KaTeX's own fonts only for the big signs: roots, brackets, fraction bars) */
@@ -2641,7 +2657,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 .tool-acts .btn { min-height: 48px; padding: 0 14px; font-size: .9em; }
 .tool-acts + .geo-row { border-top: 1px solid var(--line); }
 /* (1.17.0, item 3) an example of the first screen that opens a tool or the graph: in the letters of the app, not of an expression */
-.ex-chip.ex-open { font-family: inherit; }
+.ex-chip.ex-open, .first-mode { font-family: inherit; }
 /* (1.17.0, item 8) the 3D graphs can be tried once for free (the Pro panel and the Pro sheet) */
 .pro-try { color: var(--accent); font-weight: 600; font-size: .92em; margin-top: 4px; }
 
@@ -3210,6 +3226,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ans { font-size: calc(18px * var(--fs)); line-height: 1.5; word-break: break-word; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .it-ans-v { font-weight: 600; color: var(--accent); }
 .it-ov { text-decoration: overline; text-decoration-thickness: 1px; }
+/* ((2.3.2, TB-1) the words for a screen reader stay inside the part that they are for, also in a line that scrolls sideways) */
+.it-ov, .it-ans, .it-v-info, .it-read { position: relative; }
 .it-note { color: var(--muted); font-size: 13px; margin: 6px 2px 0; line-height: 1.5; }
 .it-fold { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .it-fold > summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-size: 14px; font-weight: 600; }
@@ -3900,6 +3918,7 @@ body.typing-next #history .h-steps { display: none; }
 .mv-r { padding: 0 1px 0 12px; background: linear-gradient(to left, var(--surface) 50%, transparent); }
 /* (2.0.0) the trace table of the pseudo-language (it-trace.js): the program with its line numbers, a line lit by a row; a value changed */
 .it-trace-code { white-space: pre; overflow-x: auto; max-height: 44vh; padding: 6px 0; }
+.it-trace-out { margin-bottom: 8px; } /* (2.3.2) what a program prints */
 .it-trace-line { padding: 0 10px; border-radius: 4px; }
 .it-trace-line.lk-on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--pick); }
 .it-trace-n { color: var(--muted); margin-right: 10px; user-select: none; }
@@ -3983,6 +4002,12 @@ html.km-conv .entry { display: none; }
 body:is(.cform-open, .hselect) .convpane { display: none; }
 .convpane { flex: 0 0 auto; min-width: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 0 14px 4px; }
 .convpane[hidden] { display: none; }
+/* ((2.3.1) the keys stay on the screen: with text at 200 %, or lying, the notice of old rates pushed them all below its edge, and #app does not scroll. The part
+   gives way instead and is scrolled itself, its two boxes first in it */
+.convpane { flex-shrink: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+html.km-conv #history.h-none > * { visibility: hidden; } /* ((feature/next-8) lying, the history has no room beside the keys of Conversion: the small buttons of a line were there, for a screen reader, under the bar) */
+html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) */
+.cp-row input.cp-cut { text-overflow: ellipsis; } /* ((2.3.1) a value too long for its box even in the smallest letters ends in "…": 76712492 was read as 7671249; = keeps the whole of it in the history) */
 .convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }
 .convpane .conv-kinds::-webkit-scrollbar { display: none; }
 .convpane .geo-chip::before { top: -7px; bottom: -7px; }
@@ -4013,5 +4038,30 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 .area-common .plot-range { flex-wrap: wrap; }
 .area-common .plot-range > select { flex: 1 0 auto; width: auto; max-width: 100%; padding-inline: 4px; min-width: 44px; }
 @media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
+/* ((2.3.1, D-180) .tool-pick: a button beside a box that opens the screen to choose from, at the right under the values offered. The currencies: the button in the converter in the place of the phone's list, and the screen it opens */
+.tool-pick { margin-left: auto; }
+.cur-btn { display: flex; align-items: center; gap: 6px; min-width: 0; height: 48px; padding: 0 22px 0 8px; border: 0; border-radius: 12px; background: var(--key-op); color: var(--key-op-text); font-size: 14px; text-align: left; position: relative; }
+.cur-btn[hidden] { display: none; }
+.cur-btn::after { content: ''; position: absolute; right: 9px; top: 50%; margin-top: -4px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; }
+.cur-btn .cur-name { flex: 1 1 0; min-width: 0; max-height: 2.4em; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; } /* (two lines rather than …) */
+.cur-btn .cur-name[hidden] { display: none; }
+@media (max-width: 379px) { .cp-row .cur-btn { padding: 0 16px 0 5px; gap: 4px; } .cp-row .cur-btn::after { right: 5px; border-width: 4px; border-bottom: 0; } .cp-row .cur-btn .cur-name { font-size: 12px; } .cp-row .cur-flag { font-size: 16px; } }
+.cp-row .cur-btn { flex: 0 1 auto; width: 54%; }
+.cp-row .cur-btn .cur-name { overflow-wrap: normal; } /* ((2.3.2, SC-6) "Europea/n Euro": a word that does not fit is not broken; the code stays, 0470) */
+.conv-row .cur-btn { flex: 1 1 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 15px; }
+@media (min-width: 600px) { .conv-row .cur-btn { flex: 1 1 45%; } }
+.cur-flag { flex: 0 0 auto; min-width: 1.4em; font-size: 20px; line-height: 1; text-align: center; }
+.cur-head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 2px; }
+.cur-head .cats[hidden] { display: none; }
+.cur-head .cats button { min-height: 48px; border-radius: 24px; font-size: 14px; }
+.cur-part h2 { margin: 12px 2px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cur-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 6px; }
+.cur-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; text-align: left; }
+.cur-row b { flex: 0 0 auto; min-width: 2.9em; }
+/* (as wide as its longest word at least: with large text a name goes under its code where one was broken in the middle, estad-ounid-ense at 320 px and 200 %) */
+.cur-row .cur-name { flex: 1 1 0; min-width: auto; max-width: 100%; overflow-wrap: break-word; font-size: 15px; }
+.cur-row small { display: block; color: var(--muted); font-size: 12.5px; }
+.cur-row.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cur-row.on::after { content: '✓'; color: var(--accent); font-weight: 700; }
 /* ((2.3.0, NG-853) the button of the cards wraps rather than go past the edge (French, 320 px, text 200 %) */
 .btn.sd-practice { white-space: normal; max-width: 100%; }

@@ -10,6 +10,8 @@ export ANDROID_HOME=${ANDROID_HOME:-/home/claude/android-sdk} JAVA_HOME=$JD/root
 GRADLE=${GRADLE:-/tmp/gt/lib/gradle-9.9.4/bin/gradle}; BT=${BUNDLETOOL:-/home/claude/devtools/bt/bundletool-all.jar}
 OLD=${OLD_AAB:-/home/claude/build-220.oNb6/app/build/outputs/bundle/release/app-release.aab}
 echo "commit $C"; git show "$C:version.properties" | grep '^VERSION'
+# (the exchange rates that come with the app are of the last 14 days: python3 make-rates.py; RATES_DAYS=60 for a trial)
+D=$(mktemp -d); git -C "$R" archive "$C" make-rates.py page/app/0470-statistics-2.js app/assets/rates | tar -x -C "$D"; python3 "$D/make-rates.py" --check "${RATES_DAYS:-14}"; rm -rf "$D"
 for n in 1 2; do
   S=$WORK/src$n; [ -e "$S" ] && { echo "$S is there already"; exit 3; }
   mkdir -p "$S"; git -C "$R" archive "$C" | tar -x -C "$S"; echo "sdk.dir=$ANDROID_HOME" > "$S/local.properties"

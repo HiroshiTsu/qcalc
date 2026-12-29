@@ -13,8 +13,9 @@
 //   PS08 English: "Shown 1,600 · the next calculations use 1,648 · Rounded down to 1 JPY" (a yen price in English, no 円)
 //   PS--  no page errors
 // Usage: node tests/ui/test-priceshown210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -85,11 +86,11 @@ async function open(browser, o) {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btn-hist').click(); await wait(500);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file|履歴を読み込む/.test(x.textContent)).click();
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file|履歴を読み込む/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     await sleep(1200);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
     await sleep(1500);
   };
   const restart = async () => {

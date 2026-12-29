@@ -13,8 +13,9 @@
 //   AF05 the 10 languages: the two rows of Settings and the row's new reasons in the language (none left in English); Japanese as written
 //   AF--  no page errors
 // Usage: node tests/ui/test-arfil210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const EN = {
   fil: 'AR measuring: draw the camera picture with Filament', fps: 'AR measuring: show the frames per second',
@@ -105,7 +106,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   const f = s1.find((r) => r.name === EN.fil) || {}, p = s1.find((r) => r.name === EN.fps) || {};
   const f0 = s0.find((r) => r.name === EN.fil) || {};
   check('AF01', 'More settings: "' + f.name + '" ' + (f.on ? 'on' : 'off') + ', "' + p.name + '" ' + (p.on ? 'on' : 'off') + '; hidden before More settings is opened: ' + !f0.vis,
-    f.on === true && f.more && /OpenGL ES 2\.0 as up to version 2\.0\.1/.test(f.sub) && p.on === false && p.more && /in brackets/.test(p.sub) && f0.more && !f0.vis, { f, p, f0 });
+    f.on === true && f.more && /OpenGL ES 2\.0 as in versions up to 2\.0\.1/.test(f.sub) && p.on === false && p.more && /in brackets/.test(p.sub) && f0.more && !f0.vis, { f, p, f0 });
   // AF02
   const a = (await start(H))[0] || {};
   await settings(H, true);
@@ -149,7 +150,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   const r4d = await techRow(H);
   check('AF04', 'before: "' + r4a.why + '"; a cancel with Filament: "' + r4b.why + '"; values with OpenGL ES 2.0: "' + r4c.why + '"; an error with Filament: "' + r4d.why + '"',
     !r4a.why.includes(EN.last) && r4b.why.endsWith(EN.last + ' Filament 1.82.0 · OpenGL ES') && r4c.why.endsWith(EN.last + ' OpenGL ES 2.0') && r4d.why.endsWith(EN.last + ' Filament 1.82.0 · OpenGL ES') &&
-    cancel.msg === before.msg && cancel.res === before.res && val.res >= 1 && /used by another app/.test(err.msg), { r4a, r4b, r4c, r4d, before, cancel, val, err });
+    cancel.msg === before.msg && cancel.res === before.res && val.res >= 1 && /Another app is using the camera/.test(err.msg), { r4a, r4b, r4c, r4d, before, cancel, val, err });
   await H.ctx.close();
   // AF05
   const bad = [], ja = {};
@@ -172,8 +173,8 @@ const arPanel = (H) => H.page.evaluate(() => {
     await H.ctx.close();
   }
   check('AF05', 'the 10 languages: ' + (bad.length ? bad.join(' / ') : 'nothing left in English') + '; Japanese: ' + (ja.names || []).join(' / ') + ' — ' + ja.why,
-    bad.length === 0 && (ja.names || []).join('|') === 'AR 計測：カメラの絵を Filament で描く|AR 計測：1 秒あたりのコマ数（FPS）を出す' &&
-    /設定（「AR 計測：カメラの絵を Filament で描く」）で Filament を切ってあります。最後の AR の画面は Filament 1\.82\.0 · OpenGL ES で描きました$/.test(ja.why || ''), { bad, ja });
+    bad.length === 0 && (ja.names || []).join('|') === 'AR 計測：カメラの映像を Filament で描く|AR 計測：1 秒あたりのコマ数（FPS）を表示' &&
+    /設定（「AR 計測：カメラの映像を Filament で描く」）で Filament を切ってあります。最後の AR の画面は Filament 1\.82\.0 · OpenGL ES で描きました$/.test(ja.why || ''), { bad, ja });
   check('AF--', 'no page errors', C.errors.length === 0, C.errors);
   await browser.close();
   console.log('passed', C.passed, 'failed', C.failed);

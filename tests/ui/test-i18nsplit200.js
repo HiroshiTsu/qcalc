@@ -3,9 +3,10 @@
 //   SP01 German: at the start only i18n-de.js; a tool of IT opened: i18n-de-tools.js too, the tool in German; English and Japanese read neither
 //   SP02 every language: the two files load, no key in both, and every text the files of the tools use (T, TF, SetErr …) is in one of them
 //   SP03 the tools file missing (404): the tool opens in English, nothing breaks
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs'), path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8860/';
+const BASE = ARGS.base(8860);
 const ASSETS = process.env.DEV_ASSETS || path.join(__dirname, '../../app/assets');
 const C = counter(), check = C.check;
 const scripts = (page) => page.evaluate(() => Array.from(document.scripts).map((s) => (s.src || '').split('/').pop()).filter((x) => /^i18n-/.test(x)));
@@ -43,7 +44,7 @@ const scripts = (page) => page.evaluate(() => Array.from(document.scripts).map((
   p3.on('pageerror', (e) => err3.push(e.message));
   await p3.goto(BASE + '?pro=all');
   await p3.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
-  await p3.evaluate(() => window.QalcLearn.it('regex')); await p3.waitForSelector('.panel.open textarea'); await sleep(700);
+  await p3.waitForFunction(() => !!window.QalcLearn); await p3.evaluate(() => window.QalcLearn.it('regex')); await p3.waitForSelector('.panel.open textarea'); await sleep(700);
   const hint3 = await p3.evaluate(() => (Array.from(document.querySelectorAll('.panel.open .form-hint')).pop() || {}).textContent || '');
   check('SP03', 'the tools file missing: the tool opens in English, no page error', /^As in programs/.test(hint3) && !err3.length, { hint3: hint3.slice(0, 60), err3 });
   check('SP--', 'no page errors', C.errors.length === 0, C.errors);

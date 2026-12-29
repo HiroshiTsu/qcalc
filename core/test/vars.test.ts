@@ -1,7 +1,8 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf, inWord } from '../src/vars.ts';
+import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, lettersBefore, inWord } from '../src/vars.ts';
+import { kiloOf, unitMeant, unitOf } from '../src/spellings.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -69,7 +70,7 @@ test('VA18 the names that an expression decides itself: where gives them a value
 });
 test('VA20 a unit, in capitals too when it is a word; the longest name of a function at the end of a word', () => {
   for (const u of ['km', 'atm', 'second', 'Second', 'SECONDS', 'Arcseconds']) assert.ok(isUnit(u), u);
-  for (const u of ['acre', 'Acres', 'sqkm', 'SQKM', 'cucm', 'picosecond', 'KiloCup', 'μBa', 'kpsi', 'kΩ']) assert.ok(isUnit(u), u);
+  for (const u of ['acre', 'Acres', 'sqkm', 'SQKM', 'sqft', 'picosecond', 'KiloCup', 'μBa', 'kpsi', 'kΩ']) assert.ok(isUnit(u), u);
   for (const u of ['Atm', 'KM', 'DAY', 'Cup', 'secon', 'kilosqkm', 'kacre', 'kilo', 'kn', 'me', '']) assert.ok(!isUnit(u), u);
   assert.equal(lettersBefore('xarcsin', ''), 1); assert.equal(lettersBefore('xlog10', ''), 1); assert.equal(lettersBefore('arcsin', ''), 0); assert.equal(lettersBefore('xgamma', ''), 0); assert.equal(lettersBefore('xgamma', '('), 1);
   for (const f of ['randpoisson', 'superfactorial', 'matrix2vector', 'timevalue', 'rounding', 'hyperfactorial']) if (isOther(f)) assert.equal(lettersBefore('x' + f, '('), 1, f);
@@ -84,6 +85,10 @@ test('VA22 a function of the engine given a value by = is a name (NG-210), whate
 
 test('unitOf: a unit written of more than one, with a capital K, or by a name the engine has another one for; no other word (D-147, NG-539, NG-542)', () => {
   assert.deepEqual(['lbs', 'mins', 'kgs', 'qt', 'pints', 'Kg', 'Km', 'kg', 'foo', 'Ns', 'K'].map(unitOf), ['lb', 'min', 'kg', 'liq_qt', 'liq_pt', 'kg', 'km', '', '', '', '']);
+});
+test('kmh is a speed, km/h, whatever its capitals (D-183); with a power below zero after it, km h⁻¹ written together: that of the hour', () => {
+  assert.deepEqual(['kmh', 'Kmh', 'KMH', 'kWh', 'mAh', 'kmhr'].map((w) => unitMeant(w, '')), ['kph', 'kph', 'kph', '', '', 'kph']);
+  assert.deepEqual([['kmh', ''], ['kmh', '^2'], ['kmh', '⁻¹'], ['Kmh', '^-1'], ['kmh', '^(−1)'], ['kmh', ' - 1'], ['Kg', '^-1']].map(([w, after]) => unitMeant(w, after)), ['kph', 'kph', 'kmh', 'kmh', 'kmh', 'kph', 'kg']);
 });
 test('NG-837 the variable in what is run on after a function: sinx, sin2t, xlnx, and it alone', () => {
   for (const [t, v, x] of [['sinx', 'x', 'sin(5)'], ['xsinx', 'x', '(5)sin(5)'], ['sin2t', 't', 'sin2 × (5)'], ['cost', 't', 'cos(5)'], ['xlnx', 'x', '(5)ln(5)'], ['tany', 'y', 'tan(5)'], ['tant', 't', 'tan(5)'], ['expx', 'x', 'exp(5)'], ['sinπx', 'x', 'sinπ × (5)']] as const) { assert.equal(uses(t, v), true, t); assert.equal(put(t, v, '(5)'), x, t); }
@@ -113,6 +118,12 @@ test('DF8 the name and the body of a definition, and who keeps the value (NG-439
   assert.deepEqual(nameAndBody('kk = save(ans, j)'), { name: 'kk', body: 'save(ans, j)', kept: false, saves: true });
   assert.deepEqual(nameAndBody('ans*2'), { name: '', body: '', kept: false, saves: false });
   assert.deepEqual(nameAndBody('kk == 2'), { name: '', body: '', kept: false, saves: false });
+});
+test('lettersBefore: nothing of a name given by the user, though it ends with a function (xsin); a letter before it when it is not given', () => {
+  const both = (): number[] => ['', '('].map((after) => lettersBefore('xsin', after));
+  useDefined(() => ['xsin']);
+  try { assert.deepEqual(both(), [0, 0]); } finally { useDefined(null); }
+  assert.deepEqual(both(), [1, 1]);
 });
 test('lettersBefore: one letter, or letters that all are factors, before a bracket; a name with its base; nothing before a bracket is asked less (the changes that no test noticed)', () => {
   const at = (w: string, after = '(', mine?: (c: string) => boolean): number => lettersBefore(w, after, mine);

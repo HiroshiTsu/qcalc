@@ -11,8 +11,9 @@
 //   SW-guard  the comparison finds one put in (a value, a unit, a digit lost)
 //   SW--      no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-sweep2-221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, inPage, plain, typed, compare, valueOf, sameValue } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('SW');
 const FULL = process.env.SWEEP === 'full', ONLY = process.env.SWEEP_ONLY ? process.env.SWEEP_ONLY.split(',') : null;
 const SETS = {
@@ -271,7 +272,7 @@ async function differ(group, a, b, set) {
 const partsOf = (t) => {
   const m = /^\s*\[([^]*)\]\s*$/.exec(t || ''), out = [''];
   let d = 0;
-  for (const c of m ? m[1] : '') { if (c === ',' && !d) { out.push(''); continue; } d += /[([]/.test(c) ? 1 : /[)\]]/.test(c) ? -1 : 0; out[out.length - 1] += c; }
+  for (const c of m ? m[1] : '') { if ((c === ',' || c === ';') && !d) { out.push(''); continue; } d += /[([]/.test(c) ? 1 : /[)\]]/.test(c) ? -1 : 0; out[out.length - 1] += c; }
   return out.map((x) => x.trim());
 };
 

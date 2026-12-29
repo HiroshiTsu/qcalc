@@ -1,10 +1,10 @@
-// (2.1.0, fix/backup-safety, B-10 H01–H03 of ChatGPT's review of 12-13) Reset everything, Read data… and Export data… change nothing
-// they cannot finish, and Export data… writes no file that Read data… would refuse.
+// (2.1.0, fix/backup-safety, B-10 H01–H03 of ChatGPT's review of 12-13) Reset everything, Import data… and Export data… change nothing
+// they cannot finish, and Export data… writes no file that Import data… would refuse.
 //   BK01 H01  Reset everything (the history) when the copy for Undo cannot be written (qalc.resetundo refused, the storage full): nothing
 //             cleared, the page not started again, and said (until then: the history cleared, without Undo)
-//   BK02 H01  Read data… in the same state: the history of before (2 + 3 = 5) stays, said (until then: the file's 9, without Undo)
-//   BK03 H01  Read data… when the copy for Undo is kept but the file's history cannot be written: what was there is put back (the history
-//             and its number qalc.histno as before), no "Data read in", said (until then: "Data read in" with the old history and the new
+//   BK02 H01  Import data… in the same state: the history of before (2 + 3 = 5) stays, said (until then: the file's 9, without Undo)
+//   BK03 H01  Import data… when the copy for Undo is kept but the file's history cannot be written: what was there is put back (the history
+//             and its number qalc.histno as before), no "Data imported", said (until then: "Data imported" with the old history and the new
 //             qalc.histno)
 //   BK04 H01  the app ended while a data file was read in (the copy for Undo and the mark of a change not finished, the history of the
 //             file written): at the next start what was there before is put back (the history and the variable bkv = 42 of before), said
@@ -14,19 +14,20 @@
 //   BK07 H02  a file with 301 lines of history: not read (until then: 300 kept without a word)
 //   BK08 H02  a file made by QCalc with an empty history, a line of a tool of IT and a memo: read (an empty history is one's choice)
 //   BK09 H03  a history of 4,028,888 characters (202 lines of 19,900): Export data… says what is too large and writes no file; "Export
-//             without them" writes one without the history, which Read data… takes (until then: a file that Read data… refused)
+//             without them" writes one without the history, which Import data… takes (until then: a file that Import data… refused)
 //   BK10 H03  16.1 MB in UTF-8 (two parts of 2.8 million characters "計"): not written, said with the size and the largest part (until
 //             then: written, and refused when read)
-//   BK11 H03  Export data… then Read data… of the same file: all its parts are read (history with a line of a tool, a memo, a variable)
-//   BK12 H01  a file read in as before: "Data read in" with Undo (the mark of the change done), and Undo brings back the history of before
-//   BK13 H03  a variable of 30,103 digits (bkl = 2^100000; Read data… takes values of 20,000 characters at most): Export data… names it,
-//             and without it writes a file with the other variable, which Read data… takes (until then: the file was written, and
-//             Read data… left bkl out without a word)
+//   BK11 H03  Export data… then Import data… of the same file: all its parts are read (history with a line of a tool, a memo, a variable)
+//   BK12 H01  a file read in as before: "Data imported" with Undo (the mark of the change done), and Undo brings back the history of before
+//   BK13 H03  a variable of 30,103 digits (bkl = 2^100000; Import data… takes values of 20,000 characters at most): Export data… names it,
+//             and without it writes a file with the other variable, which Import data… takes (until then: the file was written, and
+//             Import data… left bkl out without a word)
 //   BK--      no page errors
 // Usage: node test-backup210.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -109,7 +110,7 @@ async function open(browser, o) {
     await page.evaluate((parts) => { for (const i of document.querySelectorAll('#sheet .reset-row input')) if (parts.indexOf(i.dataset.part) < 0) i.click(); }, parts); await sleep(200);
     await page.evaluate(() => document.querySelector('#sheet .reset-go').click());
   };
-  // Read data… of a file: the text of the sheet that shows (what is in it, or why it is not read)
+  // Import data… of a file: the text of the sheet that shows (what is in it, or why it is not read)
   H.read = async (f) => {
     await H.settings();
     const fc = page.waitForEvent('filechooser', { timeout: 20000 });
@@ -165,7 +166,7 @@ async function open(browser, o) {
     await H.replace(); await sleep(3000);
     const same = await H.marked(); if (!same) { await H.ready(); await sleep(800); }
     const h = await H.hist(), s = await H.sheet(), ru = await H.got('qalc.resetundo');
-    check('BK02', 'Read data… with the copy for Undo refused: the history of before (2 + 3 = 5) stays, said',
+    check('BK02', 'Import data… with the copy for Undo refused: the history of before (2 + 3 = 5) stays, said',
       /lines: 1/.test(s0) && same && h.length === 1 && h[0][1] === '2 + 3' && /Nothing was changed/.test(s) && !ru, { s0, same, h, s, ru: !!ru });
     await H.ctx.close();
   }
@@ -179,8 +180,8 @@ async function open(browser, o) {
     await H.replace(); await sleep(3000);
     const same = await H.marked(); if (!same) { await H.ready(); await sleep(800); }
     const h = await H.hist(), no = await H.got('qalc.histno'), s = await H.sheet(), t = await H.toast(), ru = await H.got('qalc.resetundo'), st = await H.got('qalc.resetstep');
-    check('BK03', 'Read data… whose history cannot be written: the history and qalc.histno as before, no "Data read in", said',
-      h.length === 1 && h[0][1] === '2 + 3' && no === 1 && !/Data read in/.test(t) && /could not be saved/.test(s) && !ru && !st, { same, h, no, s, t, ru: !!ru, st });
+    check('BK03', 'Import data… whose history cannot be written: the history and qalc.histno as before, no "Data imported", said',
+      h.length === 1 && h[0][1] === '2 + 3' && no === 1 && !/Data imported/.test(t) && /could not be saved/.test(s) && !ru && !st, { same, h, no, s, t, ru: !!ru, st });
     await H.ctx.close();
   }
   // BK04
@@ -206,7 +207,7 @@ async function open(browser, o) {
     if (shown) { await H.replace(); await sleep(3000); await H.ready(); await sleep(800); }
     const h = await H.hist(), raw = await H.page.evaluate(() => localStorage.getItem('qalc.resetstep'));
     check('BK05', 'a file whose history has a line without its answer: not read, said, the history of before stays (and no mark written at the start)',
-      !shown && /History/.test(s) && /cannot be brought back/.test(s) && h.length === 1 && h[0][1] === '2 + 3' && raw === null, { s, shown, h, raw });
+      !shown && /History/.test(s) && /cannot be restored/.test(s) && h.length === 1 && h[0][1] === '2 + 3' && raw === null, { s, shown, h, raw });
     await H.ctx.close();
   }
   // BK06
@@ -214,7 +215,7 @@ async function open(browser, o) {
     const H = await open(browser, { seed: { 'qalc.history': [LINE5], 'qalc.histno': 1 } });
     const s = await H.read(file('bk06.json', backup({ 'qalc.history': [LINE9], 'qalc.histno': 7 }, { defs: { variables: [{ name: 'a' }], functions: [] } })));
     const shown = await H.page.evaluate(() => !!document.querySelector('#sheet.open .backup-go'));
-    check('BK06', 'a file whose variable has no value: not read (not "variables: 0"), said', !shown && /variables and functions/.test(s) && /cannot be brought back/.test(s), { s, shown });
+    check('BK06', 'a file whose variable has no value: not read (not "variables: 0"), said', !shown && /variables and functions/.test(s) && /cannot be restored/.test(s), { s, shown });
     await H.ctx.close();
   }
   // BK07
@@ -223,7 +224,7 @@ async function open(browser, o) {
     const lines = Array.from({ length: 301 }, (_, i) => ({ expr: String(i) + ' + 1', result: String(i + 1), base: 10, n: i + 1, t: 1765000000000 }));
     const s = await H.read(file('bk07.json', backup({ 'qalc.history': lines, 'qalc.histno': 301 })));
     const shown = await H.page.evaluate(() => !!document.querySelector('#sheet.open .backup-go'));
-    check('BK07', 'a file with 301 lines of history: not read (not 300 of them without a word)', !shown && /History/.test(s) && /cannot be brought back/.test(s), { s, shown });
+    check('BK07', 'a file with 301 lines of history: not read (not 300 of them without a word)', !shown && /History/.test(s) && /cannot be restored/.test(s), { s, shown });
     await H.ctx.close();
   }
   // BK08
@@ -266,8 +267,8 @@ async function open(browser, o) {
       s = await G.read(f);
       await G.ctx.close();
     }
-    check('BK09', 'a history of 4,028,888 characters: Export data… names it and writes no file; without it, a file that Read data… takes',
-      over && !e1.file && !!e2.file && hasHist === false && /Read data: choose what to bring back/.test(s), { sheet: e1.sheet.slice(0, 300), first: !!e1.file, size, hasHist, s: s.slice(0, 300) });
+    check('BK09', 'a history of 4,028,888 characters: Export data… names it and writes no file; without it, a file that Import data… takes',
+      over && !e1.file && !!e2.file && hasHist === false && /Import data: choose what to restore/.test(s), { sheet: e1.sheet.slice(0, 300), first: !!e1.file, size, hasHist, s: s.slice(0, 300) });
   }
   // BK10
   {
@@ -288,7 +289,7 @@ async function open(browser, o) {
     await H.ctx.close();
     let s = '';
     if (e.file) { const G = await open(browser); s = await G.read(e.file); await G.ctx.close(); }
-    check('BK11', 'Export data… then Read data… of that file: its history (3 lines, one of a tool), memo and variable all there',
+    check('BK11', 'Export data… then Import data… of that file: its history (3 lines, one of a tool), memo and variable all there',
       !!e.file && /lines: 3/.test(s) && /memos: 1/.test(s) && /variables: 1, functions: 0/.test(s), { sheet: e.sheet, s: s.slice(0, 400) });
   }
   // BK12
@@ -300,8 +301,8 @@ async function open(browser, o) {
     const undone = await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /Undo/.test(x.textContent)); if (b) { b.click(); return true; } return false; });
     await sleep(3000); await H.ready(); await sleep(800);
     const h2 = await H.hist(), no2 = await H.got('qalc.histno'), ru = await H.got('qalc.resetundo'), st2 = await H.got('qalc.resetstep');
-    check('BK12', 'a file read in (9), "Data read in" with Undo (the mark done), Undo: the history (2 + 3 = 5) and qalc.histno 1 back, the copy and the mark gone',
-      h1.length === 1 && h1[0][1] === '9 + 0' && /Data read in/.test(t1) && !!st1 && st1.open === false && undone && h2.length === 1 && h2[0][1] === '2 + 3' && no2 === 1 && !ru && !st2,
+    check('BK12', 'a file read in (9), "Data imported" with Undo (the mark done), Undo: the history (2 + 3 = 5) and qalc.histno 1 back, the copy and the mark gone',
+      h1.length === 1 && h1[0][1] === '9 + 0' && /Data imported/.test(t1) && !!st1 && st1.open === false && undone && h2.length === 1 && h2[0][1] === '2 + 3' && no2 === 1 && !ru && !st2,
       { h1, t1, st1, undone, h2, no2, ru: !!ru, st2 });
     await H.ctx.close();
   }
@@ -325,7 +326,7 @@ async function open(browser, o) {
       try { names = JSON.parse(fs.readFileSync(f, 'utf8')).defs.variables.map((v) => v.name); } catch (e) { }
       const G = await open(browser); s = await G.read(f); await G.ctx.close();
     }
-    check('BK13', 'a variable of 30,103 digits: Export data… names it (not bks); without it, a file with bks only, which Read data… takes',
+    check('BK13', 'a variable of 30,103 digits: Export data… names it (not bks); without it, a file with bks only, which Import data… takes',
       !e1.file && named && !!f && JSON.stringify(names) === '["bks"]' && /variables: 1, functions: 0/.test(s), { sheet: e1.sheet.slice(0, 300), names, s: s.slice(0, 300) });
   }
   check('BK--', 'no page errors', errors.length === 0, errors.slice(0, 5));

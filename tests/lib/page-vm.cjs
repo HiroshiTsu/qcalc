@@ -45,13 +45,27 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   vm.runInContext('(function () { var R = Date; var F = ' + FIXED + '; function D() { var a = Array.prototype.slice.call(arguments); if (!(this instanceof D)) return R(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(F); } D.prototype = R.prototype; D.now = function () { return F; }; D.UTC = R.UTC; D.parse = R.parse; globalThis.Date = D; })();', ctx);
   const run = (f, code) => vm.runInContext(code === undefined ? read(f) : code, ctx, { filename: f });
   if (!['ja', 'en'].includes(lang)) run('i18n-' + lang + '.js');
+  if (fs.existsSync(path.join(root, 'words-' + lang + '.js'))) run('words-' + lang + '.js'); // (2.3.1, D-195: there already, or the page waits for it, and nothing here loads a script)
   const scripts = vmScripts(root);
   for (const f of scripts.slice(0, -1)) run(f);
   if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');
   const js = read('app.js');
   assert(js.includes('\n  boot();'), 'app.js: boot() not found');
-  run('app.js', js.replace('\n  boot();', '\n  ' + hook));
+  run('app.js', js.replace('\n  boot();', () => '\n  {\n  ' + hook + '\n  }')); // (in a block: the line may stand under an else (2.3.2, item 46), where a hook that begins with let is no statement)
+  if (s.qa) for (const [k, f] of Object.entries(s.qa)) if (typeof f === 'function' && /^(?:normalize|format|engineForm)/.test(k)) s.qa[k] = watched(k, f);
   return s.qa;
+}
+
+// (LV-1, 2.3.1) The readers of the page refuse a text; they never fall over. "factorial of 5" was a TypeError in formatProblem, and the tests that catch what they ask counted it as refused:
+// a fault of the program in a reader is said, and the run does not end with 0 whatever the test makes of it
+const FAULT = /^(?:Type|Reference|Syntax|Range)Error$/; let faults = 0;
+function watched(name, f) {
+  return Object.assign(function (...a) {
+    try { return f.apply(this, a); } catch (e) {
+      if (e && FAULT.test(e.name)) { if (!faults++) process.on('exit', () => { console.error('PROGRAM FAULTS  ' + faults); process.exitCode = process.exitCode || 1; }); if (faults <= 20) console.error('PROGRAM FAULT  ' + name + '(' + JSON.stringify(String(a[0]).slice(0, 80)) + ')  ' + String(e.stack).split('\n').slice(0, 2).join(' ')); }
+      throw e;
+    }
+  }, f);
 }
 
 module.exports = { pageVm, FIXED, ZONE };

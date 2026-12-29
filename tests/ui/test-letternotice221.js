@@ -5,8 +5,9 @@
 //   LN04  the graph in 2D (a(x+1), 2k(x+1); a letter with a slider, a x, ax, 2kx, is the slider's and is not said: NG-839, NG-147, tests/reading/sliders-drawn.cjs), a parametric line (its t is not the tonne)     LN05  in 3D     LN06  the table of values
 //   LN07  in Japanese and German     LN--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-letternotice221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, inPage, sleep } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LN');
 const FORMS = ['a x', '2a x', 'ax', 'a(x+1)', 'a²x', 'x+2a'];
 const CALLS = ['integrate(E, x)', 'integrate(E, 0, 1, x)', 'diff(E, x)', 'solve(E = 2, x)', 'limit(E, x, 2)', 'taylor(E, x, 0, 2)', 'sum(E, x, 1, 3)', 'product(E, x, 1, 3)', 'romberg(E, 0, 1, 6, 20, x)', 'extremum(x² + E, x)', 'replace(E, x, 2)', 'genvector(E, 1, 3, 1, x)', 'coeff(E, 1, x)', '∫(E, x)'];

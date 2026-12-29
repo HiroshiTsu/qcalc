@@ -8,8 +8,9 @@
 //        kept as ans first): stopped while Giac works: no line, and ans + 0 = 5 (ans as before this =)
 //   GS--  no page errors
 // Usage: node tests/ui/test-giacstop210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

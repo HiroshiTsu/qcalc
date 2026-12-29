@@ -5,8 +5,10 @@
 import { scan } from './lex.ts';
 import { argsOf, headOf, inBrackets } from './names.ts';
 import { givenNames, own, ownAs, twinOf } from './symbols.ts';
-import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
-import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
+import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
+import { anyCase, isCode, isLined } from './unitcase.ts';
+import { unitOf } from './spellings.ts';
+import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
 /** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
 export type Place = { readonly a: number; readonly b: number; readonly unknown: boolean; readonly word: boolean };
@@ -15,35 +17,16 @@ const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length
 // the units of two and three letters (libqalculate 5.13.2), and those of one that a prefix goes before (kg, ft, ms; yL): such a word is the unit
 // (and the constant whose name begins with that of a function: 2 seconds was 2/cos(onds), NG-96)
 const UNITS: ReadonlySet<string> = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
-  + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct'
+  + ' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'
   + ' second_radiation').split(' '));
 const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/; // (one letter, and the three that are no abbreviations; the rest: units.ts)
 // ((2.2.1, NG-403, NG-405, D-146) and every name that the engine has, from its own data (units.ts): a long name with or without a long prefix (one of three letters, cup, only with it: a, b, c may be variables), a short one after a short
 // prefix. 2 picoseconds was 2π/sin(…), pi · cosec(onds); 2 μBa was the Bohr magneton and a. A phone's keyboard begins with a capital: 2 Second; a long name has no case)
 const longName = (w: string): boolean => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))); };
-const shortName = (w: string): boolean => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length)));
+const shortName = (w: string): boolean => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length))) && !/^(?:[a-tv-z]in|pinch|[A-Z]i[a-z]{2})$/.test(w); // (5 pin was 5 pico-inches, µin is one; Gift 1024³ feet, Mist)
 export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
 /** A constant of the engine by its name (a value of its own: [1  euler] has two elements; million, percent, ppm stay with their number, and π, e, i are not here). */
 export const isConstant = (w: string): boolean => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
-// a capital K for the prefix k (D-147): Kg is kg, Khz kHz, KW kW, and it is said (words.ts). The rest is a unit, letter for letter, or whatever its case where it is one only (KHZ;
-// of the letters alone w, v, j, n, G and M: Kc is no kC). K · g is written K g or K·g. '': no such word (KHR, Kph, Kelvin, KK)
-const KILO: readonly string[] = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE: Readonly<Record<string, string>> = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
-const ONE_LETTER = /^[gmstLJWVNACFHTSBdabhlΩ]$/;
-export function kiloOf(w: string): string {
-  const m = /^K(\p{L}+)([23]?)$/u.exec(w);
-  if (!m || /^[K\u212a]$/.test(m[1]) || K_WHOLE.has('k' + m[1].toLowerCase())) return '';
-  if (m[1][0] === 'i' && ONE_LETTER.test(m[1].slice(1))) return ''; // (KiN, KiB: Ki and N, as MiN)
-  const r = m[1], l = r.toLowerCase(), some = KILO.filter((u) => u.toLowerCase() === l);
-  const unit = some.includes(r) || ONE_LETTER.test(r) ? r : ONE[r] || (some.length === 1 ? some[0] : '');
-  return unit && 'k' + unit + m[2];
-}
-// (5 lbs, 30 mins, 2 kgs: the unit, as it is written of more than one; the engine read pound · second. Not Ns, Js, Vs, As: products that are written so; NG-539)
-const MANY = /^(lb|oz|yd|yr|min|deg|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
-// (2 quarts, 2 pints, 5 qt: qu · a · r · ts, pi · nt and quectotonnes for the engine, which has them as liq_qt and liq_pt; NG-542)
-const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
-  BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' }); // (12000 BTU/h: b · T · u for the engine, NG-380)
-/** A unit written in another way than the engine has it: Kg, lbs, quarts; '': no such word. */
-export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => own(w) || twinOf(w) !== '';
@@ -55,6 +38,24 @@ function runOn(w: string): readonly [number, number] {
 }
 // names that other programs have after a letter, one word: pnorm(1.96), covar, amean (a misspelt function is said), and the words of two letters
 const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev total len text char date time dist rand code if re im'.split(' '));
+// (what has a key, and a letter before it: 2kmax(1, 3))
+export const hasKey = (f: string): boolean => /^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/.test(f);
+/**
+ * How many letters of the word w, before a bracket, are values run on before a function: 2 of pigamma, 3 of ansln, xpisin; 0: none. The values are ans, π and x, y, z, before any function, and e before one that
+ * has a key (eabs; eint and edate are names in other programs, as imax is). Asked before a function is looked for from the end of the word: that found igamma after a p, and sln after an.
+ */
+export function valuesThen(w: string): number {
+  const known = (f: string): boolean => isFunction(f) || CALL_NAMES.includes(f);
+  if (known(w) || given(w)) return 0;
+  for (let k = 0; k < w.length;) {
+    const m = /^(?:ans[1-9]?|pi|[xyzπe])/.exec(w.slice(k));
+    if (!m) return 0;
+    k += m[0].length;
+    const f = w.slice(k);
+    if (known(f) && (m[0] !== 'e' || hasKey(f))) return k;
+  }
+  return 0;
+}
 /**
  * A function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none. The one place for it: the tree reads nsin(2) as
  * n × sin(2) by it (it was 2 ns·in, nanoseconds and inches, without a word, in 2.2.0 too), and who looks for a variable in a word (NG-159). Before a bracket: one letter, a name of the
@@ -62,8 +63,10 @@ const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev tota
  */
 export function lettersBefore(w: string, after: string, mine: (c: string) => boolean = () => false): number {
   if (isFunction(w) || given(w)) return 0;
-  // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2))
-  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
+  const v = after === '(' ? valuesThen(w) : 0;
+  if (v) return v;
+  // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2). A function that is the whole word was sent back above)
+  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
   if (!k || after !== '(') return k;
   const p = w.slice(0, k), low = w.toLowerCase();
   if (own(p) || /^ans[1-9]?$/.test(p)) return k;
@@ -200,6 +203,17 @@ export function definitionTyped(sig: string, expr: string): { sig: string; expr:
 export function ansApart(s: string, mine: (w: string) => boolean): string {
   return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && /^[πθ]?ans[1-5]?[^\x00-\x7f]/.test(w) && !mine(w) ? w.replace(/ans[1-5]?/, ' $& ').trim() : w; }).join('');
 }
+/** The units s with names of the user's in them, so that they are units by themselves: km/L with a variable L is km/daL (a prefix makes it no name of the user's: the quantity is the same). null: such a name takes none (mi). */
+export function notMine(s: string): string | null {
+  let all = true;
+  const t = scan(s).map((k) => { const w = s.slice(k.a, k.b); if (k.k !== 'name' || !own(w)) return w; if (!isUnit('da' + w) || own('da' + w)) all = false; return 'da' + w; }).join('');
+  return all ? t : null;
+}
+/** Is every name of the user's in the units s one that the engine has under another name (ft: ft__v)? Then s is units as it stands there. false: no such name in s, or one made before 2.3.1 (USD) that hides the unit. */
+export function standsApart(s: string): boolean {
+  const mine = scan(s).filter((k) => k.k === 'name').map((k) => s.slice(k.a, k.b)).filter(own);
+  return mine.length > 0 && mine.every((w) => engineName(w) !== w);
+}
 /** name := body and name = body ('' for no name alone on the left); kept: the engine keeps the value by itself (name = …, with no := or save in it). */
 export function nameAndBody(s: string): { name: string; body: string; kept: boolean; saves: boolean } {
   const h = headOf(s), m = h && h.args === null && !h.body.startsWith('=') ? h : null, body = m ? m.body.trimStart() : '', saves = /:=|save\s*\(/.test(body);
@@ -250,13 +264,15 @@ const AS = '__v', LONG_NAME: Readonly<Record<string, string>> = Object.freeze({ 
   K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
 const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
 // (names of two letters or more that are no prefix and a unit: ft is no femtotonne)
-const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
-const longOf = (w: string): string => {
+const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ gr: 'grain', dz: 'dozen', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
+export const longOf = (w: string): string => {
   const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
   return LONG_WHOLE[w] || (!long || SHORT.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
 };
-// (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use. SHORT: also the letters that are not a to z, Ω, Å, ℓ, whose variable took ohm and liter away, NG-443)
-const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
+// (SHORT: also the letters that are not a to z, Ω, Å, ℓ, whose variable took ohm and liter away, NG-443)
+// (2.3.1: whatever may stand after "to" as a unit, the money, a unit with its prefix and US_gal too: with USD := 3 the engine gave ¥5950 USD for 100 EUR to USD, with dm := 7 3 m/h to dm/h in dm × m)
+// (the short names, the long ones and COMPOSITE are in isEngineUnit)
+const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : isConstant(n) || isEngineUnit(n) || isLined(n) || anyCase(n) || isCode(n));
 /** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
 export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
 /** Two units in one word: kWh, mAh. */
@@ -265,34 +281,20 @@ export const isPair = (w: string): boolean => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.t
  * leaves to the variables of a call (nat), KiB. NG-362: with L := 3, 5 PLN was 5 P · 3 · N, without a word. */
 export const isEngineUnit = (w: string): boolean => { const l = w.toLowerCase(); return isUnit(w) || isPair(w) || FIXED.has(w) || SHORT.has(w) || LONG.has(l) || MONEY.has(l) || /^[KMGTPEZY]i(?:B|bit)$/.test(w); };
 // (and its values with a name: 5 tau with t := 2 was 5 t · a · u, phi with h := 4 p · h · i)
-const VALUE = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|lakh|no|now|pcm|phi|planck|rho|score|standard_gravity(?:_unit)?|thousand|tomorrow|uptime|yes)$/;
+const VALUES = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|lakh|no|now|pcm|phi|planck|rho|score|standard_gravity(?:_unit)?|thousand|tomorrow|uptime|yes)$/;
+export const isValueName = (w: string): boolean => VALUES.test(w);
 /** A word that the engine has a unit or a value under, as it stands: it is not taken apart into the user's letters, nor into one and a function (5 are with a := 5 was a and re, NG-367). */
-export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || VALUE.test(w);
+export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || isValueName(w);
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
-/** The letters run on in w (mx, ma) with the user's variables by their names in the engine, as factors; null: none in it, or w is a unit as it stands: km where m is a variable, and 5 mg
- * where m and g are (the tree has made a product already of an mg that is none, NG-554). */
-export function ownFactors(w: string): readonly string[] | null {
-  const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
-  if (l.length < 2 || !of.length || given(w)) return null;
-  // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
-  const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
-  if (rest) return [a![1]!, ...rest];
-  if (isEngineWord(w)) return null;
-  if (everyOwn(w)) return l.map(engineName);
-  const at = of.flatMap((c) => inWord(w, c, ''));
-  if (!at.length) return null;
-  const out: string[] = [];
-  let from = 0;
-  for (const i of Array.from(new Set(at)).sort((p, q) => p - q)) { if (i > from) out.push(w.slice(from, i)); out.push(engineName(w.charAt(i))); from = i + 1; }
-  return from < w.length ? out.concat(w.slice(from)) : out;
-}
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
+// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader; qm is a quectometre, and a square metre to a German: 1/c × 1 C D × 3 was C²·m², U-22)
+const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 export function unitsKept(s: string): string {
-  if (!s.includes(AS) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
+  if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {
     const w = s.slice(k.a, k.b);
     if (k.k === 'name' && w.endsWith(AS)) return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w; // (gone since: said, not read as the unit)
-    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) ? w : longOf(w);
+    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w) || READ_OTHERWISE.test(w)) ? w : longOf(w);
   }).join('');
 }
 /** Is there a name of the user's in a unit that unitsKept could not write another way (mi := 11, and miles per hour)? */
@@ -309,10 +311,12 @@ export function unitsBeside(s: string): string {
   }
   return out + s.slice(from);
 }
-/** A text of the engine with the user's names as they were typed: m__v is m. */
-export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
+/** A text of the engine with the user's names as they were typed: m__v is m, t__v² is t² and 7.0t__v 7.0t (t := 12±1, then t·t, was shown "t__v² ≈ 144±24", ER-10). */
+export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{Nd}_])/gu, '$1') : s);
 /** The same for a definition, to be read again: its units kept apart from the names (2 m__v + 5 m: 2 m + 5 meter). names: those that the engine has under another name. */
 export function definitionRead(s: string, names: ReadonlySet<string>): string {
   if (!names.size) return s;
   return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
 }
+/** ((2.3.1, MG-3) t as a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts (phrases.ts). */
+export const functionOfX = (t: string): string => t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu, ' × x × ');

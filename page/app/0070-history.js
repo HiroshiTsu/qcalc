@@ -6,7 +6,7 @@
   // history adds up to HISTORY_BUDGET characters; older long results keep only their first
   // SHORT_RESULT characters and "…", so that the saved history stays small. A result can be
   // inserted into an expression up to MAX_INPUT characters.
-  const MAX_RESULT = 450000, TAIL_RESULT = 20000, HISTORY_BUDGET = 1000000, SHORT_RESULT = 2000, MAX_INPUT = 20000;
+  const MAX_RESULT = Bridge.MAX_RESULT, TAIL_RESULT = 20000, HISTORY_BUDGET = 1000000, SHORT_RESULT = 2000, MAX_INPUT = 20000;
   function fitHistory() {
     let used = 0;
     const changed = new Set();
@@ -159,14 +159,14 @@
       const h = first || await keep(), t = h ? insertText(h) : '';
       if (!h) return;
       const r = t ? await Bridge.newAns(t) : null;
-      if (!came(r)) { delete h.isans; saveHistory(); return; }
+      if (!Bridge.wasKept(r)) { delete h.isans; saveHistory(); return; }
       unkeptAns.add(r.id); // (its event "ans": the page gives the line's value itself)
       setAnsNos([h.n].concat(ansNos));
       await ansOfNow();
     } finally { done(); }
   }
   function ansAgain(r) {
-    if (!came(r)) return; // (the engine kept no new ans)
+    if (!Bridge.wasKept(r)) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
     if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
     // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
@@ -248,4 +248,5 @@
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';
+  Bridge.byRate = (d) => memory.includes(d) || history.some((h) => (h.near || []).includes(d)); // (the digits of an amount by a rate, of a line or of the memory: tapped or recalled)
 

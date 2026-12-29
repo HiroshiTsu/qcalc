@@ -1,4 +1,4 @@
-// (2.1.0, fix/hist-csv-refs, B-10 A01: ChatGPT's second review of 12-13) "Read a history file", added at the end: a line of the file is
+// (2.1.0, fix/hist-csv-refs, B-10 A01: ChatGPT's second review of 12-13) "Import a history file", added at the end: a line of the file is
 // in the history already only when its minute and its expression are the same with its references (#n) written as the history's numbers.
 // Until then every reference was "#" in the comparison: with 10, 20, #1 + 1 in the history, the file's #2 + 1 (21) was taken for #1 + 1
 // and not added, and the file's #4 × 2 (42) became #3 × 2: shown 42, and 22 when worked out again.
@@ -10,8 +10,9 @@
 //        11 digits: "There is no line numbered #12345678901", no line made
 //   HC--  no page errors
 // Usage: node tests/ui/test-histcsvrefs210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -40,17 +41,17 @@ async function open(browser, history) {
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
   await sleep(800);
   const hist = () => page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
-  // the file read with "Read a history file", added at the end when asked: { asked: the sheet's title, toast }
+  // the file read with "Import a history file", added at the end when asked: { asked: the sheet's title, toast }
   const read = async () => {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btn-hist').click(); await wait(500);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file/.test(x.textContent)).click();
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });
     await sleep(1200);
     const title = await page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? s.textContent.replace(/\s+/g, ' ').slice(0, 200) : ''; });
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1200);
     const toast = await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
     return { title, toast };

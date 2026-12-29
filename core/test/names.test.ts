@@ -5,7 +5,7 @@ import * as functions from '../src/functions.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
 import { readFileSync, readdirSync } from 'node:fs';
-import { usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed } from '../src/names.ts';
+import { hasValue, namesAsRows, usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed, nameWords } from '../src/names.ts';
 
 test('NM01 the beginning of a definition, as it was typed', () => {
   assert.deepEqual(headOf(' f(p, q) := p² + q '), { head: ' f(p, q) :=', name: 'f', args: 'p, q', sign: ':=', body: ' p² + q ' });
@@ -59,9 +59,9 @@ test('NM08 a variable with such a name, of an earlier version, is said where it 
   const said = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why + ' ' + n.text : readings(t).map((r) => r.kind + ' ' + r.part).join(); };
   having(['to', 'mod', 'not', 'undefined'], () => {
     for (const [t, w] of [['2 to', 'word to'], ['to × 2', 'name to'], ['to + 1', 'name to'], ['(to)', 'name to'], ['2 mod', 'word mod'], ['not', 'name not'], ['2 undefined', 'word undefined'], ['3 (to', 'word to']]) assert.equal(said(t), w, t);
-    for (const t of ['3 km to m', '5 mod 3', 'mod(5, 3)', '(5) mod (3)', '5! mod 3', '50% mod 3', '|5| mod 3', '5 mod -3', '5 mod √4', 'not 1', '1 + not 0', '"to"', '2 and']) assert.equal(said(t), '', t);
+    for (const t of ['3 km to m', '5 mod 3', 'mod(5, 3)', '(5) mod (3)', '5! mod 3', '50% mod 3', '|5| mod 3', '5 mod -3', '5 mod √4', 'not 1', '1 + not 0', '"to"']) assert.equal(said(t), '', t);
   });
-  assert.equal(said('2 to'), ''); assert.equal(said('to × 2').startsWith('name'), false);
+  assert.equal(said('2 and'), 'hole 2 and'); assert.equal(said('2 to'), ''); assert.equal(said('to × 2').startsWith('name'), false);
 });
 test('NM09 2e1 beside a variable e1 is 2 × 10¹, and said (NG-358)', () => {
   const said = (t: string): readonly string[] => readings(t).map((r) => r.part + ' ' + r.name);
@@ -73,4 +73,25 @@ test('NM09 2e1 beside a variable e1 is 2 × 10¹, and said (NG-358)', () => {
 });
 test('NM-U one of the names in an expression of the engine', () => {
   assert.equal(usesOne('2*w', ['w']), true); assert.equal(usesOne('sin(a__v)', ['w', 'a__v']), true); assert.equal(usesOne('2*ww + w1', ['w']), false); assert.equal(usesOne('2', []), false);
+});
+test('NW-1 a name of the notes beside words: read as one value, and put back', () => {
+  const N = ['precio', 'precio total', 'media', 'mitad', '距離', 'μ1', 'rate_a'];
+  for (const [t, want] of [['15% de precio', '15% de #900001'], ['mitad de media', '#900001 de #900002'], ['precio total × 2', '#900001 × 2'], ['precios', null], ['2precio', '2#900001'], ['xprecio', null], ['距離の半分', '#900001の半分'],
+    ['rate_a2', null], ['ans + 1', null], ['', null]] as const) assert.equal((namesAsRows(t, N) || { text: null }).text, want, t);
+  const r = namesAsRows('mitad de media', N)!;
+  assert.deepEqual([r.back('#900001×#900002'), r.back('#900002 × 2'), r.back('#900001×#900002×#900002')], ['mitad×media', '', '']); // (one lost, one twice: the line stays as it was typed)
+  assert.equal(namesAsRows('a + 1', []), null);
+  // (WH-2: a name that "where" gives is that one, not the user's)
+  assert.equal(namesAsRows('media + y where y = 5 ft in cm and x = 3', [...N, 'y', 'x'])!.text, '#900001 + y where y = 5 ft in cm and x = 3');
+});
+test('LG-2 has a box of a tool a value in it, or a choice or a word?', () => {
+  for (const t of ['12 mil', '#3', 'ans × 2', 'x + 1', 'pi', '三百', '½']) assert.equal(hasValue(t), true, t);
+  for (const t of ['', 'metre', 'Brot', 'answer', 'xyz']) assert.equal(hasValue(t), false, t);
+});
+test('NA-MU (MUTANTS-65) namesAsRows: a name that ends in a character ends there, one that ends in a letter only where no letter follows', () => {
+  for (const [t, n, want] of [['距離の半分', '距離', '#900001の半分'], ['距離b', '距離', '#900001b'], ['x距離b', '距離', 'x#900001b'], ['a距b', 'a距', '#900001b'], ['2media + 1', 'media', '2#900001 + 1'], ['mediax + 1', 'media', null], ['media2 + 1', 'media', null], ['xmedia + 1', 'media', null]] as const) assert.equal((namesAsRows(t, [n]) || { text: null }).text, want, t);
+});
+
+test('AN-1 the names in a text: all that has the form of one; none where there is none', () => {
+  assert.equal(nameWords('a raiz de 16').length, 3); assert.equal(nameWords('3/2').length, 0);
 });

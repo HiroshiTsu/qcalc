@@ -13,10 +13,10 @@
 - status
 - group "RPN stack":
   - button "Swap X and Y": x↔y
-  - 'button "Drop: take X away"': Drop
-  - button "Take back the last change of the stack": ↶
+  - 'button "Drop: remove X"': Drop
+  - button "Undo the last change to the stack": ↶
   - text: Y X 3
-- button "View whole": ⤢
+- button "View in full": ⤢
 - textbox "Enter an expression": "4"
 - text: = 4
 - button "x (touch and hold for y, z, t and other letters)": x

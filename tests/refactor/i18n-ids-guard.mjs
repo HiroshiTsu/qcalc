@@ -6,6 +6,7 @@
 //   IG03 the same in a tool (T in it.js) → 1
 //   IG04 a German key written as the English of a call, not its ID → 1
 //   IG05 two calls with the same ID and two different English texts (one translation for both) → 1
+//   IG07 a key that the file has already, written again (the later one takes the place of the other) → 1
 //   IG06 IG02 and IG04 again, then node core/tools/i18n-ids.mjs (write): the check passes, the call has the ID of its English and the
 //        German key is that ID
 // Usage: node tests/refactor/i18n-ids-guard.mjs [checkout]
@@ -26,6 +27,7 @@ const cases = [
   ['IG03', "a new T('English', '日本語') in it.js, with no ID", [['app/assets/it.js', NEW_TOOL]], 1],
   ['IG04', 'a German key written as the English of a call, not its ID', [['page/app/0580-boot.js', NEW_PART.replace("tr('A text", "tr('t.a-text-of-the-guard.000000', 'A text")], ['app/assets/i18n-de.js', ENGLISH_KEY]], 1],
   ['IG05', 'two calls with the same ID and two different English texts', [['page/app/0580-boot.js', "\n;(function (tr) { return tr('t.save.000000', 'Save', '保存') + tr('t.save.000000', 'Keep', '残す'); })(function (a) { return a; });\n"]], 1],
+  ['IG07', 'a German key that is there already, written again', [['app/assets/i18n-de.js', ['"t.save.efc007": "Behalten",\n    "t.save.efc007": "Sichern",', '"t.']]], 1],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'i18n-ids-guard-'));
 const fails = [];

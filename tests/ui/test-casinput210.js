@@ -12,9 +12,10 @@
 //        radians (2 × sin(30) × x ≈ −1.976…·x), as its decimal (it was "x ≈ −1.976…·x": the exact form asked again in degrees)
 //   CI--  no page errors (CI04's own exception aside)
 // Usage: node tests/ui/test-casinput210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

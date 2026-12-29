@@ -114,6 +114,45 @@
     const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
     if (e) toast(e, 4000);
   }
+  // ((2.3.1, LB-3) which line of the history gave the engine the definition that it has of a name: { h, expr, fn, now }. now: the definition as the engine has it, read with the next
+  // list of the names: another one since (typed, changed in Lists, gone with the engine), and it is no more the one of that line
+  const lineDefs = definedVars.lines = {
+    of: new Map(), // cache-ok: state (the definitions the engine has)
+    now: (nm, fn) => { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm); return d && (fn && tempFuncs.has(nm) ? d : fn ? d.expr : d.value); },
+    // (by: what y = a·a gave y, with what each name in it was then: y/a has one error of a (ER-20). A name in it given a value again ends that)
+    keep(nm, h, expr, fn) {
+      for (const [, x] of lineDefs.of) if (x.by && x.by.uses.some(([u]) => u === nm)) x.by = null;
+      const by = h && !fn ? QalcCore.source.madeBy(String(expr)) : null;
+      if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null, by: by && { body: by.body, uses: by.uses.map((u) => [u, lineDefs.now(u, false)]) } }); else lineDefs.of.delete(nm);
+    },
+    made(nm) { const x = lineDefs.of.get(nm); return x && x.by && !x.fn && x.now && x.now === lineDefs.now(nm, false) && x.by.uses.every(([u, v]) => v && lineDefs.now(u, false) === v) ? x.by.body : ''; },
+    read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
+    // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
+    // that of the edit, in new lines and in lines worked out again, under a history that looked as before)
+    forget(names) { for (const nm of names) lineDefs.of.delete(nm); },
+    // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
+    // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3; LB-1)
+    async by(r, expr, sent, h) {
+      if (!QalcCore.answer.came(r) || !definitionKept(r, expr, sent, h)) return;
+      Bridge.fresh.defsChanged(); await refreshDefined();
+    },
+    saved: (nm) => keepSaved(nm), again: () => refreshDefined(),
+    // what the engine has of a name, and given back: false when it had none, or when it cannot be given so (a text or a date, in quotes)
+    had(nm, fn) { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm) || null; return { fn, d, now: lineDefs.now(nm, fn), near: nearNames.of[nm], temp: fn ? tempFuncs.has(nm) : !!d && !!d.temporary, line: lineDefs.of.get(nm) }; },
+    async back(nm, w) {
+      if (!w.d) return false;
+      if (lineDefs.now(nm, w.fn) === w.now) return true;
+      const failed = await defineAgain(w.fn ? 'function' : 'variable', nm, w.d.sig || (w.fn ? nm + '(x)' : nm), w.fn ? w.d.expr : w.d.value, w.temp, true);
+      if (w.fn) { if (w.temp) tempFuncs.set(nm, w.d); else tempFuncs.delete(nm); } // await-ok: after the engine's answer to this definition, in the order sent
+      else if (w.near !== undefined) { nearNames.of[nm] = w.near; store.persist('qalc.near', nearNames.of); } // await-ok: after the engine's answer to this definition, in the order sent
+      Bridge.fresh.defsChanged(); await refreshDefined();
+      if (failed || (!w.fn && lineDefs.now(nm, false) !== w.now)) return false;
+      if (w.line) lineDefs.of.set(nm, w.line); // await-ok: after the engine's answer to this definition, in the order sent
+      return true;
+    }
+  };
+  QalcCore.source.useMade((nm) => lineDefs.made(nm));
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
     const r = await userDefs();
@@ -133,7 +172,7 @@
     if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
     await refreshDefined();
-    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was undone', '{0} の定義を取り消しました', shown), 2500);
     if (CF.id) formChanged(); else exprChanged();
     return '';
   } });
@@ -177,8 +216,8 @@
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
           const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '');
-          if (nv === null || !nv.trim() || normalizeExpr(nv) === old) return;
-          const e = (fn && !d.temporary && noArgument(normalizeExpr(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
+          if (nv === null || !nv.trim() || normalizeExpr.typed(nv) === old) return;
+          const e = (fn && !d.temporary && noArgument(normalizeExpr.typed(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr.typed(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
           await changed();
           toast.undo(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, { before: old, now: () => defsNow(kind, d.name), undone: trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)),
@@ -187,7 +226,7 @@
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
-          if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前に使えるのは文字・数字・_ です（数字で始めることはできません）'), 4000); return; }
           if (QalcCore.names.isWord(to)) { toast(localMessage('"' + to + '" is a built-in name and cannot be used'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
@@ -231,7 +270,7 @@
         list.textContent = '';
         if (!r.ok) { list.append(el('div', { class: 'card muted', text: localMessage(r.error) })); return; }
         if (!r.variables.length && !r.functions.length) {
-          list.append(el('div', { class: 'card muted dv-empty', text: tr('t.no-variables-or-functions.97a3a8', 'No variables or functions yet. Calculate k := 2 (or f(x) := x^2 + 1) and they are listed here; or save one with the fields below.', 'まだ変数・関数はありません。k := 2（関数は f(x) := x^2 + 1）のように計算すると、ここに出ます。下の欄で保存することもできます。') }));
+          list.append(el('div', { class: 'card muted dv-empty', text: tr('t.no-variables-or-functions.97a3a8', 'No variables or functions yet. Calculate k := 2 (or f(x) := x^2 + 1) and they are listed here; or save one with the fields below.', 'まだ変数・関数はありません。k := 2（関数は f(x) := x^2 + 1）のように計算すると、ここに表示されます。下の欄で保存することもできます。') }));
         }
         if (r.variables.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.variables.ac018d', 'Variables', '変数') });
@@ -285,8 +324,8 @@
         await refreshDefined();
         refresh();
       };
-      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
+      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr.typed(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
+      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.ofX(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.ofX(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
       p.refresh = refresh;
     });
     p.refresh();

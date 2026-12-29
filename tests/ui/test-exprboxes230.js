@@ -4,11 +4,13 @@
 //   XB02 a tap on each box for a formula: the keys are there; the box and the notation under it whole and in sight, also on 360 × 500, sideways and
 //        with extra large letters; a key types into it; the key at the bottom right has a name in words, and one key only is "="
 //   XB03 back closes the keys, and the box and its screen are still there
+//   XB04 an answer that comes into sight by itself (Area and length) leaves the box that is typed in where it is (2.3.1)
 //   XB-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-exprboxes230.js [a screen's id, or a part of it]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', ONLY = process.argv[2] || '';
+const BASE = ARGS.base(8877), PART = Number(ARGS.opt('part', 0)), ONLY = ARGS.words()[0] || ''; // (--part 1 to 4: one of SIZES)
 const C = counter('XB');
 // the boxes that are not for a formula: [the panel or sheet, what the box is like, why]
 const OTHER = [
@@ -23,8 +25,8 @@ const OTHER = [
 const APART = /^(it|cad|ar$|tech$|convert$|manual$)/;
 const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarge']];
 (async () => {
-  const browser = await chromium.launch(), no = [], bad = [], shut = [], seen = new Set(), boxes = new Set();
-  for (const [w, h, letters] of SIZES) {
+  const browser = await chromium.launch(), no = [], bad = [], shut = [], moved = [], seen = new Set(), boxes = new Set();
+  for (const [w, h, letters] of SIZES.filter((x, i) => !PART || i === PART - 1)) {
     const H = await open(browser, BASE, C, { w, h, lang: 'ja', touch: true, settings: { natural: false, auto_rates: false, text_size: letters || 'normal' } }), p = H.page;
     await S.home(p);
     await p.evaluate(() => window.qalcOpen('tools')); await sleep(600);
@@ -65,7 +67,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
         await box.click({ timeout: 5000 }).catch(() => box.focus()); await sleep(330); await S.still(p);
         const words = await box.evaluate((x) => x.dataset.fkWords !== undefined);
         if (words) { const t = p.locator('.fieldpad .fp-key:visible', { hasText: /^123$/ }); if (await t.count()) { await t.click(); await sleep(450); } }
-        const r = await p.evaluate(([w, h]) => {
+        const look = () => p.evaluate(([w, h]) => {
           const R = (e) => e.getBoundingClientRect(), pad = document.querySelector('.fieldpad'), x = document.activeElement, out = [];
           if (!pad || !pad.offsetParent && getComputedStyle(pad).position !== 'fixed' || pad.hidden) return ['no keys'];
           const P = R(pad), host = x.closest('.panel-body, .sheet'), B = R(host), b = R(x), v = document.querySelector('.fp-view'), top = Math.max(0, B.top), foot = Math.min(P.top, B.bottom);
@@ -78,6 +80,8 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
           const eq = Array.from(pad.querySelectorAll('button')).filter((k) => k.offsetParent && k.textContent.trim() === '=').length; if (eq !== 1) out.push(['=', eq, pad.className, x.className]); // text-ok: the label of a key
           return out;
         }, [w, h]);
+        // (what stands wrong must stay so: an answer that comes above the box on a busy computer moves it, and it is brought back in sight just after)
+        let r = await look(); for (let i = 0; i < 4 && r.length && !r.includes('no keys'); i++) { await sleep(1500); r = await look(); } // (on GitHub 1.5 s was too short for one box of 55, another one each time)
         if (await box.inputValue() !== held) r.push(['the tap typed', held, await box.inputValue()]);
         if (!r.includes('no keys')) {
           const was = await box.inputValue();
@@ -92,10 +96,29 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
       }
       await S.home(p);
     }
+    // XB04: "Area and length" opened while a box is typed in: its answer comes into sight by itself, but not over the box
+    if (!ONLY || 'graph-2d-calculus'.includes(ONLY)) {
+      await S.home(p); await H.graph('2D'); await sleep(1200);
+      const parts = await p.evaluate(() => { const l = Array.from(document.querySelectorAll('.panel.open .area-toggle')).filter((t) => t.offsetParent); for (const t of l) if (t.getAttribute('aria-expanded') === 'true') t.click(); return l.length; }); await sleep(600); // (those of the screens before are open still)
+      for (let i = 0; i < parts; i++) {
+        await p.evaluate(() => { document.querySelector('.panel.open .panel-body').scrollTop = 0; });
+        await p.locator('.panel.open input[data-fk]:visible').first().click(); await sleep(500);
+        const at = await p.evaluate(async (i) => {
+          const x = document.activeElement; Array.from(document.querySelectorAll('.panel.open .area-toggle')).filter((t) => t.offsetParent)[i].click();
+          await new Promise((q) => setTimeout(q, 2500));
+          const B = x.closest('.panel-body').getBoundingClientRect(), P = document.querySelector('.fieldpad').getBoundingClientRect(), r = x.getBoundingClientRect();
+          return { ok: r.top >= B.top - 1 && r.bottom <= Math.min(P.top, B.bottom) + 1, i, box: [r.top, r.bottom, B.top, P.top].map(Math.round) };
+        }, i);
+        if (!at.ok) moved.push([w + 'x' + h + letters, at]);
+        await p.evaluate(() => window.qalcBack()); await sleep(300);
+      }
+      if (parts < 3) moved.push(['parts', parts]);
+    }
     await H.ctx.close();
   }
   const once = (l) => Array.from(new Map(l.map((x) => [JSON.stringify(x.slice(-1)) + x[1], x])).values());
   C.check('XB01', 'no box for a formula without the keys (' + boxes.size + ' with them)', !no.length && (ONLY || boxes.size >= 30), once(no).slice(0, 40));
+  C.check('XB04', 'an answer that comes by itself does not take the box out of sight', !moved.length, moved);
   C.check('XB02', 'the keys, the box and its notation in sight (' + seen.size + ' taps)', !bad.length, bad.slice(0, 30).concat([bad.length]));
   C.check('XB03', 'back closes the keys only', !shut.length, shut.slice(0, 10));
   C.check('XB--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

@@ -28,10 +28,10 @@
   // then the button did nothing: a link no app opens, a text too long to share, no printing
   function nativeFailed(name, why) {
     if (!QalcCore.native.said(name)) return;
-    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎて、端末に渡せません')
+    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎるため、端末の機能に渡せません')
       : name === 'openUrl' ? tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません')
         : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
-          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
+          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', 'この端末では実行できませんでした'), 3500);
   }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
@@ -62,7 +62,7 @@
     const st = $('#status');
     // ((1.22.0, found while checking the new languages) the expression as shown: with the decimal comma it was read out as the engine
     // keeps it, "1.5 + 1" for 1,5 + 1)
-    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h), 200);
+    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h, true), 200) + (h.msgs || []).filter((m) => m.type === 'near').map((m) => tr('t.x.d3bc9a', ', ', '、') + displayResult({ result: String(h.result).includes('±') ? m.text : m.text.replace(/±[\d.E−+-]+/g, ''), approx: true }, true)).join(''); // reply-ok: the width is said where the answer has one
     progRefresh({ ok: true, result: h.result, approx: h.approx, base: h.base }); // ((1.22.0, 6) the band of the programmer's page)
   }
 
@@ -180,7 +180,7 @@
     taylor: {
       title: tr('t.taylor-series.6f2ca4', 'Taylor series', 'テイラー展開'),
       boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', '0', false, '0'], ['n', '5', false, '5']],
-      hint: tr('t.the-polynomial-up-to-degree.5a1aab', 'The polynomial up to degree n (20 at most) about x = a, with exact coefficients where it can', '中心 x = a のまわりの n 次までの多項式を、できるだけ正確な係数で出します（次数は 20 まで）'),
+      hint: tr('t.the-polynomial-up-to-degree.5a1aab', 'The polynomial up to degree n (20 at most) about x = a, with exact coefficients where it can', '中心 x = a のまわりの n 次までの多項式を、できるだけ正確な係数で求めます（次数は 20 まで）'),
       layout: (B, N) => [cfRow(N.op = el('span', { class: 'cf-tex' }), B.f),
         el('div', { class: 'cf-opts' }, cfLbl(tr('t.variable.b46d01', 'variable', '変数'), B.v), cfLbl(N.at = el('span', { text: tr('t.center-x.d75e4e', 'center x =', '中心 x =') }), B.a), cfLbl(tr('t.degree.7955b9', 'degree', '次数'), B.n))],
       update: (g, N) => {
@@ -318,7 +318,7 @@
     return out;
   }
   // init: values of the boxes ({ f: 'x^2', n: '2' }), the box to start in (focus), the direction of a limit (dir)
-  function openForm(id, init) {
+  QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
     init = init || {};
@@ -856,7 +856,7 @@
       if (!CF.gen.current(seq) || !CF.id) return;
       const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';
-      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
+      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes a long time: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
       else if (late) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
       // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
       // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
@@ -1077,20 +1077,41 @@
   // lines pasted into the equations form are one equation each. Returns false for anything else
   // (the text is then pasted as usual).
   const NUM_RE = /^[−+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][−+-]?\d+)?$/;
-  // A table pasted from a spreadsheet of a region with a decimal comma (3,5 TAB 2,1) while the
-  // number format has a decimal point (1.12.0): when every number with a "," has a decimal part that
-  // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
-  function pastedDecimals(rows) {
-    if (commaMode) return rows;
-    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
-    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
-    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
-    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
-    // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
-    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
-    if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
-    return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
+  // ((2.3.1, S-09) The one door of a table that comes from elsewhere (pasted into a box, a CSV file): its rows, their numbers with the decimal sign of the page and no groups, or null when it is not to go in.
+  // cut, seps, units: QC.text.tableWays. Two ways to read it: asked, with the rows where they differ; no way (1,5 beside 2.25): said, nothing goes in. said: what to tell with it ("," taken for the decimal sign)
+  /** @returns {Promise<{ rows: string[][], sep: string | null, said: string } | null>} */
+  async function tableIn(cut, seps, units, least = 1) {
+    const wide = (x) => (/[０-９]/.test(x) && /^[\s\d０-９.,，．%％+＋\-−－¥￥$€£₩()（）]*$/.test(x) ? normalizeJa(x) : x);
+    if (!cut(null).length) return null;
+    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), least > 1 ? seps.filter((x) => x) : seps, NF.dec, !!units, NF.group.trim() ? NF.group : ' '); // (a place of two columns: not one of 1,234)
+    const fit = T.ways.map((w, i) => i).filter((i) => T.ways[i].some((r) => r.length >= least)); // (least: the columns the place needs)
+    if (fit.length && fit.length < T.ways.length) { T.ways = fit.map((i) => T.ways[i]); T.seps = fit.map((i) => T.seps[i]); }
+    if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入力しませんでした：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }
+    let at = 0;
+    if (T.ways.length > 1) {
+      const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
+      for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
+      const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
+        ((n, s) => (n === 1 ? trf('t.1-column.47eb8c', '1 column: {0}', '1 列：{0}', s) : trf('t.columns.c53a13', '{0} columns: {1}', '{0} 列：{1}', n, s)))(w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+      if (!k) return null;
+      at = T.ways.findIndex((w, i) => k === 'w' + i);
+    }
+    return { rows: T.ways[at], sep: T.seps[at], said: T.sign ? trf('t.was-read-as-the-decimal-sign.9fc0ee', '“{0}” was read as the decimal sign', '「{0}」を小数点として読みました', T.sign) : '' };
   }
+  const splitRow = (l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/));
+  // ((2.3.1, WA-2) the rows of a text pasted into a table. An empty cell between others in a column, and a row of empty cells (tabs alone), are rows: left out, the values below them
+  // moved up beside other cells, and x 3 had the y of 5. Those at the ends go, and the blank lines between rows of several cells, which no spreadsheet writes
+  tableIn.rowsOf = (t) => {
+    const L = t.replace(/\r\n?/g, '\n').split('\n'), some = L.filter((l) => l.trim()), wide = some.some((l) => /[\t;]/.test(l)) || some.every((l) => l.trim().split(/\s+/).length > 1);
+    let a = 0, z = L.length;
+    while (a < z && !L[a].trim()) a++;
+    while (z > a && !L[z - 1].trim()) z--;
+    return L.slice(a, z).filter((l) => l.trim() || !wide || l.includes('\t'));
+  };
+  // the lines of a pasted text; whole: how the place cuts a line of what is no table; seps: the signs that may stand between its cells
+  tableIn.lines = (lines, units, whole = splitRow, seps = ['\t', '', ';', ',', ' ']) => tableIn((sep) => lines.map((l) => (sep === null ? whole(l) : sep === '' ? [l] : sep === ' ' ? l.trim().split(/\s+/) : l.split(sep))), seps, units);
+  // a text pasted into a box of a table that is more than a value of the page's own form: several cells, or a number with the other sign (1,234 where the page has a decimal point)
+  tableIn.fits = (t) => /[\t\n;]/.test(t.trim()) || t.includes(commaMode ? '.' : ',');
   // (P1) a pasted cell as a value in the engine's form, or null for a word (a heading, the name of an item): the groups of
   // digits of a spreadsheet left out (1,200 / 1.200,50 with a decimal comma / 1 200), (300) of accounting as −300
   function pasteValue(x) {
@@ -1111,18 +1132,22 @@
       return pre + n.split(g).join('');
     });
   }
-  // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
+  // (P1) text pasted into the input field: its lines, when it holds two or more values (in lines and tabs); else null
   function pastedValues(text) {
     // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
     const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
-    const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
-    const vals = rows.map((r) => r.map(pasteValue));
-    const n = vals.flat().filter((v) => v !== null).length;
-    if (n < 2) return null;
+    const lines = t.split('\n').filter((l) => l.trim() !== '');
+    return lines.map((l) => l.split('\t').map(pasteValue)).flat().filter((v) => v !== null).length < 2 ? null : lines;
+  }
+  // ... its cells and values, read through the door of the tables; null: not to go in
+  async function pastedCells(lines) {
+    const T = await tableIn.lines(lines, true, (l) => l.split('\t'), ['\t', '', ';', ',']);
+    if (!T) return null;
+    const rows = T.rows, vals = rows.map((r) => r.map(pasteValue)), n = vals.flat().filter((v) => v !== null).length;
     // the columns that hold values (a heading row and the names of the items left out)
     const valCols = vals.reduce((w, r) => Math.max(w, r.filter((v) => v !== null).length), 0);
-    return { rows, vals, n, valCols };
+    return { rows, vals, n, valCols, said: T.said };
   }
   // ((2.2.0, ChatGPT's 2nd review QRF-67) a paste into the box of a line being edited: two or more values are asked about as in the field;
   // one line goes in as it is, its line breaks and tabs as spaces (until then always so: 12 and 345 pasted became "12 345")
@@ -1130,7 +1155,7 @@
     const P = pastedValues(raw);
     if (P) { pasteChoice(P); return; }
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-    if (t) insert(t);
+    if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
   }
   // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
   // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
@@ -1156,23 +1181,25 @@
     try { t = String((N && N.clipText()) || '').trim(); } catch (e) { t = ''; }
     CLIP.used = CLIP.stamp;
     clipShow();
-    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした中に数がありません')); focusExpr(); return; }
+    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした内容に数がありません')); focusExpr(); return; }
     pasteText(t);
     if (/[\uff01-\uff5e]/.test(t)) exprEl.dispatchEvent(new InputEvent('input', { bubbles: true })); // (full-width signs, as when typed)
     focusExpr();
   }
   window.qalcClip = Object.assign(clipLook, { show: clipShow }); // (MainActivity.onWindowFocusChanged)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clipLook(); });
-  async function pasteChoice(P) {
+  async function pasteChoice(text) {
+    const P = await pastedCells(text);
+    if (!P) { focusExpr(); return; }
     const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
       ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
       ['stats', P.valCols >= 2 ? tr('t.use-them-as-data-of-the.f61291', 'Use them as data of the statistics (x and y)', '統計のデータにする（x と y）') : tr('t.use-them-as-data-of-the.a87d3d', 'Use them as data of the statistics (values)', '統計のデータにする（値）')]];
-    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix of them', '行列にする')]);
+    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix from them', '行列にする')]);
     // ((1.16.2, H) lines of the history, as if each were typed and = pressed; not while a line of the history is edited)
     if (!histEdit) acts.push(['hist', tr('t.make-them-lines-of-the.66516c', 'Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
-    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek), acts);
+    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek) + (P.said ? '\n' + P.said : ''), acts);
     if (!k) { focusExpr(); return; }
     if (k === 'hist') { await pasteToHistory(P); return; }
     if (k === 'sum') {
@@ -1197,8 +1224,8 @@
       const two = cols.length >= 2;
       const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
       const rows = pairs.slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
-      if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
-      else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は除きました（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
+      else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
       if (!rows.length) return;
       statsWith({ cols: two ? 2 : 1, rows, mode: 'data' });
       return;
@@ -1206,7 +1233,7 @@
     if (k === 'mat') {
       const fields = cols.slice(0, MAT_MAX), rows = data.slice(0, MAT_MAX).map((r) => fields.map((j) => (at(r, j) === null ? '0' : r[j])));
       openForm('mat', { matrix: '[' + rows.map((r) => r.join(', ')).join('; ') + ']' });
-      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
       return;
     }
     // the notes: a line for each row; a row of words (a heading) as a note ("# Item Amount"), the name of an item and its value
@@ -1247,7 +1274,7 @@
     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for all the rows, and room beside the lines with ★
     if (!histStore.room(items.length, true) || !histStore.room()) return;
-    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
+    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Add them', '入れる')))) { focusExpr(); return; }
     const before = history.slice(), defs0 = await userDefs();
     const added = [], failed = [];
     let stop = false;
@@ -1262,8 +1289,8 @@
     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
     const left = items.length - added.length - failed.length;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69) the lines that are still in the history (a line taken away at once by the 300 is not counted as put in)
-    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
-    if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
+    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines added to the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
+    if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '計算できなかった {0} 行は除きました（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
     toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
@@ -1292,46 +1319,51 @@
     await engineAsHistory(true, new Set());
     invalidateCatalogs();
     await refreshDefined();
-    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
+    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines removed from the history', '{0} 行を履歴から取り消しました', added.length), 2200);
     exprChanged();
   }
+  // { rows } (a matrix written out), { lines, cut } (a table: through tableIn), or null (no table)
   function parseBlock(text) {
     const t = text.replace(/\r\n?/g, '\n').replace(/[\s;]+$/, '');
     const m = parseMatrix(normalizeExpr(t));
-    if (m) return m.rows;
-    let lines = t.split('\n').filter((l) => l.trim() !== '');
+    if (m) return { rows: m.rows };
+    let lines = tableIn.rowsOf(t);
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
     const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
     if (t.indexOf('\t') >= 0) cut = (l) => l.split('\t');
-    else if (!commaMode && lines.every((l) => l.indexOf(',') >= 0)) cut = (l) => l.split(',');
+    else if (!commaMode && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
-    const rows = pastedDecimals(lines.map((l) => cut(l).map((x) => x.trim()))).map((r) => r.map((x) => normalizeExpr(x)));
-    if (!rows.length || (rows.length === 1 && rows[0].length === 1)) return null;
-    const w = Math.max(...rows.map((r) => r.length));
-    return rows.map((r) => r.concat(new Array(w - r.length).fill('')));
+    return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
+  }
+  async function matrixPaste(b, B) {
+    const T = B.rows ? { rows: B.rows, said: '' } : await tableIn.lines(B.lines, true, B.cut);
+    if (!T || !b.isConnected) return;
+    const w = T.rows.reduce((n, r) => Math.max(n, r.length), 0), block = T.rows.map((r) => r.map((x) => normalizeExpr(x)).concat(new Array(w - r.length).fill(''))), p = cellPos(b);
+    const c = matrixCells(), M = CF.mat, sys = M.op === 'sys';
+    const i0 = p[0], j0 = p[1];
+    let cut = false;
+    const rowsN = Math.min(MAT_MAX, Math.max(M.rows, i0 + block.length));
+    // with "Ax = b" the column after the last one is b, and the matrix does not grow sideways
+    const colsN = sys ? M.cols : Math.min(MAT_MAX, Math.max(M.cols, j0 + block[0].length));
+    while (c.rows.length < rowsN) { c.rows.push(new Array(M.cols).fill('')); c.b.push(''); }
+    for (const r of c.rows) while (r.length < colsN) r.push('');
+    block.forEach((r, di) => r.forEach((x, dj) => {
+      const i = i0 + di, j = j0 + dj;
+      if (i >= rowsN || j > colsN || (j === colsN && !sys)) { if (x) cut = true; return; }
+      if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
+    }));
+    setMatrixCells(c.rows, c.b, b.dataset.k);
+    if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
+    else if (T.said) toast(T.said, 3500);
   }
   function formPaste(b, text) {
     const F = FORMS[CF.id];
     if (F.matrix) {
-      const block = parseBlock(text), p = cellPos(b);
-      if (!block || !p) return false;
-      const c = matrixCells(), M = CF.mat, sys = M.op === 'sys';
-      const i0 = p[0], j0 = p[1];
-      let cut = false;
-      const rowsN = Math.min(MAT_MAX, Math.max(M.rows, i0 + block.length));
-      // with "Ax = b" the column after the last one is b, and the matrix does not grow sideways
-      const colsN = sys ? M.cols : Math.min(MAT_MAX, Math.max(M.cols, j0 + block[0].length));
-      while (c.rows.length < rowsN) { c.rows.push(new Array(M.cols).fill('')); c.b.push(''); }
-      for (const r of c.rows) while (r.length < colsN) r.push('');
-      block.forEach((r, di) => r.forEach((x, dj) => {
-        const i = i0 + di, j = j0 + dj;
-        if (i >= rowsN || j > colsN || (j === colsN && !sys)) { if (x) cut = true; return; }
-        if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
-      }));
-      setMatrixCells(c.rows, c.b, b.dataset.k);
-      if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      const B = parseBlock(text);
+      if (!B || !cellPos(b)) return false;
+      matrixPaste(b, B);
       return true;
     }
     if (F.eqs) {
@@ -1349,7 +1381,7 @@
       buildEquations();
       CF.navSel = null;
       formChanged();
-      if (i0 + lines.length > EQ_MAX) toast(trf('t.up-to-equations-the-rest-was.c807bc', 'Up to {0} equations: the rest was left out', '式は {0} つまでです（残りは入れていません）', EQ_MAX), 2600);
+      if (i0 + lines.length > EQ_MAX) toast(trf('t.up-to-equations-the-rest-was.c807bc', 'Up to {0} equations: the rest was left out', '式は {0} つまでです（残りは除きました）', EQ_MAX), 2600);
       return true;
     }
     return false;
@@ -1464,4 +1496,5 @@
     return out.length && out.every(isFinite) ? out : null;
   }
   const around = (xs, w) => [r6(Math.min(...xs) - w), r6(Math.max(...xs) + w)];
-  const pairText = (...v) => '(' + v.map(short).join(', ') + ')';
+  // (a point as it is written in the number format of now: (−1.5, 2), with the decimal comma (−1,5; 2))
+  const pairText = (...v) => toDisplay('(' + v.map((x) => (typeof x === 'number' ? short(x) : x)).join(', ') + ')');

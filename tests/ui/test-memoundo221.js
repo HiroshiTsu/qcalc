@@ -5,8 +5,9 @@
 //   MU03 a line moved, another line typed in, then Undo: what was typed stays; said
 //   MU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-memoundo221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('MU');
 const J = (t) => (t.charCodeAt(0) === 1 ? JSON.parse(t.slice(t.indexOf('\u0001', 2) + 1)) : JSON.parse(t));
 const ONE = ['100', '#1 × 2', '5'], TWO = ['7', '8', '9'], SAID = 't.the-lines-were-changed.e09fdc';

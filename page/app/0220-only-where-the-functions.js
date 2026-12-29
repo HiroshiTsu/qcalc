@@ -204,6 +204,12 @@
     }
     return cornerIn(e, lo, hi, max);
   }
+  // ((2.3.1, NG-182) has every function in e a value at x = t? 1/ln(x) is 0 there for the engine, 1/(−∞), and has no value at 0: no zero, and the line does not reach it
+  async function partsAt(e, t) {
+    const asked = QalcCore.asks.asked(e), calls = asked ? asked.calls.filter((c) => c.trees.length === 1) : [];
+    const ys = await Promise.all(calls.map(async (c) => numberOr(await askNumber(`(${c.text}) where x = ${t}`), NaN, () => NaN)));
+    return ys.every((y) => isFinite(y));
+  }
   // ((2.3.0, NG-250) the zeros of f with no change of sign, added to zeros: where the line touches the axis (x² − 2x + 1 at 1; ext, ys: its extrema and
   // their values), and where its real values begin (√(x − 1) at 1)
   async function zerosTouched(f, ext, ys, zeros, live) {
@@ -215,7 +221,8 @@
       if (!(Math.abs(f.y[i]) <= 0.05 * size)) continue;
       const edge = await realEdge(f.expr, f.x[on(k) ? k - 1 : k], f.x[i]), y = numberOr(await askNumber(`(${f.expr}) where x = ${edge.text}`), NaN, () => NaN);
       if (!live()) return;
-      if (Math.abs(y) <= 1e-11 * size) more.push({ x: edge.v, text: edge.text });
+      if (Math.abs(y) <= 1e-11 * size && await partsAt(f.expr, edge.text)) more.push({ x: edge.v, text: edge.text });
+      if (!live()) return;
     }
     for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
   }
@@ -283,7 +290,7 @@
   // first and the last sample in it, of which 3 digits were right
   async function curveRange(C, range) {
     if (C.xs[0] !== null && C.xs[C.xs.length - 1] !== null) return range;
-    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr(String(t)));
+    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr.typed(String(t)));
     const rp = await iOpts.inRad(() => realParts(es, a, b, C.ts[0], C.ts[C.ts.length - 1]));
     return rp && rp.parts.length === 1 ? Object.assign([rp.parts[0].a, rp.parts[0].b], { real: true }) : range;
   }
@@ -316,6 +323,7 @@
             cuts.push(q);
           }
         }
+        if (len) cuts.push(...await cuspsOf(C, es, p));
         cuts.sort((x, y) => x.v - y.v);
         const at = [{ v: p.lo, text: p.a }].concat(cuts.filter((q, i) => !i || q.v - cuts[i - 1].v > 1e-9), [{ v: p.hi, text: p.b }]);
         for (let i = 0; i + 1 < at.length; i++) {
@@ -338,6 +346,26 @@
       }
       return pieces.length ? { v: +Math.abs(sum).toPrecision(digits) } : null; // num-ok: approx
     });
+  }
+  // where the point of the line C stands still between the ends of p, the tips of a deltoid or an astroid: the speed bends there like |t|, and the integral over it had one digit more than were right (16.0001 for 16)
+  async function cuspsOf(C, es, p) {
+    const T = C.ts, n = T.length, v = [], out = [];
+    for (let i = 1; i < n; i++) v.push(C.xs[i] === null || C.xs[i - 1] === null ? NaN : Math.hypot(C.xs[i] - C.xs[i - 1], C.ys[i] - C.ys[i - 1]) / Math.abs(T[i] - T[i - 1]));
+    const top = Math.max(...v.filter(isFinite)), speed = C.kind === 'polar' ? `√((${es[0]})^2 + (diff(${es[0]}, x))^2)` : `√((diff(${es[0]}, x))^2 + (diff(${es[1]}, x))^2)`;
+    for (let i = 1; i + 1 < v.length && out.length < 24; i++) {
+      if (!(v[i] <= v[i - 1] && v[i] < v[i + 1] && v[i] < top / 20)) continue;
+      // (looked at closer twice, 400 steps each time)
+      let lo = Math.min(T[i - 1], T[i + 2]), hi = Math.max(T[i - 1], T[i + 2]), at = NaN, low = NaN;
+      for (let k = 0; k < 2; k++) {
+        const r = await Bridge.send('plot', { exprs: [speed], min: engineNum(lo), max: engineNum(hi), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 }), q = r.ok && r.series && r.series[0];
+        if (!q || q.x.length < 9) { at = NaN; break; }
+        let m = -1; q.y.forEach((y, j) => { if (y !== null && (m < 0 || y < q.y[m])) m = j; });
+        if (m < 1 || m > q.x.length - 2) { at = NaN; break; }
+        at = q.x[m]; low = q.y[m]; lo = q.x[m - 1]; hi = q.x[m + 1];
+      }
+      if (at > p.lo && at < p.hi && low < top * 1e-5) out.push({ v: at, text: engineNum(at), kind: 'cusp' });
+    }
+    return out;
   }
   // √(1 + f′²) between a and b without the derivative, from two values of f close together, the second one towards a point inside. ((2.3.0, NG-263) the
   // engine has no derivative of floor, min and max, and one with δ for sgn: these lines had no length and their solids no surface area)
@@ -372,7 +400,7 @@
   async function curveLength(f, a, b, lo, hi) {
     const s = await symInfo(`√(1 + (diff(${f}, x))^2)`);
     if (s === undefined) return null;
-    const L = s && recipSqrt(s.text), cuts = [];
+    const L = s && await arcText(s.text, f), cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       // ((2.3.0, NG-257) a curve with a pole inside has no end: until then the length of tan(x) from 0 to 2 was "≈ 4,300")
       const r = await Bridge.send('plot', { exprs: [f], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 });
@@ -405,7 +433,8 @@
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    P.fits.made(1);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) { U.len.textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();
     // (1.12.0: the length follows the range by itself, so an older run that ends later must not

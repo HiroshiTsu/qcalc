@@ -10,8 +10,9 @@
 //   MK09  9 ± 1% and =, M+: 9 ± 0.09, not 9 ± 0.5 (NG-569)
 //   MK--  no page errors
 // Usage: node tests/ui/test-memkeys221.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) {

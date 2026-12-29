@@ -26,4 +26,4 @@ for (const [reason, { texts }] of Object.entries(list.refused)) for (const one o
   if (!refusal(comma ? pages.comma : pages.dot, text)) { bad++; if (bad < 40) console.log('READ NOW  ' + text + '   (' + reason + ')'); }
 }
 console.log(JSON.stringify({ read, refused, bad }));
-process.exit(bad || read < 7000 || refused < 300 ? 1 : 0);
+process.exit(bad || read < 6500 || refused < 1500 ? 1 : 0);

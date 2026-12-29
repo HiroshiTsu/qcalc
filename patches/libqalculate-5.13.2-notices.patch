@@ -235,7 +235,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: limits of factorial() and gamma() (NG-410) and of ln() (NG-411).
++    Modified for QCalc by HiroshiTsu, 2026-12-23 and 2026-12-27: limits of factorial() and gamma() (NG-410) and of ln() (NG-411); what grows faster, and each answer looked at by numbers (LM-1).
  */
  
  #include "support.h"

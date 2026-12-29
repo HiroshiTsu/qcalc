@@ -2,12 +2,13 @@
 //   NM01 50 memos, "+ New memo": "There can be up to 50 memos", still 50 saved (until then a 51st was made and saved)
 //   NM02 51 memos saved (made before this limit): the notes open all 51, and a line typed keeps 51 saved (until then 50 opened, and the
 //        51st was lost at that save)
-//   NM03 51 memos: Export data… writes them all (nothing named), and Read data… of that file shows "memos: 51"
+//   NM03 51 memos: Export data… writes them all (nothing named), and Import data… of that file shows "memos: 51"
 //   NM--  no page errors
 // Usage: node test-notememos210.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -92,7 +93,7 @@ async function open(browser, notes) {
       s = await G.page.evaluate(() => { const x = document.querySelector('#sheet.open'); return x ? x.textContent : ''; });
       await G.ctx.close();
     }
-    check('NM03', '51 memos: Export data… writes them (nothing named), Read data… shows "memos: 51"', !!f && !sheet && /memos: 51/.test(s), { sheet: sheet.slice(0, 200), s: s.slice(0, 300) });
+    check('NM03', '51 memos: Export data… writes them (nothing named), Import data… shows "memos: 51"', !!f && !sheet && /memos: 51/.test(s), { sheet: sheet.slice(0, 200), s: s.slice(0, 300) });
   }
   check('NM--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();

@@ -118,10 +118,13 @@ function run() {
   }
   // (an ID given by hand to a call whose English is built at run time, or kept when the English was changed: its English as written)
   for (const s of scope()) for (const c of calls(s.file, s.forms).list) if (c.id && c.en !== null && !known.has(c.en)) known.set(c.en, c.id);
-  const left = [];
+  // ((2.3.1) a key written twice in a file: the later one takes the place of the other without a word (Used last, the units, had taken the heading of the tools in 5 languages))
+  const left = [], twice = [];
   for (const l of langFiles()) {
-    const { text, list } = keys(l.file, l.tools), edits = [];
+    const { text, list } = keys(l.file, l.tools), edits = [], had = new Set();
     for (const k of list) {
+      const its = ID_RE.test(k.key) || CTX_RE.test(k.key) ? k.key : known.get(k.key) || k.key;
+      if (had.has(its)) twice.push(l.name + ': ' + its); else had.add(its);
       if (ID_RE.test(k.key) || CTX_RE.test(k.key)) continue;
       const m = /^(.+) \(([^()]+)\)$/.exec(k.key);
       const id = known.has(k.key) ? known.get(k.key) : m && known.has(m[1]) ? known.get(m[1]) + ' (' + m[2] + ')' : null;
@@ -134,6 +137,7 @@ function run() {
   console.log(JSON.stringify(summary));
   if (dynamic.length) console.log('calls with an English built at run time (an ID by hand): ' + dynamic.join(', '));
   if (left.length) console.log('keys of no call (orphans; see the ratchet): ' + left.slice(0, 20).join(' | '));
+  if (twice.length) { console.error('i18n-ids: a key twice in one file (give the new text other words, or take one away): ' + twice.slice(0, 12).join(' | ')); process.exit(1); }
   if (CHECK && (todo.calls || todo.keys)) { console.error('i18n-ids: ' + todo.calls + ' calls and ' + todo.keys + ' keys without their ID: run node core/tools/i18n-ids.mjs'); process.exit(1); }
 }
 

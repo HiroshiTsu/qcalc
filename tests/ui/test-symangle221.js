@@ -7,10 +7,11 @@
 //   SA03 an example with no angle said is as it was in degrees (sin(30°) = 0.5, sinh(1))
 //   SA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-symangle221.js
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const path = require('path');
 const { chromium, sleep, counter, open, engine } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('SA');
 const D = (() => { const window = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'assets', 'symdict', 'en.js'), 'utf8'))(window); return window.QCSymDict.en.s; })();
 const WANT = Object.entries(D).map(([id, v]) => [id, (v[3] || []).filter((e) => e[2] === 'rad')[0]]).filter((x) => x[1]).map(([id, e]) => ({ id, ex: e[0], v: Number(e[1]) }));

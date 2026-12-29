@@ -8,8 +8,9 @@
 //        in the sheet before reading)
 //   SC--  no page errors
 // Usage: node tests/ui/test-statcsv210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -40,7 +41,7 @@ async function read(browser, csv, cols, choose) {
   });
   const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(() => {
     const P = Array.from(document.querySelectorAll('.panel.open')).pop();
-    Array.from(P.querySelectorAll('button')).find((x) => /^Read a CSV file$/.test(x.textContent.trim())).click();
+    Array.from(P.querySelectorAll('button')).find((x) => /^Import a CSV file$/.test(x.textContent.trim())).click();
   })]);
   await fc.setFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
   await sleep(1000);

@@ -20,7 +20,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 // Use the stock fake DOM. Give it selectionStart/End, load source parts instead of generated bundles.
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
   .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
@@ -40,12 +40,13 @@ openNotesTool = () => ({importLines: o => data.notes = o.lines});
 copyText = s => data.copy = s;
 userDefs = async () => null;
 itWork = async (kind,raw) => ({ok:true,r:{tool:kind,input:raw,answer:'1'}});
+window.QIT = { again: () => '1' }; // ((2.3.1, D-189) the gate of a line of a tool works its answer out once more: the stand-in's own)
 window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
   data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns: (e, i) => history[i] ? resolveRefs(e, { h: history[i] }).expr : ansPutIn(expandHistRefs(e).expr), ansGone,
   applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
-  pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
+  pastedValues, pastedCells, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
   showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
   rpnShown, progParts, progInt, PROG, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
@@ -91,12 +92,12 @@ test('67 paste into the live cell',async()=>{
   c.listeners.paste[0]({preventDefault(){},clipboardData:{getData:()=> '12\n345'}});await tick();
   assert.equal(q.exprEl.value,'12 + 345');
 });
-test('68 fullwidth pasted values',()=>{
-  const q=setup();assert.equal(q.pastedValues('１２\n３４').n,2);assert.equal(q.pastedExpr('１２'),'12');
+test('68 fullwidth pasted values',async()=>{
+  const q=setup();assert.equal((await q.pastedCells(q.pastedValues('１２\n３４'))).n,2);assert.equal(q.pastedExpr('１２'),'12');
 });
 test('68 pasted sets must use the same route as =',async()=>{
   const q=setup();assert.equal(q.itKindOf('1 ∈ {1,2}'),'sets');
-  await q.pasteToHistory(q.pastedValues('1 ∈ {1,2}\n2 ∈ {1,2}'));
+  await q.pasteToHistory(await q.pastedCells(q.pastedValues('1 ∈ {1,2}\n2 ∈ {1,2}')));
   same(q.calls,[]);same(q.get().map(h=>h.tool),['sets','sets']);
 });
 test('71 DEL respects nonempty arguments',()=>{
@@ -107,8 +108,8 @@ test('72 separate multiplication and scientific notation',async()=>{
   const q=setup();for(const [s,t] of [['1.5 × 100 m','1.5 × 100 m'],['1.5 × 10^3','1.5E+3'],['1.5 × 10³','1.5E+3']])
     assert.equal(await q.tableAnswer(row(1,s)),t);
 });
-test('74 many short rows are not positional arguments',()=>{
-  assert.equal(setup().pastedValues('1\n'.repeat(130000)).n,130000);
+test('74 many short rows are not positional arguments',async()=>{
+  const q=setup();assert.equal((await q.pastedCells(q.pastedValues('1\n'.repeat(130000)))).n,130000);
 });
 test('76 search and copy the visible tool input',async()=>{
   const h={n:1,tool:'sets',tin:'1 ∈ {1,2}',expr:'',result:'true'},q=setup([h]);
@@ -124,7 +125,7 @@ test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
   assert.equal(q.engineForm(q.normalizeExpr('２≦３')).expr,'2 <= 3');/* ((2.2.1, S5) the field keeps ≦ as typed; the engine is sent <=) */assert.equal(q.normalizeExpr('ε_0'),'ε_0');
   assert.equal(q.engineForm(q.normalizeExpr('θ(x)')).expr,'\\θ*(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);const C=ctx.window.QalcCore;
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);vm.runInContext(read('app/assets/qalc-tex.js'),ctx);const C=ctx.window.QalcCore;
   assert.equal(C.typed.typedText(C.texread.readTeX('\\frac{1}{2}')),'1/2');
 });
 test('75 RPN detached approximate exponent',()=>{

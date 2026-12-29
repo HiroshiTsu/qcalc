@@ -21,6 +21,20 @@ export const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=co
 
 /** A pattern (its source, no groups) that matches any of the names. */
 export const oneOf = (names: readonly string[]): string => names.join('|');
+/** (2.3.1, D-186) The same functions as they are written elsewhere: sen, tg and cotg of the schools of Spain, Latin America, Brazil and Italy, ctg, cotan, cosec; senh, arcsen, asen, arctgh, argsinh; sh, ch, th and cth of France, Italy, Russia (U-03).
+ *  sen(30) was s · e · n · 30, tg(45) 45 t·g, arccosec(2) arccos(ec(2)). A name of the user's comes first (tg = 5).
+ *  tg after ctg: arctgh is arc + tg + h, artanh, not ar + ctg + h, and the last of the two stays (NG-382: arctgh(0.5) was arcoth(0.5), a complex number). */
+export const SPELT: ReadonlyMap<string, string> = Object.freeze(new Map(Object.entries({ sen: 'sin', ctg: 'cot', tg: 'tan', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
+  .flatMap(([w, f]) => [[w, f], [w + 'h', f + 'h'], ['arc' + w, 'arc' + f], ['a' + w, 'a' + f], ['a' + w + 'h', 'a' + f + 'h']].concat(['ar', 'arc', 'arg'].map((p) => [p + w + 'h', 'ar' + f + 'h'])))
+  .concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['ctan', 'cot'], ['sh', 'sinh'], ['ch', 'cosh'], ['th', 'tanh'], ['cth', 'coth'], ['sine', 'sin'], ['cosine', 'cos'], ['tangent', 'tan'], ['cotangent', 'cot'], ['secant', 'sec'], ['cosecant', 'csc'], ['arcsine', 'arcsin'], ['arccosine', 'arccos'], ['arctangent', 'arctan']]) as [string, string][]));
+/** (Item 12) The functions of the lower school by the names of other languages, before their bracket only: mcd, mdc, pgcd, ggT, FPB and mcm, mmc, ppcm, kgV, KPK (Spain, Latin America, Brazil, Italy, France,
+ *  Germany, Indonesia), raíz, racine, radice, Wurzel, akar, máx, mín. mcm with one value stays the unit; 5 mcm too. */
+const SCHOOL: ReadonlyMap<string, string> = new Map(Object.entries({ gcd: 'mcd mdc pgcd ggt fpb', lcm: 'mcm mmc ppcm kgv kpk', sqrt: 'raíz raiz racine radice wurzel akar', max: 'máx', min: 'mín' }).flatMap(([f, w]) => w.split(' ').map((x) => [x, f] as [string, string])));
+/** The function that word is, when what comes after it (after) is its bracket; '' when it is none. */
+export function schoolName(word: string, after: string): string {
+  const f = word.length < 3 ? undefined : SCHOOL.get(word.normalize('NFC').toLowerCase());
+  return f && /^ ?\(/.test(after) && (f === 'sqrt') !== /^ ?\([^()]*(?:\([^()]*\)[^()]*)*[,;]/.test(after) ? f : ''; // (a root of one value, the others of two or more)
+}
 const BARE_SET: ReadonlySet<string> = new Set(BARE_NAMES), POWERED_SET: ReadonlySet<string> = new Set(POWERED_NAMES);
 /** Is it the name of a function read without brackets? */
 export const isBare = (name: string): boolean => BARE_SET.has(name);
@@ -88,7 +102,7 @@ export const INFIX_NAMES: readonly string[] = Object.freeze(['mod', 'rem', 'div'
  * The others take one value, and a comma ends them: sin 1, 2 is a row.
  */
 const TAKING: Readonly<Record<string, string>> = Object.freeze({
-  'all 0': 'horzcat vector vertcat add average dimension geomean harmmean magnitude max mean meandev median mode number range rms stderr stdev stdevp subtract total unique var varp',
+  'all 0': 'horzcat vector vertcat add average dimension geomean harmmean magnitude max min mean meandev median mode number range rms stderr stdev stdevp subtract total unique var varp',
   'one 0': 'combine concatenate cubicfit function hadamard linearfit mergevectors multiply quadraticfit strcat string times',
   'one 2': 'atom bernoulli bijective dec digitSum digitalRoot errorPart extremum flip iqr kronecker kronecker_delta lambertw latex lcoeff ldegree log '
     + 'nextlunarphase norm oct pcontent planet primpart productlog punit rand randexp randpoisson randrayleigh rank roman sgn solve sort tcoeff weekday zeta',

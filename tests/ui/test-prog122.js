@@ -18,8 +18,9 @@
 //   PG11 the page is a setting (More settings), off at first (four tabs); Tools → "Programmer keys" turns it on and opens it
 //   PG--  no page errors
 // Usage: node test-prog122.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -125,7 +126,7 @@ async function open(browser, o) {
   const b5b = await H.band();
   await H.ac(); await H.keys('1', '<<', '4', '0', '=');
   const b5c = await H.band();
-  check('PG05', 'shifts: 1 << 4 = 16, 256 >> 2 = 64; 1 << 40 does not fit in 32 bits and says so', b5a.v.DEC === '16' && b5b.v.DEC === '64' && b5c.v.HEX === '0000 0000' && /Not within 32 bits/.test(b5c.note) && b5a.note === '', { b5a, b5b, b5c });
+  check('PG05', 'shifts: 1 << 4 = 16, 256 >> 2 = 64; 1 << 40 does not fit in 32 bits and says so', b5a.v.DEC === '16' && b5b.v.DEC === '64' && b5c.v.HEX === '0000 0000' && /^Does not fit in 32 bits: the lowest 32 bits are shown/.test(b5c.note) && b5a.note === '', { b5a, b5b, b5c });
   // PG06
   await H.ac(); await H.chip(0); await H.chip(0); // DEC → HEX → BIN
   const off6 = await H.off();

@@ -10,15 +10,16 @@
 //   NR05 the errors of floating point: √1000001 − √1000000: exact ≈ 0.000499999875, double 0.000499999875046…, cancellation said; 1e16 + 1 − 1e16:
 //        double 0, loss of information said; 1e308 × 10: overflow; 1 + 1 + 1/2 + 1/6 + 1/24: the truncation error ≈ 0.009948495126; 4 digits:
 //        rounded 2.709, cut 2.707
-//   NR06 absolute and relative error: π ≈ 3.14 → ≈ 0.00159265359 and ≈ 0.0005069573829 (≈ 0.05069573829 %) (the engine)
+//   NR06 absolute and relative error: π ≈ 3.14 → ≈ 0.00159265359 and ≈ 0.0005069573829 (≈ 0.05069573829%) (the engine)
 //   NR07 what is wrong says why: base 37, “G” in base 16, 300 bits, 33 bytes; nothing breaks
-//   NR08 German (decimal comma): 0,1 is read; the error with a comma; 360 px, dark, text 200 %: nothing wider than the screen; Keep in the history
+//   NR08 German (decimal comma): 0,1 is read; the error with a comma; 360 px, dark, text 200%: nothing wider than the screen; Keep in the history
 //        makes a line with the tool's mark that opens the tool again with the same input
 //   NR--  no page errors
 // Usage: node test-num200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { execFileSync } = require('child_process');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[    ]/g, '');
 const py = (code) => execFileSync('python3', ['-c', code], { encoding: 'utf8' });
@@ -99,8 +100,8 @@ print(json.dumps(out))`));
     /0x3DCCCCCD/.test(i1.ans) && /^≈1\.490116119×10\^−9$/.test(sp(rowv(i1, /^Error/) || '')) && /0x3DCCCCCD/.test(i1.last.answer) &&
     /0xC2ED4000/.test(i2.ans) && /0 \(exact\)/.test(rowv(i2, /^Error/) || '') && /0x3FB999999999999A/.test(i3.ans), [i1.rows, i2.rows, i3.ans]);
   check('NR03b', 'special values: 0x00000001 subnormal (kept ≈ 1.4 × 10^−45 as all its digits), inf, nan, −0, half 1',
-    rowv(i4, /Kind/) === 'subnormal' && /^0\.0{44}14012984643/.test(rowv(i4, /Value kept/) || '') && /0x7F800000/.test(i5.ans) && rowv(i5, /Kind/) === 'infinity' &&
-    /0x7FC00000/.test(i6.ans) && /NaN/.test(rowv(i6, /Kind/)) && /0x80000000/.test(i7.ans) && rowv(i7, /Value kept/) === '−0' && rowv(i8, /Value kept/) === '1', [i4.rows, i5.ans, i6.ans, i7.rows, i8.rows]);
+    rowv(i4, /Kind/) === 'subnormal' && /^0\.0{44}14012984643/.test(rowv(i4, /Stored value/) || '') && /0x7F800000/.test(i5.ans) && rowv(i5, /Kind/) === 'infinity' &&
+    /0x7FC00000/.test(i6.ans) && /NaN/.test(rowv(i6, /Kind/)) && /0x80000000/.test(i7.ans) && rowv(i7, /Stored value/) === '−0' && rowv(i8, /Stored value/) === '1', [i4.rows, i5.ans, i6.ans, i7.rows, i8.rows]);
   const rnd = JSON.parse(py(`
 import random, json, struct
 random.seed(7)
@@ -134,11 +135,11 @@ print(json.dumps(out))`));
   check('NR05', 'errors: cancellation (exact ≈ 0.000499999875, double 0.0004999998750463419); loss of information (double 0); overflow (∞); truncation ≈ 0.009948495126; 4 digits 2.709 / 2.707',
     /^≈0\.000499999875/.test(sp(e1.ansV)) && sp(rowv(e1, /^Double/)) === '0.0004999998750463419' && e1.notes.some((n) => /Cancellation/.test(n)) &&
     rowv(e2, /^Double/) === '0' && e2.notes.some((n) => /Loss of information/.test(n)) && rowv(e3, /^Double/) === '+∞' && sp(rowv(e3, /^Exact/)) === '1×10^309' && e3.notes.some((n) => /Overflow/.test(n)) &&
-    /^≈0\.009948495126/.test(sp(rowv(e4, /Truncation/) || '')) && rowv(e4, /digits, rounded/) === '2.709' && rowv(e4, /digits, cut/) === '2.707', [e1.rows, e1.notes, e2.notes, e3.rows, e4.rows]);
+    /^≈0\.009948495126/.test(sp(rowv(e4, /Truncation/) || '')) && rowv(e4, /digits, rounded/) === '2.709' && rowv(e4, /digits, truncated/) === '2.707', [e1.rows, e1.notes, e2.notes, e3.rows, e4.rows]);
   // NR06
   await H.mode('abs');
   const r6 = await H.set({ t: 'pi', a: '3.14' });
-  check('NR06', 'absolute and relative error of 3.14 for π: ≈ 0.00159265359, relative ≈ 0.0005069573829 (≈ 0.05069573829 %) (the engine)',
+  check('NR06', 'absolute and relative error of 3.14 for π: ≈ 0.00159265359, relative ≈ 0.0005069573829 (≈ 0.05069573829%) (the engine)',
     /^≈0\.00159265359/.test(sp(r6.ansV)) && /relative≈0\.0005069573829\(0\.05069573829%\)/.test(sp(r6.ans)), r6);
   // NR07
   await H.mode('base');
@@ -150,7 +151,7 @@ print(json.dumps(out))`));
   const w4 = await H.set({ x: 'F1'.repeat(33), k: 'zoned' });
   check('NR07', 'what is wrong says why: base 37, G in base 16, 300 bits, 33 bytes',
     /2 to 36/.test(w1.msg) && /“G” is not a digit of base 16/.test(w2.msg) && /at most 256/.test(w3.msg) && /up to 32 bytes/.test(w4.msg), [w1.msg, w2.msg, w3.msg, w4.msg]);
-  // NR08: German, 360 px, dark, text 200 %
+  // NR08: German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('numrep');
   await G.mode('ieee');
@@ -166,7 +167,7 @@ print(json.dumps(out))`));
   await G.page.evaluate(() => { const it = Array.from(document.querySelectorAll('#history .h-item.h-tool')).pop(); const r = it.querySelector('.h-res'); const b = r.getBoundingClientRect(); const ev = (t) => r.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); r.click(); });
   await sleep(1500);
   const back = await G.state();
-  check('NR08', 'German: 0,1 read (0x3DCCCCCD, error ≈ 1,490116119 × 10^-9); 360 px dark 200 %: nothing wider; Keep in the history makes a line that opens the tool again with 0,1',
+  check('NR08', 'German: 0,1 read (0x3DCCCCCD, error ≈ 1,490116119 × 10^-9); 360 px dark 200%: nothing wider; Keep in the history makes a line that opens the tool again with 0,1',
     /0x3DCCCCCD/.test(g1.ans) && g1.rows.some((r) => /^≈1,490116119×10\^−9$/.test(sp(r[1] || ''))) && !wd.bad.length && wd.sw <= wd.W + 1 && /0x3DCCCCCD/.test(line) && /0x3DCCCCCD/.test(back.ans), [g1.rows, wd, line, back.ans]);
   check('NR--', 'no page errors', C.errors.length === 0, C.errors);
   await browser.close();

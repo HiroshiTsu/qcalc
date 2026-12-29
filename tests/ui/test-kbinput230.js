@@ -4,9 +4,10 @@
 //   KB05 pasted at any place, over a selection, cut and pasted   KB-- no page errors
 // On one line, in the natural display and in the textbook input (there the answer only).
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-kbinput230.js [--seeds 1-6] [--say]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), SAY = process.argv.includes('--say');
-const k = process.argv.indexOf('--seeds'), [S0, S1] = (k > 0 ? process.argv[k + 1] : '1-6').split('-').map(Number), ROUNDS = Number(process.env.ROUNDS || 12);
+const BASE = ARGS.base(8877), SAY = ARGS.flag('say');
+const [S0, S1] = ARGS.opt('seeds', '1-6').split('-').map(Number), ROUNDS = Number(process.env.ROUNDS || 12);
 const C = counter('KB'), bad = { 1: [], 2: [], 3: [], 4: [], 5: [] }, n = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const flat = (t) => String(t).normalize('NFKC').replace(/[−‐–]/g, '-').replace(/[×·∙⋅]/g, '*').replace(/÷/g, '/').replace(/[\s\u200b]/g, '');

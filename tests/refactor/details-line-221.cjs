@@ -18,7 +18,7 @@ const tree = treeOf(), root = tree.at('app/assets');
 const page = tree.list('page/app', '.js').map((f) => tree.read('page/app', f)).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
@@ -31,8 +31,9 @@ function setup(lines) {
 }
 test('DL-01 ans and #n', () => {
   const q = setup([line(1, '2/3', '2/3 ≈ 0.667'), line(2, 'ans × sqrt(2)', '(2/3) × √(2)', { ansAt: [1] }), line(3, '#1 + sqrt(3)', '√(3) + 2/3')]);
-  assert.match(q.exact(q.history[1]).expr, /^\(+2\/3\)+\*sqrt\(2\)$/);
-  assert.match(q.exact(q.history[2]).expr, /^\(+2\/3\)+\+sqrt\(3\)$/);
+  // (2.3.1, UW02: the ans of the line, and #1 (D-195), is a value, 1 × (2/3), so that the engine tells what it comes to)
+  assert.match(q.exact(q.history[1]).expr, /^\(1\*\(2\/3\)\)\*sqrt\(2\)$/);
+  assert.match(q.exact(q.history[2]).expr, /^\(1\*\(2\/3\)\)\+sqrt\(3\)$/);
 });
 test('DL-02 the angle unit of the line', () => { const q = setup([line(1, 'sin(30)', '1/2')]); assert.equal(q.exact(q.history[0]).opts.angle, 'deg'); });
 test('DL-03 a line gone, an approximate one', () => {
@@ -43,5 +44,5 @@ test('DL-04 the expression in the field', () => { const q = setup([line(1, '2/3'
 test('DL-05 an ans inside a word', () => {
   const q = setup([line(1, '5', '5'), line(2, 'ansπ', '5π', { ansAt: [1], uses: { names: [], ans: [1] } }), line(3, 'ansπ', '5π', { ansAt: [1] }), line(4, 'kπ', '3π', { uses: { names: ['k'], ans: [] } })]);
   assert.equal(q.exact(q.history[1]), undefined); assert.equal(q.exact(q.history[2]), undefined);
-  assert.equal(q.exact(q.history[3]).expr, 'kπ');
+  assert.equal(q.exact(q.history[3]).expr, 'k*pi'); // (written as the two factors that it is, 2.3.1)
 });

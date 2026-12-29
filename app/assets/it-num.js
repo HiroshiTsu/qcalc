@@ -200,7 +200,7 @@
   // bytes in hex back to the number: zoned (each byte Zd, the last zone the sign) or packed (digits, the last nibble the sign)
   function unzone(hex, kind) {
     const h = String(hex).replace(/[\s,:]/g, '').toUpperCase();
-    if (!/^[0-9A-F]+$/.test(h) || h.length % 2 || h.length > 64) throw SetErr('t.bytes-in-hexadecimal-2.575968', 'Bytes in hexadecimal (2 digits a byte), up to 32 bytes', '16 進数のバイト（1 バイト 2 桁）、32 バイトまで');
+    if (!/^[0-9A-F]+$/.test(h) || h.length % 2 || h.length > 64) throw SetErr('t.bytes-in-hexadecimal-2.575968', 'Bytes in hexadecimal (2 digits per byte), up to 32 bytes', '16 進数のバイト（1 バイト 2 桁）、32 バイトまで');
     const signOf = (c) => (c === 'D' || c === 'B' ? -1 : c === 'C' || c === 'A' || c === 'E' || c === 'F' ? 1 : 0);
     let digits = '', sg;
     if (kind === 'zoned') {
@@ -241,7 +241,7 @@
         case 'call': if (n.args.length === 1 && !n.inverse && n.base === undefined && EX_FN.includes(n.name)) return { f: n.name, a: of(n.args[0]) }; throw unknown(n.name);
         default:
       }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(String(text).trim(), 8));
+      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', clipT(String(text).trim(), 8));
     };
     return r && { t: of(r.tree), src: r.src };
   }
@@ -490,7 +490,7 @@
         const rows = [2, 8, 10, 16].filter((k) => k !== B).map((k) => [String(k), ds(baseText(baseWrite(x.p, x.q, k), x.neg, { paren: true }))]);
         const notes = [];
         if (w.rep) notes.push(TF('t.recurring-digits-repeat.ef53d2', 'Recurring ({0} digits repeat): {1}', '循環小数（{0} 桁が繰り返す）：{1}', w.rep.length, ds(baseText(w, x.neg))));
-        if (w.cut) notes.push(TF('t.more-than-digits-cut.b08d1f', 'More than {0} digits: cut', '{0} 桁を超えるので途中まで', B_FRAC));
+        if (w.cut) notes.push(TF('t.more-than-digits-cut.b08d1f', 'More than {0} digits: cut off', '{0} 桁を超えるので途中まで', B_FRAC));
         if (!w.rep && !w.cut && (w.pre || x.q === 1n)) notes.push(T('t.exact-in-this-base-the.695f4e', 'Exact in this base (the fraction ends)', 'この基数で正確に表せます（小数が終わる）'));
         if (x.q !== 1n && B === 2) notes.push(T('t.a-fraction-ends-in-base-2.95a878', 'A fraction ends in base 2 only when its denominator is a power of 2 (0.5, 0.25, 0.625 …); 0.1 does not', '2 進数で小数が終わるのは、分母が 2 のべき乗のときだけです（0.5・0.25・0.625 など）。0.1 は終わりません'));
         const blocks = [table([TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.the-same-number.6b2a01', 'The same number', '同じ数')], rows)];
@@ -501,7 +501,7 @@
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
       fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric' }]],
       ex: [['−5, 8 bits', { x: '-5', n: '8' }], ['−128, 8 bits', { x: '-128', n: '8' }], ['200, 8 bits', { x: '200', n: '8' }], ['0b10000000', { x: '0b10000000', n: '8' }], ['0b1111', { x: '0b1111', n: '4' }], ['−1, 32 bits', { x: '-1', n: '32' }]],
-      hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit turned over; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
+      hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit inverted; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),
       input: (v) => v.x + ' (' + v.n + ' bit)',
       compute: async (v) => {
@@ -516,7 +516,7 @@
           const rows = [[T('t.unsigned.e91344', 'Unsigned', '符号なし'), big(r.unsigned)], [T('t.2-s-complement.08402b', '2’s complement', '2 の補数'), big(r.two)], [T('t.1-s-complement.6ff5f3', '1’s complement', '1 の補数'), r.negZero === 'one' ? '−0' : big(r.one)], [T('t.sign-and-magnitude.c5d79f', 'Sign and magnitude', '符号と絶対値'), r.negZero === 'sm' ? '−0' : big(r.sm)]];
           const steps = bits[0] === '1' ? [
             TF('t.the-top-bit-is-1-negative-in.29f000', 'The top bit is 1: negative in the signed ways', '最上位ビットが 1 なので、符号つきでは負の数'),
-            TF('t.2-s-complement-turn-over-and.700bd8', '2’s complement: turn over and add 1: {0} → {1}, the value −{2}', '2 の補数：反転して 1 を足す：{0} → {1}、値は −{2}', grp4(bits), grp4(((1n << BigInt(n)) - r.unsigned).toString(2).padStart(n, '0').slice(-n)), big(-r.two)),
+            TF('t.2-s-complement-turn-over-and.700bd8', '2’s complement: invert and add 1: {0} → {1}, the value −{2}', '2 の補数：反転して 1 を足す：{0} → {1}、値は −{2}', grp4(bits), grp4(((1n << BigInt(n)) - r.unsigned).toString(2).padStart(n, '0').slice(-n)), big(-r.two)),
             TF('t.or-2.a908cb', 'Or: {0} − 2^{1} = {2}', 'または：{0} − 2^{1} = {2}', big(r.unsigned), n, big(r.two))] : [T('t.the-top-bit-is-0-the-same.3578fc', 'The top bit is 0: the same value in every way', '最上位ビットが 0 なので、どの読み方でも同じ値')];
           return { ans: big(r.two), sub: '(' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')', steps, blocks: [table([T('t.read-as.a5f9ce', 'Read as', '読み方'), T('t.value.8dce17', 'Value', '値')], rows)],
             answer: '0b' + bits + ' = ' + big(r.two) + ' (' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')', table: { head: [T('t.read-as.a5f9ce', 'Read as', '読み方'), T('t.value.8dce17', 'Value', '値')], rows, title: '0b' + bits } };
@@ -534,7 +534,7 @@
           if (ab.length <= n) {
             const inv = ab.split('').map((b) => (b === '1' ? '0' : '1')).join('');
             steps.push(TF('t.in-bits.1ae967', '|{0}| = {1} in {2} bits: {3}', '|{0}| = {1} を {2} ビットで：{3}', big(x), big(-x), n, grp4(ab)));
-            steps.push(TF('t.turn-every-bit-over-1-s.bc2873', 'Turn every bit over (1’s complement): {0}', 'すべてのビットを反転（1 の補数）：{0}', grp4(inv)));
+            steps.push(TF('t.turn-every-bit-over-1-s.bc2873', 'Invert every bit (1’s complement): {0}', 'すべてのビットを反転（1 の補数）：{0}', grp4(inv)));
             steps.push(TF('t.add-1-2-s-complement.b378b7', 'Add 1 (2’s complement): {0}', '1 を足す（2 の補数）：{0}', c.two ? grp4(c.two) : grp4(c.wrap)));
             steps.push(TF('t.check-2.c5a586', 'Check: 2^{0} − {1} = {2} = {3}₂', '確かめ：2^{0} − {1} = {2} = {3}₍₂₎', n, big(-x), big((1n << BigInt(n)) + x), grp4(c.wrap)));
           }
@@ -542,8 +542,8 @@
         const over = !c.two;
         const note = over ? TF('t.out-of-the-range-of-bits-2-s.3222c6', 'Out of the range of {0} bits (2’s complement): an overflow; the {0} bits kept are {1} = {2}', '{0} ビット（2 の補数）の範囲外：あふれ（オーバーフロー）。残る {0} ビットは {1} = {2}', n, grp4(c.wrap), big(complRead(c.wrap).two)) : '';
         return { ans: c.two ? grp4(c.two) : grp4(c.wrap), sub: '(' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + (c.two ? ', ' + bitsHex(c.two.padStart(Math.ceil(n / 4) * 4, c.two[0])).replace(/^/, '0x') : '') + ')', note, steps,
-          blocks: [table([T('t.way.1b4a70', 'Way', '表し方'), TF('t.bits.58ec9b', '{0} bits', '{0} ビット', n), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows)], answer: big(x) + ' → ' + (c.two || c.wrap) + ' (' + n + ' bit, ' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')',
-          table: { head: [T('t.way.1b4a70', 'Way', '表し方'), T('t.bits.a36a25', 'Bits', 'ビット'), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows, title: big(x) + ' (' + n + ' bit)' } };
+          blocks: [table([T('t.way.1b4a70', 'Method', '表し方'), TF('t.bits.58ec9b', '{0} bits', '{0} ビット', n), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows)], answer: big(x) + ' → ' + (c.two || c.wrap) + ' (' + n + ' bit, ' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')',
+          table: { head: [T('t.way.1b4a70', 'Method', '表し方'), T('t.bits.a36a25', 'Bits', 'ビット'), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows, title: big(x) + ' (' + n + ' bit)' } };
       } },
     { k: 'ieee', label: 'IEEE 754', nonFinite: true,
       fields: [['x', T('t.decimal-number-or-0x-bits.702a41', 'Decimal number (or 0x… bits)', '10 進数（または 0x… のビット）'), '0.1', { ph: '0.1, −2.5e-3, 1/3, inf, nan, 0x3DCCCCCD' }],
@@ -592,7 +592,7 @@
           if (!r.exact) steps.push(T('t.the-bits-after-the-last-one.77a3c4', 'The bits after the last one are rounded (to the nearest, ties to even)', '最後のビットより後ろは丸めます（最も近い値、同じ距離なら偶数）'));
         }
         const rows = [[T('t.kind.e00ac2', 'Kind', '種類'), kindT], [T('t.bits.a36a25', 'Bits', 'ビット'), grp4(bits)], [T('t.hexadecimal.54b1a9', 'Hexadecimal', '16 進数'), '0x' + bitsHex(bits)],
-          [T('t.value-kept.822377', 'Value kept', '記憶される値'), longNum(valT, 60)]];
+          [T('t.value-kept.822377', 'Stored value', '記憶される値'), longNum(valT, 60)]];
         let note = '', errA = null;
         if (x && !x.inf && !x.nan && !val.inf && !val.nan) {
           // the error: kept − typed, exactly (a fraction), shown with 12 significant digits
@@ -605,7 +605,7 @@
             const er = await eng('(' + P.toString() + ')/(' + Qd.toString() + ')');
             const rel = x.p ? await eng('abs((' + P.toString() + ')/(' + Qd.toString() + ') / ((' + (sx * x.p).toString() + ')/(' + x.q.toString() + ')))') : null;
             errA = er;
-            rows.push([T('t.error-kept-typed.035842', 'Error (kept − typed)', '誤差（記憶 − 入力）'), er ? show(er.v, er.approx) : '—']);
+            rows.push([T('t.error-kept-typed.035842', 'Error (stored − typed)', '誤差（記憶 − 入力）'), er ? show(er.v, er.approx) : '—']);
             if (rel) rows.push([T('t.relative-error.c006cc', 'Relative error', '相対誤差'), show(rel.v, rel.approx)]);
           }
           if (r.over) note = T('t.too-large-for-the-format-an.db39e2', 'Too large for the format: an overflow, kept as ∞', 'この形式には大きすぎるので、あふれて ∞ になります');
@@ -620,13 +620,13 @@
         return { ans: bitSpans(bits, F), sub: '= 0x' + bitsHex(bits) + ' (' + F.name() + ')', note, steps, blocks: [table(null, rows),
           el('div', { class: 'it-note it-ieee-key' }, el('span', { class: 'it-ieee-s', text: T('t.sign.81e920', 'sign', '符号部') }), ' ', el('span', { class: 'it-ieee-e', text: TF('t.exponent.18b00b', 'exponent ({0})', '指数部（{0}）', F.e) }), ' ', el('span', { class: 'it-ieee-f', text: TF('t.fraction.70b6f7', 'fraction ({0})', '仮数部（{0}）', F.f) }))],
         answer: raw + ' → ' + grp4(bits) + ' = 0x' + bitsHex(bits) + ' (' + v.f + ')' + (errA ? ', ' + T('t.error.11f957', 'error', '誤差') + ' ' + show(errA.v, errA.approx) : ''), copy: bits,
-        table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((rr) => [rr[0], rr[0] === T('t.value-kept.822377', 'Value kept', '記憶される値') ? valT : rr[1]]), title: 'IEEE 754 ' + v.f + ': ' + raw } };
+        table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((rr) => [rr[0], rr[0] === T('t.value-kept.822377', 'Stored value', '記憶される値') ? valT : rr[1]]), title: 'IEEE 754 ' + v.f + ': ' + raw } };
       } },
     { k: 'zoned', label: T('t.zoned-and-packed.2e6194', 'Zoned and packed', 'ゾーン・パック 10 進数'),
       fields: [['x', T('t.number-or-bytes-in-hex.15021d', 'Number (or bytes in hex)', '数（または 16 進数のバイト）'), '-123', { ph: '−123, F1 F2 D3' }], ['sg', T('t.sign.8b3d8d', 'Sign', '符号'), 'yes', { pick: [['yes', T('t.with-a-sign-c-d.1e57f2', 'With a sign (C/D)', '符号あり（C/D）')], ['no', T('t.without-f.872023', 'Without (F)', 'なし（F）')]] }],
         ['k', T('t.bytes-are.0bcb1c', 'Bytes are', 'バイトの形式'), 'zoned', { pick: [['zoned', T('t.zoned.3cc722', 'Zoned', 'ゾーン')], ['packed', T('t.packed.ac9f7c', 'Packed', 'パック')]] }]],
       ex: [['−123', { x: '-123', sg: 'yes' }], ['+4096', { x: '4096', sg: 'yes' }], ['F1 F2 D3', { x: 'F1 F2 D3', k: 'zoned' }], ['12 3C', { x: '12 3C', k: 'packed' }], ['00 12 5D', { x: '00125D', k: 'packed' }]],
-      hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: a byte a digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits a byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
+      hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: one byte per digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits per byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
         'ゾーン 10 進数：1 桁 1 バイトで、ゾーン部 F と数値部（F1 = 1）。最後のバイトのゾーン部が符号（C は +、D は −、F は符号なし）。パック 10 進数：1 バイトに 2 桁、最後の半バイトが符号。先頭のバイトは 0 で埋めます。16 進数のバイトを入れると、元の数に戻します。'),
       input: (v) => v.x,
       compute: async (v) => {
@@ -635,7 +635,7 @@
         if (/[A-Fa-f]/.test(raw) || /^[0-9A-Fa-f]{2}(\s+[0-9A-Fa-f]{2})+$/.test(raw)) {
           const r = unzone(raw, v.k);
           return { ans: big(r.v), sub: '(' + (v.k === 'zoned' ? T('t.zoned.212b4f', 'zoned', 'ゾーン') : T('t.packed.7aca22', 'packed', 'パック')) + ')', answer: raw + ' = ' + big(r.v),
-            steps: [v.k === 'zoned' ? T('t.each-byte-the-zone-left-and.b7c845', 'Each byte: the zone (left) and a digit (right); the zone of the last byte is the sign', '各バイト：左がゾーン部、右が数値部。最後のバイトのゾーン部が符号') : T('t.two-digits-a-byte-the-last.c56e98', 'Two digits a byte; the last half byte is the sign', '1 バイトに 2 桁、最後の半バイトが符号'),
+            steps: [v.k === 'zoned' ? T('t.each-byte-the-zone-left-and.b7c845', 'Each byte: the zone (left) and a digit (right); the zone of the last byte is the sign', '各バイト：左がゾーン部、右が数値部。最後のバイトのゾーン部が符号') : T('t.two-digits-a-byte-the-last.c56e98', 'Two digits per byte; the last half byte is the sign', '1 バイトに 2 桁、最後の半バイトが符号'),
               TF('t.digits-sign.5c4580', 'Digits {0}, sign {1}', '数字 {0}、符号 {1}', r.digits, r.v < 0n ? '−' : '+')] };
         }
         const z = zoned(H.toEng(raw).replace(/^\+/, ''), v.sg === 'yes');
@@ -673,7 +673,7 @@
           [T('t.double-64-bits.f9c9b4', 'Double (64 bits)', '倍精度（64 ビット）'), fmt(d), dErr ? show(dErr.v, true) : errOf(d)[0], errOf(d)[1]],
           [T('t.single-32-bits.79e623', 'Single (32 bits)', '単精度（32 ビット）'), fmt(sg), ...errOf(sg)],
           [TF('t.digits-rounded.21995a', '{0} digits, rounded', '{0} 桁・四捨五入', k), dr ? dShow(dr) : '—', ...(dr ? errOf(Number(dText(dr))) : ['—', '—'])],
-          [TF('t.digits-cut.3f9fca', '{0} digits, cut', '{0} 桁・切り捨て', k), dc ? dShow(dc) : '—', ...(dc ? errOf(Number(dText(dc))) : ['—', '—'])]];
+          [TF('t.digits-cut.3f9fca', '{0} digits, truncated', '{0} 桁・切り捨て', k), dc ? dShow(dc) : '—', ...(dc ? errOf(Number(dText(dc))) : ['—', '—'])]];
         // ((2.1.0, I-06) each note says what happened, in which operation (the part of the expression) and how to check it)
         const said = [], say = (text, e, check) => said.push({ text, at: e && e.t ? exShow(e.t) : null, check });
         const first = (ev, kk) => ev.find((e) => e.k === kk);
@@ -702,8 +702,8 @@
           for (let i = 0; i < 20 && A.closePanel(); i++) { /* (every panel: the calculator) */ }
           A.setExpr(H.toEng(String(v.x).trim())); A.focusExpr();
         })) : null;
-        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
-          answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
+        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
+          answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
       } },
     { k: 'abs', label: T('t.absolute-and-relative-error.cf024c', 'Absolute and relative error', '絶対誤差・相対誤差'),
       fields: [['t', T('t.true-value.2740ad', 'True value', '真の値'), 'pi', { ph: 'pi, 1/3, 2.5' }], ['a', T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), '3.14', { ph: '3.14' }]],
@@ -720,7 +720,7 @@
         const pc = re ? await eng('(' + re.v + ') * 100') : null;
         const steps = [TF('t.absolute-error.4c5ccd', 'Absolute error = |{0} − {1}| = {2}', '絶対誤差 = |{0} − {1}| = {2}', v.a, v.t, show(ab.v, ab.approx))];
         if (re) steps.push(TF('t.relative-error.5d31c5', 'Relative error = {0} ÷ |{1}| = {2}', '相対誤差 = {0} ÷ |{1}| = {2}', show(ab.v, ab.approx), v.t, show(re.v, re.approx)));
-        return { ans: show(ab.v, ab.approx), sub: '(' + T('t.absolute-error.76084f', 'absolute error', '絶対誤差') + ')' + (re ? '; ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) + (pc ? ' (' + show(pc.v, pc.approx).replace(/^≈ /, '') + ' %)' : '') : ''),
+        return { ans: show(ab.v, ab.approx), sub: '(' + T('t.absolute-error.76084f', 'absolute error', '絶対誤差') + ')' + (re ? '; ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) + (pc ? ' (' + show(pc.v, pc.approx).replace(/^≈ /, '') + A.PCT + ')' : '') : ''),
           steps, blocks: [table(null, [[T('t.true-value.2740ad', 'True value', '真の値'), show(tv.v, tv.approx)], [T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), show(av.v, av.approx)]])],
           answer: v.a + ' ≈ ' + v.t + ': ' + T('t.absolute.da4dbf', 'absolute', '絶対') + ' ' + show(ab.v, ab.approx) + (re ? ', ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) : '') };
       } }

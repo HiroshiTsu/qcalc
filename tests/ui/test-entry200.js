@@ -8,15 +8,16 @@
 //   EN05 (17) 320 × 640, sin(: the hint of the arguments in one line, the history keeps 60 px or more; ▾ opens it; the keys above the tabs
 //        take a touch 48 px high (as wide as their cells: 8 keys in 320 px); no page errors
 // Usage: node test-entry200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();
   const page0 = async (o) => {
     const H = await open(browser, BASE, C, Object.assign({ w: 360, h: 780, pro: true, lang: 'ja', settings: { natural: true } }, o || {}));
     H.typ = async (v, pos) => { await H.page.evaluate(([v, pos]) => { const x = document.getElementById('expr'); x.focus(); x.value = v; const p = pos === undefined || pos === null ? v.length : pos; x.setSelectionRange(p, p); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, [v, pos]); await sleep(900); };
-    H.eq = async () => { await H.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500); };
+    H.eq = async () => { await H.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500); for (let i = 0; i < 40 && await H.page.evaluate(() => /計算中|Calculating/.test(document.getElementById('preview').textContent)); i++) await sleep(200); };
     H.st = () => H.page.evaluate(() => { const p = document.getElementById('preview'), m = document.getElementById('msg'), ig = m.querySelector('.ignored'); return { pre: p.textContent.replace(/[\s   ​]+/g, ' ').trim(), pcls: p.className, h: Math.round(p.getBoundingClientRect().height), sh: p.scrollHeight, msg: m.textContent, ign: ig ? ig.textContent : '', igFs: ig ? parseFloat(getComputedStyle(ig).fontSize) : 0, hist: Math.round(document.getElementById('history').getBoundingClientRect().height), op: getComputedStyle(p).opacity }; });
     return H;
   };

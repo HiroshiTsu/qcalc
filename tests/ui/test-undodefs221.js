@@ -1,4 +1,4 @@
-// (2.2.1, fix/undo-defs-221, RS-1 and UD-a, UD-b, UD-c of QCalc実装2's review 221g) Undo of "Read data…" and "Reset everything…" when it cannot
+// (2.2.1, fix/undo-defs-221, RS-1 and UD-a, UD-b, UD-c of QCalc実装2's review 221g) Undo of "Import data…" and "Reset everything…" when it cannot
 // be finished at once: the engine not ready, stopped in the middle, the storage full. The page and the real engine.
 //   UD01 (UD-a) a data file read in, Undo while the engine is not ready; the next start: the variables and functions of before, none of the file
 //   UD02 (UD-b) reset, Undo with one function that is not made; meanwhile a variable that came back is changed and one deleted; the next start: the
@@ -8,9 +8,10 @@
 //   UD--  no page errors
 // Usage: node test-undodefs221.js <url>
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

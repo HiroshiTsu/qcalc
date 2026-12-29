@@ -7,11 +7,12 @@
 //   D-144                a sign, a point or a name at the end is left out and said: what 2.2.0 itself answers without it
 //   node tests/reading/against-right.cjs --check    the table alone: every entry has its calc, every "why" is one of these (a second; in the tests of core/)
 'use strict';
+require('../lib/whole-output.cjs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { OPTS, valueOf } = require('./engine.cjs');
 const TABLE = require('./against-right.json');
-const DECIDED = { 'D-137': '% in brackets, or with a power, is a number; the letter after the expression of integrate, limit and diff is the variable', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said' };
+const DECIDED = { 'D-137': '% in brackets, or with a power, is a number; the letter after the expression of integrate, limit and diff is the variable', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said', 'D-181': '"in" between two amounts that measure the same is "to", said', 'D-183': 'kmh is km/h, said', 'D-184': 'gm is g, said; a word that is not known is said', 'D-195': 'choose between two numbers is nCr', 'D-204': '10% of 200 is one part after a division, said' };
 const near = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-8 * Math.max(1e-300, Math.hypot(...b));
 const key = (r) => (r.comma ? ',' : '.') + r.t;
 const PY = process.env.QCALC_CI_VENV ? path.join(process.env.QCALC_CI_VENV, 'bin/python3') : 'python3';
@@ -91,7 +92,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
       by = calc[i] === 'right' ? (put ? 'the letters put in, and its value (NG-548)' : e.why && DECIDED[e.why] ? e.why + ', and its value' : 'its value') : ''; not = by ? '' : calc[i];
       // (what 2.2.0 read this way must still be the same: the two are asked)
       const like = by && /^2\.2\.0: (.*)$/.exec(e.why || '');
-      if (like) { const a = await old({ t: like[1], comma: r.comma }), b = await now({ t: like[1], comma: r.comma }); if (a.no || b.no || a.raw !== b.raw) { by = ''; not = '2.2.0 does not read ' + like[1] + ' as today: ' + (a.no || a.raw) + ', ' + (b.no || b.raw); } }
+      if (like) { const a = await old({ t: like[1], comma: r.comma }), b = await now({ t: like[1], comma: r.comma }); if (a.no || b.no || (a.raw !== b.raw && python('worked.py', [{ now: String(b.raw), old: String(a.raw) }])[0] !== 'same')) { by = ''; not = '2.2.0 does not read ' + like[1] + ' as today: ' + (a.no || a.raw) + ', ' + (b.no || b.raw); } }
     }
     if (!by && same[i] === 'same') by = 'the same value';
     if (!by && !e && calc[i] === 'right') by = 'mpmath';
@@ -115,6 +116,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   return Object.assign({ of: all.length }, count);
 };
 module.exports.faults = faults;
+module.exports.worked = (l) => python('worked.py', l); // (l: { now, old }: 'same' where it is the same value written another way)
 module.exports.calcOf = (r) => (TABLE[key(r)] || {}).calc;
 if (require.main === module) {
   const bad = faults(), l = Object.values(TABLE), read = python('worked.py', l.map((e) => ({ now: '0', calc: e.calc || e.memory || e.next }))).map((s, i) => (/^unread/.test(s) ? Object.keys(TABLE)[i] + ': ' + s : '')).filter(Boolean);

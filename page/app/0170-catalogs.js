@@ -10,6 +10,13 @@
     }
     return catalogs[way];
   }
+  // (UL-1) the units whose name in the engine's list is not read as that unit where it is typed: ch is the chain or the PS and gr the grain or the gram (spellings.ts, EITHER), and the inner names of
+  // the atomic units are no names at all. Until 2.3.0 "Convert" and "Insert" of the list put these into the field. All units of the list are asked in tests/engine/listed-names.cjs
+  const TYPED_AS = {
+    ch: 'chain', gr: 'grain', sqdeg: 'deg²' /* (5 °² is the square of 5°) */, Ha_p_e: 'Ha/e_unit', Ha_p_bohr: 'Ha/bohr_unit', planck_p_Ha: 'planck_unit/Ha', planck_p_e_sqbohr: 'planck_unit/(e_unit·bohr_unit²)', bohr_Ha_p_planck: 'bohr_unit·Ha/planck_unit',
+    planck_p_bohr: 'planck_unit/bohr_unit', Ha_p_e_bohr: 'Ha/(e_unit·bohr_unit)', electron_sqc: 'electron_unit·c²', electron_c: 'electron_unit·c', planck_p_electron_sqc: 'planck_unit/(electron_unit·c²)',
+    e_planck_p_electron: 'e_unit·planck_unit/electron_unit'
+  };
   async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
@@ -22,22 +29,23 @@
     // Japanese names: shown beside the English title and used by the search
     const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
-    if (kind === 'units') await addRegionCurrency(items);
+    if (kind === 'units') { addPrefixed(items); await addCurrencies(items); }
     for (const it of items) {
       it._cat = it.category || tr('t.other.6e6a6f', 'Other', 'その他');
       it._top = it._cat.split('/')[0];
-      it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || '';
+      it.typed = (kind === 'units' && own(TYPED_AS, it.name)) || it.abbr || it.name; // (what is typed for a unit of the list)
+      it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
-      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) || it.made : undefined, en = it.title;
       if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
       if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
       it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
-      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
+      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     return items;
@@ -46,14 +54,49 @@
   // currencies that only the second source of rates has (the New Taiwan dollar, the pesos of Argentina, Chile and
   // Colombia…), though it converts them. Without it a phone in Taiwan opened the converter on EUR → USD, with no TWD to
   // choose (the converter, the list of units and its search). A currency the engine cannot convert stays out.
-  const CURRENCY_TITLES = { TWD: 'New Taiwan Dollar', ARS: 'Argentine Peso', CLP: 'Chilean Peso', COP: 'Colombian Peso', PEN: 'Peruvian Sol',
-    UYU: 'Uruguayan Peso', VND: 'Vietnamese Dong' };
-  async function addRegionCurrency(items) {
-    const c = regionCurrency();
-    if (!/^[A-Z]{3}$/.test(c) || items.some((it) => it.name === c || it.abbr === c)) return;
-    if (!(await fxRateText(c, c === 'USD' ? 'EUR' : 'USD'))) return;
-    items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
-      composite: false, insert: true, _i: -1 });
+  // ((2.3.1, D-180, the owner's request of 12-25) those of South America, Asia and Europe on every phone. The engine converts each of these with the rates it comes with
+  // (tests/engine/listed-units-231.cjs), so that it is not asked for them; it has none for Bhutan (BTN). Left out: the pounds that are the British one under another code
+  // (FKP, GIP, GGP), and the lev and the kuna, which the euro has replaced)
+  const CURRENCY_TITLES = {
+    ARS: 'Argentine Peso', BOB: 'Bolivian Boliviano', CLP: 'Chilean Peso', COP: 'Colombian Peso', GYD: 'Guyanese Dollar', PEN: 'Peruvian Sol',
+    PYG: 'Paraguayan Guarani', SRD: 'Surinamese Dollar', UYU: 'Uruguayan Peso', VES: 'Venezuelan Bolívar', AED: 'United Arab Emirates Dirham', AFN: 'Afghan Afghani',
+    AMD: 'Armenian Dram', AZN: 'Azerbaijani Manat', BDT: 'Bangladeshi Taka', BHD: 'Bahraini Dinar', BND: 'Brunei Dollar', GEL: 'Georgian Lari',
+    IQD: 'Iraqi Dinar', IRR: 'Iranian Rial', JOD: 'Jordanian Dinar', KGS: 'Kyrgyz Som', KHR: 'Cambodian Riel', KPW: 'North Korean Won',
+    KWD: 'Kuwaiti Dinar', KZT: 'Kazakhstani Tenge', LAK: 'Laotian Kip', LBP: 'Lebanese Pound', LKR: 'Sri Lankan Rupee', MMK: 'Myanmar Kyat',
+    MNT: 'Mongolian Tugrik', MOP: 'Macanese Pataca', MVR: 'Maldivian Rufiyaa', NPR: 'Nepalese Rupee', OMR: 'Omani Rial', PKR: 'Pakistani Rupee',
+    QAR: 'Qatari Riyal', SAR: 'Saudi Riyal', SYP: 'Syrian Pound', TJS: 'Tajikistani Somoni', TMT: 'Turkmenistani Manat', TWD: 'New Taiwan Dollar',
+    UZS: 'Uzbekistani Som', VND: 'Vietnamese Dong', YER: 'Yemeni Rial', ALL: 'Albanian Lek', BAM: 'Bosnian Convertible Mark', BYN: 'Belarusian Ruble',
+    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia',
+    // (Africa, North and Central America, the Caribbean and Oceania: the owner's request of 12-27. Not here, for the rates have none: BTN, SHP, SSP, WST, XCG, ZWG)
+    AOA: 'Angolan Kwanza', AWG: 'Aruban Florin', BBD: 'Barbadian Dollar', BIF: 'Burundian Franc', BMD: 'Bermudian Dollar', BSD: 'Bahamian Dollar', BWP: 'Botswanan Pula',
+    BZD: 'Belize Dollar', CDF: 'Congolese Franc', CRC: 'Costa Rican Colón', CUP: 'Cuban Peso', CVE: 'Cape Verdean Escudo', DJF: 'Djiboutian Franc', DOP: 'Dominican Peso',
+    DZD: 'Algerian Dinar', EGP: 'Egyptian Pound', ERN: 'Eritrean Nakfa', ETB: 'Ethiopian Birr', FJD: 'Fijian Dollar', FKP: 'Falkland Islands Pound', GHS: 'Ghanaian Cedi',
+    GIP: 'Gibraltar Pound', GMD: 'Gambian Dalasi', GNF: 'Guinean Franc', GTQ: 'Guatemalan Quetzal', HNL: 'Honduran Lempira', HTG: 'Haitian Gourde', JMD: 'Jamaican Dollar',
+    KES: 'Kenyan Shilling', KMF: 'Comorian Franc', KYD: 'Cayman Islands Dollar', LRD: 'Liberian Dollar', LSL: 'Lesotho Loti', LYD: 'Libyan Dinar', MAD: 'Moroccan Dirham',
+    MGA: 'Malagasy Ariary', MRU: 'Mauritanian Ouguiya', MUR: 'Mauritian Rupee', MWK: 'Malawian Kwacha', MZN: 'Mozambican Metical', NAD: 'Namibian Dollar', NGN: 'Nigerian Naira',
+    NIO: 'Nicaraguan Córdoba', PAB: 'Panamanian Balboa', PGK: 'Papua New Guinean Kina', RWF: 'Rwandan Franc', SBD: 'Solomon Islands Dollar', SCR: 'Seychellois Rupee', SDG: 'Sudanese Pound',
+    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Eswatini Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
+    TTD: 'Trinidad and Tobago Dollar', TZS: 'Tanzanian Shilling', UGX: 'Ugandan Shilling', VUV: 'Vanuatu Vatu', XAF: 'Central African CFA Franc', XCD: 'East Caribbean Dollar',
+    XOF: 'West African CFA Franc', XPF: 'CFP Franc', ZMW: 'Zambian Kwacha'
+  };
+  // ((2.3.1, D-180, the owner's request of 12-25: units easy to find) everyday units that the engine reads (hPa, mg, kW, mA) but does not list, so that nobody could choose them: each with the
+  // name of its unit and of its prefix, in the language of the page. All of them converted by tests/engine/listed-units-231.cjs
+  const PREFIXED = 'mg μg kL μL ms μs ns kHz MHz GHz hPa kPa MPa mbar kN mN MJ GJ kW MW GW mW keV MeV GeV mA μA kA mV kV kohm Mohm μF nF pF mH μH mSv μSv kBq MBq mGy mmol mT μT'.split(' ');
+  const PREFIX_EN = { p: 'Pico', n: 'Nano', μ: 'Micro', m: 'Milli', h: 'Hecto', k: 'Kilo', M: 'Mega', G: 'Giga' }, PREFIX_OWN = JA ? { p: 'ピコ', n: 'ナノ', μ: 'マイクロ', m: 'ミリ', h: 'ヘクト', k: 'キロ', M: 'メガ', G: 'ギガ' } : I18N.prefixes || {};
+  function addPrefixed(items) {
+    PREFIXED.forEach((t, k) => {
+      const p = t[0], b = items.find((it) => it.abbr === t.slice(1));
+      if (!b || items.some((it) => it.abbr === t)) return;
+      const base = JA ? (own(JA_NAMES, b.name) || '').split(' ')[0] : own(UNIT_NAMES, b.name) || '';
+      items.push(Object.assign({}, b, { name: t, abbr: t, display: p + b.display, title: PREFIX_EN[p] + b.title.toLowerCase(), made: base && PREFIX_OWN[p] ? PREFIX_OWN[p] + base.toLowerCase() : '', _i: b._i + (k + 1) / 100 }));
+    });
+  }
+  async function addCurrencies(items) {
+    const mine = regionCurrency(), has = (c) => items.some((it) => it.name === c || it.abbr === c), first = items.length;
+    const put = (c) => items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
+      composite: false, insert: true, _i: c === mine ? -1 : first + items.length });
+    for (const c of Object.keys(CURRENCY_TITLES)) if (!has(c)) put(c);
+    if (/^[A-Z]{3}$/.test(mine) && !has(mine) && (await fxRateText(mine, mine === 'USD' ? 'EUR' : 'USD'))) put(mine);
   }
   const CATALOG_TITLE = { functions: tr('t.functions.2b961d', 'Functions', '関数の一覧'), units: tr('t.units-and-currencies.561e69', 'Units and currencies', '単位・通貨の一覧'), variables: tr('t.variables-and-constants.1f644d', 'Variables and constants', '変数・定数の一覧') };
   // titles and descriptions of the traditional Japanese units in Japanese (the engine has them in English)
@@ -70,15 +113,19 @@
     '貫': ['貫（かん）', '質量。1 貫 = 1000 匁 = 3.75 kg']
   };
   // not available in this build (no gnuplot, no files or commands from expressions)
-  const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'] };
+  const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'], units: ['pouce'] }; // (pouce: the word is the inch of 25.4 mm (spellings.ts); the engine's by that name is the old one of 27.07 mm, 1/12 pied_du_roi)
   const SHOWN_HIDDEN = [{ name: 'montecarlo', title: 'Monte Carlo Integration', category: 'Calculus', description: '',
     syntax: 'montecarlo(Function, Lower limit, Upper limit, Number of samples, [Variable of integration=undefined])', local: false }];
   const CATEGORY_JA = {
+    'Plane Angle': '角度（平面角）', 'Electric Current': '電流', 'Electric Charge': '電気量', 'Substance Concentration': '濃度', 'Catalytic Activity': '触媒活性', 'Luminous Intensity': '光度', 'Luminance': '輝度', 'Luminous Flux': '光束',
+    'Illuminance': '照度', 'Cooking': '料理の計量', 'Imperial Capacity': '英国の容量', 'U.S. Capacity': '米国の容量', 'Magnetic Field Strength': '磁界の強さ', 'Power': '仕事率・電力', 'Absorbed Dose': '吸収線量', 'Dose Equivalent': '線量当量',
+    'Exposure': '照射線量', 'Absorbed Dose Rate': '吸収線量率', 'Angular Velocity': '角速度・回転数', 'Electric Potential': '電圧', 'Capacitance': '静電容量', 'Electric Resistance': '電気抵抗', 'Electric Conductance': 'コンダクタンス', 'Electric Field Strength': '電界の強さ',
+    'Radiant Intensity': '放射強度', 'Irradiance': '放射照度', 'Magnetic Flux': '磁束', 'Magnetic Flux Density': '磁束密度', 'Inductance': 'インダクタンス',
     'Currency': '通貨', 'Length': '長さ', 'Area': '面積', 'Volume': '体積', 'Mass': '質量', 'Time': '時間',
     'Speed': '速さ', 'Velocity': '速さ', 'Temperature': '温度', 'Energy': 'エネルギー', 'Pressure': '圧力', 'Force': '力',
     'Information': '情報量', 'Angle': '角度', 'Acceleration': '加速度', 'Density': '密度', 'Electricity': '電気',
     'Magnetism': '磁気', 'Light': '光', 'Radioactivity': '放射線', 'Ratio': '比', 'Frequency': '周波数',
-    'Fuel Consumption': '燃費', 'Mechanics': '力学', 'Thermodynamics': '熱力学',
+    'Fuel Consumption': '燃費', 'Fuel Economy': '燃費', 'Mechanics': '力学', 'Thermodynamics': '熱力学',
     'Algebra': '代数', 'Calculus': '微積分', 'Combinatorics': '組合せ', 'Complex Numbers': '複素数',
     'Date & Time': '日付・時刻', 'Economics': '経済', 'Exponents & Logarithms': '指数・対数', 'Geometry': '幾何',
     'Logical': '論理', 'Matrices & Vectors': '行列・ベクトル', 'Miscellaneous': 'その他', 'Number Theory': '数論',
@@ -96,16 +143,33 @@
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
   // the first word is shown beside the English title, all words are found by the search
   const JA_NAMES = {
-    JPY: '円 日本円', USD: 'ドル 米ドル アメリカドル', EUR: 'ユーロ', GBP: 'ポンド 英ポンド イギリス', CNY: '元 人民元 中国',
-    KRW: 'ウォン 韓国', TWD: '台湾ドル', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
-    CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ソル ペルー', BRL: 'レアル ブラジル', INR: 'ルピー インド',
-    THB: 'バーツ タイ', VND: 'ドン ベトナム', PHP: 'ペソ フィリピン', MXN: 'ペソ メキシコ', SGD: 'シンガポールドル',
-    NZD: 'ニュージーランドドル', RUB: 'ルーブル ロシア', IDR: 'ルピア インドネシア', MYR: 'リンギット マレーシア',
-    SEK: 'クローナ スウェーデン', NOK: 'クローネ ノルウェー', DKK: 'クローネ デンマーク', CZK: 'コルナ チェコ',
-    PLN: 'ズロチ ポーランド', HUF: 'フォリント ハンガリー', TRY: 'リラ トルコ', ILS: 'シェケル イスラエル', ZAR: 'ランド 南アフリカ',
+    JPY: '円 日本円 エン', USD: 'ドル 米ドル アメリカドル', EUR: 'ユーロ', GBP: 'ポンド 英ポンド イギリス', CNY: '元 人民元 中国',
+    KRW: 'ウォン 韓国ウォン 韓国', TWD: '台湾ドル 新台湾ドル 台湾元', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
+    CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ペルー・ソル ソル', BRL: 'ブラジル・レアル レアル', INR: 'インド・ルピー ルピー',
+    THB: 'タイ・バーツ バーツ', VND: 'ベトナム・ドン ドン', PHP: 'フィリピン・ペソ ペソ', MXN: 'メキシコ・ペソ ペソ', SGD: 'シンガポールドル',
+    NZD: 'ニュージーランドドル', RUB: 'ロシア・ルーブル ルーブル', IDR: 'インドネシア・ルピア ルピア', MYR: 'マレーシア・リンギット リンギット',
+    SEK: 'スウェーデン・クローナ クローナ', NOK: 'ノルウェー・クローネ クローネ', DKK: 'デンマーク・クローネ クローネ', CZK: 'チェコ・コルナ コルナ',
+    PLN: 'ポーランド・ズロチ ズロチ', HUF: 'ハンガリー・フォリント フォリント', TRY: 'トルコ・リラ リラ', ILS: 'イスラエル・シェケル シェケル', ZAR: '南アフリカ・ランド ランド',
+    ARS: 'アルゼンチン・ペソ ペソ', BOB: 'ボリビアーノ ボリビア', CLP: 'チリ・ペソ ペソ', COP: 'コロンビア・ペソ ペソ', GYD: 'ガイアナ・ドル', PYG: 'グアラニー パラグアイ',
+    SRD: 'スリナム・ドル', UYU: 'ウルグアイ・ペソ ペソ', VES: 'ベネズエラ・ボリバル ボリバル', AED: 'ディルハム アラブ首長国連邦 UAE ドバイ', AFN: 'アフガニ アフガニスタン', AMD: 'アルメニア・ドラム ドラム',
+    AZN: 'アゼルバイジャン・マナト マナト', BDT: 'タカ バングラデシュ', BHD: 'バーレーン・ディナール ディナール', BND: 'ブルネイ・ドル', GEL: 'ラリ ジョージア グルジア', IQD: 'イラク・ディナール ディナール',
+    IRR: 'イラン・リアル リアル', JOD: 'ヨルダン・ディナール ディナール', KGS: 'キルギス・ソム ソム', KHR: 'リエル カンボジア', KPW: '北朝鮮ウォン', KWD: 'クウェート・ディナール ディナール',
+    KZT: 'テンゲ カザフスタン', LAK: 'キープ ラオス', LBP: 'レバノン・ポンド ポンド', LKR: 'スリランカ・ルピー ルピー', MMK: 'チャット ミャンマー', MNT: 'トゥグルグ トグログ モンゴル',
+    MOP: 'パタカ マカオ', MVR: 'ルフィヤ モルディブ', NPR: 'ネパール・ルピー ルピー', OMR: 'オマーン・リアル リアル', PKR: 'パキスタン・ルピー ルピー', QAR: 'カタール・リヤル リヤル リアル',
+    SAR: 'サウジアラビア・リヤル リヤル リアル', SYP: 'シリア・ポンド ポンド', TJS: 'ソモニ タジキスタン', TMT: 'トルクメニスタン・マナト マナト', UZS: 'ウズベキスタン・スム スム', YER: 'イエメン・リアル リアル',
+    AOA: 'アンゴラ・クワンザ クワンザ', AWG: 'アルバ・フロリン フロリン', BBD: 'バルバドス・ドル', BIF: 'ブルンジ・フラン フラン', BMD: 'バミューダ・ドル', BSD: 'バハマ・ドル', BWP: 'ボツワナ・プラ プラ', BZD: 'ベリーズ・ドル', CDF: 'コンゴ・フラン フラン',
+    CRC: 'コスタリカ・コロン コロン', CUP: 'キューバ・ペソ ペソ', CVE: 'カーボベルデ・エスクード エスクード', DJF: 'ジブチ・フラン フラン', DOP: 'ドミニカ・ペソ ペソ', DZD: 'アルジェリア・ディナール ディナール', EGP: 'エジプト・ポンド ポンド', ERN: 'エリトリア・ナクファ ナクファ',
+    ETB: 'エチオピア・ブル ブル', FJD: 'フィジー・ドル', FKP: 'フォークランド諸島ポンド ポンド', GHS: 'ガーナ・セディ セディ', GIP: 'ジブラルタル・ポンド ポンド', GMD: 'ガンビア・ダラシ ダラシ', GNF: 'ギニア・フラン フラン', GTQ: 'グアテマラ・ケツァル ケツァル',
+    HNL: 'ホンジュラス・レンピラ レンピラ', HTG: 'ハイチ・グールド グールド', JMD: 'ジャマイカ・ドル', KES: 'ケニア・シリング シリング', KMF: 'コモロ・フラン フラン', KYD: 'ケイマン諸島ドル', LRD: 'リベリア・ドル', LSL: 'レソト・ロティ ロティ', LYD: 'リビア・ディナール ディナール',
+    MAD: 'モロッコ・ディルハム ディルハム', MGA: 'マダガスカル・アリアリ アリアリ', MRU: 'モーリタニア・ウギア ウギア', MUR: 'モーリシャス・ルピー ルピー', MWK: 'マラウイ・クワチャ クワチャ', MZN: 'モザンビーク・メティカル メティカル', NAD: 'ナミビア・ドル', NGN: 'ナイジェリア・ナイラ ナイラ',
+    NIO: 'ニカラグア・コルドバ コルドバ', PAB: 'パナマ・バルボア バルボア', PGK: 'パプアニューギニア・キナ キナ', RWF: 'ルワンダ・フラン フラン', SBD: 'ソロモン諸島ドル', SCR: 'セーシェル・ルピー ルピー', SDG: 'スーダン・ポンド ポンド', SLE: 'シエラレオネ・レオン レオン',
+    SOS: 'ソマリア・シリング シリング', STN: 'サントメ・プリンシペ・ドブラ ドブラ', SZL: 'エスワティニ・リランゲニ リランゲニ スワジランド', TND: 'チュニジア・ディナール ディナール', TOP: 'トンガ・パアンガ パアンガ', TTD: 'トリニダード・トバゴ・ドル', TZS: 'タンザニア・シリング シリング',
+    UGX: 'ウガンダ・シリング シリング', VUV: 'バヌアツ・バツ バツ', XAF: '中央アフリカCFAフラン CFAフラン セーファーフラン', XCD: '東カリブ・ドル', XOF: '西アフリカCFAフラン CFAフラン セーファーフラン', XPF: 'CFPフラン 太平洋フラン', ZMW: 'ザンビア・クワチャ クワチャ',
+    ALL: 'レク アルバニア', BAM: '兌換マルク ボスニア・ヘルツェゴビナ ボスニア', BYN: 'ベラルーシ・ルーブル ルーブル', MDL: 'モルドバ・レウ レウ', MKD: 'デナル 北マケドニア マケドニア', RSD: 'セルビア・ディナール ディナール',
+    UAH: 'フリヴニャ ウクライナ',
     m: 'メートル', km_c: 'キロメートル', cm_c: 'センチメートル', mm_c: 'ミリメートル', um_c: 'マイクロメートル', nm_c: 'ナノメートル',
     in: 'インチ', ft: 'フィート', yd: 'ヤード', mi: 'マイル', nmi: '海里', au: '天文単位', ly: '光年', pc: 'パーセク',
-    sqm: '平方メートル', sqkm: '平方キロメートル', a: 'アール', ha: 'ヘクタール', acre: 'エーカー', sqft: '平方フィート',
+    sqm: '平方メートル 平米 へいべい', sqkm: '平方キロメートル', a: 'アール', ha: 'ヘクタール', acre: 'エーカー', sqft: '平方フィート',
     cum: '立方メートル', L: 'リットル', ml_c: 'ミリリットル', dl_c: 'デシリットル', cucm: '立方センチメートル cc', gal: 'ガロン',
     cup: 'カップ', tsp: '小さじ', tbsp: '大さじ', bbl: 'バレル',
     g: 'グラム', kg_c: 'キログラム', t: 'トン', lb: 'ポンド', oz: 'オンス', carat: 'カラット',
@@ -129,7 +193,7 @@
     UK_bu: '英ブッシェル', fl_oz: '米液量オンス', gi: '米ジル', liq_pt: '米液量パイント', liq_qt: '米液量クォート', dry_pt: '米乾量パイント', dry_qt: '米乾量クォート',
     pk: '米ペック', bu: '米ブッシェル', acre_ft: 'エーカーフィート', US_teaspoon: '米小さじ', US_tablespoon: '米大さじ', cup_US: '米カップ',
     decare: 'デカール（10アール）', rood: 'ルード', sqin: '平方インチ', sqmi: '平方マイル', oR: 'ランキン度',
-    nautical_mile_p_h: '海里毎時', min_p_km: 'ペース（1kmあたりの分）', min_p_mile: 'ペース（1マイルあたりの分）', fortnight: '2週間',
+    mpg: 'マイル毎ガロン', nautical_mile_p_h: '海里毎時', min_p_km: 'ペース（1kmあたりの分）', min_p_mile: 'ペース（1マイルあたりの分）', fortnight: '2週間',
     RON: 'ルーマニア・レウ', ISK: 'アイスランド・クローナ', eurocent: 'ユーロセント', US_cent: 'セント（米ドル）',
     cal_IT: '国際カロリー', Calorie: '大カロリー（キロカロリー）', gTNT: 'TNT火薬グラム', tTNT: 'TNT火薬トン', Btu: '英熱量単位', therm: 'サーム', erg: 'エルグ',
     ft_lbf: 'フィート重量ポンド', PS: '仏馬力', dBm: 'ミリワット基準のデシベル', dBW: 'ワット基準のデシベル',
@@ -157,7 +221,7 @@
     lowerEndpoint: '区間の下端', upperEndpoint: '区間の上端', midpoint: '区間の中点', errorPart: '不確かさの大きさを取り出す', allroots: 'n乗根をすべて求める', powertower: 'テトレーション（べき乗の塔）',
     cis: 'cis関数（複素数の指数関数）', radtodef: 'ラジアンを今の角度の単位に変換', deftorad: '今の角度の単位をラジアンに変換', airy: 'エアリー関数', bessely: 'ベッセル関数（第2種）', erfi: '虚誤差関数', erfinv: '逆誤差関数',
     randpoisson: '乱数（ポアソン分布）', randuniform: '乱数（一様分布）', randexp: '乱数（指数分布）', randrayleigh: '乱数（レイリー分布）', datetime: '日付と時刻を作る', timevalue: '日時の時刻の部分（時間の数）',
-    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Zの26進数（全単射記数法）', bcd: '二進化十進数（BCD）',
+    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Z の 26 進数（全単射記数法）', bcd: '二進化十進数（BCD）',
     float: '浮動小数点数として読む（IEEE754）', floatBits: '浮動小数点数のビット列（IEEE754）', floatParts: '浮動小数点数の符号・指数・仮数（IEEE754）', floatValue: '浮動小数点数で表せる一番近い値（IEEE754）',
     floatError: '浮動小数点数にしたときの誤差（IEEE754）', qFormat: '固定小数点数の変換（Q形式）', qError: '固定小数点数にしたときの誤差（Q形式）', string: '文字列に変換', characters: '1文字ずつのベクトルに分ける', replace: '式の中の値を置き換える',
     process: 'ベクトルの各要素に式を当てはめる', processm: '行列の各要素に式を当てはめる', csum: '要素を順に集計（式を指定）', function: '式に値を入れて計算', select: '条件に合う要素を選ぶ', find: '条件に合う要素の位置', title: '関数・単位・変数の名称',
@@ -197,8 +261,8 @@
     powmod: 'べき剰余', parallel: '並列和（並列抵抗）', numerator: '分子', denominator: '分母', div: '整数の割り算（商）', neg: '符号反転',
     even: '偶数かどうか', odd: '奇数かどうか', isprime: '素数かどうか', primes: '素数の一覧', nextprime: '次の素数', prevprime: '前の素数',
     nthprime: 'n番目の素数', primePi: '素数の個数', round: '四捨五入 丸め', floor: '切り捨て', ceil: '切り上げ', trunc: '0の方向へ切り捨て',
-    int: '整数部分', frac: '小数部分', clip: '範囲に収める', base: '進数を指定して読む', bin: '2進数として読む', oct: '8進数として読む',
-    dec: '10進数として読む', hex: '16進数として読む', roman: 'ローマ数字として読む', coeff: '係数', degree: '多項式の次数',
+    int: '整数部分', frac: '小数部分', clip: '範囲に収める', base: '進数を指定して読む', bin: '2 進数として読む', oct: '8 進数として読む',
+    dec: '10 進数として読む', hex: '16 進数として読む', roman: 'ローマ数字として読む', coeff: '係数', degree: '多項式の次数',
     det: '行列式', inv: '逆行列', transpose: '転置行列', identity: '単位行列', rank: '順位', rk: '行列の階数（ランク）', adj: '余因子行列',
     cofactor: '余因子', rref: '行簡約階段形', dot: '内積', cross: '外積', norm: 'ノルム（長さ）', magnitude: '大きさ', vector: 'ベクトルを作る',
     matrix: '行列を作る', rows: '行数', columns: '列数', element: '要素を取り出す', dimension: '要素数', sort: '並べ替え', unique: '重複を除く',
@@ -255,14 +319,13 @@
       p.state = { cat: kind === 'units' ? 'Currency' : '', q: '' };
       const rows = () => {
         const items = catalogs[kind] || [];
-        const q = p.state.q.trim().toLowerCase();
-        const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || it._q.indexOf(q) >= 0));
+        const q = toolNorm(p.state.q);
+        const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || (it._q || (it._q = toolNorm(it._words))).indexOf(q) >= 0));
         // best matches first: the name itself, then names and titles that start with or contain
         // the words, then what was only found in a description or a category (the sort is stable)
         if (q) {
           const rank = (it) => {
-            const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
-            const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
+            const name = toolNorm(it.name), abbr = toolNorm(it.abbr), title = toolNorm(it.title), ja = toolNorm(it._ja || it._own);
             if (name === q || abbr === q || ja === q || (it._ja && ja.split(' ').indexOf(q) >= 0)) return 0; // (Japanese: other names after a space; elsewhere a word of the name: Monat is month, not the days in it)
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
@@ -351,7 +414,7 @@
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
-      const text = it.abbr || it.name;
+      const text = it.typed;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
       acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
@@ -410,7 +473,7 @@
   // the units of a category that are used most come first; the rest follow in the engine's order
   const COMMON_UNITS = {
     'Length': ['m', 'km', 'cm', 'mm', 'mi', 'ft', 'in', 'yd', 'nmi'],
-    'Mass': ['kg', 'g', 'lb', 'oz', 't'],
+    'Mass': ['kg', 'g', 'mg', 'lb', 'oz', 't'],
     'Temperature': ['°C', '°F', 'K'],
     'Speed': ['km/h', 'm/s', 'mph', 'knot'],
     'Area': ['m²', 'km²', 'ha', 'acre', 'ft²'],
@@ -419,15 +482,16 @@
     'Currency': JA ? ['JPY', 'USD', 'EUR', 'GBP', 'CNY', 'KRW', 'AUD', 'CAD', 'CHF'] : I18N.currencies || ['USD', 'EUR', 'JPY', 'GBP', 'CNY', 'CAD', 'AUD', 'CHF', 'KRW'],
     'Information': ['B', 'kB', 'MB', 'GB', 'TB', 'bit', 'KiB', 'MiB', 'GiB'],
     'Energy': ['J', 'kJ', 'cal', 'kcal', 'kW⋅h', 'W⋅h', 'eV', 'Btu'],
-    'Energy/Power': ['W', 'hp', 'PS'],
-    'Force/Pressure': ['Pa', 'bar', 'atm', 'psi', 'mmHg', 'Torr'],
+    'Energy/Power': ['W', 'kW', 'hp', 'PS'],
+    'Force/Pressure': ['hPa', 'Pa', 'kPa', 'MPa', 'bar', 'atm', 'psi', 'mmHg', 'Torr'],
+    'Time/Frequency': ['Hz', 'kHz', 'MHz', 'GHz'], 'Force': ['N', 'kN', 'kgf', 'lbf'],
     'Angle/Plane Angle': ['rad', 'deg', 'gra', 'arcmin', 'arcsec']
   };
   // the traditional Japanese units have a category of their own in the unit list; what they measure:
   const JP_UNIT_CATEGORY = { '坪': 'Area', '反': 'Area', '寸': 'Length', '尺': 'Length', '間': 'Length', '里': 'Length', '合': 'Volume', '升': 'Volume', '匁': 'Mass', '貫': 'Mass' };
   // after "to" when the expression has no unit: other ways to write a number
   const NUMBER_FORMS = [
-    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2進数')], ['oct', tr('t.octal.8eb277', 'octal', '8進数')],
+    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16 進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2 進数')], ['oct', tr('t.octal.8eb277', 'octal', '8 進数')],
     ['factors', tr('t.prime-factors.d0ffd5', 'prime factors', '素因数分解')], ['sci', tr('t.scientific-notation.54bc7d', 'scientific notation', '指数表記')], ['roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]
   ];
   // How a unit is written in an expression: the spelling the engine has checked (abbr), but the
@@ -435,7 +499,7 @@
   function unitText(it) {
     if (it.currency) return it.name;
     if (it.display && it.display[0] === '°' && it.display.length === 2) return it.display;
-    return it.abbr || it.name;
+    return it.typed;
   }
   function loadSugData() {
     if (!sugLoading) {
@@ -534,27 +598,28 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
-  // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
-  // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
-  Bridge.wordNotes = async (expr) => {
-    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{4}|K[A-Za-zΩ]/.test(e);
-    if (!words && !definedVars.size) return out;
+  // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
+  Bridge.wordNotes = async (expr, typed) => {
+    const e = Bridge.typedOf(String(expr || '')), out = [];
+    let told = QalcCore.localwords ? QalcCore.localwords.toldOf(typed || e, argSep() === '; ') : []; // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
+    if (!told.length && !/[A-Za-z]{2}|KΩ|[¢$]/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
+    // ((feature/next-15) a cent that may be one of another currency: 5 cents in Canada, 2 EUR + 5 cent. The sentence of words-*.js speaks of euros: not where money is of another country, nor for 5 Euro 50 Cent)
+    const mine = regionCurrency(), aCent = (w) => /^cents?$/i.test(w.word), cents = QalcCore.words.centsOf(n, e, told.some(aCent) ? 'EUR' : mine), elsewhere = mine !== 'EUR' && QalcCore.mixed.CENTS.has(mine);
+    told = told.filter((w) => !aCent(w) || (cents.includes(w.word) && !elsewhere));
+    for (const w of cents) if (!told.some((x) => x.word === w)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, argSep() === '; ' ? '0,01 USD' : '0.01 USD'));
+    for (const w of QalcCore.words.dollarsOf(n, e, mine, typed || e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, 'USD')); // (5 dollars in Canada)
+    // (元 in the Chinese of Taiwan: the TWD, one of several countries' 元; not 美元, 日元)
+    if (LANG === 'zh-TW' && /(?<![美日歐])元/.test(typed || '') && /TWD/.test(e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', '元', 'TWD'));
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
-    if (!words) return out;
-    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
-      let read = w.read;
-      if (!read) {
-        try { if (!sugData) await loadSugData(); } catch (er) { }
-        if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
-        const r = await askEngine(w.word, engineOpts.value(), 800);
-        if (r.kind === 'value' || r.kind === 'form') read = QalcCore.words.readingOf(w.word, r.parsed);
-      }
-      if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
-    }
+    for (const w of told.slice(0, 2)) out.push(w.say);
+    // ((LT-6, feature/next-14) 12 and 10 is 1, 12 & 10 is 8, and 12 xor 10 is 6: the value stays, how it was read is said)
+    const truth = QalcCore.words.truthOfNumbers(n);
+    if (truth) out.push(trf('t.asks-what-is-true-here-1-or.5f57bd', '“{0}” asks what is true here: 1 or 0. For the bits, type {1}', '「{0}」は真か偽かを 1 か 0 で答えます。ビットごとの計算は {1} と書いてください', truth, truth === 'and' ? '&' : '|'));
+    for (const w of QalcCore.words.wordsOf(n, e).filter((x) => !told.some((y) => y.word === x.word)).slice(0, 3)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, w.read));
     return out;
   };
   // after "to", before anything is typed
@@ -751,7 +816,7 @@
     var: ['data', tr('t.variance-of-a-sample-divided.fb53bb', 'Variance of a sample (divided by n − 1)', '標本の分散（n − 1 で割る）'), 'var([1, 2, 3, 4]) = 5/3'],
     min: ['data', tr('t.the-smallest-value.db5226', 'The smallest value', 'いちばん小さい値'), 'min([3, 1, 2]) = 1'],
     max: ['data', tr('t.the-largest-value.eacbe5', 'The largest value', 'いちばん大きい値'), 'max([3, 1, 2]) = 3'],
-    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データのその割合（%）が下にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
+    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データを小さい順に並べて、下からその割合（%）の位置にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
     normdist: ['value mean? sd? cumulative?', tr('t.normal-distribution-the.99d353', 'Normal distribution: the density, or P(X ≤ x) with 1 at the end', '正規分布：密度、最後を 1 にすると P(X ≤ x)'), 'normdist(1.96, 0, 1, 1) ≈ 0.975'],
     normdistinv: ['prob mean? sd?', tr('t.the-x-with-p-x-x-p-in-a.d58064', 'The x with P(X ≤ x) = P in a normal distribution', '正規分布で P(X ≤ x) = P となる x'), 'normdistinv(0.975) ≈ 1.96'],
     binomdist: ['successes trials p cumulative?', tr('t.binomial-distribution-p-x-k.01c46f', 'Binomial distribution: P(X = k), or P(X ≤ k) with 1 at the end', '二項分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'binomdist(3, 10, 0.5) ≈ 0.117'],

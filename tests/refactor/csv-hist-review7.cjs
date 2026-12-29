@@ -19,7 +19,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 // (the harness of tests/refactor/history-review-220.cjs: the stock fake DOM, the source parts instead of the generated bundle)
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
   .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
@@ -47,8 +47,8 @@ const eq = (x, y) => assert.deepEqual(JSON.parse(JSON.stringify(x)), y);
 
 test('A1 a file line with the same minute, expression and answer shown but another value for #n is a line of its own; adding twice adds nothing', async () => {
   const q = setup(), b = setup();
-  for (const [app, x] of [[q, '1648'], [b, '1649']]) { app.keepResult({ expr: 'price', engine: '1600', note: null, value: { value: x, input: x } }); app.saveHistoryNow(); }
-  b.keepResult({ expr: '#1+1', engine: '1650', value: undefined }); b.saveHistoryNow(); q.get()[0].t = b.get()[0].t;
+  for (const [app, x] of [[q, '1648'], [b, '1649']]) { await app.keepResult({ expr: 'price', engine: '1600', note: null, value: { value: x, input: x } }); app.saveHistoryNow(); }
+  await b.keepResult({ expr: '#1+1', engine: '1650', value: undefined }); b.saveHistoryNow(); q.get()[0].t = b.get()[0].t;
   const f = b.historyFileText();
   assert.ok(f.ok);
   await add(q, f.text);
@@ -84,7 +84,7 @@ test('A2 a ★ only on the line of the file puts ★ on the line already there (
 test('A3 a file with a number twice (1 and 01) is refused whole: the history and the next number unchanged', async () => {
   const q = setup([row(9, '4')]), no = q.histNo();
   const file = '"式","結果","#"\r\n"1","1","1"\r\n"7","7","01"\r\n"#1+1","2","3"\r\n';
-  assert.equal(q.parseHistoryFile(file).error, 'histformat');
+  assert.equal(q.parseHistoryFile(file).error, 'histtwice 1');
   await add(q, file);
   eq(q.get().map(h => h.expr), ['4']);
   assert.equal(q.histNo(), no);

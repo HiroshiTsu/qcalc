@@ -1,8 +1,9 @@
 // QCalc 2.3.0 (NG-374): what goes on from the answer after =, given as one piece (a phone's keyboard, the voice): GO01 "to m", "mod 3" with a space after ans, "× 2" as before   GO02 to := 3 and mod := 2 are no
 //   ans…: refused as the words they are, and no variable "ansto" is made
 // Usage: node tests/ui/test-goeson230.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail))); };
 (async () => {

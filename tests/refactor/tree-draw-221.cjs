@@ -18,7 +18,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const { QMath } = W, { readTeX } = W.QalcCore.texread, { write, typed } = W.QalcCore, { parse } = W.QalcCore.tree;
 const COUNT = Number(process.env.TREES || 20000), at = { a: -1, b: -1 };
@@ -209,13 +209,14 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
   assert.equal(wrong.length, 0, JSON.stringify(count) + '\n' + wrong.join('\n'));
   assert.ok(count.same > N0 * 0.7, JSON.stringify(count));
 });
-const DECIDED = require('../reading/decided.cjs').ROWS.map((r) => r[0]);
+const ROWS = require('../reading/decided.cjs').ROWS, DECIDED = ROWS.map((r) => r[0]), STOPPED = new Set(ROWS.filter((r) => r[1] === null || typeof r[1] === 'symbol').map((r) => r[0])); // (STOPPED: no answer, by decision)
 test('TD05 the readings decided', () => {
   const wrong = [], count = {};
   for (const t of DECIDED) { if (parse(t).cut || /[！-～]|\d,\d|;|(?:diff\(|(?:d|∂)(?:²|\^2)?\/).*where|[([].*where.*[)\]]|=\s*$/.test(t)) continue; // (diff(x²) where x = 3, and d/dx x², is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
+    if (STOPPED.has(t) && parse(t).k === 'refused') continue; // (it was counted below until 2.3.1, and each new decision went over the limit)
     const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
   assert.equal(wrong.length, 0, wrong.join('\n'));
-  assert.ok(count.unread.length < 95 && count['not drawn'].length < 45, JSON.stringify(count)); // (5|3, ∖, 9//2, the signs of logic, 17 rows more with NG-314, NG-317 and NG-318: read, and shown as typed; the rows that are refused by decision, 60 of them since NG-136; 13 more with NG-326 to NG-330, and 4 of ¬ with and, not drawn)
+  assert.ok(count.unread.length < 8 && count['not drawn'].length < 45, JSON.stringify(count)); // (5|3, ∖, 9//2, the signs of logic, 17 rows more with NG-314, NG-317 and NG-318: read, and shown as typed; 13 more with NG-326 to NG-330, and 4 of ¬ with and, not drawn; unread: LaTeX and words said, 4)
 });
 // ((2.2.1, S5) until then against the old way, which gave the same: 0 of 9,000 texts apart when it was taken out)
 test('TD06 letter by letter: drawn with its caret at each place, said, and ⌫ takes something', () => {

@@ -3,7 +3,7 @@
 //        (48 px or more to touch); German at 360 px: nothing wider than the screen
 //   SD02 the card of ∫: read, "QCalc computes with it", the summary, the examples worked out (integrate(x^2, 0, 1) = 1/3); the slider at 5:
 //        integrate(x^2, 0, 5) = 125/3; related ∬ and d/dx; "Pin to My symbols" pins it (qalc.sympins), then "Unpin"
-//   SD03 the card of ∇ (a sign for writing): its why (stops a calculation), no examples, no pin
+//   SD03 the card of ∇ (a symbol for writing): its why (stops a calculation), no examples, no pin
 //   SD04 the card of ′: the trap (the foot), the example 30 arcmin → ° = 0.5°
 //   SD05 practice: a symbol, "Show": its name; "I knew it": learned 1 of 183; the dictionary marks it learned
 //   SD06 Japanese: the overviews and the summaries in Japanese (計算, 積分)
@@ -17,8 +17,9 @@
 //   SD--  no page errors
 // Before S3 (feature/symbols-d054 0d06e15, the data only): there is no level Symbols in Learn: SD01 fails and the test stops.
 // Usage: node test-symdict220.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
 let passed = 0, failed = 0;
@@ -77,7 +78,7 @@ async function open(browser, o) {
   // SD03
   await P.sym('∇');
   const c3 = await P.top();
-  check('SD03', '∇: a sign for writing with its why, no examples, no pin', /A sign for writing:/.test(c3.text) && c3.text.length > 60 && c3.ex.length === 0 && !c3.pin, c3);
+  check('SD03', '∇: a symbol for writing with its why, no examples, no pin', /A symbol for writing:/.test(c3.text) && c3.text.length > 60 && c3.ex.length === 0 && !c3.pin, c3);
   await P.back();
   // SD04
   await P.sym('′');
