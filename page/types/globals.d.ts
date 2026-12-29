@@ -43,6 +43,7 @@ declare const QalcCore: {
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
+  linenames: typeof import('../../core/src/linenames.ts'); find: typeof import('../../core/src/find.ts'); // (2.4.0, G-3, H-1)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
   mixed: typeof import('../../core/src/mixed.ts'); // (feature/next-15)
 };

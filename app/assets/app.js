@@ -29029,7 +29029,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const d = new Date(t), other = d.getFullYear() !== new Date(clock.now()).getFullYear();
     try {
       // (in the language of the app, as "Today"; the order of the day and the month of the phone's region where it has that language: en-GB)
-      const F = wide.dates || (wide.dates = [false, true].map((y) => new Intl.DateTimeFormat((navigator.language || '').split('-')[0] === LANG ? navigator.language : LANG, Object.assign({ weekday: 'short', month: 'long', day: 'numeric', timeZone: 'UTC' }, y ? { year: 'numeric' } : {}))));
+      const F = wide.dates || (wide.dates = [false, true].map((y) => new Intl.DateTimeFormat((navigator.language || '').split('-')[0] === LANG ? navigator.language : LANG, /** @type {any} */ (Object.assign({ weekday: 'short', month: 'long', day: 'numeric', timeZone: 'UTC' }, y ? { year: 'numeric' } : {})))));
       return F[Number(other)].format(new Date(dayNo(t) * 864e5)); // num-ok: index (the day as it is here: a format made before the time zone changed keeps the one of then)
     } catch (e) { return fmtTime(t / 1000).replace(/\s*\d+[:.]\d+$/, ''); }
   }
