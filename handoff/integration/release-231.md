@@ -11,8 +11,8 @@
 
 | 物 | 65（出す版） | 64（出さない。参考） |
 |---|---|---|
-| 最後の版のコミット（REL） | | 80ee5ed2f（fix/last62-231。D-224） |
-| 全体試験の番号と結果 | | 52260399715（80ee5ed2f。結果は出たら書く） |
+| 最後の版のコミット（REL） | 7e16c93c3（feature/next-233。試験が全部合格したら決まり） | 80ee5ed2f（fix/last62-231。D-224） |
+| 全体試験の番号と結果 | 52438623531（流れている） | 52260399715（80ee5ed2f。結果は出たら書く） |
 | AAB の SHA-256（署名の前、64 文字） | | bd2260d836c4e366199bc092480b2dae944312a1f2d3435fc9d9d2e2d00b9f4e |
 | AAB の大きさ | | 29,103,539 バイト |
 | 内部テストに出た時刻／製品版の審査へ送った時刻／公開された時刻 | |  |
@@ -88,8 +88,8 @@ REL=<最後の版>; git fetch origin main; MAIN=$(git rev-parse FETCH_HEAD)
 export GIT_INDEX_FILE=$(mktemp -u)
 git read-tree $REL
 git rm -r -q --cached ui-review WORK-IN-PROGRESS.md exprrows.json docs/device-231.md
-# 公開ページ・README・アイコン・説明書の PDF は docs/count-231 の物（fd2531b7 の後に直した）
-git fetch origin docs/count-231; git ls-tree -r FETCH_HEAD -- README.md README.ja.md docs store/icon-512.png | grep -v docs/device-231.md | git update-index --index-info
+# 公開ページ・README・アイコン・説明書の PDF は docs/site-65 の物（7e16c93c3 の説明書から印刷した）
+git fetch origin docs/site-65; git ls-tree -r FETCH_HEAD -- README.md README.ja.md docs store/icon-512.png | grep -v docs/device-231.md | git update-index --index-info
 git ls-tree -r $MAIN -- handoff/integration/release-2.1.0.md handoff/integration/release-2.1.0-runs.tsv store/release-notes-2.1.0.txt | git update-index --index-info
 TREE=$(git write-tree); unset GIT_INDEX_FILE
 git diff --name-status $REL $TREE | grep -v ui-review/      # D が 3 行、A が 3 行、M が 15 行（README 2、docs/index.html、docs/icon-512.png、説明書の PDF 10、store/icon-512.png）だけ
@@ -122,7 +122,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> This version corrects 337 faults that were in 2.3.0. In 230 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
+> This version corrects 340 faults that were in 2.3.0. In 233 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
 >
 > **Corrected**
 > - `300 km / 100 kmh` is 3 h, `5 ft in cm` is 152.4 cm, and `¥1200/3 kg` is 400 ¥/kg.
@@ -150,7 +150,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> 2.3.0 にあった不具合を 337 件直しました。そのうち 230 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
+> 2.3.0 にあった不具合を 340 件直しました。そのうち 233 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
 >
 > **直した答え**
 > - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm、`¥1200/3 kg` は 400 ¥/kg。
@@ -174,7 +174,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 
 >
 > この版のソースは、このタグです。作り方は README.ja.md にあります。
 
-数（337・230）は、64 までの 166・131 に、65 で足した 171・99 を足した物（count-231.md の「65 で足した物」）。
+数（340・233）は、64 までの 166・131 に、65 で足した 171・99 と、13 回目までの 3・3 を足した物（count-231.md）。
 
 64 までの数（166・131）は、締めまで数えた `count-231.md` の 160・125 に、61 で直した 2.3.0 の不具合 3 件（IN-1・VO-6・VO-8）と、64 で直した 1 件（言葉の横の分数：`3/4の2倍` = 0.375、`2 to the power of 1/2` = 1。DW-3 のうち 2.3.0 にもあった物）を足した物。さらに 64 の終わりに 2 件：SD-1（`sin 30 degrees` = 0.5°、正しくは 0.5）と、DW-10 の英語の分（`2π squared` = 19.7、`2 to the power of 10^-3` = 9.3×10⁻¹⁰）。DW-1・2・4〜9 は 2.3.0 には無く、出していない 60〜63 だけの物なので数えない。例は、リリースノートと説明書にある物だけを使った。
 
