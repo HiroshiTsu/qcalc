@@ -348,7 +348,8 @@
       const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
-        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+        const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
+        exprEl.setSelectionRange(n, n);
       }
     });
     step('field', () => { autosize(); focusExpr(); });

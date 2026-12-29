@@ -3338,7 +3338,7 @@
     if (/[\r\n]/.test(exprEl.value)) {
       const hadEnd = /[\r\n]\s*$/.test(exprEl.value);
       exprEl.value = exprEl.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-      if (hadEnd) { commit(); return; }
+      if (hadEnd && !/^insertFrom/.test(e.inputType || '')) { commit(); return; } // (IP-2: a cell copied in a spreadsheet ends with a line break: pasted into 5 × it was worked out at once, before the rest was typed)
     }
     // ((2.2.0, D-054 ⑥ S2) typed with the keyboard: <= >= != -> become ≤ ≥ ≠ → (not 5!=120; Settings › Input: qalc.symreplace)
     if (e.inputType === 'insertText' && store.get('qalc.symreplace', true) !== false && exprEl.selectionStart === exprEl.selectionEnd) {
@@ -3748,7 +3748,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -6327,7 +6327,7 @@
   }
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
-    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
+    kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() }; saveDraft(); // (IP-3: the line is done: started again, the field held 1+1 as being typed, and 5 made it 1+15)
     // ((2.2.1, NG-613) nothing is typed in the notation now: with it the field was out of sight (nat-same, x + 1), and after = the answer stood alone, with no expression and no #n)
     entryEl.classList.remove('natural', 'nat-same');
     entryEl.classList.add('kept');
@@ -18731,7 +18731,7 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value); QC.now.leave();
+    draftNow(); QC.now.leave();
   };
 
   // ---------------------------------------------------------------- boot
@@ -19088,7 +19088,8 @@
       const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
-        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+        const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
+        exprEl.setSelectionRange(n, n);
       }
     });
     step('field', () => { autosize(); focusExpr(); });

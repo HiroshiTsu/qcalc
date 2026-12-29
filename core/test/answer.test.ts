@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns, pastedAnswer } from '../src/answer.ts';
+import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns, pastedNumber, pastedAnswer } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -165,4 +165,10 @@ test('AN12 a function outside its range that came back as it was typed is no ans
   for (const t of ['erfinv(0.5)', 'root(2, 3)', 'bessely(1, 2)', 'arg(3)', 'Li(2, 0.5)']) assert.equal(why(t, { exact: true }), '', t);
   for (const t of ['root(−16, 4)', 'erfinv(2)', 'arg(0)']) assert.notEqual(why(t, { exact: true }), '', t);
   for (const t of ['x + root(−16, 4)', 'root(x, 4)', '2 × ∛(5)', '√(2) ≈ 1.4142135623731']) assert.equal(why(t), '', t);
+});
+
+test('IP-1 one number pasted with its digits in groups is that number, not the values between its commas', () => {
+  for (const [t, mark, want] of [['1,234.5', '.', '1234.5'], ['1,234', '.', '1234'], ['12,345,678\r\n', '.', '12345678'], ['¥1,234', '.', '¥1234'], ['$1,234.56', ',', '$1234,56'], ['−1,234', '.', '−1234'], ['1,234 km/h', '.', '1234 km/h'], ['1,234%', '.', '1234%'],
+    ['1.234,5', '.', '1234.5'], ['EUR 1.234,50', '.', 'EUR 1234.50'], ['1 234,50 €', '.', '1234.50 €'], ['1’234.5', '.', '1234.5'], ["1'234'567", '.', '1234567']] as const) { assert.equal(pastedNumber(t, mark), want, t); assert.equal(pastedAnswer(t, mark), want, t); }
+  for (const [t, mark] of [['1,2,3', '.'], ['1,23', '.'], ['1,234', ','], ['1.234', '.'], ['1.234', ','], ['1.234,5', ','], ['0,123', '.'], ['1,234 + 5', '.'], ['1,234,5', '.'], ['192.168.001', '.'], ['1 234.5', '.'], ['(1,234', '.'], ['5', '.'], ['', '.']] as const) assert.equal(pastedNumber(t, mark), null, t);
 });

@@ -1398,7 +1398,7 @@
     if (/[\r\n]/.test(exprEl.value)) {
       const hadEnd = /[\r\n]\s*$/.test(exprEl.value);
       exprEl.value = exprEl.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-      if (hadEnd) { commit(); return; }
+      if (hadEnd && !/^insertFrom/.test(e.inputType || '')) { commit(); return; } // (IP-2: a cell copied in a spreadsheet ends with a line break: pasted into 5 × it was worked out at once, before the rest was typed)
     }
     // ((2.2.0, D-054 ⑥ S2) typed with the keyboard: <= >= != -> become ≤ ≥ ≠ → (not 5!=120; Settings › Input: qalc.symreplace)
     if (e.inputType === 'insertText' && store.get('qalc.symreplace', true) !== false && exprEl.selectionStart === exprEl.selectionEnd) {
