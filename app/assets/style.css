@@ -2569,6 +2569,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .undo.step { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; }
 .undo.step[hidden] { display: none; }
 .undo.step.off { visibility: hidden; }
+.entry.textbook .parsed-row { justify-content: flex-end; } /* (at the right end also when the row has no text: they went from side to side under the finger while the expression changed) */
 .undo.step > svg { display: block; width: 18px; height: 18px; }
 .undo.step > span { display: none; }
 .undo.step.words > span { display: inline; }

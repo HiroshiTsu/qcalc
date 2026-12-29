@@ -16,6 +16,7 @@
   - button "ドロップ：X を取り除く": ドロップ
   - button "スタックの最後の変更を取り消す": ↶
   - text: Y X 3
+- button "元に戻す"
 - button "全体を見る": ⤢
 - textbox "式を入力": "4"
 - text: = 4

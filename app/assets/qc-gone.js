@@ -96,6 +96,8 @@
       window.addEventListener('pagehide', () => QC.now.leave());
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rec.left) { rec.left = false; write(); } });
     },
+    /** The line that was being edited when QCalc was closed in good order: edited still, not a new line (2.4.0; until then its text was in the field, and = added a line). */
+    edit() { const e = !gone && was && was.e; if (e) { was.e = null; io.startEdit(e); } },
     /** Once the page and all its parts are there. */
     async back() {
       if (!gone || !was) return;

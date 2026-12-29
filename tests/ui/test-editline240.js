@@ -4,6 +4,7 @@
 //   EL04 Replace is what = is: the line has the new answer, the lines below are asked about, ★, the note and the time stay, Undo of the message puts it back
 //   EL05 New line: the expression stays, = adds a line and line 1 is as it was      EL06 Cancel: nothing changed, the field and its steps as before the editing
 //   EL07 ↶ while a line is edited: what was typed for it, not beyond; AC there: the editing stops and ↶ gives what was typed      EL08 typed in the box of the line: ↶ and Ctrl+Z the same
+//   EL11 QCalc closed while a line is edited and opened again: that line is edited still, with what was typed for it; Cancel gives the field of before, Replace changes that line, and none is added
 //   EL09 an error is said once, under the field      EL10 the words of the first time: once, in a message, and the band is as high with them as without      EL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-editline240.js [shots=FOLDER]
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877), SHOTS = ARGS.opt('shots', '');
@@ -59,6 +60,12 @@ const look = (p) => p.evaluate(() => {
     C.check('EL08', 'in the box of the line', JSON.stringify(g8) === JSON.stringify(['1980+10%+4', '1980+10%+', '1980+10%', ['1980+10%', 8, true]]), g8);
     await T.keys('÷0'); await sleep(900); const e9 = await look(p), m9 = await p.evaluate(() => (document.getElementById('msg').textContent + document.getElementById('preview').textContent).trim());
     C.check('EL09', 'what is wrong is said once, under the field', !!m9 && !e9.res && JSON.stringify(e9.line) === '["wscroll","h-live-old"]', [m9, e9.line, e9.res]);
+    await T.tap('#hist-edit .hedit-cancel');
+    const again = async () => { await p.evaluate(() => window.qalcPause && window.qalcPause()); await sleep(400); await p.reload(); await p.waitForFunction(() => document.querySelector('.h-item') && /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(2500); };
+    const at = () => p.evaluate(() => [!document.getElementById('hist-edit').hidden, document.querySelector('#hist-edit .hedit-t').textContent, document.getElementById('expr').value]);
+    await T.key('AC'); await T.keys('12+3'); await T.edit(1); await typeOver(3, '20%'); await again(); const g11 = [await at()]; await T.tap('#undo'); g11.push((await at())[2]); await T.tap('#redo'); await again(); await T.tap('#hist-edit .hedit-cancel'); g11.push(await at());
+    await again(); g11.push((await at())[0]); await T.edit(3); await typeOver(1, '6'); await again(); await T.tap('#hist-edit .hedit-put', 2500); g11.push([(await kept(3)).result, (await T.lines()).length, (await at())[0]]); await again(); g11.push((await at())[0]);
+    C.check('EL11', 'closed while a line is edited, and opened again', JSON.stringify(g11) === JSON.stringify([[true, '#1', '1980+20%'], '1980+10%', [false, '#1', '12+3'], false, ['11', 4, false], false]), g11);
     await H.ctx.close();
     H = await start({ store: { hedittip: false } }); p = H.page; T = taps(H);
     await T.edit(1); const t1 = await p.evaluate(() => [document.getElementById('toast').textContent, document.getElementById('toast').classList.contains('show')]), h1 = (await look(p)).h;

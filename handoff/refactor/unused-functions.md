@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11990 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39549 | 23 | 0580-boot.js | — |
+| escRe | 12000 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39648 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8317 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8538 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8571 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8728 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39316 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8327 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8548 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8581 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8738 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39415 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（231）
 
@@ -93,7 +93,7 @@
 | QalcCore.units.SHORT_PREFIXES | core の中で 4 回 | ない |
 | QalcCore.unitcase.isLined | core の中で 6 回 | ない |
 | QalcCore.unitcase.anyCase | core の中で 6 回 | ない |
-| QalcCore.unitcase.isCode | core の中で 14 回 | ない |
+| QalcCore.unitcase.isCode | core の中で 15 回 | ない |
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 13 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |
@@ -162,7 +162,7 @@
 | QalcCore.tree.properFraction | core の中で 5 回 | ない |
 | QalcCore.tree.angles | core の中で 3 回 | ある |
 | QalcCore.tree.letter | core の中で 49 回 | ある |
-| QalcCore.tree.uses | core の中で 24 回 | ある |
+| QalcCore.tree.uses | core の中で 25 回 | ある |
 | QalcCore.tree.variableFirst | core の中で 4 回 | ない |
 | QalcCore.tree.valued | core の中で 8 回 | ない |
 | QalcCore.tree.single | core の中で 5 回 | ない |
@@ -229,12 +229,12 @@
 | QalcCore.real.neg | core の中で 73 回 | ある |
 | QalcCore.real.div | core の中で 12 回 | ある |
 | QalcCore.real.pow | core の中で 51 回 | ある |
-| QalcCore.real.whole | core の中で 76 回 | ある |
+| QalcCore.real.whole | core の中で 80 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 10 回 | ある |
 | QalcCore.real.compare | — | ある |
 | QalcCore.real.not | core の中で 83 回 | ある |
-| QalcCore.real.all | core の中で 163 回 | ある |
+| QalcCore.real.all | core の中で 166 回 | ある |
 | QalcCore.real.some | core の中で 24 回 | ある |
 | QalcCore.real.alike | core の中で 3 回 | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |

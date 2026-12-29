@@ -8,14 +8,14 @@
   'use strict';
   const QC = window.QC = window.QC || {};
   const MOST = 100, ROOM = 2000000; // (steps; characters of all of them together: an expression may have 200,000)
-  const blank = () => ({ v: '', s: 0, e: 0, tex: null, at: 0, bad: '' });
+  const blank = () => ({ v: '', s: 0, e: 0, tex: null, at: null, bad: '' });
   const S = { past: [], future: [], last: blank() };
   // one: a change of now belongs to the change before it (the same press, still in its own work). hold: 1 a press or a word began, 2 it has changed the field: what it does until it ends
   // is the same step. composing: a word is being composed: the keys of it are not presses
   let io = null, one = false, hold = 0, composing = false, quiet = false;
   const now = () => {
     const f = io.field, m = io.tex();
-    return Object.assign({ v: f.value, s: f.selectionStart || 0, e: f.selectionEnd || 0 }, m || { tex: null, at: 0, bad: '' });
+    return Object.assign({ v: f.value, s: f.selectionStart || 0, e: f.selectionEnd || 0 }, m || { tex: null, at: null, bad: '' });
   };
   // (what cannot be read yet leaves the field empty: then it is what is drawn that tells one from the other)
   const same = (a, b) => a.v === b.v && (a.bad || b.bad ? a.tex === b.tex : true);
@@ -93,7 +93,7 @@
     each(f, aside) {
       for (const g of [S, aside]) for (const x of g ? [...g.past, ...g.future, g.last] : []) {
         const v = f(x.v);
-        if (v !== x.v) Object.assign(x, { v, s: v.length, e: v.length, tex: null, at: 0, bad: '' });
+        if (v !== x.v) Object.assign(x, { v, s: v.length, e: v.length, tex: null, at: null, bad: '' });
       }
     }
   };
