@@ -156,7 +156,7 @@ function wholly(t,read){if(!whole)letter=xIsLetter(t);
 whole++;
 try{return read()}finally{whole--}}
 const letterX=(t)=>(whole?letter:xIsLetter(t));
-const commaTwice=(t)=>/,,[0-9]/.test(outsideTexts(t,''));
+const commaTwice=(t)=>/,,[0-9]/.test(outsideTexts(t,'_'));
 return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice})})();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
