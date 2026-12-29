@@ -1,0 +1,119 @@
+<en-US>
+• Pressed the wrong key? ↶ takes back one key at a time, and ↷ puts it back
+• Correct a line of the history: tap its expression, change it and press Replace
+• The clock button opens the whole history, day by day, with a search for expressions, answers and notes
+• What you use most is at the top of the ⋯ menu of a line: edit, copy, select, pin, delete
+• Corrected: mean([1E9 2]) is 500000001
+</en-US>
+<en-GB>
+• Pressed the wrong key? ↶ takes back one key at a time, and ↷ puts it back
+• Correct a line of the history: tap its expression, change it and press Replace
+• The clock button opens the whole history, day by day, with a search for expressions, answers and notes
+• What you use most is at the top of the ⋯ menu of a line: edit, copy, select, pin, delete
+• Corrected: mean([1E9 2]) is 500000001
+</en-GB>
+<en-AU>
+• Pressed the wrong key? ↶ takes back one key at a time, and ↷ puts it back
+• Correct a line of the history: tap its expression, change it and press Replace
+• The clock button opens the whole history, day by day, with a search for expressions, answers and notes
+• What you use most is at the top of the ⋯ menu of a line: edit, copy, select, pin, delete
+• Corrected: mean([1E9 2]) is 500000001
+</en-AU>
+<en-IN>
+• Pressed the wrong key? ↶ takes back one key at a time, and ↷ puts it back
+• Correct a line of the history: tap its expression, change it and press Replace
+• The clock button opens the whole history, day by day, with a search for expressions, answers and notes
+• What you use most is at the top of the ⋯ menu of a line: edit, copy, select, pin, delete
+• Corrected: mean([1E9 2]) is 500000001
+</en-IN>
+<hi-IN>
+• ग़लत कुंजी दब गई? ↶ एक-एक कुंजी वापस लेता है और ↷ उसे फिर से लगा देता है
+• इतिहास की पंक्ति ठीक करें: उसके व्यंजक पर टैप करें, बदलें और Replace दबाएँ
+• घड़ी वाला बटन पूरा इतिहास दिनों के अनुसार खोलता है। व्यंजक, उत्तर या नोट खोजें
+• पंक्ति के ⋯ मेनू में सबसे ज़्यादा काम आने वाली चीज़ें ऊपर हैं: संपादन, कॉपी, चयन, पिन, हटाना
+• सुधार: mean([1E9 2]) = 500000001
+</hi-IN>
+<ja-JP>
+・打ち間違えても、↶ を押すと、キー 1 つ分ずつ元に戻せます（↷ でやり直し）
+・履歴の式をタップして直し、「置き換える」を押すと、その場で答えが新しくなります
+・時計のボタンを押すと、履歴が画面いっぱいに、日付ごとに開きます。式・答え・メモの言葉で探せます
+・行の ⋯ のメニューは、編集・コピー・選ぶ・固定・削除など、よく使うものがいちばん上に並びます
+・答えの誤りを直しました：mean([1E9 2]) は 500000001
+</ja-JP>
+<de-DE>
+• Vertippt? ↶ nimmt die Eingabe Taste für Taste zurück, ↷ stellt sie wieder her
+• Eine Zeile im Verlauf korrigieren: Ausdruck antippen, ändern, „Ersetzen“ drücken
+• Die Taste mit der Uhr öffnet den ganzen Verlauf, nach Tagen geordnet, mit Suche nach Ausdruck, Ergebnis oder Notiz
+• Im Menü ⋯ einer Zeile steht ganz oben, was du am häufigsten brauchst: bearbeiten, kopieren, auswählen, anheften, löschen
+• Korrigiert: mean([1E9 2]) ist 500000001
+</de-DE>
+<es-ES>
+• ¿Te has equivocado de tecla? ↶ deshace tecla a tecla y ↷ rehace lo deshecho
+• Corrige una línea del historial: toca su expresión, cámbiala y pulsa «Sustituir»
+• El botón del reloj abre todo el historial, ordenado por días, y permite buscar por expresión, resultado o nota
+• El menú ⋯ de cada línea empieza por lo que más usas: editar, copiar, elegir, fijar y eliminar
+• Corregido: mean([1E9 2]) da 500000001
+</es-ES>
+<es-419>
+• ¿Te equivocaste de tecla? ↶ deshace tecla a tecla y ↷ rehace lo deshecho
+• Corrige una línea del historial: toca su expresión, cámbiala y presiona «Sustituir»
+• El botón del reloj abre todo el historial, ordenado por días, y permite buscar por expresión, resultado o nota
+• El menú ⋯ de cada línea empieza por lo que más usas: editar, copiar, elegir, fijar y eliminar
+• Corregido: mean([1E9 2]) da 500000001
+</es-419>
+<fr-FR>
+• Une erreur de touche ? ↶ annule touche par touche, ↷ rétablit
+• Corrigez une ligne de l’historique : touchez son expression, modifiez-la et appuyez sur « Remplacer »
+• Le bouton de l’horloge ouvre tout l’historique, jour par jour, avec une recherche par expression, résultat ou note
+• Le menu ⋯ d’une ligne commence par l’essentiel : modifier, copier, choisir, épingler, supprimer
+• Corrigé : mean([1E9 2]) donne 500000001
+</fr-FR>
+<fr-CA>
+• Une erreur de touche ? ↶ annule touche par touche, ↷ rétablit
+• Corrigez une ligne de l’historique : touchez son expression, modifiez-la et appuyez sur « Remplacer »
+• Le bouton de l’horloge ouvre tout l’historique, jour par jour, avec une recherche par expression, résultat ou note
+• Le menu ⋯ d’une ligne commence par l’essentiel : modifier, copier, choisir, épingler, supprimer
+• Corrigé : mean([1E9 2]) donne 500000001
+</fr-CA>
+<ko-KR>
+• 키를 잘못 눌러도 ↶로 하나씩 되돌릴 수 있습니다(↷로 다시 실행)
+• 기록의 식을 탭해서 고친 다음 “바꾸기”를 누르면, 그 자리에서 답이 새로 바뀝니다
+• 시계 버튼을 누르면 기록이 화면 전체에 날짜별로 열립니다. 식, 답, 메모로 찾을 수 있습니다
+• 줄의 ⋯ 메뉴 맨 위에 편집, 복사, 선택, 고정, 삭제처럼 자주 쓰는 기능이 나옵니다
+• 틀린 답을 바로잡았습니다: mean([1E9 2])는 500000001
+</ko-KR>
+<zh-TW>
+• 按錯鍵時，按 ↶ 可以一鍵一鍵地復原，按 ↷ 可以重做
+• 點一下歷史紀錄中的算式，修改後按「取代」，答案就會在原來的位置更新
+• 按下時鐘按鈕，歷史紀錄會以全螢幕開啟，並依日期排列。可以搜尋算式、答案或備註
+• 每一列的 ⋯ 選單，把編輯、複製、選取、固定、刪除等常用功能放在最上面
+• 修正了錯誤的答案：mean([1E9 2]) 是 500000001
+</zh-TW>
+<zh-HK>
+• 按錯鍵時，按 ↶ 可以一鍵一鍵地復原，按 ↷ 可以重做
+• 點一下歷史紀錄中的算式，修改後按「取代」，答案就會在原來的位置更新
+• 按下時鐘按鈕，歷史紀錄會以全螢幕開啟，並依日期排列。可以搜尋算式、答案或備註
+• 每一列的 ⋯ 選單，把編輯、複製、選取、固定、刪除等常用功能放在最上面
+• 修正了錯誤的答案：mean([1E9 2]) 是 500000001
+</zh-HK>
+<it-IT>
+• Tasto sbagliato? ↶ annulla un tasto alla volta e ↷ lo ripristina
+• Correggi una riga della cronologia: tocca la sua espressione, modificala e tocca «Sostituisci»
+• Il pulsante con l’orologio apre tutta la cronologia, giorno per giorno, con la ricerca per espressione, risultato o nota
+• Il menu ⋯ di una riga ha in alto ciò che usi di più: modifica, copia, seleziona, fissa, elimina
+• Corretto: mean([1E9 2]) dà 500000001
+</it-IT>
+<pt-BR>
+• Errou a tecla? ↶ desfaz uma tecla por vez, e ↷ refaz
+• Corrija uma linha do histórico: toque na expressão, altere e toque em “Substituir”
+• O botão do relógio abre todo o histórico, separado por dia, com busca por expressão, resultado ou nota
+• O menu ⋯ de cada linha começa pelo que você mais usa: editar, copiar, selecionar, fixar e excluir
+• Corrigido: mean([1E9 2]) dá 500000001
+</pt-BR>
+<id>
+• Salah tekan tombol? ↶ membatalkannya satu per satu, dan ↷ mengembalikannya
+• Perbaiki baris riwayat: ketuk ekspresinya, ubah, lalu tekan “Ganti”
+• Tombol jam membuka seluruh riwayat per hari, dengan pencarian ekspresi, hasil, dan catatan
+• Menu ⋯ pada setiap baris menaruh yang paling sering dipakai di bagian atas: edit, salin, pilih, sematkan, hapus
+• Diperbaiki: mean([1E9 2]) adalah 500000001
+</id>

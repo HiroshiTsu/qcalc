@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Ketik lalu tekan <b>=</b>, atau pilih di bawah",
     "t.leave-box.35f736": "Keluar kotak ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.pressed-the-wrong-key-takes.614c0a": "Salah tekan tombol? ↶ membatalkannya satu per satu, dan ↷ mengembalikannya",
+    "t.tap-an-expression-in-the.3e6ae7": "Ketuk ekspresi di riwayat, perbaiki, lalu tekan “Ganti”: jawabannya diperbarui di tempat yang sama",
+    "t.the-clock-button-opens-the.73d0a3": "Tombol jam membuka riwayat satu layar penuh, dikelompokkan per hari. Cari ekspresi, hasil, atau catatan",
+    "t.what-you-use-most-is-now-at.a8038d": "Menu ⋯ pada setiap baris kini menaruh yang paling sering dipakai di bagian atas: edit, salin, pilih, sematkan, hapus",
+    "t.corrected-answers-mean-1e9-2.c10458": "Hasil yang diperbaiki: mean([1E9 2]) adalah 500000001",
+    "t.what-is-new-in-2-4-user.c6b26d": "Yang baru di 2.4 (panduan) ›",
+    "t.also-new-in-2-3-1.2946db": "Juga baru di 2.3.1",
     "t.type-a-calculation-the-way.ddea3f": "Ketik hitungan seperti cara Anda mengucapkannya: {0}",
     "t.when-an-expression-can-mean.70b057": "Jika sebuah ekspresi punya dua arti, QCalc bertanya mana yang dimaksud: 6:2 (6:02 atau 6 ÷ 2)",
     "t.answers-keep-the-units-you.52c6b2": "Hasil tetap memakai satuan yang Anda ketik: 1500 W × 3 h = 4,5 kW·h",

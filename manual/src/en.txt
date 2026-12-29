@@ -28,6 +28,15 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-2-4 | What is new in 2.4
+With QCalc 2.4 it takes less work to correct what you typed and the lines of the history. The history opens on the whole screen, where you find a line by its day or by a word.
+- **Editing a line**: tap an expression in the history, change it and press [[Replace]]: the expression and its answer are updated in place. [[!New line]] keeps the old line too, and [[Cancel]] changes nothing ([Editing a line of the history](#edit-line)).
+- **↶, one key at a time**: ↶ takes back what you typed in the input field, one key at a time, and ↷ puts it back. A suggestion, a paste and AC can be taken back too ([Deleting and undoing](#undo)).
+- **The menu of a line**: ⋯ on a line opens with six buttons at the top: edit, copy, put into the expression, select, pin and delete. Everything else is below them ([History and memory](#history)).
+- **The input field and the line numbers**: the input field is lower while it is empty, so about one more line of the history shows. ⋯ and the number (#5) are in the same place on every line.
+- **The wide history**: the clock button (🕘) opens the history on the whole screen, with its lines under today, yesterday and their dates. Type a word in the box at the top to look for it in the expressions, answers and notes. [[!Back to the calculator]] takes you back to what you were typing ([History and memory](#history)).
+- **Corrected answers**: `mean([1E9 2])` is 500000001 (2.3.1 gave 1000000002), and `diff(2 x 3, x)` is 6 (2.3.1 gave 0).
+
 ## new-2-3-1 | New in 2.3.1
 QCalc 2.3.1 works out calculations written the way you say them, has 148 currencies, and asks which you mean when an expression can be read in two ways.
 - **Calculations the way you say them**: hourly pay, discounts and shares (`8 hours at $15 an hour`, `20% off 100 dollars`, `$100 split 4 ways`) and numbers in words (`half a million`, `2 and a half hours to min`) are worked out ([How expressions are read](#reading)).
@@ -292,7 +301,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 - `10/4` → `= 5/2 = 2.5` (two forms at most)
 :step: [[Exact or approximate]] in [[Settings]] chooses automatic, exact or approximate. When it is not the first setting, its chip is at the top too.
 :step: [[Precision (significant digits)]] in [[Settings]] changes the precision (15 digits by default). A chip with the number of digits, such as “30 dig”, is then at the top, and offers 10, 15, 20, 30, 50, 100 and Other… (type a number). The answer of the expression being typed is worked out again at once, and the answers in the history stay as they are. Results are shown with their digits in groups of three ([[Digit grouping (1,000)]] turns it off).
-:step: To see one line of the history with more digits, choose 30, 50, 100 or Other… in its ⋯ → [[Work it out with other digits]]. The answer shows in a sheet with [[Put the expression into the input field]], [[Keep it in the history]] and [[Copy the result]]. The precision of the settings and the line stay as they are.
+:step: To see one line of the history with more digits, choose 30, 50, 100 or Other… in its ⋯ → **Others** → [[Work it out with other digits]]. The answer shows in a sheet with [[Put the expression into the input field]], [[Keep it in the history]] and [[Copy the result]]. The precision of the settings and the line stay as they are.
 :pro: Up to 1000 digits are free. More than 1000, up to 200000 digits, is a QCalc Pro feature.
 :tip: A very long answer scrolls in the history so that every digit can be read; copying it copies every digit, without digit grouping.
 :step: Under the newest answer, buttons for what is often done next (6 at most): for an expression in x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; for a number [[Details]], [[As a fraction]], [[Scientific]] (an integer: [[Prime factors]], [[In hex]]); for money [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (they open with the amount in them); with a unit [[Convert…]] (the conversion opens with the value and the unit); for a matrix [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. A button's calculation becomes a new line of the history.
@@ -302,10 +311,12 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: A long expression or answer wraps at the right edge (math notation too, at its outermost + − × ÷ =, never inside a fraction, a root or brackets). A matrix is not wrapped: it gets smaller, or scrolls sideways with a finger (a soft edge shows where more is hidden). With [[Wrap]] in the settings, lines can instead wrap after a number of characters, counted as digits (they can be longer than the screen and scroll sideways; larger text keeps the number), or never wrap and scroll sideways. To read it whole and large, tap ⤢ above the input field, ⤢ at the left of a line that takes two lines or more or goes past the edge, or [[View in full]] in the ⋯ of a line: it fills the screen (two fingers make it larger or smaller, one finger scrolls, Back closes it). There, [[Edit expression]] edits it in large letters, with its answer just below; [[Done]] puts it in the line and works it out again (or back into the input field, when opened from there); [[Cancel]] or Back leaves it as it was.
 
 ## undo | Deleting and undoing
-:what: ⌫ deletes one character, AC empties the input field. Right after that, [[Undo]] above the input field brings it back.
+:what: ⌫ deletes one character, AC empties the input field. ↶ above the input field takes back what you typed, one key at a time, and ↷ puts it back.
 :step: ⌫ deletes the character before the cursor; hold it to keep deleting.
-:step: AC empties the input field, and [[Undo]] shows above it.
-:step: [[Undo]] brings the expression back.
+:step: ↶ shows once you type. Each press takes back what one key did: a character, a function, a suggestion, a paste, the box of a fraction, an answer put in from the history. It goes back up to 100 steps.
+:step: If you went back too far, press ↷.
+:step: AC empties the input field, and [[Undo]] shows above it: press it and the expression is back.
+:tip: On a keyboard, Ctrl+Z and Ctrl+Y do the same. After [[!=]] the steps start anew.
 :tip: A line deleted from the history can also be brought back for a few seconds with [[Undo]] at the bottom of the screen.
 
 ## number-format | Number format: the decimal sign
@@ -326,6 +337,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :shot: history | The history opened with 🕘
 :tip: To move quickly through a long history, turn the wheel at its right edge up or down with a finger. Flick it and it goes on turning; touch it and it stops. It shows when there are more lines than fit; a swipe on the lines works as before.
 :tip: Lines pinned with a star stay when the history is full.
+:tip: ⋯ at the left of a line opens its menu. The six buttons at the top edit the line, copy its answer, put its number (#12) into the expression, select it, pin it or delete it. Under them are [[Details]], [[View in full]], [[Copy expression]] and more; **Others** has [[Copy as LaTeX]], [[Work it out with other digits]] and the text size.
 :tip: A short calculation whose expression and answer fit in one row at the text size of now shows in one row: "#12  12 × 7 = 84". A line that does not fit, a matrix, the exact and the approximate answers, a line with a note and the line being edited keep two rows. In one row too, a tap on the expression edits the line, a tap on the answer puts it in, and the number, touching and holding and ⋯ work as before.
 
 ## tap-insert | Tap to insert a result
@@ -337,16 +349,16 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: The lines used in the expression get colored marks; deleting the answer from the field removes its mark.
 :example: Tap the line `120`, press ×, tap the line `3` → the field holds `120 × 3`, and the answer is `= 360`
 :tip: Answers with √ or π go in in their exact form, not as rounded decimals: the answer of `sqrt(8)` goes in as `(2 × √(2))`, so its square is `= 8`. An answer without an exact form goes in with all the digits of the precision.
-:tip: To use a line by its number, choose "Insert #12" in its ⋯; to copy an answer, [[Copy result]] in ⋯ (copied without digit grouping).
+:tip: To use a line by its number, choose [[Insert]] in its ⋯; to copy an answer, [[Copy]] in ⋯ (copied without digit grouping).
 :tip: A tap on the number at the left of a line (#12) puts #12 into the expression instead of the value, as pointing at a cell in a spreadsheet ([Line numbers and #12](#hist-refs)).
 
 ## edit-line | Editing a line of the history
-:what: Tap the expression of a line (the small one above its answer), or [[Edit expression]] in its ⋯, to edit that line. The expression goes into the input field, with the band "Editing #12" above it (12: the number of the line). The history scrolls so that the line and its answer stay in sight.
-:step: Change the expression and press [[!=]]. The line gets the new expression and answer in the same place. ★ and the short note stay, and the menu ⋯ shows the time of the change beside the time of the line.
-:step: While you type, the line shows the expression and its new answer in its place, with the line as it was in small gray letters below it (“Before: …”). A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
+:what: Tap the expression of a line (the small one above its answer), or [[!Edit]] in its ⋯, to edit that line. The expression goes into the input field, with the number of the line (#12) and the buttons [[Replace]], [[!New line]] and [[Cancel]] above it. The history scrolls so that the line stays in sight.
+:step: Change the expression and press [[Replace]] (or [[!=]]). The line gets the new expression and answer in the same place. ★ and the short note stay, and the menu ⋯ shows the time of the change beside the time of the line.
+:step: While you type, the line has a box with the expression, and the line as it was in small gray letters below it (“Before: …”). The new answer shows under the input field. A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[Replace]] or [[!=]].
 :step: "[[Edited]]" and [[Undo]] show for a few seconds. [[Undo]] brings back the expression and answer as they were.
 :step: When the lines below use the answer of this line (ans or #12) or a variable it defines, the app asks whether to work them out again ("Also the 2 lines below") or [[Only this line]]. The lines worked out again flash for a moment, and [[Undo]] takes them back too. With [[Only this line]], the lines below get a note that their answer may be out of date. [[Cancel]] changes nothing: the new expression stays in the field and you go on editing. A variable or ans with a power (x², ans²) counts as used too.
-:step: To work it out as a new line below instead, press [[As a new line]] in the band, then [[!=]]. [[Cancel]] in the band, AC, the back button or Esc stops editing and changes nothing (the tip of the first time says so too).
+:step: To keep the line and work the expression out as a new line below, press [[!New line]], then [[!=]]. [[Cancel]], AC, the back button or Esc stops editing and changes nothing.
 :tip: A line keeps the angle unit (degrees, radians) it was worked out with. Editing it, working out the lines below again and other digits use that unit, and the band says so. Lines worked out before 1.16 use the unit set now; with a function of angles the band says so.
 :tip: The other settings (base and the like) are those of now. A line worked out in another base says so in the band and gets the base of now.
 :tip: Deleting the line being edited, or clearing the history, ends the editing; the expression in the field is then worked out as a new line.
@@ -354,8 +366,8 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: While the lines below are worked out again, the status shows how far it is. [[Stop]] stops: the lines not reached keep their answers, with a note that they may be out of date. [[Undo]] takes everything back.
 
 ## hist-refs | Line numbers and #12
-:what: Every line of the history has a number (the small "#12" under its ⋯). `#12` in an expression is the answer of line 12, as a reference to a cell in a spreadsheet. It is the whole value, not the digits shown: when line 12 is 1/7 shown as 0.14, `#12 × 7` is 1. A value kept from a graph or a shape is whole too.
-:step: Choose "Insert #12 (this line by its number)" in the ⋯ of a line: `#12` goes into the input field. Typing `#` and the number works too.
+:what: Every line of the history has a number ("#12", beside its ⋯). `#12` in an expression is the answer of line 12, as a reference to a cell in a spreadsheet. It is the whole value, not the digits shown: when line 12 is 1/7 shown as 0.14, `#12 × 7` is 1. A value kept from a graph or a shape is whole too.
+:step: Choose [[Insert]] in the ⋯ of a line: `#12` goes into the input field. Typing `#` and the number works too.
 :step: The answer with `#12` shows under the input field while you type.
 :step: A number belongs to its line: deleting other lines does not change it, and no number is given twice.
 :step: [[Clear the whole history]] in 🕘 → ⋯ starts the numbers again: the next line is #1. [[Undo]] right after brings the old lines back with their numbers; the lines worked out in the meantime get the numbers after them, and their #2 changes to match. A #12 left in the input field from before becomes #? (that line is no longer in the history), so that it never uses a new line by mistake.
@@ -366,16 +378,16 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 
 ## latex | Copy as LaTeX
 :what: Copies a line of the history as LaTeX, for a report or a paper: fractions, roots, powers, integrals and matrices as in the math display, with = and ≈ as shown.
-:step: Tap ⋯ on a line of the history and choose [[Copy as LaTeX]].
+:step: Tap ⋯ on a line of the history and choose **Others** → [[Copy as LaTeX]].
 :example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
 :tip: Units are written as \mathrm{…}; with the decimal comma, the numbers have {,}.
 
 ## pins-notes | Pins, notes and search
-:step: Choose [[☆ Pin at the top]] in the ⋯ of a line: it moves up with the other pinned lines.
+:step: Choose [[!Pin]] in the ⋯ of a line: it moves up with the other pinned lines.
 :step: Choose [[Add a short note]] in ⋯ and write a short note. It shows above the expression.
 :step: In 🕘, type in the box at the top: only the lines whose expression, answer or note has those words are shown.
 :example: A line noted "rent" is found by searching for "rent".
-:tip: Spread or pinch two fingers on the history or on the input field to make its text larger or smaller (each on its own; [[Text size: history]] and [[Text size: input field and result]] in the settings set it back). For one line, [[Text size of this line]] in its ⋯.
+:tip: Spread or pinch two fingers on the history or on the input field to make its text larger or smaller (each on its own; [[Text size: history]] and [[Text size: input field and result]] in the settings set it back). For one line, **Others** → [[Text size of this line]] in its ⋯.
 :step: While searching, [[Select]] (with the number found) chooses all the lines found and shows their sum and average.
 
 ## select-sum | Adding up lines

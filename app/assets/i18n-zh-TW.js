@@ -6,6 +6,13 @@
     "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
     "t.leave-box.35f736": "離開此欄 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.pressed-the-wrong-key-takes.614c0a": "按錯鍵時，按 ↶ 可以一鍵一鍵地復原；復原過頭時，按 ↷ 就能重做",
+    "t.tap-an-expression-in-the.3e6ae7": "點一下歷史紀錄中的算式，修改後按「取代」，答案就會在原來的位置更新",
+    "t.the-clock-button-opens-the.73d0a3": "按下時鐘按鈕，歷史紀錄會以全螢幕開啟，並依日期排列。可以搜尋算式、答案或備註",
+    "t.what-you-use-most-is-now-at.a8038d": "每一列的 ⋯ 選單，現在把編輯、複製、選取、固定、刪除等常用功能放在最上面",
+    "t.corrected-answers-mean-1e9-2.c10458": "已修正答案：mean([1E9 2]) 是 500000001",
+    "t.what-is-new-in-2-4-user.c6b26d": "2.4 的新功能（使用說明書）›",
+    "t.also-new-in-2-3-1.2946db": "2.3.1 的新功能",
     "t.type-a-calculation-the-way.ddea3f": "可以用說話的方式輸入計算：{0}",
     "t.when-an-expression-can-mean.70b057": "算式有兩種讀法時，QCalc 會詢問是哪一種：6:2（6:02 或 6 ÷ 2）",
     "t.answers-keep-the-units-you.52c6b2": "答案會保留您輸入的單位：1500 W × 3 h = 4.5 kW·h",

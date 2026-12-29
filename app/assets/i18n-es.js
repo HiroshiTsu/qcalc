@@ -17,6 +17,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Escribe y pulsa <b>=</b>, o elige abajo",
     "t.leave-box.35f736": "Salir de la casilla ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.pressed-the-wrong-key-takes.614c0a": "¿Te has equivocado de tecla? ↶ deshace tecla a tecla y ↷ rehace lo deshecho",
+    "t.tap-an-expression-in-the.3e6ae7": "Toca una expresión del historial, corrígela y presiona «Sustituir»: el resultado se actualiza en su sitio",
+    "t.the-clock-button-opens-the.73d0a3": "El botón del reloj abre el historial a pantalla completa, ordenado por días. Busca por expresión, resultado o nota",
+    "t.what-you-use-most-is-now-at.a8038d": "El menú ⋯ de cada línea empieza ahora por lo que más usas: editar, copiar, elegir, fijar y eliminar",
+    "t.corrected-answers-mean-1e9-2.c10458": "Resultados corregidos: mean([1E9 2]) da 500000001",
+    "t.what-is-new-in-2-4-user.c6b26d": "Novedades de 2.4 (manual) ›",
+    "t.also-new-in-2-3-1.2946db": "También nuevo en 2.3.1",
     "t.type-a-calculation-the-way.ddea3f": "Escribe los cálculos tal como los dirías: {0}",
     "t.when-an-expression-can-mean.70b057": "Si una expresión puede significar dos cosas, QCalc te pregunta cuál: 6:2 (6:02 o 6 ÷ 2)",
     "t.answers-keep-the-units-you.52c6b2": "Los resultados conservan las unidades que escribes: 1500 W × 3 h = 4,5 kW·h",

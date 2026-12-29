@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
     "t.leave-box.35f736": "Feld verlassen ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.pressed-the-wrong-key-takes.614c0a": "Vertippt? ↶ nimmt die Eingabe Taste für Taste zurück, ↷ stellt sie wieder her",
+    "t.tap-an-expression-in-the.3e6ae7": "Tippe im Verlauf auf einen Ausdruck, ändere ihn und drücke „Ersetzen“: Das Ergebnis wird an derselben Stelle erneuert",
+    "t.the-clock-button-opens-the.73d0a3": "Die Taste mit der Uhr öffnet den Verlauf auf dem ganzen Bildschirm, nach Tagen geordnet. Suche nach Ausdruck, Ergebnis oder Notiz",
+    "t.what-you-use-most-is-now-at.a8038d": "Im Menü ⋯ einer Zeile steht jetzt ganz oben, was du am häufigsten brauchst: bearbeiten, kopieren, auswählen, anheften, löschen",
+    "t.corrected-answers-mean-1e9-2.c10458": "Korrigierte Ergebnisse: mean([1E9 2]) ist 500000001",
+    "t.what-is-new-in-2-4-user.c6b26d": "Neu in 2.4 (Handbuch) ›",
+    "t.also-new-in-2-3-1.2946db": "Auch neu in 2.3.1",
     "t.type-a-calculation-the-way.ddea3f": "Gib Rechnungen so ein, wie du sie sagst: {0}",
     "t.when-an-expression-can-mean.70b057": "Wenn eine Rechnung zweierlei bedeuten kann, fragt QCalc nach: 6:2 (6:02 oder 6 ÷ 2)",
     "t.answers-keep-the-units-you.52c6b2": "Ergebnisse behalten die eingegebenen Einheiten: 1500 W × 3 h = 4,5 kW·h",
