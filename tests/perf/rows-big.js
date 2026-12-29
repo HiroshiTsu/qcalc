@@ -26,7 +26,7 @@ async function rows(browser) {
     try {
       // R1: the search opened draws every line
       const t1 = Date.now();
-      await inPage(H, () => { document.getElementById('btn-hist').click(); });
+      await inPage(H, () => { (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); });
       await sleep(300);
       await inPage(H, () => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /^\s*🔍|Search/.test(x.textContent)); if (b) b.click(); });
       const d1 = await until(H, () => document.querySelectorAll('#history .h-item').length >= 300 && !document.querySelector('.hsearch').hidden, 20000);

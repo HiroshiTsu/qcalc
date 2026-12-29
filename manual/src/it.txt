@@ -146,7 +146,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 ## new-1-17 | Novità della 1.17.1
 - **Dopo =, l'espressione e la sua risposta restano nel campo**: [[!=]] lascia l'espressione nel campo come una riga grigia (preceduta dal numero della sua riga, come «#12») e sotto la sua risposta in grande. La riga va subito nella cronologia e compare alla fine della cronologia quando lasci il campo. Un numero o una funzione scritti allora iniziano un nuovo calcolo; + − × ÷ e simili continuano dalla risposta (ans). Se la cambi con ⌫ o con un tocco sull'espressione, [[!=]] crea una nuova riga. Disattiva [[After =, keep the expression in the field with its answer]] nelle impostazioni per far svuotare il campo come prima ([I tuoi primi tre calcoli](#first-steps)).
 - **Più spazio sullo schermo**: un calcolo breve la cui espressione e risposta stanno in una riga si mostra in una riga nella cronologia (#12  12 × 7 = 84) ([Cronologia e memoria](#history)). In uno strumento con una scheda di risultati, la risposta principale si mostra in una riga in fondo allo schermo mentre la scheda è fuori vista (un tocco porta alla scheda; [Trovare uno strumento](#find-tools)). Scorrere la cronologia indietro di uno schermo o più con un dito nasconde i tasti ([[Hide the keys when scrolling back the history]] nelle impostazioni). Su uno schermo grande, largo 840 dp o più, «123» e una pagina di funzioni si mostrano affiancate ([Le pagine di tasti](#key-pages)).
-- **Leggere un file della cronologia (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 legge un file che hai esportato, e scegli se aggiungere le sue righe alla fine o usarle al posto della cronologia. Il file esportato ha anche le colonne per ★, le note e # (il numero della riga) ([Esportare e leggere la cronologia (CSV)](#export)).
+- **Leggere un file della cronologia (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 → ⋯ legge un file che hai esportato, e scegli se aggiungere le sue righe alla fine o usarle al posto della cronologia. Il file esportato ha anche le colonne per ★, le note e # (il numero della riga) ([Esportare e leggere la cronologia (CSV)](#export)).
 - **Smettere di modificare una riga**: [[Cancel]] in parole all'estremità destra della fascia. Anche il tasto Indietro, AC ed Esc la interrompono (la cronologia resta com'era; [Modificare una riga della cronologia](#edit-line)).
 - **Correzioni**: nei luoghi con fuso orario e ora legale, un calcolo di orari poteva sbagliare di un'ora. Con TalkBack, rileggere la cronologia poteva saltare di nuovo alla fine. Con risposte di 200.000 cifre nella cronologia, cambiare la dimensione del testo con due dita era lento. Con la virgola decimale, la somma delle righe selezionate si mostrava come «8;25». Un esempio della prima schermata toccato nel mezzo di un altro calcolo poteva rendere decimale la risposta successiva.
 - **Ciò che è arrivato nella 1.17.0**:
@@ -228,7 +228,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 | N. | Nome | A che cosa serve |
 | 1 | ☰ (menu) | Apre gli strumenti, i grafici, gli elenchi, le impostazioni e altro |
 | 2 | Pulsante | «RAD · 15 cif. ▾» è l’unità degli angoli e la precisione attuali. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. In [[Simple]] e [[Conversion]] mostra solo le cifre. I pulsanti di esatto o approssimato e decimale o esadecimale compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
-| 3 | 🕘 (menu della cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
+| 3 | 🕘 (cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
 | 4 | Cronologia | Le espressioni e le loro risposte, le più recenti in basso |
 | 5 | Campo di inserimento | Dove scrivi. La risposta mentre scrivi (l'anteprima) compare sotto |
 | 6 | Pagine di tasti | Passano tra le cinque pagine 123, Funzioni, Analisi, Matrice e ≦∈α (simboli) |
@@ -323,8 +323,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :what: Le espressioni e le risposte restano nella cronologia, fino a 300 righe. 🕘 in alto a destra cerca, somma le righe scelte, esporta e cancella.
 :step: Una riga funziona in due modi, a seconda di dove la tocchi: **tocca la sua risposta** per usare il valore ([[!=]] crea una nuova riga; [Toccare per inserire un risultato](#tap-insert)); **tocca la sua espressione** per modificare la riga ([[!=]] la sostituisce; [Modificare una riga della cronologia](#edit-line)).
 :step: ⋯ a sinistra di una riga offre [[☆ Pin at the top]] e [[Add a short note]].
-:step: 🕘 offre [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]] e [[Clear the whole history]].
-:shot: history | Il menu della cronologia di 🕘
+:step: 🕘 apre la cronologia a tutto schermo, con le righe sotto [[Today]], [[Yesterday]] e la loro data. Cerca nel campo in alto; [[Select]] dà la somma e la media delle righe scelte e le copia; ⋯ contiene [[Export the history (CSV file)]], [[Import a history file (CSV file)]] e [[Clear the whole history]]. Toccare una riga fa la stessa cosa che nella cronologia di sempre. [[Back to the calculator]] (o 🕘, o il tasto Indietro del telefono) ti riporta indietro, e quello che stavi scrivendo è ancora lì.
+:shot: history | La cronologia aperta con 🕘
 :tip: Per muoverti in fretta in una cronologia lunga, gira con il dito la rotella sul bordo destro in su o in giù. Con una spinta continua a girare; toccandola si ferma. Appare quando le righe non ci stanno tutte; lo scorrimento sulle righe funziona come prima.
 :tip: Le righe fissate con una stella restano quando la cronologia è piena.
 :tip: Un calcolo breve la cui espressione e risposta stanno in una riga alla dimensione del testo attuale si mostra in una riga: «#12  12 × 7 = 84». Una riga che non ci sta, una matrice, le risposte esatta e approssimata, una riga con una nota e la riga in modifica tengono due righe. Anche in una riga, un tocco sull'espressione modifica la riga, un tocco sulla risposta la inserisce, e il numero, la pressione prolungata e ⋯ funzionano come prima.
@@ -359,7 +359,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Scegli «Inserisci #12 (questa riga con il suo numero)» nel ⋯ di una riga: `#12` va nel campo di inserimento. Funziona anche scrivere `#` e il numero.
 :step: La risposta con `#12` compare sotto il campo mentre scrivi.
 :step: Un numero appartiene alla sua riga: eliminare altre righe non lo cambia, e nessun numero viene dato due volte.
-:step: [[Clear the whole history]] in 🕘 fa ripartire i numeri: la riga successiva è #1. [[Undo]] subito dopo riporta le vecchie righe con i loro numeri; le righe calcolate nel frattempo prendono i numeri dopo di esse, e il loro #2 cambia di conseguenza. Un #12 rimasto prima nel campo di inserimento diventa #? (quella riga non è più nella cronologia), così non usa mai per sbaglio una nuova riga.
+:step: [[Clear the whole history]] in 🕘 → ⋯ fa ripartire i numeri: la riga successiva è #1. [[Undo]] subito dopo riporta le vecchie righe con i loro numeri; le righe calcolate nel frattempo prendono i numeri dopo di esse, e il loro #2 cambia di conseguenza. Un #12 rimasto prima nel campo di inserimento diventa #? (quella riga non è più nella cronologia), così non usa mai per sbaglio una nuova riga.
 :step: Quando la riga 12 viene modificata, l'app chiede se ricalcolare le righe sotto che usano `#12` ([Modificare una riga della cronologia](#edit-line)).
 :example: La riga 12 è `= 250` e la riga 13 è `= 3`: `#12 × #13` → `= 750`
 :mistake: Il numero di una riga eliminata, o di una riga sotto quella in modifica, non si può usare; un messaggio lo dice. Quando una riga usata viene eliminata, una nota sotto la riga lo dice.
@@ -374,13 +374,13 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 ## pins-notes | Righe fissate, note e ricerca
 :step: Scegli [[☆ Pin at the top]] nel ⋯ di una riga: sale insieme alle altre righe fissate.
 :step: Scegli [[Add a short note]] nel ⋯ e scrivi una breve nota. Compare sopra l'espressione.
-:step: In 🕘, [[Search the history]] mostra solo le righe la cui espressione, risposta o nota contiene le parole che scrivi.
+:step: In 🕘, scrivi nel campo in alto: restano solo le righe la cui espressione, risposta o nota contiene quelle parole.
 :example: Una riga con la nota «affitto» si trova cercando «affitto».
 :tip: Allarga o stringi due dita sulla cronologia o sul campo di inserimento per ingrandirne o rimpicciolirne il testo (ciascuno per conto suo; [[Text size: history]] e [[Text size: input field and result]] nelle impostazioni lo riportano come prima). Per una sola riga, [[Text size of this line]] nel suo ⋯.
 :step: Durante la ricerca, [[Select]] (con il numero trovato) sceglie tutte le righe trovate e ne mostra somma e media.
 
 ## select-sum | Sommare righe
-:step: Scegli [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] nel ⋯ di una riga parte con quella riga scelta e mostra subito la somma.
+:step: Scegli [[Select]] in 🕘. [[Select: sum and average]] nel ⋯ di una riga parte con quella riga scelta e mostra subito la somma.
 :step: Tocca le righe da sommare. Tenere premuta una riga sceglie tutte le righe dall'ultima scelta fino a essa.
 :step: La somma e la media compaiono sotto, con la loro unità quando le unità concordano. Le righe mostrate come decimali danno una somma decimale. [[Copy]] copia le righe (senza separatori delle migliaia).
 :step: [[Copy as a table]] copia le espressioni e le risposte delle righe scelte in due colonne, con una tabulazione tra loro: incollate in un foglio di calcolo, formano una colonna di espressioni e una colonna di risposte.
@@ -393,9 +393,9 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 ## export | Esportare e leggere la cronologia (CSV)
 :pro:
 :what: Salva la cronologia come file CSV che i fogli di calcolo possono aprire.
-:step: Scegli [[Export the history (CSV file)]] in 🕘.
+:step: Scegli [[Export the history (CSV file)]] in 🕘 → ⋯.
 :step: Scegli dove salvarlo nella schermata di salvataggio di Android.
-:step: Per rileggere un file esportato, scegli [[Import a history file (CSV file)]] in 🕘 e il file. Scegli se aggiungere le sue righe alla fine (una riga con la stessa ora e la stessa espressione di una della cronologia non viene aggiunta) o [[Replace the history with them]]. Anche allora, [[Undo]] mostrato subito lo annulla. Le risposte arrivano come sono nel file (non vengono ricalcolate).
+:step: Per rileggere un file esportato, scegli [[Import a history file (CSV file)]] in 🕘 → ⋯ e il file. Scegli se aggiungere le sue righe alla fine (una riga con la stessa ora e la stessa espressione di una della cronologia non viene aggiunta) o [[Replace the history with them]]. Anche allora, [[Undo]] mostrato subito lo annulla. Le risposte arrivano come sono nel file (non vengono ricalcolate).
 :step: Oltre all'ora, all'espressione e alla risposta, il file ha colonne per ★, le note e # (il numero della riga); ★ e le note tornano quando lo si legge. Le righe lette ricevono nuovi numeri, e #12 nelle loro espressioni diventa il nuovo numero di quella riga (#12 di una riga che non è nel file, o di un file più vecchio senza la colonna #, diventa #?).
 :tip: Per incollare in un foglio di calcolo solo le righe scelte, usa [[Copy as a table]] ([Sommare righe](#select-sum)).
 :tip: Per conservare anche le note e le impostazioni, non solo la cronologia, usa [[Export data…]] (gratis; [Conservare i dati](#backup)).

@@ -321,7 +321,7 @@
   QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
-    init = init || {};
+    init = init || {}; closeHistWide(); // (2.4.0, K-4)
     if (CF.id) closeForm();
     CF.id = id;
     CF.boxes = {};

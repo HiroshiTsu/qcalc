@@ -35,7 +35,7 @@ async function open(browser, lang, locale, history) {
   await sleep(800);
   const tapExport = () => page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    document.getElementById('btn-hist').click(); await wait(500);
+    (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
     Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history|履歴を書き出す|Verlauf exportieren/.test(x.textContent)).click();
   });
   const sheet = () => page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? { title: (s.querySelector('.stitle') || {}).textContent || s.textContent, buttons: Array.from(s.querySelectorAll('button')).map((b) => b.textContent.trim()) } : null; });

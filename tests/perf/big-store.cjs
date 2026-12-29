@@ -35,7 +35,7 @@ async function once(b, name) {
       for (let i = 0; i < 400; i++) { const t = performance.now(); box.scrollTop -= 400; await frame(); await frame(); l.push(performance.now() - t); if (box.scrollTop <= 0) { await new Promise((r) => setTimeout(r, 150)); if (box.scrollTop <= 0) break; } }
       return { scroll: performance.now() - t0, frame: Math.max(...l) };
     }));
-    const t1 = Date.now(); await H.page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(300);
+    const t1 = Date.now(); await H.page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(300);
     await H.page.evaluate(() => { const x = Array.from(document.querySelectorAll('#sheet.open button')).find((q) => /^\s*🔍|Search/.test(q.textContent)); if (x) x.click(); });
     await until(H, () => { const s = document.querySelector('.hsearch'); return !!s && !s.hidden; }, 30000); await until(H, () => { const n = document.querySelectorAll('#history .h-item').length, same = window.__h === n; window.__h = n; return same; }, 30000); out.search = Date.now() - t1 - 300;
     out.find = await H.page.evaluate(() => { const i = document.querySelector('.hs-input'), l = []; for (const v of ['7', '7.', 'km', '']) { const t = performance.now(); i.value = v; i.dispatchEvent(new Event('input')); document.body.offsetHeight; l.push(performance.now() - t); } return Math.max(...l); });

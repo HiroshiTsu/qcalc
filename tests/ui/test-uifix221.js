@@ -33,8 +33,8 @@ const BASE = ARGS.base(8787);
   await p.tap('#btn-menu'); await sleep(400); r.menu = await top();
   await p.tap('#drawer [data-menu="settings"]'); await sleep(600); r.settings = await top();
   await p.evaluate(() => window.qalcBack()); await sleep(600); r.after = await top();
-  await p.tap('#btn-hist'); await sleep(400); r.sheet = await top();
-  await p.evaluate(() => window.qalcBack()); await sleep(400); r.after2 = await top();
+  await p.tap('#btn-hist'); await sleep(400); await p.tap('#hist-more'); await sleep(400); r.sheet = await top();
+  await p.evaluate(() => { window.qalcBack(); window.qalcBack(); }); await sleep(400); r.after2 = await top();
   C.check('UF02', 'the menu, a panel, a sheet: the rest inert, a name, the focus; then the field', [r.menu, r.settings, r.sheet].every((x) => x.app && x.name && x.inside) && [r.start, r.after, r.after2].every((x) => !x.app && x.field), r);
   // a box of a tool with the focus, a sheet over it closed: the box is not given the focus again (the phone's keyboard would open)
   await H.tool('loan'); await H.fill({ amount: '1000', rate: '1', years: '2' });
@@ -58,7 +58,7 @@ const BASE = ARGS.base(8787);
   const size = () => p.evaluate(() => Array.from(document.querySelectorAll('#history .h-res .r-line')).map((x) => getComputedStyle(x).fontSize).join());
   await p.tap('#btn-menu'); await sleep(400); await p.evaluate(() => window.qalcBack()); await sleep(500); // (the line kept in the field goes to the history first)
   const b0 = await size();
-  await p.evaluate(async () => { document.getElementById('btn-hist').click(); await new Promise((q) => setTimeout(q, 300)); document.querySelector('#sheet [data-key="h-select"]').click(); });
+  await p.evaluate(async () => { (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await new Promise((q) => setTimeout(q, 300)); document.querySelector('#sheet [data-key="h-select"]').click(); });
   await sleep(500);
   const cutNow = await cut();
   await p.evaluate(() => window.qalcBack()); await sleep(500);

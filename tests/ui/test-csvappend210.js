@@ -49,7 +49,7 @@ async function open(browser, o) {
   const read = async (text) => {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.getElementById('btn-hist').click(); await wait(500);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file|履歴を読み込む/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
@@ -65,7 +65,7 @@ async function open(browser, o) {
   const exportText = async () => {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.getElementById('btn-hist').click(); await wait(500);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history|履歴を書き出す/.test(x.textContent)).click();
     })]);
     return require('fs').readFileSync(await dl.path(), 'utf8');

@@ -146,7 +146,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 ## new-1-17 | Yang baru di 1.17.1
 - **Setelah =, ekspresi dan jawabannya tetap di kolom**: [[!=]] membiarkan ekspresi di kolom sebagai satu baris abu-abu (dengan nomor barisnya di depan, seperti “#12”) dan jawabannya besar di bawahnya. Baris langsung masuk ke riwayat dan tampil di akhir riwayat saat Anda meninggalkan kolom. Angka atau fungsi yang diketik sesudahnya memulai perhitungan baru; + − × ÷ dan sejenisnya melanjutkan dari jawaban (ans). Jika diubah dengan ⌫ atau dengan mengetuk ekspresinya, [[!=]] membuat baris baru. Matikan [[After =, keep the expression in the field with its answer]] di setelan agar kolom dikosongkan seperti dulu ([Tiga perhitungan pertama Anda](#first-steps)).
 - **Ruang layar lebih luas**: perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris tampil dalam satu baris di riwayat (#12  12 × 7 = 84) ([Riwayat dan memori](#history)). Di alat yang punya kartu hasil, jawaban utama tampil dalam satu baris di bawah layar selama kartunya tidak terlihat (ketukan membawa ke kartu; [Menemukan alat](#find-tools)). Menggulir riwayat ke belakang satu layar atau lebih dengan jari menyembunyikan tombol ([[Hide the keys when scrolling back the history]] di setelan). Di layar besar selebar 840 dp atau lebih, “123” dan satu halaman fungsi tampil berdampingan ([Halaman tombol](#key-pages)).
-- **Membaca file riwayat (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] di 🕘 membaca file yang Anda ekspor, lalu Anda memilih untuk menambahkan barisnya di akhir atau memakainya sebagai pengganti riwayat. File ekspor juga punya kolom untuk ★, catatan, dan # (nomor baris) ([Mengekspor dan membaca riwayat (CSV)](#export)).
+- **Membaca file riwayat (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] di 🕘 → ⋯ membaca file yang Anda ekspor, lalu Anda memilih untuk menambahkan barisnya di akhir atau memakainya sebagai pengganti riwayat. File ekspor juga punya kolom untuk ★, catatan, dan # (nomor baris) ([Mengekspor dan membaca riwayat (CSV)](#export)).
 - **Berhenti mengedit baris**: [[Cancel]] dalam bentuk kata di ujung kanan pita. Tombol kembali, AC, dan Esc juga menghentikannya (riwayat tetap seperti semula; [Mengedit baris riwayat](#edit-line)).
 - **Perbaikan**: di tempat yang punya selisih waktu dan waktu musim panas, perhitungan waktu bisa meleset satu jam. Dengan TalkBack, membaca ulang riwayat bisa melompat kembali ke ujungnya. Dengan jawaban 200.000 digit di riwayat, mengubah ukuran teks dengan dua jari terasa lambat. Dengan koma desimal, jumlah baris yang dipilih tampil seperti “8;25”. Contoh di layar pertama yang diketuk di tengah perhitungan lain bisa membuat jawaban berikutnya menjadi desimal.
 - **Yang hadir di 1.17.0**:
@@ -228,7 +228,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 | No. | Nama | Kegunaan |
 | 1 | ☰ (menu) | Membuka alat, grafik, daftar, setelan, dan lainnya |
 | 2 | Tombol | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau perkiraan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Tombol eksak atau perkiraan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
-| 3 | 🕘 (menu riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
+| 3 | 🕘 (riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
 | 4 | Riwayat | Ekspresi dan jawabannya, yang terbaru di bawah |
 | 5 | Kolom input | Tempat Anda mengetik. Jawaban selama mengetik (pratinjau) tampil di bawahnya |
 | 6 | Halaman tombol | Berpindah di antara lima halaman 123, Fungsi, Kalkulus, Matriks, dan ≦∈α (simbol) |
@@ -323,8 +323,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Ekspresi dan jawaban tersimpan di riwayat, sampai 300 baris. 🕘 di kanan atas untuk mencari, menjumlahkan baris yang dipilih, mengekspor, dan menghapus.
 :step: Satu baris bekerja dengan dua cara, tergantung di mana Anda mengetuknya: **ketuk jawabannya** untuk memakai nilainya ([[!=]] membuat baris baru; [Ketuk untuk menyisipkan hasil](#tap-insert)); **ketuk ekspresinya** untuk mengedit baris itu ([[!=]] menggantinya; [Mengedit baris riwayat](#edit-line)).
 :step: ⋯ di kiri baris menawarkan [[☆ Pin at the top]] dan [[Add a short note]].
-:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]], dan [[Clear the whole history]].
-:shot: history | Menu riwayat di 🕘
+:step: 🕘 membuka riwayat selayar penuh, dengan baris dikelompokkan di bawah [[Today]], [[Yesterday]], dan tanggalnya. Cari di kolom atas; [[Select]] memberi jumlah dan rata-rata baris yang dipilih serta menyalinnya; ⋯ berisi [[Export the history (CSV file)]], [[Import a history file (CSV file)]], dan [[Clear the whole history]]. Mengetuk baris berfungsi sama seperti di riwayat biasa. [[Back to the calculator]] (atau 🕘, atau tombol Kembali ponsel) membawa Anda kembali, dan yang sedang Anda ketik tetap ada.
+:shot: history | Riwayat yang dibuka dengan 🕘
 :tip: Untuk bergerak cepat di riwayat yang panjang, putar roda di tepi kanan ke atas atau ke bawah dengan jari. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat; mengusap baris tetap seperti biasa.
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
 :tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan perkiraan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.
@@ -359,7 +359,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Pilih “Sisipkan #12 (baris ini lewat nomornya)” di ⋯ suatu baris: `#12` masuk ke kolom input. Mengetik `#` dan nomornya juga bisa.
 :step: Jawaban dengan `#12` tampil di bawah kolom input selama Anda mengetik.
 :step: Nomor melekat pada barisnya: menghapus baris lain tidak mengubahnya, dan tidak ada nomor yang diberikan dua kali.
-:step: [[Clear the whole history]] di 🕘 memulai nomor dari awal: baris berikutnya adalah #1. [[Undo]] tepat setelahnya mengembalikan baris-baris lama dengan nomornya; baris yang dihitung di antaranya mendapat nomor sesudahnya, dan #2 di dalamnya ikut berubah. #12 yang tersisa di kolom input dari sebelumnya menjadi #? (baris itu sudah tidak ada di riwayat), agar tidak pernah memakai baris baru secara keliru.
+:step: [[Clear the whole history]] di 🕘 → ⋯ memulai nomor dari awal: baris berikutnya adalah #1. [[Undo]] tepat setelahnya mengembalikan baris-baris lama dengan nomornya; baris yang dihitung di antaranya mendapat nomor sesudahnya, dan #2 di dalamnya ikut berubah. #12 yang tersisa di kolom input dari sebelumnya menjadi #? (baris itu sudah tidak ada di riwayat), agar tidak pernah memakai baris baru secara keliru.
 :step: Saat baris 12 diedit, aplikasi menanyakan apakah baris di bawahnya yang memakai `#12` dihitung ulang ([Mengedit baris riwayat](#edit-line)).
 :example: Baris 12 adalah `= 250` dan baris 13 adalah `= 3`: `#12 × #13` → `= 750`
 :mistake: Nomor baris yang sudah dihapus, atau baris di bawah baris yang sedang diedit, tidak bisa dipakai; sebuah pesan memberitahukannya. Jika baris yang dipakai dihapus, catatan di bawah baris memberitahukannya.
@@ -374,13 +374,13 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 ## pins-notes | Sematan, catatan, dan pencarian
 :step: Pilih [[☆ Pin at the top]] di ⋯ suatu baris: baris itu naik bersama baris lain yang disematkan.
 :step: Pilih [[Add a short note]] di ⋯ dan tulis catatan singkat. Catatan tampil di atas ekspresi.
-:step: Di 🕘, [[Search the history]] hanya menampilkan baris yang ekspresi, jawaban, atau catatannya memuat kata yang Anda ketik.
+:step: Di 🕘, ketik di kolom atas: hanya baris yang ekspresi, jawaban, atau catatannya memuat kata itu yang tampil.
 :example: Baris dengan catatan “sewa” ditemukan dengan mencari “sewa”.
 :tip: Rentangkan atau cubit dua jari pada riwayat atau kolom input untuk memperbesar atau memperkecil teksnya (masing-masing sendiri; [[Text size: history]] dan [[Text size: input field and result]] di setelan mengembalikannya). Untuk satu baris, [[Text size of this line]] di ⋯ baris itu.
 :step: Saat mencari, [[Select]] (dengan jumlah yang ditemukan) memilih semua baris yang ditemukan dan menampilkan jumlah serta rata-ratanya.
 
 ## select-sum | Menjumlahkan baris
-:step: Pilih [[Select lines: sum, average, copy]] di 🕘. [[Select: sum and average]] di ⋯ suatu baris dimulai dengan baris itu terpilih dan langsung menampilkan jumlahnya.
+:step: Pilih [[Select]] di 🕘. [[Select: sum and average]] di ⋯ suatu baris dimulai dengan baris itu terpilih dan langsung menampilkan jumlahnya.
 :step: Ketuk baris yang akan dijumlahkan. Menyentuh lama satu baris memilih semua baris dari yang terakhir dipilih sampai baris itu.
 :step: Jumlah dan rata-rata tampil di bawah, beserta satuannya jika satuannya sama. Baris yang tampil sebagai desimal menghasilkan jumlah desimal. [[Copy]] menyalin baris-baris itu (tanpa pemisah ribuan).
 :step: [[Copy as a table]] menyalin ekspresi dan jawaban baris terpilih dalam dua kolom, dipisah tab: jika ditempel di spreadsheet, keduanya menjadi kolom ekspresi dan kolom jawaban.
@@ -393,9 +393,9 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 ## export | Mengekspor dan membaca riwayat (CSV)
 :pro:
 :what: Menyimpan riwayat sebagai file CSV yang bisa dibuka spreadsheet.
-:step: Pilih [[Export the history (CSV file)]] di 🕘.
+:step: Pilih [[Export the history (CSV file)]] di 🕘 → ⋯.
 :step: Pilih tempat menyimpannya di layar simpan Android.
-:step: Untuk membaca kembali file yang diekspor, pilih [[Import a history file (CSV file)]] di 🕘 lalu filenya. Pilih untuk menambahkan barisnya di akhir (baris dengan waktu dan ekspresi yang sama dengan baris di riwayat tidak ditambahkan) atau [[Replace the history with them]]. Bahkan dalam hal itu, [[Undo]] yang langsung tampil membatalkannya. Jawaban dimasukkan apa adanya dari file (tidak dihitung ulang).
+:step: Untuk membaca kembali file yang diekspor, pilih [[Import a history file (CSV file)]] di 🕘 → ⋯ lalu filenya. Pilih untuk menambahkan barisnya di akhir (baris dengan waktu dan ekspresi yang sama dengan baris di riwayat tidak ditambahkan) atau [[Replace the history with them]]. Bahkan dalam hal itu, [[Undo]] yang langsung tampil membatalkannya. Jawaban dimasukkan apa adanya dari file (tidak dihitung ulang).
 :step: Selain waktu, ekspresi, dan jawaban, file punya kolom untuk ★, catatan, dan # (nomor baris); ★ dan catatan kembali saat file dibaca. Baris yang dibaca mendapat nomor baru, dan #12 dalam ekspresinya diubah ke nomor baru baris itu (#12 dari baris yang tidak ada di file, atau dari file lama tanpa kolom #, menjadi #?).
 :tip: Untuk menempelkan hanya baris yang dipilih ke spreadsheet, pakai [[Copy as a table]] ([Menjumlahkan baris](#select-sum)).
 :tip: Untuk menyimpan juga catatan dan setelan, tidak hanya riwayat, pakai [[Export data…]] (gratis; [Menyimpan data Anda](#backup)).

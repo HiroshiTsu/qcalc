@@ -146,7 +146,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 ## new-1-17 | Neu in 1.17.1
 - **Nach = bleiben Ausdruck und Antwort im Feld**: [[!=]] lässt den Ausdruck als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#12“) und die Antwort groß darunter. Die Zeile kommt sofort in den Verlauf und erscheint an seinem Ende, wenn das Feld verlassen wird. Eine Zahl oder Funktion beginnt dann eine neue Rechnung; + − × ÷ und Ähnliches rechnen mit der Antwort (ans) weiter. Mit ⌫ oder einem Tippen auf den Ausdruck geändert, macht [[!=]] eine neue Zeile. Schalte [[After =, keep the expression in the field with its answer]] in den Einstellungen aus, damit das Feld wie bisher geleert wird ([Die ersten drei Rechnungen](#first-steps)).
 - **Mehr Platz auf dem Bildschirm**: Eine kurze Rechnung, deren Ausdruck und Antwort in eine Reihe passen, steht im Verlauf in einer Reihe (#12  12 × 7 = 84) ([Verlauf und Speicher](#history)). In einem Werkzeug mit einer Ergebniskarte steht die Hauptantwort in einer Zeile unten auf dem Bildschirm, solange die Karte nicht zu sehen ist (ein Tippen führt zur Karte; [Ein Werkzeug finden](#find-tools)). Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, werden die Tasten ausgeblendet ([[Hide the keys when scrolling back the history]] in den Einstellungen). Auf großen Bildschirmen ab 840 dp Breite stehen „123“ und eine Funktionsseite nebeneinander ([Die Tastenseiten](#key-pages)).
-- **Eine Verlaufsdatei (CSV) einlesen** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 liest eine exportierte Datei; du wählst, ob ihre Zeilen ans Ende kommen oder den Verlauf ersetzen. Die exportierte Datei hat auch Spalten für ★, Notizen und # (die Nummer der Zeile) ([Den Verlauf exportieren und einlesen (CSV)](#export)).
+- **Eine Verlaufsdatei (CSV) einlesen** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 → ⋯ liest eine exportierte Datei; du wählst, ob ihre Zeilen ans Ende kommen oder den Verlauf ersetzen. Die exportierte Datei hat auch Spalten für ★, Notizen und # (die Nummer der Zeile) ([Den Verlauf exportieren und einlesen (CSV)](#export)).
 - **Das Bearbeiten einer Zeile beenden**: [[Cancel]] in Worten rechts im Band. Auch die Zurück-Taste, AC und Esc beenden es (der Verlauf bleibt, wie er war; [Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 - **Korrigiert**: an Orten mit Zeitverschiebung und Sommerzeit konnte eine Zeitrechnung um eine Stunde abweichen. Mit TalkBack konnte das Zurücklesen des Verlaufs an sein Ende zurückspringen. Mit Antworten von 200.000 Ziffern im Verlauf war das Ändern der Textgröße mit zwei Fingern langsam. Mit Dezimalkomma stand die Summe der ausgewählten Zeilen wie „8;25“ da. Ein Beispiel des ersten Bildschirms, mitten in einer anderen Rechnung angetippt, konnte die nächste Antwort zur Dezimalzahl machen.
 - **Was in 1.17.0 kam**:
@@ -228,7 +228,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | Nr. | Name | Wofür |
 | 1 | ☰ (Menü) | Öffnet Werkzeuge, Graphen, Listen, Einstellungen und mehr |
 | 2 | Schalter | „RAD · 15 St. ▾“ zeigt die jetzige Winkeleinheit und Genauigkeit. Ein Tippen öffnet eine Liste mit Winkeleinheit, exakt oder genähert, Zahlensystem und Genauigkeit; nach der Wahl schließt sie sich. Bei [[Simple]] und [[Conversion]] stehen dort nur die Stellen. Die Schalter für exakt oder genähert und dezimal oder hexadezimal erscheinen nur, wenn du sie gegenüber der ersten Einstellung geändert hast |
-| 3 | 🕘 (Verlaufsmenü) | Verlauf durchsuchen, Zeilen auswählen, exportieren, löschen |
+| 3 | 🕘 (Verlauf) | Verlauf durchsuchen, Zeilen auswählen, exportieren, löschen |
 | 4 | Verlauf | Die Ausdrücke mit ihren Ergebnissen, das neueste unten |
 | 5 | Eingabefeld | Hier wird getippt; darunter das Ergebnis beim Tippen (Vorschau) |
 | 6 | Tastenseiten | Wechsel zwischen den fünf Seiten 123, Funktionen, Analysis, Matrix und ≦∈α (Zeichen) |
@@ -323,8 +323,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :what: Ausdrücke und Ergebnisse bleiben im Verlauf, bis zu 300 Zeilen. 🕘 oben rechts sucht, summiert ausgewählte Zeilen, exportiert und löscht.
 :step: Eine Zeile reagiert je nach Stelle anders: **Ergebnis antippen** = den Wert verwenden ([[!=]] ergibt eine neue Zeile; [Ergebnis durch Tippen einfügen](#tap-insert)); **Ausdruck antippen** = die Zeile bearbeiten ([[!=]] ersetzt sie; [Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 :step: ⋯ links an einer Zeile bietet [[☆ Pin at the top]] und [[Add a short note]].
-:step: 🕘 bietet [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]] und [[Clear the whole history]].
-:shot: history | Das Verlaufsmenü von 🕘
+:step: 🕘 öffnet den Verlauf auf dem ganzen Bildschirm, mit den Zeilen unter [[Today]], [[Yesterday]] und ihrem Datum. Im Feld oben suchst du; [[Select]] gibt Summe und Durchschnitt der gewählten Zeilen und kopiert sie; ⋯ enthält [[Export the history (CSV file)]], [[Import a history file (CSV file)]] und [[Clear the whole history]]. Ein Tipp auf eine Zeile wirkt wie sonst im Verlauf. Mit [[Back to the calculator]] (oder 🕘 oder der Zurück-Taste des Telefons) kommst du zurück, und deine angefangene Eingabe ist noch da.
+:shot: history | Der mit 🕘 geöffnete Verlauf
 :tip: Um dich schnell durch einen langen Verlauf zu bewegen, dreh das Rad am rechten Rand mit dem Finger nach oben oder unten. Mit Schwung dreht es weiter, eine Berührung hält es an. Es erscheint, wenn nicht alle Zeilen Platz haben; Wischen über die Zeilen geht wie bisher.
 :tip: Mit Stern angeheftete Zeilen bleiben erhalten, wenn der Verlauf voll ist.
 :tip: Eine kurze Rechnung, deren Ausdruck und Antwort bei der jetzigen Textgröße in eine Reihe passen, steht in einer Reihe: „#12  12 × 7 = 84“. Eine Zeile, die nicht passt, eine Matrix, exakte und genäherte Antwort, eine Zeile mit Notiz und die bearbeitete Zeile behalten zwei Reihen. Auch in einer Reihe bearbeitet ein Tippen auf den Ausdruck die Zeile, ein Tippen auf die Antwort setzt sie ein, und Nummer, langes Drücken und ⋯ wirken wie bisher.
@@ -359,7 +359,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Wähle „#12 einfügen (diese Zeile über ihre Nummer)“ im ⋯ einer Zeile: `#12` kommt ins Eingabefeld. `#` und die Nummer einzutippen geht auch.
 :step: Während du tippst, erscheint das Ergebnis mit `#12` unter dem Eingabefeld.
 :step: Eine Nummer gehört zu ihrer Zeile: Das Löschen anderer Zeilen ändert sie nicht, und keine Nummer wird zweimal vergeben.
-:step: [[Clear the whole history]] in 🕘 lässt die Nummern neu beginnen: Die nächste Zeile ist #1. [[Undo]] gleich danach bringt die alten Zeilen mit ihren Nummern zurück; die inzwischen gerechneten Zeilen bekommen die Nummern danach, und ihr #2 wird angepasst. Ein #12 von vorher im Eingabefeld wird zu #? (diese Zeile ist nicht mehr im Verlauf), damit es nie aus Versehen eine neue Zeile verwendet.
+:step: [[Clear the whole history]] in 🕘 → ⋯ lässt die Nummern neu beginnen: Die nächste Zeile ist #1. [[Undo]] gleich danach bringt die alten Zeilen mit ihren Nummern zurück; die inzwischen gerechneten Zeilen bekommen die Nummern danach, und ihr #2 wird angepasst. Ein #12 von vorher im Eingabefeld wird zu #? (diese Zeile ist nicht mehr im Verlauf), damit es nie aus Versehen eine neue Zeile verwendet.
 :step: Wird Zeile 12 bearbeitet, fragt die App, ob die Zeilen darunter, die `#12` verwenden, neu berechnet werden sollen ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 :example: Zeile 12 ist `= 250` und Zeile 13 ist `= 3`: `#12 × #13` → `= 750`
 :mistake: Die Nummer einer gelöschten Zeile oder einer Zeile unter der gerade bearbeiteten lässt sich nicht verwenden; eine Meldung sagt es. Wird eine verwendete Zeile gelöscht, sagt es ein Hinweis unter der Zeile.
@@ -374,13 +374,13 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 ## pins-notes | Anheften, Notizen und Suche
 :step: Wähle [[☆ Pin at the top]] im ⋯ einer Zeile: Sie rückt zu den anderen angehefteten Zeilen nach oben.
 :step: Wähle [[Add a short note]] im ⋯ und schreibe eine kurze Notiz. Sie erscheint über dem Ausdruck.
-:step: In 🕘 zeigt [[Search the history]] nur die Zeilen, deren Ausdruck, Ergebnis oder Notiz die eingegebenen Wörter enthält.
+:step: Tippe in 🕘 in das Feld oben: Es erscheinen nur die Zeilen, deren Ausdruck, Ergebnis oder Notiz diese Wörter enthält.
 :example: Eine Zeile mit der Notiz „Miete“ findet die Suche nach „Miete“.
 :tip: Zwei Finger auf dem Verlauf oder dem Eingabefeld spreizen oder zusammenziehen ändert dort die Schriftgröße (jeweils für sich; [[Text size: history]] und [[Text size: input field and result]] in den Einstellungen stellen sie zurück). Für eine Zeile: [[Text size of this line]] in ihrem ⋯.
 :step: Beim Suchen wählt [[Select]] (mit der Zahl der Treffer) alle gefundenen Zeilen und zeigt ihre Summe und ihren Mittelwert.
 
 ## select-sum | Zeilen addieren
-:step: Wähle [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] im ⋯ einer Zeile beginnt mit dieser Zeile ausgewählt und zeigt sofort die Summe.
+:step: Wähle [[Select]] in 🕘. [[Select: sum and average]] im ⋯ einer Zeile beginnt mit dieser Zeile ausgewählt und zeigt sofort die Summe.
 :step: Tippe auf die Zeilen, die addiert werden sollen. Langes Drücken auf eine Zeile wählt alle Zeilen von der zuletzt gewählten bis zu ihr.
 :step: Summe und Mittelwert erscheinen unten, mit Einheit, wenn die Einheiten passen. Als Dezimalzahl angezeigte Zeilen ergeben eine Dezimalzahl. [[Copy]] kopiert die Zeilen (ohne Zifferngruppierung).
 :step: [[Copy as a table]] kopiert Ausdrücke und Ergebnisse der gewählten Zeilen in zwei Spalten mit einem Tabulator dazwischen: In eine Tabellenkalkulation eingefügt, ergeben sie eine Spalte der Ausdrücke und eine Spalte der Ergebnisse.
@@ -393,9 +393,9 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 ## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:
 :what: Speichert den Verlauf als CSV-Datei, die Tabellenkalkulationen öffnen können.
-:step: Wähle [[Export the history (CSV file)]] in 🕘.
+:step: Wähle [[Export the history (CSV file)]] in 🕘 → ⋯.
 :step: Wähle im Speichern-Bildschirm von Android den Ort.
-:step: Um eine exportierte Datei wieder einzulesen, wähle [[Import a history file (CSV file)]] in 🕘 und die Datei. Wähle, ob ihre Zeilen ans Ende kommen (eine Zeile mit derselben Zeit und demselben Ausdruck wie eine im Verlauf kommt nicht dazu) oder [[Replace the history with them]]. Auch dann nimmt das sofort gezeigte [[Undo]] es zurück. Die Antworten kommen, wie sie in der Datei stehen (sie werden nicht neu berechnet).
+:step: Um eine exportierte Datei wieder einzulesen, wähle [[Import a history file (CSV file)]] in 🕘 → ⋯ und die Datei. Wähle, ob ihre Zeilen ans Ende kommen (eine Zeile mit derselben Zeit und demselben Ausdruck wie eine im Verlauf kommt nicht dazu) oder [[Replace the history with them]]. Auch dann nimmt das sofort gezeigte [[Undo]] es zurück. Die Antworten kommen, wie sie in der Datei stehen (sie werden nicht neu berechnet).
 :step: Außer Zeit, Ausdruck und Antwort hat die Datei Spalten für ★, Notizen und # (die Nummer der Zeile); ★ und Notizen kommen beim Einlesen zurück. Die eingelesenen Zeilen bekommen neue Nummern, und #12 in ihren Ausdrücken wird auf die neue Nummer dieser Zeile umgestellt (#12 einer Zeile, die nicht in der Datei ist, oder einer älteren Datei ohne die Spalte #, wird zu #?).
 :tip: Um nur die gewählten Zeilen in eine Tabellenkalkulation einzufügen, verwende [[Copy as a table]] ([Zeilen addieren](#select-sum)).
 :tip: Um auch die Notizen und die Einstellungen zu sichern, nicht nur den Verlauf, nutze [[Export data…]] (kostenlos; [Deine Daten sichern](#backup)).

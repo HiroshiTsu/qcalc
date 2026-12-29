@@ -23,9 +23,9 @@ const open = () => {
   if (document.querySelector('.panel.open .wv-ta')) out.push('expression typed');
   for (const p of Array.from(document.querySelectorAll('.panel.open')).reverse()) out.push('panel ' + p.className.replace(/\b(panel|open|has-pin|show|fp-\w*)\b/g, '').replace(/fp-/g, '').trim() + ' ' + (p.querySelector('.ptitle') || p).textContent.trim().slice(0, 24));
   if (document.querySelector('#drawer').classList.contains('open')) out.push('menu');
-  if (document.querySelector('.h-item.editing')) out.push('line edited');
   if (document.body.classList.contains('hselect')) out.push('lines chosen');
-  const s = document.querySelector('.hsearch, #hsearch'); if (see(s)) out.push('search');
+  if (document.body.classList.contains('hwide')) out.push('wide history'); // (2.4.0, K-4: with its search)
+  if (document.querySelector('.h-item.editing')) out.push('line edited');
   if (document.body.classList.contains('cform-open')) out.push('form');
   if (document.body.classList.contains('kbd')) out.push('keyboard');
   return out;

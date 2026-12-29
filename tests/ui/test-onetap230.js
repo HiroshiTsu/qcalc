@@ -20,7 +20,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     await page.waitForFunction((n) => document.querySelectorAll('#history .h-item:not(.live)').length >= n || document.querySelectorAll('.h-item').length >= n, i + 1, { timeout: 20000 }); await sleep(300);
   }
   const chosen = () => page.evaluate(() => Array.from(document.querySelectorAll('#history .h-item.sel')).map((x) => (x.querySelector('.h-no') || {}).textContent));
-  await page.locator('#btn-hist').tap(); await sleep(400); await page.locator('#sheet.open button[data-key="h-select"]').tap(); await sleep(900);
+  await page.locator('#btn-hist').tap(); await sleep(400); await page.locator('#hist-more').tap(); await sleep(400); await page.locator('#sheet.open button[data-key="h-select"]').tap(); await sleep(900);
   const item = (no) => page.locator('#history .h-item').filter({ has: page.locator('.h-no', { hasText: new RegExp('^#' + no + '$') }) });
   const counts = [];
   for (const no of [6, 5, 4, 3]) { await item(no).tap(); await sleep(900); counts.push((await chosen()).length); }

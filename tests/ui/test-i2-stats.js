@@ -24,7 +24,7 @@ async function toStats(set, browser) {
     const page = H.page;
     // ((2.2.1, K10) the buttons of a sheet by their key (data-key), not by their English words: the page may be in German or Japanese)
     const pick = (key) => page.evaluate((key) => { const x = Array.from(document.querySelectorAll('#sheet button, .sheet button')).find((q) => q.dataset.key === key); if (x) x.click(); return !!x; }, key);
-    await page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(800);
+    await page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(800);
     await pick('h-select'); await sleep(800);
     for (const i of [0, 1, 2]) { await page.locator('#history .h-item').nth(i).tap({ position: { x: 60, y: 12 } }); await sleep(400); }
     await page.evaluate(() => document.querySelector('.hs-more').click()); await sleep(800);
