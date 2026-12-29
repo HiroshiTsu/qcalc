@@ -164,7 +164,7 @@ if(e)return e;
 for(const[re,f]of east?EAST_SAYS:WEST_SAYS){const m=re.exec(t);if(m){e=f(m,read);if(e)return e;}}
 if(q){const w=t.slice(q[0].length);return read(w)||phraseExpr(w,read,names)}
 return''}
-const SINE_OF=/(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+|\([−-]?\d+\))|[²³]))(?![\d.^(!²³])/giu;
+const SINE_OF=/(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+(?:\.\d+)?|\([−-]?\d+(?:\.\d+)?\))|[²³]))(?![\d.^(!²³])/giu;
 function phraseExpr(t,read,names=[]){if(t.length>120||!/[^\d\s.,+\-×÷*/^()=]/.test(t)||/[=<>≤≥≠≈]/.test(t))return'';
 if((t.match(/\p{L}+/gu)||[]).some((w)=>own(w)||names.includes(w)))return'';
 const s=t.trim().replace(/\s*[?？]$/,'').replace(/ +/g,' '),inner=/^\((.*)\)$/.exec(s),said=amounts(s);
