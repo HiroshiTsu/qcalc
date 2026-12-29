@@ -5,6 +5,8 @@
 //   WH5 the search: the lines found and their days, no line found, ×, a line deleted while searching, Select (n), Done
 //   WH6 ⋯ has all that the menu of 🕘 had, and "Clear" leaves the wide history open with nothing to select    WH7 a panel, the menu and a sheet over it are closed first by the phone's back
 //   WH8 360 × 740, 320 × 640, lying, a tablet, text at 200 %, in the 10 languages: 48 px to touch, nothing cut or outside    WH9 300 lines: none is drawn again when it opens
+//   WH11 a calculation still going on when it opens: its line comes there, and the calculator goes on from it    WH12 a keyboard: a digit typed is in the calculator, at the caret; not while lines are chosen or a menu is open
+//   WH13 letters at 200 %: what is typed into the search is seen (four digits), and the buttons of the lines chosen are inside the screen
 //   WH10 the keys folded by scrolling back are there again after it, and scrolling in it folds nothing        WH-- no page errors
 // Run: node tests/ui/test-widehist240.js http://127.0.0.1:PORT/
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877);
@@ -105,9 +107,10 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']
       return [out, Math.round(document.getElementById('history').getBoundingClientRect().height), i.placeholder];
     });
     for (const [lang, w, h, big] of LANGS.map((l) => [l, 320, 640]).concat([['ja', 360, 740], ['de', 360, 740], ['ja', 740, 360], ['de', 740, 360], ['en', 1280, 800], ['ja', 800, 1280], ['de', 360, 740, true], ['ja', 320, 640, true]])) {
-      t = await start({ lang, w, h, big, locale: lang === 'en' ? 'en-US' : lang }); await t.clock(); const one = await fit(); await t.find('1'); const two = await fit(), l = await t.look();
-      for (const x of one[0].concat(two[0])) bad.push([lang, w, h, !!big, x]);
-      if (!l.wide || !l.back || one[1] < (h > 500 ? h - 240 : h - 125)) bad.push([lang, w, h, l, one[1]]);
+      t = await start({ lang, w, h, big, locale: lang === 'en' ? 'en-US' : lang }); await t.clock(); const one = await fit(); await t.find('1'); const typed = await fit(), l = await t.look();
+      for (const x of one[0].concat(typed[0])) bad.push([lang, w, h, !!big, x]);
+      if (!l.wide || !l.back || one[1] < (h > 500 ? h - (big ? 300 : 200) : h - 125)) bad.push([lang, w, h, l, one[1]]);
+      const two = await t.p.evaluate(() => document.querySelector('.hsearch').classList.contains('hs-two')); if (two !== !!big) bad.push([lang, w, h, !!big, 'rows', two]); // (one row, two with large letters)
       sizes.push([lang, w, h, one[1], one[2]]); await t.H.ctx.close();
     }
     C.check('WH8', 'every size and language', !bad.length, bad.length ? bad : sizes);
@@ -121,6 +124,28 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']
     await up(); const f1 = await fold(); await t.p.locator('.wh-back').tap(); await sleep(400); await up(); const f2 = await fold(); await t.clock(); await t.p.locator('.wh-back').tap(); await sleep(500); const f3 = [await fold(), (await t.look()).end];
     C.check('WH10', 'the keys are there after it', !f1 && f2 && !f3[0] && f3[1], [f1, f2, f3]);
     await t.H.ctx.close();
+    // ---- a calculation that goes on
+    t = await start(); await t.type('sum(1/x^2, 1, 60000)'); await t.p.keyboard.press('Enter'); await t.clock(); const g1 = await t.rows();
+    await t.p.waitForFunction(() => Array.from(document.querySelectorAll('#history .h-item')).some((x) => x.querySelector('.h-no').textContent === '#9' && x.getClientRects().length), null, { timeout: 60000 }).catch(() => { }); await sleep(300); // text-ok: the number of a line
+    const g2 = [await t.rows(), (await t.look()).end]; await t.p.locator('.wh-back').tap(); await sleep(400); const g3 = (await t.look()).text; await t.p.keyboard.type('*2'); await sleep(300); const g4 = (await t.look()).text;
+    C.check('WH11', 'a calculation done while it is open is seen there', !g1.includes('#9') && g2[0].slice(-1)[0] === '#9' && g2[1] && g3 === '' && g4 === 'ans*2', [g1.slice(-2), g2[0].slice(-2), g2[1], g3, g4]);
+    // ---- a keyboard
+    await t.type('12 + 3', 2); await t.clock(); await t.p.keyboard.press('7'); await sleep(400); const k1 = await t.look();
+    await t.clock(); await t.p.locator('#hist-more').tap(); await sleep(400); await t.p.keyboard.press('8'); await sleep(200); const k2 = [(await t.sheet()).length > 0, (await t.look()).wide]; await t.key('h-select'); await t.p.keyboard.press('8'); await sleep(200); const k3 = [(await t.look()).wide, await t.p.evaluate(() => document.body.classList.contains('hselect'))];
+    await t.p.locator('.hs-btns .primary').tap(); await sleep(900); await t.p.keyboard.type('+1'); await sleep(400); const k4 = await t.look();
+    C.check('WH12', 'a keyboard: the calculator is back with what is typed', !k1.wide && k1.text === '127 + 3' && k1.at[0] === 3 && k2.every(Boolean) && k3.every(Boolean) && !k4.wide && k4.text === '127+1 + 3', [k1, k2, k3, k4.text]);
+    await t.H.ctx.close();
+    // ---- large letters
+    const large = [];
+    for (const lang of LANGS) for (const [w, h] of [[320, 640], [360, 740]]) {
+      t = await start({ lang, w, h, big: true, locale: lang === 'en' ? 'en-US' : lang }); await t.clock(); await t.find('2985');
+      const room = await t.p.evaluate(() => { const i = document.querySelector('.hs-input'), s = getComputedStyle(i), x = document.createElement('span'); x.style.cssText = 'position:absolute;font-size:16px'; x.textContent = '2985'; document.body.append(x); const need = x.getBoundingClientRect().width; x.remove(); return i.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - need; });
+      await t.p.locator('.hs-sel').tap(); await sleep(900);
+      const out = await t.p.evaluate(() => Array.from(document.querySelectorAll('.hs-btns .btn')).filter((x) => { const r = x.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || r.width < 47.9 || r.height < 47.9 || x.scrollWidth > x.clientWidth + 1; }).map((x) => x.textContent));
+      if (room < 0 || out.length) large.push([lang, w, Math.round(room), out]);
+      await t.H.ctx.close();
+    }
+    C.check('WH13', 'letters at 200 %: the words of the search and the buttons are seen', !large.length, large);
   } catch (e) { C.check('WH..', 'the test ran', false, String(e && e.stack || e).slice(0, 900)); }
   C.check('WH--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

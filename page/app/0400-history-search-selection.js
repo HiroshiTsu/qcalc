@@ -81,17 +81,25 @@
   // to paste into a spreadsheet (Excel, Google Sheets); free (the owner's decision of 11-24: copying is free and saving a file
   // is Pro everywhere, as Copy the table of the tools and Copy as a table of the matrix form; exporting the history stays Pro)
   const tblBtn = el('button', { class: 'btn', type: 'button', text: tr('t.copy-as-a-table.90c99c', 'Copy as a table', '表でコピー'), onclick: () => copySelectedTable() });
-  selBar.append(selInfo, el('div', { class: 'hs-btns' },
+  const selBtns = el('div', { class: 'hs-btns' },
     el('button', { class: 'btn', type: 'button', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copySelected() }),
     tblBtn,
     // ((1.17.0, items 4 and 7 of the list for 1.17, the owner's choice of 11-29 00:30) ⋯: the lines selected to the statistics, to
     // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
     el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('t.more-statistics-graph.834c4a', 'More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
-    el('button', { class: 'btn primary', type: 'button', text: tr('t.done.e9b450', 'Done', '終わる'), onclick: () => closeHistSelect() })));
+    el('button', { class: 'btn primary', type: 'button', text: tr('t.done.e9b450', 'Done', '終わる'), onclick: () => closeHistSelect() }));
+  selBar.append(selInfo, selBtns);
   document.body.append(selBar);
   // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
   // the text size): until then 150 px, and the last line stayed under a bar 220 px high
   if (window.ResizeObserver) new ResizeObserver(() => { if (!selBar.hidden) histEl.style.setProperty('--selbar-h', selBar.offsetHeight + 'px'); }).observe(selBar);
+  // ((2.4.0) its buttons on one row as long as they fit there, whatever the letters of the phone (style.css .hs-btns))
+  function fitSelBar() {
+    if (selBar.hidden) return;
+    selBtns.classList.remove('hs-two');
+    selBtns.classList.toggle('hs-two', selBar.scrollWidth > selBar.clientWidth + 1);
+  }
+  onScreen(9.6, fitSelBar);
   // first: a line to choose at once (1.16.0, feature/hist-excel: ⋯ "Select" of a line: its sum and average at once)
   let selLast = null;
   function openHistSelect(first, many) {
@@ -103,7 +111,7 @@
     drawAllOlder();
     histSel = new Set(); // cache-ok: state (the lines selected)
     document.body.classList.add('hselect');
-    selBar.hidden = false;
+    selBar.hidden = false; fitSelBar();
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
     refreshSteps();
     document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) the lines are 32 px narrower beside their boxes: "× 10⁶⁰" was cut to "× 10⁶")

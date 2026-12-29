@@ -44,17 +44,21 @@
     if (still || !moved) return;
     if (end) toEnd(); else if (at) box.scrollTop += at.getBoundingClientRect().top - y;
   }
-  // what can be looked for, in the box, or only "Search" where it would be cut (320 px, a long language)
+  // the row above the lines. With the large letters of the phone (200 %) "Select" left no room for what is typed on a narrow one (0 px in German at 320 px): the box has a row of its own then, as
+  // soon as four digits beside × and the number found would not be seen. And what can be looked for, in the box, or only "Search" where it would be cut
+  const long = (text, size) => { const s = io.el('span', { class: 'hs-try', text }); s.style.fontSize = size + 'px'; io.bar.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; }; // (as it is drawn, with the letters of the phone)
   function hint() {
     if (!wide.on || !io.input.offsetWidth) return;
-    const s = getComputedStyle(io.input), c = document.createElement('canvas').getContext('2d');
-    if (c) c.font = s.fontWeight + ' 15px ' + s.fontFamily;
-    io.input.placeholder = c && c.measureText(io.say.hint).width > io.input.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4 ? io.say.search : io.say.hint; // num-ok: draw
+    io.bar.classList.remove('hs-two');
+    io.bar.classList.toggle('hs-two', io.input.offsetWidth - 81 < long(io.input.value ? '0000' : '0000 (00)', 16)); // num-ok: draw (81: its picture, × and its edges)
+    const s = getComputedStyle(io.input);
+    io.input.placeholder = long(io.say.hint, 15) > io.input.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4 ? io.say.search : io.say.hint; // num-ok: draw
   }
   // what stands above the lines, for the lines there are now. Also after the history was drawn again (a line deleted, pinned, undone, the older lines): the words of the search go on for the new lines
   function look() {
     watch.disconnect();
     if (!wide.on) return;
+    io.unkeep(); // (a calculation that went on when it was opened and is done now: its line is shown here, not kept in the field that is not seen)
     const none = !io.lines().length;
     if (none) io.clear();
     io.input.disabled = io.select.disabled = none;
@@ -115,6 +119,11 @@
       btn().setAttribute('aria-expanded', 'false');
       // (the box of the line being edited touched: its keys)
       io.box.addEventListener('focusin', (e) => { if (wide.on && e.target.closest('.h-live')) wide.close(); });
+      // (a keyboard: what is typed is a calculation. The calculator is back with its caret before the letter goes in; not in the box to search in, nor while lines are chosen or something is over it)
+      document.addEventListener('keydown', (e) => {
+        if (!wide.on || e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.target.closest('input, textarea, select, [contenteditable]')) return;
+        if (!document.querySelector('body.hselect, #sheet.open, #drawer.open, .panel.open')) wide.close();
+      });
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });
       QC.ui.onScreen(9.5, hint);
     }
