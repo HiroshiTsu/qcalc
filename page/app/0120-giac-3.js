@@ -1097,7 +1097,7 @@
     item._h = h;
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
-    placeNumbers(); // (1.16.2, R4)
+    if (h.n > 9) item.style.setProperty('--nd', String(h.n).length); placeNumbers(); // (2.4.0, K-3: the room of its number, style.css; 1.16.2, R4)
     if (histEdit && histEdit.h === h) queueLive(); // (1.16.2, E)
     // (1.16.0, feature/hist-excel) its number, and a line it refers to (#12) that is no longer in the history
     if (!h.n) numberLines();
@@ -1288,9 +1288,12 @@
     node.addEventListener('click', (e) => { if (performance.now() - bindLongPress.up > 700) onTap(e.target); });
     node.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  // (1.16.2, R4, the review of 11-24 21:43) The number of a line beside the first line of its answer, as the numbers of the
-  // rows of a spreadsheet (it was 42 px from the top, beside the expression when that took two lines or the text was larger):
-  // all read first, then all set, once a frame
+  // ((1.16.3, W2, the owner's choice of 11-25 06:02 and wish of 06:04) ⤢ under the ⋯ in every line that is more than the shortest: its
+  // expression or its answer on two lines or more (wrapped, or two answers), or something going past the edge (math, a matrix). Where the
+  // left column has no room for it, that line only gets a little higher; the shortest lines have none and keep their height.
+  // (2.4.0, K-3, D-236) The ⋯, the number and ⤢ have one place in every line, given by style.css alone (--hc, --nx, --nw): until then the
+  // number was put beside the first line of the answer here, and stood under the ⋯ in a line of two rows and beside it in one of one row.
+  // All read first, then all set, once a frame
   let numQ = false;
   function placeNumbers() {
     if (numQ) return;
@@ -1298,44 +1301,14 @@
     requestAnimationFrame(() => {
       numQ = false;
       const spots = [], over = wrapMode() === 'edge' ? '.mx, .r-line.math' : '.mx, .r-line.math, .h-expr, .h-res';
+      const tall = (b) => { const r = b && b.getBoundingClientRect(); return !!r && r.height > parseFloat(getComputedStyle(b).fontSize) * 1.75; };
       for (const it of histEl.querySelectorAll('.h-item')) {
-        const no = it.querySelector(':scope > .h-no'), res = it.querySelector(':scope > .h-res');
-        if (no && no.style.top && it.classList.contains('live')) no.style.top = ''; // ((2.2.2, NG-846) being edited, its answer is not shown: not the place it had beside it)
-        if (!no || !res || !res.offsetParent) continue;
-        // ((1.17.1, C①) a line in one row: its number in the row, nothing to place)
-        if (it.classList.contains('h-one') && !it.classList.contains('editing') && !it.classList.contains('live')) { if (no.style.top) no.style.top = ''; it.classList.remove('wv-on'); if (it.style.minHeight) it.style.minHeight = ''; continue; }
-        const line1 = res.querySelector('.r-line') || res;
-        let first = line1.getClientRects()[0];
-        if (!first) continue;
-        // ((1.16.4) a line of an answer higher than its box, which scrolls (thousands of digits that wrap): beside its first line,
-        // from its first character. The middle of the whole line went 10,000 px down for 30,000 digits, and the line of the history
-        // grew as high, empty, its answer out of sight. A line that fits its box (a matrix too) is placed as before)
-        if (line1 !== res && first.height > res.clientHeight + 1) {
-          const tw = document.createTreeWalker(line1, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() && !n.parentNode.closest('.katex-mathml, .sr-only') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
-          const tn = tw.nextNode();
-          if (tn) { const rg = document.createRange(); rg.setStart(tn, 0); rg.setEnd(tn, 1); const c = rg.getClientRects()[0]; if (c && c.height) first = c; }
-        }
-        const q = it.getBoundingClientRect(), top = q.top, more = it.querySelector(':scope > .h-more'), wv = it.querySelector(':scope > .h-wv');
-        // (under the ⋯, so that a tap on the number is the number's)
-        const y = Math.max(first.top - top + (first.height - no.offsetHeight) / 2, more ? more.getBoundingClientRect().bottom - top + 1 : 0);
-        // ((1.16.3, W2, the owner's choice of 11-25 06:02 and wish of 06:04) ⤢ under the number in every line that is more than
-        // the shortest: its expression or its answer on two lines or more (wrapped, or two answers), or something going past the
-        // edge (math, a matrix). Where the left column has no room for it, that line only gets a little higher (min-height);
-        // the shortest lines (one line of expression, one of answer) have none and keep their height)
-        const nh = no.offsetHeight, ex = it.querySelector(':scope > .h-expr');
-        const tall = (b) => { const r = b && b.getBoundingClientRect(); return !!r && r.height > parseFloat(getComputedStyle(b).fontSize) * 1.75; };
-        const want = !!wv && (tall(ex) || tall(res) || Array.from(it.querySelectorAll(over)).some((b) => b.scrollWidth > b.clientWidth + 2));
-        spots.push([no, y, wv, want, nh]);
+        const res = it.querySelector(':scope > .h-res');
+        if (!res || !res.offsetParent || !it.querySelector(':scope > .h-wv')) continue;
+        const one = it.classList.contains('h-one') && !it.classList.contains('editing') && !it.classList.contains('live'); // ((1.17.1, C①) a line in one row)
+        spots.push([it, !one && (tall(it.querySelector(':scope > .h-expr')) || tall(res) || Array.from(it.querySelectorAll(over)).some((b) => b.scrollWidth > b.clientWidth + 2))]);
       }
-      for (const [no, y, wv, want, nh] of spots) {
-        const it = no.parentNode;
-        it.classList.toggle('wv-on', want);
-        no.style.top = Math.max(0, Math.round(y)) + 'px';
-        if (!want) { if (it.style.minHeight) it.style.minHeight = ''; continue; }
-        const t = Math.round(y + nh + 4), hgt = 36;
-        wv.style.top = t + 'px'; wv.style.height = hgt + 'px';
-        it.style.minHeight = (t + hgt + 2) + 'px'; // (no effect on a line that is already as high)
-      }
+      for (const [it, want] of spots) it.classList.toggle('wv-on', want);
     });
   }
   window.addEventListener('resize', () => placeNumbers());

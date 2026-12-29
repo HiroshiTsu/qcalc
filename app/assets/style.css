@@ -1689,6 +1689,13 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* ------------------------------------------------------------ 1.12.0 (A2) */
 /* the menu of a history line: ⋯ at its left, where the right-aligned text leaves room */
 .h-item { position: relative; padding-left: 34px; }
+/* (2.4.0, K-3, D-236) ⋯ and #n side by side at the same place of every line, their middles on one height (--hc from the top of the line): of one row, of two, a matrix, being edited, chosen.
+   --hs: the size of the text of the line; --nw: the width of the number (--nd its digits, 0120: historyItem), 36 px at least */
+.h-item { --hs: calc(var(--hfs) * var(--lfs, 1)); --hc: calc(9px + 12px * var(--hs)); --nx: 34px; --nw: max(36px, calc(12.5px * var(--hs) * (var(--nd, 1) * .62 + 1.5) + 2px)); padding-top: 8px; }
+.h-item > :is(.h-expr, .h-note, .h-live) { padding-left: calc(var(--nx) + var(--nw) + 6px - 34px); }
+.h-item:not(.h-one) > .h-res { margin-top: 4px; } /* (a wide answer is clear of the number over its beginning) */
+body.hselect .h-item { --nx: 40px; }
+body.hselect .h-item > :is(.h-expr, .h-note, .h-live) { padding-left: calc(var(--nx) + var(--nw) + 6px - 44px); }
 .h-more {
   position: absolute; left: -6px; top: 2px; width: 40px; height: 40px;
   border: 0; border-radius: 20px; background: transparent; color: var(--muted);
@@ -1702,9 +1709,8 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .h-no:active { color: var(--accent); }
 /* ((2.3.0, feature/hist-grip-230, the owner of 12-24 18:11) the number is seen as the button it is, and is as large as one for a thick finger: 36 px wide at least, 48 x 48 to touch in a
    line of one row (it was 16 px of plain text, 26 px wide to touch, between the menu and the expression) */
-.h-no { left: -6px; min-width: 36px; max-width: none; padding: .32em .4em; box-sizing: border-box; text-align: center; line-height: 1.15; background: var(--surface); color: var(--accent); border: 1px solid var(--line); border-radius: 9px; }
-.h-no::before { left: -8px; right: -8px; top: -1px; bottom: -10px; }
-.h-item:has(+ .h-steps) > .h-no::before { bottom: -1px; } /* (the buttons of the next steps stand right under the number: its area went over a narrow one, Korean and Chinese) */
+.h-no { left: var(--nx); top: var(--hc); transform: translateY(-50%); width: var(--nw); max-width: none; padding: .32em .4em; box-sizing: border-box; text-align: center; line-height: 1.15; background: var(--surface); color: var(--accent); border: 1px solid var(--line); border-radius: 9px; }
+.h-no::before { left: -2px; right: -10px; top: -12px; bottom: -12px; }
 .h-no:active { background: var(--accent-soft); }
 .h-no:disabled { background: none; border-color: transparent; color: var(--num); }
 body.hselect .h-no { pointer-events: none; }
@@ -1712,13 +1718,10 @@ body.hselect .h-no { pointer-events: none; }
    now: its number, the expression (gray, as wide as the room left: a tap there edits the line) and the answer (bold: a tap puts
    it in), 48 px high at least. A line that does not fit, a matrix, the exact and the approximate answers, a line with a note or a
    message, the line being edited: two rows as before (app.js oneLines) */
-.h-item.h-one:not(.editing):not(.live) { display: flex; align-items: stretch; column-gap: .45em; min-height: 48px; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
-.h-item.h-one:not(.editing):not(.live) > .h-no { position: relative; top: 0 !important; left: 0; order: -1; flex: 0 0 auto; align-self: center; max-width: none; } /* (relative: its area to touch, ::before, stays around it) */
-.h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -12px; bottom: -12px; left: -2px; right: -10px; }
-.h-item.h-one:not(.editing):not(.live) > .h-expr { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; padding-top: .25em; }
+.h-item.h-one:not(.editing):not(.live) { display: flex; align-items: stretch; column-gap: .45em; min-height: max(48px, calc(2 * var(--hc) + 4px)); box-sizing: border-box; padding: 1px 4px 4px calc(var(--nx) + var(--nw) + .45em); }
+.h-item.h-one:not(.editing):not(.live) > .h-expr { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; padding-top: .25em; padding-left: 0; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr > .wr { flex: 0 0 auto; }
 .h-item.h-one:not(.editing):not(.live) > .h-res { flex: 0 0 auto; display: flex; align-items: center; margin-top: 0; white-space: nowrap; max-height: none; overflow: visible; }
-.h-item.h-one:not(.editing):not(.live) > .h-more { top: 5px; }
 .h-more:active { background: var(--surface-2); }
 #btn-hist { flex: 0 0 auto; color: var(--text); }
 .bar .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1794,7 +1797,7 @@ input.search { min-height: 48px; box-sizing: border-box; }
 .h-more { width: 48px; height: 48px; left: -10px; top: -4px; border-radius: 24px; }
 /* (1.16.2, R4) the number beside the first line of the answer, under the ⋯: the ⋯ 38 px high, so that a tap on the number
    is the number's (app.js placeNumbers keeps the number under it) */
-.h-more { height: 38px; padding-bottom: 6px; }
+.h-more { height: 38px; padding: 0; top: calc(var(--hc) - 19px); }
 /* the phone's font size, in the panels (app.js applyTextSize: up to 1.15 times) */
 .panel-body { zoom: var(--pfs, 1); }
 /* Large screens and landscape (1.12.0): two columns, the history and the input field on the
@@ -1883,11 +1886,11 @@ body.hsearching .bar > .title, body.hsearching .bar > .chips, body.hsearching #b
 .hs-count.hs-count-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.hselect .h-item { padding-left: 44px; }
 /* (1.16.2) the box at the top of the line, above its number (#4 under the box of a line of two answers, centred) */
-body.hselect .h-item::before { content: ""; position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 6px; box-sizing: border-box; }
+body.hselect .h-item::before { content: ""; position: absolute; left: 12px; top: calc(var(--hc) - 10px); width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 6px; box-sizing: border-box; }
 body.hselect .h-item.sel { background: var(--surface-2); }
 :root:not(.dark):not([data-skin]) body.hselect .h-item.sel { background: var(--surface); } /* (2.3.0: on the history's own color --surface-2 was nearly the same) */
 body.hselect .h-item.sel::before { background: var(--accent); border-color: var(--accent); }
-body.hselect .h-item.sel::after { content: "✓"; position: absolute; left: 15px; top: 11px; color: var(--accent-text); font-size: 15px; font-weight: 700; }
+body.hselect .h-item.sel::after { content: "✓"; position: absolute; left: 15px; top: calc(var(--hc) - 11px); color: var(--accent-text); font-size: 15px; font-weight: 700; }
 body.hselect .h-item .h-more { visibility: hidden; }
 .hselbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.12); padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 10px; align-items: flex-end; }
 .hselbar[hidden] { display: none; }
@@ -2400,7 +2403,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .sl-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .sl-field .sheet-input { margin: 0; width: 100%; box-sizing: border-box; }
 /* (1.15.0) the next steps under the newest answer: one row of buttons that scrolls sideways */
-.h-steps { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin: -2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.h-steps { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; margin: -2px 0 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .h-steps::-webkit-scrollbar { display: none; }
 .step-chip { flex: 0 0 auto; min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .step-chip:active { background: var(--line); }
@@ -2568,13 +2571,13 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* ------------------------------------------------------------ 1.16.3 */
 /* (W2, the review of 11-25 05:42 and the owner's choice of 06:02) ⋯ a little darker and larger, easier to find; ⤢ "View whole"
    in the left column under the number, in the lines that are more than the shortest (two lines of expression or answer, or
-   something past the edge; the owner's wish of 06:04): app.js placeNumbers sets .wv-on, the places and a least height */
+   something past the edge; the owner's wish of 06:04): app.js placeNumbers sets .wv-on */
 .h-more { color: var(--num); }
 .h-more::before { font-size: 25px; font-weight: 700; }
-.h-wv { display: none; position: absolute; left: -10px; width: 48px; height: 34px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--num); font-size: calc(17px * min(var(--hfs), 1.3)); font-weight: 700; line-height: 1; font-family: inherit; cursor: pointer; }
+.h-wv { display: none; position: absolute; left: -10px; top: calc(var(--hc) + 19px); width: 48px; height: 36px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--num); font-size: calc(17px * min(var(--hfs), 1.3)); font-weight: 700; line-height: 1; font-family: inherit; cursor: pointer; }
 .h-item.wv-on > .h-wv { display: block; }
+.h-item.wv-on { box-sizing: border-box; min-height: calc(var(--hc) + 58px); }
 .h-wv:active { background: var(--surface-2); }
-.h-item.wv-on > .h-no::before { bottom: -4px; }
 body.hselect .h-item .h-wv { visibility: hidden; pointer-events: none; }
 /* (F1, the owner's wishes of 11-25 05:36 and 05:54) wrapping, html[data-wrap]: edge (the default), chars (--wrapch characters, as
    many digits wide, at least the width of the screen; longer lines scroll sideways), none (nothing breaks, it scrolls) */
@@ -4082,3 +4085,10 @@ html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) *
 .sheet button.lm-more::after { content: " ›"; }
 .sheet button.lm-more[aria-expanded="true"]::after { content: " ⌄"; }
 .sheet .lm-rest[hidden] { display: none; }
+/* (K-3) the field while nothing is typed: one row of 48 px, the rows of the reading and of the answer only with something in them; after = the row over the kept expression only as high as what is in it */
+.entry:not(.natural, .kept):has(#expr:placeholder-shown) > .preview:empty { display: none; }
+.entry:not(.natural):has(#expr:placeholder-shown) > .parsed-row, .entry.kept > .parsed-row { min-height: 0; }
+.entry:not(.natural, .textbook, .kept) #expr:placeholder-shown { padding-top: 8px; }
+.entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
+.entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
+.entry > .parsed-row > .parsed:empty { min-height: 0; }
