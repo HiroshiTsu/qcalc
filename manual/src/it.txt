@@ -28,6 +28,15 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :tip: Tocca una risposta nella cronologia: va nel campo di inserimento, al punto del cursore ([Toccare per inserire un risultato](#tap-insert)).
 :mistake: La lettera x è una variabile, non «per». Moltiplica con il tasto × (o *).
 
+## new-2-4 | Novità della 2.4
+Con QCalc 2.4 serve meno lavoro per correggere ciò che scrivi e le righe della cronologia. La cronologia si apre a tutto schermo, e trovi una riga dal suo giorno o da una parola.
+- **Modificare una riga**: tocca un’espressione della cronologia, cambiala e tocca [[Replace]]: l’espressione e la sua risposta si aggiornano al loro posto. [[!Nuova riga]] conserva anche la riga di prima, e [[Cancel]] non cambia nulla ([Modificare una riga della cronologia](#edit-line)).
+- **↶, un tasto alla volta**: ↶ annulla ciò che hai scritto nel campo di inserimento, un tasto alla volta, e ↷ lo ripristina. Si possono annullare anche un suggerimento, un testo incollato e AC ([Cancellare e annullare](#undo)).
+- **Il menu di una riga**: ⋯ su una riga si apre con sei pulsanti in alto: modificare, copiare, mettere nell’espressione, scegliere, fissare ed eliminare. Il resto è sotto ([Cronologia e memoria](#history)).
+- **Il campo di inserimento e i numeri di riga**: finché è vuoto, il campo di inserimento è più basso e della cronologia si vede circa una riga in più. ⋯ e il numero (#5) sono nello stesso posto in ogni riga.
+- **La cronologia a tutto schermo**: il pulsante con l’orologio (🕘) apre tutta la cronologia, divisa in oggi, ieri e per data. Scrivi una parola nella casella in alto per cercarla nelle espressioni, nelle risposte e nelle note. [[!Torna alla calcolatrice]] ti riporta a ciò che stavi scrivendo ([Cronologia e memoria](#history)).
+- **Risposte corrette**: `mean([1E9 2])` dà 500000001 (nella 2.3.1 dava 1000000002) e `diff(2 x 3, x)` dà 6 (nella 2.3.1 dava 0).
+
 ## new-2-3-1 | Novità della 2.3.1
 QCalc 2.3.1 calcola ciò che scrivi come lo dici, ha 148 valute e chiede che cosa intendi quando un’espressione può avere due significati.
 - **Calcoli come li dici**: la paga oraria, gli sconti e le divisioni del conto (`8 ore a 15 euro l’ora`, `100 euro meno il 20%`, `100 euro divisi per 4 persone`) e i numeri in lettere (`mezzo milione`, `due ore e mezza in minuti`) vengono calcolati ([Come vengono lette le espressioni](#reading)).

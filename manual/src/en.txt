@@ -28,6 +28,15 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-2-4 | What is new in 2.4
+With QCalc 2.4 it takes less work to correct what you typed and the lines of the history. The history opens on the whole screen, where you find a line by its day or by a word.
+- **Editing a line**: tap an expression in the history, change it and press [[Replace]]: the expression and its answer are updated in place. [[!New line]] keeps the old line too, and [[Cancel]] changes nothing ([Editing a line of the history](#edit-line)).
+- **↶, one key at a time**: ↶ takes back what you typed in the input field, one key at a time, and ↷ puts it back. A suggestion, a paste and AC can be taken back too ([Deleting and undoing](#undo)).
+- **The menu of a line**: ⋯ on a line opens with six buttons at the top: edit, copy, put into the expression, select, pin and delete. Everything else is below them ([History and memory](#history)).
+- **The input field and the line numbers**: the input field is lower while it is empty, so about one more line of the history shows. ⋯ and the number (#5) are in the same place on every line.
+- **The wide history**: the clock button (🕘) opens the history on the whole screen, with its lines under today, yesterday and their dates. Type a word in the box at the top to look for it in the expressions, answers and notes. [[!Back to the calculator]] takes you back to what you were typing ([History and memory](#history)).
+- **Corrected answers**: `mean([1E9 2])` is 500000001 (2.3.1 gave 1000000002), and `diff(2 x 3, x)` is 6 (2.3.1 gave 0).
+
 ## new-2-3-1 | New in 2.3.1
 QCalc 2.3.1 works out calculations written the way you say them, has 148 currencies, and asks which you mean when an expression can be read in two ways.
 - **Calculations the way you say them**: hourly pay, discounts and shares (`8 hours at $15 an hour`, `20% off 100 dollars`, `$100 split 4 ways`) and numbers in words (`half a million`, `2 and a half hours to min`) are worked out ([How expressions are read](#reading)).

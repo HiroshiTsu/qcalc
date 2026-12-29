@@ -28,6 +28,15 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 :tip: Toque em uma resposta do histórico: ela vai para o campo de entrada, na posição do cursor ([Tocar para inserir um resultado](#tap-insert)).
 :mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
 
+## new-2-4 | Novidades da 2.4
+Com o QCalc 2.4, dá menos trabalho corrigir o que você digitou e as linhas do histórico. O histórico abre em tela cheia, e você acha uma linha pelo dia ou por uma palavra.
+- **Editar uma linha**: toque em uma expressão do histórico, altere e toque em [[Replace]]: a expressão e a resposta são atualizadas no mesmo lugar. [[!Nova linha]] mantém também a linha anterior, e [[Cancel]] não muda nada ([Editar uma linha do histórico](#edit-line)).
+- **↶, uma tecla por vez**: ↶ desfaz o que você digitou no campo de entrada, uma tecla por vez, e ↷ refaz. Uma sugestão, um texto colado e AC também podem ser desfeitos ([Apagar e desfazer](#undo)).
+- **O menu de uma linha**: ⋯ em uma linha abre com seis botões no alto: editar, copiar, pôr na expressão, escolher, fixar e excluir. O resto fica embaixo ([Histórico e memória](#history)).
+- **O campo de entrada e os números das linhas**: enquanto está vazio, o campo de entrada fica mais baixo, e aparece mais ou menos uma linha a mais do histórico. ⋯ e o número (#5) ficam no mesmo lugar em todas as linhas.
+- **O histórico em tela cheia**: o botão do relógio (🕘) abre todo o histórico, separado em hoje, ontem e por data. Digite uma palavra na caixa do alto para procurá-la nas expressões, nas respostas e nas notas. [[!Voltar à calculadora]] leva você de volta ao que estava digitando ([Histórico e memória](#history)).
+- **Respostas corrigidas**: `mean([1E9 2])` dá 500000001 (na 2.3.1 dava 1000000002), e `diff(2 x 3, x)` dá 6 (na 2.3.1 dava 0).
+
 ## new-2-3-1 | Novidades da 2.3.1
 O QCalc 2.3.1 faz as contas do jeito que você fala, tem 148 moedas e pergunta o que você quer dizer quando uma expressão pode ter dois sentidos.
 - **Contas do jeito que você fala**: valor por hora ou por quilo, descontos e divisão da conta (`3 quilos a 5 reais o quilo`, `100 reais menos 20%`, `100 reais divididos por 4 pessoas`) e números por extenso (`meio milhão`, `duas horas e meia em minutos`) são calculados ([Como as expressões são lidas](#reading)).

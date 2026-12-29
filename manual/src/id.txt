@@ -28,6 +28,15 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-4 | Yang baru di 2.4
+Dengan QCalc 2.4, memperbaiki ketikan dan baris riwayat jadi lebih ringkas. Riwayat terbuka satu layar penuh, dan sebuah baris bisa dicari lewat harinya atau lewat sebuah kata.
+- **Mengedit baris**: ketuk ekspresi di riwayat, ubah, lalu tekan [[Replace]]: ekspresi dan jawabannya diperbarui di tempat yang sama. [[!Baris baru]] tetap menyimpan baris lama, dan [[Cancel]] tidak mengubah apa pun ([Mengedit baris riwayat](#edit-line)).
+- **↶, satu tombol demi satu tombol**: ↶ membatalkan ketikan di kolom input satu tombol setiap kali, dan ↷ mengembalikannya. Saran, tempelan, dan AC juga bisa dibatalkan ([Menghapus dan mengurungkan](#undo)).
+- **Menu baris**: ⋯ pada baris terbuka dengan enam tombol di atas: edit, salin, masukkan ke ekspresi, pilih, sematkan, dan hapus. Yang lain ada di bawahnya ([Riwayat dan memori](#history)).
+- **Kolom input dan nomor baris**: selama kosong, kolom input lebih pendek sehingga riwayat terlihat kira-kira satu baris lebih banyak. ⋯ dan nomor (#5) ada di tempat yang sama di setiap baris.
+- **Riwayat satu layar penuh**: tombol jam (🕘) membuka seluruh riwayat, dikelompokkan menurut hari ini, kemarin, dan tanggal. Ketik sebuah kata di kotak atas untuk mencarinya di ekspresi, jawaban, dan catatan. [[!Kembali ke kalkulator]] membawa Anda kembali ke ketikan tadi ([Riwayat dan memori](#history)).
+- **Jawaban yang diperbaiki**: `mean([1E9 2])` adalah 500000001 (di 2.3.1: 1000000002), dan `diff(2 x 3, x)` adalah 6 (di 2.3.1: 0).
+
 ## new-2-3-1 | Yang baru di 2.3.1
 QCalc 2.3.1 menghitung apa yang Anda ketik seperti cara Anda mengucapkannya, punya 148 mata uang, dan bertanya jika ekspresi bisa punya dua arti.
 - **Hitungan seperti cara Anda mengucapkannya**: diskon dan patungan (`diskon 20% dari 100000 rupiah`, `Rp 100000 dibagi 4 orang`) serta bilangan dalam kata (`setengah juta`, `dua setengah jam ke menit`) dihitung ([Cara ekspresi dibaca](#reading)).

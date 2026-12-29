@@ -28,6 +28,15 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 :tip: Tippe auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multipliziere mit der Taste × (oder *).
 
+## new-2-4 | Neu in 2.4
+Mit QCalc 2.4 korrigierst du Tippfehler und Zeilen des Verlaufs mit weniger Aufwand. Der Verlauf öffnet sich auf dem ganzen Bildschirm, und du findest eine Zeile über ihren Tag oder ein Wort.
+- **Eine Zeile bearbeiten**: Tippe im Verlauf auf einen Ausdruck, ändere ihn und drücke [[Replace]]: Ausdruck und Ergebnis werden an derselben Stelle erneuert. Mit [[!Neue Zeile]] bleibt auch die alte Zeile erhalten, [[Cancel]] ändert nichts ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
+- **↶, Taste für Taste**: ↶ nimmt im Eingabefeld eine Taste nach der anderen zurück, ↷ stellt sie wieder her. Auch ein Vorschlag, ein eingefügter Text und AC lassen sich zurücknehmen ([Löschen und rückgängig machen](#undo)).
+- **Das Menü einer Zeile**: ⋯ an einer Zeile zeigt oben sechs Tasten: bearbeiten, kopieren, in den Ausdruck einsetzen, auswählen, anheften und löschen. Alles andere steht darunter ([Verlauf und Speicher](#history)).
+- **Eingabefeld und Zeilennummern**: Solange das Eingabefeld leer ist, ist es niedriger, und vom Verlauf ist etwa eine Zeile mehr zu sehen. ⋯ und die Nummer (#5) stehen in jeder Zeile an derselben Stelle.
+- **Der große Verlauf**: Die Taste mit der Uhr (🕘) öffnet den Verlauf auf dem ganzen Bildschirm, geordnet nach heute, gestern und Datum. Gib oben ein Wort ein, um es in Ausdrücken, Ergebnissen und Notizen zu suchen. [[!Zurück zum Rechner]] bringt dich zu deiner angefangenen Eingabe zurück ([Verlauf und Speicher](#history)).
+- **Korrigierte Ergebnisse**: `mean([1E9 2])` ist 500000001 (in 2.3.1: 1000000002), und `diff(2 x 3, x)` ist 6 (in 2.3.1: 0).
+
 ## new-2-3-1 | Neu in 2.3.1
 QCalc 2.3.1 rechnet mit Eingaben, wie man sie sagt, kennt 148 Währungen und fragt nach, wenn ein Ausdruck zwei Bedeutungen haben kann.
 - **Rechnungen, wie man sie sagt**: Stundenlohn, Rabatt und Aufteilung (`8 Stunden zu 15 Euro die Stunde`, `20% Rabatt auf 100 Euro`, `100 Euro durch 4 Personen`) und Zahlen in Worten (`eine halbe Million`, `zweieinhalb Stunden in Minuten`) werden berechnet ([Wie Ausdrücke gelesen werden](#reading)).

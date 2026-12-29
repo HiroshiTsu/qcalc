@@ -28,6 +28,15 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
+## new-2-4 | Novedades de 2.4
+Con QCalc 2.4 cuesta menos corregir lo que escribes y las líneas del historial. El historial se abre a pantalla completa, y encuentras una línea por su día o por una palabra.
+- **Editar una línea**: toca una expresión del historial, cámbiala y presiona [[Replace]]: la expresión y su resultado se actualizan en su sitio. [[!Línea nueva]] conserva también la línea anterior, y [[Cancel]] no cambia nada ([Editar una línea del historial](#edit-line)).
+- **↶, tecla a tecla**: ↶ deshace lo que escribiste en el campo de entrada, una tecla cada vez, y ↷ lo rehace. También se deshacen una sugerencia, un texto pegado y AC ([Borrar y deshacer](#undo)).
+- **El menú de una línea**: ⋯ en una línea se abre con seis botones arriba: editar, copiar, poner en la expresión, elegir, fijar y eliminar. Lo demás está debajo ([Historial y memoria](#history)).
+- **El campo de entrada y los números de línea**: mientras está vacío, el campo de entrada es más bajo y se ve más o menos una línea más del historial. ⋯ y el número (#5) están en el mismo lugar en todas las líneas.
+- **El historial a pantalla completa**: el botón del reloj (🕘) abre todo el historial, ordenado por hoy, ayer y fechas. Escribe una palabra en el cuadro de arriba para buscarla en las expresiones, los resultados y las notas. [[!Volver a la calculadora]] te devuelve a lo que estabas escribiendo ([Historial y memoria](#history)).
+- **Resultados corregidos**: `mean([1E9 2])` da 500000001 (en 2.3.1 daba 1000000002) y `diff(2 x 3, x)` da 6 (en 2.3.1 daba 0).
+
 ## new-2-3-1 | Novedades de la 2.3.1
 QCalc 2.3.1 calcula lo que escribes tal como lo dices, tiene 148 monedas y pregunta qué quieres decir cuando una expresión se puede leer de dos formas.
 - **Cálculos tal como los dices**: el pago por hora, los descuentos y los repartos (`8 horas a 15 euros la hora`, `100 euros menos el 20%`, `100 euros entre 4 personas`) y los números escritos con palabras (`medio millón`, `dos horas y media en minutos`) se calculan ([Cómo se leen las expresiones](#reading)).
