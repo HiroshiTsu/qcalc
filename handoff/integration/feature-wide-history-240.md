@@ -65,4 +65,5 @@
 - **動きは変えない作り直し**：広い履歴を QC の script（qc-wide.js、QC.wide）にした。ページの名前は 0405 が 1 度だけ渡す（QC.wide.start）。ほかの部品は QC.wide.close() などを呼ぶ。script を読まない試験のため、qc-num.js に何もしない QC.wide を置いた（QC.now と同じ形）。
 - 数：parts の cross 2462 → **2435**（上限 2444）、lets 124 → 121、ratchet の shared 605 → **604**（上限 604）。shared の 1 つは IP-7 の commaMode の分で、0170 の argContext が argSep() を使う様にして減らした（同じ文字「;」「,」）。
 - 別のコミットの直し 2 つ：①「Search…」の文が、IT の道具の「探索」と同じ ID を使っていた（フランス語・韓国語で意味が違う。i18n-ids の検査も落ちる）。②広い履歴の上に開いた画面から式に入れた時、その画面のカーソルを取らない。
-- 流した物：WH 11、test-onetap230 5、test-inputhist220、test-savedwhat231、npm test 876、typecheck、ratchet、parts、types 198、map、i18n-ids。tests/refactor の関係する 39 本（落ちる 4 本は test/merge-240 でも同じに落ちる：chatgpt-review-221・math3d・measured-size-222・review7-stats-input）。
+- 流した物：WH 11、test-onetap230 5、test-savedwhat231 5、npm test 876、typecheck、ratchet、parts、types 198、map、i18n-ids。tests/refactor の関係する 39 本（落ちる 4 本は test/merge-240 でも同じに落ちる：chatgpt-review-221・math3d・measured-size-222・review7-stats-input）。
+- test-inputhist220 は IH06 で止まる（IH04・IH05・IH07 はその後ろなので、この枝では流れていない）。test/merge-240 でも同じ所で止まる：行のメニューの「Select: …」を言葉で探す試験で、K-2 の新しいメニューに合わせる直しが要る。
