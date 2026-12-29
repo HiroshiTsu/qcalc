@@ -1023,6 +1023,8 @@
   insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
+    // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
+    if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart)) : history.length))) { insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); return; } // num-ok: count
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
@@ -1037,6 +1039,7 @@
       text = keptGoesOn.from(text);
     }
     const sel = v.slice(s, e); if (stepOver(f, text)) { targetChanged(); return; }
+    if (sel && sel !== '□' && text === '(') { text = '()'; back = 1; } // (2.4.0: the part selected in brackets, as √ takes it; it was gone)
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
       // a template with boxes: the selection fills the first one ((□)/(□) + "3x" -> (3x)/(□))
       text = text.replace('□', sel);
@@ -1195,6 +1198,7 @@
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
+    if (text === '(' && !kept && !ML.el.selectionIsCollapsed && !/placeholder/.test(ML.el.getValue(ML.el.selection, 'latex'))) { text = '()'; back = 1; }
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
@@ -1374,7 +1378,7 @@
       }
       if (t.indexOf('delete') === 0) releaseKept('edit');
     }
-    if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
+    if (e.inputType === 'insertText' && e.data === '(' && !kept && exprEl.selectionStart !== exprEl.selectionEnd) { e.preventDefault(); insert('(', 0); } else if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
   // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
   exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
@@ -1447,7 +1451,7 @@
     // ((1.16.2, S1, the review of 11-24 22:22) the highest it can be is also what style.css allows (3.9em: smaller with R2's
     // smaller text) and what the screen leaves: when the expression does not fit, the field scrolls with a finger, with a thin
     // bar; it was hidden (scrollHeight 95, clientHeight 71) and the start of the expression could not be brought back)
-    const h = exprEl.scrollHeight, css = parseFloat(getComputedStyle(exprEl).maxHeight) || Infinity;
+    exprEl.style.maxHeight = ''; const h = exprEl.scrollHeight, cs = getComputedStyle(exprEl), low = parseFloat(cs.maxHeight) || Infinity, two = Math.ceil(2.5 * parseFloat(cs.fontSize)) + 4, css = low > 1 && low < two ? two : low; if (css !== low) exprEl.style.maxHeight = css + 'px'; // num-ok: draw (2.4.0: two whole lines with the text of the phone at 200 %, whose em is that of 100 %: 1.3 lines were seen)
     const max = Math.min(css, Math.round((liveCellOn ? 44 : 110) * textScale())); // (1.16.2, E2: one line while typing in the line)
     exprEl.style.height = Math.min(h, max) + 'px';
     exprEl.style.overflowY = h > max + 1 || exprEl.scrollHeight > exprEl.clientHeight + 1 ? 'auto' : 'hidden';

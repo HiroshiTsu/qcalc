@@ -1,6 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { own } from './symbols.ts';
+import { outsideTexts } from './lex.ts';
 import { UNREAD, parse, parts, properFraction, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, isBare, takingOf } from './functions.ts';
@@ -289,7 +290,7 @@ export function notices(t: string): Notice | null {
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
  * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1; minus-ten: 1.5×10-3 as 1.5×10 − 3, NG-343; in-to: 5 ft in cm as 5 ft to cm, D-181). */
-export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten' | 'minus-ten' | 'in-to'; readonly part: string; readonly name?: string };
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten' | 'minus-ten' | 'in-to' | 'unopened'; readonly part: string; readonly name?: string };
 // the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
 const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 /** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
@@ -338,7 +339,10 @@ export function readings(t: string): readonly Reading[] {
   if (word) out.push({ kind: 'word', part: word });
   const to = tree && tree.tree.k === 'to' ? withTo(t.slice(tree.tree.x.b)) : '';
   if (to) out.push({ kind: 'in-to', part: t.trim(), name: of((tree!.tree as { x: Tree }).x).trim() + to }); // (as typed: 3 L to quarts, not to liq_qt)
-  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
+  // (2.4.0: 1+2) is worked out as (1+2): said, a ")" may be one too many or its "(" forgotten)
+  let deep = 0, low = 0; for (const c of outsideTexts(t)) { deep += c === '(' ? 1 : c === ')' ? -1 : 0; low = Math.min(low, deep); }
+  if (low) out.push({ kind: 'unopened', part: t.trim(), name: '('.repeat(-low) + t.trim() + ')'.repeat(deep - low) });
+  const ORDER = ['unopened', 'word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
 }

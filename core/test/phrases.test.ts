@@ -161,3 +161,8 @@ test('IP-7 (2.4.0): the key of the comma tapped twice before a digit, and not a 
   for (const t of ['1,,5', '3×1,,5+2', 'max(1,,5)']) assert.ok(commaTwice(t), t);
   for (const t of ['1,5', '1;,5', '1, ,5', '[4,21,"comma",4]', '"a,,5"', "[1,'x',2]"]) assert.ok(!commaTwice(t), t);
 });
+test('the power of a bracket after sine of (2.4.0): sine of (30°)^2, ((1+3)×2)², ^-1 were refused', () => {
+  const read = (t: string): string => (parse(t).k === 'refused' ? '' : t);
+  for (const [t, want] of [['sine of (30°)^2', 'sin((30°)^2)'], ['cosine of ((1+3)×2)²', 'cos(((1+3)×2)²)'], ['the tangent of (1+3)^-1', 'tan((1+3)^-1)'], ['2 × sine of (30°)^(2) + 1', '2 × sin((30°)^(2)) + 1']] as const) assert.equal(phraseExpr(t, read), want, t);
+  for (const t of ['sine of (30°)^2.5', 'sine of (30°)^2^3', 'sine of (2)(3)^2']) assert.equal(phraseExpr(t, read), '', t);
+});

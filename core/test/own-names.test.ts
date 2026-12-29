@@ -126,3 +126,8 @@ test('OF-3 (after 2.3.1) one called sen or tg in the textbook input: read back a
   for (const [l, , built] of rows) assert.equal(flat(read(l)), built, l);
   useDefined(() => [], (n) => n === 'sen' || n === 'tg'); try { for (const [l, own] of rows) assert.equal(flat(read(l)), own, l); } finally { useDefined(null); }
 });
+test('a money beside a shorter name of the user\'s in its letters (2.4.0): 100 USD with a variable US was no known unit', () => {
+  all(['US'], { '100 USD': '100*USD', '100 USD to EUR': '(100*USD) to EUR', '5 US': '5*US', 'US × USD': 'US*USD', 'USx': 'US*x' });
+  all(['EU', 'do'], { '5 EUR': '5*EUR', '5 dollars': '5*dollars', '5 euros': '5*euros' });
+  all(['USD', 'US'], { 'USD + 1': 'USD__v+1' });
+});
