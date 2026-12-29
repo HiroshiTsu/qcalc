@@ -816,7 +816,7 @@
   const PH_EQ = { uam3: ['{v}^2 - {v0}^2', '2*{a}*{x}'], fallv: ['{v}^2', '2*{g}*{h}'], lens: ['1/{a} + 1/{b}', '1/{f}'] };
   // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
   const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
-  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
+  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.calcSure({ expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
   // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
   async function physGate(F, find, known, calc, found) {
     // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
@@ -825,10 +825,14 @@
     const all = Object.assign({}, known, { [find]: long ? `(${found.dec} ${unit})` : unit === '°' ? `((${calc}) × 1 rad)` : '(' + calc + ')' }), put = (e) => QalcCore.vars.constantsKept(QalcCore.angles.radians(e, 'rad')).replace(/\{(\w+)\}/g, (m, k) => all[k]);
     const [a, b] = (PH_EQ[id] || ['{' + vars[0][0] + '}', forms[vars[0][0]][1]]).map(put), asks = [['', !PH_EQ[id] && find === vars[0][0] ? '0' : `sgn(abs((${a}) − (${b})) − 10^(−9) × ` + (long ? `abs(${a}))` : `(abs(${a}) + abs(${b})))`), 0]];
     for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
-    const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
-    const k = kindOf(r);
-    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
-    const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+    // ((2.4.0, fix/review-graph-240) not equal with 30 digits: asked with more, as a small part beside a large one is lost (v₀ = 1E30 m/s, its square beside 2ax)
+    let got = /** @type {string[]} */ ([]);
+    for (const precision of long ? [15] : [30, 150, 400]) {
+      const k = kindOf(await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision, units: 'base' }));
+      if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
+      got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+      if (/^(?:0|-1)$/.test(got[0])) break;
+    }
     const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
     return QalcCore.gate.gate('answer', found, () => {
       const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;

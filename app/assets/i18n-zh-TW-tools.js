@@ -3250,6 +3250,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱：無法再合併，所以是質蘊涵項。表中 ◎ 表示包含該 1 的質蘊涵項只有一個（必要質蘊涵項，已標色），○ 表示還有其他質蘊涵項包含它。",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "變數最多 {0} 個（此式有 {1} 個）",
+    "t.not-enough-variable-names.29a52f": "變數名稱不足，已補上 {0}",
     "t.bit-strings-and-names-cannot.677afd": "位元串與變數不能混用",
     "t.bit-strings-of-up-to-64-bits.946ed6": "位元串最多 64 位元",
     "t.if-and-only-if.988c76": "若且唯若",

@@ -3250,6 +3250,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱ : plus regroupé, donc un impliquant premier. Dans la table : ◎ le seul premier pour ce 1 (essentiel, marqué), ○ un autre premier qui le couvre.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Jusqu’à {0} variables (celle-ci en a {1})",
+    "t.not-enough-variable-names.29a52f": "Noms de variables insuffisants : {0} ajouté",
     "t.bit-strings-and-names-cannot.677afd": "On ne peut pas mélanger chaînes de bits et noms",
     "t.bit-strings-of-up-to-64-bits.946ed6": "Chaînes de bits de 64 bits au plus",
     "t.if-and-only-if.988c76": "si et seulement si",

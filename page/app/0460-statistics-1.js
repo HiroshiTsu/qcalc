@@ -126,6 +126,12 @@
     for (const x of xs) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; }
     return t + c;
   }
+  // ((2.4.0, R08) the differences from the mean. The mean itself is rounded (of 2⁵² and 2⁵² + 1: 2⁵²), so what it was off by, the mean of the
+  // differences, is taken away from them again: adding the same number to all the data does not change them. → { m, e, d }, the mean being m + e
+  function statDevs(xs, mean) {
+    const m = mean === undefined ? statSum(xs) / xs.length : mean, d0 = xs.map((x) => x - m), e = statSum(d0) / xs.length;
+    return { m, e, d: d0.map((d) => d - e) };
+  }
   // one column: n, sum, mean, median, modes, variances, quartiles (school books and QUARTILE.INC), min, max
   function statOne(xs) {
     const n = xs.length, s = xs.slice().sort((a, b) => a - b);
@@ -135,7 +141,7 @@
     // differ keep their difference (0.1, 0.1, 0.100001); one value alone keeps its sample variance undefined
     const same = xs.every((x) => x === xs[0]);
     const mean = same ? xs[0] : sum / n;
-    const m2 = same ? 0 : statSum(xs.map((x) => (x - mean) * (x - mean)));
+    const m2 = same ? 0 : statSum(statDevs(xs, mean).d.map((d) => d * d));
     const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
     const cnt = new Map();
     for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
@@ -148,35 +154,35 @@
   // ((2.1.0, fix/stats-numbers, B-10 R4-05) every u the same (looked at before the mean is taken away: the mean of 0.1, 0.1, 0.1 is not 0.1
   // as a number, and the line came out, y = 2 with r = 0): no line; every v the same: the horizontal line, r undefined (NaN)
   const allSame = (a) => a.every((x) => x === a[0]);
-  // ((2.1.0, fix/stats-tolerance, I-08 N2-01) u0, dm: the mean of the u as the first u and the mean of u − u0 (exact for u near u0), for
-  // the line worked out as mv + a ((x − u0) − dm): as a x + b, the large x (times, 1.7 × 10⁹) lost the last digits of the prediction)
+  // ((2.1.0, fix/stats-tolerance, I-08 N2-01) u0, c0: the first u and the value of the line there, for the line worked out as c0 + a (x − u0):
+  // as a x + b, the large x (times, 1.7 × 10⁹) lost the last digits of the prediction. (2.4.0, R08) the slope, r and c0 from the differences of statDevs)
   function statLine(us, vs) {
     const n = us.length;
     if (!n || allSame(us)) return null;
-    const mu = statSum(us) / n, mv = statSum(vs) / n, u0 = us[0], dm = statSum(us.map((u) => u - u0)) / n;
+    const U = statDevs(us), V = statDevs(vs), mu = U.m, mv = V.m, u0 = us[0];
     // ((2.1.0, fix/stats-review6, B-10 R6-10) the deviations divided by the largest of them before they are squared and multiplied: the
     // sums of squares went past the largest number (x = y = 10⁹⁰, 2 × 10⁹⁰, 3 × 10⁹⁰: r = 0) or below the smallest (10⁻⁹⁰ …: r = ∞),
     // while r and the slope do not depend on the scale. r is not rounded to ±1 afterwards
     let su = 0, sv = 0;
-    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(us[i] - mu)); sv = Math.max(sv, Math.abs(vs[i] - mv)); }
+    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(U.d[i])); sv = Math.max(sv, Math.abs(V.d[i])); }
     if (!(su > 0)) return null;
     let suu = 0, suv = 0, svv = 0;
-    for (let i = 0; i < n; i++) { const du = (us[i] - mu) / su, dv = sv > 0 ? (vs[i] - mv) / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
+    for (let i = 0; i < n; i++) { const du = U.d[i] / su, dv = sv > 0 ? V.d[i] / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
     if (!(suu > 0)) return null;
-    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, u0, dm, flat: true };
+    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, u0, c0: vs[0], flat: true };
     const a = (sv / su) * (suv / suu);
-    return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv, u0, dm };
+    return { a, b: mv - a * mu + (V.e - a * U.e), r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, u0, c0: mv + (V.e + a * U.d[0]) };
   }
   // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
   // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
   function statR2(xs, ys, f) {
     if (allSame(ys)) return NaN;
-    const my = statSum(ys) / ys.length;
+    const D = statDevs(ys).d;
     let sc = 0;
-    for (const y of ys) sc = Math.max(sc, Math.abs(y - my));
+    for (const d of D) sc = Math.max(sc, Math.abs(d));
     if (!(sc > 0)) return NaN;
     let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = (ys[i] - my) / sc; ssr += e * e; sst += d * d; }
+    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = D[i] / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
@@ -196,7 +202,7 @@
     // ((2.1.0, I-08 N2-01) worked out around the first x, as the polynomials below; the expression in x when its coefficients as written
     // (12 digits) give the same values at the data, else in (x − the first x): the large x lost the prediction, also in the history)
     if (L) {
-      const c = [L0.mv - L0.a * L0.dm, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
+      const c = [L0.c0, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
       const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
       out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
     }
@@ -260,24 +266,24 @@
     const sameAt = (g, f) => xs.every((x) => { const u = g(x), v = f(x); return isFinite(u) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(v), yr); });
     const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
     if (Le) {
-      const b = Le.a, f = (x) => Math.exp(Le.mv + b * (x - Le.mu)), a = Math.exp(Le.b);
+      const b = Le.a, f = (x) => Math.exp(Le.c0 + b * (x - Le.u0)), a = Math.exp(Le.b);
       if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
       else {
-        const m = nearX(Le.mu), A = Math.exp(Le.mv + b * (m - Le.mu)), sm = String(m).replace('-', '−');
+        const m = nearX(Le.mu), A = Math.exp(Le.c0 + b * (m - Le.u0)), sm = String(m).replace('-', '−');
         const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
         out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
       }
     }
     else out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
-    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => a + b * Math.log(x); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
+    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
     else out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), xpos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-must-be-above-0.f125f5', 'every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
     const Lp = xpos && ypos ? statLine(xs.map(Math.log), ys.map(Math.log)) : null;
     if (Lp) {
-      const b = Lp.a, f = (x) => Math.exp(Lp.mv + b * (Math.log(x) - Lp.mu)), a = Math.exp(Lp.b);
+      const b = Lp.a, f = (x) => Math.exp(Lp.c0 + b * (Math.log(x) - Lp.u0)), a = Math.exp(Lp.b);
       if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
       else {
-        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.mv + b * (Math.log(m) - Lp.mu)), sm = String(m);
+        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.c0 + b * (Math.log(m) - Lp.u0)), sm = String(m);
         out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + N(b)), co(E, A, ' (x / ' + sm + ')^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
       }
     }

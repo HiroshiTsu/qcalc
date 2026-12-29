@@ -3250,6 +3250,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: nicht mehr zusammengefasst, also ein Primimplikant. In der Tafel: ◎ der einzige Primimplikant für diese 1 (ein wesentlicher, markiert), ○ ein weiterer, der sie abdeckt.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Bis zu {0} Variablen (dieser hat {1})",
+    "t.not-enough-variable-names.29a52f": "Nicht genug Variablennamen: {0} ergänzt",
     "t.bit-strings-and-names-cannot.677afd": "Bitfolgen und Namen können nicht gemischt werden",
     "t.bit-strings-of-up-to-64-bits.946ed6": "Bitfolgen bis zu 64 Bit",
     "t.if-and-only-if.988c76": "genau dann, wenn",

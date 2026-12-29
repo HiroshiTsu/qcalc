@@ -3250,6 +3250,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: non si unisce più, quindi è un implicante primo. Nella tabella: ◎ l’unico primo per quell’1 (essenziale, evidenziato), ○ un altro primo che lo copre.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Fino a {0} variabili (questa ne ha {1})",
+    "t.not-enough-variable-names.29a52f": "Nomi di variabili insufficienti: aggiunto {0}",
     "t.bit-strings-and-names-cannot.677afd": "Stringhe di bit e nomi non si possono mescolare",
     "t.bit-strings-of-up-to-64-bits.946ed6": "Stringhe di bit fino a 64 bit",
     "t.if-and-only-if.988c76": "se e solo se",

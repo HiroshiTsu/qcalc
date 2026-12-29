@@ -3250,6 +3250,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: ya no se combina, así que es un implicante primo. En la tabla: ◎ el único primo para ese 1 (esencial, marcado), ○ otro primo que lo cubre.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Hasta {0} variables (esta tiene {1})",
+    "t.not-enough-variable-names.29a52f": "Faltan nombres de variables: se añadió {0}",
     "t.bit-strings-and-names-cannot.677afd": "No se pueden mezclar cadenas de bits y nombres",
     "t.bit-strings-of-up-to-64-bits.946ed6": "Cadenas de bits de hasta 64 bits",
     "t.if-and-only-if.988c76": "si y solo si",

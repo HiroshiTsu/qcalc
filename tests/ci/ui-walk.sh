@@ -106,6 +106,8 @@ ui savedwhat231
 # ((2.3.1, WA-11) the search of Tools in the 10 languages)
 ui toolwords231
 ui tools240
+# ((2.4.0, ChatGPT's review of 2.3.1 R08 to R11, D-238) the zeros of a graph, the line of data far from 0, a very large tank and speed, the names of a Karnaugh map)
+ui reviewgraph240
 run signs node tests/ci/counted.mjs tests/symbols/dict-examples.mjs "$BASE"
 # ((2.3.2) no job had run these: the tools of IT beside the app (shortest paths, floating point, and values at random worked out by Python), the examples of the dictionary of signs)
 run itgraph node tests/ci/counted.mjs tests/it-review/graph.cjs

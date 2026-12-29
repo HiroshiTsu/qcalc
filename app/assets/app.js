@@ -16178,6 +16178,7 @@
         let x = numberOr(numberOf(kindOf(r)), NaN, () => NaN); // (then the place of the largest value drawn)
         // ((2.3.0, NG-247) a root of f′ in the bracket: an extremum, when f′ is 0 there. Else f′ has none (a corner, |x|) or f breaks (1/x at 0, whose two
         // samples beside 0 were its "min" and "max"; floor(x)): looked at closer
+        if (ext.length && Math.abs(ext[ext.length - 1].x - x) <= 1e-6 * (hi - lo)) x = NaN; // ((2.4.0, R10) the root of the one before, in both brackets: a max and a min cannot be at one x)
         x = await P.lineShape.topIn(f.expr, df, x, lo, hi, d0 > 0);
         if (!live()) { gone(); return; }
         if (x !== null) ext.push({ x: Math.abs(x) < 1e-5 * (hi - lo) ? 0 : x, max: d0 > 0 }); // (the 0 of sin(x)/x, where the engine divides by 0)
@@ -16571,7 +16572,7 @@
       if (pts[k][0] === xn && pts[j][0] === xr) break; // no closer
       xn = pts[k][0]; xr = pts[j][0];
     }
-    return simpleIn(Math.min(xn, xr), Math.max(xn, xr)) || { v: xr, text: engineNum(xr) };
+    return simpleIn(Math.min(xn, xr), Math.max(xn, xr)) || { v: xr, text: engineNum(xr), near: true };
   }
   // the parts of lo..hi (texts a, b) where e is real, from its samples pts: [{ lo, hi, a, b }].
   // exact: the edges are narrowed down and made exact (else they are those of the samples, and a
@@ -16720,19 +16721,32 @@
   }
   // ((2.3.0, NG-250) the zeros of f with no change of sign, added to zeros: where the line touches the axis (x² − 2x + 1 at 1; ext, ys: its extrema and
   // their values), and where its real values begin (√(x − 1) at 1)
+  // ((2.4.0, R09) only where f is 0 there, not only small beside the largest value drawn (10000x² + 0.000001 had the zero 0): at a simple number (1/2, π, √2)
+  // its value is 0 to the last digits beside that a step away; at another x, itself rounded, it goes to 0 beside those very near
   async function zerosTouched(f, ext, ys, zeros, live) {
+    const step = (f.x[f.x.length - 1] - f.x[0]) / (f.x.length - 1);
+    const isZero = async (x, text) => {
+      const h = text ? step : 1e-3 * step, [y, a, b] = await Promise.all([text || engineNum(x), engineNum(x - h), engineNum(x + h)].map(async (t) => numberOr(await askNumber(`(${f.expr}) where x = ${t}`), NaN, () => NaN)));
+      const by = Math.max(...[a, b].filter(isFinite).map(Math.abs));
+      return Math.abs(y) <= (text ? 1e-14 : 1e-4) * by;
+    };
     const size = f.y.reduce((m, y) => (y !== null && isFinite(y) ? Math.max(m, Math.min(Math.abs(y), 1e6)) : m), 0), more = [], on = (i) => f.y[i] !== null && isFinite(f.y[i]);
-    ext.forEach((e, k) => { if (Math.abs(ys[k]) <= 1e-11 * size) more.push({ x: e.x, text: (simpleIn(e.x - 1e-10, e.x + 1e-10) || { text: String(+e.x.toPrecision(5)) }).text }); }); // num-ok: draw (the label of a mark)
+    for (let k = 0; k < ext.length; k++) {
+      if (!(Math.abs(ys[k]) <= 1e-11 * size)) continue;
+      const x = ext[k].x, s = simpleIn(x - 1e-10, x + 1e-10), zero = await isZero(x, s && s.text);
+      if (!live()) return;
+      if (zero) more.push({ x, text: s ? s.text : String(+x.toPrecision(5)) }); // num-ok: draw (the label of a mark)
+    }
     for (let k = 1; k < f.x.length && more.length <= 12; k++) {
       if (on(k) === on(k - 1)) continue;
       const i = on(k) ? k : k - 1;
       if (!(Math.abs(f.y[i]) <= 0.05 * size)) continue;
       const edge = await realEdge(f.expr, f.x[on(k) ? k - 1 : k], f.x[i]), y = numberOr(await askNumber(`(${f.expr}) where x = ${edge.text}`), NaN, () => NaN);
       if (!live()) return;
-      if (Math.abs(y) <= 1e-11 * size && await partsAt(f.expr, edge.text)) more.push({ x: edge.v, text: edge.text });
+      if (Math.abs(y) <= 1e-11 * size && (edge.near || Math.abs(y) <= 1e-14 * Math.abs(f.y[i])) && await partsAt(f.expr, edge.text)) more.push({ x: edge.v, text: edge.text });
       if (!live()) return;
     }
-    for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
+    for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= Math.min(1e-6 * Math.max(1, Math.abs(z.x)), step))) zeros.push(z);
   }
   // (for the zeros, extrema and tangents of 0200)
   P.lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues, integral: integralInPieces, roughly, curveOwn, curveRange };
@@ -17353,22 +17367,30 @@
         if (found.length > max) { to = f.x[k]; break; }
       }
     }
+    // ((2.4.0, R11) a 0 at the last point: every other 0 is found with the point after it (1 − x on 0 … 1 had no zero, x − 1 had one)
+    const n = f.x.length - 1, end = n > 0 && to === f.x[n] && f.y[n] !== null && f.y[n - 1] !== null ? f.y[n] - gy(n) : NaN, before = end === 0 ? f.y[n - 1] - gy(n - 1) : 0;
+    if (end === 0 && isFinite(before) && before !== 0) found.push({ lo: f.x[n - 1], hi: f.x[n], d: Math.abs(before), x: f.x[n] });
     if (o && found.length > max) return null;
-    const pts = Object.assign(found.filter((p, i) => i === 0 || p.x - found[i - 1].x > 1e-9), { f, g, from: f.x[0], to, steep });
+    const pts = Object.assign(found.filter((p, i) => i === 0 || p.x !== found[i - 1].x), { f, g, from: f.x[0], to, steep });
     const fe = f.expr, ge = g ? g.expr : '0';
     // exact crossing points when the engine can solve the equation
     let exact = [];
     const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
     const solved = kindOf(rs);
     if (solved.kind === 'value' || solved.kind === 'form') exact = splitRoots(solved.text); // (else, and with no answer: the crossings are looked for one by one)
+    // ((2.4.0, R10) each crossing its own root: the nearest one between its two points, else (a root as rounded, beside them) the nearest no
+    // other crossing has, less than their distance away. Until then the first one within a millionth of x: 1000000 for the root 1000000.5 too
+    const nearest = (p, ok) => exact.reduce((b, r) => (ok(r) && (!b || Math.abs(r.v - p.x) < Math.abs(b.v - p.x)) ? r : b), null);
+    for (const p of pts) { const h = 1e-14 * Math.abs(p.x), e = nearest(p, (r) => r.v >= p.lo - h && r.v <= p.hi + h); if (e) { p.root = e; e.taken = true; } }
+    for (const p of pts) { const e = p.root || nearest(p, (r) => !r.taken && Math.abs(r.v - p.x) < p.hi - p.lo); if (e) { p.root = e; e.taken = true; } }
     for (const p of pts) {
-      const e = exact.find((r) => Math.abs(r.v - p.x) < Math.max(1e-6, Math.abs(p.x) * 1e-6) || (Math.abs(r.v - p.x) < (p.hi - p.lo)));
+      const e = p.root;
       if (e) { p.text = e.text; p.x = e.v; continue; }
       // (a value too small for a double, exp(1/x) at −0.001: not a zero)
-      if (p.hi !== p.lo && p.x === p.lo && /E[-−]\d{3}/.test(textOr(await askText(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), '', () => ''))) { p.jump = 'small'; p.text = short(p.x); continue; }
+      if (p.hi !== p.lo && (p.x === p.lo || p.x === p.hi) && /E[-−]\d{3}/.test(textOr(await askText(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), '', () => ''))) { p.jump = 'small'; p.text = short(p.x); continue; }
       const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
       const v = numberOr(numberOf(kindOf(r)), NaN, () => NaN);
-      p.x = isFinite(v) ? v : p.x;
+      p.x = isFinite(v) && v >= p.lo && v <= p.hi ? v : p.x; // (R10: a root found outside of the two points is another one)
       // ((2.3.0, NG-248) the sign changes, but there is no zero: a jump (floor(x) − 1/2 at 1). Kept as the place where the area is cut
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
       if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
@@ -17377,7 +17399,7 @@
     }
     // (the same crossing found from two neighbours: once; in order)
     pts.sort((p, q) => p.x - q.x);
-    for (let i = pts.length - 1; i > 0; i--) if (pts[i].x - pts[i - 1].x <= 1e-9 * Math.max(1e-3, Math.abs(pts[i].x))) pts.splice(pts[i].jump ? i : i - (pts[i - 1].jump ? 1 : 0), 1);
+    for (let i = pts.length - 1; i > 0; i--) if (pts[i].x - pts[i - 1].x <= Math.min(1e-9 * Math.max(1e-3, Math.abs(pts[i].x)), 1e-3 * (pts[i].hi - pts[i].lo))) pts.splice(pts[i].jump ? i : i - (pts[i - 1].jump ? 1 : 0), 1);
     return pts;
   }
   // ((2.2.1, GR-14) the crossing points of f and g over lo … hi (texts a, b), or null when they cannot be told: those of the graph when they
@@ -26344,9 +26366,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = String(+r.toPrecision(14)), unit = ctx.base ? ' ' + ctx.base : '', text = '≈ ' + t + unit; // num-ok: approx
     return { result: text, shown: valueShown(text, 'shapes', 'len', true), num: r, expr: t + unit };
   }
+  // ((2.4.0, fix/review-graph-240) an answer whose digits were lost in a difference of two large numbers comes with ± (the liquid 0.5 m high in a
+  // tank of the radius 1E30 m was −1.4E26 ± 1.4E27): asked again with more digits, until there is none. (A ± typed stays: the first answer)
+  Bridge.calcSure = async (/** @type {any} */ p) => {
+    const r = await Bridge.send('calc', p), lost = (q) => q.ok && /±|interval\(/.test(String(q.result)); // reply-ok: whether it has a ±
+    for (const precision of lost(r) ? [60, 150, 400] : []) { const q = await Bridge.send('calc', Object.assign({}, p, { opts: Object.assign({}, p.opts, { precision }) })); if (!lost(q)) return q.ok ? q : r; }
+    return r;
+  };
   // the volume of the liquid in a tank at height h (numbers in one unit), for the height from an amount
   const TANK_V = {
-    htank: (s, h) => s.L * (s.r * s.r * Math.acos((s.r - h) / s.r) - (s.r - h) * Math.sqrt(Math.max(0, 2 * s.r * h - h * h))),
+    // (the angle a of the segment from h/2r and, when it is small, a − sin a from its series: the difference of the two large parts lost the digits of a low level)
+    htank: (s, h) => { const a = 4 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h / (2 * s.r))))), q = a * a; return s.L * s.r * s.r / 2 * (a < 0.1 ? a * q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72))) : a - Math.sin(a)); },
     vtank: (s, h) => Math.PI * s.r * s.r * h,
     stank: (s, h) => Math.PI * h * h * (3 * s.r - h) / 3,
     ctank: (s, h) => Math.PI * s.R * s.R * h * h * h / (3 * s.H * s.H)
@@ -26648,7 +26678,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると出ます')); return; }
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
-        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
+        const r = await Bridge.calcSure({ expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
         if (!G.gen.current(seq)) return;
         const k = kindOf(r);
         if (k.kind === 'absent') { showWeight('dens', Bridge.noAnswer(k.why)); return; } // ((NG-303) the density may be right)
@@ -26739,7 +26769,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const pct = row.def[5] === '%'; if (pct) full = `(${expr.replace(/ × 100$/, '')}) to %`;
           // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
+          const r0 = await Bridge.calcSure({ expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const k = kindOf(r0);
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
@@ -31667,6 +31697,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const x of xs) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; }
     return t + c;
   }
+  // ((2.4.0, R08) the differences from the mean. The mean itself is rounded (of 2⁵² and 2⁵² + 1: 2⁵²), so what it was off by, the mean of the
+  // differences, is taken away from them again: adding the same number to all the data does not change them. → { m, e, d }, the mean being m + e
+  function statDevs(xs, mean) {
+    const m = mean === undefined ? statSum(xs) / xs.length : mean, d0 = xs.map((x) => x - m), e = statSum(d0) / xs.length;
+    return { m, e, d: d0.map((d) => d - e) };
+  }
   // one column: n, sum, mean, median, modes, variances, quartiles (school books and QUARTILE.INC), min, max
   function statOne(xs) {
     const n = xs.length, s = xs.slice().sort((a, b) => a - b);
@@ -31676,7 +31712,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // differ keep their difference (0.1, 0.1, 0.100001); one value alone keeps its sample variance undefined
     const same = xs.every((x) => x === xs[0]);
     const mean = same ? xs[0] : sum / n;
-    const m2 = same ? 0 : statSum(xs.map((x) => (x - mean) * (x - mean)));
+    const m2 = same ? 0 : statSum(statDevs(xs, mean).d.map((d) => d * d));
     const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
     const cnt = new Map();
     for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
@@ -31689,35 +31725,35 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/stats-numbers, B-10 R4-05) every u the same (looked at before the mean is taken away: the mean of 0.1, 0.1, 0.1 is not 0.1
   // as a number, and the line came out, y = 2 with r = 0): no line; every v the same: the horizontal line, r undefined (NaN)
   const allSame = (a) => a.every((x) => x === a[0]);
-  // ((2.1.0, fix/stats-tolerance, I-08 N2-01) u0, dm: the mean of the u as the first u and the mean of u − u0 (exact for u near u0), for
-  // the line worked out as mv + a ((x − u0) − dm): as a x + b, the large x (times, 1.7 × 10⁹) lost the last digits of the prediction)
+  // ((2.1.0, fix/stats-tolerance, I-08 N2-01) u0, c0: the first u and the value of the line there, for the line worked out as c0 + a (x − u0):
+  // as a x + b, the large x (times, 1.7 × 10⁹) lost the last digits of the prediction. (2.4.0, R08) the slope, r and c0 from the differences of statDevs)
   function statLine(us, vs) {
     const n = us.length;
     if (!n || allSame(us)) return null;
-    const mu = statSum(us) / n, mv = statSum(vs) / n, u0 = us[0], dm = statSum(us.map((u) => u - u0)) / n;
+    const U = statDevs(us), V = statDevs(vs), mu = U.m, mv = V.m, u0 = us[0];
     // ((2.1.0, fix/stats-review6, B-10 R6-10) the deviations divided by the largest of them before they are squared and multiplied: the
     // sums of squares went past the largest number (x = y = 10⁹⁰, 2 × 10⁹⁰, 3 × 10⁹⁰: r = 0) or below the smallest (10⁻⁹⁰ …: r = ∞),
     // while r and the slope do not depend on the scale. r is not rounded to ±1 afterwards
     let su = 0, sv = 0;
-    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(us[i] - mu)); sv = Math.max(sv, Math.abs(vs[i] - mv)); }
+    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(U.d[i])); sv = Math.max(sv, Math.abs(V.d[i])); }
     if (!(su > 0)) return null;
     let suu = 0, suv = 0, svv = 0;
-    for (let i = 0; i < n; i++) { const du = (us[i] - mu) / su, dv = sv > 0 ? (vs[i] - mv) / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
+    for (let i = 0; i < n; i++) { const du = U.d[i] / su, dv = sv > 0 ? V.d[i] / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
     if (!(suu > 0)) return null;
-    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, u0, dm, flat: true };
+    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, u0, c0: vs[0], flat: true };
     const a = (sv / su) * (suv / suu);
-    return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv, u0, dm };
+    return { a, b: mv - a * mu + (V.e - a * U.e), r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, u0, c0: mv + (V.e + a * U.d[0]) };
   }
   // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
   // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
   function statR2(xs, ys, f) {
     if (allSame(ys)) return NaN;
-    const my = statSum(ys) / ys.length;
+    const D = statDevs(ys).d;
     let sc = 0;
-    for (const y of ys) sc = Math.max(sc, Math.abs(y - my));
+    for (const d of D) sc = Math.max(sc, Math.abs(d));
     if (!(sc > 0)) return NaN;
     let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = (ys[i] - my) / sc; ssr += e * e; sst += d * d; }
+    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = D[i] / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
@@ -31737,7 +31773,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, I-08 N2-01) worked out around the first x, as the polynomials below; the expression in x when its coefficients as written
     // (12 digits) give the same values at the data, else in (x − the first x): the large x lost the prediction, also in the history)
     if (L) {
-      const c = [L0.mv - L0.a * L0.dm, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
+      const c = [L0.c0, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
       const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
       out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
     }
@@ -31801,24 +31837,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const sameAt = (g, f) => xs.every((x) => { const u = g(x), v = f(x); return isFinite(u) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(v), yr); });
     const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
     if (Le) {
-      const b = Le.a, f = (x) => Math.exp(Le.mv + b * (x - Le.mu)), a = Math.exp(Le.b);
+      const b = Le.a, f = (x) => Math.exp(Le.c0 + b * (x - Le.u0)), a = Math.exp(Le.b);
       if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
       else {
-        const m = nearX(Le.mu), A = Math.exp(Le.mv + b * (m - Le.mu)), sm = String(m).replace('-', '−');
+        const m = nearX(Le.mu), A = Math.exp(Le.c0 + b * (m - Le.u0)), sm = String(m).replace('-', '−');
         const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
         out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
       }
     }
     else out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
-    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => a + b * Math.log(x); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
+    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
     else out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), xpos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-must-be-above-0.f125f5', 'every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
     const Lp = xpos && ypos ? statLine(xs.map(Math.log), ys.map(Math.log)) : null;
     if (Lp) {
-      const b = Lp.a, f = (x) => Math.exp(Lp.mv + b * (Math.log(x) - Lp.mu)), a = Math.exp(Lp.b);
+      const b = Lp.a, f = (x) => Math.exp(Lp.c0 + b * (Math.log(x) - Lp.u0)), a = Math.exp(Lp.b);
       if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
       else {
-        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.mv + b * (Math.log(m) - Lp.mu)), sm = String(m);
+        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.c0 + b * (Math.log(m) - Lp.u0)), sm = String(m);
         out.push(['power', tr('t.power.7548ab', 'Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + N(b)), co(E, A, ' (x / ' + sm + ')^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
       }
     }
@@ -35324,7 +35360,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const PH_EQ = { uam3: ['{v}^2 - {v0}^2', '2*{a}*{x}'], fallv: ['{v}^2', '2*{g}*{h}'], lens: ['1/{a} + 1/{b}', '1/{f}'] };
   // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
   const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
-  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
+  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.calcSure({ expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
   // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
   async function physGate(F, find, known, calc, found) {
     // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
@@ -35333,10 +35369,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const all = Object.assign({}, known, { [find]: long ? `(${found.dec} ${unit})` : unit === '°' ? `((${calc}) × 1 rad)` : '(' + calc + ')' }), put = (e) => QalcCore.vars.constantsKept(QalcCore.angles.radians(e, 'rad')).replace(/\{(\w+)\}/g, (m, k) => all[k]);
     const [a, b] = (PH_EQ[id] || ['{' + vars[0][0] + '}', forms[vars[0][0]][1]]).map(put), asks = [['', !PH_EQ[id] && find === vars[0][0] ? '0' : `sgn(abs((${a}) − (${b})) − 10^(−9) × ` + (long ? `abs(${a}))` : `(abs(${a}) + abs(${b})))`), 0]];
     for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
-    const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
-    const k = kindOf(r);
-    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
-    const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+    // ((2.4.0, fix/review-graph-240) not equal with 30 digits: asked with more, as a small part beside a large one is lost (v₀ = 1E30 m/s, its square beside 2ax)
+    let got = /** @type {string[]} */ ([]);
+    for (const precision of long ? [15] : [30, 150, 400]) {
+      const k = kindOf(await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision, units: 'base' }));
+      if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
+      got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+      if (/^(?:0|-1)$/.test(got[0])) break;
+    }
     const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
     return QalcCore.gate.gate('answer', found, () => {
       const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;
