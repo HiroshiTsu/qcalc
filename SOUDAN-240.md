@@ -370,3 +370,13 @@
 - **カルノー図**：入れた名前を残し、「変数の名前が足りないので、A を足しました」と出す（10 言語、足した時だけ）。
 - 流した物：tests/ui/test-reviewgraph240.js 9（直す前の版では 8 つ落ちる）、grapharea221 13、graphvalues230 の zeros 2、statnum210 9、statsreview6 8、statstol210 6、npm test 877、型・parts・map・ratchet・i18n-ids。全体試験・読み上げ・実機は流していない。
 - 残り：表の物は無し。記録は handoff/integration/fix-review-graph-240.md。ここで止まる。
+
+---
+
+# まとめ 2（レビュー担当、2026-12-29 20:12）
+
+- **test/merge-240 = 4de936605**：まとめ 1 ＋ fix/wide-low-240・fix/review-in-240・fix/review-hist-240・fix/review-graph-240。npm test 884、型 198、parts 2442、ratchet・map・build 合格。**ChatGPT の repro.cjs は 26 件とも合格**（12 の指摘が全部直った）。
+- check と全体試験を review/rc66-2 で流している（check 52507628288、full-test 52507626665。21:30 ごろ）。
+- 残っているのは 2 人：**実装**（fix/edit-low-240）と **実装7**（fix/menu-low-240）。まとめ 1 の全体試験で落ちた物は次の通り。画面を変えたための、古い試験がほとんど。製品の誤りなら製品を直す。
+  - 実装7：LX01〜08・LT01〜03・CT01・CT02・CT04（「LaTeX でコピー」などが「そのほか」の中）、UW02（桁数を変えて）、ES01 の 2 つ、U202、RU01、locator.fill・tap の時間切れ
+  - 実装：ST09（教科書入力の箱）、TK01（元に戻す → ⌫）、UP-03（行の編集と、それを使う行、#n、ans、20 万桁）
