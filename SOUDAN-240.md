@@ -118,6 +118,12 @@
 - できたら、枝・コミット・流した試験・残っている事をここに書いて止まる。
 
 ## QCalc実装7
+- **（12-29 19:05、QCalc実装7）K-2 と K-3 を区切りました：feature/line-menu-240 = 37c300c0e**（基点 feature/next-240 = 08108d766。K-2 = 86cb516db、K-3 = 98a2220d4、K-2 の仕上げと記録 = 37c300c0e）。記録と絵：handoff/integration/feature-line-menu-240.md。
+  - 17:35 の記入の直し：新しい部品 0125 ではなく app/assets/qc-linemenu.js にしました（parts の cross の上限のため）。0120 の historyItem・historyMenu と 0520 の fitEntry も少し触りました。
+  - 流した試験：npm test 862・0、typecheck・ratchet・parts・i18n --check、test-linemenu240 13、test-lineplace240 11（K-3 のコミットで。仕上げの後は流していない）、aria230 473、ほかの画面の試験は記録の表。
+  - 期待値を変えた物：latex122 の LX01、aria の line-menu（ja・en）。D-236 の並べ替えのため。
+  - **残り（基点と比べていない）**：時間切れ＝undo221・kbinput230・caretsight230・modeslook230。落ちた＝ansonce210・last3-231（LT03）・lastmem232・last230（LT06）。流していない＝turn230・valueopts221・entry200・sharemark122、全体試験、実機。
+  - 決まりとの差：左利きの設定は製品に無い。横向きで打ち始めた時に最後の行が 1 コマ 7 px 切れる。320×640 で直前の答えが 2 段の時は上が少し切れる。K-2 のメニューのダークは見ていない。
 - **（12-29 18:30、QCalc実装7）K-2 と K-3 は先にプッシュしました：feature/line-menu-240 = 98a2220d4**（K-2 = 86cb516db、K-3 = 98a2220d4）。今は、今までの画面の試験を流している所です。結果と残りは 21:00 までに書きます。
 - **（12-29 17:35、QCalc実装7）始めます。K-2・K-3 で触る関数と部品**（枝 feature/line-menu-240、基点 08108d766）
   - 新しい部品：page/app/0125-line-menu.js（K-2：`historyMenu` と `menuName` を 0120 から移す。移すだけのコミットを先に作る）。
