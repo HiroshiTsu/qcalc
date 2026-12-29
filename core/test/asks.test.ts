@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { solutions, solveSaid, unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders, oneLimit } from '../src/asks.ts';
 import { widthsGiven, widthsKept, widthsTyped } from '../src/engine.ts';
 import { useDefined } from '../src/symbols.ts';
-import { typedText, sameText } from '../src/typed.ts';
+import { afterValue, typedText, sameText } from '../src/typed.ts';
 import { readTeX } from '../src/texread.ts';
 
 const ONLY = ['laplace', 'partfrac'];
@@ -231,4 +231,10 @@ test('EQ2 two equations have one other order', () => {
 test('AK-N the name that a function is asked for by: the engine’s of a word of another language, the typed one when only its capitals differ; an integral is not asked for', () => {
   for (const [t, name] of [['mcd(12, 8)', 'gcd'], ['choose(5, 2)', 'comb'], ['sin(3)', 'sin'], ['SIN(3)', 'SIN'], ['Sqrt(4)', 'Sqrt']] as const) assert.deepEqual(Array.from(notices(t)!.calls), [[name, true]], t);
   assert.equal(notices('integrate(x^2)')!.calls.size, 0);
+});
+test('1+2) is said to be worked out as (1+2), and what ×10ⁿ goes on from (2.4.0)', () => {
+  for (const [t, want] of [['1+2)', '(1+2)'], ['(1+2))×3', '((1+2))×3'], ['2)+(3', '(2)+(3)'], ['1+2))', '((1+2))']] as const) assert.deepEqual(readings(t).filter((r) => r.kind === 'unopened'), [{ kind: 'unopened', part: t, name: want }]);
+  for (const t of ['(1+2)', '(1+2', '1+2', 'len(")")']) assert.ok(!readings(t).some((r) => r.kind === 'unopened'), t);
+  for (const t of ['ans', '(1+2)', 'π', '5² ', '10%', '[1 2]']) assert.ok(afterValue(t), t);
+  for (const t of ['25', '2×', '1.', '', '5+(']) assert.ok(!afterValue(t), t);
 });

@@ -15,12 +15,12 @@
   function normalizeJa(s) {
     // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
     if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
-    return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    const one = s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
-      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−')
-      .replace(/\+\/[-−]/g, '±'); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2)
+      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−'); // (one character for one: the texts in quotes stay as long as they are)
+    return QalcCore.lex.mapOutsideTexts(one, (p) => p.replace(/\+\/[-−]/g, '±')); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2; not in quotes, R04)
   }
   // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
   // read as n·P·r (units and constants) and nCr as an unknown r)
@@ -242,7 +242,7 @@
     if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     // (dy/dx, d/dx with nothing after it: how a derivative is written, D-181)
     if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write the expression to differentiate: d/dx (x^2)', '{0} だけでは計算できません。微分する式も入力してください。例：d/dx (x^2)', a);
-    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', /,/.test(String(typed || raw)) && !/;/.test(String(typed || raw)) ? a.replace(/;/g, ',') : a); // (the sign as it was typed: a decimal comma alone was said to be “;”, 2.4.0)
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
     // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
     // ((2.3.2, SC-2) 15 l'heure, 15 all'ora: the word as it is typed, not « l », which is the litre)
@@ -254,6 +254,8 @@
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is not something to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    const twice = /%\s*%/.exec(String(a)); // (50%%: which part of it, 2.4.0)
+    if (twice) return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', twice[0]);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」は値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?

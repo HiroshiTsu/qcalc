@@ -1276,7 +1276,7 @@
   // ((AN-1, 2.3.2) what is given in words, as an expression (givenRead, 0090), where the names of the user's stay names: asked by all)
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const e = QalcCore.lex.wholly(String(s), () => givenRead(s, names)); // (G-2: what x is, is asked of the whole and not of a part of it)
+    const e = QalcCore.lex.keepTexts(normalizeJa(String(s)), QalcCore.lex.wholly(String(s), () => givenRead(s, names))) || ''; // (G-2: what x is, is asked of the whole and not of a part of it. R04: what is in quotes stays)
     return !e || !definedVars.size || QalcCore.asks.namesFirst(toInternal(normalizeJa(String(s))).trim(), e, definedVars) ? e : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
@@ -2964,6 +2964,8 @@
   insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
+    // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
+    if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart)) : history.length))) { insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); return; } // num-ok: count
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
@@ -2978,6 +2980,7 @@
       text = keptGoesOn.from(text);
     }
     const sel = v.slice(s, e); if (stepOver(f, text)) { targetChanged(); return; }
+    if (sel && sel !== '□' && text === '(') { text = '()'; back = 1; } // (2.4.0: the part selected in brackets, as √ takes it; it was gone)
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
       // a template with boxes: the selection fills the first one ((□)/(□) + "3x" -> (3x)/(□))
       text = text.replace('□', sel);
@@ -3136,6 +3139,7 @@
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
+    if (text === '(' && !kept && !ML.el.selectionIsCollapsed && !/placeholder/.test(ML.el.getValue(ML.el.selection, 'latex'))) { text = '()'; back = 1; }
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
@@ -3315,7 +3319,7 @@
       }
       if (t.indexOf('delete') === 0) releaseKept('edit');
     }
-    if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
+    if (e.inputType === 'insertText' && e.data === '(' && !kept && exprEl.selectionStart !== exprEl.selectionEnd) { e.preventDefault(); insert('(', 0); } else if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
   // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
   exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
@@ -3388,7 +3392,7 @@
     // ((1.16.2, S1, the review of 11-24 22:22) the highest it can be is also what style.css allows (3.9em: smaller with R2's
     // smaller text) and what the screen leaves: when the expression does not fit, the field scrolls with a finger, with a thin
     // bar; it was hidden (scrollHeight 95, clientHeight 71) and the start of the expression could not be brought back)
-    const h = exprEl.scrollHeight, css = parseFloat(getComputedStyle(exprEl).maxHeight) || Infinity;
+    exprEl.style.maxHeight = ''; const h = exprEl.scrollHeight, cs = getComputedStyle(exprEl), low = parseFloat(cs.maxHeight) || Infinity, two = Math.ceil(2.5 * parseFloat(cs.fontSize)) + 4, css = low > 1 && low < two ? two : low; if (css !== low) exprEl.style.maxHeight = css + 'px'; // num-ok: draw (2.4.0: two whole lines with the text of the phone at 200 %, whose em is that of 100 %: 1.3 lines were seen)
     const max = Math.min(css, Math.round((liveCellOn ? 44 : 110) * textScale())); // (1.16.2, E2: one line while typing in the line)
     exprEl.style.height = Math.min(h, max) + 'px';
     exprEl.style.overflowY = h > max + 1 || exprEl.scrollHeight > exprEl.clientHeight + 1 ? 'auto' : 'hidden';
@@ -3615,12 +3619,12 @@
   function normalizeJa(s) {
     // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
     if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
-    return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    const one = s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
-      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−')
-      .replace(/\+\/[-−]/g, '±'); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2)
+      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−'); // (one character for one: the texts in quotes stay as long as they are)
+    return QalcCore.lex.mapOutsideTexts(one, (p) => p.replace(/\+\/[-−]/g, '±')); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2; not in quotes, R04)
   }
   // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
   // read as n·P·r (units and constants) and nCr as an unknown r)
@@ -3842,7 +3846,7 @@
     if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     // (dy/dx, d/dx with nothing after it: how a derivative is written, D-181)
     if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write the expression to differentiate: d/dx (x^2)', '{0} だけでは計算できません。微分する式も入力してください。例：d/dx (x^2)', a);
-    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', /,/.test(String(typed || raw)) && !/;/.test(String(typed || raw)) ? a.replace(/;/g, ',') : a); // (the sign as it was typed: a decimal comma alone was said to be “;”, 2.4.0)
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
     // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
     // ((2.3.2, SC-2) 15 l'heure, 15 all'ora: the word as it is typed, not « l », which is the litre)
@@ -3854,6 +3858,8 @@
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is not something to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    const twice = /%\s*%/.exec(String(a)); // (50%%: which part of it, 2.4.0)
+    if (twice) return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', twice[0]);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」は値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
@@ -5874,7 +5880,7 @@
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
       if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
-      if (/^(?:ncr|power-of-ten|minus-ten)$/.test(r.kind)) return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (/^(?:ncr|power-of-ten|minus-ten|unopened)$/.test(r.kind)) return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
@@ -9011,7 +9017,7 @@
     if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
-    const f = tgt(), text = asRef ? t : toDisplay(t);
+    const f = tgt(), text = asRef ? t : toDisplay(t), ml = f === exprEl && mlOn() ? (back) => QC.textbook.caret(ML.el, exprEl, (tex) => toDisplay(Bridge.readTeX(tex, true)), back) : null; if (ml) ml(false); // (2.4.0: where the caret of the textbook input is; the value went behind all of it)
     // the value of the tap before, with nothing typed and the caret not moved since: the field as it was before it
     let replaced = null;
     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
@@ -9033,7 +9039,7 @@
     tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
-    QC.wide.close(h); targetChanged(); // (2.4.0, K-4)
+    QC.wide.close(h); targetChanged(); if (ml && mlOn()) ml(true); // (2.4.0, K-4)
     if (f === exprEl) {
       if (replaced && replaced !== h) dropTapMark(replaced);
       addTapMark(h, text);

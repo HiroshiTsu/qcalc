@@ -309,7 +309,10 @@ function exprOf(t: string, names: readonly string[]): string {
   if (l && !glued) for (let i = l.length - 1; i > 0; i--) {
     const cents = l[i].raw !== undefined, n = cents ? l[i - 1] : l[i], j = cents ? i - 1 : i, and = !!l[j - 1] && l[j - 1].local === true && l[j - 1].v === 'and' ? 1 : 0, u = l[j - 1 - and];
     const fits = money(u) && (u!.k === 'unit' || and === 1 || cents) && !!l[j - 2 - and] && l[j - 2 - and].k === 'num' && n.k === 'num' && (cents ? /^\d{1,2}$/ : /^\d\d$/).test(n.v) && (cents || !l[i + 1] || /^(?:op|sign)$/.test(l[i + 1].k));
-    if (fits) { l[j - 2 - and].v += '.' + n.v.padStart(2, '0'); l[j - 1 - and] = { k: 'unit', v: u!.v, sp: u!.sp, local: true }; l.splice(j - and, i - j + 1 + and); i = j - 1 - and; } else if (cents && !fits) { if (meaningOf(l[i].raw!.toLowerCase()).is !== 'unit') return ''; l[i] = { k: 'unit', v: l[i].raw!, sp: l[i].sp }; } // (50 Cent in German)
+    // (R03, 2.4.0: 1/2 dólar y 50 centavos is 1/2 + 0.50; it was (1/2).50, a product. 1/2 Euro 50 alone may be either: asked)
+    if (fits && !/^\d+$/.test(l[j - 2 - and].v)) { if (!cents && !and) { const v = l[j - 2].v, m = u!.v; return j === 2 && i === l.length - 1 ? [t, `${v} ${m} + 0.${n.v} ${m}`, `${v} ${m} × ${n.v}`, ''].join(UNREAD + UNREAD) : m + UNREAD; } l[j - 2 - and].v = withCents(l[j - 2 - and].v, n.v); }
+    else if (fits) l[j - 2 - and].v += '.' + n.v.padStart(2, '0');
+    if (fits) { l[j - 1 - and] = { k: 'unit', v: u!.v, sp: u!.sp, local: true }; l.splice(j - and, i - j + 1 + and); i = j - 1 - and; } else if (cents && !fits) { if (meaningOf(l[i].raw!.toLowerCase()).is !== 'unit') return ''; l[i] = { k: 'unit', v: l[i].raw!, sp: l[i].sp }; } // (50 Cent in German)
   }
   // (in German the tree reads the rest its own way, das 5 Dollar in Euro with an inch: the word is given back as one that nobody has, and the page names it)
   const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
@@ -447,13 +450,21 @@ function scales(t: string, typed: boolean): string {
 // is said; what has no cents (yen, rupiah) is left, and pounds, which are a weight too
 const SMALL = '(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])', COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?' + SMALL + '|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))', 'gu');
 const WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+// (R03, 2.4.0: an amount that is no whole number has the cents added, 1/2 USD and 50 cents; the 2 alone took them, 1/2.50. In x/2 USD and 50 cents both are said)
+const withCents = (v: string, cents: string): string => '(' + v + '+0.' + cents.padStart(2, '0') + ')';
+const PART = '\\d+(?:\\.\\d+)?/\\d+(?:\\.\\d+)?|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)', PART_COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^/)!%°²³¼-¾⅐-⅞])(?:(' + PART + ') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(' + PART + '))(?: and)? +(\\d{1,2}) ?' + SMALL, 'gu');
+const noCents = (money: string | undefined): boolean => !!money && (own(money) || WHOLE.test(money) || (/^[A-Z]/.test(money) && !isCode(money)));
 function coins(t: string): string {
+  if (/\d ?(?:[Cc]ent|¢)/.test(t)) t = t.replace(PART_COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string) => (noCents(money) ? all : sign ? sign + withCents(m!, cents) : withCents(n!, cents) + ' ' + money));
   if (!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t)) return t;
-  return t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined) => {
-    if (money && (own(money) || WHOLE.test(money) || (/^[A-Z]/.test(money) && !isCode(money)))) return all;
-    const v = (n || m) + '.' + (cents || two)!.padStart(2, '0');
+  let both = '';
+  const said = t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined, i: number) => {
+    if (noCents(money)) return all;
+    const c = (cents || two)!.padStart(2, '0'), v = (n || m) + '.' + c;
+    if (n && t.charAt(i - 1) === '/') both ||= [t, t.slice(0, i) + `${n} ${money} + 0.${c} ${money}` + t.slice(i + all.length), t.slice(0, i) + `(${v} ${money})` + t.slice(i + all.length), ''].join(UNREAD + UNREAD);
     return sign ? sign + v : v + ' ' + money;
   });
+  return both || said;
 }
 
 /** A text without what is in brackets: (1+2) × 3 is × 3; a bracket that is not of a pair is left. */

@@ -164,11 +164,14 @@ if(e)return e;
 for(const[re,f]of east?EAST_SAYS:WEST_SAYS){const m=re.exec(t);if(m){e=f(m,read);if(e)return e;}}
 if(q){const w=t.slice(q[0].length);return read(w)||phraseExpr(w,read,names)}
 return''}
+const SINE_OF=/(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+|\([−-]?\d+\))|[²³]))(?![\d.^(!²³])/giu;
 function phraseExpr(t,read,names=[]){if(t.length>120||!/[^\d\s.,+\-×÷*/^()=]/.test(t)||/[=<>≤≥≠≈]/.test(t))return'';
 if((t.match(/\p{L}+/gu)||[]).some((w)=>own(w)||names.includes(w)))return'';
 const s=t.trim().replace(/\s*[?？]$/,'').replace(/ +/g,' '),inner=/^\((.*)\)$/.exec(s),said=amounts(s);
 let deep=0;
 if(inner&&Array.from(inner[1]).every((c)=>(deep+=c==='('?1:c===')'? -1:0)>=0)){const e=phraseExpr(inner[1],read,names);return e&&!e.includes(UNREAD)?'('+e+')':e}
+const raised=s.replace(SINE_OF,(_,f,x)=>f.toLowerCase().slice(0,3)+'('+x+')');
+if(raised!==s)return read(raised);
 if(SUMS.test(s)&&s.search(AND_SCALE)>=0)return'';
 if(said!==s)return phraseExpr(said,read,names)||read(said);
 const e=alone(s)||ofList(s,read);

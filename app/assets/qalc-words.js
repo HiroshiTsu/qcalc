@@ -254,7 +254,7 @@ if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes
 const l=tokens(t.replace(/[¿?？]/g,' ').trim());
 if(l)l.forEach((x,i)=>{const n=l[i+1];if(x.v==='ans'&&x.local)l[i]=l[i-1]&&l[i-1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 if(l)l.forEach((x,i)=>{const p=l[i-1],n=l[i+1];if(x.k==='sign'&&/^[$€£¥₩₹]$/.test(x.v)&&p&&(p.k==='num'||(p.k==='unit'&&BIG.test(p.v)))&&!(n&&n.k==='num'))l[i]={...x,k:'unit'};});
-if(l&&!glued)for(let i=l.length-1;i>0;i--){const cents=l[i].raw!==undefined,n=cents?l[i-1]:l[i],j=cents?i-1:i,and=!!l[j-1]&&l[j-1].local===true&&l[j-1].v==='and'?1:0,u=l[j-1-and];const fits=money(u)&&(u.k==='unit'||and===1||cents)&&!!l[j-2-and]&&l[j-2-and].k==='num'&&n.k==='num'&&(cents? /^\d{1,2}$/:/^\d\d$/).test(n.v)&&(cents||!l[i+1]||/^(?:op|sign)$/.test(l[i+1].k));if(fits){l[j-2-and].v+='.'+n.v.padStart(2,'0');l[j-1-and]={k:'unit',v:u.v,sp:u.sp,local:true};l.splice(j-and,i-j+1+and);i=j-1-and}else if(cents&&!fits){if(meaningOf(l[i].raw.toLowerCase()).is!=='unit')return'';l[i]={k:'unit',v:l[i].raw,sp:l[i].sp}}}
+if(l&&!glued)for(let i=l.length-1;i>0;i--){const cents=l[i].raw!==undefined,n=cents?l[i-1]:l[i],j=cents?i-1:i,and=!!l[j-1]&&l[j-1].local===true&&l[j-1].v==='and'?1:0,u=l[j-1-and];const fits=money(u)&&(u.k==='unit'||and===1||cents)&&!!l[j-2-and]&&l[j-2-and].k==='num'&&n.k==='num'&&(cents? /^\d{1,2}$/:/^\d\d$/).test(n.v)&&(cents||!l[i+1]||/^(?:op|sign)$/.test(l[i+1].k));if(fits&&!/^\d+$/.test(l[j-2-and].v)){if(!cents&&!and){const v=l[j-2].v,m=u.v;return j===2&&i===l.length-1?[t,`${v} ${m} + 0.${n.v} ${m}`,`${v} ${m} × ${n.v}`,''].join(UNREAD+UNREAD):m+UNREAD}l[j-2-and].v=withCents(l[j-2-and].v,n.v)}else if(fits)l[j-2-and].v+='.'+n.v.padStart(2,'0');if(fits){l[j-1-and]={k:'unit',v:u.v,sp:u.sp,local:true};l.splice(j-and,i-j+1+and);i=j-1-and}else if(cents&&!fits){if(meaningOf(l[i].raw.toLowerCase()).is!=='unit')return'';l[i]={k:'unit',v:l[i].raw,sp:l[i].sp}}}
 const odd=l?l.findIndex((_,i)=>stray(l,i)):-1;
 if(odd>=0)return!glued&&(l[odd].typed||(odd>0&&l[odd-1].v==='+')||l.some((x)=>x.local&&(x.k!=='op'||(x.typed||'').length===1&&x.sp)))?(l[odd].typed||l[odd].v)+UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))return'';
@@ -312,10 +312,17 @@ for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|(?:m|b|tr)illion)|E(9|12))?/
 return String(sum)})}
 const SMALL='(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])',COINS=new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?'+SMALL+'|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))','gu');
 const WHOLE=/^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
-function coins(t){if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))return t;
-return t.replace(COINS,(all,n,money,sign,m,cents,two)=>{if(money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money))))return all;
-const v=(n||m)+'.'+(cents||two).padStart(2,'0');
-return sign?sign+v:v+' '+money})}
+const withCents=(v,cents)=>'('+v+'+0.'+cents.padStart(2,'0')+')';
+const PART='\\d+(?:\\.\\d+)?/\\d+(?:\\.\\d+)?|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)',PART_COINS=new RegExp('(?<![\\p{L}\\p{N}_.,^/)!%°²³¼-¾⅐-⅞])(?:('+PART+') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?('+PART+'))(?: and)? +(\\d{1,2}) ?'+SMALL,'gu');
+const noCents=(money)=>!!money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money)));
+function coins(t){if(/\d ?(?:[Cc]ent|¢)/.test(t))t=t.replace(PART_COINS,(all,n,money,sign,m,cents)=>(noCents(money)?all:sign?sign+withCents(m,cents):withCents(n,cents)+' '+money));
+if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))return t;
+let both='';
+const said=t.replace(COINS,(all,n,money,sign,m,cents,two,i)=>{if(noCents(money))return all;
+const c=(cents||two).padStart(2,'0'),v=(n||m)+'.'+c;
+if(n&&t.charAt(i-1)==='/')both||(both=[t,t.slice(0,i)+`${n} ${money} + 0.${c} ${money}`+t.slice(i+all.length),t.slice(0,i)+`(${v} ${money})`+t.slice(i+all.length),''].join(UNREAD+UNREAD));
+return sign?sign+v:v+' '+money});
+return both||said}
 const plainOf=(t)=>{for(let was='';was!==t;){was=t;t=t.replace(/\([^()]*\)/g,'')}return t};
 function edge(e,east){let deep=0,at=-1;
 for(let i=1;i<e.length;i++){const c=e.charAt(i);if(e.charAt(i-1)==='(')deep++;if(c===')')deep--;if(!deep&&/[+−×÷*/-]/.test(c)&&/[^\s(,^×÷*/+−-]\s*$/.test(e.slice(0,i).replace(/\dE$/i,'^'))&&!/^[×*] ?\(?10\^|^\/(?=\p{L})/u.test(e.slice(i))&&(east||at<0))at=i;}

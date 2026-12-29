@@ -361,6 +361,7 @@ function sayings(t: string, read: Read, names: readonly string[]): string {
   return '';
 }
 
+const SINE_OF = /(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+|\([−-]?\d+\))|[²³]))(?![\d.^(!²³])/giu;
 /** The expression of a saying, or ''. read: as the page reads a text, '' when it is refused. */
 export function phraseExpr(t: string, read: Read, names: readonly string[] = []): string {
   if (t.length > 120 || !/[^\d\s.,+\-×÷*/^()=]/.test(t) || /[=<>≤≥≠≈]/.test(t)) return ''; // (each side of a sign is read by itself, sides.ts: cube root of A > 7 was cbrt(A > 7))
@@ -369,6 +370,7 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   const s = t.trim().replace(/\s*[?？]$/, '').replace(/ +/g, ' '), inner = /^\((.*)\)$/.exec(s), said = amounts(s);
   let deep = 0;
   if (inner && Array.from(inner[1]!).every((c) => (deep += c === '(' ? 1 : c === ')' ? -1 : 0) >= 0)) { const e = phraseExpr(inner[1]!, read, names); return e && !e.includes(UNREAD) ? '(' + e + ')' : e; } // ((five), (half a million))
+  const raised = s.replace(SINE_OF, (_, f: string, x: string) => f.toLowerCase().slice(0, 3) + '(' + x + ')'); if (raised !== s) return read(raised); // (sine of (30°)^2: the power typed as a sign is of the bracket, sin((30°)^2), as in 2.3.0; it was refused, 2.4.0)
   if (SUMS.test(s) && s.search(AND_SCALE) >= 0) return ''; // (the sum of 3 and a half million: 3.5 million, or two values)
   if (said !== s) return phraseExpr(said, read, names) || read(said);
   const e = alone(s) || ofList(s, read);

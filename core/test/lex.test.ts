@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fractionAt, percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop } from '../src/lex.ts';
+import { fractionAt, percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, wholeNumbers, withoutStop, keepTexts } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -220,4 +220,8 @@ test('LX-K (MUTANTS-65) a quote after a number is feet or inches, also with a sp
 });
 test('LX-L (MUTANTS-65) fractionAt: 3/4 at the beginning, and nothing when there is none', () => {
   for (const [t, want] of [['3/4 al cuadrado', '3/4'], ['1.5/2', '1.5/2'], ['x', ''], ['', ''], ['1/2/3', ''], ['3/4²', ''], ['a 3/4', '']] as const) assert.equal(fractionAt(t), want, t);
+});
+test('R04 (2.4.0): what is in quotes is what was typed, however the rest is read (len("2 million 500") was len("2000500"))', () => {
+  for (const [from, to, want] of [['len("2 million 500")', 'len("2000500")', 'len("2 million 500")'], ['"2 x 3" + 2 x 3', '"2 × 3" + 2 × 3', '"2 x 3" + 2 × 3'], ["'a  b'+1", "'a b'+1", "'a  b'+1"], ['half of len("a")', '(len("a")) ÷ 2', '(len("a")) ÷ 2'], ['concat("1 x 2", "b")', 'concat("1 × 2", "b")', 'concat("1 x 2", "b")'],
+    ['concat("a", "b")', '"b" "a"', '"b" "a"'], ['len("a")', 'len(1)', null], ['len("a")', '', null], ['6" x 4"', '6″ × 4″', '6″ × 4″'], ['2 x 3', '2 × 3', '2 × 3']] as const) assert.equal(keepTexts(from, to), want, from);
 });

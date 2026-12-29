@@ -172,3 +172,10 @@ test('IP-1 one number pasted with its digits in groups is that number, not the v
     ['1.234,5', '.', '1234.5'], ['EUR 1.234,50', '.', 'EUR 1234.50'], ['1 234,50 €', '.', '1234.50 €'], ['1’234.5', '.', '1234.5'], ["1'234'567", '.', '1234567']] as const) { assert.equal(pastedNumber(t, mark), want, t); assert.equal(pastedAnswer(t, mark), want, t); }
   for (const [t, mark] of [['1,2,3', '.'], ['1,23', '.'], ['1,234', ','], ['1.234', '.'], ['1.234', ','], ['1.234,5', ','], ['0,123', '.'], ['1,234 + 5', '.'], ['1,234,5', '.'], ['192.168.001', '.'], ['1 234.5', '.'], ['(1,234', '.'], ['5', '.'], ['', '.']] as const) assert.equal(pastedNumber(t, mark), null, t);
 });
+test('R12 (2.4.0): odd, even, whole, one and zero are told on the digits of a number, not as a double', () => {
+  const why = (t: string): string => undone(t, { exact: true }).why, long = '1.' + '0'.repeat(1998) + '1', nines = '9'.repeat(1999);
+  for (const [t, want] of [['root(−8, 9007199254740993)', ''], ['root(−8, 9007199254740992)', 'evenroot'], ['root(−8, ' + nines + '7)', ''], ['root(−8, ' + nines + '8)', 'evenroot'], ['root(−8, 1E30)', 'evenroot'], ['root(−8, 3)', ''], ['root(−8, 6 / 3)', 'evenroot'], ['root(−8, 6 / 2)', ''], ['root(−8, 2.5)', ''], ['root(8, 4)', ''],
+    ['zeta(1)', 'pole'], ['zeta(1.0)', 'pole'], ['zeta(3 / 3)', 'pole'], ['zeta(10E−1)', 'pole'], ['zeta(1.0000000000000001)', ''], ['zeta(0.99999999999999999999)', ''], ['zeta(' + long + ')', ''], ['zeta(−1)', ''], ['zeta(2)', ''],
+    ['beta(2, −1)', 'pole'], ['beta(2, −1.00000000000000000001)', ''], ['digamma(−3)', 'pole'], ['digamma(−3.00000000000000000001)', ''], ['digamma(−6 / 2)', 'pole'], ['digamma(−7 / 2)', ''],
+    ['erfinv(1.0000000000000001)', 'pole'], ['erfinv(1)', ''], ['erfinv(0.5)', ''], ['erfinv(−3 / 2)', 'pole'], ['erfinv(−1000)', 'pole'], ['erfinv(1E−400)', ''], ['mod(5, 0)', 'zero'], ['mod(5, 1E−400)', ''], ['arg(0)', 'pole'], ['arg(1E−400)', '']] as const) assert.equal(why(t), want, t.slice(0, 60));
+});

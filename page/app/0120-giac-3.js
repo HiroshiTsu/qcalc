@@ -938,7 +938,7 @@
     if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
-    const f = tgt(), text = asRef ? t : toDisplay(t);
+    const f = tgt(), text = asRef ? t : toDisplay(t), ml = f === exprEl && mlOn() ? (back) => QC.textbook.caret(ML.el, exprEl, (tex) => toDisplay(Bridge.readTeX(tex, true)), back) : null; if (ml) ml(false); // (2.4.0: where the caret of the textbook input is; the value went behind all of it)
     // the value of the tap before, with nothing typed and the caret not moved since: the field as it was before it
     let replaced = null;
     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
@@ -960,7 +960,7 @@
     tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
-    QC.wide.close(h); targetChanged(); // (2.4.0, K-4)
+    QC.wide.close(h); targetChanged(); if (ml && mlOn()) ml(true); // (2.4.0, K-4)
     if (f === exprEl) {
       if (replaced && replaced !== h) dropTapMark(replaced);
       addTapMark(h, text);
