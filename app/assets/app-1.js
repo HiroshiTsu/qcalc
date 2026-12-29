@@ -2925,13 +2925,13 @@
     undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
     caret: () => { if (ML.ime) ML.ime.finish(); },
     // (the textbook input: what is drawn, when the field holds what was read from it)
-    tex: () => (mlOn() && ML.last === exprEl.value ? { tex: ML.el.getValue('latex'), at: ML.el.position, bad: ML.bad, typed: ML.typed === ML.last, drawn: ML.drawn === ML.last } : null),
+    tex: () => (mlOn() && ML.last === exprEl.value ? { tex: ML.el.getValue('latex'), at: ML.el.selection, bad: ML.bad, typed: ML.typed === ML.last, drawn: ML.drawn === ML.last } : null),
     put(x) {
       insert.done = null; ML.key = null; ML.text = null; exprEl.gen.next(); // ((A9))
       exprEl.value = x.v; exprEl.setSelectionRange(x.s, x.e);
       if (ML.el) mlFromField();
       if (x.tex !== null && mlOn()) {
-        ML.sync = true; try { QC.textbook.set(ML.el, x.tex); ML.el.position = x.at; } finally { ML.sync = false; }
+        ML.sync = true; try { QC.textbook.set(ML.el, x.tex); if (x.at) ML.el.selection = x.at; } finally { ML.sync = false; }
         Object.assign(ML, { seen: ML.el.getValue('latex'), bad: x.bad, last: x.v, typed: x.typed ? x.v : null, drawn: x.drawn ? x.v : null });
         mlWords();
       }
@@ -19046,6 +19046,7 @@
       }
     });
     step('field', () => { autosize(); focusExpr(); });
+    step('edit', () => QC.now.edit());
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
     step('mark', () => QC.start.mark('ui'));
     setTimeout(afterStart, 2000); // (however long the engine takes)

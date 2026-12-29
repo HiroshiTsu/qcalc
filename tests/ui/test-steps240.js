@@ -53,7 +53,7 @@ const C = counter('ST');
     is('ST08', 'a word composed is one step', g, ['3sin', '3']);
     // ST10
     await clear(); for (let i = 0; i < 12; i++) await T.keys('123456789+'); g = await p.evaluate(() => QC.steps.state.past.length);
-    const room = await p.evaluate(async () => { const e = document.getElementById('expr'), big = '7'.repeat(199000); for (let i = 0; i < 14; i++) { e.value = big + i; e.dispatchEvent(new InputEvent('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 30)); } return QC.steps.state.past.reduce((n, x) => n + x.v.length, 0); });
+    const room = await p.evaluate(async () => { const e = document.getElementById('expr'), big = '7'.repeat(199000); for (let i = 0; i < 14; i++) { e.value = big + i; QC.steps.note(); await 0; } return QC.steps.state.past.reduce((n, x) => n + x.v.length, 0); });
     C.check('ST10', '100 steps, 2,000,000 characters at most', g === 100 && room <= 2000000 && room > 1000000, [g, room]);
     await p.evaluate(() => { const e = document.getElementById('expr'); e.value = ''; e.dispatchEvent(new InputEvent('input', { bubbles: true })); QC.steps.begin(); }); await sleep(500);
     // ST11
@@ -63,7 +63,7 @@ const C = counter('ST');
     await clear(); await T.keys('1.5+2'); await H.numfmt('comma'); await sleep(600); g = [(await T.state()).v]; await back(); await back(); g.push((await T.state()).v);
     is('ST12', 'another number format: the steps in it', g, ['1,5+2', '1,5']);
     await H.ctx.close();
-    // ST09
+    // ST09 (the steps themselves: seen, undone, redone)
     H = await open(b, BASE, C, { lang: 'en', w: 360, h: 740, settings: { angle: 'rad', textbook: true } }); p = H.page; T = taps(H);
     await p.waitForFunction(() => document.querySelector('#mlfield') && document.querySelector('#mlfield').offsetParent, null, { timeout: 60000 }); await sleep(800);
     const ml = () => p.evaluate(() => { const m = document.getElementById('mlfield'); return [m.getValue('latex'), m.position, document.getElementById('expr').value]; });

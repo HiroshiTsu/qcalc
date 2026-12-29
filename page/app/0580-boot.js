@@ -353,6 +353,7 @@
       }
     });
     step('field', () => { autosize(); focusExpr(); });
+    step('edit', () => QC.now.edit());
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
     step('mark', () => QC.start.mark('ui'));
     setTimeout(afterStart, 2000); // (however long the engine takes)

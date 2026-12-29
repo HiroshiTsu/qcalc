@@ -16,6 +16,7 @@
   - 'button "#3: put it into the expression (this line by its number)"': "#3"
   - 'button "#3: Menu of this result"': ⋯
 - status: 2+5, = 7
+- button "Undo"
 - button "View in full": ⤢
 - textbox "Enter an expression": 2+3×4
 - text: = 14

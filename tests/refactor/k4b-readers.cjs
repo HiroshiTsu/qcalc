@@ -30,7 +30,7 @@ const data = {};
 renderHistory = () => numberLines();
 toast = (...args) => { data.toast = args; };
 sheet = async () => data.choice;
-exprChanged = () => noteField();
+exprChanged = () => QC.steps.note();
 showPreview = () => {};
 refreshSteps = () => {};
 const realStats = statsWith;

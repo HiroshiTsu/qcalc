@@ -16,6 +16,7 @@
   - 'button "Drop: remove X"': Drop
   - button "Undo the last change to the stack": ↶
   - text: Y X 3
+- button "Undo"
 - button "View in full": ⤢
 - textbox "Enter an expression": "4"
 - text: = 4

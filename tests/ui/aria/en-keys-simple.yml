@@ -17,6 +17,7 @@
   - 'button "#3: Menu of this result"': ⋯
 - status: 2+5, = 7
 - text: 7 / 12
+- button "Undo"
 - button "View in full": ⤢
 - textbox "Enter an expression": "#1"
 - text: equals 7 over 12 ≈ 0.583 333 333 333 333
