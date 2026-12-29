@@ -18067,7 +18067,7 @@
     // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)
     const over = $('#drawer').classList.contains('open') || panelStack.length > 0;
     if (!over && QC.wide.on) { if (!closeHistSelect()) QC.wide.close(); return true; }
-    if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
+    if (!over && endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes. (2.4.0, Q-3) not with ☰ or a panel open over it: back closes that first, and what was typed stays)
     if (!over && closeHistSelect()) return true;
     if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
     if (panelStack.length) { closePanel(); return true; }

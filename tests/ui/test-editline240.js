@@ -66,6 +66,11 @@ const look = (p) => p.evaluate(() => {
     await T.key('AC'); await T.keys('12+3'); await T.edit(1); await typeOver(3, '20%'); await again(); const g11 = [await at()]; await T.tap('#undo'); g11.push((await at())[2]); await T.tap('#redo'); await again(); await T.tap('#hist-edit .hedit-cancel'); g11.push(await at());
     await again(); g11.push((await at())[0]); await T.edit(3); await typeOver(1, '6'); await again(); await T.tap('#hist-edit .hedit-put', 2500); g11.push([(await kept(3)).result, (await T.lines()).length, (await at())[0]]); await again(); g11.push((await at())[0]);
     C.check('EL11', 'closed while a line is edited, and opened again', JSON.stringify(g11) === JSON.stringify([[true, '#1', '1980+20%'], '1980+10%', [false, '#1', '12+3'], false, ['11', 4, false], false]), g11);
+    // (Q-3, ChatGPT's review of 2.4.0) back with ☰ open over a line being edited closes ☰ only: the line was left, what was typed gone, and ☰ stayed
+    await T.key('AC'); await T.edit(1); await typeOver(3, '25%'); await p.evaluate(() => document.getElementById('btn-menu').click()); await sleep(700);
+    const drawer = () => p.evaluate(() => document.getElementById('drawer').classList.contains('open')), g12 = [await drawer()];
+    for (let i = 0; i < 2; i++) { await p.evaluate(() => window.qalcBack()); await sleep(600); g12.push(await drawer(), (await at())[0], (await at())[2]); }
+    C.check('EL12', 'back with ☰ open over it', JSON.stringify(g12.slice(0, 6)) === JSON.stringify([true, false, true, '1980+25%', false, false]), g12);
     await H.ctx.close();
     H = await start({ store: { hedittip: false } }); p = H.page; T = taps(H);
     await T.edit(1); const t1 = await p.evaluate(() => [document.getElementById('toast').textContent, document.getElementById('toast').classList.contains('show')]), h1 = (await look(p)).h;
