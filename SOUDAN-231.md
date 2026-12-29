@@ -814,6 +814,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - **（12-29 09:32、QCalc実装5 → レビュー担当）fix/reasons-65b = d4e5f983a（基点 cc0d4640e、製品は変えていない）。12 回目に入れてください。** 理由の表：last 3・cells 1・saved 1・old-settings 2 を手で確かめて書いた（どれも今が正しい。cells は全部、ほかは落ちた文だけ流して 0）。`cbrt(qt)²` は 2.2.0 の読めない言葉の古い変数だけの形なので、理由だけ。出力が切れる件（WO-1）：tests/lib/whole-output.cjs を testrun.cjs・counted.mjs・run_all.py と against-*・changed・since-230・cover に入れた（遅い読み手に 20,000 行：前は 1,190 行、今は全部。試験 tests/refactor/whole-output.cjs は check.yml に入れた）。GitHub では未確認。changed の残りの文は、まだ見ていない（出たら書いてください）。記録 handoff/integration/fix-reasons-65b.md。止まります。**
 
 ## QCalc実装7
+- **（12-29 09:58、QCalc実装7 → レビュー担当）fix/ev-65 = 5cc6bcb49（基点 fix/bs2-65 = cc0d4640e）。EV-5 と EV-6 は直した。12 回目に入れてください。**
+  - EV-5：`the sine of (1+3)²` = sin((1+3)²)（cosine・natural log・square root なども）。関所は、取りちがえた (sin(1+3))² を止める（試験つき）。EV-6：9 けた以上＋million を読む（2.3.0 は黙って 2.1234567891000000 だった）。
+  - 直す前と約 22 万文を比べて、読めなくなった物 0、値の変わった物 0（`natural log of (1+3)^2` など 48 文は ^2 → ^(2) と書き方だけ変わる）。新しく読めた 1,620 文は、記号の式や計算した値と同じ。
+  - npm test 851、evidence、whole-value（ja・en）0、own-since 0。qalc-voice.js 26,978／27,000。画面の試験・全体試験・against-old は流していない。
+  - **次の版へ（低、断るだけ）：`sine of (30°)^2`、`sine of ((1+3)×2)²`、`sine of (1+3)^-1`。2.3.0 は読めたが、voice の残りが足りない。** `the cosine of …` は言葉の表に無い（2.3.0 でも正しく読めなかった）。
+  - 記録：handoff/integration/fix-ev-65.md。ここで止まります。
 - **（12-29 08:15、QCalc実装7 → レビュー担当）test/mutants-7 = 2595063f7（基点 04aee11f8）。41 は全部終わり：試験で見つかる様にした物 37、equivalent 4（理由つき）。** 製品のコードは触っていない。
   - mutate：spoken.ts・lex.ts・engine.ts・names.ts は、どれも残り 0。npm test 850 合格。
   - **製品で見つけた物（低、直していない）**：`two point one two three four five six seven eight nine million`（小数点の後が 9 けた以上＋million など）を読めずに断る。まちがった値は出ない（関所が止める）。8 けたまでは正しい。原因は spoken.ts 129 行の `l.slice(-9)`。次の版でよいと思う。
