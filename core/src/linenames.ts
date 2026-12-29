@@ -3,29 +3,44 @@
 // ((2.3.1, LB-3 to LB-5) price := 100, n := 3, price × n, price := 200, and n edited to 4: the line is 400, not the 800 of the price of now.)
 import { unitWord } from './asks.ts';
 import type { HistoryRow } from './history.ts';
-import { defName, lineUses } from './lex.ts';
+import { lineUses } from './lex.ts';
 import { argsOf, defines, rightOf } from './names.ts';
+import { parse } from './tree.ts';
 
-type Row = Pick<HistoryRow, 'expr' | 'uses' | 'n' | 'own'>;
+type Row = Pick<HistoryRow, 'expr' | 'uses' | 'n' | 'own'> & Partial<Pick<HistoryRow, 'cmp' | 'result'>>;
 type Rows = readonly Row[];
 /** What the engine has of a name now. has: the definition of that line. line: the line it is of (null: of none that is known). known: it is a name of the user. ready: the names were read once. */
 export type Now = { has(nm: string, h: Row): boolean; line(nm: string): { h: Row } | null; known: ((nm: string) => boolean) & { ready?: boolean } };
 
+/**
+ * The name that a line gave a value to, or null. (ES-1, the full test of 2.4.0.) That it begins as a definition does is not enough: x = 5 ft to cm is solved (x = 152.4 cm), x = 3/4 = 0.75
+ * and x = 5 > 3 are compared, x = 2, x = −2 is a list, f(x) = 4 is solved for x: x has after them what it had before, or no value. x = 2x + 1 gives x a value when it has one, and is solved
+ * when it has none, and k = 5 m to cm, x = 2y where y = 3 too: the answer says which (a line typed just now has none: it is taken for a definition then).
+ */
+export function gives(h: Row): string | null {
+  const e = String(h.expr), d = defines(e);
+  if (!d || d.sign === ':=') return d && d.name;
+  if (d.args !== null || !d.body.trim() || h.cmp === true || String(h.result).startsWith(d.name + ' = ')) return null;
+  const k = parse(e).k;
+  return k === 'list' || k === 'logic' || (k !== 'rel' && /^(?:true|false)$/.test(String(h.result))) ? null : d.name;
+}
+const begins = (h: Row, nm: string): boolean => { const d = defines(String(h.expr)); return !!d && d.name === nm && gives(h) === nm; };
 /** The newest line above place `to` that defines nm, or −1. */
 export function above(rows: Rows, nm: string, to: number): number {
-  for (let j = to - 1; j >= 0; j--) if (defName(String(rows[j]!.expr)) === nm) return j;
+  for (let j = to - 1; j >= 0; j--) if (begins(rows[j]!, nm)) return j;
   return -1;
 }
 /**
  * The names that the text e goes on from, in it and as the engine read it (uses). The one place that says so: the arguments of a function are names of its own line alone, x of f(x) := k x + 1
- * is no x of another line (Q-2, ChatGPT's review of 2.4.0: with x := 9 below it, the function was said to have lost its x, and f(3) was not worked out again).
+ * is no x of another line (Q-2, ChatGPT's review of 2.4.0: with x := 9 below it, the function was said to have lost its x, and f(3) was not worked out again). A line that gives no value
+ * goes on from the name it begins with too: x := 7, x = 3/4 = 0.75 is false, and true after x := 0.75. h: the line, when e is still its text.
  */
-export function namesOf(e: string, uses?: Parameters<typeof lineUses>[1]): string[] {
-  const d = defines(String(e)), args = argsOf(d && d.args);
-  return lineUses(rightOf(String(e)), uses).names.filter((nm) => args.indexOf(nm) < 0);
+export function namesOf(e: string, uses?: Parameters<typeof lineUses>[1], h?: Row | null): string[] {
+  const t = String(e), d = gives(h || { expr: t }) === null ? null : defines(t), args = argsOf(d && d.args);
+  return lineUses(d ? rightOf(t) : t, uses).names.filter((nm) => args.indexOf(nm) < 0);
 }
 /** The names a line goes on from. */
-export const used = (h: Row): string[] => namesOf(String(h.expr), h.uses);
+export const used = (h: Row): string[] => namesOf(String(h.expr), h.uses, h);
 /** Is it the definition of a function? */
 export const isFunction = (e: string): boolean => { const d = defines(String(e)); return !!d && d.args !== null; };
 /** The names in the definition of line k; of one that goes on from itself (total := total + 1) also those of the definition above it, total := rate × 2: the engine has it as rate × 2 + 1 (HC-2). */
@@ -60,7 +75,7 @@ export function gone(rows: Rows, i: number, names: readonly string[], h: Row | u
   const lost = (nm: string): boolean => {
     const x = now.line(nm);
     if (x) { const j = rows.indexOf(x.h); return j < 0 ? Number(x.h.n) > n : j >= i; } // num-ok: count
-    if (rows.some((y, j) => j >= i && defName(String(y.expr)) === nm)) return true;
+    if (rows.some((y, j) => j >= i && begins(y, nm))) return true;
     // (own: the names of the user when the line was made; a line of 2.3 has none, and the engine names no unit there: a was no are)
     return !now.known(nm) && (mine.indexOf(nm) >= 0 || ((u.names || []).indexOf(nm) >= 0 && unitWord(nm)));
   };

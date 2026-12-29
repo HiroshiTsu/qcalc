@@ -50,7 +50,8 @@ const open = () => {
         if (DO.includes('back')) {
           const way = []; let was = await P.evaluate(open); way.push(was);
           for (let i = 0; i < 12; i++) {
-            const yes = await P.evaluate(() => window.qalcBack()); await sleep(350); const now = await P.evaluate(open);
+            const yes = await P.evaluate(() => window.qalcBack()); await sleep(350); let now = await P.evaluate(open);
+            for (let k = 0; yes && k < 12 && JSON.stringify(now) === JSON.stringify(was); k++) { await sleep(200); now = await P.evaluate(open); } // (rc66-7: one of 218 on a busy computer; what is closed stays closed)
             if (!yes) { if (now.length) bad.back.push([s.id, 'left open', now, way]); break; }
             // (one thing less; or, the same number with another on top: a panel under it drawn again)
             const back = now[0] === 'keys of a box' && was[0] !== 'keys of a box' ? now.slice(1) : now; // (the box typed into before the sheet: its keys are there again)
@@ -90,7 +91,7 @@ const open = () => {
     }
     if (opt('json', '')) require('fs').writeFileSync(opt('json'), JSON.stringify(bad, null, 1));
     for (const [k, l] of Object.entries(bad)) for (const x of l.slice(0, SHOW)) console.log('  ' + k + '  ' + JSON.stringify(x));
-    if (DO.includes('back')) C.check('ES01', 'the back button closes one thing at a time (' + n + ' screens)', n > 0 && !bad.back.length, [bad.back.length]);
+    if (DO.includes('back')) C.check('ES01', 'the back button closes one thing at a time (' + n + ' screens)', n > 0 && !bad.back.length, [bad.back.length].concat(bad.back.slice(0, 3)));
     if (DO.includes('read')) C.check('ES02', 'what a screen reader gets', n > 0 && !bad.read.length, [bad.read.length]);
     if (DO.includes('taps')) C.check('ES03', 'two quick taps do what one does (' + taps + ' buttons)', !bad.taps.length, [bad.taps.length]);
   } catch (e) { C.check('ES..', String((e && e.stack) || e).slice(0, 500), false); }

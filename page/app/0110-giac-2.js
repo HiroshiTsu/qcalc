@@ -1302,7 +1302,7 @@
     histStore.keep(before.concat(later));
     historyChanged();
     // the variables and functions the lines defined: as they were before (taken away when there was none)
-    const names = new Set(added.map((x) => defName(x.expr)).filter(Boolean));
+    const names = new Set(added.map((x) => QalcCore.linenames.gives(x)).filter(Boolean));
     if (names.size && defs0 && defs0.ok) {
       for (const nm of names) {
         const v = defs0.variables.find((d) => d.name === nm), f = defs0.functions.find((d) => d.name === nm);

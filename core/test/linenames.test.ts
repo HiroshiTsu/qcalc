@@ -1,7 +1,7 @@
 // The names as they are at a line of the history (2.4.0, G-3): core/src/linenames.ts. The lines worked out again by the engine: tests/ui/test-histnames240.js.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { above, at, gone, inDefinition, namesOf, past, used, type Now } from '../src/linenames.ts';
+import { above, at, gives, gone, inDefinition, namesOf, past, used, type Now } from '../src/linenames.ts';
 
 type R = { n: number; expr: string; uses?: { names: string[]; ans: number[]; own?: string[] } };
 const rows = (...l: string[]): R[] => l.map((expr, i) => ({ n: i + 1, expr }));
@@ -73,4 +73,21 @@ test('Q-2: the arguments of a function are names of its own line alone', () => {
   // (a line of a history file: its own names with the x that was defined then)
   const h = { n: 2, expr: 'f(x) := k*x', own: ['k', 'x'] };
   assert.equal(gone([l[0]!, h], 1, used(h), h, now({ k: l[0]! })), '');
+});
+test('ES-1: a line that begins as a definition and gives no value', () => {
+  const g = (expr: string, result?: string, cmp?: boolean): string | null => gives({ expr, result, cmp } as Parameters<typeof gives>[0]);
+  assert.deepEqual([g('x = 5', '5', false), g('x := 5 ft to cm', '152.4 cm', false), g('f(p) := 2p'), g('x = [1, 2]', '[1  2]', false), g('k = 5 m to cm', '500 cm', false), g('x := y = 3', 'y = 3', true)], ['x', 'x', 'f', 'x', 'k', 'x']);
+  // (solved, compared, a list, an equation of a function, nothing at the right; and with x known already, false)
+  for (const [e, r, c] of [['x = 5 ft to cm', 'x = 152.4 cm', true], ['x = 3/4 = 0.75', 'x = 0.75', true], ['x = 3/4 = 0.75', 'false', false], ['x = 5 > 3', 'false', false], ['x = 2, x = −2', '[2  −2]', false], ['x = 3; 4', '[3  4]', false],
+    ['x = 0.1 to fraction', 'false', false], ['x = 2 y where y = 3', 'false', false], ['f(x) = 4', 'x = 2', true], ['x =', '7', false], ['x = 2 or x = 3', 'false', false], ['2x = 6', 'x = 3', true]] as const) assert.equal(g(e, r, c), null, e);
+  // (x = 2x + 1: solved without an x before it, a new x with one)
+  assert.deepEqual([g('x = 2x + 1', 'x = −1', true), g('x = 2x + 1', '15', false)], [null, 'x']);
+  assert.deepEqual([g('x = 5 ft to cm', 'x = 152.4 cm'), g('x = 3, 4'), g('k = 5 m to cm')], [null, null, 'k']); // (of a history file, and typed just now)
+  // x := 7, x = 3/4 = 0.75, x × 2, x := 9: x × 2 is 14; and the second line goes on from x
+  const l = rows('x := 7', 'x = 3/4 = 0.75', 'x*2', 'x := 9'); Object.assign(l[1]!, { result: 'false', cmp: false });
+  assert.equal(above(l, 'x', 2), 0); assert.deepEqual(used(l[1]!), ['x']); assert.deepEqual(past(l, 2, ['x'], now({ x: l[3]! })), [['x', 0]]);
+  assert.deepEqual([namesOf('x = 3 = 3'), namesOf('x = 3k'), namesOf('x = 5, k')], [['x'], ['k'], ['x', 'k']]);
+  // x = 5 ft to cm, x := 3 below it: the first line was worked out with no x
+  const m = rows('x = 5 ft to cm', 'x := 3', 'x*2'); Object.assign(m[0]!, { result: 'x = 152.4 cm', cmp: true });
+  assert.equal(gone(m, 0, used(m[0]!), m[0], now({ x: m[1]! })), 'x'); assert.equal(gone([m[0]!, m[2]!], 1, ['x'], m[2], now({})), '');
 });

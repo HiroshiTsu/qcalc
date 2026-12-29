@@ -515,7 +515,7 @@
       // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
       if (!past.read) { past.read = true; await definedVars.lines.again(); }
       await ownNames(target, i);
-      const gone = await giveNames(i, LN.namesOf(expr, await usesNow(target, expr)), past, target);
+      const gone = await giveNames(i, LN.namesOf(expr, await usesNow(target, expr), target.expr === expr ? target : null), past, target);
       if (gone) return { error: gone };
       if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
       return await recalcNamed(history.indexOf(target), expr, soon, target, past);
@@ -540,9 +540,9 @@
     let r;
     try {
       r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
-      await definedVars.lines.by(r, expr, ex, target); // ((2.3.1, LB-1)
+      const given = await definedVars.lines.by(r, expr, ex, target); // ((2.3.1, LB-1)
       if (!came(r)) past.read = false; // await-ok: of this work alone
-      if (came(r) && defName(expr) && defAbove(defName(expr), history.length) <= i) past.delete(defName(expr)); // (its own definition stays, when no line below has another one)
+      if (given && defAbove(given, history.length) <= i) past.delete(given); // (its own definition stays, when no line below has another one)
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
@@ -606,7 +606,7 @@
   // before. Until then the names of now were taken, or, when QCalc had been closed since, none (a × n was "4 a", four ares), with no word
   // ((2.4.0, G-3) which definition a line goes on from is decided in the core: core/src/linenames.ts)
   const LN = QalcCore.linenames, defAbove = (nm, to) => LN.above(history, nm, to), usedNames = LN.used, isFunction = LN.isFunction;
-  const namesOf = (e, i) => LN.namesOf(String(e), history[i] && history[i].expr === e ? history[i].uses : null);
+  const namesOf = (e, i) => { const h = history[i] && history[i].expr === e ? history[i] : null; return LN.namesOf(String(e), h && h.uses, h); };
   const usedInDef = (k, nm) => LN.inDefinition(history, k, nm), namesPast = (i, used) => LN.past(history, i, used, definedVars.lines), nameGone = (i, used, h) => LN.gone(history, i, used, h, definedVars.lines);
   // ((2.4.0) a line of 2.3 or before does not say which of its names the user had defined. c := 3 and c × 2, QCalc closed: the engine told c alone for the line; where c is the speed of light it tells
   // that name too. So the names of the line are asked once more, each alone, when no line defines it and the engine has none: one with another name beside it now, which the line has not, was the user's
@@ -680,7 +680,7 @@
     // question. defs: name → the names its definition uses, as of the line looked at
     const defs = new Map(); // cache-ok: work (one edit)
     const alsoLive = () => { for (let more = true; more;) { more = false; for (const [nm, l] of defs) if (!names.has(nm) && l.some((x) => names.has(x))) { names.add(nm); more = true; } } };
-    for (let j = 0; j < i; j++) { const dn = defName(history[j].expr); if (dn) defs.set(dn, usedInDef(j, dn)); }
+    for (let j = 0; j < i; j++) { const dn = LN.gives(history[j]); if (dn) defs.set(dn, usedInDef(j, dn)); }
     if (names.size) alsoLive();
     for (let j = i + 1; j < history.length; j++) {
       // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
@@ -688,7 +688,7 @@
       // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
       // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
-      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[j].uses), used = usedNames(history[j]);
+      const e = history[j].expr, dn = LN.gives(history[j]), u = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[j].uses), used = usedNames(history[j]);
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
@@ -809,14 +809,14 @@
     // and 99 typed meanwhile was lost)
     const left = () => raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg));
     if (left()) {
-      await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
+      await engineAsHistory(false, new Set([LN.gives(h), LN.gives({ expr: typed })].filter(Boolean)));
       return;
     }
     if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; } // await-ok: the wait above ends this call (return)
     const i = history.indexOf(h);
     if (i < 0) return;
     const before = new Map([[h, snapEntry(h)]]); // cache-ok: work (one edit and its Undo)
-    const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
+    const names = new Set([LN.gives(h), LN.gives(s)].filter(Boolean));
     const touched = new Set(names); // cache-ok: work (one edit)
     // the lines below that went on from it
     // ((2.2.0, ChatGPT's 2nd review, QRF-60) the question about the lines below first, then the line and its answer kept: until then the new answer and the old
@@ -899,7 +899,7 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(d.expr)), d.uses), used = usedNames(d); // ((A14, K7, T2b) as editDependents
+          const dn0 = LN.gives(d), u0 = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(d.expr)), d.uses), used = usedNames(d); // ((A14, K7, T2b) as editDependents
           const viaA = u0.ans.map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
@@ -921,8 +921,8 @@
           const other = stop ? null : await readingNote(made.get(d), n);
           if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }
           if (other) n.msgs = [other].concat(n.msgs || []);
-          const dn = defName(d.expr); if (dn) touched.add(dn);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
+          for (const dn of [dn0, LN.gives(d)]) if (dn) touched.add(dn);
           done++;
         }
         $('#status').textContent = '';
@@ -939,8 +939,8 @@
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
     let still = '';
-    const was = defName(before.get(h).expr);
-    if (was && was !== defName(h.expr) && !history.some((x) => x && defName(x.expr) === was)) {
+    const was = LN.gives(/** @type {any} */ (before.get(h)));
+    if (was && was !== LN.gives(h) && !history.some((x) => x && LN.gives(x) === was)) {
       const u = await Bridge.send('user_defs');
       if (u && u.ok && (u.variables || []).concat(u.functions || []).some((v) => v && v.name === was)) still = ' ' + trf('t.is-still-defined-with-its.d9b771', '{0} is still defined with its value from before (Lists › Your definitions).', '{0} は前の値のまま定義に残っています（一覧 › 自分の定義）。', was);
     }

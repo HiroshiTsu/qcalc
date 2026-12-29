@@ -137,8 +137,10 @@
     // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
     // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3; LB-1)
     async by(r, expr, sent, h) {
-      if (!QalcCore.answer.came(r) || !definitionKept(r, expr, sent, h)) return;
+      const d = QalcCore.answer.came(r) ? definitionKept(r, expr, sent, h) : null;
+      if (!d) return ''; // (the name it gave a value to; '': none, it was solved or compared)
       Bridge.fresh.defsChanged(); await refreshDefined();
+      return d.name;
     },
     saved: (nm) => keepSaved(nm), again: () => refreshDefined(),
     // what the engine has of a name, and given back: false when it had none, or when it cannot be given so (a text or a date, in quotes)

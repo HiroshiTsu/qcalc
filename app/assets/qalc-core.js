@@ -2795,13 +2795,20 @@ return fixed?2:1}
 return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,sameRow,READING,FORMAT,checkRow})})();
 // ---- core/src/linenames.ts
 core.linenames=(function(){var unitWord=core.asks.unitWord;
-var defName=core.lex.defName,lineUses=core.lex.lineUses;
+var lineUses=core.lex.lineUses;
 var argsOf=core.names.argsOf,defines=core.names.defines,rightOf=core.names.rightOf;
-function above(rows,nm,to){for(let j=to-1;j>=0;j--)if(defName(String(rows[j].expr))===nm)return j;
+var parse=core.tree.parse;
+function gives(h){const e=String(h.expr),d=defines(e);
+if(!d||d.sign===':=')return d&&d.name;
+if(d.args!==null||!d.body.trim()||h.cmp===true||String(h.result).startsWith(d.name+' = '))return null;
+const k=parse(e).k;
+return k==='list'||k==='logic'||(k!=='rel'&&/^(?:true|false)$/.test(String(h.result)))?null:d.name}
+const begins=(h,nm)=>{const d=defines(String(h.expr));return!!d&&d.name===nm&&gives(h)===nm};
+function above(rows,nm,to){for(let j=to-1;j>=0;j--)if(begins(rows[j],nm))return j;
 return-1}
-function namesOf(e,uses){const d=defines(String(e)),args=argsOf(d&&d.args);
-return lineUses(rightOf(String(e)),uses).names.filter((nm)=>args.indexOf(nm)<0)}
-const used=(h)=>namesOf(String(h.expr),h.uses);
+function namesOf(e,uses,h){const t=String(e),d=gives(h||{expr:t})===null?null:defines(t),args=argsOf(d&&d.args);
+return lineUses(d?rightOf(t):t,uses).names.filter((nm)=>args.indexOf(nm)<0)}
+const used=(h)=>namesOf(String(h.expr),h.uses,h);
 const isFunction=(e)=>{const d=defines(String(e));return!!d&&d.args!==null};
 function inDefinition(rows,k,nm){const u=used(rows[k]),up=u.indexOf(nm)>=0?above(rows,nm,k):-1;
 return u.filter((x)=>x!==nm).concat(up>=0?inDefinition(rows,up,nm):[])}
@@ -2815,12 +2822,12 @@ if(!row||!now.known.ready)return'';
 const was=row===h?used(row):names,u=(row.uses||{}),mine=(u.own||[]).concat(row.own||[]),n=Number(row.n);
 const lost=(nm)=>{const x=now.line(nm);
 if(x){const j=rows.indexOf(x.h);return j<0?Number(x.h.n)>n:j>=i}
-if(rows.some((y,j)=>j>=i&&defName(String(y.expr))===nm))return true;
+if(rows.some((y,j)=>j>=i&&begins(y,nm)))return true;
 return!now.known(nm)&&(mine.indexOf(nm)>=0||((u.names||[]).indexOf(nm)>=0&&unitWord(nm)))};
 const look=(l)=>{for(const nm of l){if(seen.has(nm))continue;seen.add(nm);const k=above(rows,nm,i),f=k<0?(lost(nm)?nm:''):look(inDefinition(rows,k,nm));if(f)return f;}
 return''};
 return look(names.filter((nm)=>was.indexOf(nm)>=0))}
-return Object.freeze({above,namesOf,used,isFunction,inDefinition,at,past,gone})})();
+return Object.freeze({gives,above,namesOf,used,isFunction,inDefinition,at,past,gone})})();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});
 const value=(why)=>Object.freeze({how:'value',why});
