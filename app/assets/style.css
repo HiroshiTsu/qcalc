@@ -1873,13 +1873,19 @@ html.dual-keys .ptab[hidden] { display: none; }
 .h-note { font-size: 13px; color: var(--muted); font-style: italic; padding-bottom: 2px; overflow-wrap: anywhere; }
 .hsearch { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
 .hsearch[hidden] { display: none; }
-body.hsearching .bar > .title, body.hsearching .bar > .chips, body.hsearching #btn-hist { display: none; }
-.hs-input { flex: 1 1 auto; min-width: 0; height: 48px; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
+/* ((2.4.0, K-4) the row above the wide history: the box to search in with its picture and ×, "Select", ⋯, and the way back where the screen is low) */
+.hs-box { position: relative; flex: 1 1 0; min-width: 0; }
+.hs-box > .hs-ico { display: grid; position: absolute; left: 11px; top: 14px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+.hs-input { display: block; width: 100%; height: 48px; font-size: 16px; padding: 0 10px 0 37px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); text-overflow: ellipsis; }
+.hs-input::-webkit-search-cancel-button { display: none; } /* (× beside it has 48 px to touch) */
+.hs-input::placeholder { font-size: 15px; }
+.hs-box:has(.hs-clear:not([hidden])) > .hs-input { padding-right: 42px; }
+.hs-clear { position: absolute; right: 0; top: 0; width: 44px; height: 48px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; }
+.hs-clear::before { content: ""; position: absolute; inset: 0 -2px; }
+.hs-clear[hidden] { display: none; }
 .hs-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.hsearch .icon-btn { flex: 0 0 auto; }
 /* ((fix/input-hist-220, K-C) "Select" beside the number found: the lines found are selected */
-.hsearch .hs-sel { flex: 0 0 auto; min-height: 48px; padding: 0 10px; white-space: nowrap; }
-.hsearch .hs-sel[hidden] { display: none; }
+.hsearch .hs-sel { flex: 0 0 auto; min-width: 48px; min-height: 48px; padding: 0 10px; white-space: nowrap; }
 .hs-count.hs-count-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.hselect .h-item { padding-left: 44px; }
 /* (1.16.2) the box at the top of the line, above its number (#4 under the box of a line of two answers, centred) */
@@ -4065,3 +4071,34 @@ html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) *
 .cur-row.on::after { content: '✓'; color: var(--accent); font-weight: 700; }
 /* ((2.3.0, NG-853) the button of the cards wraps rather than go past the edge (French, 320 px, text 200 %) */
 .btn.sd-practice { white-space: normal; max-width: 100%; }
+
+/* ------------------------------------------------ the wide history (2.4.0, K-4, D-236: page/app/0405) */
+/* the history over the whole screen: the field and the keys make room for it, in every layout (one column, two, a phone on its side). On a wide screen the
+   lines stay together in its middle: an answer at the right edge would be far from its number. (No variable for that width: every part of every line would
+   be styled again for it when this opens) */
+body.hwide #app { display: flex; flex-direction: column; }
+body.hwide :is(.entry, .keypad, .cform, .convpane, .h-steps, .news-card) { display: none; }
+body.hwide #history { flex: 1 1 0; min-height: 0; padding-inline: max(14px, calc(50vw - 400px)); }
+body.hwide #history::before { margin-inline: min(-14px, calc(400px - 50vw)); }
+body.hwide #history:focus { outline: none; }
+body.hwide #btn-hist { color: var(--accent); background: var(--accent-soft); }
+.hsearch { flex: 0 0 auto; gap: 6px; padding: 6px max(10px, calc(50vw - 404px)); background: var(--surface); border-bottom: 1px solid var(--line); }
+.hsearch .wh-more { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; font-size: 19px; line-height: 1; overflow: hidden; }
+.wh-foot { flex: 0 0 auto; padding: 8px max(12px, calc(50vw - 402px)) calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.wh-foot[hidden] { display: none; }
+.wh-back { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; font-size: 16px; font-weight: 600; line-height: 1.2; white-space: normal; }
+.wh-back .wh-ico { flex: 0 0 auto; }
+.wh-t { min-width: 0; overflow-wrap: anywhere; }
+.wh-ico { display: grid; place-items: center; }
+.hsearch .wh-low { display: none; flex: 0 0 48px; width: 48px; min-height: 48px; padding: 0; place-items: center; }
+.wh-low .wh-t { display: none; }
+/* (a low screen: a phone on its side, the keyboard of the phone open: the way back in the row above, so that the lines have the rest) */
+@media (max-height: 520px) {
+  .wh-foot { display: none; }
+  .hsearch .wh-low { display: grid; }
+}
+/* (choosing lines from it: the bar of the lines chosen takes the place of both rows, as it did before) */
+body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
+/* the day of the lines under it */
+.h-day { padding: 14px 2px 5px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.h-nohit { padding: 28px 12px; text-align: center; color: var(--muted); overflow-wrap: anywhere; }

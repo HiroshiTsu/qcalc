@@ -5,8 +5,11 @@
     if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
+    // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)
+    const over = $('#drawer').classList.contains('open') || panelStack.length > 0;
+    if (!over && histWide) { if (!closeHistSelect()) closeHistWide(); return true; }
     if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
-    if (closeHistSelect() || closeHistSearch()) return true;
+    if (!over && closeHistSelect()) return true;
     if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
     if (panelStack.length) { closePanel(); return true; }
     if (CF.id) { closeForm(); return true; }

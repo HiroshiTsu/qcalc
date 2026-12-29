@@ -1930,8 +1930,8 @@
     let drop = extra;
     return list.filter((h) => { if (drop > 0 && !(h && h.star)) { drop--; return false; } return true; }).slice(-300);
   }
-  // the history's search words, the lines chosen to add up (a Set while choosing), the card of what is new
-  let histQuery = '', histSel = null, newsCard = null; const selGen = QalcCore.async.latest('selection');
+  // the history's search words, the lines chosen to add up (a Set while choosing), the history over the whole screen (0405), the card of what is new
+  let histQuery = '', histSel = null, histWide = false, newsCard = null; const selGen = QalcCore.async.latest('selection');
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';
@@ -2037,7 +2037,7 @@
     const d = histToEnd();
     // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
     if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || histWide || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
     if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
     // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
     // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
@@ -3570,6 +3570,7 @@
     if (id) kmSet(id.slice(5));
   }
   function kmSet(id) {
+    closeHistWide(); // (2.4.0, K-4: the keys chosen are seen)
     if (KM.mode !== id) { KM.mode = id; store.persist('qalc.keymode', id); }
     kmSync();
   }
@@ -3821,7 +3822,7 @@
   const widthsNow = (now, was) => { const l = now.includes('±') ? QalcCore.engine.widthsTyped(toInternal(now), toInternal(was)) : null; if (l) store.persist('qalc.widths', l); };
   document.addEventListener('focusin', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string') typedWas.field = f.value; });
   document.addEventListener('input', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string' && f.value.length < 5000) { widthsNow(f.value, typedWas.field); typedWas.field = f.value; } }, true);
-  function exprChanged(typed) {
+  function exprChanged(typed) { closeHistWide(); // ((2.4.0, K-4) something was put into the field: the calculator is back before it is drawn)
     { const now = exprEl.value, was = typedWas.line; typedWas.line = now; if ((typed === true && !ML.sync) || Math.abs(now.length - was.length) < 4) widthsNow(now, was); }
     if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
     syncTyping();
@@ -6922,7 +6923,7 @@
   QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
-    init = init || {};
+    init = init || {}; closeHistWide(); // (2.4.0, K-4)
     if (CF.id) closeForm();
     CF.id = id;
     CF.boxes = {};
@@ -9062,7 +9063,7 @@
     tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
-    targetChanged();
+    closeHistWide(h); targetChanged(); // (2.4.0, K-4)
     if (f === exprEl) {
       if (replaced && replaced !== h) dropTapMark(replaced);
       addTapMark(h, text);
@@ -12794,7 +12795,7 @@
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
   }
-  $('#btn-hist').addEventListener('click', historyActions);
+  $('#btn-hist').addEventListener('click', () => { if (!closeHistWide()) openHistWide(); }); // ((2.4.0, K-4) the history over the whole screen; this menu is its ⋯)
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
@@ -28590,18 +28591,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
 
 
   // ------------------------------------------- history: search, selection (1.12.0)
-  // From the history's menu (🕘): "Search" puts a search box into the top bar and shows only the
-  // lines whose expression, result or note has the words; "Select" lets lines be tapped to choose
-  // them, and a bar at the bottom gives their sum and average (with the unit when they have the
-  // same kind of unit) and copies them.
+  // The box to search in (at the top of the wide history, 0405; until 2.3.1 in the top bar, from the
+  // history's menu) shows only the lines whose expression, result or note has the words; "Select" lets
+  // lines be tapped to choose them, and a bar at the bottom gives their sum and average (with the unit
+  // when they have the same kind of unit) and copies them.
   QC.grip(histEl, vibrate); // ((2.3.0, feature/hist-grip-230) the ridges at its right edge: where it stands, and a quick way through a long one (qc-num.js))
   const histFiltered = () => !!histQuery.trim();
-  const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
-  const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
+  const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
+  const hsCount = el('span', { class: 'hs-count hs-count-sr', 'aria-live': 'polite' });
   // ((fix/input-hist-220, K-C, D-072) "Select" beside the number found: the lines found are selected, with their sum and average at once (the
   // rent of every month: search "rent", Select). Until then selecting closed the search and began with no line chosen
-  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', hidden: true, text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
-    onclick: () => selectFound() });
+  // ((2.4.0, K-4) with no words, or before any: Select, with no line chosen yet)
+  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
+    onclick: () => { if (histFiltered()) selectFound(); else openHistSelect(); } });
   // ((fix/ih-5-6, IH-5: QCalc実装2's review of fix/input-hist-220, 12-20) the lines found, without the lines of tools (their answers are text,
   // and the bar adds nothing up when one of them is selected: the rent of every month and a line of a tool with the note "rent" gave no
   // sum); the lines left out are said, with the words of "the sum as a formula" (K-A)
@@ -28611,29 +28613,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (use.length) openHistSelect(null, use);
     if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
   }
-  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
-    el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
-  $('.bar').append(hsBar);
-  hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
+  const hsClear = el('button', { class: 'hs-clear', type: 'button', hidden: true, 'aria-label': tr('t.clear-the-search.a260c6', 'Clear the search', '検索の言葉を消す'), text: '×', onclick: () => { closeHistSearch(); hsInput.focus(); } });
+  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
+  // ((2.4.0, K-4) no line has the words: said where the lines would be)
+  const hsNone = el('div', { class: 'h-nohit', 'aria-hidden': 'true' });
+  hsInput.addEventListener('input', () => { histQuery = hsInput.value; if (histFiltered()) drawAllOlder(); filterHistory(); });
+  hsInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) hsInput.blur(); }); // (the keyboard of the phone goes, the lines found have its room)
+  // the wide history with the caret in its box to search in
   function openHistSearch() {
     if (!proGate('history_tools')) return;
-    if (kept) releaseKept('clear');
+    openHistWide();
     closeHistSelect();
-    drawAllOlder();
-    document.body.classList.add('hsearching');
-    hsBar.hidden = false;
-    hsInput.value = ''; histQuery = '';
-    filterHistory();
     setTimeout(() => hsInput.focus(), 50);
   }
+  // the words taken away: every line again (true: there were some)
   function closeHistSearch() {
-    if (hsBar.hidden) return false;
-    hsBar.hidden = true;
-    document.body.classList.remove('hsearching');
-    histQuery = '';
+    if (!hsInput.value && !histQuery) return false;
+    hsInput.value = ''; histQuery = '';
     filterHistory();
     histEl.scrollTop = histEl.scrollHeight;
-    focusExpr();
     return true;
   }
   function filterHistory() {
@@ -28653,13 +28651,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // screen reader, so that the box to type in keeps its width on a narrow phone (German at 320 px: 64 px were left with both)
     // ((IH-5) the lines that "Select" takes: not the lines of tools)
     const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
-    hsSel.hidden = !some;
+    hsSel.disabled = words.length ? !m : !history.length;
+    hsClear.hidden = !hsInput.value;
     hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
-    hsCount.classList.toggle('hs-count-sr', some);
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
     hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
+    if (words.length && !n) { hsNone.textContent = trf('t.no-line-contains.bc4f40', 'No line contains “{0}”', '「{0}」を含む行はありません', clip(histQuery.trim(), 40)); histEl.append(hsNone); } else hsNone.remove();
     refreshSteps(); // (1.15.0: no next steps while searching)
+    markDays(); // (2.4.0, K-4)
   }
   const selBar = el('div', { class: 'hselbar', hidden: true, role: 'region', 'aria-label': tr('t.selected-lines.dab2e3', 'Selected lines', '選んだ行') });
   const selInfo = el('div', { class: 'hs-info', 'aria-live': 'polite' });
@@ -28710,7 +28710,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
     refreshSteps();
     document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) and as wide as before)
-    focusExpr();
+    if (histWide) hsSel.focus({ preventScroll: true }); else focusExpr();
     return true;
   }
   function toggleSelected(item) {
@@ -29037,6 +29037,128 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     reviewMoment('select');
   }
 
+  // ------------------------------------------- the wide history (2.4.0, K-4, D-236)
+  // 🕘 opens the history over the whole screen: the keys and the field make room for it, the box to search in, "Select" and ⋯ (what
+  // the menu of 🕘 had until 2.3.1) stand above it, and "Back to the calculator" under it (beside ⋯ where the screen is low). The lines
+  // are those of the history as they are drawn already (nothing is drawn again), with the day of their calculation between them. A tap on
+  // a line does what it does in the calculator, and the calculator comes back with it: what was typed and its caret are as they were.
+  // What puts something into the field or a box of a form closes it first (exprChanged, insertResult, openForm).
+  const wide = { timer: 0, dates: null }; // (timer: the next midnight)
+  const WIDE_KEYS = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.500 6h17a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 16.500v-9A1.500 1.500 0 0 1 3.500 6zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14.500h8" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  const wideBackText = tr('t.back-to-the-calculator.e381e8', 'Back to the calculator', '電卓に戻る');
+  const wideBackBtn = (cls) => el('button', { class: 'btn primary ' + cls, type: 'button', 'aria-label': wideBackText, onclick: () => closeHistWide() }, el('span', { class: 'wh-ico', 'aria-hidden': 'true', html: WIDE_KEYS }), el('span', { class: 'wh-t', text: wideBackText }));
+  const wideFoot = el('div', { class: 'wh-foot', hidden: true }, wideBackBtn('wh-back'));
+  hsBar.append(el('button', { class: 'btn wh-more', id: 'hist-more', type: 'button', text: '⋯', 'aria-haspopup': 'dialog', 'aria-label': tr('t.history-menu.957d3d', 'History menu', '履歴のメニュー'), onclick: () => historyActions() }), wideBackBtn('wh-low'));
+  histEl.before(hsBar);
+  $('#status').before(wideFoot);
+  $('#btn-hist').setAttribute('aria-expanded', 'false');
+  // (the box of the line being edited touched: its keys)
+  histEl.addEventListener('focusin', (e) => { if (histWide && e.target.closest('.h-live')) closeHistWide(); });
+  function openHistWide() {
+    if (histWide) return;
+    closeHistSelect();
+    if (kept) releaseKept('clear');
+    if (exprEl.inputMode === 'text') toggleKeyboard(false);
+    if (!varPopEl.hidden) closeVarPop();
+    const end = histPinned;
+    histWide = true;
+    if (end) markDays(true); // (the headings before the change of size, so that the lines are laid out once: 300 lines, on a phone)
+    document.body.classList.add('hwide');
+    $('#btn-hist').setAttribute('aria-expanded', 'true');
+    hsBar.hidden = wideFoot.hidden = false;
+    wideLook();
+    histEl.tabIndex = -1; // (a screen reader starts at the history, not at a field that is not there; the arrow keys scroll it)
+    histEl.focus({ preventScroll: true });
+    if (end) histEl.scrollTop = histEl.scrollHeight;
+  }
+  // back to the calculator. line: the line whose answer or expression was taken (it stays in sight; else the end of the history)
+  function closeHistWide(line) {
+    if (!histWide) return false;
+    closeHistSelect();
+    histWide = false;
+    wideWatch.disconnect();
+    clearTimeout(wide.timer);
+    closeHistSearch();
+    markDays(true);
+    document.body.classList.remove('hwide');
+    $('#btn-hist').setAttribute('aria-expanded', 'false');
+    hsBar.hidden = wideFoot.hidden = true;
+    histEl.removeAttribute('tabindex');
+    window.dispatchEvent(new Event('resize')); // (the field and the keys have a size again: fitted, as the phone may have been turned, or the size of the text changed, meanwhile)
+    if (autoFolded && keysFolded) foldKeys(false);
+    if (line || histEdit) revealHistLine(line || histEdit.h);
+    else { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
+    focusExpr();
+    return true;
+  }
+  // what can be looked for, in the box, or only "Search" where it would be cut (320 px, a long language)
+  function wideHint() {
+    if (!histWide || !hsInput.offsetWidth) return;
+    const long = tr('t.expression-answer-or-note.4daa68', 'Expression, answer or note', '式・答え・メモを検索'), s = getComputedStyle(hsInput), c = document.createElement('canvas').getContext('2d');
+    if (c) c.font = s.fontWeight + ' 15px ' + s.fontFamily;
+    hsInput.placeholder = c && c.measureText(long).width > hsInput.offsetWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4 ? tr('t.search.bce064', 'Search', '検索') : long; // num-ok: draw
+  }
+  onScreen(9.5, wideHint);
+  // ---- the days: a heading before the first line of each day, only while the wide history is open. The days are those of the phone's clock
+  // and time zone now: worked out again at midnight and when the app comes back. A line without a time (of an old version, or of a file) has
+  // no heading; the pinned lines are in their own place, without days
+  const dayNo = (t) => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }; // num-ok: count (days)
+  function dayText(t, today) {
+    const back = today - dayNo(t);
+    if (back === 0) return tr('t.today.24345a', 'Today', '今日');
+    if (back === 1) return tr('t.yesterday.da2483', 'Yesterday', '昨日');
+    const d = new Date(t), other = d.getFullYear() !== new Date(clock.now()).getFullYear();
+    try {
+      // (in the language of the app, as "Today"; the order of the day and the month of the phone's region where it has that language: en-GB)
+      const F = wide.dates || (wide.dates = [false, true].map((y) => new Intl.DateTimeFormat((navigator.language || '').split('-')[0] === LANG ? navigator.language : LANG, Object.assign({ weekday: 'short', month: 'long', day: 'numeric', timeZone: 'UTC' }, y ? { year: 'numeric' } : {}))));
+      return F[Number(other)].format(new Date(dayNo(t) * 864e5)); // num-ok: index (the day as it is here: a format made before the time zone changed keeps the one of then)
+    } catch (e) { return fmtTime(t / 1000).replace(/\s*\d+[:.]\d+$/, ''); }
+  }
+  // still: whoever asks puts the history in its place
+  function markDays(still) {
+    const want = new Map(), today = dayNo(clock.now()); // cache-ok: work (one drawing)
+    if (histWide) {
+      let last = NaN;
+      for (const it of histEl.querySelectorAll(':scope > .h-item')) {
+        const t = it._h && !it.hidden ? Number(it._h.t) : 0; // num-ok: count (ms)
+        if (!(t > 0) || Number.isNaN(dayNo(t)) || dayNo(t) === last) continue;
+        last = dayNo(t);
+        want.set(it, dayText(t, today));
+      }
+    }
+    const had = Array.from(histEl.querySelectorAll(':scope > .h-day'));
+    if (!want.size && !had.length) return;
+    // (the line at the top of the screen stays where it is when a heading comes above it)
+    const end = histPinned, top = end ? 0 : histEl.getBoundingClientRect().top;
+    const at = end ? null : Array.from(histEl.querySelectorAll('.h-item')).find((x) => x.getBoundingClientRect().bottom > top), y = at ? at.getBoundingClientRect().top : 0;
+    let moved = want.size !== had.length;
+    for (const x of had) {
+      const it = x.nextElementSibling;
+      if (it && want.has(it)) { if (x.textContent !== want.get(it)) x.textContent = want.get(it); want.delete(it); } else { x.remove(); moved = true; }
+    }
+    for (const [it, text] of want) histEl.insertBefore(el('div', { class: 'h-day', role: 'heading', 'aria-level': '2', text }), it);
+    if (still || !moved) return;
+    if (end) histEl.scrollTop = histEl.scrollHeight;
+    else if (at) histEl.scrollTop += at.getBoundingClientRect().top - y;
+  }
+  // what stands above the lines, for the lines there are now. Also after the history was drawn again (a line deleted, pinned, undone,
+  // the older lines): the words of the search go on for the new lines
+  function wideLook() {
+    wideWatch.disconnect();
+    if (!histWide) return;
+    if (!history.length) closeHistSearch();
+    hsInput.disabled = !history.length;
+    hsSel.disabled = !history.length;
+    wideHint();
+    if (histFiltered()) { drawAllOlder(); filterHistory(); } else markDays();
+    wideWatch.observe(histEl, { childList: true });
+    clearTimeout(wide.timer);
+    const now = clock.now(), d = new Date(now);
+    wide.timer = setTimeout(wideLook, Math.max(1000, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now + 500));
+  }
+  // (not for the headings and "No line contains …", which are put there by this part itself)
+  const wideWatch = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((x) => x.nodeType === 1 && !x.matches('.h-day, .h-nohit, .h-steps')))) wideLook(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wideLook(); });
   // -------------------------------------------------------- memory keys
   // M+, M−, MR and MC (1.12.0; setting "Show the memory keys", off at first): a row above the keys.
   // M+ and M− add the value of the expression in the field (or else of the newest result) to the
@@ -32183,7 +32305,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (share) {
       if (!varPopEl.hidden) closeVarPop();
       if ($('#sheet').classList.contains('open')) closeSheet(null);
-      closeHistSelect(); closeHistSearch();
+      closeHistSelect(); closeHistWide();
       if ($('#drawer').classList.contains('open')) closeDrawer();
       for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
     }
@@ -38523,7 +38645,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   window.qalcOpen = function (what) {
     if (!varPopEl.hidden) closeVarPop();
     if ($('#sheet').classList.contains('open')) closeSheet(null);
-    closeHistSelect(); closeHistSearch();
+    closeHistSelect(); closeHistWide();
     if ($('#drawer').classList.contains('open')) closeDrawer();
     for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
     if (what === 'tools') openTools();
@@ -38631,8 +38753,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
+    // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)
+    const over = $('#drawer').classList.contains('open') || panelStack.length > 0;
+    if (!over && histWide) { if (!closeHistSelect()) closeHistWide(); return true; }
     if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
-    if (closeHistSelect() || closeHistSearch()) return true;
+    if (!over && closeHistSelect()) return true;
     if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
     if (panelStack.length) { closePanel(); return true; }
     if (CF.id) { closeForm(); return true; }

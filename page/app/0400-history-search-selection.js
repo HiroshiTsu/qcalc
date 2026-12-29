@@ -1,16 +1,17 @@
   // ------------------------------------------- history: search, selection (1.12.0)
-  // From the history's menu (🕘): "Search" puts a search box into the top bar and shows only the
-  // lines whose expression, result or note has the words; "Select" lets lines be tapped to choose
-  // them, and a bar at the bottom gives their sum and average (with the unit when they have the
-  // same kind of unit) and copies them.
+  // The box to search in (at the top of the wide history, 0405; until 2.3.1 in the top bar, from the
+  // history's menu) shows only the lines whose expression, result or note has the words; "Select" lets
+  // lines be tapped to choose them, and a bar at the bottom gives their sum and average (with the unit
+  // when they have the same kind of unit) and copies them.
   QC.grip(histEl, vibrate); // ((2.3.0, feature/hist-grip-230) the ridges at its right edge: where it stands, and a quick way through a long one (qc-num.js))
   const histFiltered = () => !!histQuery.trim();
-  const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
-  const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
+  const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
+  const hsCount = el('span', { class: 'hs-count hs-count-sr', 'aria-live': 'polite' });
   // ((fix/input-hist-220, K-C, D-072) "Select" beside the number found: the lines found are selected, with their sum and average at once (the
   // rent of every month: search "rent", Select). Until then selecting closed the search and began with no line chosen
-  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', hidden: true, text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
-    onclick: () => selectFound() });
+  // ((2.4.0, K-4) with no words, or before any: Select, with no line chosen yet)
+  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
+    onclick: () => { if (histFiltered()) selectFound(); else openHistSelect(); } });
   // ((fix/ih-5-6, IH-5: QCalc実装2's review of fix/input-hist-220, 12-20) the lines found, without the lines of tools (their answers are text,
   // and the bar adds nothing up when one of them is selected: the rent of every month and a line of a tool with the note "rent" gave no
   // sum); the lines left out are said, with the words of "the sum as a formula" (K-A)
@@ -20,29 +21,25 @@
     if (use.length) openHistSelect(null, use);
     if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
   }
-  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
-    el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
-  $('.bar').append(hsBar);
-  hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
+  const hsClear = el('button', { class: 'hs-clear', type: 'button', hidden: true, 'aria-label': tr('t.clear-the-search.a260c6', 'Clear the search', '検索の言葉を消す'), text: '×', onclick: () => { closeHistSearch(); hsInput.focus(); } });
+  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
+  // ((2.4.0, K-4) no line has the words: said where the lines would be)
+  const hsNone = el('div', { class: 'h-nohit', 'aria-hidden': 'true' });
+  hsInput.addEventListener('input', () => { histQuery = hsInput.value; if (histFiltered()) drawAllOlder(); filterHistory(); });
+  hsInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) hsInput.blur(); }); // (the keyboard of the phone goes, the lines found have its room)
+  // the wide history with the caret in its box to search in
   function openHistSearch() {
     if (!proGate('history_tools')) return;
-    if (kept) releaseKept('clear');
+    openHistWide();
     closeHistSelect();
-    drawAllOlder();
-    document.body.classList.add('hsearching');
-    hsBar.hidden = false;
-    hsInput.value = ''; histQuery = '';
-    filterHistory();
     setTimeout(() => hsInput.focus(), 50);
   }
+  // the words taken away: every line again (true: there were some)
   function closeHistSearch() {
-    if (hsBar.hidden) return false;
-    hsBar.hidden = true;
-    document.body.classList.remove('hsearching');
-    histQuery = '';
+    if (!hsInput.value && !histQuery) return false;
+    hsInput.value = ''; histQuery = '';
     filterHistory();
     histEl.scrollTop = histEl.scrollHeight;
-    focusExpr();
     return true;
   }
   function filterHistory() {
@@ -62,13 +59,15 @@
     // screen reader, so that the box to type in keeps its width on a narrow phone (German at 320 px: 64 px were left with both)
     // ((IH-5) the lines that "Select" takes: not the lines of tools)
     const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
-    hsSel.hidden = !some;
+    hsSel.disabled = words.length ? !m : !history.length;
+    hsClear.hidden = !hsInput.value;
     hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
-    hsCount.classList.toggle('hs-count-sr', some);
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
     hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
+    if (words.length && !n) { hsNone.textContent = trf('t.no-line-contains.bc4f40', 'No line contains “{0}”', '「{0}」を含む行はありません', clip(histQuery.trim(), 40)); histEl.append(hsNone); } else hsNone.remove();
     refreshSteps(); // (1.15.0: no next steps while searching)
+    markDays(); // (2.4.0, K-4)
   }
   const selBar = el('div', { class: 'hselbar', hidden: true, role: 'region', 'aria-label': tr('t.selected-lines.dab2e3', 'Selected lines', '選んだ行') });
   const selInfo = el('div', { class: 'hs-info', 'aria-live': 'polite' });
@@ -119,7 +118,7 @@
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
     refreshSteps();
     document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) and as wide as before)
-    focusExpr();
+    if (histWide) hsSel.focus({ preventScroll: true }); else focusExpr();
     return true;
   }
   function toggleSelected(item) {
