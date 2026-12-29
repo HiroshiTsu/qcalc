@@ -11807,7 +11807,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const glPiece = (f, lo, hi, n) => { const { x, w } = gaussLegendre(n || 24); const m = (lo + hi) / 2, hw = (hi - lo) / 2; let s = 0; for (let j = 0; j < x.length; j++) s += w[j] * f(m + hw * x[j]); return s * hw; };
   const glSum = (f, pts, n) => { let s = 0; for (let i = 1; i < pts.length; i++) if (pts[i] > pts[i - 1]) s += glPiece(f, pts[i - 1], pts[i], n); return s; };
   // the area of the part of a circle of radius q below a chord at the height d above its bottom
-  const circleSeg = (q, d) => (d <= 0 ? 0 : d >= 2 * q ? Math.PI * q * q : q * q * Math.acos((q - d) / q) - (q - d) * Math.sqrt(Math.max(0, 2 * q * d - d * d)));
+  // ((2.4.0) by the angle at the middle, w: q² (w − sin w) / 2, and by its series where w and sin w are nearly the same: with very little in the tank the difference of two
+  // rounded numbers was 0 or below 0)
+  const circleSeg = (q, d) => {
+    if (d <= 0) return 0;
+    if (d >= 2 * q) return Math.PI * q * q;
+    const w = 4 * Math.asin(Math.sqrt(d / (2 * q))), s = w * w;
+    return q * q / 2 * (w < 0.5 ? w * s / 6 * (1 - s / 20 * (1 - s / 42 * (1 - s / 72 * (1 - s / 110)))) : w - Math.sin(w));
+  };
   // the volume of one head, and the liquid in it: standing (the head at the bottom, filled to the height
   // y above its lowest point) or lying (the liquid at the height h above the bottom of the tank)
   function headVolume(g) { return glSum((z) => Math.PI * g.prof(z) * g.prof(z), g.breaks, 32); }

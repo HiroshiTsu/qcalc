@@ -2001,11 +2001,11 @@
   let histLastH = 0, histLastCH = 0, histLastTop = 0;
   histEl.addEventListener('scroll', () => {
     const prevTop = histLastTop;
-    let user = histUser();
+    const real = histUser(); let user = real;
     if (!user && histEl.scrollHeight === histLastH && histEl.clientHeight === histLastCH && histEl.scrollTop < histLastTop - 1) user = true;
     histLastH = histEl.scrollHeight; histLastCH = histEl.clientHeight; histLastTop = histEl.scrollTop;
     if (performance.now() < histStickTill) { histScrollAt = performance.now(); histStickTill = Math.max(histStickTill, histScrollAt + 400); histPinned = true; stickEnd(); return; }
-    if (histToEnd() < 24) histPinned = true;
+    if (histToEnd() < 24) { histPinned = true; if (!real && !histReveal && !histEl.gripped && histToEnd() > 0.5) histEl.scrollTop = histEl.scrollHeight; } // (2.4.0: a line measured, for a moment 2 px lower, moved the end 2 px out of sight; nobody had scrolled)
     else if (user) histPinned = false;
     if (user && !histTouching) histUserTill = Math.max(histUserTill, performance.now() + 400); // (a fling goes on after the finger)
     // ((1.18.2, RM08, the owner's request of 12-01 09:34) the fling after a finger that moved the history: the history goes on by
@@ -13024,9 +13024,9 @@
     edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
     texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
     startEdit(e) {
-      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      const h = history.find((x) => x.n === e.n), t = exprEl.value, at = exprEl.selectionStart; if (!h) return; // (at: where the caret was, as the start has put it)
       startHistEdit(h); if (!histEdit) return;
-      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(at, at); exprChanged();
     },
     open(way, id) {
       const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);
@@ -26145,7 +26145,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const glPiece = (f, lo, hi, n) => { const { x, w } = gaussLegendre(n || 24); const m = (lo + hi) / 2, hw = (hi - lo) / 2; let s = 0; for (let j = 0; j < x.length; j++) s += w[j] * f(m + hw * x[j]); return s * hw; };
   const glSum = (f, pts, n) => { let s = 0; for (let i = 1; i < pts.length; i++) if (pts[i] > pts[i - 1]) s += glPiece(f, pts[i - 1], pts[i], n); return s; };
   // the area of the part of a circle of radius q below a chord at the height d above its bottom
-  const circleSeg = (q, d) => (d <= 0 ? 0 : d >= 2 * q ? Math.PI * q * q : q * q * Math.acos((q - d) / q) - (q - d) * Math.sqrt(Math.max(0, 2 * q * d - d * d)));
+  // ((2.4.0) by the angle at the middle, w: q² (w − sin w) / 2, and by its series where w and sin w are nearly the same: with very little in the tank the difference of two
+  // rounded numbers was 0 or below 0)
+  const circleSeg = (q, d) => {
+    if (d <= 0) return 0;
+    if (d >= 2 * q) return Math.PI * q * q;
+    const w = 4 * Math.asin(Math.sqrt(d / (2 * q))), s = w * w;
+    return q * q / 2 * (w < 0.5 ? w * s / 6 * (1 - s / 20 * (1 - s / 42 * (1 - s / 72 * (1 - s / 110)))) : w - Math.sin(w));
+  };
   // the volume of one head, and the liquid in it: standing (the head at the bottom, filled to the height
   // y above its lowest point) or lying (the liquid at the height h above the bottom of the tank)
   function headVolume(g) { return glSum((z) => Math.PI * g.prof(z) * g.prof(z), g.breaks, 32); }

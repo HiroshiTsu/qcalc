@@ -1342,9 +1342,9 @@
     edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
     texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
     startEdit(e) {
-      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      const h = history.find((x) => x.n === e.n), t = exprEl.value, at = exprEl.selectionStart; if (!h) return; // (at: where the caret was, as the start has put it)
       startHistEdit(h); if (!histEdit) return;
-      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(at, at); exprChanged();
     },
     open(way, id) {
       const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);

@@ -4,6 +4,7 @@
 //   geo      every result of every shape of "Shapes" (GEO, the tanks and their heads too), worked out by the engine in degrees, radians and gradians
 //   profile  the solid from a profile: straight and smooth, to a height, its surface; and its texts for the engine
 //   drawing  closed outlines with arcs, circles and ellipses of a DXF, and splines, in blocks turned, mirrored, made larger, one in another with another scale across: area, length, place; and paths of an SVG
+//   low      the lying tanks with very little in them
 //   mesh     the volume of a mesh (STL, OBJ, PLY) and the areas of its cuts added up
 //   node tests/reading/shapes-sum.cjs [--n 6] [--seed 1]      Exit code 1: a result that is not the sum, or a result with no sum to compare
 'use strict';
@@ -212,10 +213,18 @@ function drawings() {
     }
   }
 }
+// (2.4.0, Q-7: a lying tank with very little in it was empty, or held less than nothing: the difference of two rounded numbers) a long one, so that its heads are next to nothing of it:
+// the length times the segment, summed with y = h t², where the width 2√(2ry − y²) does no harm
+function low(P) {
+  for (const type of ['hemi', 'ell', 'eld', 'fd']) for (const h of [0.01, 1e-4, 1e-6, 1e-9, 1e-12]) for (const r of [1, 750]) {
+    const M = 2000, L = 1000 * r, y1 = h * r; let s = 0; for (let i = 0; i < M; i++) { const t = (i + 0.5) / M, y = y1 * t * t; s += 2 * Math.sqrt(2 * r * y - y * y) * 2 * y1 * t / M; }
+    same('low', type + ' filled to ' + h + ' of its radius ' + r, P.headTankV('htank_' + type, { r, L, a: r / 3 }, y1) / (L * s), 1, 2e-3);
+  }
+}
 (async () => {
   if (!at.there) { console.error('no engine to ask'); process.exit(2); }
   const P = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], HOOK, {}), E = new Engine(at);
-  await E.send({ cmd: 'init' }); await shapes(P, E); E.p.kill(); drawings();
+  await E.send({ cmd: 'init' }); await shapes(P, E); E.p.kill(); low(P); drawings();
   for (const b of bad.slice(0, arg('show', 20))) console.log('WRONG  ' + b);
   console.log(JSON.stringify({ compared: count, shapes: P.GEO.length, wrong: bad.length }));
   process.exit(bad.length ? 1 : 0);

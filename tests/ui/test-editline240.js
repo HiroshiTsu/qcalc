@@ -71,6 +71,10 @@ const look = (p) => p.evaluate(() => {
     const drawer = () => p.evaluate(() => document.getElementById('drawer').classList.contains('open')), g12 = [await drawer()];
     for (let i = 0; i < 2; i++) { await p.evaluate(() => window.qalcBack()); await sleep(600); g12.push(await drawer(), (await at())[0], (await at())[2]); }
     C.check('EL12', 'back with ☰ open over it', JSON.stringify(g12.slice(0, 6)) === JSON.stringify([true, false, true, '1980+25%', false, false]), g12);
+    // (Q-6) the caret of a line being edited, moved back by ◀, is there when QCalc is opened again: it was at the end, and 5 typed on went there
+    await T.key('AC'); await T.edit(1); for (const k of ['◀', '◀', '◀']) await T.key(k); const c0 = await p.evaluate(() => document.getElementById('expr').selectionStart); await again();
+    const c1 = await p.evaluate(() => document.getElementById('expr').selectionStart); await T.key('5'); const g13 = [c0, c1, (await at())[0], (await at())[2]];
+    C.check('EL13', 'the caret of the line edited, closed and opened again', c0 > 0 && c1 === c0 && g13[2] && g13[3].indexOf('5', c0) === c0 && g13[3].length > c0 + 1, g13);
     await H.ctx.close();
     H = await start({ store: { hedittip: false } }); p = H.page; T = taps(H);
     await T.edit(1); const t1 = await p.evaluate(() => [document.getElementById('toast').textContent, document.getElementById('toast').classList.contains('show')]), h1 = (await look(p)).h;
