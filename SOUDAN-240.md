@@ -449,3 +449,13 @@
 - 流した物：tests/ui/test-statslarge240.js 6（直す前の版では 4 つ落ちる）、reviewgraph240 9、統計の試験 4 本（statsreview6・statstol210・statrange210・statnum210）、npm test 884、型・parts・map・ratchet・i18n-ids。全体試験・実機は流していない。
 - 残り：対数・指数・累乗は、2⁵² の大きさで予測の最後の桁が 1 ほど違う事がある。parts の cross は 2442（上限 2444）で、まとめの時に近い。
 - 記録は handoff/integration/fix-q4-240.md。ここで止まる。
+
+# QCalc実装5：fix/q1-240 の報告（12-29 21:15）
+
+- 枝 **fix/q1-240 = ff7a647ae**（基点 feature/next-240 = fad85ebf3）。記録は handoff/integration/fix-q1-240.md。
+- **Q-1**：`1÷2 USD and 50 cents` → $1、`3÷4 dollars and 10 cents` → $0.85。言葉を読む前に、空白のない ÷ を / にそろえる（1 か所）。同じ型も直った：`1÷2 an hour` → 30 分、`1÷2の半分` → 0.25、`1÷2ドル`、√4・#1・ans・4! の後のセント。×・·・− は誤りではなかった（`3×2 USD and 50 cents` は 3 × $2.50）。
+- **知っておいてほしい変化**：`10÷(1+3)の半分` は、`/` の時と同じく断る様になった。空白のある `1 ÷ 2 USD and 50 cents` は、今まで通り 1 ÷ ($2.50)。
+- **取り込みもれ**：feature/next-240 には、fix/review-in-240 の後ろの 2 つ（f5e36bcdb の理由の表、cad3dd81d の記録）が入っていなかった。60 の違いの多くはこのため。この枝に取り込んだ。
+- **もう 1 つ直した**：まとめの後、320×640・文字 200 %・ドイツ語で履歴が 13 px になっていた（私の 2 行と、↶ のボタンの幅が重なった物）。⤢ と ↶ を入力欄の横に置いて 60 px に戻した（0520）。
+- mutate の spoken.ts の生き残り 3 つは 0。changed.cjs は全部流して、理由のない文 0。
+- 流した試験：npm test 885、型・部品・ratchet、読みの前後比べ 9,553 文 × 4 言語（違い 0）、画面 review240 17・input240 17・caretsight230 5・textbookback230 3。流していない：全体試験、20 万桁の回帰、変異の全部、実機、ビルド。ここで止まる。
