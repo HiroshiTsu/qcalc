@@ -15250,7 +15250,7 @@
     if (autoFolded && keysFolded) foldKeys(false);
     if (line || histEdit) revealHistLine(line || histEdit.h);
     else { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
-    focusExpr();
+    if (!panelStack.length) focusExpr(); // (a panel over it that put something into the field keeps its focus)
     return true;
   }
   // what can be looked for, in the box, or only "Search" where it would be cut (320 px, a long language)
