@@ -98,12 +98,29 @@ function value(t: string): number {
   if (!m || (!m[2] && !m[3])) return NaN;
   return (m[1] ? -1 : 1) * (m[2] ? Number(m[2].replace('−', '-')) : 1) * (m[3] ? Math.PI : 1) / (m[4] ? Number(m[4]) : 1); // num-ok: index (which of a few points it is: a whole number, a pole; never shown nor worked with)
 }
+/** What the number of an argument is, on its digits: sign −1, 0 or 1; whole, even; one; over: is its size more than 1. As a double 9007199254740993 is even and 1.0000000000000001 is 1 (R12, 2.4.0). null: with π, or no number. */
+type Exact = { readonly sign: number; readonly whole: boolean; readonly even: boolean; readonly one: boolean; readonly over: boolean };
+function exactly(t: string): Exact | null {
+  const m = /^\(?([−-]?)(\d+)(?:\.(\d*))?(?:E([−+-]?\d+))?\)?(?:\s*\/\s*(\d+))?$/.exec(t.trim());
+  if (!m) return null;
+  const all = (m[2]! + (m[3] || '')).replace(/^0+/, ''), digits = all.replace(/0+$/, ''), den = BigInt(m[5] || '1');
+  if (!digits) return { sign: 0, whole: true, even: true, one: false, over: false };
+  if (den === 0n) return null;
+  const e = Number((m[4] || '0').replace('−', '-')) - (m[3] || '').length + all.length - digits.length; // num-ok: index (the place of the last digit)
+  const size = digits.length + e, far = m[5] ? m[5].length : 1; // (the places before the point)
+  // (digits × 10^e over den: e < 0 is no whole number, the last digit is no 0)
+  const twice = 2n * den, ten = (): bigint => { let r = 1n, b = 10n % twice; for (let k = e; k > 0; k = Math.floor(k / 2)) { if (k % 2) r = (r * b) % twice; b = (b * b) % twice; } return r; }; // (10^e, by squares)
+  const left = e < 0 ? 1n : (BigInt(digits) % twice) * ten() % twice, whole = e >= 0 && left % den === 0n;
+  const near = size <= far + 1 && size >= far - 1, a = near ? BigInt(digits) * (e > 0 ? 10n ** BigInt(e) : 1n) : 0n, b = near ? den * (e < 0 ? 10n ** BigInt(-e) : 1n) : 0n;
+  return { sign: m[1] ? -1 : 1, whole, even: whole && left === 0n, one: near && !m[1] && a === b, over: near ? a > b : size > far };
+}
 // a point where a function has no value
-function pole(f: string, a: number, b: number, arg: string, angle: string): boolean {
-  if (/^(?:gamma|lgamma|digamma)$/.test(f)) return Number.isInteger(a) && a <= 0;
-  if (f === 'factorial') return Number.isInteger(a) && a < 0;
-  if (f === 'zeta') return a === 1;
-  if (f === 'beta') return (Number.isInteger(a) && a <= 0) || (Number.isInteger(b) && b <= 0);
+function pole(f: string, a: number, x0: Exact | null, x1: Exact | null, arg: string, angle: string): boolean {
+  const down = (x: Exact | null): boolean => !!x && x.whole && x.sign <= 0;
+  if (/^(?:gamma|lgamma|digamma)$/.test(f)) return down(x0);
+  if (f === 'factorial') return down(x0) && x0!.sign < 0;
+  if (f === 'zeta') return !!x0 && x0.one;
+  if (f === 'beta') return down(x0) || down(x1);
   if (!/^(?:tan|sec|cot|csc)$/.test(f)) return false;
   const u = /°/.test(arg) || (angle === 'deg') ? Math.PI / 180 : angle === 'gra' ? Math.PI / 200 : 1, x = a * u;
   return Math.abs(/^(?:tan|sec)$/.test(f) ? Math.cos(x) : Math.sin(x)) < 1e-9 && Math.abs(x) < 1e6;
@@ -111,7 +128,7 @@ function pole(f: string, a: number, b: number, arg: string, angle: string): bool
 
 // (2.3.2, EQ-1) functions that came back as they were typed, root(−16, 4) = root(−16, 4), and were a line: why there is no value, '' where "Always exact" keeps the one that there is
 const OUTSIDE = /^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
-const outside = (f: string, a: number, b: number): '' | 'evenroot' | 'pole' => (f === 'root' && a < 0 && b !== 0 && b % 2 === 0 ? 'evenroot' : (f === 'arg' && a === 0) || (f === 'erfinv' && Math.abs(a) > 1) || (f === 'bessely' && b === 0) ? 'pole' : '');
+const outside = (f: string, a: Exact | null, b: Exact | null): '' | 'evenroot' | 'pole' => (f === 'root' && !!a && a.sign < 0 && !!b && b.sign !== 0 && b.even ? 'evenroot' : (f === 'arg' && !!a && !a.sign) || (f === 'erfinv' && !!a && a.over) || (f === 'bessely' && !!b && !b.sign) ? 'pole' : '');
 
 /** Whether the answer is one, and why not. Until 2.2.1 this was in the page, on the text alone: what stays a function is the answer with "Always exact". */
 export function undone(result: string, asked: Asked = {}): Undone {
@@ -125,19 +142,19 @@ export function undone(result: string, asked: Asked = {}): Undone {
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)
   // for 0.2! (NG-43: they were "no answer", "a point with no value", "too large")
   for (const m of last.matchAll(LEFT)) {
-    const f = m[1] || '', arg = m[2] || '', a = value(arg), b = m[3] === undefined ? NaN : value(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
+    const f = m[1] || '', arg = m[2] || '', a = value(arg), x0 = exactly(arg), x1 = m[3] === undefined ? null : exactly(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
     const at = { call: m[0].replace(/^[^\p{L}]+/u, ''), name: f };
-    if ((f === 'mod' || f === 'rem') && b === 0) return { why: 'zero' };
-    if (OUTSIDE.test(f)) { const no = outside(f, a, b); if (LETTERS.test(noCoulombs(last)) || (exact && !no)) continue; return { why: no || 'none', ...at }; }
+    if ((f === 'mod' || f === 'rem') && x1 && !x1.sign) return { why: 'zero' };
+    if (OUTSIDE.test(f)) { const no = outside(f, x0, x1); if (LETTERS.test(noCoulombs(last)) || (exact && !no)) continue; return { why: no || 'none', ...at }; }
     // (1/7 of π and the like: the engine gives the decimals beside it, but with "Always exact")
-    if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
+    if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, x0, x1, arg, angle)) continue;
     // ((2.3.1, NG-183) those that stay with "Always exact" whatever their size: rem(10^30 π, π) was "too large")
     const stays = exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f));
     if (!stays && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
-    if (pole(f, a, b, arg, angle)) return { why: 'pole', ...at };
+    if (pole(f, a, x0, x1, arg, angle)) return { why: 'pole', ...at };
     // (2.3.0, NG-456: taylor(cos(x), x, 1, 3) = cos(1) − sin(1)(x − 1) − …: with an unknown beside it sin(1) is the exact number, not one left. It was "no answer was found", and tan(1) "a point with no value")
     if (trig && LETTERS.test(noCoulombs(last))) continue;
-    const whole = Number.isInteger(a);
+    const whole = !!x0 && x0.whole;
     if (stays || (exact && ((/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1)))) continue;
     // (tan(1.5707963267949): the decimals of a point with no value)
     if (/^(?:tan|sec|cot|csc)$/.test(f)) return { why: 'pole', ...at };

@@ -1276,7 +1276,7 @@
   // ((AN-1, 2.3.2) what is given in words, as an expression (givenRead, 0090), where the names of the user's stay names: asked by all)
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const e = QalcCore.lex.wholly(String(s), () => givenRead(s, names)); // (G-2: what x is, is asked of the whole and not of a part of it)
+    const e = QalcCore.lex.keepTexts(normalizeJa(String(s)), QalcCore.lex.wholly(String(s), () => givenRead(s, names))) || ''; // (G-2: what x is, is asked of the whole and not of a part of it. R04: what is in quotes stays)
     return !e || !definedVars.size || QalcCore.asks.namesFirst(toInternal(normalizeJa(String(s))).trim(), e, definedVars) ? e : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
@@ -3615,12 +3615,12 @@
   function normalizeJa(s) {
     // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
     if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
-    return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    const one = s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
-      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−')
-      .replace(/\+\/[-−]/g, '±'); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2)
+      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−'); // (one character for one: the texts in quotes stay as long as they are)
+    return QalcCore.lex.mapOutsideTexts(one, (p) => p.replace(/\+\/[-−]/g, '±')); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2; not in quotes, R04)
   }
   // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
   // read as n·P·r (units and constants) and nCr as an unknown r)

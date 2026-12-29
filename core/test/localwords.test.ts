@@ -382,3 +382,12 @@ test('G-1 (2.4.0): 1E9 that is typed is a number and no word, and the cells of a
   for (const [t, want] of [['1 billion 2', '1000000002'], ['2 million 500 thousand', '2500000'], ['[1 2] + 2 thousand 500', '[1 2] + 2500']] as const) assert.equal(oneAmount(t, t), want);
   assert.equal(oneAmount('1E9 200', 'mil millones 200'), '1000000200'); // (the E9 that the words were written as)
 });
+test('R03 (2.4.0): an amount that is no whole number has its cents added (1/2 USD and 50 cents was 1/2.50 USD, 1/2 dólar y 50 centavos 1/2 × 0.50)', () => {
+  for (const [t, want] of [['1/2 USD and 50 cents', '(1/2+0.50) USD'], ['3/4 euros 5 cents', '(3/4+0.05) euros'], ['½ USD and 50 cents', '(½+0.50) USD'], ['1.5 USD and 50 cents', '(1.5+0.50) USD'], ['(2+3) EUR 50 cents', '((2+3)+0.50) EUR'], ['$1/2 and 50 cents', '$(1/2+0.50)'],
+    ['5 × 1/2 USD and 50 cents', '5 × (1/2+0.50) USD'], ['5 USD and 50 cents', '5.50 USD'], ['3 EUR 50', '3.50 EUR'], ['10 / 2 USD and 50 cents', '10 / 2.50 USD'], ['1/2 JPY and 50 cents', '1/2 JPY and 50 cents'], ['1/2 USD', '1/2 USD']] as const) assert.equal(oneAmount(t, t), want, t);
+  for (const t of ['x/2 USD and 50 cents', '1/2 EUR 50', '1/2/3 USD and 50 cents']) assert.ok(oneAmount(t, t).includes(UNREAD + UNREAD), t); // (asked)
+  try {
+    for (const [lang, t, want] of [['es', '1/2 dólar y 50 centavos', '((1/2)+0.50) USD'], ['es', '1/2 euro y 50 céntimos', '((1/2)+0.50) EUR'], ['es', '½ euro y 50 céntimos', '(½+0.50) EUR'], ['es', '5 euros y 50 céntimos', '5.50 EUR'], ['de', '1/2 Euro und 50 Cent', '((1/2)+0.50) EUR'], ['fr', '1/2 euro et 50 centimes', '((1/2)+0.50) EUR'], ['it', '1/2 euro e 50 centesimi', '((1/2)+0.50) EUR'], ['pt-BR', '1/2 real e 50 centavos', '((1/2)+0.50) BRL']] as const) { useWords(wordsOf(lang)); assert.equal(localExpr(t), want, t); }
+    useWords(wordsOf('de')); assert.ok(localExpr('1/2 Euro 50').includes(UNREAD + UNREAD)); assert.equal(localExpr('5 Euro 50'), '5.50 EUR');
+  } finally { useWords(null); }
+});

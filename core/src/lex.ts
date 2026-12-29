@@ -158,6 +158,15 @@ export function ansIn(s: string): number[] {
   return out;
 }
 
+/** to, another writing of from, with its texts as they are in from: what is in quotes is no expression, and no reader writes it another way (R04, 2.4.0: len("2 million 500") was len("2000500")). null when one of them is gone. */
+export function keepTexts(from: string, to: string): string | null {
+  if (!/["']/.test(from)) return to;
+  const texts = (t: string): string[] => scan(t).filter((k) => k.k === 'text').map((k) => t.slice(k.a, k.b)), a = texts(from), b = texts(to);
+  if (!a.length || a.slice().sort().join('\n') === b.slice().sort().join('\n')) return to; // (in another order too)
+  let i = 0;
+  return a.length === b.length ? scan(to).map((k) => (k.k === 'text' ? a[i++] : to.slice(k.a, k.b))).join('') : null;
+}
+
 /** s with each text replaced by a mark that no reading of an expression takes (private-use characters), and the way back. */
 export function hideTexts(s: string): { text: string; back: (t: string) => string } {
   const t = String(s == null ? '' : s), texts: string[] = [];

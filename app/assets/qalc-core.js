@@ -101,6 +101,11 @@ function ansIn(s){const t=String(s==null?'':s),out=[];
 if(t.indexOf('ans')<0)return out;
 for(const k of scan(t)){if(k.k!=='name')continue;const m=/^ans([1-9]?)$/.exec(t.slice(k.a,k.b));if(m)out.push(m[1]?m[1].charCodeAt(0)-48:1);}
 return out}
+function keepTexts(from,to){if(!/["']/.test(from))return to;
+const texts=(t)=>scan(t).filter((k)=>k.k==='text').map((k)=>t.slice(k.a,k.b)),a=texts(from),b=texts(to);
+if(!a.length||a.slice().sort().join('\n')===b.slice().sort().join('\n'))return to;
+let i=0;
+return a.length===b.length?scan(to).map((k)=>(k.k==='text'?a[i++]:to.slice(k.a,k.b))).join(''):null}
 function hideTexts(s){const t=String(s==null?'':s),texts=[];
 if(!/["']/.test(t))return{text:t,back:(x)=>x};
 const text=scan(t).map((k)=>(k.k==='text'?'\uE000'+String.fromCharCode(0xE100+texts.push(t.slice(k.a,k.b))-1):t.slice(k.a,k.b))).join('');
@@ -157,7 +162,7 @@ whole++;
 try{return read()}finally{whole--}}
 const letterX=(t)=>(whole?letter:xIsLetter(t));
 const commaTwice=(t)=>/,,[0-9]/.test(outsideTexts(t,'_'));
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice})})();
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,fractionAt,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,keepTexts,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,xIsLetter,wholly,letterX,commaTwice})})();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
 const CIRCULAR=Object.freeze(['sin','cos','tan','sec','csc','cot']);
@@ -1724,15 +1729,27 @@ const LEFT=new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactoria
 function value(t){const m=/^\(?([−-]?)([\d.]*(?:E[−+-]?\d+)?)\s*×?\s*(π?)\)?(?:\s*\/\s*(\d+))?\s*°?$/.exec(t.trim());
 if(!m||(!m[2]&&!m[3]))return NaN;
 return(m[1]? -1:1)*(m[2]?Number(m[2].replace('−','-')):1)*(m[3]?Math.PI:1)/(m[4]?Number(m[4]):1)}
-function pole(f,a,b,arg,angle){if(/^(?:gamma|lgamma|digamma)$/.test(f))return Number.isInteger(a)&&a<=0;
-if(f==='factorial')return Number.isInteger(a)&&a<0;
-if(f==='zeta')return a===1;
-if(f==='beta')return(Number.isInteger(a)&&a<=0)||(Number.isInteger(b)&&b<=0);
+function exactly(t){const m=/^\(?([−-]?)(\d+)(?:\.(\d*))?(?:E([−+-]?\d+))?\)?(?:\s*\/\s*(\d+))?$/.exec(t.trim());
+if(!m)return null;
+const all=(m[2]+(m[3]||'')).replace(/^0+/,''),digits=all.replace(/0+$/,''),den=BigInt(m[5]||'1');
+if(!digits)return{sign:0,whole:true,even:true,one:false,over:false};
+if(den===0n)return null;
+const e=Number((m[4]||'0').replace('−','-'))-(m[3]||'').length+all.length-digits.length;
+const size=digits.length+e,far=m[5]?m[5].length:1;
+const twice=2n*den,ten=()=>{let r=1n,b=10n%twice;for(let k=e;k>0;k=Math.floor(k/2)){if(k%2)r=(r*b)%twice;b=(b*b)%twice}return r};
+const left=e<0?1n:(BigInt(digits)%twice)*ten()%twice,whole=e>=0&&left%den===0n;
+const near=size<=far+1&&size>=far-1,a=near?BigInt(digits)*(e>0?10n**BigInt(e):1n):0n,b=near?den*(e<0?10n**BigInt(-e):1n):0n;
+return{sign:m[1]? -1:1,whole,even:whole&&left===0n,one:near&&!m[1]&&a===b,over:near?a>b:size>far}}
+function pole(f,a,x0,x1,arg,angle){const down=(x)=>!!x&&x.whole&&x.sign<=0;
+if(/^(?:gamma|lgamma|digamma)$/.test(f))return down(x0);
+if(f==='factorial')return down(x0)&&x0.sign<0;
+if(f==='zeta')return!!x0&&x0.one;
+if(f==='beta')return down(x0)||down(x1);
 if(!/^(?:tan|sec|cot|csc)$/.test(f))return false;
 const u=/°/.test(arg)||(angle==='deg')?Math.PI/180:angle==='gra'?Math.PI/200:1,x=a*u;
 return Math.abs(/^(?:tan|sec)$/.test(f)?Math.cos(x):Math.sin(x))<1e-9&&Math.abs(x)<1e6}
 const OUTSIDE=/^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
-const outside=(f,a,b)=>(f==='root'&&a<0&&b!==0&&b%2===0?'evenroot':(f==='arg'&&a===0)||(f==='erfinv'&&Math.abs(a)>1)||(f==='bessely'&&b===0)?'pole':'');
+const outside=(f,a,b)=>(f==='root'&&!!a&&a.sign<0&&!!b&&b.sign!==0&&b.even?'evenroot':(f==='arg'&&!!a&&!a.sign)||(f==='erfinv'&&!!a&&a.over)||(f==='bessely'&&!!b&&!b.sign)?'pole':'');
 function undone(result,asked={}){const all=withoutPolar(result),t=all.split(' ≈ ')[0]||'',last=lastForm(all),exact=!!asked.exact,angle=asked.angle||'rad';
 if(/\]\s*[+−-]\s*\[/.test(t))return{why:'sizes'};
 if(/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t))return{why:'negfact'};
@@ -1740,7 +1757,7 @@ if(/^interval\([a-z]+\(/.test(last))return{why:'slope'};
 if(/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last))return{why:/^[^±]*\/ 0/.test(last)?'zero':'slope'};
 if(hasZeroPow(last))return{why:'zeropow'};
 if(/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last)||/(^|[^\d., ])0⁰/.test(last)||/∞\)?\s*\/\s*\(?[+−-]?∞/.test(last)||/(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last))return{why:'notdefined'};
-for(const m of last.matchAll(LEFT)){const f=m[1]||'',arg=m[2]||'',a=value(arg),b=m[3]===undefined?NaN:value(m[3]),trig=/^(?:tan|sin|cos|sec|csc|cot)$/.test(f);const at={call:m[0].replace(/^[^\p{L}]+/u,''),name:f};if((f==='mod'||f==='rem')&&b===0)return{why:'zero'};if(OUTSIDE.test(f)){const no=outside(f,a,b);if(LETTERS.test(noCoulombs(last))||(exact&&!no))continue;return{why:no||'none',...at}}if(!exact&&!/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim())&&!pole(f,a,b,arg,angle))continue;const stays=exact&&(trig||/^(?:zeta|digamma|beta|mod|rem)$/.test(f));if(!stays&&(!Number.isFinite(a)||Math.abs(a)>=1e15))return{why:'large'};if(pole(f,a,b,arg,angle))return{why:'pole',...at};if(trig&&LETTERS.test(noCoulombs(last)))continue;const whole=Number.isInteger(a);if(stays||(exact&&((/^(?:factorial|gamma|lgamma)$/.test(f)&&!whole)||(/^(?:factorial2|multifactorial)$/.test(f)&&whole&&a>= -1))))continue;if(/^(?:tan|sec|cot|csc)$/.test(f))return{why:'pole',...at};if(/^(?:factorial|gamma|lgamma|fibonacci|lucas)$/.test(f)&&(f!=='factorial'||whole))return{why:'large'};return{why:'none'}}
+for(const m of last.matchAll(LEFT)){const f=m[1]||'',arg=m[2]||'',a=value(arg),x0=exactly(arg),x1=m[3]===undefined?null:exactly(m[3]),trig=/^(?:tan|sin|cos|sec|csc|cot)$/.test(f);const at={call:m[0].replace(/^[^\p{L}]+/u,''),name:f};if((f==='mod'||f==='rem')&&x1&&!x1.sign)return{why:'zero'};if(OUTSIDE.test(f)){const no=outside(f,x0,x1);if(LETTERS.test(noCoulombs(last))||(exact&&!no))continue;return{why:no||'none',...at}}if(!exact&&!/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim())&&!pole(f,a,x0,x1,arg,angle))continue;const stays=exact&&(trig||/^(?:zeta|digamma|beta|mod|rem)$/.test(f));if(!stays&&(!Number.isFinite(a)||Math.abs(a)>=1e15))return{why:'large'};if(pole(f,a,x0,x1,arg,angle))return{why:'pole',...at};if(trig&&LETTERS.test(noCoulombs(last)))continue;const whole=!!x0&&x0.whole;if(stays||(exact&&((/^(?:factorial|gamma|lgamma)$/.test(f)&&!whole)||(/^(?:factorial2|multifactorial)$/.test(f)&&whole&&a>= -1))))continue;if(/^(?:tan|sec|cot|csc)$/.test(f))return{why:'pole',...at};if(/^(?:factorial|gamma|lgamma|fibonacci|lucas)$/.test(f)&&(f!=='factorial'||whole))return{why:'large'};return{why:'none'}}
 const bang=/(?<![\d.])(\d[\d.]*)((?:E[−+-]?\d+)?)\)?\s*!(?!=)/.exec(all);
 if(bang&&!(exact&&/\./.test(bang[1]||'')&&!bang[2]))return{why:'large'};
 if(/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last))return{why:'integral'};
