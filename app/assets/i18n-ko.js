@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
     "t.leave-box.35f736": "칸 밖으로 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.pressed-the-wrong-key-takes.614c0a": "키를 잘못 눌러도 ↶로 하나씩 되돌릴 수 있습니다. 너무 많이 되돌렸다면 ↷로 다시 살릴 수 있습니다",
+    "t.tap-an-expression-in-the.3e6ae7": "기록의 식을 탭해서 고친 다음 “바꾸기”를 누르면, 그 자리에서 답이 새로 바뀝니다",
+    "t.the-clock-button-opens-the.73d0a3": "시계 버튼을 누르면 기록이 화면 전체에 날짜별로 열립니다. 식, 답, 메모로 찾을 수 있습니다",
+    "t.what-you-use-most-is-now-at.a8038d": "줄의 ⋯ 메뉴 맨 위에 편집, 복사, 선택, 고정, 삭제처럼 자주 쓰는 기능이 나옵니다",
+    "t.corrected-answers-mean-1e9-2.c10458": "틀린 답을 바로잡았습니다: mean([1E9 2])는 500000001",
+    "t.what-is-new-in-2-4-user.c6b26d": "2.4의 새 기능(사용 설명서) ›",
+    "t.also-new-in-2-3-1.2946db": "2.3.1의 새 기능도",
     "t.type-a-calculation-the-way.ddea3f": "말하듯이 써서 계산할 수 있습니다: {0}",
     "t.when-an-expression-can-mean.70b057": "두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2)",
     "t.answers-keep-the-units-you.52c6b2": "답이 입력한 단위 그대로 나옵니다: 1500 W × 3 h = 4.5 kW·h",

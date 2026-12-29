@@ -29175,7 +29175,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // did not see the card of 2.2 its rows are under it, as they were
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
-  const NEWS_VERSION = '2.3.1';
+  // ((2.4.0, D-236, D-237) the card of 2.4, for those who used 2.3.1 or earlier: ↶, a line of the history edited, its menu, the wide history, the answers that were corrected)
+  const NEWS_VERSION = '2.4.0';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -29184,6 +29185,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
+  // ((2.4.0) each row stands alone, with the thing it is about before it: one that does not go into 2.4.0 goes away with its line here, its texts, its line in the notes of
+  // Google Play and its paragraph in the manual (handoff/integration/release-240.md). The newest line: what is tapped is on the screen, so that each does the same as a finger)
+  const NEWS_24 = () => {
+    const line = (what) => { if (kept) releaseKept('clear'); const l = histEl.querySelectorAll('.h-item:not(.h-tool)' + what), x = /** @type {HTMLElement|null} */ (l[l.length - 1] || null); if (x) x.click(); };
+    return [
+      // K-1, ↶: three steps typed, to be taken back
+      ['↶', tr('t.pressed-the-wrong-key-takes.614c0a', 'Pressed the wrong key? ↶ takes back one key at a time, and ↷ puts it back', '打ち間違えても、↶ を押すと、キー 1 つ分ずつ元に戻せます。戻しすぎたら ↷ でやり直せます'),
+        async () => { if (kept) releaseKept('clear'); for (const e of ['120', '120 × ', '120 × 35']) { setExpr(e); await null; } focusExpr(); }],
+      // K-1, the line edited
+      ['✎', tr('t.tap-an-expression-in-the.3e6ae7', 'Tap an expression in the history to correct it, then press Replace: the answer is updated in its place', '履歴の式をタップして直し、「置き換える」を押すと、その場で答えが新しくなります'), () => line(' .h-expr')],
+      // K-4
+      ['🕘', tr('t.the-clock-button-opens-the.73d0a3', 'The clock button opens the history on the whole screen, day by day. Search for an expression, an answer or a note', '時計のボタンを押すと、履歴が画面いっぱいに、日付ごとに開きます。式・答え・メモの言葉で探せます'),
+        () => { const t = document.getElementById('btn-hist'); if (t) t.click(); }],
+      // K-2
+      ['⋯', tr('t.what-you-use-most-is-now-at.a8038d', 'What you use most is now at the top of the ⋯ menu of a line: edit, copy, select, pin, delete', '行の ⋯ のメニューは、編集・コピー・選ぶ・固定・削除など、よく使うものがいちばん上に並びます'), () => line(' .h-more')],
+      // the answers that were corrected (G-1)
+      ['✓', tr('t.corrected-answers-mean-1e9-2.c10458', 'Corrected answers: mean([1E9 2]) is 500000001', '答えの誤りを直しました：mean([1E9 2]) は 500000001'), () => { if (kept) releaseKept('clear'); setExpr('mean([1E9 2])'); focusExpr(); }]
+    ];
+  };
   // ((D-225, docs/news-231-65) one card for who comes from 2.3.0: what is most of use first; the examples are those that the language reads. put: the example in the field, its answer in the preview)
   const NEWS_231 = () => {
     const put = (e) => () => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); }, said = tr('t.8-hours-at-15-an-hour.abc075', '8 hours at $15 an hour', '時給1200円で8時間');
@@ -29257,7 +29277,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
+    { v: '2.4', rows: NEWS_24(), long: true, more: [tr('t.what-is-new-in-2-4-user.c6b26d', 'What is new in 2.4 (user manual) ›', '2.4 の新しい機能（説明書）›'), 'new-2-4'] },
+    { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
     { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },

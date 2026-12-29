@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Digite e toque em <b>=</b>, ou escolha abaixo",
     "t.leave-box.35f736": "Sair da caixa ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.pressed-the-wrong-key-takes.614c0a": "Errou a tecla? ↶ desfaz uma tecla por vez, e ↷ refaz",
+    "t.tap-an-expression-in-the.3e6ae7": "Toque em uma expressão do histórico, corrija e toque em “Substituir”: a resposta é atualizada no mesmo lugar",
+    "t.the-clock-button-opens-the.73d0a3": "O botão do relógio abre o histórico em tela cheia, separado por dia. Procure por expressão, resultado ou nota",
+    "t.what-you-use-most-is-now-at.a8038d": "O menu ⋯ de cada linha agora começa pelo que você mais usa: editar, copiar, selecionar, fixar e excluir",
+    "t.corrected-answers-mean-1e9-2.c10458": "Resultados corrigidos: mean([1E9 2]) dá 500000001",
+    "t.what-is-new-in-2-4-user.c6b26d": "Novidades da 2.4 (manual) ›",
+    "t.also-new-in-2-3-1.2946db": "Também novo na 2.3.1",
     "t.type-a-calculation-the-way.ddea3f": "Digite as contas do jeito que você fala: {0}",
     "t.when-an-expression-can-mean.70b057": "Quando uma expressão pode ter dois sentidos, o QCalc pergunta qual é: 6:2 (6:02 ou 6 ÷ 2)",
     "t.answers-keep-the-units-you.52c6b2": "Os resultados mantêm as unidades que você digitou: 1500 W × 3 h = 4,5 kW·h",
