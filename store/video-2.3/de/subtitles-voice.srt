@@ -1,0 +1,151 @@
+1
+00:00:00,133 --> 00:00:02,473
+Der wissenschaftliche Rechner QCalc.
+
+2
+00:00:03,133 --> 00:00:06,030
+Ab wie vielen Verkäufen sind die Kosten gedeckt?
+
+3
+00:00:07,967 --> 00:00:09,997
+Die Ergebnisse sind exakt.
+
+4
+00:00:10,800 --> 00:00:13,747
+Gleichungen, Zeile für Zeile gelöst.
+
+5
+00:00:13,967 --> 00:00:16,148
+Bis zu 200.000 Stellen.
+
+6
+00:00:16,967 --> 00:00:19,423
+Mit großen Tasten die Rechnung teilen.
+
+7
+00:00:20,633 --> 00:00:23,375
+Frühere Ergebnisse ruft man per Nummer auf.
+
+8
+00:00:24,800 --> 00:00:26,707
+Einheiten und Währungen.
+
+9
+00:00:27,300 --> 00:00:29,373
+Und Werkzeuge für die IT.
+
+10
+00:00:30,133 --> 00:00:35,516
+Bruch plus Bruch ergibt wieder einen Bruch: 19/24.
+
+11
+00:00:36,333 --> 00:00:39,515
+Wurzeln vereinfacht: 5√3.
+
+12
+00:00:40,133 --> 00:00:46,091
+QCalc Pro rechnet auf bis zu 200.000 Stellen genau. Hier ist die Wurzel aus 2.
+
+13
+00:00:49,100 --> 00:00:54,524
+Auch ein langes Ergebnis lässt sich bis zur letzten Stelle lesen: einfach wischen.
+
+14
+00:00:59,700 --> 00:01:03,689
+2 hoch 1000 wird ebenfalls vollständig angezeigt.
+
+15
+00:01:06,133 --> 00:01:11,156
+Bei Gleichungen sieht man jeden Rechenschritt. Hier hilft die Lösungsformel.
+
+16
+00:01:15,000 --> 00:01:17,572
+Also 2 oder minus ein halb.
+
+17
+00:01:18,133 --> 00:01:25,451
+Ableitungen und Integrale gibt man ein wie im Lehrbuch. Hier die Ableitung von x mal Sinus x.
+
+18
+00:01:27,667 --> 00:01:30,567
+Das Integral von 0 bis π ist 2.
+
+19
+00:01:31,467 --> 00:01:37,933
+Verschiebt man den Punkt auf dem Graphen, wandert die Tangente mit. Auch die Steigung ändert sich.
+
+20
+00:01:41,667 --> 00:01:44,339
+Diese Fläche beträgt 32/3.
+
+21
+00:01:45,467 --> 00:01:51,221
+QCalc Pro zeichnet Graphen auch in 3D. Mit dem Finger lässt sich die Fläche drehen.
+
+22
+00:01:55,467 --> 00:02:00,788
+Umgerechnet sind 150 amerikanische Pfund rund 68 Kilogramm.
+
+23
+00:02:02,667 --> 00:02:05,943
+Auch Währungen, etwa von Dollar in Euro.
+
+24
+00:02:06,467 --> 00:02:13,289
+1.500 minus 20 %, plus 19 % Steuer, sind 1.428.
+
+25
+00:02:14,400 --> 00:02:17,989
+Zu viert: je 357.
+
+26
+00:02:18,467 --> 00:02:24,118
+Man gibt die Anzahl der Hosts ein, und QCalc teilt das Netz in passende Subnetze auf.
+
+27
+00:02:28,267 --> 00:02:36,075
+Bei 99,95 % Verfügbarkeit sind im Jahr bis zu 4 Stunden und 22 Minuten Ausfall erlaubt.
+
+28
+00:02:38,467 --> 00:02:41,818
+Binär geht 0,1 unendlich weiter.
+
+29
+00:02:43,583 --> 00:02:48,757
+Man sieht auch, welchen Wert der Computer wirklich speichert und wie groß der Fehler ist.
+
+30
+00:02:53,467 --> 00:03:00,494
+Ein Sortierverfahren läuft Schritt für Schritt ab. So sieht man genau, wie die Zahlen ihre Plätze tauschen.
+
+31
+00:03:07,333 --> 00:03:09,712
+Insgesamt 17 Vertauschungen.
+
+32
+00:03:10,467 --> 00:03:15,015
+Einen regulären Ausdruck eintippen, und das Diagramm zeigt seinen Aufbau.
+
+33
+00:03:18,333 --> 00:03:22,431
+Dazu ein paar Testtexte, und die Treffer werden markiert.
+
+34
+00:03:26,467 --> 00:03:31,655
+Serielle Schnittstelle: Rot heißt, der Fehler ist zu groß.
+
+35
+00:03:32,200 --> 00:03:35,536
+Mit einem feineren Teiler wird der Fehler viel kleiner.
+
+36
+00:03:37,467 --> 00:03:42,550
+In der Logikschaltung tippt man auf einen Eingang, und der Ausgang ändert sich sofort.
+
+37
+00:03:45,333 --> 00:03:47,485
+Und darunter die Wahrheitstabelle.
+
+38
+00:03:48,467 --> 00:03:51,247
+QCalc, der wissenschaftliche Rechner.

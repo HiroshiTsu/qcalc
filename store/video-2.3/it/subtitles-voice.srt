@@ -1,0 +1,151 @@
+1
+00:00:00,133 --> 00:00:02,913
+QCalc, calcolatrice scientifica.
+
+2
+00:00:03,133 --> 00:00:06,093
+Scopri quante vendite coprono i costi.
+
+3
+00:00:07,967 --> 00:00:09,844
+Con risultati esatti.
+
+4
+00:00:10,800 --> 00:00:13,500
+Equazioni risolte riga per riga.
+
+5
+00:00:13,967 --> 00:00:16,191
+Fino a 200.000 cifre.
+
+6
+00:00:16,967 --> 00:00:19,753
+Tasti grandi per dividere il conto.
+
+7
+00:00:20,633 --> 00:00:23,584
+Ogni risultato si richiama con il suo numero.
+
+8
+00:00:24,800 --> 00:00:26,969
+Converti unità e valute.
+
+9
+00:00:27,300 --> 00:00:29,429
+E strumenti per l’informatica.
+
+10
+00:00:30,133 --> 00:00:35,669
+Due frazioni sommate danno una frazione: 19/24.
+
+11
+00:00:36,333 --> 00:00:39,913
+Radici semplificate: 5√3.
+
+12
+00:00:40,133 --> 00:00:46,680
+QCalc Pro calcola fino a 200.000 cifre. Ecco la radice quadrata di 2.
+
+13
+00:00:49,100 --> 00:00:53,736
+Scorri con il dito per leggere un risultato lungo fino all’ultima cifra.
+
+14
+00:00:59,700 --> 00:01:02,838
+Anche 2 alla 1000 viene mostrato per intero.
+
+15
+00:01:06,133 --> 00:01:12,090
+Risolvi un’equazione e segui ogni passaggio. Qui si usa la formula risolutiva.
+
+16
+00:01:15,000 --> 00:01:17,767
+È 2, oppure meno un mezzo.
+
+17
+00:01:18,133 --> 00:01:25,599
+Inserisci derivate e integrali come sul libro di testo. Ecco la derivata di x per seno di x.
+
+18
+00:01:27,667 --> 00:01:31,236
+Da 0 a π, l’integrale è 2.
+
+19
+00:01:31,467 --> 00:01:37,626
+Sposta il punto sul grafico e la retta tangente lo segue. Cambia anche la pendenza.
+
+20
+00:01:41,667 --> 00:01:44,487
+Quest’area vale 32/3.
+
+21
+00:01:45,467 --> 00:01:51,408
+QCalc Pro disegna grafici anche in 3D. Ruota la superficie con il dito.
+
+22
+00:01:55,467 --> 00:02:01,095
+Converti le unità: 150 libbre sono circa 68 chilogrammi.
+
+23
+00:02:02,667 --> 00:02:05,412
+E le valute, da dollari a euro.
+
+24
+00:02:06,467 --> 00:02:14,180
+1.500, meno il 20%, più IVA al 22%: 1.464.
+
+25
+00:02:14,400 --> 00:02:18,247
+In 4, sono 366 a testa.
+
+26
+00:02:18,467 --> 00:02:23,354
+Indica quanti host ti servono e QCalc divide la rete in sottoreti.
+
+27
+00:02:28,267 --> 00:02:36,346
+Con il 99,95% di disponibilità, fino a 4 ore e 22 minuti di fermo all’anno.
+
+28
+00:02:38,467 --> 00:02:42,286
+In binario, 0,1 non finisce mai.
+
+29
+00:02:43,583 --> 00:02:48,549
+Guarda il valore che il computer memorizza davvero, e di quanto si discosta.
+
+30
+00:02:53,467 --> 00:02:59,915
+Segui un algoritmo di ordinamento, una mossa alla volta, e guarda i numeri scambiarsi di posto.
+
+31
+00:03:07,333 --> 00:03:10,247
+In totale, 17 scambi.
+
+32
+00:03:10,467 --> 00:03:15,065
+Scrivi un’espressione regolare e ne vedi la struttura in un diagramma.
+
+33
+00:03:18,333 --> 00:03:23,057
+Aggiungi dei testi di prova: quelli che corrispondono vengono segnati.
+
+34
+00:03:26,467 --> 00:03:31,432
+Porte seriali: in rosso, le velocità con troppo errore.
+
+35
+00:03:32,200 --> 00:03:36,953
+Con un divisore più fine, l’errore è molto più piccolo.
+
+36
+00:03:37,467 --> 00:03:42,568
+In un circuito logico, tocca un ingresso e guarda come cambia l’uscita.
+
+37
+00:03:45,333 --> 00:03:47,501
+Sotto c’è la tabella di verità.
+
+38
+00:03:48,467 --> 00:03:51,247
+QCalc, calcolatrice scientifica.

@@ -1,0 +1,151 @@
+1
+00:00:00,133 --> 00:00:02,913
+QCalc is a scientific calculator.
+
+2
+00:00:03,133 --> 00:00:07,568
+Change the price, and see how many sales cover your costs.
+
+3
+00:00:07,967 --> 00:00:10,580
+Exact answers, like one half.
+
+4
+00:00:10,800 --> 00:00:13,747
+Equations, solved line by line.
+
+5
+00:00:13,967 --> 00:00:16,351
+Up to 200,000 digits.
+
+6
+00:00:16,967 --> 00:00:19,766
+Big keys make splitting a bill easy.
+
+7
+00:00:20,633 --> 00:00:23,692
+Reuse any earlier answer by its number.
+
+8
+00:00:24,800 --> 00:00:27,080
+Convert units and currencies.
+
+9
+00:00:27,300 --> 00:00:29,913
+Plus, tools for IT.
+
+10
+00:00:30,133 --> 00:00:36,113
+Add two fractions, and the answer is a fraction, too: 19 over 24.
+
+11
+00:00:36,333 --> 00:00:39,449
+Roots are simplified: five root three.
+
+12
+00:00:40,133 --> 00:00:46,393
+QCalc Pro calculates with up to 200,000 digits. Here’s the square root of two.
+
+13
+00:00:49,100 --> 00:00:52,489
+Swipe through a long answer to read every digit.
+
+14
+00:00:59,700 --> 00:01:03,744
+Two to the power of one thousand is shown in full, too.
+
+15
+00:01:06,133 --> 00:01:11,986
+Solve an equation and see every step. This one uses the quadratic formula.
+
+16
+00:01:15,000 --> 00:01:17,876
+It’s two, or minus one half.
+
+17
+00:01:18,133 --> 00:01:24,936
+Enter derivatives and integrals the way they look in a textbook. Here’s the derivative of x sine x.
+
+18
+00:01:27,667 --> 00:01:31,090
+From zero to pi, the integral is two.
+
+19
+00:01:31,467 --> 00:01:37,511
+Move the point along the graph, and the tangent line moves with it. The slope changes, too.
+
+20
+00:01:41,667 --> 00:01:44,960
+The shaded area is 32 over 3.
+
+21
+00:01:45,467 --> 00:01:51,159
+QCalc Pro also draws graphs in 3D. Turn the surface with your finger.
+
+22
+00:01:55,467 --> 00:02:00,668
+Convert units: 150 pounds is about 68 kilograms.
+
+23
+00:02:02,667 --> 00:02:05,943
+Convert currencies, like euros to dollars.
+
+24
+00:02:06,467 --> 00:02:13,264
+Take 20% off 1,500, add 10% tax, and you get 1,320.
+
+25
+00:02:14,400 --> 00:02:18,247
+Split four ways, that’s 330 each.
+
+26
+00:02:18,467 --> 00:02:24,166
+Enter how many hosts you need, and QCalc divides the network into subnets for you.
+
+27
+00:02:28,267 --> 00:02:36,004
+At 99.95% availability, that’s up to four hours and 22 minutes of downtime a year.
+
+28
+00:02:38,467 --> 00:02:42,041
+In binary, 0.1 goes on forever.
+
+29
+00:02:43,583 --> 00:02:48,091
+See the value a computer really stores, and how far off it is.
+
+30
+00:02:53,467 --> 00:02:58,699
+Play a sorting algorithm one move at a time, and watch the numbers change places.
+
+31
+00:03:07,333 --> 00:03:09,754
+This one took 17 swaps.
+
+32
+00:03:10,467 --> 00:03:15,386
+Type a regular expression, and see its structure as a diagram.
+
+33
+00:03:18,333 --> 00:03:22,107
+Add some text to test, and the matches are marked.
+
+34
+00:03:26,467 --> 00:03:30,593
+For serial ports, red marks the speeds with too much error.
+
+35
+00:03:32,200 --> 00:03:35,366
+A finer divisor makes the error much smaller.
+
+36
+00:03:37,467 --> 00:03:41,942
+In a logic circuit, tap an input and watch the output change.
+
+37
+00:03:45,333 --> 00:03:47,515
+The truth table is just below.
+
+38
+00:03:48,467 --> 00:03:51,247
+QCalc, the scientific calculator.

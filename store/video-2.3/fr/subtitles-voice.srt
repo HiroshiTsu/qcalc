@@ -1,0 +1,151 @@
+1
+00:00:00,133 --> 00:00:02,913
+QCalc, calculatrice scientifique.
+
+2
+00:00:03,133 --> 00:00:05,700
+Voyez combien de ventes couvrent vos coûts.
+
+3
+00:00:07,967 --> 00:00:09,773
+Des résultats exacts.
+
+4
+00:00:10,800 --> 00:00:13,350
+Équations résolues ligne par ligne.
+
+5
+00:00:13,967 --> 00:00:16,125
+Jusqu’à 200 000 chiffres.
+
+6
+00:00:16,967 --> 00:00:19,515
+De grandes touches pour partager l’addition.
+
+7
+00:00:20,633 --> 00:00:23,921
+Chaque résultat se réutilise grâce à son numéro.
+
+8
+00:00:24,800 --> 00:00:27,080
+Unités et devises aussi.
+
+9
+00:00:27,300 --> 00:00:29,269
+Et des outils informatiques.
+
+10
+00:00:30,133 --> 00:00:35,295
+Deux fractions additionnées donnent une fraction : 19/24.
+
+11
+00:00:36,333 --> 00:00:39,913
+Racines simplifiées : 5√3.
+
+12
+00:00:40,133 --> 00:00:45,790
+QCalc Pro calcule jusqu’à 200 000 chiffres. Voici la racine carrée de 2.
+
+13
+00:00:49,100 --> 00:00:53,520
+Faites glisser le doigt pour lire un long résultat jusqu’au dernier chiffre.
+
+14
+00:00:59,700 --> 00:01:02,982
+2 puissance 1000 s’affiche aussi en entier.
+
+15
+00:01:06,133 --> 00:01:12,312
+Résolvez une équation et suivez chaque étape. Ici, on utilise le discriminant.
+
+16
+00:01:15,000 --> 00:01:17,488
+C’est 2, ou moins un demi.
+
+17
+00:01:18,133 --> 00:01:24,617
+Saisissez dérivées et intégrales comme dans un manuel. Voici la dérivée de x fois sinus x.
+
+18
+00:01:27,667 --> 00:01:30,645
+De 0 à π, l’intégrale vaut 2.
+
+19
+00:01:31,467 --> 00:01:37,045
+Déplacez le point sur la courbe : la tangente le suit, et la pente change aussi.
+
+20
+00:01:41,667 --> 00:01:43,730
+Cette aire vaut 32/3.
+
+21
+00:01:45,467 --> 00:01:51,034
+QCalc Pro trace aussi des graphiques en 3D. Faites tourner la surface avec le doigt.
+
+22
+00:01:55,467 --> 00:02:00,812
+Convertissez des unités : 150 livres font environ 68 kilogrammes.
+
+23
+00:02:02,667 --> 00:02:05,324
+Et des devises, des dollars aux euros.
+
+24
+00:02:06,467 --> 00:02:13,324
+1500, moins 20 %, plus 20 % de TVA, font 1440.
+
+25
+00:02:14,400 --> 00:02:17,466
+À 4, cela fait 360 chacun.
+
+26
+00:02:18,467 --> 00:02:23,734
+Indiquez le nombre d’hôtes voulu, et QCalc divise le réseau en sous-réseaux.
+
+27
+00:02:28,267 --> 00:02:36,160
+Disponibilité de 99,95 % : jusqu’à 4 heures et 22 minutes d’arrêt par an.
+
+28
+00:02:38,467 --> 00:02:42,203
+En binaire, 0,1 ne se termine jamais.
+
+29
+00:02:43,583 --> 00:02:48,184
+Voyez la valeur que l’ordinateur enregistre vraiment, et son erreur.
+
+30
+00:02:53,467 --> 00:02:59,812
+Suivez un algorithme de tri, un mouvement à la fois, et regardez les nombres changer de place.
+
+31
+00:03:07,333 --> 00:03:09,928
+Au total, 17 échanges.
+
+32
+00:03:10,467 --> 00:03:15,288
+Tapez une expression régulière : sa structure apparaît sous forme de schéma.
+
+33
+00:03:18,333 --> 00:03:22,759
+Ajoutez des textes à tester : ceux qui correspondent sont marqués.
+
+34
+00:03:26,467 --> 00:03:30,498
+Pour les ports série, le rouge signale les débits trop imprécis.
+
+35
+00:03:32,200 --> 00:03:36,248
+Avec un diviseur plus fin, l’erreur est bien plus faible.
+
+36
+00:03:37,467 --> 00:03:42,308
+Dans un circuit logique, touchez une entrée : la sortie change aussitôt.
+
+37
+00:03:45,333 --> 00:03:48,026
+La table de vérité est en dessous.
+
+38
+00:03:48,467 --> 00:03:51,247
+QCalc, calculatrice scientifique.
