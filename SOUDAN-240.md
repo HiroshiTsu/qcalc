@@ -360,3 +360,13 @@
 - **流した試験**：npm test 878 合格、型・build・map・parts・ratchet 合格、repro.cjs の R05・R06 合格。画面：histnames240 52、histlow240 9（新しい）、csvkept210 9、csvappend210・csvresults210・histcsvrefs210・toolcsv210 合格（後ろの 4 本は、②〜④ の前のコミットで流した）。
 - **流していない**：ほかの画面の試験（± の試験 value・spread、M+ など。④ は setInput を通る）、tests/reading、20 万桁の回帰、全体試験、実機。histfind240 の HS12〜14 は実装3。
 - **残り**：2.3 までに保存された注意の文は前の言語のまま。2.3 までに書いた CSV は、自分で決めた名前の印が無いので見分けられない。どちらも、元の情報が残っていないため直せない。
+
+---
+
+# 実装8：R08〜R11 と残りの低 3 つ、全部直した（12-29 19:54、fix/review-graph-240 = f1be1e799、基点 test/merge-240 = 2b2f1b138）
+
+- **R08〜R11**：repro.cjs の 4 つとも PASS。同じ型も直した：`1000√x+10⁻⁹` の端の零点、`(x−10⁻¹⁰)(x−3·10⁻¹⁰)` の根、近い根の間の面積（0.1875 → 0.229167）、極大と極小が同じ x になる物、標準偏差。
+- **タンク**（半径 1E30）：液量が正しく出て、± が付かない。**物理**（v₀ = 1E30）：答えが出る。本当に答えの無い値は、今まで通り。
+- **カルノー図**：入れた名前を残し、「変数の名前が足りないので、A を足しました」と出す（10 言語、足した時だけ）。
+- 流した物：tests/ui/test-reviewgraph240.js 9（直す前の版では 8 つ落ちる）、grapharea221 13、graphvalues230 の zeros 2、statnum210 9、statsreview6 8、statstol210 6、npm test 877、型・parts・map・ratchet・i18n-ids。全体試験・読み上げ・実機は流していない。
+- 残り：表の物は無し。記録は handoff/integration/fix-review-graph-240.md。ここで止まる。
