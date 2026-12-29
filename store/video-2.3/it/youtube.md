@@ -30,7 +30,7 @@ Contenuto:
 
 Vedrai anche la cronologia numerata: scrivi #4 + 22% e riusa ogni risultato, come in un foglio di calcolo.
 
-Le schermate e i risultati sono dell’app stessa, versione 2.3.1. Il cambio è quello del 27 settembre 2026.
+Le schermate e i risultati sono dell’app stessa, versione 2.3.1. Il cambio è quello del 28 dicembre 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

@@ -30,7 +30,7 @@ Isi video:
 
 Ada juga riwayat bernomor: ketik #4 + 11% dan pakai lagi setiap hasil, seperti di spreadsheet.
 
-Layar dan hasilnya berasal dari aplikasi versi 2.3.1. Kurs yang dipakai adalah kurs 27 September 2026.
+Layar dan hasilnya berasal dari aplikasi versi 2.3.1. Kurs yang dipakai adalah kurs 28 Desember 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

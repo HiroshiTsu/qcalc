@@ -30,7 +30,7 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 歷史紀錄有編號：輸入 #4 + 5%，前面的答案都能像試算表一樣再用。
 
-畫面與答案都來自 2.3.1 版的應用程式本身。匯率為 2026年9月27日的匯率。
+畫面與答案都來自 2.3.1 版的應用程式本身。匯率為 2026年12月28日的匯率。
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```
