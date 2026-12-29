@@ -1010,6 +1010,8 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   z-index: 60;
 }
 .toast.show { opacity: 1; }
+/* ((2.4.0) over a sheet (a menu, a question), a message is above it, where a sheet leaves a fifth of the screen (max-height: 80vh): "Pinned" lay over the first choices of the menu opened next) */
+.sheet.open + .toast { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
 .toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 8px 6px 16px; }
 .toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {

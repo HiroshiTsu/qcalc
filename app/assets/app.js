@@ -2084,6 +2084,8 @@
     const watch = (n) => { if (n.nodeType === 1) ro.observe(n); };
     new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(watch); }).observe(histEl, { childList: true });
     histEl.childNodes.forEach(watch);
+    // ((2.4.0) and when only its box grows shorter, the field under it higher by a line or by 2 px: the end of the last line was then under the field. Not against a fling: stickEnd)
+    new ResizeObserver(() => { if (!(performance.now() < histStickTill)) keepHistEnd(); }).observe(histEl);
   }
   // (1.16.2, Z and Z2, the owner's wishes of 11-24 21:32 and 21:34) Two fingers spread or pinched on the history make the text
   // of the history larger or smaller; on the input field and the result, the text of those (the keys keep their size; the
