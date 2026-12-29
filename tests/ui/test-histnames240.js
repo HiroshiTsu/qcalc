@@ -19,6 +19,9 @@ const CASES = [
   ['11', 'c of a := 10, as typed', ['a := 2', 'c := a × 3', 'c + 0', 'a := 10', 'c + 1', 'c := 0'], [], 0, 5, 'c + 2', 5, '32', '', 'a + c', '10'],
   ['12', 'the line below, as typed', ['a := 2', 'c := a × 3', 'd := 1', 'a := 10', 'c × d + a', 'c := 0'], [], 0, 3, 'd := 2', 5, '70', '', 'a + c', '10'],
   ['13', 'c of an a deleted, with another a above the line', ['a := 2', 'c := a × 3', 'd := 1', 'a := 10', 'c × d', 'c := 0'], [1], 0, 3, 'd := 2', 5, '60', '', 'a + c', '10'],
+  ['15', 'R05: price := #1 above it, and #1 deleted', ['100', 'price := #1', '2', 'price * #3', 'price := 200'], [1], 0, 3, '3', 4, '200', '#1', 'price + 0', '200'],
+  ['16', 'R05: the same through a function', ['100', 'f(x) := x × #1', '2', 'f(#3)', 'f(x) := 7x'], [1], 0, 3, '3', 4, '200', '#1', 'f(1)', '7'],
+  ['17', 'R05: price of now is a line edited into another name: a new line has what #2 shows', ['100', 'price := #1', 'price := 200'], [1], 0, 3, 'cost := 200', 2, '100', '', 'price + 0', '100'],
   ['14', 'a name typed into a line above it is that of now', ['2+2', 'a := 5'], [], 0, 1, 'a*2', 1, '10', '', 'a + 0', '5']
 ];
 (async () => {
@@ -42,7 +45,7 @@ const CASES = [
       } else await q.edit(at, to);
       const line = (await q.lines()).find((x) => x[0] === look), said = await p.evaluate((n) => Array.from(document.querySelectorAll('#history .h-item')).find((x) => x.querySelector('.h-no').textContent === '#' + n).textContent, look); // text-ok: the number of a line
       C.check('HN' + id, what + ' → #' + look + ' = ' + ans, !!line && line[2] === ans, line);
-      if (!own) C.check('HN' + id + 'b', nm ? nm + ' is said to be gone' : 'nothing is said to be gone', nm ? said.includes('No line above this one sets ' + nm) : !/No line above|Not worked out/.test(said), said); // text-ok: the note in English
+      if (!own) C.check('HN' + id + 'b', nm ? nm + ' is said to be gone' : 'nothing is said to be gone', nm ? said.includes(nm[0] === '#' ? nm + ': that line is no longer in the history' : 'No line above this one sets ' + nm) : !/No line above|Not worked out/.test(said), said); // text-ok: the note in English
       const r = await q.line(more); C.check('HN' + id + 'c', 'and a new line is of the newest ones: ' + more + ' = ' + moreAns, r === moreAns, r);
     } catch (e) { C.check('HN' + id, what + ': the test ran', false, String(e && e.stack || e).slice(0, 500)); }
     await q.H.ctx.close();

@@ -409,7 +409,7 @@
     rx.own = async () => { // (DL-b)
       const a = rx.hidden ? await ownAns(expr, h, prec) : null;
       if (a === false || !rx.past) return a;
-      const named = async (f) => { const was = new Map(); try { if (await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was, h)) return { ok: false, error: '' }; return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
+      const named = async (f) => { const was = new Map(); try { const no = await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was, h); if (no) return { ok: false, error: no }; return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
       return a ? (f) => a(() => named(f)) : (f) => heldFor(() => named(f));
     };
     return rx;
@@ -513,7 +513,7 @@
       // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
       if (!past.read) { past.read = true; await definedVars.lines.again(); }
       const gone = await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past, target);
-      if (gone) return { error: goneMessage(gone) };
+      if (gone) return { error: gone };
       if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
       return await recalcNamed(history.indexOf(target), expr, soon, target, past);
     } finally { if (!was) await namesBack(past); }
@@ -588,34 +588,42 @@
   const LN = QalcCore.linenames, defAbove = (nm, to) => LN.above(history, nm, to), usedNames = LN.used, isFunction = LN.isFunction;
   const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
   const usedInDef = (k, nm) => LN.inDefinition(history, k, nm), namesPast = (i, used) => LN.past(history, i, used, definedVars.lines), nameGone = (i, used, h) => LN.gone(history, i, used, h, definedVars.lines);
+  const staleNote = () => ({ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }); // (also of a line of a history file that says so: 0550)
   const goneMessage = (nm) => trf('t.no-line-above-this-one-sets.328e93', 'No line above this one sets {0} any more', '{0} を決めた行が、この行より上の履歴にありません', nm);
   // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave
   // (until then it was worked out from the a of now, which is that line's own: 5, a := a + 1 and line 1 edited to 50 left a at 52)
-  async function giveLine(nm, k, was) {
+  // ((2.4.0, R05, ChatGPT's review of 2.3.1) gives '' when the engine has it, else why not, and who asked works nothing out: price := #1, price × 3, price := 200, and #1 deleted: price × 3
+  // edited was 600, the price of the line below, since nobody looked at whether price := #1 could be given. shown: for the new lines typed after it (engineAsHistory), a variable made
+  // of answers and numbers alone is what its line shows, 100; one with a name in it is not: that name may be another one now
+  async function giveLine(nm, k, was, shown) {
     const h = history[k], fn = isFunction(h.expr);
     if (!was.has(nm)) was.set(nm, definedVars.lines.had(nm, fn));
     let e = String(h.expr), at = /** @type {any} */ ({ h });
     if (!fn && usedNames(h).indexOf(nm) >= 0) {
       const up = defAbove(nm, k);
-      if (up >= 0) { if (!definedVars.lines.has(nm, history[up])) await giveLine(nm, up, was); } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
+      if (up >= 0) { const no = definedVars.lines.has(nm, history[up]) ? '' : await giveLine(nm, up, was); if (no) return no; } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
     }
-    const rx = resolveRefs(e, at);
+    let rx = resolveRefs(e, at);
     // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-    if (rx.error || !history.includes(h)) return;
+    if (rx.error && shown && !fn && !usedInDef(k, nm).length && !usedNames(h).length && lineUsable(h)) { const own = resolveRefs(nm + ' := #' + h.n, { own: h.n + 1 }); if (!own.error) rx = own; }
+    if (rx.error) return rx.error;
+    if (!history.includes(h)) return goneMessage(nm);
     await definedVars.lines.by(await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(h), timeout: timeLimit() * 1000 }), String(h.expr), rx.expr, h);
+    return definedVars.lines.has(nm, h) ? '' : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした');
   }
-  // the names used at place i given to the engine as they are there; the name whose definition is gone (nothing is given then), or ''
+  // the names used at place i given to the engine as they are there: '', or why one of them cannot be (its definition is gone, or cannot be worked out)
   async function giveNames(i, used, was, h) {
     const gone = nameGone(i, used, h);
-    if (!gone) for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was);
-    return gone;
+    if (gone) return goneMessage(gone);
+    for (const [nm, k] of namesPast(i, used)) { const no = definedVars.lines.has(nm, history[k]) ? '' : await giveLine(nm, k, was); if (no) return no; }
+    return '';
   }
   // the names of was as they were before (one the engine did not have, or cannot be given so: as its newest line has it)
   async function namesBack(was) {
     for (const [nm, w] of Array.from(was)) {
       was.delete(nm);
       const k = (await definedVars.lines.back(nm, w)) ? -1 : defAbove(nm, history.length);
-      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map());
+      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map(), true);
     }
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
@@ -667,7 +675,7 @@
     if (names.size || was.size) await definedVars.lines.again(); // (the engine may have started again: Stop)
     for (const nm of names) {
       const k = defAbove(nm, history.length), had = was.get(nm) || (k >= 0 ? definedVars.lines.had(nm, isFunction(history[k].expr)) : null);
-      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was); // (a function is in no list of the engine: always)
+      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was, true); // (a function is in no list of the engine: always)
       if (had && had.d && !had.fn && !had.temp) await definedVars.lines.saved(nm); // ((2.3.1, LB-1) a saved one stays saved, with the value of the line, as after =)
       was.delete(nm);
     }
@@ -808,7 +816,7 @@
       }
       for (const d of depLines) {
         before.set(d, snapEntry(d));
-        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]);
       }
     }
     const made = new Map((a === 'all' ? depLines : []).map((x) => [x, madeOf(x)])); // cache-ok: work (one edit); before the line has its new answer
@@ -850,7 +858,7 @@
           if (!d || j < 0) continue;
           if (stop) {
             if (!before.has(d)) before.set(d, snapEntry(d));
-            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]);
             stopped++;
             continue;
           }
@@ -874,7 +882,7 @@
           // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
           // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
           if (d.expr !== e0) { before.delete(d); continue; }
-          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
+          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const other = stop ? null : await readingNote(made.get(d), n);
           if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }

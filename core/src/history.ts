@@ -144,7 +144,7 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   cmp: f({ kind: 'data', file: 'kind' }),
   base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
   angle: f({ kind: 'text', file: 'context' }),
-  msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
+  msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line; stale and notAgain as the word stale of the kind (R06)' }),
   cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
   tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
   input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
