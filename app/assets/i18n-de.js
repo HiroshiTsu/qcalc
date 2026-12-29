@@ -3227,7 +3227,7 @@
     "t.degrees.f36756 (graph)": "Grade",
     "t.delete-column.9ea637": "Spalte {0} löschen",
     "t.delete-row.e61d69": "Zeile {0} löschen",
-    "t.edit.530164": "Ändern",
+    "t.edit.530164": "Bearbeiten",
     "t.pin.9c9184": "Anheften",
     "t.unpin.2eba6a": "Lösen",
     "t.open.cf9b77": "Öffnen",
