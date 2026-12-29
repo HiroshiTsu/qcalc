@@ -489,6 +489,7 @@
     // (the last word: a number alone, or the end of a name, LAN1,200)
     const w = /^(?:(.*?)[\s:：,;]*(?<=^|[\s:：;]))?([\d.,]+)$/.exec(l), m = w || /^(.*[^\d.,\s:：]\d*[,;]|.*[^\d.,])(\d+)$/.exec(l), g = A.commaMode() ? '.' : ',';
     if (!m || !(/^(?:0|[1-9]\d*)$/.test(m[2]) || (/^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(m[2]) && m[2].replace(/\d/g, '').split('').every((c) => c === g)))) throw bad();
+    if (/(?:^|\s)[-−+]\s*$|^\d+e$/i.test(m[1] || '')) throw bad(); // ((2.4.0, TL-6) −5 and 1e30 are no name "−" with 5 hosts and no name "1e" with 30)
     const name = (m[1] || '').replace(/[\s:：,;]+$/, '') || '#' + (i + 1);
     return { name, h: H.countIn(m[2], name, { min: 0 }), i };
   }

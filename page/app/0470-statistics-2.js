@@ -1313,13 +1313,18 @@
         const raw = C.text.trim();
         if (!raw) { dst.value = ''; C.keep = false; fit(); return; }
         if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; C.keep = false; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
+        // ((2.4.0, G-4) what is typed is read once, here, in the engine's form, and the value shown and the expression kept are both made from it: with "," set the fuel read 1.250 km/L as 1250 for the
+        // screen and as 1.25 for its expression, 1,000 times apart
+        // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
+        // (as typed, its zeros at the end too: the line of the history of 1.50 km is 1.50 km, U107)
+        const N = QalcCore.numbers, box = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) ? N.readCell(raw, NF) : null, v0 = box ? N.exprText(box) : asRead(raw); // regex-ok: only digits and separators
         if (C.kind === 'fuel') {
-          const N = QalcCore.numbers, auto = { m: 'dec', n: 2, least: true }, typed = boxDec(raw, N.POLICY.money); // (NG-751: not 15 % as 15)
+          const auto = { m: 'dec', n: 2, least: true }, typed = box ? N.parseDec(box) : null;
           let x = typed;
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!x) {
-            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: Math.max(20, digitsPrecision('convert', auto)) }), timeout: 3000 });
+            const r = await Bridge.send('calc', { expr: v0, opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: Math.max(20, digitsPrecision('convert', auto)) }), timeout: 3000 });
             if (!C.gen.current(seq)) return;
             const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
             if (k.kind === 'absent') { dst.value = ''; C.keep = false; msg.textContent = Bridge.noAnswer(k.why); return; } // (NG-303)
@@ -1334,15 +1339,12 @@
           const order = size(q.n) - size(q.d), far = order > 40 && N.parseDec(N.sigText(N.decQuotText(q.n, N.dec(q.d.m, q.d.e + order), 30), 8)), fd = far && String(far.m).replace(/0+$/, '');
           const t = far ? fd[0] + (fd[1] ? '.' + fd.slice(1) : '') + 'E' + (order + size(far) - 1) : ruleDigits(N.decQuotText(q.n, q.d, Math.max(0, 1 - order) + rule.n + 25), rule), shown = N.parseDec(t);
           dst.value = fmtOut(t);
-          const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
-          showRow(fmtOut(size(x) > 40 ? w0 : typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
+          const w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v0) ? v0 : '(' + v0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
+          showRow(fmtOut(size(x) > 40 ? v0 : typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
-        // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
-        // (as typed, its zeros at the end too: the line of the history of 1.50 km is 1.50 km, U107)
-        const N = QalcCore.numbers, box = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) ? N.readCell(raw, NF) : null, v0 = box ? N.exprText(box) : asRead(raw); // regex-ok: only digits and separators
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
         const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };

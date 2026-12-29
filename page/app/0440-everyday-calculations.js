@@ -162,6 +162,13 @@
     }
     return null;
   }
+  // ((2.4.0, TL-1) "empty", "a number" and "not a number" are three things: a box with a text that is no number is named by it, also while other boxes are still empty ("Enter A and B" was shown
+  // over the abc typed in A), and in every tool of this frame, not one by one. (countRatio: 10 % people has its own sentence)
+  const notNumber = (/** @type {string} */ k, /** @type {string} */ name, /** @type {string} */ text) => ({ bad: k, msg: trf('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', name, clip(text.trim(), 16)) });
+  function oddBox(fields, inputs, v) {
+    const f = fields.find((f) => numBox(f) && f.read && !f.area && inputs[f.k] && !(f.when && !f.when(v)) && readBox(inputs[f.k].value, f.read).kind === 'bad' && !countRatio(inputs[f.k].value));
+    return f ? notNumber(f.k, f.labelFor ? f.labelFor(v) : f.label, inputs[f.k].value) : null;
+  }
   // the values a tool kept ('qalc.tool.' + id) in the number format of now. ((2.1.0, B-10 A03-a) Each box of numbers is read in the
   // format it was typed in: the one kept with it (src: { k: [format, text] }, the text as it was typed, until the box is typed in again),
   // or that of the values (f), or for values kept before 2.1.0 without it, the format of the first start of this version
@@ -375,13 +382,15 @@
       const tableBox = el('div', { class: 'tool-table' });
       const caution = spec.invest ? investLine(spec.caution) : spec.caution ? cautionLine(spec.caution) : null;
       // fields shown only for some choices (when: values → boolean)
+      // ((2.4.0, TL-2) after every change of a box too: the name of a rate has the currency typed in another box)
+      const showNames = (v) => { for (const r of rows) if (r._f.labelFor) { const t = r._f.labelFor(v), l = r.querySelector('.geo-lbl'), i = r.querySelector('input'); if (l) l.textContent = t; if (i) i.setAttribute('aria-label', t); } };
       // (labelFor, 1.16.0 T5: a name that follows the choices, as the dates of an age: "Birthday")
       const showFields = () => {
         const v = values();
         for (const r of rows) {
           if (r._f.when) r.hidden = !r._f.when(v);
-          if (r._f.labelFor) { const t = r._f.labelFor(v), l = r.querySelector('.geo-lbl'), i = r.querySelector('input'); if (l) l.textContent = t; if (i) i.setAttribute('aria-label', t); }
         }
+        showNames(v);
         // ((1.18.1, found by the search for buttons that do nothing) "More ▾" with none of its fields for the choice made (Average cost:
         // "To reach a target average") opened on nothing: it is not shown then)
         if (more) more.hidden = moreRows.every((r) => r.hidden);
@@ -415,6 +424,7 @@
         // ((2.1.0, I-04) the numbers shown by this calculation, with their values before rounding: digitsMark)
         try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await (seen = digitsMark(), spec.run(values(), inputs)); } catch (e) { r = { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') }; }
         if (!gen.current(my)) return;
+        if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
         stale(false);
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
@@ -459,7 +469,7 @@
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
-      const run = () => { gen.next(); stale(true); calc(); };
+      const run = () => { showNames(values()); gen.next(); stale(true); calc(); };
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
       chips.after(tryNote);
       outs.before(extraEl);

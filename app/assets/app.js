@@ -29992,6 +29992,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return null;
   }
+  // ((2.4.0, TL-1) "empty", "a number" and "not a number" are three things: a box with a text that is no number is named by it, also while other boxes are still empty ("Enter A and B" was shown
+  // over the abc typed in A), and in every tool of this frame, not one by one. (countRatio: 10 % people has its own sentence)
+  const notNumber = (/** @type {string} */ k, /** @type {string} */ name, /** @type {string} */ text) => ({ bad: k, msg: trf('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', name, clip(text.trim(), 16)) });
+  function oddBox(fields, inputs, v) {
+    const f = fields.find((f) => numBox(f) && f.read && !f.area && inputs[f.k] && !(f.when && !f.when(v)) && readBox(inputs[f.k].value, f.read).kind === 'bad' && !countRatio(inputs[f.k].value));
+    return f ? notNumber(f.k, f.labelFor ? f.labelFor(v) : f.label, inputs[f.k].value) : null;
+  }
   // the values a tool kept ('qalc.tool.' + id) in the number format of now. ((2.1.0, B-10 A03-a) Each box of numbers is read in the
   // format it was typed in: the one kept with it (src: { k: [format, text] }, the text as it was typed, until the box is typed in again),
   // or that of the values (f), or for values kept before 2.1.0 without it, the format of the first start of this version
@@ -30205,13 +30212,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const tableBox = el('div', { class: 'tool-table' });
       const caution = spec.invest ? investLine(spec.caution) : spec.caution ? cautionLine(spec.caution) : null;
       // fields shown only for some choices (when: values → boolean)
+      // ((2.4.0, TL-2) after every change of a box too: the name of a rate has the currency typed in another box)
+      const showNames = (v) => { for (const r of rows) if (r._f.labelFor) { const t = r._f.labelFor(v), l = r.querySelector('.geo-lbl'), i = r.querySelector('input'); if (l) l.textContent = t; if (i) i.setAttribute('aria-label', t); } };
       // (labelFor, 1.16.0 T5: a name that follows the choices, as the dates of an age: "Birthday")
       const showFields = () => {
         const v = values();
         for (const r of rows) {
           if (r._f.when) r.hidden = !r._f.when(v);
-          if (r._f.labelFor) { const t = r._f.labelFor(v), l = r.querySelector('.geo-lbl'), i = r.querySelector('input'); if (l) l.textContent = t; if (i) i.setAttribute('aria-label', t); }
         }
+        showNames(v);
         // ((1.18.1, found by the search for buttons that do nothing) "More ▾" with none of its fields for the choice made (Average cost:
         // "To reach a target average") opened on nothing: it is not shown then)
         if (more) more.hidden = moreRows.every((r) => r.hidden);
@@ -30245,6 +30254,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.1.0, I-04) the numbers shown by this calculation, with their values before rounding: digitsMark)
         try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await (seen = digitsMark(), spec.run(values(), inputs)); } catch (e) { r = { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') }; }
         if (!gen.current(my)) return;
+        if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
         stale(false);
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
@@ -30289,7 +30299,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
-      const run = () => { gen.next(); stale(true); calc(); };
+      const run = () => { showNames(values()); gen.next(); stale(true); calc(); };
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
       chips.after(tryNote);
       outs.before(extraEl);
@@ -31134,10 +31144,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!decIs(capD, '>', 0)) return { msg: tr('t.the-capital-must-be-a-number.eae403', 'The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
         if (!decIs(rD, '>', 0) || !decIs(rD, '<=', 100)) return { msg: tr('t.the-risk-must-be-from-0-to.f4af5f', 'The risk must be from 0 to 100%', '許す損失は 0〜100% にしてください'), bad: 'risk' };
         if (!decIs(eD, '>', 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
+        if (!stD) return notNumber('stop', tr('t.stop-loss-cut.73e5aa', 'Stop (loss cut)', '損切りの株価'), v.stop);
         if (!decIs(stD, '>=', 0) || decIs(stD, '=', eD)) return { msg: tr('t.the-stop-must-be-a-price.f827e6', 'The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
         if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
         if (!shareCount(lotD)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
         const long = decIs(stD, '<', eD);
+        if (v.tp !== '' && !tpD) return notNumber('tp', tr('t.take-profit-optional.d6c14f', 'Take profit (optional)', '利確の株価（なくても可）'), v.tp);
         if (v.tp !== '' && (!decIs(tpD, '>', 0) || decIs(tpD, long ? '<=' : '>=', eD))) return { msg: long ? tr('t.for-a-buy-the-take-profit.e38de8', 'For a buy the take-profit price must be above the entry', '買いの利確の株価は、エントリーより上にしてください') : tr('t.for-a-short-the-take-profit.540d0b', 'For a short the take-profit price must be below the entry', '売りの利確の株価は、エントリーより下にしてください'), bad: 'tp' };
         // ((2.2.0, D-060【３】) the shares exactly: ⌊capital × risk % / (|entry − stop| × unit)⌋ units, with the decimals as typed (a margin of
         // 10⁻⁹ took a quotient of 2.9999999999 units as 3, a loss at the stop above the one allowed); the expressions from the boxes as typed
@@ -31299,6 +31311,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 R5-10: ChatGPT's fifth review) the names of the examples made from the currency they put: "10 shares at 150 USD" put
     // EUR where the money of the region is the dollar; in Japanese the rates in the money of the region (円 only for the yen)
     const defName = JA ? { USD: 'ドル', EUR: 'ユーロ' }[def] || def + ' ' : def;
+    // ((2.4.0, TL-2) the currency of the stock in the name of its rate: a rate typed for the dollar was taken for the pound when the currency was changed, under "Rate now (1 = … 円)", which names none
+    const rateName = (/** @type {unknown} */ c) => trf('t.rate-now-1.d10ffe', 'Rate now (1 {1} = … {0})', '今のレート（1 {1} = … {0}）', homeName, /^[A-Za-z]{3}$/.test(String(c || '').trim()) ? String(c).trim().toUpperCase() : def);
     return simpleTool('fxstock', tr('t.foreign-stocks-in-your-money.633222', 'Foreign stocks in your money', '外国株を自国通貨で'), {
       invest: true,
       chips: [[trf('t.10-shares-at-150.ed9a48', '10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
@@ -31308,7 +31322,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           pick: { name: tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ'), open: (now, put) => { loadCatalog('units').then(() => pickUnit({ kind: 'Currency', now: now.trim().toUpperCase(), only: true }, (it) => put(it.name)), () => {}); } } },
         { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in that currency)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10') },
-        { k: 'rate', read: FP.money, label: trf('t.rate-now-1.d10ffe', 'Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
+        { k: 'rate', read: FP.money, label: rateName(def), labelFor: (v) => rateName(v.cur), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
         { k: 'bought', read: FP.money, label: tr('t.bought-at-in-it.9ee796', 'Bought at (in that currency)', '買値（外貨）'), def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), more: true },
         { k: 'boughtRate', read: FP.money, label: tr('t.rate-when-bought.eba81f', 'Rate when bought', '買ったときのレート'), def: '', ph: tr('t.e-g-140.00e9d4', 'e.g. 140', '例：140'), more: true }
       ],
@@ -31490,7 +31504,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const r = v.op === 'plus' ? a + b : a - b;
           return { rows: [{ name: tr('t.result.5faa59', 'Result', '結果'), small: trf('t.hours.6c204c', '{0} hours', '{0} 時間', fmtNum(r / 60, 4)), value: hmText(r), expr: `${a} min ${v.op === 'plus' ? '+' : '−'} ${b} min to h` }] };
         }
-        const br = v.brk ? parseHM(v.brk) : 0;
+        const br = v.brk && !/^\s*[0０]+\s*$/.test(v.brk) ? parseHM(v.brk) : 0; // ((2.4.0, TL-3) no break, written 0)
         if (!isFinite(br)) return { msg: tr('t.write-the-break-as-1-00-or.d1f298', 'Write the break as 1:00 or 45 min', '休憩は 1:00 や 45分 のように書いてください'), bad: 'brk' };
         let w = b - a; if (w < 0) w += 24 * 60;
         w -= br;
@@ -34321,13 +34335,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const raw = C.text.trim();
         if (!raw) { dst.value = ''; C.keep = false; fit(); return; }
         if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; C.keep = false; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
+        // ((2.4.0, G-4) what is typed is read once, here, in the engine's form, and the value shown and the expression kept are both made from it: with "," set the fuel read 1.250 km/L as 1250 for the
+        // screen and as 1.25 for its expression, 1,000 times apart
+        // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
+        // (as typed, its zeros at the end too: the line of the history of 1.50 km is 1.50 km, U107)
+        const N = QalcCore.numbers, box = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) ? N.readCell(raw, NF) : null, v0 = box ? N.exprText(box) : asRead(raw); // regex-ok: only digits and separators
         if (C.kind === 'fuel') {
-          const N = QalcCore.numbers, auto = { m: 'dec', n: 2, least: true }, typed = boxDec(raw, N.POLICY.money); // (NG-751: not 15 % as 15)
+          const auto = { m: 'dec', n: 2, least: true }, typed = box ? N.parseDec(box) : null;
           let x = typed;
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!x) {
-            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: Math.max(20, digitsPrecision('convert', auto)) }), timeout: 3000 });
+            const r = await Bridge.send('calc', { expr: v0, opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: Math.max(20, digitsPrecision('convert', auto)) }), timeout: 3000 });
             if (!C.gen.current(seq)) return;
             const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
             if (k.kind === 'absent') { dst.value = ''; C.keep = false; msg.textContent = Bridge.noAnswer(k.why); return; } // (NG-303)
@@ -34342,15 +34361,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const order = size(q.n) - size(q.d), far = order > 40 && N.parseDec(N.sigText(N.decQuotText(q.n, N.dec(q.d.m, q.d.e + order), 30), 8)), fd = far && String(far.m).replace(/0+$/, '');
           const t = far ? fd[0] + (fd[1] ? '.' + fd.slice(1) : '') + 'E' + (order + size(far) - 1) : ruleDigits(N.decQuotText(q.n, q.d, Math.max(0, 1 - order) + rule.n + 25), rule), shown = N.parseDec(t);
           dst.value = fmtOut(t);
-          const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
-          showRow(fmtOut(size(x) > 40 ? w0 : typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
+          const w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v0) ? v0 : '(' + v0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
+          showRow(fmtOut(size(x) > 40 ? v0 : typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
-        // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
-        // (as typed, its zeros at the end too: the line of the history of 1.50 km is 1.50 km, U107)
-        const N = QalcCore.numbers, box = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) ? N.readCell(raw, NF) : null, v0 = box ? N.exprText(box) : asRead(raw); // regex-ok: only digits and separators
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
         const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };
@@ -34497,7 +34513,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const TOOLS = [
     // 1.12.0 (C2): conversion
     ['convert', 'convert', '⇄', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), tr('t.length-weight-volume.8348cf', 'Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
-      'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率 convertire conversione unità valuta cambio pollici converter conversão unidade moeda câmbio polegada konversi ubah satuan mata uang kurs inci',
+      'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率 convertire conversione unità valuta cambio pollici converter conversão unidade moeda câmbio polegada konversi ubah satuan mata uang kurs inci gasoline petrol calorie calories energy tatami ガソリン カロリー エネルギー 畳 Benzin Kalorien gasolina calorías essence 휘발유 칼로리 汽油 卡路里 benzina calorias bensin kalori',
       () => openConverter()],
     // ((1.22.0, 6) the programmer's page of keys: turned on (it is a setting) and opened)
     ['prog', 'convert', '⌗', tr('t.programmer-keys-bits.8af075', 'Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('t.and-or-xor-not-shifts-the.edd8f0', 'AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'),
@@ -34509,20 +34525,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       'notes memo notepad calculation sheet lines budget total sum variables names list 計算メモ メモ 計算 合計 名前 変数 家計 予算 一覧 めも けいさん Notizen Rechenblatt Summe notas cálculo suma notes calcul somme 계산 메모 합계 計算筆記 備忘 總計 appunti note somma anotações soma notas catatan hitungan jumlah',
       () => openNotesTool()],
     ['stats', 'data', '📊', tr('t.statistics.2086b2', 'Statistics', '統計'), tr('t.mean-standard-deviation.462824', 'Mean, standard deviation, histogram; regression; probability distributions', '平均・標準偏差・ヒストグラム、回帰、確率分布'),
-      'distribution normal binomial poisson student chi square probability density cumulative quantile percentile histogram box plot whisker outlier csv polynomial fit 確率分布 正規分布 二項分布 ポアソン分布 t分布 カイ二乗分布 確率 密度 累積 分位点 ヒストグラム 度数分布 箱ひげ図 外れ値 多項式 近似曲線 Verteilung Normalverteilung Binomialverteilung Wahrscheinlichkeit Histogramm Boxplot Ausreißer distribución normal binomial probabilidad histograma diagrama de caja atípico distribution loi normale binomiale probabilité histogramme boîte à moustaches aberrant 분포 정규분포 이항분포 확률 히스토그램 상자그림 이상치 分佈 常態分佈 二項分佈 機率 直方圖 盒鬚圖 離群值 statistics stats mean average median mode standard deviation variance quartile regression correlation trend least squares data 統計 平均 中央値 最頻値 標準偏差 分散 四分位 回帰 相関 決定係数 最小二乗 データ 散布図 へいきん ちゅうおうち とうけい Statistik Mittelwert Durchschnitt Median Standardabweichung Varianz Quartil Regression Korrelation Daten estadística media promedio mediana moda desviación varianza cuartil regresión correlación datos statistiques moyenne médiane mode écart-type variance quartile régression corrélation données 통계 평균 중앙값 최빈값 표준편차 분산 사분위 회귀 상관 데이터 統計 平均 中位數 眾數 標準差 變異數 四分位 迴歸 相關 資料 statistica media mediana deviazione standard varianza regressione distribuzione probabilità istogramma estatística média desvio padrão variância regressão distribuição probabilidade statistik rata-rata simpangan baku varians regresi distribusi peluang',
+      'distribution normal binomial poisson student chi square probability density cumulative quantile percentile histogram box plot whisker outlier csv polynomial fit 確率分布 正規分布 二項分布 ポアソン分布 t分布 カイ二乗分布 確率 密度 累積 分位点 ヒストグラム 度数分布 箱ひげ図 外れ値 多項式 近似曲線 Verteilung Normalverteilung Binomialverteilung Wahrscheinlichkeit Histogramm Boxplot Ausreißer distribución normal binomial probabilidad histograma diagrama de caja atípico distribution loi normale binomiale probabilité histogramme boîte à moustaches aberrant 분포 정규분포 이항분포 확률 히스토그램 상자그림 이상치 分佈 常態分佈 二項分佈 機率 直方圖 盒鬚圖 離群值 statistics stats mean average median mode standard deviation variance quartile regression correlation trend least squares data 統計 平均 中央値 最頻値 標準偏差 分散 四分位 回帰 相関 決定係数 最小二乗 データ 散布図 へいきん ちゅうおうち とうけい Statistik Mittelwert Durchschnitt Median Standardabweichung Varianz Quartil Regression Korrelation Daten estadística media promedio mediana moda desviación varianza cuartil regresión correlación datos statistiques moyenne médiane mode écart-type variance quartile régression corrélation données 통계 평균 중앙값 최빈값 표준편차 분산 사분위 회귀 상관 데이터 統計 平均 中位數 眾數 標準差 變異數 四分位 迴歸 相關 資料 statistica media mediana deviazione standard varianza regressione distribuzione probabilità istogramma estatística média desvio padrão variância regressão distribuição probabilidade statistik rata-rata simpangan baku varians regresi distribusi peluang grades marks scores test score 成績 テスト 点数 平均点 Noten calificaciones notas notes scolaires 성적 voti escolares nilai rapor',
       () => openStatsTool()],
     // 1.12.0 (C1): everyday calculations
     ['price', 'shop', '🏷', tr('t.price-discount-and-tax.5d36b8', 'Price: discount and tax', '値段：割引と税'), tr('t.tax-included-or-not-a.4d8660', 'Tax included or not, a discount (also two), rounding', '税込・税抜、割引（2 回も）、端数の扱い'),
-      'price tax vat sales discount off percent sale shopping 値段 消費税 税込 税抜 税 割引 値引き 割 セール ぜいこみ わりびき Preis Mehrwertsteuer MwSt Steuer Rabatt precio IVA impuesto descuento prix TVA taxe remise réduction 가격 부가세 세금 할인 價格 營業稅 稅 折扣 prezzo sconto imposta tassa saldi preço desconto imposto promoção harga diskon pajak PPN',
+      'price tax vat sales discount off percent sale shopping 値段 消費税 税込 税抜 税 割引 値引き 割 セール ぜいこみ わりびき Preis Mehrwertsteuer MwSt Steuer Rabatt precio IVA impuesto descuento prix TVA taxe remise réduction 가격 부가세 세금 할인 價格 營業稅 稅 折扣 prezzo sconto imposta tassa saldi preço desconto imposto promoção harga diskon pajak PPN half 50% 半額 定価 値下げ zum halben mitad de moitié 반값 半價 metà metade do setengah',
       () => openPriceTool()],
     ['percent', 'shop', '%', tr('t.percentages.8c2dd5', 'Percentages', '割合'), tr('t.a-is-what-of-b-the-change.8d3b8c', 'A is what % of B, the change from A to B', 'A は B の何 %、増減率'),
-      'percent percentage ratio change increase decrease rate 割合 パーセント 何% 増減率 増加率 比率 わりあい Prozent Anteil Änderung porcentaje cambio pourcentage variation 퍼센트 비율 증감률 百分比 比例 增減率 percentuale aumento diminuzione variazione porcentagem percentual redução variação persen persentase kenaikan penurunan perubahan',
+      'percent percentage ratio change increase decrease rate 割合 パーセント 何% 増減率 増加率 比率 わりあい Prozent Anteil Änderung porcentaje cambio pourcentage variation 퍼센트 비율 증감률 百分比 比例 增減率 percentuale aumento diminuzione variazione porcentagem percentual redução variação persen persentase kenaikan penurunan perubahan tip gratuity markup margin チップ 心付け 利益率 粗利 粗利率 原価率 Trinkgeld Marge propina margen pourboire marge 팁 마진 小費 毛利 mancia margine gorjeta margem',
       () => openPercentTool()],
     ['unitprice', 'shop', '⚖', tr('t.unit-price-which-is-cheaper.5580c5', 'Unit price: which is cheaper', '単価の比較'), tr('t.price-per-100-g-100-ml-or.6c8c00', 'Price per 100 g, 100 mL or piece', '100 g・100 mL・1 個あたりの値段で比べる'),
       'unit price cheaper compare per gram kilogram litre 単価 比較 どっちが安い グラム たんか Grundpreis Preisvergleich precio unitario comparar prix unitaire comparer 단가 비교 單價 比較 prezzo unitario al chilo confrontare preço unitário por quilo comparar mais barato harga satuan per kilo bandingkan lebih murah',
       () => openUnitPriceTool()],
     ['split', 'shop', '👥', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), tr('t.each-person-s-share-rounded.e4dbca', 'Each person’s share, rounded', '1 人分（端数の扱い）'),
-      'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang',
+      'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang tip チップ Trinkgeld propina pourboire 팁 小費 mancia gorjeta',
       () => openSplitTool()],
     ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, total interest, table', '毎月の返済額、利息の合計、返済表'),
       'loan mortgage payment monthly interest repayment ローン 住宅ローン 返済 毎月 利息 元利均等 元金均等 ろーん Kredit Darlehen Rate Zinsen préstamo hipoteca cuota intereses prêt crédit mensualité intérêts 대출 상환 이자 貸款 房貸 還款 利息 prestito mutuo rata interessi rimborso empréstimo financiamento parcela prestação juros pinjaman kredit cicilan angsuran bunga KPR',
@@ -34553,19 +34569,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       'foreign stock us stocks exchange rate currency dollar profit fx 外国株 米国株 海外株 為替 円 ドル 為替差益 為替差損 がいこくかぶ かわせ ausländische Aktien Wechselkurs acciones extranjeras tipo de cambio actions étrangères taux de change 해외주식 미국주식 환율 外國股票 美股 匯率 azioni estere cambio valuta ações estrangeiras câmbio saham luar negeri kurs',
       () => openFxStockTool()],
     ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days later, age', '日数の差、○日後、年齢'),
-      'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender',
+      'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender deadline due countdown 締切 締め切り 期限 あと何日 記念日 Frist límite cuenta atrás échéance 마감 截止 scadenza prazo tenggat',
       () => openDateTool()],
     ['time', 'time', '⏱', tr('t.times.4b0f91', 'Times', '時間'), tr('t.h-mm-plus-or-minus-hours.3b69de', 'h:mm plus or minus, hours worked and pay', '時:分の足し引き、勤務時間と給料'),
-      'time hours minutes add work shift wage pay hourly 時間 時刻 勤務時間 時給 給料 休憩 じかん Zeit Stunden Arbeitszeit Stundenlohn tiempo horas jornada salario temps heures travail salaire 시간 근무 시급 時間 工時 時薪 ora ore minuti turno paga hora horas minutos jornada salário waktu jam menit kerja upah gaji',
+      'time hours minutes add work shift wage pay hourly 時間 時刻 勤務時間 時給 給料 休憩 じかん Zeit Stunden Arbeitszeit Stundenlohn tiempo horas jornada salario temps heures travail salaire 시간 근무 시급 時間 工時 時薪 ora ore minuti turno paga hora horas minutos jornada salário waktu jam menit kerja upah gaji overtime payroll 残業 残業代 給与 バイト代 Überstunden extra supplémentaires 야근 加班 straordinari extras lembur',
       () => openTimeTool()],
     ['flat', 'geo', '📐', tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形'), tr('t.area-and-perimeter-of-a.677aff', 'Area and perimeter of a circle, rectangle, triangle, trapezoid…', '円・長方形・三角形・台形などの面積と周の長さ'),
-      'area perimeter circle rectangle triangle trapezoid ellipse sector polygon 面積 周 円 長方形 三角形 台形 楕円 扇形 めんせき えん さんかくけい Fläche Umfang Kreis Rechteck Dreieck Trapez área perímetro círculo rectángulo triángulo aire périmètre cercle rectangle triangle 넓이 둘레 원 직사각형 삼각형 面積 周長 圓 長方形 三角形 梯形 perimetro cerchio rettangolo triangolo trapezio perímetro círculo retângulo triângulo trapézio luas keliling lingkaran persegi panjang segitiga trapesium',
+      'area perimeter circle rectangle triangle trapezoid ellipse sector polygon 面積 周 円 長方形 三角形 台形 楕円 扇形 めんせき えん さんかくけい Fläche Umfang Kreis Rechteck Dreieck Trapez área perímetro círculo rectángulo triángulo aire périmètre cercle rectangle triangle 넓이 둘레 원 직사각형 삼각형 面積 周長 圓 長方形 三角形 梯形 perimetro cerchio rettangolo triangolo trapezio perímetro círculo retângulo triângulo trapézio luas keliling lingkaran persegi panjang segitiga trapesium land lot 土地 敷地 Grundstück terreno terrain 땅 tanah',
       () => openShapes(2)],
     ['solids', 'geo', '🧊', tr('t.solids.5cbc19', 'Solids', '立体の図形'), tr('t.volume-and-surface-of-a.5632f9', 'Volume and surface of a sphere, cylinder, cone, box, pyramid…', '球・円柱・円錐・直方体・角錐などの体積と表面積'),
       'volume surface sphere cylinder cone cube box pyramid frustum torus pipe weight density 体積 表面積 球 円柱 円錐 直方体 立方体 角錐 円錐台 パイプ 重さ 密度 たいせき Volumen Oberfläche Kugel Zylinder Kegel Quader Pyramide Gewicht volumen superficie esfera cilindro cono pirámide peso volume surface sphère cylindre cône pyramide poids 부피 겉넓이 구 원기둥 원뿔 무게 體積 表面積 球 圓柱 圓錐 重量 sfera cilindro cono cubo piramide superficie peso esfera pirâmide superfície bola tabung silinder kerucut kubus limas luas permukaan berat',
       () => openShapes(3)],
     ['tanks', 'geo', '🛢', tr('t.tanks-liquid-and-level.8102de', 'Tanks: liquid and level', '容器の液量'), tr('t.amount-of-liquid-from-its.947b50', 'Amount of liquid from its height in a tank, and the height for an amount', 'タンクの液面の高さから液量、液量から高さ'),
-      'tank liquid level height amount litre liter fuel water oil container タンク 容器 液量 液面 水位 灯油 たんく えきりょう Tank Füllstand Flüssigkeit Liter tanque depósito nivel líquido litros réservoir cuve niveau liquide litres 탱크 용기 수위 액량 油槽 水塔 液位 容量 serbatoio cisterna livello liquido litri tanque reservatório nível líquido litros tangki tandon cairan',
+      'tank liquid level height amount litre liter fuel water oil container タンク 容器 液量 液面 水位 灯油 たんく えきりょう Tank Füllstand Flüssigkeit Liter tanque depósito nivel líquido litros réservoir cuve niveau liquide litres 탱크 용기 수위 액량 油槽 水塔 液位 容量 serbatoio cisterna livello liquido litri tanque reservatório nível líquido litros tangki tandon cairan gasoline petrol ガソリン Benzin gasolina essence 휘발유 汽油 benzina bensin',
       () => openShapes(4)],
     ['sections', 'geo', '📏', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), tr('t.cross-sections-or-a-grid-of.205271', 'Cross sections or a grid of heights (earthwork, ponds)', '断面積の表や、格子の点の高さから（土量・池など）'),
       'cross section measured earthwork soil grid heights simpson average end area 断面 土量 点高法 平均断面法 シンプソン 盛土 切土 どりょう Querschnitt Erdmasse Aushub sección transversal movimiento de tierras profil en travers cubature terrassement 단면 토량 斷面 土方 sezione trasversale volume di terra scavo seção transversal terraplenagem escavação penampang melintang volume tanah galian',
@@ -34689,7 +34705,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       () => openIT('gfx')]
   ];
   function toolMatches(t, q) {
-    const words = toolNorm(q).split(' ').filter(Boolean);
+    // ((2.4.0, TL-7) 円の面積, 部屋の広さを測る: the words of a phrase of Japanese are parted by の, を, に, で, は … between them; area of a circle: the small words are not looked for)
+    const said = toolNorm(q), words = said.replace(/([\p{Script=Han}\p{Script=Katakana}ー\d%])[のをにではが](?=[\p{Script=Han}\p{Script=Katakana}])/gu, '$1 ').split(' ').filter((w, i, all) => w && (all.length < 2 || !/^(?:a|an|the|of|in|to|for|de|du|des|la|le|les|el|los|del|di|il|do|da|der|die|das|von|ein|eine|un|una|une|um|uma)$/.test(w)));
     if (!words.length) return false;
     const hay = toolNorm(t[3] + ' ' + t[4] + ' ' + t[5]);
     return words.every((w) => hay.indexOf(w) >= 0);
