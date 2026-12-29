@@ -22,6 +22,9 @@ const CASES = [
   ['15', 'R05: price := #1 above it, and #1 deleted', ['100', 'price := #1', '2', 'price * #3', 'price := 200'], [1], 0, 3, '3', 4, '200', '#1', 'price + 0', '200'],
   ['16', 'R05: the same through a function', ['100', 'f(x) := x × #1', '2', 'f(#3)', 'f(x) := 7x'], [1], 0, 3, '3', 4, '200', '#1', 'f(1)', '7'],
   ['17', 'R05: price of now is a line edited into another name: a new line has what #2 shows', ['100', 'price := #1', 'price := 200'], [1], 0, 3, 'cost := 200', 2, '100', '', 'price + 0', '100'],
+  ['18', 'Q-2: the x of f(x) is its own, whatever x is below', ['k := 2', 'f(x) := k*x + 1', 'f(3)', 'x := 9'], [], 0, 1, 'k := 5', 3, '16', '', 'f(1) + x', '15'],
+  ['19', 'Q-2: two arguments, one function in another, x := 9 deleted', ['k := 2', 'x := 9', 'g(x; y) := k*x + y', 'f(x) := g(x; 1)', 'f(3)', 'y := 4'], [2], 0, 1, 'k := 5', 5, '16', '', 'g(1; y)', '9'],
+  ['20', 'Q-2: x above it edited: the function is not worked out with it, what uses x is', ['x := 9', 'f(x) := 2x', 'f(3) + x'], [], 0, 1, 'x := 1', 3, '7', '', 'f(1)', '2'],
   ['14', 'a name typed into a line above it is that of now', ['2+2', 'a := 5'], [], 0, 1, 'a*2', 1, '10', '', 'a + 0', '5']
 ];
 (async () => {

@@ -2789,13 +2789,14 @@ var defName=core.lex.defName,lineUses=core.lex.lineUses;
 var argsOf=core.names.argsOf,defines=core.names.defines,rightOf=core.names.rightOf;
 function above(rows,nm,to){for(let j=to-1;j>=0;j--)if(defName(String(rows[j].expr))===nm)return j;
 return-1}
-const used=(h)=>lineUses(rightOf(String(h.expr)),h.uses).names;
+function namesOf(e,uses){const d=defines(String(e)),args=argsOf(d&&d.args);
+return lineUses(rightOf(String(e)),uses).names.filter((nm)=>args.indexOf(nm)<0)}
+const used=(h)=>namesOf(String(h.expr),h.uses);
 const isFunction=(e)=>{const d=defines(String(e));return!!d&&d.args!==null};
 function inDefinition(rows,k,nm){const u=used(rows[k]),up=u.indexOf(nm)>=0?above(rows,nm,k):-1;
 return u.filter((x)=>x!==nm).concat(up>=0?inDefinition(rows,up,nm):[])}
-const inner=(rows,k,nm)=>{const d=defines(String(rows[k].expr)),args=argsOf(d&&d.args);return inDefinition(rows,k,nm).filter((x)=>args.indexOf(x)<0)};
 function at(rows,i,names){const seen=new Set(),out=[];
-const add=(l)=>{for(const nm of l)if(!seen.has(nm)){seen.add(nm);const k=above(rows,nm,i);if(k>=0){add(inner(rows,k,nm));out.push([nm,k])}}};
+const add=(l)=>{for(const nm of l)if(!seen.has(nm)){seen.add(nm);const k=above(rows,nm,i);if(k>=0){add(inDefinition(rows,k,nm));out.push([nm,k])}}};
 add(names);
 return out}
 const past=(rows,i,names,now)=>at(rows,i,names).filter(([nm,k])=>!now.has(nm,rows[k]));
@@ -2806,10 +2807,10 @@ const lost=(nm)=>{const x=now.line(nm);
 if(x){const j=rows.indexOf(x.h);return j<0?Number(x.h.n)>n:j>=i}
 if(rows.some((y,j)=>j>=i&&defName(String(y.expr))===nm))return true;
 return!now.known(nm)&&(mine.indexOf(nm)>=0||((u.names||[]).indexOf(nm)>=0&&unitWord(nm)))};
-const look=(l)=>{for(const nm of l){if(seen.has(nm))continue;seen.add(nm);const k=above(rows,nm,i),f=k<0?(lost(nm)?nm:''):look(inner(rows,k,nm));if(f)return f;}
+const look=(l)=>{for(const nm of l){if(seen.has(nm))continue;seen.add(nm);const k=above(rows,nm,i),f=k<0?(lost(nm)?nm:''):look(inDefinition(rows,k,nm));if(f)return f;}
 return''};
 return look(names.filter((nm)=>was.indexOf(nm)>=0))}
-return Object.freeze({above,used,isFunction,inDefinition,at,past,gone})})();
+return Object.freeze({above,namesOf,used,isFunction,inDefinition,at,past,gone})})();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});
 const value=(why)=>Object.freeze({how:'value',why});

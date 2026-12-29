@@ -1,7 +1,7 @@
 // The names as they are at a line of the history (2.4.0, G-3): core/src/linenames.ts. The lines worked out again by the engine: tests/ui/test-histnames240.js.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { above, at, gone, inDefinition, past, used, type Now } from '../src/linenames.ts';
+import { above, at, gone, inDefinition, namesOf, past, used, type Now } from '../src/linenames.ts';
 
 type R = { n: number; expr: string; uses?: { names: string[]; ans: number[]; own?: string[] } };
 const rows = (...l: string[]): R[] => l.map((expr, i) => ({ n: i + 1, expr }));
@@ -59,4 +59,18 @@ test('a line of a history file says which names were the user\'s', () => {
   const b = { n: 1, expr: 'b := 1' }, h = { n: 2, expr: 'a*b', own: ['a', 'b'] };
   assert.equal(gone([b, h], 1, ['a', 'b'], h, now({ b })), 'a');
   assert.equal(gone([b, h], 1, ['a', 'b'], h, now({ b, a: null })), '');
+});
+test('Q-2: the arguments of a function are names of its own line alone', () => {
+  assert.deepEqual(namesOf('f(x) := k*x + 1'), ['k']);
+  assert.deepEqual(namesOf('g(p; q) := p*q + x', { names: ['p', 'q', 'x'], ans: [] }), ['x']);
+  assert.deepEqual(namesOf('y := k*x'), ['k', 'x']);
+  const l = rows('k := 2', 'f(x) := k*x + 1', 'f(3)', 'x := 9'), o = now({ k: l[0]!, f: l[1]!, x: l[3]! });
+  assert.equal(gone(l, 1, namesOf(l[1]!.expr), l[1], o), ''); assert.equal(gone(l, 2, ['f'], l[2], o), '');
+  assert.deepEqual(at(l, 4, ['f']), [['k', 0], ['f', 1]]);
+  // (f(x) := g(x), and the x that g itself takes from another line)
+  const m = rows('x := 1', 'g(y) := x + y', 'f(x) := g(x)', 'f(3)');
+  assert.deepEqual(at(m, 3, ['f']), [['x', 0], ['g', 1], ['f', 2]]);
+  // (a line of a history file: its own names with the x that was defined then)
+  const h = { n: 2, expr: 'f(x) := k*x', own: ['k', 'x'] };
+  assert.equal(gone([l[0]!, h], 1, used(h), h, now({ k: l[0]! })), '');
 });
