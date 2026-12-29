@@ -6,7 +6,7 @@ import { spokenExpr } from '../src/spoken.ts';
 import { localExpr, oneAmount, useWords } from '../src/localwords.ts';
 import type { LocalWords } from '../src/localwords.ts';
 import { amounts, pairOf, phraseExpr } from '../src/phrases.ts';
-import { wholly, xIsLetter } from '../src/lex.ts';
+import { commaTwice, wholly, xIsLetter } from '../src/lex.ts';
 import { parse, UNREAD } from '../src/tree.ts';
 
 const wordsOf = (lang: string): LocalWords | null => {
@@ -156,4 +156,8 @@ test('G-2 (2.4.0): x is a letter in all of an expression or in none of it (diff(
   for (const t of ['2 x 3', '(1 + 2) x 3', '10 ft x 12 ft x 2 ft', 'max(2 x 3, 5 x 2)', '√(3 x 12)', '3 x 4 = 12', '3 x $5', '2 x pi', '5! x 2', 'exp(2)', '0x1F', '2 X 3', '6" x 4"']) assert.ok(!xIsLetter(t), t);
   assert.equal(wholly('max(2 x 3, 4)', () => pairOf('2 x 3', '2 x 3')), '2 × 3');
   assert.equal(pairOf('2 x 3', '2 x 3'), '2 × 3'); // (and nothing is left of the one before)
+});
+test('IP-7 (2.4.0): the key of the comma tapped twice before a digit, and not a text between two commas', () => {
+  for (const t of ['1,,5', '3×1,,5+2', 'max(1,,5)']) assert.ok(commaTwice(t), t);
+  for (const t of ['1,5', '1;,5', '1, ,5', '[4,21,"comma",4]', '"a,,5"', "[1,'x',2]"]) assert.ok(!commaTwice(t), t);
 });

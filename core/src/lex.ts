@@ -293,4 +293,4 @@ export function wholly<T>(t: string, read: () => T): T {
 /** Is x a letter in this text, a part of the one that is being read or one by itself? */
 export const letterX = (t: string): boolean => (whole ? letter : xIsLetter(t));
 /** (IP-7) The key of the decimal comma tapped twice before a digit, outside of a text: 1,,5. */
-export const commaTwice = (t: string): boolean => /,,[0-9]/.test(outsideTexts(t, ''));
+export const commaTwice = (t: string): boolean => /,,[0-9]/.test(outsideTexts(t, '_'));
