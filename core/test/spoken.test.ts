@@ -123,6 +123,7 @@ test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day
     'twelve dollars an hour': '12 dollars/hour', 'what is 60 miles an hour in km/h': '60 miles/hour in km/h', '$1.5 million a year': '$1500000/year', '5 percent a year': '5%/year', '3 times a day': '3/day', 'three times a day': '3/day', 'a dollar a day': '1 dollar/day',
     '100 dollars divided by 20 dollars an hour': '100 dollars ÷ 20 dollars/hour', '100 dollars over 20 dollars an hour': '100 dollars ÷ 20 dollars/hour', 'two and a half dollars a kilo': '(2+1/2) dollars/kilo', 'a hundred dollars times 3': '100 dollars × 3', 'an hour plus 5 minutes': '1 hour + 5 minutes' });
   for (const t of ['5 a meter', '3 a + 2', '5 dollars a euro', '3 m a']) assert.equal(spokenExpr(t), '', t); // (the are)
+  for (const t of ['5 L a meter', '5 foo a day', '5 L a L']) assert.equal(spokenExpr(t), '', t);
   assert.equal(spokenExpr('2 dollars a kilo', ['a']), '');
   assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
 });

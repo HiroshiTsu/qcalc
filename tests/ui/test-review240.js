@@ -14,7 +14,7 @@ const BASE = ARGS.base(8877), C = counter();
   const val = (p) => p.evaluate(() => document.getElementById('expr').value), msg = (p) => p.evaluate(() => document.getElementById('msg').textContent);
   {
     const H = await open(b, BASE, C, { lang: 'en', w: 360, h: 740 }), p = H.page;
-    for (const [id, t, want] of [['RI01', '1/2 USD and 50 cents', /^= \$1(?:≈|$)/], ['RI01', '5 USD and 50 cents', /5\.50?/], ['RI02', 'len("2+/-1")', /^= 5$/], ['RI02', 'len("2 million 500")', /^= 13$/]]) { const z = await H.calc(t); C.check(id, t, want.test(z.shown), z.shown); }
+    for (const [id, t, want] of [['RI01', '1/2 USD and 50 cents', /^= \$1(?:≈|$)/], ['RI01', '5 USD and 50 cents', /5\.50?/], ['RI01', '1÷2 USD and 50 cents', /^= \$1(?:≈|$)/], ['RI01', '3÷4 dollars and 10 cents', /^= \$0\.85/], ['RI01', '1÷2 an hour', /^= 30 min/], ['RI02', 'len("2+/-1")', /^= 5$/], ['RI02', 'len("2 million 500")', /^= 13$/]]) { const z = await H.calc(t); C.check(id, t, want.test(z.shown), z.shown); }
     await put(p, '', 0); for (const k of ['5', '+', '1', '=']) await key(p, k);
     await p.waitForFunction(() => document.querySelector('.entry').classList.contains('kept'), null, { timeout: 30000 }); await key(p, '×10ⁿ'); await key(p, '3'); const a = [await val(p)];
     for (const t of ['(1+2)', 'ans', '25', '2×']) { await put(p, t, t.length); await key(p, '×10ⁿ'); a.push(await val(p)); }

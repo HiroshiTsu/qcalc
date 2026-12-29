@@ -452,7 +452,7 @@ const SMALL = '(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])', COINS = new RegExp('(?<![\
 const WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
 // (R03, 2.4.0: an amount that is no whole number has the cents added, 1/2 USD and 50 cents; the 2 alone took them, 1/2.50. In x/2 USD and 50 cents both are said)
 const withCents = (v: string, cents: string): string => '(' + v + '+0.' + cents.padStart(2, '0') + ')';
-const PART = '\\d+(?:\\.\\d+)?/\\d+(?:\\.\\d+)?|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)', PART_COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^/)!%°²³¼-¾⅐-⅞])(?:(' + PART + ') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(' + PART + '))(?: and)? +(\\d{1,2}) ?' + SMALL, 'gu');
+const PART = '\\d+(?:\\.\\d+)?[/÷∕⁄]\\d+(?:\\.\\d+)?|[#√]\\d+|ans|\\d+!|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)', PART_COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷∕⁄:#√)!%°²³¼-¾⅐-⅞])(?:(' + PART + ') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(' + PART + '))(?: and)? +(\\d{1,2}) ?' + SMALL, 'gu');
 const noCents = (money: string | undefined): boolean => !!money && (own(money) || WHOLE.test(money) || (/^[A-Z]/.test(money) && !isCode(money)));
 function coins(t: string): string {
   if (/\d ?(?:[Cc]ent|¢)/.test(t)) t = t.replace(PART_COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string) => (noCents(money) ? all : sign ? sign + withCents(m!, cents) : withCents(n!, cents) + ' ' + money));
@@ -461,7 +461,7 @@ function coins(t: string): string {
   const said = t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined, i: number) => {
     if (noCents(money)) return all;
     const c = (cents || two)!.padStart(2, '0'), v = (n || m) + '.' + c;
-    if (n && t.charAt(i - 1) === '/') both ||= [t, t.slice(0, i) + `${n} ${money} + 0.${c} ${money}` + t.slice(i + all.length), t.slice(0, i) + `(${v} ${money})` + t.slice(i + all.length), ''].join(UNREAD + UNREAD);
+    if (n && /[/÷∕⁄:#√]/.test(t.charAt(i - 1))) both ||= [t, t.slice(0, i) + `${n} ${money} + 0.${c} ${money}` + t.slice(i + all.length), t.slice(0, i) + `(${v} ${money})` + t.slice(i + all.length), ''].join(UNREAD + UNREAD);
     return sign ? sign + v : v + ' ' + money;
   });
   return both || said;
