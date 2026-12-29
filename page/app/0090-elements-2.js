@@ -1440,7 +1440,10 @@
   }
   // (the bounds of a 32- or 64-bit integer in "must be an integer >= -9223372036854775808 and <= …" say nothing to a person)
   const NO_BOUNDS = / (?:and )?(?:>= -(?:9223372036854775808|2147483648)|<= (?:9223372036854775807|18446744073709551615|2147483647|4294967295))\b/g;
-  function localMessage(text) {
+  // (the note of a line, in the language of now: qc-one.js)
+  const lineMessage = (m) => QC.said.again(m, trf, localMessage);
+  function localMessage(text) { const t = engineMessage(text); return t !== text ? QC.said.keep(t, text) : t; }
+  function engineMessage(text) {
     if (typeof text !== 'string') return text;
     if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))

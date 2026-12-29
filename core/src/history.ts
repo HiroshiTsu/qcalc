@@ -66,6 +66,8 @@ export type HistoryRow = {
   round?: { m: string; step: string; cur: string };
   /** (2.2.1, T2b) the names and ans the engine read in it when it was kept (lex.lineUses); own: those of them the user had defined (2.4.0, G-3); false: it gave none */
   uses?: { names: string[]; ans: number[]; own?: string[] } | false;
+  /** (2.4.0) of a history file: the names in it that the user had defined (uses.own of the line written) */
+  own?: string[];
   /** (2.3.0, NG-323) the way of reading expressions it was worked out with (READING); none: 2.2.1 or before */
   read?: number;
   /** a line of a tool of IT (2.0.0): its name, icon, input, state and small picture */
@@ -160,6 +162,7 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
   formula: f({ kind: 'flag', file: 'kind' }),
   uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
+  own: f({ kind: 'data', file: 'kind', check: 'list', why: 'own:a:b of the kind; with uses.own' }),
   read: f({ kind: 'count', file: 'lost', why: 'the way of reading it was worked out with (READING); none: an older one, asked once (NG-323)' }),
   // ---- the parts a line keeps through an edit in place
   n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),

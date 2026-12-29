@@ -55,3 +55,8 @@ test('G-3: through a function and a variable; a name typed into the line just no
   const s = rows('a := a + 1');
   assert.equal(gone(s, 0, ['a'], s[0], now({ a: s[0]! })), 'a');
 });
+test('a line of a history file says which names were the user\'s', () => {
+  const b = { n: 1, expr: 'b := 1' }, h = { n: 2, expr: 'a*b', own: ['a', 'b'] };
+  assert.equal(gone([b, h], 1, ['a', 'b'], h, now({ b })), 'a');
+  assert.equal(gone([b, h], 1, ['a', 'b'], h, now({ b, a: null })), '');
+});

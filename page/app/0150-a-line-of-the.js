@@ -512,6 +512,7 @@
     try {
       // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
       if (!past.read) { past.read = true; await definedVars.lines.again(); }
+      await ownNames(target, i);
       const gone = await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past, target);
       if (gone) return { error: gone };
       if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
@@ -552,6 +553,7 @@
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
+    if (inp && r.approx) inp = await spreadAsked(inp, ex, opts, target.expr === expr ? target : { expr, ansAt: target.ansAt, n: target.n });
     const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
       if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000, String(r.result)); // ((2.2.1, NG-97)
@@ -561,6 +563,22 @@
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
     if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
     return s;
+  }
+  // ((2.4.0) with few digits set (5), the answer of 5.123456±0.000001 is shown 5.1235, and #n × 3 of it was 15.37, with the width of what is shown: is there a ± of its own in what line h was made of
+  // (typed, of a line or a name in it), and none in the text input of its answer? The two ends of the value have it then (spreadBack)
+  const ownSpreadLost = Bridge.spreadLost = (h, input) => {
+    if (!h.approx || input.includes('±') || Number(h.base || 10) !== 10) return false; // num-ok: count (a base)
+    const e = String(h.expr), i = h.n ? history.findIndex((x) => x && x.n === h.n) : -1, at = i < 0 ? history.length : i, own = (x) => { const k = x && QalcCore.value.ofRow(x); return !!k && !!QalcCore.value.measured(k); };
+    return QalcCore.asks.spreadShown(normalizeExpr(e)) || lineRefs(e).some((n) => own(history.find((x) => x && x.n === n))) || QalcCore.lex.ansIn(e).some((d) => own(history[ansIdx(at, d)]))
+      || (definedVars.spread && QalcCore.lex.namesIn(e).some((n) => !definedVars.near.has(n) && /±|uncertainty/.test(String(definedVars.values.get(n))))); // regex-ok: a value of the engine
+  };
+  // (the same for a line worked out again, which has no value beside its answer: its two ends asked, of ex over its unit)
+  async function spreadAsked(input, ex, opts, h) {
+    if (!ownSpreadLost(Object.assign({ approx: true }, h), input)) return input;
+    const u = QalcCore.arith.unitTail(input)[1], e = u ? '((' + ex + ')/(1 ' + u + '))' : '(' + ex + ')';
+    const r = await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', precision: Math.max(20, curPrecision()), base: 10 }), 3000);
+    const m = came(r) ? /^\[\s*(\S+)\s+(\S+)\s*\]$/.exec(String(r.result)) : null; // reply-ok: two numbers asked for
+    return (m && QalcCore.value.spreadBack(input, 'interval(' + m[1] + ', ' + m[2] + ')')) || input;
   }
   // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) whether count new lines can be put into the history (replacing: the history is replaced,
   // so its ★ lines do not stay; last: the last number given): not when their numbers would go past MAX_LINE_NO (no number is given twice,
@@ -588,6 +606,20 @@
   const LN = QalcCore.linenames, defAbove = (nm, to) => LN.above(history, nm, to), usedNames = LN.used, isFunction = LN.isFunction;
   const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
   const usedInDef = (k, nm) => LN.inDefinition(history, k, nm), namesPast = (i, used) => LN.past(history, i, used, definedVars.lines), nameGone = (i, used, h) => LN.gone(history, i, used, h, definedVars.lines);
+  // ((2.4.0) a line of 2.3 or before does not say which of its names the user had defined. c := 3 and c × 2, QCalc closed: the engine told c alone for the line; where c is the speed of light it tells
+  // that name too. So the names of the line are asked once more, each alone, when no line defines it and the engine has none: one with another name beside it now, which the line has not, was the user's
+  const told = new Map(); // cache-ok: constant (the names of the engine's own, asked once)
+  async function ownNames(h, i) {
+    const u = h.uses;
+    if (!u || u.own || h.own || !Array.isArray(u.names)) return;
+    const own = [];
+    for (const nm of u.names) {
+      if (defAbove(nm, i) >= 0 || definedVars.lines.known(nm)) continue;
+      if (!told.has(nm)) { const r = await Bridge.send('uses', { expr: nm, opts: engineOpts.value({}), timeout: 5000 }); if (!r || !r.ok || !Array.isArray(r.names)) return; told.set(nm, r.names); } // await-ok: the same for every asking
+      if (told.get(nm).some((x) => u.names.indexOf(x) < 0)) own.push(nm);
+    }
+    if (h.uses === u) u.own = own; // await-ok: of the very text it was asked for
+  }
   const staleNote = () => ({ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }); // (also of a line of a history file that says so: 0550)
   const goneMessage = (nm) => trf('t.no-line-above-this-one-sets.328e93', 'No line above this one sets {0} any more', '{0} を決めた行が、この行より上の履歴にありません', nm);
   // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave

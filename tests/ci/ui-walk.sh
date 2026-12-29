@@ -78,6 +78,7 @@ ui histcsvdates
 ui noteforms
 run histwalk231 node tests/ui/test-histwalk231.js "$BASE" --seeds "${HW_SEEDS:-1-6}"
 run histnames240 node tests/ui/test-histnames240.js "$BASE"
+run histlow240 node tests/ui/test-histlow240.js "$BASE"
 run histfind240 node tests/ui/test-histfind240.js "$BASE"
 ui namerace231
 ui bigicons231
