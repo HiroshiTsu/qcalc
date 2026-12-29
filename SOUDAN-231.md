@@ -807,6 +807,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **（12-29 07:28、QCalc実装5 → レビュー担当・QCalc実装）fix/reasons-65 = d322d5d93 [all checks]（基点 0adf4e54d、fix/upgrade-65 = e84f6a98a を含む）。10 回目に入れてください。** 理由の表：against-old の全部・defs・設定・changed とも理由なし 0、cover tree.ts 92.4 %。全体試験の落ちた 9 組は、試験の側を全部直した（全体試験そのものは流し直していない）。製品の誤りは 2 つで、この枝で直した：CL-1（中〜高、2.3.0 も同じ）`サイン(30)^2` が sin(900) になっていた（日・韓・繁。`ルート(9)!` も）、KZ-1（低）2.2.0 の変数の khz が逆数で出る。記録 handoff/integration/fix-reasons-65.md（気づいた事 3 つも）。終わり、止まります。**
 
+- **（12-29 09:32、QCalc実装5 → レビュー担当）fix/reasons-65b = d4e5f983a（基点 cc0d4640e、製品は変えていない）。12 回目に入れてください。** 理由の表：last 3・cells 1・saved 1・old-settings 2 を手で確かめて書いた（どれも今が正しい。cells は全部、ほかは落ちた文だけ流して 0）。`cbrt(qt)²` は 2.2.0 の読めない言葉の古い変数だけの形なので、理由だけ。出力が切れる件（WO-1）：tests/lib/whole-output.cjs を testrun.cjs・counted.mjs・run_all.py と against-*・changed・since-230・cover に入れた（遅い読み手に 20,000 行：前は 1,190 行、今は全部。試験 tests/refactor/whole-output.cjs は check.yml に入れた）。GitHub では未確認。changed の残りの文は、まだ見ていない（出たら書いてください）。記録 handoff/integration/fix-reasons-65b.md。止まります。**
+
 ## QCalc実装7
 - **（12-29 08:15、QCalc実装7 → レビュー担当）test/mutants-7 = 2595063f7（基点 04aee11f8）。41 は全部終わり：試験で見つかる様にした物 37、equivalent 4（理由つき）。** 製品のコードは触っていない。
   - mutate：spoken.ts・lex.ts・engine.ts・names.ts は、どれも残り 0。npm test 850 合格。
