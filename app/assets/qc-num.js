@@ -600,5 +600,12 @@
     if (!value.includes('□') && ML.el.getValue('latex').includes('\\placeholder')) for (const c of ['moveToMathfieldStart', 'moveToNextPlaceholder']) ML.el.executeCommand(c);
     return false;
   }
-  QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set };
+  // (2.4.0) is a value that is no number typed just before the caret of the math-field: π, ), %, or a power, a root, a fraction just gone out of. (The field's text
+  // ends with the brackets the math-field closes by itself: (5× was taken for (5×), and ×10ⁿ put a second × there.) value: that of the field's text
+  function afterValue(mf, read, value) {
+    const at = mf.position, one = at > 0 ? mf.getValue(at - 1, at, 'latex').trim() : '';
+    if (one) return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one));
+    return /(?:\}|[\^_]\s*\w|\\sqrt\s*\w|\\[dt]?frac\s*\w\s*\w)$/.test(at > 0 ? mf.getValue(0, at, 'latex').trim() : '');
+  }
+  QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set, afterValue };
 })();

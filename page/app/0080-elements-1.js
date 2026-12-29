@@ -1024,7 +1024,8 @@
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
-    if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart)) : history.length))) { insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); return; } // num-ok: count
+    if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? (mlOn() && !editTarget ? QC.textbook.afterValue(ML.el, (tex) => toDisplay(Bridge.readTeX(tex, true)), QalcCore.typed.afterValue) : QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart))) : history.length))) { // num-ok: count
+      const m = mlOn() && !editTarget ? ML.el : null, z = kept ? { v: '', s: 0, e: 0, tex: '', at: 0 } : { v: f.value, s: f.selectionStart, e: f.selectionEnd, tex: m ? m.getValue('latex') : '', at: m ? m.position : 0 }; insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); if (m) { if (ML.key) Object.assign(ML.key, { tex: z.tex, at: z.at }); } else if (insert.done) Object.assign(insert.done, { was: z.v, s: z.s, e: z.e }); return; } // (one key: ⌫ takes all of it back)
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
