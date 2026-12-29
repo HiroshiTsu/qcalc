@@ -715,8 +715,6 @@
   function showPreview(r) {
     showPreviewIn(r);
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
-    // ((1.16.2, E) the same result for the line being edited, in its place)
-    livePending = false;
     liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
     if (histEdit) syncLiveRow();
   }
@@ -883,7 +881,7 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+    } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) QC.steps.before(was); } }
   }
   // ((2.3.2, feature/next-39, TB-5) a screen reader was told of an answer only: after = with an error it heard nothing, and how a line was read ("," as
   // the separator of values, sin(30) in radians) was only on the screen. The message under the field goes to it too, after the answer if there is one)
@@ -898,7 +896,7 @@
     if (!QC.turn.asked() || kept || !exprEl.value.trim() || !/error/.test(msgEl.className)) return '';
     toast(msgEl.textContent, 4000);
     const next = QC.turn.next();
-    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#]|AC|ENTER)/.test(next)) return '';
+    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#↶↷]|AC|ENTER)/.test(next)) return '';
     const was = exprEl.value; exprEl.value = ''; exprEl.gen.next(); mlFromField(); return was;
   }
   // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
@@ -1125,7 +1123,6 @@
     const shortened = fitHistory();
     saveHistoryNow();
     if (entry.n) setAnsNos([entry.n].concat(ansNos)); // ((2.1.0, B-10 A02) the engine kept its answer as ans
-    if (given === undefined) dropUndo();
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
@@ -1153,6 +1150,7 @@
       exprChanged();
       if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)
     }
+    if (given === undefined) QC.steps.begin();
     saveDraft();
     // only the new line is added (and the oldest one taken away when the history is full), unless
     // the lines on the screen are no longer the history (the first result, an older long result
@@ -1312,6 +1310,7 @@
     if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
+    if (how !== 'edit') QC.steps.begin(true); // (a new calculation: ↶ does not go back before the =)
     // ((2.0.0, found with the photos of the manual) once more after the field is set: called above only, the field still held the line
     // kept, and a field emptied here (🕘, a form, a "Try it") kept the row of the next steps away until something was typed)
     syncTyping();

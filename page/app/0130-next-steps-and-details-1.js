@@ -519,10 +519,8 @@
         exprChanged();
         commit();
       } else {
-        const prev = exprEl.value;
         exprEl.value = txt;
         exprEl.setSelectionRange(txt.length, txt.length);
-        if (prev.trim() && prev !== txt) offerUndo(prev);
         exprChanged();
         focusExpr();
       }

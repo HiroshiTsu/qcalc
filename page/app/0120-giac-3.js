@@ -939,7 +939,6 @@
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
-    if (f === exprEl) dropUndo();
     // the value of the tap before, with nothing typed and the caret not moved since: the field as it was before it
     let replaced = null;
     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {

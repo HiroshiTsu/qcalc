@@ -385,6 +385,7 @@ tests/ui/test-dotwords231.js	21
 tests/ui/test-dsolve221.js	5
 tests/ui/test-early232.js	118
 tests/ui/test-echo231.js	15
+tests/ui/test-editline240.js	11
 tests/ui/test-emb200.js	12
 tests/ui/test-engineuses221.js	14
 tests/ui/test-english232.js	5
@@ -662,6 +663,7 @@ tests/ui/test-steps-angle221.js	2
 tests/ui/test-steps-read231.js	5
 tests/ui/test-steps122.js	13
 tests/ui/test-steps200.js	4
+tests/ui/test-steps240.js	13
 tests/ui/test-stray231.js	4
 tests/ui/test-sweep2-221.js	1
 tests/ui/test-sweep221.js	127

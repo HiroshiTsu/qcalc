@@ -709,7 +709,6 @@
       exprChanged();
       insert(text, cx.start + text.length - pos);
     } else {
-      dropUndo();
       exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
       exprEl.setSelectionRange(pos, pos);
       exprChanged();
