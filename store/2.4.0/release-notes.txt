@@ -99,21 +99,21 @@
 <it-IT>
 • Tasto sbagliato? ↶ annulla un tasto alla volta e ↷ lo ripristina
 • Correggi una riga della cronologia: tocca la sua espressione, modificala e tocca «Sostituisci»
-• Il pulsante con l’orologio apre tutta la cronologia, giorno per giorno, con la ricerca per espressione, risposta o nota
+• Il pulsante con l’orologio apre tutta la cronologia, giorno per giorno, con la ricerca per espressione, risultato o nota
 • Il menu ⋯ di una riga ha in alto ciò che usi di più: modifica, copia, seleziona, fissa, elimina
 • Corretto: mean([1E9 2]) dà 500000001
 </it-IT>
 <pt-BR>
 • Errou a tecla? ↶ desfaz uma tecla por vez, e ↷ refaz
 • Corrija uma linha do histórico: toque na expressão, altere e toque em “Substituir”
-• O botão do relógio abre todo o histórico, separado por dia, com busca por expressão, resposta ou nota
+• O botão do relógio abre todo o histórico, separado por dia, com busca por expressão, resultado ou nota
 • O menu ⋯ de cada linha começa pelo que você mais usa: editar, copiar, selecionar, fixar e excluir
 • Corrigido: mean([1E9 2]) dá 500000001
 </pt-BR>
 <id>
 • Salah tekan tombol? ↶ membatalkannya satu per satu, dan ↷ mengembalikannya
 • Perbaiki baris riwayat: ketuk ekspresinya, ubah, lalu tekan “Ganti”
-• Tombol jam membuka seluruh riwayat per hari, dengan pencarian ekspresi, jawaban, dan catatan
+• Tombol jam membuka seluruh riwayat per hari, dengan pencarian ekspresi, hasil, dan catatan
 • Menu ⋯ pada setiap baris menaruh yang paling sering dipakai di bagian atas: edit, salin, pilih, sematkan, hapus
 • Diperbaiki: mean([1E9 2]) adalah 500000001
 </id>
