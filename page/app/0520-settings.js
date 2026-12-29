@@ -424,12 +424,15 @@
     const hid = entryBox.classList.contains('low-field'), ans = entryBox.classList.contains('low-answer');
     entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS); if (hid) autosize(); // (the field, worked out while it was out of sight, had the height of a column of letters)
     if (ans && !kept) fitMatrices(previewEl); // ((2.3.0, NG-859) and a notation fitted while it was out of sight went past the edge)
+    // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
+    const besideRow = () => { if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove('low-row'); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px'); };
     if (!entryBox.classList.contains('kept') && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
       if (histEl.clientHeight >= HIST_LEAST) break;
       entryBox.classList.add(c);
-      if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
-      if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove(c); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px');
+      if (c === 'low-row' && row) besideRow();
     }
+    // ((2.4.0, K-3) and while nothing is typed, on every screen: "Variables 1" beside the empty field, which is one row high)
+    else if (!kept && !exprEl.value.trim() && row && row.offsetHeight && !entryBox.matches('.natural, .textbook')) { entryBox.classList.add('low-row'); besideRow(); }
     if (kept && histEl.offsetParent && histEl.clientHeight < HIST_LEAST && previewEl.classList.contains('kept-math')) entryBox.classList.add('low-answer'); // ((2.3.2, SC-7) an answer of three large lines pushed the last line of its message, what to type instead, under the keys)
     if (hid && !entryBox.classList.contains('kept')) caretDown();
     const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural');
