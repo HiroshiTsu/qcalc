@@ -30,7 +30,7 @@ Inhalt:
 
 Dazu der nummerierte Verlauf: #4 + 19% eintippen und jedes Ergebnis weiterverwenden, wie in einer Tabellenkalkulation.
 
-Bildschirmansichten und Ergebnisse stammen aus der App selbst, Version 2.3.1. Der Wechselkurs ist der vom 27. September 2026.
+Bildschirmansichten und Ergebnisse stammen aus der App selbst, Version 2.3.1. Der Wechselkurs ist der vom 28. Dezember 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

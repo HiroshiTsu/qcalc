@@ -30,7 +30,7 @@ Conteúdo:
 
 Você também vai ver o histórico numerado: digite #4 + 10% e reutilize qualquer resultado, como em uma planilha.
 
-As telas e os resultados são do próprio aplicativo, versão 2.3.1. O câmbio é o de 27 de setembro de 2026.
+As telas e os resultados são do próprio aplicativo, versão 2.3.1. O câmbio é o de 27 de dezembro de 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```
