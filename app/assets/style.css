@@ -2317,8 +2317,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* ((2.4.0, D-236, K-1) one row: "#1", "Replace" that stands out, "New line" outlined, "Cancel" in words at the right end; where the words of a language do not fit, "Cancel" goes to a second
    row. Each is 48 px to touch */
 #hist-edit { padding: 4px 4px 4px 8px; gap: 4px 6px; }
-#hist-edit .hedit-t { flex: 0 0 auto; font-size: 1.1em; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-#hist-edit > .btn { flex: 0 1 auto; min-width: 48px; min-height: 48px; padding: 4px 9px; border: 1px solid var(--accent); border-radius: 24px; font-size: 14px; font-weight: 700; line-height: 1.2; background: transparent; color: var(--accent); overflow-wrap: anywhere; }
+#hist-edit .hedit-t { flex: 0 0 auto; font-size: 1.1em; font-weight: 700; color: var(--key-op-text); /* (the accent on its own soft color is 4.35 : 1) */ font-variant-numeric: tabular-nums; }
+#hist-edit > .btn { flex: 0 1 auto; min-width: 48px; min-height: 48px; padding: 4px 9px; border: 1px solid var(--accent); border-radius: 24px; font-size: 14px; font-weight: 700; line-height: 1.2; background: transparent; color: var(--key-op-text); overflow-wrap: anywhere; }
 #hist-edit > .hedit-put { background: var(--accent); color: var(--accent-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
 #hist-edit > .hedit-cancel { margin-left: auto; padding: 4px; border-color: transparent; color: var(--text); font-weight: 600; }
 @media (max-width: 340px) { #hist-edit { column-gap: 4px; padding-left: 6px; } #hist-edit > .btn { font-size: 13px; padding: 4px 8px; } #hist-edit > .hedit-cancel { padding: 4px 2px; } }
@@ -2568,7 +2568,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .wv-btns { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
 .wv-btns .btn { flex: 1 1 0; min-width: min-content; min-height: 48px; padding: 4px 8px; line-height: 1.2; white-space: normal; overflow-wrap: break-word; }
 /* (2.4.0, K-1) ↶ and ↷: the arrow; after AC, with the field empty, "Undo" beside it */
-.undo.step { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; }
+.undo.step { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; }
+.undo.step::before { left: -5px; right: -5px; } /* (48 px to touch: 4 px past each edge, half of the gap between the two) */
 .undo.step[hidden] { display: none; }
 .undo.step.off { visibility: hidden; }
 .undo.step > svg { display: block; width: 18px; height: 18px; }
