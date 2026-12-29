@@ -9,7 +9,7 @@
   const QC = window.QC = window.QC || {};
   const MOST = 100, ROOM = 2000000; // (steps; characters of all of them together: an expression may have 200,000)
   const blank = () => ({ v: '', s: 0, e: 0, tex: null, at: null, bad: '' });
-  const S = { past: [], future: [], last: blank() };
+  const S = { past: [], future: [], last: blank(), out: null };
   // one: a change of now belongs to the change before it (the same press, still in its own work). hold: 1 a press or a word began, 2 it has changed the field: what it does until it ends
   // is the same step. composing: a word is being composed: the keys of it are not presses
   let io = null, one = false, hold = 0, composing = false, quiet = false;
@@ -22,7 +22,7 @@
   function paint() {
     if (!io) return;
     // (both keep their places while one of them is there: ↶ tapped again and again must not find ↷, or ⤢, under the finger. After AC there is room for the word, and nothing to put in again)
-    const k = io.kept(), n = S.past.length, m = S.future.length, words = !io.field.value.trim() && !m;
+    const k = io.kept(), n = S.past.length + (S.out ? 1 : 0), m = S.future.length, words = !io.field.value.trim() && !m;
     io.undo.hidden = k || !(n || m); io.redo.hidden = io.undo.hidden || words;
     io.undo.classList.toggle('off', !n); io.redo.classList.toggle('off', !m);
     io.undo.classList.toggle('words', words);
@@ -56,6 +56,7 @@
       if (!io || io.kept()) return false;
       if (io.wait(() => QC.steps.step(back), back ? '↶' : '↷')) return true;
       const from = back ? S.past : S.future, to = back ? S.future : S.past;
+      if (!from.length && back && S.out) { const f = S.out; S.out = null; f(); return true; }
       if (!from.length) return false;
       io.caret(); QC.steps.caret();
       to.push(S.last);
@@ -76,12 +77,14 @@
       return true;
     },
     // = (or AC and a key after it: blank) begins anew
-    begin(empty) { S.past = []; S.future = []; S.last = empty || !io ? blank() : now(); paint(); },
+    begin(empty) { S.out = null; S.past = []; S.future = []; S.last = empty || !io ? blank() : now(); paint(); },
     // an expression that went without a key of its own (AC while a line is edited, one that gave no answer): the step before what is there now
     before(v) { if (!v.trim() || (S.past.length && S.past[S.past.length - 1].v === v)) return; push(Object.assign(blank(), { v, s: v.length, e: v.length })); S.future = []; paint(); },
+    // (Q-11) before the first step there is another place, where something was being typed: another line of the history was touched meanwhile, and what had been typed for the first was gone. ↶ goes there
+    leave(f) { S.out = f; paint(); },
     // the steps put aside while a line of the history is edited, and back when it is stopped
-    take() { const x = { past: S.past, future: S.future, last: S.last }; S.past = []; S.future = []; S.last = blank(); return x; },
-    give(x) { if (x) { S.past = x.past; S.future = x.future; S.last = x.last; } paint(); },
+    take() { const x = { past: S.past, future: S.future, last: S.last }; S.past = []; S.future = []; S.last = blank(); S.out = null; return x; },
+    give(x) { S.out = null; if (x) { S.past = x.past; S.future = x.future; S.last = x.last; } paint(); },
     // where the caret is now, before a press changes the field: ↶ puts it there
     caret() {
       if (!io || S.last.v !== io.field.value) return;
@@ -91,6 +94,7 @@
     },
     // the texts of all the steps written again (#n of other lines, another number format); aside: the steps of take()
     each(f, aside) {
+      S.out = null;
       for (const g of [S, aside]) for (const x of g ? [...g.past, ...g.future, g.last] : []) {
         const v = f(x.v);
         if (v !== x.v) Object.assign(x, { v, s: v.length, e: v.length, tex: null, at: null, bad: '' });

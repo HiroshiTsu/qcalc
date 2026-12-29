@@ -2,6 +2,7 @@
 // decimals are approximate and how far they are right, with how many digits and from what it was worked out. #n, ans, M+, RPN, a line edited or worked out
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
+import { cutPoint, cutZeros } from './numbers.ts';
 import { isName } from './names.ts';
 import { parse } from './tree.ts';
 import { forEngine as forEngineText } from './write.ts';
@@ -185,7 +186,7 @@ export function decAgree(a: string, b: string): boolean {
 }
 
 /** Without the zeros at its end. */
-export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+export const decNoEndZeros = (d: unknown): string => String(d).replace(/\.\d+(?=E|$)/, cutPoint).replace(/\.(?=E|$)/, '');
 
 // ((2.3.0, NG-234) two kinds of ± go to the engine: how far an approximate decimal is right, which the page adds (0.78±5E-9) and takes out of the answer again (settleUnc), and
 // the one that a value has of its own, 4.5±2.3 m, which is the answer. Until then nothing told them apart, and 4.5±2.3 m, then #1 × 3, had "no digit that is sure". The page's
@@ -287,7 +288,7 @@ export const oneSpread = (answer: string, shown = ''): string => (widths(answer)
 /** An answer with one error of its own, 1.67±0.12 m, with more of its digits (width.spreadOf); '' where the engine's value (the event "ans") does not have them. */
 export function spreadKept(answer: string, value: string): string {
   const own = widths(answer) === 1 ? OWN_SPREAD.exec(answer) : null, known = own && value.length < 10000 ? /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value) : null, at = known && ends(known[1]!), full = at ? spreadOf(own![1]!, own![2]!, at) : '';
-  const bare = (t: string): string => t.replace(/(\.\d*?)0+(?=±|E|$)/g, '$1').replace(/\.(?=±|E|$)/g, '');
+  const bare = (t: string): string => t.replace(/\.\d+(?=±|E|$)/g, cutPoint).replace(/\.(?=±|E|$)/g, '');
   return full && (bare(full) === bare(own![0]) ? answer : answer.replace(own![0], full)); // (5.00±0.10 has all of its digits: as it is shown)
 }
 const SPREADS = new RegExp('([−-]?' + NUMBER + ')±(' + NUMBER + ')', 'g'), INTERVALS = /interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g;
@@ -397,7 +398,7 @@ export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : a
 /** An answer in plainer signs: 0 for −0 (−1E−9 with two decimal places), and no ≈ for a power of ten or a number that is shown whole, 1E400001 as it was typed: the engine says
  * "approximate" of every number of which it does not write all the zeros. e: the expression sent. */
 export function plainAnswer(e: string, answer: string, approx: boolean): { readonly result: string; readonly approx: boolean } {
-  const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
+  const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = cutZeros(d); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
   const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
   // (−0 is 0, but −0x4 is −4: NG-168)
   return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, '$10'), approx: approx && !whole };

@@ -30,8 +30,8 @@ function valueOf(l: readonly string[]): string {
   }
   total += below + (digits ? num(digits) : 0n);
   // (七百四点九〇 is 704.90, as it is said)
-  const rest = total % ONE, said = digits.includes('.') ? digits.length - digits.indexOf('.') - 1 : 0;
-  return total / ONE + (rest || said ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '').padEnd(said, '0') : '');
+  const rest = total % ONE, said = /\./.test(digits) ? digits.length - digits.indexOf('.') - 1 : 0;
+  return total / ONE + (rest || said ? '.' + `${rest}`.padStart(15, '0').replace(/(?<!0)0+$/, '').padEnd(said, '0') : '');
 }
 const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'thousand'].join('|') + ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
 const NUMBER = new RegExp(NUMBERS + '(?:(?: |-(?=[a-z]))*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');

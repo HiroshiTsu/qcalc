@@ -160,7 +160,7 @@
     // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50)
     const v = histArith(t, wide), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
     if (!v || !r) return false;
-    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : /0*$/.exec(m[1])[0].length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
+    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : m[1].length - QalcCore.numbers.cutZeros(m[1]).length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
     if (-low > QalcCore.numbers.LIMITS.input || ue - low > QalcCore.numbers.LIMITS.input) return false; // (a power of ten too large to make)
     const p10 = (k) => 10n ** BigInt(k); // num-ok: count (places, bounded above)
     const a = v[0] * p10(-low), b = r.m * p10(r.e - low) * v[1], u = p10(ue - low) * v[1];

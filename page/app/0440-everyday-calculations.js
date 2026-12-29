@@ -21,7 +21,7 @@
     const neg = v < 0, t = Math.abs(v).toFixed(dec === undefined ? 0 : dec);
     let [i, f] = t.split('.');
     i = i.replace(GROUP3, NF.group);
-    if (f) f = f.replace(/0+$/, '');
+    if (f) f = QalcCore.numbers.cutZeros(f);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '');
   }
   // a number typed in a box: in the number format ("1.500,5" with a decimal comma), with "%" or the

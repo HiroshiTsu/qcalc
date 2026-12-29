@@ -171,7 +171,7 @@
   function vtText(n, d) {
     const neg = n < 0n, a = (neg ? -n : n).toString().padStart(d + 1, '0');
     let t = d ? a.slice(0, -d) + '.' + a.slice(-d) : a;
-    if (d) t = t.replace(/0+$/, '').replace(/\.$/, '');
+    if (d) t = QalcCore.numbers.cutZeros(t).replace(/\.$/, '');
     return (neg && t !== '0' ? '-' : '') + t;
   }
   // the x values in the engine's form, or { msg }

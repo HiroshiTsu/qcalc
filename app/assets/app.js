@@ -4407,7 +4407,7 @@
     const e = /E[−-]?\d+$/.exec(num), exp = e ? e[0] : '', mant = e ? num.slice(0, e.index) : num;
     const k = mant.indexOf(NF.dec);
     if (k < 0) return num;
-    const f = mant.slice(k + 1).replace(/[0  ]+$/, '');
+    const f = QalcCore.numbers.cutZeros(mant.slice(k + 1), '0\u202f\u2009');
     return (f ? mant.slice(0, k + 1) + f : mant.slice(0, k)) + exp;
   }
   // a number as nodes: the groups with a place to break after the sign between them (",", "." or a narrow space: the
@@ -8901,7 +8901,7 @@
     if (!m) return !/\d\.\d/.test(t) || null; // (an exact form: 4440π mm³)
     const e = (m[3] || '0').replace('−', '-'), unit = m[4] ? ' × (1 ' + m[4].trim() + ')' : '';
     // ((2.2.1, NG-5) the zeros at the end of a whole number may be those of its rounding, 4912670 m² for 4912666.3 (its first two digits are not))
-    const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(/0*$/.exec(m[1])[0].length, m[1].replace(/\D/g, '').length - 2)));
+    const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(m[1].length - QalcCore.numbers.cutZeros(m[1]).length, m[1].replace(/\D/g, '').length - 2)));
     // ((2.3.1) a number that is said to be the whole answer (no ≈): less than a unit, 2 + 3 is not 6)
     const near = /≈/.test(String(text)) || m[2] ? '1.01' : '0.999';
     const r = await lineAgain(`abs((${value}) − (${t})) ≤ ${near} × 10^(${e} − (${places}))${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
@@ -9726,7 +9726,7 @@
   function vtText(n, d) {
     const neg = n < 0n, a = (neg ? -n : n).toString().padStart(d + 1, '0');
     let t = d ? a.slice(0, -d) + '.' + a.slice(-d) : a;
-    if (d) t = t.replace(/0+$/, '').replace(/\.$/, '');
+    if (d) t = QalcCore.numbers.cutZeros(t).replace(/\.$/, '');
     return (neg && t !== '0' ? '-' : '') + t;
   }
   // the x values in the engine's form, or { msg }
@@ -11744,6 +11744,7 @@
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
+    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, at: exprEl.selectionStart, steps: QC.steps.take() } : null;
     if (!histEdit) histEdit = { h, keep: exprEl.value, steps: QC.steps.take() };
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
@@ -11755,7 +11756,8 @@
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
-    QC.steps.begin(); // (↶: what is typed for this line)
+    QC.steps.begin(); // (↶: what is typed for this line; before it, what was being typed for another one, Q-11)
+    if (left) QC.steps.leave(() => { if (!histEdit || history.indexOf(left.h) < 0) return; startHistEdit(left.h); exprEl.value = left.v; exprEl.setSelectionRange(left.at, left.at); QC.steps.give(left.steps); exprChanged(); });
     exprChanged();
     markEditing();
     refreshSteps();
@@ -21820,7 +21822,7 @@
     let s = q.toString();
     if (sc >= 0) s += '0'.repeat(q === 0n ? 0 : sc);
     else { const f = -sc; s = s.padStart(f + 1, '0'); s = s.slice(0, s.length - f) + '.' + s.slice(s.length - f); }
-    if (!zeros && s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    if (!zeros && s.indexOf('.') >= 0) s = QalcCore.numbers.cutZeros(s).replace(/\.$/, '');
     return (x < 0 && /[1-9]/.test(s) ? '-' : '') + s;
   }
   // the text of a rounded number: the decimal sign of the number format, groups of three digits when asked
@@ -29493,19 +29495,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let out;
     if (point > 21 || point < -20) {
       let mant = digits[0] + (digits.length > 1 ? '.' + digits.slice(1) : '');
-      if (!zeros) mant = mant.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+      if (!zeros) mant = mant.replace(/\.\d+$/, QalcCore.numbers.cutPoint);
       out = mant + 'E' + (point - 1);
     } else {
       let int, frac;
       if (point <= 0) { int = '0'; frac = '0'.repeat(-point) + digits; } else if (point >= digits.length) { int = digits + '0'.repeat(point - digits.length); frac = ''; } else { int = digits.slice(0, point); frac = digits.slice(point); }
-      if (!zeros) frac = frac.replace(/0+$/, '');
+      if (!zeros) frac = QalcCore.numbers.cutZeros(frac);
       out = int + (frac ? '.' + frac : '');
     }
     return (neg && /[1-9]/.test(out.replace(/E.*/, '')) ? '-' : '') + out;
   }
   // a JavaScript number as the digits it has (16 significant digits, without the zeros at their end that
   // toPrecision adds: 1 is "1", not "1.000000000000000"; then rounded as a string)
-  const jsDigits = (v) => (Object.is(v, -0) ? '0' : Number(v).toPrecision(16).replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1'));
+  const jsDigits = (v) => (Object.is(v, -0) ? '0' : Number(v).toPrecision(16).replace(/\.\d+(?=e|$)/, QalcCore.numbers.cutPoint));
   // a plain number (engine form) grouped in the number format: 1,234.5 / 1.234,5 / 1 234,5
   function groupedNum(s) {
     if (s === null || s === undefined) return '';
@@ -29581,7 +29583,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const mag = (d) => (d.m < 0n ? -d.m : d.m).toString().length + d.e, n = Math.max(0, mag(x.d) - mag(x.n) + 1) + 25;
         t = QalcCore.numbers.decQuotText(x.n, x.d, n);
         cut = t.length - t.indexOf('.') - 1 > n; // (a remainder: the digit after the n decimals)
-        if (!cut) t = t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); // (a quotient that ends, without the zeros after it: 0.125)
+        if (!cut) t = t.replace(/\.\d+$/, QalcCore.numbers.cutPoint); // (a quotient that ends, without the zeros after it: 0.125)
       } else t = decText(x);
     }
     const r = digitsRule(key, auto, kind, 'js');
@@ -29600,7 +29602,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (the point in a group of its own: \d*\.?\d* took a time growing with the square of a run of digits, tests/perf/regex-scan.cjs)
     const x = /^(-?)(\d*)(?:\.(\d*))?(?:E([+-]?\d+))?$/.exec(p);
     if (!x) return p;
-    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = all.slice(lead).replace(/0+$/, '');
+    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = QalcCore.numbers.cutZeros(all.slice(lead));
     if (!digits) return '0';
     const e = x[2].length - lead - 1 + (x[4] ? Number(x[4]) : 0); // (the value is d.ddd × 10^e) // num-ok: count
     // (written in the engine's form, then grouped in the number format by groupedNum)
@@ -29894,7 +29896,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const neg = v < 0, t = Math.abs(v).toFixed(dec === undefined ? 0 : dec);
     let [i, f] = t.split('.');
     i = i.replace(GROUP3, NF.group);
-    if (f) f = f.replace(/0+$/, '');
+    if (f) f = QalcCore.numbers.cutZeros(f);
     return (neg ? '−' : '') + i + (f ? NF.dec + f : '');
   }
   // a number typed in a box: in the number format ("1.500,5" with a decimal comma), with "%" or the
@@ -30976,9 +30978,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
   function buyLine(line, nf) {
     nf = nf || NF;
-    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
+    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').replace(/(?<=\d)\s+,\s*(?=\d)/g, ' ').trim(); // (1250円,100株: the comma between them)
     let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
-    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
+    // (2.4.0, Q-9) 1,250円, ¥1,250 and 1,250株 are one number, with nothing said of the other: they were 1 × 250 shares. 1000,100 without a sign is the price and the shares
+    const one = s !== String(line).trim() && /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s);
+    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s) && !one) parts = s.split(/\s*,\s*/);
     const pD = parts.length === 2 ? boxDec(parts[0], FP.money, nf) : null, nD = parts.length === 2 ? boxDec(parts[1], FP.shares, nf) : null;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     // ((2.2.0, D-060【３】) pE, nE: the price and the shares as typed, for the expressions)
@@ -31754,14 +31758,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
   // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
-  function statR2(xs, ys, f) {
+  // ((2.4.0, Q-10) left: what is left of y at x exactly, or R² itself (r² of a line, by the deviations): f(x) near 2⁵² is rounded, and y = 2⁵², 2⁵² + 1, 2⁵² + 1 had R² −0.5 (0.75). An exponential or a power has no such value: not said then)
+  function statR2(xs, ys, f, /** @type {any} */ left = undefined) {
     if (allSame(ys)) return NaN;
-    const D = statDevs(ys).d;
-    let sc = 0;
-    for (const d of D) sc = Math.max(sc, Math.abs(d));
-    if (!(sc > 0)) return NaN;
-    let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = D[i] / sc; ssr += e * e; sst += d * d; }
+    const D = statDevs(ys).d, most = (/** @type {number[]} */ l) => l.reduce((m, v) => Math.max(m, Math.abs(v)), 0), sc = most(D), top = most(ys);
+    if (!(sc > 0)) return NaN; let ssr = 0, sst = 0;
+    const rough = top * 1e-15 / sc, by = rough > 1e-10 ? left : undefined; // (how far f(x) can be from its value, beside the spread of the y)
+    if (typeof by === 'number' || (rough > 1e-5 && !by)) return typeof by === 'number' ? by : NaN;
+    for (let i = 0; i < xs.length; i++) { const e = (by ? by(xs[i], ys[i]) : ys[i] - f(xs[i])) / sc, d = D[i] / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
@@ -31786,7 +31790,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const [sh, ex] = L0.flat ? [N(L0.b, 17), E(L0.b, 17)] : lead(L.a, 'x', signed(L.b, ''), signedE(L.b, '')), F = L0.flat ? null : poly(1), cx = [L.b, L.a];
       // (P, Q-4: y = 2⁵² + x had its constant written with 12 digits, 370,496 less than the prediction)
       const P = F && { f, c: cx, text: (k, n) => (cx[k] === 0 ? '0' : F.coef(k, D(0), n)) };
-      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true, P)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b), false, P), f, statR2(xs, ys, f), L, F && atText(F)]);
+      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true, P)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b), false, P), f, statR2(xs, ys, f, L0.r * L0.r), L, F && atText(F)]);
     }
     // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
     // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
@@ -31834,7 +31838,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f), null, atText(F)]);
+      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f, (x, y) => Number(decText(decAdd(D(y), decNeg(D(F.at(D(x)))))))), null, atText(F)]); // num-ok: approx (what is left, from its exact value)
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
@@ -31863,7 +31867,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     else out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
-    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0), [n, nE] = wide((r, x) => r(a) + r(b) * Math.log(x), f); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x', n), '', n)[0], lead(a, '', '', signedE(b, ' ln(x)', nE), 0, nE)[1], f, statR2(xs, ys, f)]); }
+    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0), [n, nE] = wide((r, x) => r(a) + r(b) * Math.log(x), f); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x', n), '', n)[0], lead(a, '', '', signedE(b, ' ln(x)', nE), 0, nE)[1], f, statR2(xs, ys, f, Ll.r * Ll.r)]); }
     else out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), xpos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-must-be-above-0.f125f5', 'every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
     const Lp = xpos && ypos ? statLine(xs.map(Math.log), ln) : null;
     if (Lp) {
@@ -34417,7 +34421,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // (fuel economy: 2 decimals, recommended, without zeros at the end)
           const q = fuelQuot(x, su, du), rule = digitsRule('convert', auto), size = (d) => N.decText({ m: d.m, e: 0 }).length + d.e;
           // (RT-2: a value of more than 40 digits with its power of ten, as the engine writes it: 1E100000 km/L filled the box and the history with 100,000 digits)
-          const order = size(q.n) - size(q.d), far = order > 40 && N.parseDec(N.sigText(N.decQuotText(q.n, N.dec(q.d.m, q.d.e + order), 30), 8)), fd = far && String(far.m).replace(/0+$/, '');
+          const order = size(q.n) - size(q.d), far = order > 40 && N.parseDec(N.sigText(N.decQuotText(q.n, N.dec(q.d.m, q.d.e + order), 30), 8)), fd = far && N.cutZeros(String(far.m));
           const t = far ? fd[0] + (fd[1] ? '.' + fd.slice(1) : '') + 'E' + (order + size(far) - 1) : ruleDigits(N.decQuotText(q.n, q.d, Math.max(0, 1 - order) + rule.n + 25), rule), shown = N.parseDec(t);
           dst.value = fmtOut(t);
           const w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v0) ? v0 : '(' + v0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
@@ -35317,7 +35321,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
     let e = Math.floor(Math.log10(Math.abs(Number(t))));
-    const cut = (v) => (trim && v.indexOf('.') >= 0 ? v.replace(/0+$/, '').replace(/\.$/, '') : v);
+    const cut = (v) => (trim && v.indexOf('.') >= 0 ? QalcCore.numbers.cutZeros(v).replace(/\.$/, '') : v);
     if (m) e = Number(m[4]);
     if (e >= n || e >= 6 || e <= -4) {
       const mant = (Number(t) / Math.pow(10, e)).toFixed(Math.max(0, n - 1));
@@ -35845,7 +35849,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return P0({ ask: 'b', base: 16, q: 'toh', expr: prGroup4(b) + '₂', ans: [[n, 1]], how: '0b' + b + ' to hex', tool: nb(b, 2, 16), card: 'base' });
       }
       // a whole part and 4 bits after the point: 5.375 = 101.011₂
-      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = B(f, 2).padStart(4, '0').replace(/0+$/, ''), dec = String(ip + f / 16);
+      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = QalcCore.numbers.cutZeros(B(f, 2).padStart(4, '0')), dec = String(ip + f / 16);
       return R() < 0.5 ? P0({ ask: 'n', q: 'tod', expr: B(ip, 2) + '.' + fb + '₂', ans: [prQ(num, 16)], dec: true, how: '0b' + B(ip, 2) + '.' + fb, tool: nb(B(ip, 2) + '.' + fb, 2, 10), card: 'base' })
         : P0({ ask: 'b', base: 2, q: 'tob', expr: dec, ans: [prQ(num, 16)], how: dec + ' to bin', tool: nb(dec, 10, 2), card: 'base' });
     }
@@ -38181,7 +38185,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50)
     const v = histArith(t, wide), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
     if (!v || !r) return false;
-    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : /0*$/.exec(m[1])[0].length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
+    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : m[1].length - QalcCore.numbers.cutZeros(m[1]).length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
     if (-low > QalcCore.numbers.LIMITS.input || ue - low > QalcCore.numbers.LIMITS.input) return false; // (a power of ten too large to make)
     const p10 = (k) => 10n ** BigInt(k); // num-ok: count (places, bounded above)
     const a = v[0] * p10(-low), b = r.m * p10(r.e - low) * v[1], u = p10(ue - low) * v[1];

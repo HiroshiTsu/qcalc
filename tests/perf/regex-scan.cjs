@@ -34,15 +34,18 @@ for (const f of files) for (const [b, fl] of literals(fs.readFileSync(path.join(
   const k = '/' + b + '/' + fl; if (seen.has(k)) continue;
   try { seen.set(k, new RegExp(b, fl)); } catch (e) { bad++; }
 }
-const TAILS = ['!!', '%', ')', ' of ', 'e', 'x', '.', ',', ' '];
+// (2.4.0, Q-8) and zeros with another digit after them, 10^199999 + 1, 1.000…0001: 0+$ tries each zero of the run as a start
+const RUNS = [(n) => '7'.repeat(n), (n) => '1' + '0'.repeat(n) + '1', (n) => '1.' + '0'.repeat(n) + '1'];
+const TAILS = ['', '!!', '%', ')', ' of ', 'e', 'x', '.', ',', ' '];
 const run = (r, s) => { const t = process.hrtime.bigint(); if (r.global || r.sticky) { r.lastIndex = 0; for (const _ of s.matchAll(r.global ? r : new RegExp(r.source, r.flags + 'g'))) { } } else r.exec(s); return Number(process.hrtime.bigint() - t) / 1e6; };
 const slow = [], square = [];
 for (const [k, r] of seen) {
   let worst = 0, at = '';
-  for (const tail of TAILS) { const ms = run(r, '7'.repeat(16000) + tail); if (ms > worst) { worst = ms; at = tail; } }
+  let long = RUNS[0];
+  for (const f of RUNS) for (const tail of TAILS) { const ms = run(r, f(16000) + tail); if (ms > worst) { worst = ms; at = tail; long = f; } }
   if (worst <= 30) continue;
-  const small = run(r, '7'.repeat(4000) + at), grow = worst / Math.max(small, 0.01);
-  slow.push([Math.round(worst), Math.round(grow * 10) / 10, k.slice(0, 140), JSON.stringify(at)]);
+  const small = run(r, long(4000) + at), grow = worst / Math.max(small, 0.01);
+  slow.push([Math.round(worst), Math.round(grow * 10) / 10, k.slice(0, 140), JSON.stringify(at) + (long === RUNS[0] ? '' : ' after zeros')]);
   if (grow > 8) square.push(k);
 }
 slow.sort((a, b) => b[0] - a[0]);

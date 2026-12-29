@@ -818,7 +818,7 @@
     if (!m) return !/\d\.\d/.test(t) || null; // (an exact form: 4440π mm³)
     const e = (m[3] || '0').replace('−', '-'), unit = m[4] ? ' × (1 ' + m[4].trim() + ')' : '';
     // ((2.2.1, NG-5) the zeros at the end of a whole number may be those of its rounding, 4912670 m² for 4912666.3 (its first two digits are not))
-    const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(/0*$/.exec(m[1])[0].length, m[1].replace(/\D/g, '').length - 2)));
+    const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(m[1].length - QalcCore.numbers.cutZeros(m[1]).length, m[1].replace(/\D/g, '').length - 2)));
     // ((2.3.1) a number that is said to be the whole answer (no ≈): less than a unit, 2 + 3 is not 6)
     const near = /≈/.test(String(text)) || m[2] ? '1.01' : '0.999';
     const r = await lineAgain(`abs((${value}) − (${t})) ≤ ${near} × 10^(${e} − (${places}))${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);

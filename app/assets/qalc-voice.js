@@ -14,8 +14,8 @@ const num=(t)=>{const[a,b='']=t.split('.');return BigInt(a||'0')*ONE+BigInt(b.pa
 let total=0n,below=0n,digits='';
 for(const w of l){const k=TIMES_OF[w],d='〇一二三四五六七八九'.indexOf(w),v=VALUE_OF.get(w);if(k===undefined&&v===undefined){digits+=d>=0?d:w==='点'?'.':w;continue}if(k!==undefined&&k<4&&!/[a-z]/.test(w))below+=(digits?num(digits):ONE)*10n**BigInt(k);else{if(digits)below+=num(digits);if(v!==undefined)below+=BigInt(v)*ONE;else{below=(below||ONE)*10n**BigInt(k);if(k>2){total+=below;below=0n}}}digits=''}
 total+=below+(digits?num(digits):0n);
-const rest=total%ONE,said=digits.includes('.')?digits.length-digits.indexOf('.')-1:0;
-return total/ONE+(rest||said?'.'+String(rest).padStart(15,'0').replace(/0+$/,'').padEnd(said,'0'):'')}
+const rest=total%ONE,said=/\./.test(digits)?digits.length-digits.indexOf('.')-1:0;
+return total/ONE+(rest||said?'.'+`${rest}`.padStart(15,'0').replace(/(?<!0)0+$/,'').padEnd(said,'0'):'')}
 const NUMBERS='(?:(?:'+[...VALUE_OF.keys(),'hundred','[mbtr]+illion','thousand'].join('|')+')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
 const NUMBER=new RegExp(NUMBERS+'(?:(?: |-(?=[a-z]))*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?'+NUMBERS+')*','g');
 const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛ける','×'],['divided by|divide|over|割って|割る|わって|わる','/'],['plus|add|足して|足す|たして|たす|プラス','+'],['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス','-'],['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *(?:[-\\d]|[qwjkv](?![a-z])))','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|(?<!コ)サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|how much is|convert|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];

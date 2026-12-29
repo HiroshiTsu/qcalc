@@ -83,6 +83,7 @@ const open = () => {
             const other = () => JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0));
             if (other() && b.gap > 350) { b = await one(k, true) || b; if (b.lines < 0) await again(); } // (on a busy computer the second tap came later than a quick one)
             if (other()) { console.log('  .. ' + s.id + ' ' + k + ' ' + JSON.stringify([a.now, a.lines, b.now, b.lines])); bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]); }
+            if (await P.evaluate(() => /"base":(?!10\b)/.test(localStorage.getItem('qalc.settings') || ''))) await again(); // (a tap on 2 or 16: the screens after it are in base 10, as a table of values needs)
           }
         }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }

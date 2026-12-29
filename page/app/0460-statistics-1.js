@@ -175,14 +175,14 @@
   }
   // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
   // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
-  function statR2(xs, ys, f) {
+  // ((2.4.0, Q-10) left: what is left of y at x exactly, or R² itself (r² of a line, by the deviations): f(x) near 2⁵² is rounded, and y = 2⁵², 2⁵² + 1, 2⁵² + 1 had R² −0.5 (0.75). An exponential or a power has no such value: not said then)
+  function statR2(xs, ys, f, /** @type {any} */ left = undefined) {
     if (allSame(ys)) return NaN;
-    const D = statDevs(ys).d;
-    let sc = 0;
-    for (const d of D) sc = Math.max(sc, Math.abs(d));
-    if (!(sc > 0)) return NaN;
-    let ssr = 0, sst = 0;
-    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = D[i] / sc; ssr += e * e; sst += d * d; }
+    const D = statDevs(ys).d, most = (/** @type {number[]} */ l) => l.reduce((m, v) => Math.max(m, Math.abs(v)), 0), sc = most(D), top = most(ys);
+    if (!(sc > 0)) return NaN; let ssr = 0, sst = 0;
+    const rough = top * 1e-15 / sc, by = rough > 1e-10 ? left : undefined; // (how far f(x) can be from its value, beside the spread of the y)
+    if (typeof by === 'number' || (rough > 1e-5 && !by)) return typeof by === 'number' ? by : NaN;
+    for (let i = 0; i < xs.length; i++) { const e = (by ? by(xs[i], ys[i]) : ys[i] - f(xs[i])) / sc, d = D[i] / sc; ssr += e * e; sst += d * d; }
     return sst > 0 ? 1 - ssr / sst : NaN;
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
@@ -207,7 +207,7 @@
       const [sh, ex] = L0.flat ? [N(L0.b, 17), E(L0.b, 17)] : lead(L.a, 'x', signed(L.b, ''), signedE(L.b, '')), F = L0.flat ? null : poly(1), cx = [L.b, L.a];
       // (P, Q-4: y = 2⁵² + x had its constant written with 12 digits, 370,496 less than the prediction)
       const P = F && { f, c: cx, text: (k, n) => (cx[k] === 0 ? '0' : F.coef(k, D(0), n)) };
-      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true, P)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b), false, P), f, statR2(xs, ys, f), L, F && atText(F)]);
+      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true, P)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b), false, P), f, statR2(xs, ys, f, L0.r * L0.r), L, F && atText(F)]);
     }
     // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
     // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
@@ -255,7 +255,7 @@
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f), null, atText(F)]);
+      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f, (x, y) => Number(decText(decAdd(D(y), decNeg(D(F.at(D(x)))))))), null, atText(F)]); // num-ok: approx (what is left, from its exact value)
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
@@ -284,7 +284,7 @@
     }
     else out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
-    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0), [n, nE] = wide((r, x) => r(a) + r(b) * Math.log(x), f); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x', n), '', n)[0], lead(a, '', '', signedE(b, ' ln(x)', nE), 0, nE)[1], f, statR2(xs, ys, f)]); }
+    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => Ll.c0 + b * (Math.log(x) - Ll.u0), [n, nE] = wide((r, x) => r(a) + r(b) * Math.log(x), f); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x', n), '', n)[0], lead(a, '', '', signedE(b, ' ln(x)', nE), 0, nE)[1], f, statR2(xs, ys, f, Ll.r * Ll.r)]); }
     else out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), xpos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-must-be-above-0.f125f5', 'every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
     const Lp = xpos && ypos ? statLine(xs.map(Math.log), ln) : null;
     if (Lp) {

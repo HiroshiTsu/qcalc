@@ -1,5 +1,6 @@
 // QCalc core: what an answer of the engine says (2.2.1, fix/answer-forms-221, NG-42 to NG-44): the one place that tells from its text whether the
 // engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
+import { cutZeros } from './numbers.ts';
 import { sameOrder } from './pairs.ts';
 import { hasZeroPow } from './symbols.ts';
 import { pmRight, settlePM } from './engine.ts';
@@ -103,7 +104,7 @@ type Exact = { readonly sign: number; readonly whole: boolean; readonly even: bo
 function exactly(t: string): Exact | null {
   const m = /^\(?([−-]?)(\d+)(?:\.(\d*))?(?:E([−+-]?\d+))?\)?(?:\s*\/\s*(\d+))?$/.exec(t.trim());
   if (!m) return null;
-  const all = (m[2]! + (m[3] || '')).replace(/^0+/, ''), digits = all.replace(/0+$/, ''), den = BigInt(m[5] || '1');
+  const all = (m[2]! + (m[3] || '')).replace(/^0+/, ''), digits = cutZeros(all), den = BigInt(m[5] || '1');
   if (!digits) return { sign: 0, whole: true, even: true, one: false, over: false };
   if (den === 0n) return null;
   const e = Number((m[4] || '0').replace('−', '-')) - (m[3] || '').length + all.length - digits.length; // num-ok: index (the place of the last digit)

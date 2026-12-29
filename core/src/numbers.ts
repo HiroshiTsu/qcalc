@@ -107,6 +107,16 @@ export function decOf(x: unknown): Dec | null {
 /** What a box holds: nothing, a number (a decimal in the engine's form, its shortest: "1500", "19.9", "0.001"), or not a number. */
 export type Amount = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 'bad'; why: 'spaces' | 'chars' | 'size' };
 
+/** A text without the zeros at its end (or without what else is in also). From its end: the pattern 0+$ tries every zero of every run as a start, and the answer
+ * of 10^199999 + 1 held the page for 12 s each time it was looked at (2.4.0, Q-8; tests/perf/regex-scan.cjs finds such patterns). */
+export function cutZeros(t: string, also = '0'): string {
+  let k = t.length;
+  while (k > 0 && also.includes(t.charAt(k - 1))) k--;
+  return k === t.length ? t : t.slice(0, k);
+}
+/** ".500" → ".5", ".00" → "": the decimals of a number, for replace(/\.\d+(?=E|$)/, cutPoint). */
+export const cutPoint = (x: string): string => { const y = cutZeros(x); return y === '.' ? '' : y; };
+
 /** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
 export function decText(d: Dec): string {
   if (d.m === 0n) return '0';

@@ -75,6 +75,10 @@ const look = (p) => p.evaluate(() => {
     await T.key('AC'); await T.edit(1); for (const k of ['◀', '◀', '◀']) await T.key(k); const c0 = await p.evaluate(() => document.getElementById('expr').selectionStart); await again();
     const c1 = await p.evaluate(() => document.getElementById('expr').selectionStart); await T.key('5'); const g13 = [c0, c1, (await at())[0], (await at())[2]];
     C.check('EL13', 'the caret of the line edited, closed and opened again', c0 > 0 && c1 === c0 && g13[2] && g13[3].indexOf('5', c0) === c0 && g13[3].length > c0 + 1, g13);
+    // (Q-11) another line touched while one is edited: ↶ goes back to the first, with what was typed for it, and its own steps
+    await T.key('AC'); await T.edit(1); await typeOver(3, '35%'); await T.edit(3); const g14 = [await at()]; await T.tap('#undo'); g14.push(await at()); await T.tap('#undo'); g14.push((await at())[2]);
+    await T.tap('#hist-edit .hedit-cancel');
+    C.check('EL14', 'another line touched meanwhile', JSON.stringify(g14.map((x) => Array.isArray(x) ? x.slice(0, 2) : 0)) === '[[true,"#3"],[true,"#1"],0]' && g14[1][2] === '1980+35%' && g14[2].length < 8 && g14[2].startsWith('1980+'), g14);
     await H.ctx.close();
     H = await start({ store: { hedittip: false } }); p = H.page; T = taps(H);
     await T.edit(1); const t1 = await p.evaluate(() => [document.getElementById('toast').textContent, document.getElementById('toast').classList.contains('show')]), h1 = (await look(p)).h;

@@ -74,7 +74,7 @@ declare const QC: {
   names: Readonly<{ hold<T>(p: T): T; now(): boolean; done(): Promise<void> }>; // ((2.3.1, T-24) while the names of the user are being made or listed
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
-  steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; take(): any; give(x: any): void; caret(): void; each(f: (v: string) => string, aside?: any): void }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
+  steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; leave(f: () => void): void; take(): any; give(x: any): void; caret(): void; each(f: (v: string) => string, aside?: any): void }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
   lineMenu?(sh: any, words: Record<string, string>, no: string, pinned: boolean): void; // ((2.4.0, K-2) the menu of a line arranged: qc-linemenu.js)
   now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves

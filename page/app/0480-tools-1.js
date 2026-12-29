@@ -755,7 +755,7 @@
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
     let e = Math.floor(Math.log10(Math.abs(Number(t))));
-    const cut = (v) => (trim && v.indexOf('.') >= 0 ? v.replace(/0+$/, '').replace(/\.$/, '') : v);
+    const cut = (v) => (trim && v.indexOf('.') >= 0 ? QalcCore.numbers.cutZeros(v).replace(/\.$/, '') : v);
     if (m) e = Number(m[4]);
     if (e >= n || e >= 6 || e <= -4) {
       const mant = (Number(t) / Math.pow(10, e)).toFixed(Math.max(0, n - 1));
@@ -1283,7 +1283,7 @@
         return P0({ ask: 'b', base: 16, q: 'toh', expr: prGroup4(b) + '₂', ans: [[n, 1]], how: '0b' + b + ' to hex', tool: nb(b, 2, 16), card: 'base' });
       }
       // a whole part and 4 bits after the point: 5.375 = 101.011₂
-      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = B(f, 2).padStart(4, '0').replace(/0+$/, ''), dec = String(ip + f / 16);
+      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = QalcCore.numbers.cutZeros(B(f, 2).padStart(4, '0')), dec = String(ip + f / 16);
       return R() < 0.5 ? P0({ ask: 'n', q: 'tod', expr: B(ip, 2) + '.' + fb + '₂', ans: [prQ(num, 16)], dec: true, how: '0b' + B(ip, 2) + '.' + fb, tool: nb(B(ip, 2) + '.' + fb, 2, 10), card: 'base' })
         : P0({ ask: 'b', base: 2, q: 'tob', expr: dec, ans: [prQ(num, 16)], how: dec + ' to bin', tool: nb(dec, 10, 2), card: 'base' });
     }

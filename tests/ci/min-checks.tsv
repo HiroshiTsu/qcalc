@@ -262,6 +262,7 @@ tests/refactor/release-notes.cjs .	17
 tests/refactor/reply-kinds-221.cjs	6
 tests/refactor/requests-wellformed-231.cjs	5
 tests/refactor/result-fixes.cjs .	3
+tests/refactor/review-240.cjs	3
 tests/refactor/review-impl4-221.cjs	16
 tests/refactor/review7-stats-input.cjs	27
 tests/refactor/seeded-tests.cjs .	3
@@ -385,7 +386,7 @@ tests/ui/test-dotwords231.js	21
 tests/ui/test-dsolve221.js	5
 tests/ui/test-early232.js	118
 tests/ui/test-echo231.js	15
-tests/ui/test-editline240.js	12
+tests/ui/test-editline240.js	15
 tests/ui/test-emb200.js	12
 tests/ui/test-engineuses221.js	14
 tests/ui/test-english232.js	5

@@ -147,19 +147,19 @@
     let out;
     if (point > 21 || point < -20) {
       let mant = digits[0] + (digits.length > 1 ? '.' + digits.slice(1) : '');
-      if (!zeros) mant = mant.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+      if (!zeros) mant = mant.replace(/\.\d+$/, QalcCore.numbers.cutPoint);
       out = mant + 'E' + (point - 1);
     } else {
       let int, frac;
       if (point <= 0) { int = '0'; frac = '0'.repeat(-point) + digits; } else if (point >= digits.length) { int = digits + '0'.repeat(point - digits.length); frac = ''; } else { int = digits.slice(0, point); frac = digits.slice(point); }
-      if (!zeros) frac = frac.replace(/0+$/, '');
+      if (!zeros) frac = QalcCore.numbers.cutZeros(frac);
       out = int + (frac ? '.' + frac : '');
     }
     return (neg && /[1-9]/.test(out.replace(/E.*/, '')) ? '-' : '') + out;
   }
   // a JavaScript number as the digits it has (16 significant digits, without the zeros at their end that
   // toPrecision adds: 1 is "1", not "1.000000000000000"; then rounded as a string)
-  const jsDigits = (v) => (Object.is(v, -0) ? '0' : Number(v).toPrecision(16).replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1'));
+  const jsDigits = (v) => (Object.is(v, -0) ? '0' : Number(v).toPrecision(16).replace(/\.\d+(?=e|$)/, QalcCore.numbers.cutPoint));
   // a plain number (engine form) grouped in the number format: 1,234.5 / 1.234,5 / 1 234,5
   function groupedNum(s) {
     if (s === null || s === undefined) return '';
@@ -235,7 +235,7 @@
         const mag = (d) => (d.m < 0n ? -d.m : d.m).toString().length + d.e, n = Math.max(0, mag(x.d) - mag(x.n) + 1) + 25;
         t = QalcCore.numbers.decQuotText(x.n, x.d, n);
         cut = t.length - t.indexOf('.') - 1 > n; // (a remainder: the digit after the n decimals)
-        if (!cut) t = t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); // (a quotient that ends, without the zeros after it: 0.125)
+        if (!cut) t = t.replace(/\.\d+$/, QalcCore.numbers.cutPoint); // (a quotient that ends, without the zeros after it: 0.125)
       } else t = decText(x);
     }
     const r = digitsRule(key, auto, kind, 'js');
@@ -254,7 +254,7 @@
     // (the point in a group of its own: \d*\.?\d* took a time growing with the square of a run of digits, tests/perf/regex-scan.cjs)
     const x = /^(-?)(\d*)(?:\.(\d*))?(?:E([+-]?\d+))?$/.exec(p);
     if (!x) return p;
-    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = all.slice(lead).replace(/0+$/, '');
+    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = QalcCore.numbers.cutZeros(all.slice(lead));
     if (!digits) return '0';
     const e = x[2].length - lead - 1 + (x[4] ? Number(x[4]) : 0); // (the value is d.ddd × 10^e) // num-ok: count
     // (written in the engine's form, then grouped in the number format by groupedNum)

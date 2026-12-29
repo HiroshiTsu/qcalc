@@ -803,7 +803,7 @@
     const e = /E[−-]?\d+$/.exec(num), exp = e ? e[0] : '', mant = e ? num.slice(0, e.index) : num;
     const k = mant.indexOf(NF.dec);
     if (k < 0) return num;
-    const f = mant.slice(k + 1).replace(/[0  ]+$/, '');
+    const f = QalcCore.numbers.cutZeros(mant.slice(k + 1), '0\u202f\u2009');
     return (f ? mant.slice(0, k + 1) + f : mant.slice(0, k)) + exp;
   }
   // a number as nodes: the groups with a place to break after the sign between them (",", "." or a narrow space: the

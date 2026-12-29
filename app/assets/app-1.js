@@ -4408,7 +4408,7 @@
     const e = /E[−-]?\d+$/.exec(num), exp = e ? e[0] : '', mant = e ? num.slice(0, e.index) : num;
     const k = mant.indexOf(NF.dec);
     if (k < 0) return num;
-    const f = mant.slice(k + 1).replace(/[0  ]+$/, '');
+    const f = QalcCore.numbers.cutZeros(mant.slice(k + 1), '0\u202f\u2009');
     return (f ? mant.slice(0, k + 1) + f : mant.slice(0, k)) + exp;
   }
   // a number as nodes: the groups with a place to break after the sign between them (",", "." or a narrow space: the
@@ -8902,7 +8902,7 @@
     if (!m) return !/\d\.\d/.test(t) || null; // (an exact form: 4440π mm³)
     const e = (m[3] || '0').replace('−', '-'), unit = m[4] ? ' × (1 ' + m[4].trim() + ')' : '';
     // ((2.2.1, NG-5) the zeros at the end of a whole number may be those of its rounding, 4912670 m² for 4912666.3 (its first two digits are not))
-    const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(/0*$/.exec(m[1])[0].length, m[1].replace(/\D/g, '').length - 2)));
+    const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(m[1].length - QalcCore.numbers.cutZeros(m[1]).length, m[1].replace(/\D/g, '').length - 2)));
     // ((2.3.1) a number that is said to be the whole answer (no ≈): less than a unit, 2 + 3 is not 6)
     const near = /≈/.test(String(text)) || m[2] ? '1.01' : '0.999';
     const r = await lineAgain(`abs((${value}) − (${t})) ≤ ${near} × 10^(${e} − (${places}))${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
@@ -9727,7 +9727,7 @@
   function vtText(n, d) {
     const neg = n < 0n, a = (neg ? -n : n).toString().padStart(d + 1, '0');
     let t = d ? a.slice(0, -d) + '.' + a.slice(-d) : a;
-    if (d) t = t.replace(/0+$/, '').replace(/\.$/, '');
+    if (d) t = QalcCore.numbers.cutZeros(t).replace(/\.$/, '');
     return (neg && t !== '0' ? '-' : '') + t;
   }
   // the x values in the engine's form, or { msg }
@@ -11745,6 +11745,7 @@
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
+    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, at: exprEl.selectionStart, steps: QC.steps.take() } : null;
     if (!histEdit) histEdit = { h, keep: exprEl.value, steps: QC.steps.take() };
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
@@ -11756,7 +11757,8 @@
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
-    QC.steps.begin(); // (↶: what is typed for this line)
+    QC.steps.begin(); // (↶: what is typed for this line; before it, what was being typed for another one, Q-11)
+    if (left) QC.steps.leave(() => { if (!histEdit || history.indexOf(left.h) < 0) return; startHistEdit(left.h); exprEl.value = left.v; exprEl.setSelectionRange(left.at, left.at); QC.steps.give(left.steps); exprChanged(); });
     exprChanged();
     markEditing();
     refreshSteps();
@@ -15698,19 +15700,19 @@
     let out;
     if (point > 21 || point < -20) {
       let mant = digits[0] + (digits.length > 1 ? '.' + digits.slice(1) : '');
-      if (!zeros) mant = mant.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+      if (!zeros) mant = mant.replace(/\.\d+$/, QalcCore.numbers.cutPoint);
       out = mant + 'E' + (point - 1);
     } else {
       let int, frac;
       if (point <= 0) { int = '0'; frac = '0'.repeat(-point) + digits; } else if (point >= digits.length) { int = digits + '0'.repeat(point - digits.length); frac = ''; } else { int = digits.slice(0, point); frac = digits.slice(point); }
-      if (!zeros) frac = frac.replace(/0+$/, '');
+      if (!zeros) frac = QalcCore.numbers.cutZeros(frac);
       out = int + (frac ? '.' + frac : '');
     }
     return (neg && /[1-9]/.test(out.replace(/E.*/, '')) ? '-' : '') + out;
   }
   // a JavaScript number as the digits it has (16 significant digits, without the zeros at their end that
   // toPrecision adds: 1 is "1", not "1.000000000000000"; then rounded as a string)
-  const jsDigits = (v) => (Object.is(v, -0) ? '0' : Number(v).toPrecision(16).replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1'));
+  const jsDigits = (v) => (Object.is(v, -0) ? '0' : Number(v).toPrecision(16).replace(/\.\d+(?=e|$)/, QalcCore.numbers.cutPoint));
   // a plain number (engine form) grouped in the number format: 1,234.5 / 1.234,5 / 1 234,5
   function groupedNum(s) {
     if (s === null || s === undefined) return '';
@@ -15786,7 +15788,7 @@
         const mag = (d) => (d.m < 0n ? -d.m : d.m).toString().length + d.e, n = Math.max(0, mag(x.d) - mag(x.n) + 1) + 25;
         t = QalcCore.numbers.decQuotText(x.n, x.d, n);
         cut = t.length - t.indexOf('.') - 1 > n; // (a remainder: the digit after the n decimals)
-        if (!cut) t = t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); // (a quotient that ends, without the zeros after it: 0.125)
+        if (!cut) t = t.replace(/\.\d+$/, QalcCore.numbers.cutPoint); // (a quotient that ends, without the zeros after it: 0.125)
       } else t = decText(x);
     }
     const r = digitsRule(key, auto, kind, 'js');
@@ -15805,7 +15807,7 @@
     // (the point in a group of its own: \d*\.?\d* took a time growing with the square of a run of digits, tests/perf/regex-scan.cjs)
     const x = /^(-?)(\d*)(?:\.(\d*))?(?:E([+-]?\d+))?$/.exec(p);
     if (!x) return p;
-    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = all.slice(lead).replace(/0+$/, '');
+    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = QalcCore.numbers.cutZeros(all.slice(lead));
     if (!digits) return '0';
     const e = x[2].length - lead - 1 + (x[4] ? Number(x[4]) : 0); // (the value is d.ddd × 10^e) // num-ok: count
     // (written in the engine's form, then grouped in the number format by groupedNum)
@@ -17524,7 +17526,7 @@
     // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50)
     const v = histArith(t, wide), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
     if (!v || !r) return false;
-    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : /0*$/.exec(m[1])[0].length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
+    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : m[1].length - QalcCore.numbers.cutZeros(m[1]).length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
     if (-low > QalcCore.numbers.LIMITS.input || ue - low > QalcCore.numbers.LIMITS.input) return false; // (a power of ten too large to make)
     const p10 = (k) => 10n ** BigInt(k); // num-ok: count (places, bounded above)
     const a = v[0] * p10(-low), b = r.m * p10(r.e - low) * v[1], u = p10(ue - low) * v[1];
