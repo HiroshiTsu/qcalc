@@ -1592,7 +1592,7 @@ if(abs(two-2n*up(p,least))>one(p)||(w&&abs(wide-2n*up(w,least))>one(w))||!wide)r
 const drop=Math.max(0,(wide/2n).toString().length-6),q=10n**BigInt(drop),x=least+drop-Number(e.slice(1).replace('−','-')),to=(v)=>{const n=((abs(v)+q)/(2n*q)).toString(),s=n.padStart(-x+1,'0');
 return(x>0?n+'0'.repeat(x):bare(x?s.slice(0,x)+'.'+s.slice(x):s))+e};
 return(two<0n?'−':'')+to(two)+'±'+to(wide)}
-const bareIn=(t)=>(/\d0(?!\d)/.test(t)?t.replace(/(?<![\d.])\d+\.\d+/g,bare):t);
+const bareIn=(t)=>(/\d0(?!\d)/.test(t)?t.replace(/0x[\dA-F]+\.[\dA-F]+|(?<![\d.])\d+\.\d+/g,(d)=>(d[1]==='x'?d.replace(/\.?0+$/,''):bare(d))):t);
 function padSure(dec,known,prec){const p=parse(dec);
 if(!p||p.d===0n||!(prec>0))return dec;
 const have=abs(p.d).toString().length,room=Math.min(prec,20000)-have;

@@ -32,6 +32,8 @@ test('WD4 as it was: enough digits, 0, no decimal', () => {
 });
 test('WD5 without the zeros', () => {
   assert.equal(bareIn('20.110000 + 1200.0i ≈ 1.50E3 x100'), '20.11 + 1200i ≈ 1.5E3 x100'); assert.equal(bareIn('1.2.30'), '1.2.30');
+  // (BS-2: a number of base 16, whose digits are letters too: only the zeros at its very end go)
+  for (const [t, e] of [['0x1.57870C4592', '0x1.57870C4592'], ['0x3.70EE56F1D0', '0x3.70EE56F1D'], ['0x10.000 + 0x12.570 × i', '0x10 + 0x12.57 × i'], ['0xB1.50E0±0x0.0010', '0xB1.50E±0x0.001'], ['0xF0.10', '0xF0.1'], ['0x100', '0x100'], ['01.2570±00.0010', '01.257±00.001']] as const) assert.equal(bareIn(t), e, t);
   for (const [a, b] of [['1.13000', '1.13'], ['1200000.000', '1200000'], ['−2.500E−30', '−2.5E−30'], ['120', '120'], ['5.0E3', '5E3'], ['0', '0'], ['1.10', '1.1'], ['10E5', '10E5']] as const) assert.equal(bare(a), b);
 });
 test('WD6 200,000 digits: in a moment', () => {
