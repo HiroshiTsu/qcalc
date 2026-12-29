@@ -16,8 +16,16 @@ export function above(rows: Rows, nm: string, to: number): number {
   for (let j = to - 1; j >= 0; j--) if (defName(String(rows[j]!.expr)) === nm) return j;
   return -1;
 }
+/**
+ * The names that the text e goes on from, in it and as the engine read it (uses). The one place that says so: the arguments of a function are names of its own line alone, x of f(x) := k x + 1
+ * is no x of another line (Q-2, ChatGPT's review of 2.4.0: with x := 9 below it, the function was said to have lost its x, and f(3) was not worked out again).
+ */
+export function namesOf(e: string, uses?: Parameters<typeof lineUses>[1]): string[] {
+  const d = defines(String(e)), args = argsOf(d && d.args);
+  return lineUses(rightOf(String(e)), uses).names.filter((nm) => args.indexOf(nm) < 0);
+}
 /** The names a line goes on from. */
-export const used = (h: Row): string[] => lineUses(rightOf(String(h.expr)), h.uses).names;
+export const used = (h: Row): string[] => namesOf(String(h.expr), h.uses);
 /** Is it the definition of a function? */
 export const isFunction = (e: string): boolean => { const d = defines(String(e)); return !!d && d.args !== null; };
 /** The names in the definition of line k; of one that goes on from itself (total := total + 1) also those of the definition above it, total := rate × 2: the engine has it as rate × 2 + 1 (HC-2). */
@@ -26,16 +34,13 @@ export function inDefinition(rows: Rows, k: number, nm: string): string[] {
   return u.filter((x) => x !== nm).concat(up >= 0 ? inDefinition(rows, up, nm) : []);
 }
 
-/** The names in the definition of line k that are looked up when nm is used: not the arguments of a function. */
-const inner = (rows: Rows, k: number, nm: string): string[] => { const d = defines(String(rows[k]!.expr)), args = argsOf(d && d.args); return inDefinition(rows, k, nm).filter((x) => args.indexOf(x) < 0); };
-
 /**
  * The names a line at place i needs, as [name, the line that defines it there], what a definition needs before it. A variable is what it was given, c := a × 3, with the a of now, as a
  * function is (the engine keeps the expression: after a := 10, c is 30): so the names in both are those of place i too.
  */
 export function at(rows: Rows, i: number, names: readonly string[]): [string, number][] {
   const seen = new Set<string>(), out: [string, number][] = [];
-  const add = (l: readonly string[]): void => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = above(rows, nm, i); if (k >= 0) { add(inner(rows, k, nm)); out.push([nm, k]); } } };
+  const add = (l: readonly string[]): void => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = above(rows, nm, i); if (k >= 0) { add(inDefinition(rows, k, nm)); out.push([nm, k]); } } };
   add(names);
   return out;
 }
@@ -63,7 +68,7 @@ export function gone(rows: Rows, i: number, names: readonly string[], h: Row | u
     for (const nm of l) {
       if (seen.has(nm)) continue;
       seen.add(nm);
-      const k = above(rows, nm, i), f = k < 0 ? (lost(nm) ? nm : '') : look(inner(rows, k, nm));
+      const k = above(rows, nm, i), f = k < 0 ? (lost(nm) ? nm : '') : look(inDefinition(rows, k, nm));
       if (f) return f;
     }
     return '';
