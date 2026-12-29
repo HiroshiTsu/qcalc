@@ -312,10 +312,12 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Ekspresi atau jawaban yang panjang terlipat di tepi kanan (notasi matematika juga, di + − × ÷ = terluar, tidak pernah di dalam pecahan, akar, atau tanda kurung). Matriks tidak dilipat: ukurannya mengecil, atau digulir ke samping dengan jari (tepi yang memudar menunjukkan masih ada bagian yang tersembunyi). Dengan [[Wrap]] di setelan, baris bisa dilipat setelah sejumlah karakter yang dihitung sebagai digit (bisa lebih panjang dari layar dan digulir ke samping; teks yang lebih besar tetap memakai jumlah itu), atau tidak pernah dilipat dan digulir ke samping. Untuk membacanya utuh dan besar, ketuk ⤢ di atas kolom input, ⤢ di kiri baris yang memakan dua baris atau lebih atau melewati tepi, atau [[View in full]] di ⋯ suatu baris: tampilannya memenuhi layar (dua jari memperbesar atau memperkecil, satu jari menggulir, Kembali menutupnya). Di sana, [[Edit expression]] mengeditnya dengan huruf besar, dengan jawabannya tepat di bawah; [[Done]] menaruhnya di baris dan menghitungnya ulang (atau kembali ke kolom input, jika dibuka dari sana); [[Cancel]] atau Kembali membiarkannya seperti semula.
 
 ## undo | Menghapus dan mengurungkan
-:what: ⌫ menghapus satu karakter, AC mengosongkan kolom input. Tepat setelah itu, [[Undo]] di atas kolom input mengembalikannya.
+:what: ⌫ menghapus satu karakter, AC mengosongkan kolom input. ↶ di atas kolom input membatalkan ketikan satu tombol setiap kali, dan ↷ mengembalikannya.
 :step: ⌫ menghapus karakter sebelum kursor; tahan untuk terus menghapus.
-:step: AC mengosongkan kolom input, dan [[Undo]] tampil di atasnya.
-:step: [[Undo]] mengembalikan ekspresinya.
+:step: ↶ tampil begitu Anda mengetik. Setiap ketukan membatalkan hasil satu tombol: karakter, fungsi, saran, tempelan, kotak pecahan, atau jawaban yang diambil dari riwayat. Anda bisa mundur sampai 100 langkah.
+:step: Jika mundur terlalu jauh, tekan ↷.
+:step: AC mengosongkan kolom input, dan [[Undo]] tampil di atasnya: tekan, dan ekspresinya kembali.
+:tip: Dengan papan ketik, Ctrl+Z dan Ctrl+Y berfungsi sama. Setelah [[!=]], langkahnya dimulai dari awal.
 :tip: Baris yang dihapus dari riwayat juga bisa dikembalikan selama beberapa detik dengan [[Undo]] di bagian bawah layar.
 
 ## number-format | Format angka: tanda desimal
@@ -351,12 +353,12 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Ketukan pada nomor di kiri baris (#12) menaruh #12 ke ekspresi sebagai pengganti nilainya, seperti menunjuk sel di spreadsheet ([Nomor baris dan #12](#hist-refs)).
 
 ## edit-line | Mengedit baris riwayat
-:what: Ketuk ekspresi suatu baris (yang kecil di atas jawabannya), atau [[Edit expression]] di ⋯ baris itu, untuk mengeditnya. Ekspresi masuk ke kolom input, dengan pita “Mengedit #12” di atasnya (12: nomor baris). Riwayat digulir sehingga baris dan jawabannya tetap terlihat.
-:step: Ubah ekspresi lalu tekan [[!=]]. Baris mendapat ekspresi dan jawaban baru di tempat yang sama. ★ dan catatan singkat tetap ada, dan menu ⋯ menampilkan waktu perubahan di samping waktu baris itu.
-:step: Selama Anda mengetik, baris menampilkan ekspresi dan jawaban barunya di tempatnya, dengan baris semula dalam huruf abu-abu kecil di bawahnya (“Sebelumnya: …”). Baris bisa diedit di baris itu sendiri atau di kolom di bawah: ketuk ekspresi di baris untuk menaruh kursor di sana, dan tombol, ◀ ▶, ⌫, ⌨, menempel, serta ketukan pada jawaban lain bekerja di sana; ketuk kolom untuk melanjutkan mengetik di sana. Yang diketik di satu tempat langsung tampil di tempat lain. Riwayat sendiri baru berubah saat Anda menekan [[!=]].
+:what: Ketuk ekspresi suatu baris (yang kecil di atas jawabannya), atau [[Edit expression]] di ⋯ baris itu, untuk mengeditnya. Ekspresi masuk ke kolom input, dengan nomor baris (#12) dan tombol [[Replace]], [[!Baris baru]], dan [[Cancel]] di atasnya. Riwayat digulir sehingga baris itu tetap terlihat.
+:step: Ubah ekspresi lalu tekan [[Replace]] (atau [[!=]]). Baris mendapat ekspresi dan jawaban baru di tempat yang sama. ★ dan catatan singkat tetap ada, dan menu ⋯ menampilkan waktu perubahan di samping waktu baris itu.
+:step: Selama Anda mengetik, di tempat baris itu tampil kotak berisi ekspresi, dengan baris semula dalam huruf abu-abu kecil di bawahnya (“Sebelumnya: …”). Jawaban barunya tampil di bawah kolom input. Baris bisa diedit di baris itu sendiri atau di kolom di bawah: ketuk ekspresi di baris untuk menaruh kursor di sana, dan tombol, ◀ ▶, ⌫, ⌨, menempel, serta ketukan pada jawaban lain bekerja di sana; ketuk kolom untuk melanjutkan mengetik di sana. Yang diketik di satu tempat langsung tampil di tempat lain. Riwayat sendiri baru berubah saat Anda menekan [[Replace]] atau [[!=]].
 :step: “[[Edited]]” dan [[Undo]] tampil selama beberapa detik. [[Undo]] mengembalikan ekspresi dan jawaban seperti semula.
 :step: Jika baris di bawahnya memakai jawaban baris ini (ans atau #12) atau variabel yang didefinisikannya, aplikasi menanyakan apakah baris-baris itu dihitung ulang (“Juga 2 baris di bawah”) atau [[Only this line]]. Baris yang dihitung ulang berkedip sebentar, dan [[Undo]] juga mengembalikannya. Dengan [[Only this line]], baris di bawahnya mendapat catatan bahwa jawabannya mungkin sudah tidak sesuai. [[Cancel]] tidak mengubah apa pun: ekspresi baru tetap di kolom dan Anda lanjut mengedit. Variabel atau ans dengan pangkat (x², ans²) juga dihitung sebagai dipakai.
-:step: Untuk menghitungnya sebagai baris baru di bawah, tekan [[As a new line]] di pita, lalu [[!=]]. [[Cancel]] di pita, AC, tombol kembali, atau Esc menghentikan pengeditan tanpa mengubah apa pun (tips saat pertama kali juga menyebutkannya).
+:step: Untuk menyimpan baris itu dan menghitung ekspresinya sebagai baris baru di bawah, tekan [[!Baris baru]], lalu [[!=]]. [[Cancel]], AC, tombol kembali, atau Esc menghentikan pengeditan tanpa mengubah apa pun.
 :tip: Baris tetap memakai satuan sudut (derajat, radian) saat ia dihitung. Pengeditan, penghitungan ulang baris di bawahnya, dan jumlah digit lain memakai satuan itu, dan pita memberitahukannya. Baris yang dihitung sebelum 1.16 memakai satuan yang disetel sekarang; dengan fungsi sudut, pita memberitahukannya.
 :tip: Setelan lain (basis dan sejenisnya) adalah setelan saat ini. Baris yang dihitung dalam basis lain memberitahukannya di pita dan memakai basis saat ini.
 :tip: Menghapus baris yang sedang diedit, atau menghapus riwayat, mengakhiri pengeditan; ekspresi di kolom lalu dihitung sebagai baris baru.

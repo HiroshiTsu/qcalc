@@ -312,10 +312,12 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Uma expressão ou resposta longa quebra na borda direita (também a notação matemática, no seu + − × ÷ = mais externo, nunca dentro de uma fração, de uma raiz ou de parênteses). Uma matriz não quebra: fica menor, ou rola de lado com o dedo (uma borda esmaecida mostra onde há mais escondido). Com [[Wrap]] nas configurações, as linhas podem quebrar depois de um número de caracteres, contados como dígitos (podem ser mais longas que a tela e rolar de lado; um texto maior mantém o número), ou nunca quebrar e rolar de lado. Para ler tudo em tamanho grande, toque em ⤢ acima do campo de entrada, em ⤢ à esquerda de uma linha que ocupa duas linhas ou mais ou passa da borda, ou em [[View in full]] no ⋯ de uma linha: ela ocupa a tela toda (dois dedos aumentam ou diminuem, um dedo rola, Voltar fecha). Ali, [[Edit expression]] a edita em letras grandes, com a resposta logo embaixo; [[Done]] a coloca na linha e recalcula (ou de volta no campo de entrada, quando aberta de lá); [[Cancel]] ou Voltar a deixa como estava.
 
 ## undo | Apagar e desfazer
-:what: ⌫ apaga um caractere, AC esvazia o campo de entrada. Logo depois, [[Undo]] acima do campo traz de volta.
+:what: ⌫ apaga um caractere, AC esvazia o campo de entrada. ↶ acima do campo desfaz o que você digitou, uma tecla por vez, e ↷ refaz.
 :step: ⌫ apaga o caractere antes do cursor; segure para continuar apagando.
-:step: AC esvazia o campo de entrada, e [[Undo]] aparece acima dele.
-:step: [[Undo]] traz a expressão de volta.
+:step: ↶ aparece assim que você digita. Cada toque desfaz o que uma tecla fez: um caractere, uma função, uma sugestão, um texto colado, a caixa de uma fração, uma resposta trazida do histórico. Dá para voltar até 100 passos.
+:step: Se voltou demais, toque em ↷.
+:step: AC esvazia o campo de entrada, e [[Undo]] aparece acima dele: toque nele e a expressão volta.
+:tip: Com um teclado, Ctrl+Z e Ctrl+Y fazem o mesmo. Depois de [[!=]], os passos começam de novo.
 :tip: Uma linha apagada do histórico também pode voltar por alguns segundos com [[Undo]] na parte de baixo da tela.
 
 ## number-format | Formato dos números: o separador decimal
@@ -351,12 +353,12 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Um toque no número à esquerda de uma linha (#12) coloca #12 na expressão em vez do valor, como apontar para uma célula numa planilha ([Números das linhas e #12](#hist-refs)).
 
 ## edit-line | Editar uma linha do histórico
-:what: Toque na expressão de uma linha (a pequena acima da resposta), ou em [[Edit expression]] no ⋯ dela, para editar essa linha. A expressão vai para o campo de entrada, com a faixa “Editando #12” acima (12: o número da linha). O histórico rola para que a linha e sua resposta fiquem à vista.
-:step: Mude a expressão e pressione [[!=]]. A linha recebe a nova expressão e a nova resposta no mesmo lugar. A ★ e a nota curta ficam, e o menu ⋯ mostra o horário da alteração ao lado do horário da linha.
-:step: Enquanto você digita, a linha mostra no lugar dela a expressão e sua nova resposta, com a linha como era em letras cinza pequenas embaixo (“Antes: …”). Uma linha pode ser editada na própria linha ou no campo de baixo: toque na expressão na linha para colocar o cursor ali, e as teclas, ◀ ▶, ⌫, ⌨, colar e toques em outras respostas funcionam ali; toque no campo para continuar digitando lá. O que é digitado em um aparece na hora no outro. O histórico só muda quando você pressiona [[!=]].
+:what: Toque na expressão de uma linha (a pequena acima da resposta), ou em [[Edit expression]] no ⋯ dela, para editar essa linha. A expressão vai para o campo de entrada, com o número da linha (#12) e os botões [[Replace]], [[!Nova linha]] e [[Cancel]] acima. O histórico rola para que a linha fique à vista.
+:step: Mude a expressão e pressione [[Replace]] (ou [[!=]]). A linha recebe a nova expressão e a nova resposta no mesmo lugar. A ★ e a nota curta ficam, e o menu ⋯ mostra o horário da alteração ao lado do horário da linha.
+:step: Enquanto você digita, a linha mostra no lugar dela uma caixa com a expressão, com a linha como era em letras cinza pequenas embaixo (“Antes: …”). A nova resposta aparece embaixo do campo de entrada. Uma linha pode ser editada na própria linha ou no campo de baixo: toque na expressão na linha para colocar o cursor ali, e as teclas, ◀ ▶, ⌫, ⌨, colar e toques em outras respostas funcionam ali; toque no campo para continuar digitando lá. O que é digitado em um aparece na hora no outro. O histórico só muda quando você pressiona [[Replace]] ou [[!=]].
 :step: “[[Edited]]” e [[Undo]] aparecem por alguns segundos. [[Undo]] traz de volta a expressão e a resposta como eram.
 :step: Quando as linhas de baixo usam a resposta desta linha (ans ou #12) ou uma variável que ela define, o app pergunta se deve recalculá-las (“Também as 2 linhas abaixo”) ou [[Only this line]]. As linhas recalculadas piscam por um instante, e [[Undo]] as desfaz também. Com [[Only this line]], as linhas de baixo ganham uma nota de que a resposta delas pode estar desatualizada. [[Cancel]] não muda nada: a nova expressão fica no campo e você continua editando. Uma variável ou ans com uma potência (x², ans²) também conta como usada.
-:step: Para calcular como uma nova linha embaixo, pressione [[As a new line]] na faixa e depois [[!=]]. [[Cancel]] na faixa, AC, o botão Voltar ou Esc param a edição sem mudar nada (a dica da primeira vez também diz isso).
+:step: Para manter a linha e calcular a expressão como uma nova linha embaixo, pressione [[!Nova linha]] e depois [[!=]]. [[Cancel]], AC, o botão Voltar ou Esc param a edição sem mudar nada.
 :tip: Uma linha mantém a unidade de ângulo (graus, radianos) com que foi calculada. A edição, o recálculo das linhas de baixo e os outros dígitos usam essa unidade, e a faixa avisa. Linhas calculadas antes da 1.16 usam a unidade definida agora; com uma função de ângulos, a faixa avisa.
 :tip: As outras configurações (a base e parecidas) são as de agora. Uma linha calculada em outra base avisa na faixa e recebe a base de agora.
 :tip: Apagar a linha em edição, ou apagar o histórico, encerra a edição; a expressão no campo é então calculada como uma nova linha.
