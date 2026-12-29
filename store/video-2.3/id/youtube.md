@@ -1,6 +1,6 @@
 # YouTube — QCalc 2.3.1, the long video (id)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/id/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-voice.mp4` (with the narration, D-229 to D-231), the subtitle file `subtitles.srt`. The cover is `store/growth-1226/id/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
@@ -33,4 +33,6 @@ Ada juga riwayat bernomor: ketik #4 + 11% dan pakai lagi setiap hasil, seperti d
 Layar dan hasilnya berasal dari aplikasi versi 2.3.1. Kurs yang dipakai adalah kurs 28 Desember 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+
+Narasinya menggunakan suara sintetis.
 ```

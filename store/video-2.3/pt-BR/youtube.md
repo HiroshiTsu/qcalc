@@ -1,6 +1,6 @@
 # YouTube — QCalc 2.3.1, the long video (pt-BR)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/pt-BR/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-voice.mp4` (with the narration, D-229 to D-231), the subtitle file `subtitles.srt`. The cover is `store/growth-1226/pt-BR/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
@@ -33,4 +33,6 @@ Você também vai ver o histórico numerado: digite #4 + 10% e reutilize qualque
 As telas e os resultados são do próprio aplicativo, versão 2.3.1. O câmbio é o de 27 de dezembro de 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+
+A narração é uma voz sintetizada.
 ```

@@ -1,6 +1,6 @@
 # YouTube — QCalc 2.3.1, the long video (ko)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/ko/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-voice.mp4` (with the narration, D-229 to D-231), the subtitle file `subtitles.srt`. The cover is `store/growth-1226/ko/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
@@ -33,4 +33,6 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 화면과 답은 앱(2.3.1)에 실제로 표시된 것입니다. 환율은 2026년 12월 28일 기준입니다.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+
+내레이션은 합성 음성입니다.
 ```

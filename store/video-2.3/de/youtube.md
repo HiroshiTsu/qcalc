@@ -1,6 +1,6 @@
 # YouTube — QCalc 2.3.1, the long video (de)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/de/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-voice.mp4` (with the narration, D-229 to D-231), the subtitle file `subtitles.srt`. The cover is `store/growth-1226/de/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
@@ -33,4 +33,6 @@ Dazu der nummerierte Verlauf: #4 + 19% eintippen und jedes Ergebnis weiterverwen
 Bildschirmansichten und Ergebnisse stammen aus der App selbst, Version 2.3.1. Der Wechselkurs ist der vom 28. Dezember 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+
+Die Sprecherstimme ist synthetisch.
 ```

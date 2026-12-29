@@ -1,6 +1,6 @@
 # YouTube — QCalc 2.3.1, the long video (zh-TW)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/zh-TW/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-voice.mp4` (with the narration, D-229 to D-231), the subtitle file `subtitles.srt`. The cover is `store/growth-1226/zh-TW/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
@@ -33,4 +33,6 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 畫面與答案都來自 2.3.1 版的應用程式本身。匯率為 2026年12月28日的匯率。
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+
+旁白為語音合成。
 ```

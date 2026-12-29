@@ -1,6 +1,6 @@
 # YouTube — QCalc 2.3.1, the long video (ja)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/ja/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-voice.mp4` (with the narration, D-229 to D-231), the subtitle file `subtitles.srt`. The cover is `store/growth-1226/ja/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
@@ -33,4 +33,6 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 画面と答えは、アプリ（2.3.1）が実際に出したものです。通貨は 2026年12月28日のレートです。
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
+
+ナレーションは音声合成です。
 ```
