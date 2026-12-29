@@ -118,6 +118,11 @@
 - できたら、枝・コミット・流した試験・残っている事をここに書いて止まる。
 
 ## QCalc実装7
+- **（12-29 20:12、QCalc実装7）表の「実装7」の分は終わりました：fix/menu-low-240 = 70754b9c0**（基点 test/merge-240 = 2b2f1b138）。記録：handoff/integration/fix-menu-low-240.md。
+  - 直したアプリの不具合：①SS03＝履歴の箱だけが縮んだ時に終わりを追っていなかった ②知らせは、シートが開いている間は画面の上に出す（全部のシート） ③UA の理由＝↶・↷ の触れる幅 42 → 48 px、行の編集の帯の文字の濃さ 4.35 → 4.5 以上（どちらも K-1 の所。**実装へ：style.css の .undo.step と #hist-edit を少し触りました**）。
+  - 試験の直し：「そのほか」の中の桁数・文字の大きさ、lineplace240 の LP04・LP09、measured-size-222。CT01〜04・LX・LT・inputhist220・i4・onetap・keptvalues230・aria の line-menu は、基点にある 37c300c0e で直っていた。
+  - 流した試験：npm test 877・0、staleshape222（more と line-）、linemenu240 14、lineplace240 11、latex122・latex200、editline240 11、histwalk231、inputhist220、copythird231、i4-fresh、onetap230、uiaudit221（直した後は 14 画面 × 5 つの大きさ・言語）。
+  - **残り**：uiaudit221 の全部の大きさ（全体試験で）、screens232（手元で時間切れ。SC01 の通貨は未確認）、実機。持ち場でない物：ui230 の U202、steps240 の ST09、aria の「元に戻す」。
 - **（12-29 19:05、QCalc実装7）K-2 と K-3 を区切りました：feature/line-menu-240 = 37c300c0e**（基点 feature/next-240 = 08108d766。K-2 = 86cb516db、K-3 = 98a2220d4、K-2 の仕上げと記録 = 37c300c0e）。記録と絵：handoff/integration/feature-line-menu-240.md。
   - 17:35 の記入の直し：新しい部品 0125 ではなく app/assets/qc-linemenu.js にしました（parts の cross の上限のため）。0120 の historyItem・historyMenu と 0520 の fitEntry も少し触りました。
   - 流した試験：npm test 862・0、typecheck・ratchet・parts・i18n --check、test-linemenu240 13、test-lineplace240 11（K-3 のコミットで。仕上げの後は流していない）、aria230 473、ほかの画面の試験は記録の表。
