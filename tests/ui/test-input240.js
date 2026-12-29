@@ -7,6 +7,7 @@
 //   IP06 3 h a min is 180 min (AN-3): the unit was lost, 180
 //   IP07 two values side by side in a row, one of them 1E9, stay two (G-1): mean([1E9 2]) was 1,000,000,002
 //   IP08 x is a letter in all of an expression (G-2): diff(2 x 3, x) was 0, the integral 6x, solve without an answer; 2 x 3 alone is 6
+//   IP09 the key of the decimal comma tapped twice (1,,5) is said to miss a value; it was [1 0,5] and a line of the history
 //   IP-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-input240.js
 const ARGS = require('../lib/testrun.cjs');
@@ -40,6 +41,8 @@ const BASE = ARGS.base(8877), C = counter();
       for (const [id, t, want] of rows2) { const z = await H.calc(t); C.check(id, t, want.test(z.shown), z.shown); }
       const r = await H.calc('3 h a min'); C.check('IP06', '3 h a min', /^= 180 min$/.test(r.shown), r);
     }
+    if (lang === 'de') { const all = []; for (const t of ['1,,5', '3×1,,5+2']) { await put(p, t, t.length); await key(p, '='); await sleep(900); const z = await at(p), m = await p.evaluate(() => document.getElementById('msg').textContent); if (z[2] !== 0 || z[3] || !m.includes(',,')) all.push([t, z, m]); }
+      C.check('IP09', 'the comma twice', !all.length, all); }
     await H.ctx.close();
   }
   C.check('IP--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
