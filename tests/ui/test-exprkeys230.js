@@ -166,7 +166,7 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
   await run('EK08', async () => {
     const H = await graph('2D'), p = H.page, got = {};
     await H.put('x'); await p.evaluate(() => window.qalcBack()); await sleep(500); got.back = [(await H.is()).pad, await p.evaluate(() => !!document.querySelector('.panel.open'))];
-    await H.put('x'); await p.locator('.fieldpad .kb-fold').click(); await sleep(500); got.fold = [(await H.is()).pad, await p.evaluate(() => !!document.querySelector('.panel.open'))];
+    await H.put('x'); await p.locator('.fieldpad .kb-fold').click(); await sleep(500); for (let i = 0; i < 10 && (await H.is()).pad; i++) await sleep(300); got.fold = [(await H.is()).pad, await p.evaluate(() => !!document.querySelector('.panel.open'))];
     await p.setViewportSize({ width: 411, height: 560 }); await H.put('x^3'); await p.locator('.fp-do').click(); await sleep(3000); got.kept = await H.kept(['plot.exprs']);
     await p.setViewportSize({ width: 411, height: 891 }); await H.back(); await sleep(500);
     const press = (k) => p.evaluate((k) => Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === k).click(), k); // text-ok: a key

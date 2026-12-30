@@ -6,7 +6,7 @@
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-input250.js [--do 1,3,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), taps = require('./lib-taps240.js');
-const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10').split(','), C = counter('IN');
+const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').split(','), C = counter('IN');
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('IN' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('IN' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 700)); } };
   const page = async (o) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 740 }, o)); await sleep(700); return H; };
@@ -34,6 +34,12 @@ const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10').split(
     const r10 = await p.evaluate(async () => { const F = QC.fold, w = (n) => new Promise((q) => setTimeout(q, n)); F.set(true); const a = F.by; F.set(true); const io = F.io, was = io.screen; let on = 'easy'; F.io = Object.assign({}, io, { screen: () => on }); F.screen(); const b = F.by; F.set(true, 'scroll'); const c = F.by; on = was(); F.screen(); const d = F.by; F.scrolled(true, 0, 500); await w(100); const e = F.by; F.io = io; return [a, b, c, d, e]; });
     await H.ctx.close();
     return [JSON.stringify(r08) === '["f(x)=x^",2,true]' && r10.join() === 'hand,,scroll,hand,hand', { r08, r10 }];
+  });
+  // (R11) IN11: what was selected is selected after the page is opened again, and typed over
+  await part('11', 'a selection kept over a new start', async () => {
+    const H = await page({}), p = H.page; await p.locator('#expr').fill('12+345678'); await sleep(300); await p.evaluate(() => { document.getElementById('expr').setSelectionRange(3, 9); window.qalcPause(); }); await sleep(300);
+    const store = await H.kept(['draft', 'draftat', 'draftto']); await H.ctx.close(); const N = await page({ store }), s = await N.page.evaluate(() => { const e = document.getElementById('expr'); return [e.value, e.selectionStart, e.selectionEnd]; }); await N.ctx.close();
+    return [JSON.stringify(s) === '["12+345678",3,9]', { s, store }];
   });
   await part('2', 'two boxes, and ▶ from one to the other', async () => {
     const got = {};

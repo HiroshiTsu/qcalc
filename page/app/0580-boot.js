@@ -348,7 +348,8 @@
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
         const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
-        exprEl.setSelectionRange(n, n);
+        const to = store.kept('qalc.draftto', n); // ((2.5.0, ChatGPT's review of 12-30, R11) what was selected is selected: the last number, and 9 typed on it, came back as 9 before it)
+        exprEl.setSelectionRange(n, Number.isSafeInteger(to) && to > n && to <= draft.length ? to : n);
           QC.steps.begin();
       }
     });

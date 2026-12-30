@@ -162,7 +162,7 @@ export function decimalOnly(typed: string, shown: string): string {
   const m = /^((?:= )?[^=≈"]*=) ([^=≈"]*\d\)?\s*\/\s*\(?\d[^=≈"]*) = ([^=≈"√π]+)$/.exec(shown);
   if (!m || /\/\s*\(?\d| or /.test(m[3]!)) return shown;
   const a = asked(typed);
-  return /[%‰‱]|\d[eE][−-]\d|(?<![\p{L}\p{N}_])per(?:cent|mille)(?![\p{L}\p{N}_])/u.test(outsideTexts(typed)) || (!!a && a.decimal) ? m[1] + ' ' + m[3]! : shown;
+  return /[%‰‱]|\d[eEᴇ][−-]\d|(?<![\p{L}\p{N}_])per(?:cent|mille)(?![\p{L}\p{N}_])/u.test(outsideTexts(typed)) || (!!a && a.decimal) ? m[1] + ' ' + m[3]! : shown;
 }
 const AFTER_ROOT = /[\p{L}\p{N}_.,(^!%‰‱°′″'"√∛²³¹⁰⁴-⁹⁻]/u;
 /**

@@ -3693,7 +3693,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); store.persist('qalc.draftto', kept ? 0 : exprEl.selectionEnd); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
   // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
@@ -11793,7 +11793,7 @@
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : o.num && Bridge.TOOL_NUM.test(o.num.v) ? Object.assign({ input: o.num.v, noans: true }, o.num.approx ? { approx: true } : {}) : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : o.num && Bridge.TOOL_NUM.test(o.num.v) ? Object.assign({ input: o.num.v, noans: true }, o.num.approx ? { approx: true } : {}, o.num.near ? { near: [o.num.v] } : {}) : {}));
     histStore.keep(history);
     historyChanged();
     if (o.value !== undefined) histStore.asAns(history[history.length - 1]);
@@ -38267,7 +38267,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const histStale = (h) => (h.msgs || []).some((m) => m && (m.stale || m.notAgain));
   // ((2.4.0) and "own:a:b", the names in it that the user had defined: read back without the line of a := 5, a × b worked out again was "2 a", two ares, on a phone that has no a
   const histOwn = (h) => { const l = [...new Set(((h.uses && h.uses.own) || []).concat(h.own || []))].filter((x) => /^[\p{L}\p{N}_]+$/u.test(x)).sort(); return l.length ? 'own:' + l.join(':') : ''; }; // regex-ok: the letters of a name
-  const histKindCell = (h) => (h.tool ? (h.noans && histValueCell(h) ? (h.approx ? 'noans near' : 'noans') : '') : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : '', histStale(h) ? 'stale' : '', histOwn(h)].filter(Boolean).join(' '));
+  const histKindCell = (h) => (h.tool ? (h.noans && histValueCell(h) ? (h.approx ? (Array.isArray(h.near) ? 'noans about' : 'noans near') : 'noans') : '') : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : '', histStale(h) ? 'stale' : '', histOwn(h)].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -38479,7 +38479,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
         const num = col.value >= 0 ? unguard(String(r[col.value] || '')).trim() : ''; // (−9, written so that a spreadsheet does not read a formula)
         const kind = col.kind >= 0 ? String(r[col.kind] || '').trim() : '';
-        if (/^noans(?: near)?$/.test(kind) && Bridge.TOOL_NUM.test(num)) { h.input = h.fileVal = num; h.noans = true; if (/near/.test(kind)) h.approx = true; } // ((2.5.0, T-3) kept with a button
+        if (/^noans(?: near| about)?$/.test(kind) && Bridge.TOOL_NUM.test(num)) { h.input = h.fileVal = num; h.noans = true; if (/near|about/.test(kind)) h.approx = true; if (/about/.test(kind)) h.near = [num]; } // ((2.5.0, T-3) kept with a button
         else if (TOOL_VALUE.test(num)) h.input = h.fileVal = num; // ((NG-735) fileVal: two lines that show the same with other values are two lines, histSameLine)
         if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
         const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
@@ -39884,7 +39884,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
         const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
-        exprEl.setSelectionRange(n, n);
+        const to = store.kept('qalc.draftto', n); // ((2.5.0, ChatGPT's review of 12-30, R11) what was selected is selected: the last number, and 9 typed on it, came back as 9 before it)
+        exprEl.setSelectionRange(n, Number.isSafeInteger(to) && to > n && to <= draft.length ? to : n);
           QC.steps.begin();
       }
     });

@@ -374,7 +374,7 @@
         }
         const est = (v.what === 'pi' ? 4 : 1) * hit / n;
         const se = (v.what === 'pi' ? 4 : 1) * Math.sqrt((hit / n) * (1 - hit / n) / n);
-        return { val: H.valueFor(est), ans: S(est, 6), sub: TF('t.exact-error.a622d3', '(exact {0}; error {1})', '（正確な値 {0}、誤差 {1}）', S(exact, 8), S(est - exact, 3)), note: TF('t.standard-error-about-1-n.03b380', 'Standard error ≈ {0} (about 1/√n)', '標準誤差 ≈ {0}（約 1/√n）', S(se, 3)),
+        return { val: H.valueFor({ v: est, approx: true, near: true }), ans: S(est, 6), sub: TF('t.exact-error.a622d3', '(exact {0}; error {1})', '（正確な値 {0}、誤差 {1}）', S(exact, 8), S(est - exact, 3)), note: TF('t.standard-error-about-1-n.03b380', 'Standard error ≈ {0} (about 1/√n)', '標準誤差 ≈ {0}（約 1/√n）', S(se, 3)),
           blocks: [chart([{ pts: conv, c: 2 }], { hlines: [{ y: exact, label: T('t.exact.b55e22', 'exact', '正確') }], aria: T('t.convergence.4e8018', 'Convergence', '収束') })], answer: v.what + ' ≈ ' + S(est, 6) + ' (n = ' + n + ')' };
       } }
   ];

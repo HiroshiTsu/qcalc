@@ -142,12 +142,12 @@
     if (typeof x === 'bigint') t = String(x);
     else if (typeof x === 'number') { t = String(x); approx = !Number.isSafeInteger(x); }
     else if (typeof x.d === 'bigint') t = x.n + (x.d === 1n ? '' : '/' + x.d);
-    else if (x.v !== undefined) { t = String(x.v); approx = !!x.approx; }
+    else if (x.v !== undefined) { t = String(x.v); approx = !!x.approx; if (x.near && !t.includes('.')) t += '.0'; } // (near: an estimate, approximate however few its digits are)
     t = t.replace('−', '-').replace('e', 'E').replace('E+', 'E');
     if (t.length > 2000 || !t.split('/').every((k) => NUMS.parseDec(k))) return null;
     const u = String(unit || '').trim().replace(/^K(?=i?B$)/, 'k');
     if (u && !VALUE_UNIT.test(u)) return null;
-    return { v: u ? (t.includes('/') ? '(' + t + ')' : t) + ' ' + (u === 'B' ? 'byte' : u) : t, approx };
+    return { v: u ? (t.includes('/') ? '(' + t + ')' : t) + ' ' + (u === 'B' ? 'byte' : u) : t, approx, near: !!x.near };
   }
   function answerBar(o) {
     const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);

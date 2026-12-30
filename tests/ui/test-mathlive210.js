@@ -121,10 +121,10 @@ async function techRow(page) {
   s = await P.state();
   check('ML03', 'keys 2 × 3', s.latex === '2\\times3' && s.expr === '2×3' && /\b6\b/.test(s.pre), s);
   // ML04
-  await P.key('÷', true); await P.keys('1', '▶', '4', '▶', '+', '√', '2'); await sleep(600);
+  await P.key('÷', true); await P.keys('4', '▶', '+', '√', '2'); await sleep(600); // (2.5.0, D-244 no. 1: ÷ held puts the 3 on top, and the next is the bottom)
   s = await P.state();
   let line = await P.eq();
-  check('ML04', 'a fraction and a root: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.latex === '2\\times3\\frac14+\\sqrt2' && s.expr === "2×3 (1/4)+√(2)" && /3 × 1\/4/.test(s.msg) && line && /equals the square root of 2 plus 3 over 2/.test(line.res) && /2\.914/.test(line.res), { s, line });
+  check('ML04', 'a fraction and a root: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.latex === '2\\times\\frac34+\\sqrt2' && s.expr === '2×(3/4)+√(2)' && line && /equals the square root of 2 plus 3 over 2/.test(line.res) && /2\.914/.test(line.res), { s, line });
   // ML05
   await P.keys('×', '2'); await sleep(500);
   const s5 = await P.state();
