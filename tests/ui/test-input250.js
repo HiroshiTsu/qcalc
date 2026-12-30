@@ -6,9 +6,9 @@
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-input250.js [--do 1,3,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), taps = require('./lib-taps240.js');
-const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9').split(','), C = counter('IN');
+const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10').split(','), C = counter('IN');
 (async () => {
-  const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('IN0' + n, name, ok, d); } catch (e) { C.check('IN0' + n, name, false, String(e.stack).slice(0, 700)); } };
+  const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('IN' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('IN' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 700)); } };
   const page = async (o) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 740 }, o)); await sleep(700); return H; };
   const hold = async (H, T) => { const [x, y] = await T.place('÷'), cdp = await H.page.context().newCDPSession(H.page); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(650); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(350); };
   const val = (H) => H.page.evaluate(() => document.getElementById('expr').value.replace(/[()]/g, ''));
@@ -26,6 +26,14 @@ const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9').split(','
     }
     const want = ['3+12/□', '3+12/4', '21+2/□', '21+2/4', '6×12'];
     return [Object.values(got).every((l) => JSON.stringify(l.map((x) => x.replace(/\s/g, ''))) === JSON.stringify(want)), got];
+  });
+  // (ChatGPT's review of 12-30, R08, R10) IN10: a wrong line stays as typed, with its caret; keys hidden by hand stay hidden at the end of the history after another screen
+  await part('10', 'a wrong line as typed; the keys hidden by hand stay hidden', async () => {
+    const H = await page({}), p = H.page; await p.locator('#expr').fill('f(x)=x^'); await p.evaluate(() => document.getElementById('expr').setSelectionRange(2, 2)); await p.locator('#expr').press('Enter'); await sleep(1200);
+    const r08 = await p.evaluate(() => { const e = document.getElementById('expr'); return [e.value, e.selectionStart, document.getElementById('msg').className.includes('error')]; });
+    const r10 = await p.evaluate(async () => { const F = QC.fold, w = (n) => new Promise((q) => setTimeout(q, n)); F.set(true); const a = F.by; F.set(true); const io = F.io, was = io.screen; let on = 'easy'; F.io = Object.assign({}, io, { screen: () => on }); F.screen(); const b = F.by; F.set(true, 'scroll'); const c = F.by; on = was(); F.screen(); const d = F.by; F.scrolled(true, 0, 500); await w(100); const e = F.by; F.io = io; return [a, b, c, d, e]; });
+    await H.ctx.close();
+    return [JSON.stringify(r08) === '["f(x)=x^",2,true]' && r10.join() === 'hand,,scroll,hand,hand', { r08, r10 }];
   });
   await part('2', 'two boxes, and ▶ from one to the other', async () => {
     const got = {};
