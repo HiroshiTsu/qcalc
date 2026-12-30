@@ -3826,7 +3826,7 @@
     "t.x-touch-and-hold-for-f-x-y-z.3c7b2c": "x (tieni premuto per f(x) =, y, z, t e altre lettere)",
     "t.search-the-settings.b88602": "Cerca nelle impostazioni",
     "t.find-a-symbol.c2996a": "Cerca un simbolo",
-    "t.name-of-a-symbol-root-angle.90e281": "Nome di un simbolo (radice, angolo, minore di…)",
+    "t.name-of-a-symbol-such-as.cc9cc8": "Nome, per esempio radice",
     "t.touch-and-hold-x-f-x-is.c66c25": "Tieni premuta la x: trovi f(x) = e, accanto, 🔍 per cercare qualsiasi simbolo per nome, come radice o angolo",
     "t.type-x-2-then-touch-and-hold.582088": "Scrivi x^2, poi tieni premuto il tasto blu =: entra l’= di un’equazione e continui con 4",
     "t.settings-has-a-search-box-at.9d0ebe": "Le impostazioni hanno in alto un campo di ricerca: scrivi una parola, come scuro",

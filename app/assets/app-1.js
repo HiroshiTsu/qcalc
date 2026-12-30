@@ -2394,10 +2394,10 @@
   const symFindKey = (/** @type {boolean} */ words) => { const t = tr('t.find-a-symbol.c2996a', 'Find a symbol', '記号を探す'), b = el('button', { class: 'key', text: words ? '🔍 ' + t : '🔍', 'aria-label': t }); bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); openSymFind(); }); return b; };
   function openSymFind() {
     panel('symfind', tr('t.find-a-symbol.c2996a', 'Find a symbol', '記号を探す'), (p) => {
-      const sy = QalcCore.symbols, lang = document.documentElement.lang, name = tr('t.name-of-a-symbol-root-angle.90e281', 'Name of a symbol (root, angle, less than…)', '記号の名前（ルート・角度・以上…）'), out = el('div', { class: 'symfind' }), none = el('div', { class: 'form-hint', role: 'status' });
+      const sy = QalcCore.symbols, lang = document.documentElement.lang, name = tr('t.name-of-a-symbol-such-as.cc9cc8', 'Name of a symbol, such as root', '記号の名前（ルート・角度・以上…）'), out = el('div', { class: 'symfind' }), none = el('div', { class: 'form-hint', role: 'status' });
       const box = /** @type {HTMLInputElement} */ (el('input', { class: 'search', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: name, 'aria-label': name }));
       const put = (/** @type {any} */ k) => { closePanel(); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); if (k.form) { openForm(k.form); return; } insert(toDisplay(k.ins), k.back, false); focusExpr(); };
-      const grid = (/** @type {any} */ keys) => el('div', { class: 'symfind-grid' }, ...keys.map((/** @type {any} */ k) => el('button', { class: 'symfind-key', type: 'button', 'aria-label': k.label + ' ' + k.title, onclick: () => { vibrate(); put(k); } }, el('b', { text: k.label }), el('small', { text: k.title.replace(/（[\u3040-\u30ff（）]+）$/, '') }))));
+      const grid = (/** @type {any} */ keys) => el('div', { class: 'symfind-grid' }, ...keys.map((/** @type {any} */ k) => el('button', { class: 'symfind-key', type: 'button', 'aria-label': k.label + ' ' + k.title, onclick: () => { vibrate(); put(k); } }, el('b', { text: k.label }), el('small', { text: sy.textIn(sy.symbolById(k.id).name, lang) }))));
       const show = () => {
         const q = box.value.trim(), keys = q ? sy.searchedKeys(q, lang, 60) : []; out.textContent = ''; none.textContent = q && !keys.length ? tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') : '';
         if (q) { out.append(grid(keys)); return; }

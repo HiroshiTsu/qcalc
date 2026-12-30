@@ -55,7 +55,7 @@ const type = async (page, v) => { await go(page, (v) => { const x = document.get
 // (= pressed again when nothing came of it in 4 s: while the engine works on something else, or is starting, it is not taken)
 const equals = async (page) => {
   for (let i = 0; i < 8; i++) {
-    await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.classList.contains('eq') && (k.firstChild ? k.firstChild.textContent : '').trim() === '=').click());
     if (await page.waitForFunction(() => document.querySelector('.entry.kept') || document.querySelector('#sheet.open') || (document.getElementById('msg').textContent || '').trim() || !document.getElementById('expr').value.trim(), null, { timeout: 4000 }).then(() => true, () => false)) break;
   }
   await sleep(800); await settle(page);

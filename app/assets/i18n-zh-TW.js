@@ -3834,7 +3834,7 @@
     "t.x-touch-and-hold-for-f-x-y-z.3c7b2c": "x（長按可選 f(x) = 與 y、z、t 等字母）",
     "t.search-the-settings.b88602": "搜尋設定",
     "t.find-a-symbol.c2996a": "尋找符號",
-    "t.name-of-a-symbol-root-angle.90e281": "符號的名稱（根號、角度、小於…）",
+    "t.name-of-a-symbol-such-as.cc9cc8": "符號的名稱，例如「根號」",
     "t.touch-and-hold-x-f-x-is.c66c25": "長按 x，就會出現 f(x) = 和 🔍。用 🔍 可以依名稱尋找任何符號，例如「根號」「角度」",
     "t.type-x-2-then-touch-and-hold.582088": "輸入 x^2，再長按藍色的 = 鍵，就會輸入方程式的 =，接著輸入 4",
     "t.settings-has-a-search-box-at.9d0ebe": "設定最上方有搜尋欄，可以輸入「深色」等字詞來尋找",

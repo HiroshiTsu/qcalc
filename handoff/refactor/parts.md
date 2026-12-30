@@ -70,13 +70,13 @@
 | 0570-back-pause.js | 38901〜39595 | 54 | 6 | varPopEl, closeVarPop, wvCancel, EK, closeSheet, panelStack, closeHistSelect, endHistEdit, closeDrawer, closePanel |
 | 0580-boot.js | 39596〜40044 | 61 | 6 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
 
-## start() の名前を使わない名前（QC の script に先に移せるもの：1187）
+## start() の名前を使わない名前（QC の script に先に移せるもの：1188）
 
 - 関数と const。let（状態）は入れない。値の const（要素の取得など）は、読み込みの時に動くので、移す前に確かめる。
 
 | 部品 | 数 | 名前（12 まで） |
 |---|---|---|
-| 0120-giac-3.js | 64 | matrixRows, graphLabel, plotBtnEl, nextBoxEl, lastNumEl, lastNumRoom, beforeClose, firstPart, LINE_REF, referenceParts, referenceText, replaceRefs |
+| 0120-giac-3.js | 65 | matrixRows, graphLabel, plotBtnEl, nextBoxEl, lastNumB, lastNumEl, lastNumRoom, beforeClose, firstPart, LINE_REF, referenceParts, referenceText |
 | 0100-giac-1.js | 52 | GIAC_ONLY, casOn, casKind, lateReply, typedDecimal, casLoading, casLoad, CAS_FAIL, casFailText, CAS_PLAIN, casShownPlain, casAngled |
 | 0080-elements-1.js | 47 | exprEl, parsedEl, previewEl, msgEl, unitEl, histEl, histFlash, histToEnd, TWO_COLS, pinchTip, LONG_PINCH, freezeLong |
 | 0110-giac-2.js | 46 | hasAns, sessionEntries, earlyInputs, unkeptAns, cformEl, CF, formBoxes, cfRow, cfCol, cfOp, cfBig, cfT |

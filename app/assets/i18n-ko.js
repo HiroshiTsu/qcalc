@@ -3833,7 +3833,7 @@
     "t.x-touch-and-hold-for-f-x-y-z.3c7b2c": "x(길게 누르면 f(x) =와 y, z, t 등의 문자)",
     "t.search-the-settings.b88602": "설정 검색",
     "t.find-a-symbol.c2996a": "기호 찾기",
-    "t.name-of-a-symbol-root-angle.90e281": "기호 이름(루트, 각도, 보다 작다…)",
+    "t.name-of-a-symbol-such-as.cc9cc8": "기호 이름(예: 루트)",
     "t.touch-and-hold-x-f-x-is.c66c25": "x를 길게 누르면 f(x) =와 🔍가 나옵니다. 🔍에서는 어떤 기호든 ‘루트’, ‘각도’ 같은 이름으로 찾을 수 있습니다",
     "t.type-x-2-then-touch-and-hold.582088": "x^2를 입력하고 파란 =를 길게 누르면 방정식의 =가 들어갑니다. 이어서 4를 입력하세요",
     "t.settings-has-a-search-box-at.9d0ebe": "설정 맨 위에 검색 칸이 생겼습니다. ‘어둡게’ 같은 말로 찾을 수 있습니다",

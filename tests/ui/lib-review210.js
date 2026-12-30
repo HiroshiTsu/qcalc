@@ -95,7 +95,7 @@ async function open(browser, BASE, C, o) {
     const n0 = (await hist()).length;
     await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, expr);
     await sleep(400);
-    await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.classList.contains('eq') && (k.firstChild ? k.firstChild.textContent : '').trim() === '=').click());
     // (until the line is added or a message is shown: the engine under qemu may take seconds)
     let h = [];
     for (let i = 0; i < 40; i++) { await sleep(300); h = await hist(); if (h.length > n0 || (i > 3 && await page.evaluate(() => !!((document.getElementById('msg') || {}).textContent || '').trim()))) break; }

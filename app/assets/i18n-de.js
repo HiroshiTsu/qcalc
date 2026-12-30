@@ -3830,7 +3830,7 @@
     "t.x-touch-and-hold-for-f-x-y-z.3c7b2c": "x (gedrückt halten für f(x) =, y, z, t und andere Buchstaben)",
     "t.search-the-settings.b88602": "Einstellungen durchsuchen",
     "t.find-a-symbol.c2996a": "Symbol suchen",
-    "t.name-of-a-symbol-root-angle.90e281": "Name eines Symbols (Wurzel, Winkel, kleiner als …)",
+    "t.name-of-a-symbol-such-as.cc9cc8": "Name, zum Beispiel Wurzel",
     "t.touch-and-hold-x-f-x-is.c66c25": "x gedrückt halten: Dort steht f(x) = zum Antippen, und 🔍 daneben findet jedes Symbol nach seinem Namen, zum Beispiel Wurzel oder Winkel",
     "t.type-x-2-then-touch-and-hold.582088": "Tippe x^2 und halte dann die blaue Taste = gedrückt: Das = einer Gleichung wird eingefügt, und du schreibst mit 4 weiter",
     "t.settings-has-a-search-box-at.9d0ebe": "Die Einstellungen haben oben ein Suchfeld: Gib ein Wort ein, zum Beispiel dunkel",

@@ -3821,7 +3821,7 @@
     "t.x-touch-and-hold-for-f-x-y-z.3c7b2c": "x (tekan lama untuk f(x) =, y, z, t, dan huruf lain)",
     "t.search-the-settings.b88602": "Cari setelan",
     "t.find-a-symbol.c2996a": "Cari simbol",
-    "t.name-of-a-symbol-root-angle.90e281": "Nama simbol (akar, sudut, kurang dari…)",
+    "t.name-of-a-symbol-such-as.cc9cc8": "Nama, misalnya akar",
     "t.touch-and-hold-x-f-x-is.c66c25": "Tahan x: ada f(x) = untuk diketuk, dan 🔍 di sebelahnya mencari simbol apa pun menurut namanya, seperti akar atau sudut",
     "t.type-x-2-then-touch-and-hold.582088": "Ketik x^2, lalu tahan tombol = biru: tanda = persamaan masuk, dan Anda melanjutkan dengan 4",
     "t.settings-has-a-search-box-at.9d0ebe": "Setelan punya kotak pencarian di bagian atas: ketik sebuah kata, misalnya gelap",

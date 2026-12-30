@@ -3830,7 +3830,7 @@
     "t.x-touch-and-hold-for-f-x-y-z.3c7b2c": "x (appui long pour f(x) =, y, z, t et d’autres lettres)",
     "t.search-the-settings.b88602": "Rechercher dans les paramètres",
     "t.find-a-symbol.c2996a": "Chercher un symbole",
-    "t.name-of-a-symbol-root-angle.90e281": "Nom d’un symbole (racine, angle, inférieur à…)",
+    "t.name-of-a-symbol-such-as.cc9cc8": "Nom, par exemple racine",
     "t.touch-and-hold-x-f-x-is.c66c25": "Un appui long sur x propose f(x) = et, à côté, 🔍 pour trouver un symbole par son nom, comme racine ou angle",
     "t.type-x-2-then-touch-and-hold.582088": "Tapez x^2, puis faites un appui long sur la touche bleue = : le = d’une équation est écrit et vous continuez avec 4",
     "t.settings-has-a-search-box-at.9d0ebe": "Les paramètres ont un champ de recherche en haut : tapez un mot, comme sombre",
