@@ -2267,8 +2267,9 @@
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
     // arguments becomes ";"
-    if (commaMode && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
-    else if (commaMode && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
+    const comma = commaMode;
+    if (comma && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
+    else if (comma && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
     let cls = 'key';
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
@@ -2925,7 +2926,7 @@
       back = 0;
     }
     // ((2.5.0) a fraction after a number, or after brackets: that is its upper part, the caret in the lower one)
-    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), v.includes(',') && commaMode) : null, s0 = s;
+    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), commaMode) : null, s0 = s;
     if (top) { s = top.from; text = top.text + '/(□)'; }
     else text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
@@ -3771,13 +3772,14 @@
   // ((2.5.0) f(x) = x² + 1 as f(x) := x² + 1, where f is no name of the user's yet: a preview tells of a definition, not of f, an unknown word)
   asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw); return d && !d.known ? d.text : raw; };
   // (and =: as with :=, which is what the line has from here on. With an f there already it is asked: solved for x, as until now, or f given again; '' when neither)
+  const lineGiven = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
   asRead.define = /** @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (raw, typed) => {
     const def = QalcCore.vars.functionLine(raw);
     if (!def || (def.known && !typed)) return raw;
     const k = !def.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', def.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', def.name + '()')]]);
     if (typed && exprEl.value.trim() !== raw) return '';
     if (k !== 'define') return k ? raw : '';
-    if (typed) { exprEl.value = def.text; exprEl.setSelectionRange(def.text.length, def.text.length); if (ML.el) mlFromField(); }
+    if (typed) lineGiven(def.text); // (only while the field is as it was: the line above)
     return def.text;
   };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
@@ -5944,7 +5946,7 @@
   async function exactCame(ns) {
     if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
   }
-  async function commitWork(given, pasted) { // await-ok(16): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  async function commitWork(given, pasted) { // await-ok(17): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     let raw = given !== undefined ? String(given).trim() : exprEl.value.trim(); const fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -7868,9 +7870,9 @@
     let lines = tableIn.rowsOf(t);
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
-    const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
+    const comma = commaMode, num = (x) => NUM_RE.test(x) || (comma && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
     if (t.indexOf('\t') >= 0) cut = (l) => l.split('\t');
-    else if (!commaMode && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
+    else if (!comma && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
     return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
@@ -8252,7 +8254,31 @@
   nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
   nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
-  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); }
+  // ((2.5.0) the last number of the expression chosen with one tap, to be typed over: 12 + 345678 to 12 + 9 was ⌫ six times. In the row of ↶, which is there already: the history does not
+  // move while a number is typed. Not for a number of one or two digits, nor one alone in the field (AC))
+  const lastNumEl = el('button', { class: 'undo lastnum', id: 'lastnum', type: 'button', hidden: true, 'aria-label': tr('t.select-the-last-number.9d8c44', 'Select the last number', '最後の数を選ぶ'), text: tr('t.last-number.62c271', 'Last number', '最後の数を選ぶ') });
+  function lastNumberAt() {
+    const v = exprEl.value, r = kept || exprEl.selectionStart !== exprEl.selectionEnd || exprEl.selectionEnd < v.trimEnd().length ? null : QalcCore.typed.lastNumber(v, commaMode);
+    return r && r[1] - r[0] > 2 && /[^\s+\-−(]/.test(v.slice(0, r[0])) ? r : null;
+  }
+  nextBoxEl.before(lastNumEl);
+  lastNumEl.addEventListener('pointerdown', (e) => e.preventDefault());
+  lastNumEl.addEventListener('click', () => {
+    const r = lastNumberAt();
+    if (!r) return;
+    vibrate(); focusExpr();
+    exprEl.setSelectionRange(r[0], r[1]); lastNumEl.hidden = true;
+    const n = mlOn() && !editTarget && /[\d.,{}]+$/.exec(ML.el.getValue('latex')); // (the textbook input: each figure and the point is one place)
+    if (n) ML.el.selection = { ranges: [[ML.el.lastOffset - n[0].replace(/[{}]/g, '').length, ML.el.lastOffset]] };
+  });
+  // (no room for all: "Variables 3" gives its place while the number is typed, then the words are cut short)
+  function lastNumRoom() {
+    const row = lastNumEl.parentElement;
+    row.classList.remove('no-vars', 'num-short');
+    for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => x.getBoundingClientRect().right > row.getBoundingClientRect().right + 1)) row.classList.add(c);
+  }
+  if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); lastNumEl.hidden = !nextBoxEl.hidden || !lastNumberAt(); }
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -14008,6 +14034,14 @@
     const seen = new Set();
     return out.filter((c) => !seen.has(c.kind + c.text) && seen.add(c.kind + c.text)).slice(0, 8);
   }
+  // ((2.5.0) the user's own variables and functions whose name begins with the letters typed, each with what it is: price = 1,250, f() = x² + 1. The first of the row, from one letter on)
+  function ownChips(word) {
+    const w = word.toLowerCase(), of = (/** @type {string} */ n) => n !== word && n.toLowerCase().startsWith(w), out = [];
+    const note = (/** @type {any} */ t) => (t === undefined || t === null || t === '' ? '' : '= ' + clip(answerDisplay(String(t)), 18));
+    for (const n of definedVars) if (of(n)) out.push({ kind: 'v', text: n, note: note(definedVars.values.get(n)) });
+    for (const n of new Set([...definedVars.funcs, ...tempFuncs.entries().map(([k]) => k)])) if (n.toLowerCase().startsWith(w)) out.push({ kind: 'f', text: n, note: note((tempFuncs.get(n) || definedVars.made.get('function:' + n) || {}).expr) });
+    return out.sort((a, b) => a.text.length - b.text.length || (a.text < b.text ? -1 : 1)).slice(0, 5);
+  }
   // the one category of the units in an expression, or '' (no unit, or units of several categories)
   function unitCategory(src) {
     const cats = new Set(unitsIn(src).map((it) => it._conv));
@@ -14220,9 +14254,11 @@
     const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
     const cx = sugContext();
-    if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
+    if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || !cx.word))) { showSuggest([]); return; }
+    const mine = cx.conv ? [] : ownChips(cx.word);
+    if (!cx.conv && cx.word.length < 2) { showSuggest(mine, cx); return; }
     if (!sugData) {
-      showSuggest([]);
+      showSuggest(mine, cx);
       if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
@@ -14230,7 +14266,7 @@
     // ((NG-657) letters that are factors before the word: 2πsi, xsq, anssi had no suggestions)
     const own = !chips.length && !cx.conv && QalcCore.typed.factorsFirst(cx.word);
     if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
-    showSuggest(chips, cx);
+    showSuggest(mine.concat(chips.filter((c) => !mine.some((m) => m.text === c.text && m.kind === c.kind))).slice(0, 10), cx);
   }
   const P = { series: [], view: null, dataX: null, exprs: [], curves: [], drawGen: QalcCore.async.latest('plot'), implicitGen: QalcCore.async.latest('implicit'), zerosGen: QalcCore.async.latest('graphZeros'), tangentGen: QalcCore.async.latest('graphTangent') };
   // ((2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate) the one place where the tools ask the engine a question through the gate

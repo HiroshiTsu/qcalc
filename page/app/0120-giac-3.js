@@ -214,7 +214,31 @@
   nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
   nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
-  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); }
+  // ((2.5.0) the last number of the expression chosen with one tap, to be typed over: 12 + 345678 to 12 + 9 was ⌫ six times. In the row of ↶, which is there already: the history does not
+  // move while a number is typed. Not for a number of one or two digits, nor one alone in the field (AC))
+  const lastNumEl = el('button', { class: 'undo lastnum', id: 'lastnum', type: 'button', hidden: true, 'aria-label': tr('t.select-the-last-number.9d8c44', 'Select the last number', '最後の数を選ぶ'), text: tr('t.last-number.62c271', 'Last number', '最後の数を選ぶ') });
+  function lastNumberAt() {
+    const v = exprEl.value, r = kept || exprEl.selectionStart !== exprEl.selectionEnd || exprEl.selectionEnd < v.trimEnd().length ? null : QalcCore.typed.lastNumber(v, commaMode);
+    return r && r[1] - r[0] > 2 && /[^\s+\-−(]/.test(v.slice(0, r[0])) ? r : null;
+  }
+  nextBoxEl.before(lastNumEl);
+  lastNumEl.addEventListener('pointerdown', (e) => e.preventDefault());
+  lastNumEl.addEventListener('click', () => {
+    const r = lastNumberAt();
+    if (!r) return;
+    vibrate(); focusExpr();
+    exprEl.setSelectionRange(r[0], r[1]); lastNumEl.hidden = true;
+    const n = mlOn() && !editTarget && /[\d.,{}]+$/.exec(ML.el.getValue('latex')); // (the textbook input: each figure and the point is one place)
+    if (n) ML.el.selection = { ranges: [[ML.el.lastOffset - n[0].replace(/[{}]/g, '').length, ML.el.lastOffset]] };
+  });
+  // (no room for all: "Variables 3" gives its place while the number is typed, then the words are cut short)
+  function lastNumRoom() {
+    const row = lastNumEl.parentElement;
+    row.classList.remove('no-vars', 'num-short');
+    for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => x.getBoundingClientRect().right > row.getBoundingClientRect().right + 1)) row.classList.add(c);
+  }
+  if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); lastNumEl.hidden = !nextBoxEl.hidden || !lastNumberAt(); }
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;

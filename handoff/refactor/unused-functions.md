@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11955 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39632 | 23 | 0580-boot.js | — |
+| escRe | 11981 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39668 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8281 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8502 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8535 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8692 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39399 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8307 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8528 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8561 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8718 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39435 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（232）
 
@@ -115,11 +115,11 @@
 | QalcCore.vars.LIMITS | core の中で 25 回 | ある |
 | QalcCore.vars.nameOf | core の中で 8 回 | ない |
 | QalcCore.vars.decidedNames | core の中で 5 回 | ある |
-| QalcCore.vars.LETTERS | core の中で 13 回 | ある |
+| QalcCore.vars.LETTERS | core の中で 15 回 | ある |
 | QalcCore.vars.unitsOfValues | core の中で 2 回 | ある |
 | QalcCore.vars.longOf | core の中で 4 回 | ない |
 | QalcCore.vars.isPair | core の中で 6 回 | ある |
-| QalcCore.vars.isEngineUnit | core の中で 7 回 | ある |
+| QalcCore.vars.isEngineUnit | core の中で 9 回 | ある |
 | QalcCore.vars.isValueName | core の中で 6 回 | ない |
 | QalcCore.gate.badCut | core の中で 2 回 | ある |
 | QalcCore.meaning.ALIAS | core の中で 6 回 | ない |

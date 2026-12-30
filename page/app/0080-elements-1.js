@@ -325,8 +325,9 @@
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
     // arguments becomes ";"
-    if (commaMode && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
-    else if (commaMode && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
+    const comma = commaMode;
+    if (comma && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
+    else if (comma && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
     let cls = 'key';
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
@@ -983,7 +984,7 @@
       back = 0;
     }
     // ((2.5.0) a fraction after a number, or after brackets: that is its upper part, the caret in the lower one)
-    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), v.includes(',') && commaMode) : null, s0 = s;
+    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), commaMode) : null, s0 = s;
     if (top) { s = top.from; text = top.text + '/(□)'; }
     else text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
