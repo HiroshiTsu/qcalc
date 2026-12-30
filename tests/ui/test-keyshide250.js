@@ -9,7 +9,7 @@
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), taps = require('./lib-taps240.js');
 const { screens, home, still } = require('./lib-ui-screens.js');
-const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8').split(','), ONLY = ARGS.opt('only', ''), part250 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), C = counter('KH');
+const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8').split(','), ONLY = ARGS.opt('only', ''), part250 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), C = counter('HK');
 const rows = [['1980+10%', '2178'], ['25 × 4', '100'], ['5+5', '10'], ['√(2)', '1.414213562'], ['120 × 1.1', '132'], ['7 × 8', '56'], ['300/12', '25'], ['15²', '225'], ['3 × 9', '27'], ['64/2', '32'], ['9 × 9', '81'], ['1+1', '2']].map(([expr, result], i) => ({ n: i + 1, t: 1.7e12, expr, result, approx: false, base: 10, angle: 'rad', msgs: [], input: result }));
 // the band's button and the bar as they are touched: the height that answers at the middle of each
 const seen = (p) => p.evaluate(() => {
