@@ -256,7 +256,7 @@
         N.tabs.append(b);
       }
       N.kbd = press({ class: 'tb-toggle', text: '⌨', 'aria-label': tr('t.the-keyboard-of-the-phone.ea4a4f', 'The keyboard of the phone', 'スマホのキーボード') }, fpSwitch);
-      N.fold = QC.fold.button(() => { if (!EK.fresh) hide(); }); // (not by the second of two quick taps on what brought the keys)
+      N.fold = QC.fold.button(hide);
       N.tabrow = el('div', { class: 'pages-row' }, N.tabs, N.kbd);
       N.grid = el('div', { class: 'grid', role: 'group' });
       const pad = el('section', { class: 'fieldpad', 'aria-label': tr('t.keys-for-the-formula.787c1b', 'Keys for the formula', '式のキー') }, N.band, N.signs, N.row, N.tabrow, N.grid);
