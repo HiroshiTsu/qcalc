@@ -178,3 +178,14 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - ChatGPT の 11 件は全部直した。fix/hist-250b もまとめた。feature/next-250 の先端に入っている（記録：handoff/integration/fix-review-250.md）。check は review/rc67-5。
 - 残り：fix/tools-250b（QCalc実装8。WF13 と同じ型：test-review8graph の GR01〜GR04 も、知らせの場所が変わって落ちる）、feature/libs-250（QCalc実装6）。
 - **使用量が残り少ない。** 頼まれた物だけを直し、できたらプッシュして短く書いて止まる。
+
+---
+
+# 実装8：check の 3 つを直した（12-30 16:50、fix/tools-250b = 7497f6f0f、基点 feature/next-250 = 0c8dcaece）
+
+- **① TU02**：動かしていたのは K-8 の fpRoom（qc-keys.js）。全部見えている欄も、端から 4 px 以内なら送っていた。切れている時だけ送る様に直した（式の欄も同じ）。同じ型で、キーが隠れた後に同じ欄を触ると 27 px 動くのも直した。
+- **② sliders-drawn**：私の 10 番のせい。＋ − × ÷ で終わる式は、2.4.0 の通り描く。a x^ や a sin( は、今まで通り知らせる。2,866 通りで誤り 0。
+- **③ WF13**：知らせは図の上に出ている。試験が両方の場所を見る様に変えた。期待値は変えていない。
+- 流した物：toolunits250 5（端の場合を足した）、walkfix221 21、sliders-drawn、npm test 900、check:app、check:core、型（199）、ratchet、parts（2442）、map は合格。関係する試験 graphsays250・freshloop221・toolfields221・lowkeys230 も合格。keyshide250 は 1・2・4〜8 と、3 の 4 分の 1 が合格。
+- **CI で見てほしい物**：exprkeys230 の EK10 と EK14（手元のブラウザーが途中で落ちる。EK10 は基点でも同じ）、keyshide250 の 3 の残り、graphlow221、samples230。qc-keys.js を変えたため。
+- 記録は handoff/integration/fix-tools-250b.md。ここで止まる。
