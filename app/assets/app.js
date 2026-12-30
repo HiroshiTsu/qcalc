@@ -2405,11 +2405,11 @@
   function buildKeypad() {
     rpnKeys = !!S.rpn && rpnAllowed();
     buildMemRow();
-    const tb = $('#toolbar');
+    const tb = $('#toolbar'), nat = !!S.natural;
     tb.textContent = '';
-    for (const d of (S.natural ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
-    tb.classList.toggle('natural', !!S.natural);
-    naturalRow = !!S.natural;
+    for (const d of (nat ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
+    tb.classList.toggle('natural', nat);
+    naturalRow = nat;
     const tabs = $('#pages');
     tabs.textContent = '';
     for (const [id, label, name] of PAGE_TABS) {
@@ -3382,7 +3382,7 @@
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
-    const row = tabs.parentNode, cutNow = () => Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1) ||
+    const row = tabs.parentElement, cutNow = () => Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1) ||
       tabs.scrollWidth > tabs.clientWidth + 1; // ((2.2.1, fix/random-walk-221, RW-11) with ⌨ beside them (large letters) the tabs keep their width: ≦∈α was under ⌨ at 320 px
     // ((2.5.0, K-8) first the picture of the keys beside ⌄ gives its room)
     if (row) row.classList.remove('fold-narrow');

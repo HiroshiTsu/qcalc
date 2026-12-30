@@ -26,14 +26,14 @@
       by = on ? why || 'hand' : '';
       if (on) { io.hiding(); if (by === 'hand') kept[io.screen()] = true; } else delete kept[io.screen()];
       const back = !on && why0 === 'hand' && place && place.high === hist.scrollHeight && Math.abs(place.after - hist.scrollTop) < 1.5 ? place : null, was = { top: hist.scrollTop, after: 0, high: hist.scrollHeight, end: io.atEnd() };
-      kp.classList.toggle('folded', F.on);
+      kp.classList.toggle('folded', F.on); kp.parentElement.classList.toggle('no-keys', F.on); // (with the keys beside the history: it takes their place, style.css)
       if (bar) bar.hidden = !F.on;
       if (f) f.setAttribute('aria-expanded', String(!F.on));
       // (the focus of a screen reader stays on the button that took the place of the one pressed)
       if (on && had === f && bar) bar.focus({ preventScroll: true });
       else if (!on && had === bar && f) f.focus({ preventScroll: true });
       // (the lines seen before the keys were hidden are seen when they are back, unless the history was scrolled meanwhile: near its end it had moved to fill the room of the keys)
-      const put = () => { if (back) { hist.scrollTop = back.end ? hist.scrollHeight : back.top; if (on === F.on) io.pin(back.end); } else line(); if (on && place === was) was.after = hist.scrollTop; };
+      const put = () => { if (back) { hist.scrollTop = back.end ? hist.scrollHeight : back.top; if (on === F.on) io.pin(back.end); } else line(); if (on && place === was) { was.after = hist.scrollTop; was.high = hist.scrollHeight; } };
       place = on ? was : null;
       put(); requestAnimationFrame(put);
     },

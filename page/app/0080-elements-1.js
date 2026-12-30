@@ -464,11 +464,11 @@
   function buildKeypad() {
     rpnKeys = !!S.rpn && rpnAllowed();
     buildMemRow();
-    const tb = $('#toolbar');
+    const tb = $('#toolbar'), nat = !!S.natural;
     tb.textContent = '';
-    for (const d of (S.natural ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
-    tb.classList.toggle('natural', !!S.natural);
-    naturalRow = !!S.natural;
+    for (const d of (nat ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
+    tb.classList.toggle('natural', nat);
+    naturalRow = nat;
     const tabs = $('#pages');
     tabs.textContent = '';
     for (const [id, label, name] of PAGE_TABS) {
