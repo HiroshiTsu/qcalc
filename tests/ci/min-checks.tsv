@@ -493,6 +493,7 @@ tests/ui/test-keptapprox210.js	8
 tests/ui/test-keptgate231.js	13
 tests/ui/test-keptunit231.js	4
 tests/ui/test-keptvalues230.js	9
+tests/ui/test-input250.js	10
 tests/ui/test-keyhints250.js	7
 tests/ui/test-keyshide250.js	2
 tests/ui/test-keyshide250.js --part 1/2	10

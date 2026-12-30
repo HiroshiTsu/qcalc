@@ -492,6 +492,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: [[!=]] calcula.
 :example: tecla de fração, 2, ▶, 3, ▶, +, tecla de fração, 1, ▶, 6, ▶ → 2/3 + 1/6 desenhado acima; [[!=]] → `= 5/6`
 :tip: √ e xʸ também criam caixas. xʸ depois de um número, de uma letra ou de “)” cria a caixa do expoente; sem nada antes, também uma caixa para a base. Com uma parte da expressão selecionada, essa parte entre parênteses é a base. ∛, eˣ e |x| na página de funções criam caixas, e segurar ÷ cria uma fração.
+:tip: Segurar ÷ logo depois de um número ou de parênteses os coloca no numerador, com o cursor no denominador: `12` e ÷ segurado dão 12 sobre □. ▶ vai para a próxima caixa.
 :tip: A caixa em que o cursor está (um numerador, um denominador, um expoente, o que está sob uma raiz) fica com uma moldura pontilhada. ◀ ▶ vão para o próximo lugar da expressão acima (os parênteses e a “/” de uma fração são pulados de uma vez). Um toque na expressão acima também coloca o cursor ali.
 :tip: ⌫ não quebra uma fração ou uma potência: no início de uma caixa vai para o lugar anterior, e uma fração ou potência com todas as caixas vazias sai inteira.
 :tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. O = de uma equação está na página de teclas ≦∈α (e no teclado do celular, ⌨); com a exibição natural desligada, a tecla a=b volta.
@@ -535,6 +536,8 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :what: Enquanto você digita, aparecem sugestões embaixo do campo de entrada: depois de “to”, as unidades para converter; com o teclado, os nomes de funções e unidades.
 :step: Digite `5 km to`: são sugeridos mi, m, ft e outros.
 :step: Toque em um para digitá-lo.
+:tip: Os nomes que você definiu vêm primeiro, com o valor: depois de `price := 1250`, digitar `pr` oferece price = 1250.
+:tip: [[Last number]], ao lado de ↶, seleciona o número no fim da expressão, para que o próximo dígito o substitua. Aparece quando esse número tem três dígitos ou mais. O sinal e a unidade ficam.
 
 ### arg-hints | Dicas para os argumentos
 :what: Depois do nome de uma função e de “(”, seus argumentos, o que ela faz e um exemplo aparecem onde ficam as sugestões (embaixo do campo de entrada, acima das teclas). O argumento que você está digitando fica em negrito.
@@ -576,6 +579,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: As variáveis vêm primeiro, com seus valores. Uma variável definida por uma expressão também mostra o valor calculado (w = 3 k = 6).
 :step: Toque em um nome para colocá-lo no campo de entrada (uma função com o cursor entre os parênteses).
 :step: ⋯ à direita: [[Change the value]] ([[Change the expression]] para uma função), [[Rename]] ou [[Delete]]. Cada um pode ser desfeito com [[Undo]] logo em seguida.
+:tip: `f(x) = x^2 + 1`, sem os dois-pontos, também define f. Se já existir uma f, o QCalc pergunta se deve resolver a linha para x ou definir f de novo. `sin(x) = 1` é resolvida, como sempre.
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Agora `k + 1` é 4.
 :tip: O que `:=` ou `=` define fica marcado como “temporária” e some quando o app é fechado. O que você salva com [[Save variable]] nos campos de baixo fica. Uma mudança de valor ou de nome a mantém temporária ou salva.
 :tip: Os nomes nas notas de cálculo (`aluguel = 1500 BRL`) valem só na sua nota e não são variáveis da calculadora. Eles são listados embaixo, nota por nota; um toque abre a nota naquela linha.

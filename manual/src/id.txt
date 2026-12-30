@@ -492,6 +492,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: [[!=]] menghitung.
 :example: tombol pecahan, 2, ▶, 3, ▶, +, tombol pecahan, 1, ▶, 6, ▶ → 2/3 + 1/6 digambar di atas; [[!=]] → `= 5/6`
 :tip: √ dan xʸ juga membuat kotak. xʸ setelah angka, huruf, atau “)” membuat kotak pangkatnya; tanpa apa pun sebelumnya, juga kotak untuk bilangan pokoknya. Jika sebagian ekspresi dipilih, bagian itu dalam tanda kurung menjadi bilangan pokoknya. ∛, eˣ, dan |x| di halaman fungsi membuat kotak, dan menahan ÷ membuat pecahan.
+:tip: Menahan ÷ tepat setelah angka atau tanda kurung menempatkannya sebagai pembilang, dengan kursor di penyebut: `12`, lalu tahan ÷, menjadi 12 per □. ▶ pindah ke kotak berikutnya.
 :tip: Kotak tempat kursor berada (pembilang, penyebut, pangkat, isi di bawah akar) dibingkai garis putus-putus. ◀ ▶ pindah ke posisi berikutnya pada ekspresi di atas (tanda kurung dan “/” pada pecahan langsung dilewati). Ketukan pada ekspresi di atas juga menaruh kursor di sana.
 :tip: ⌫ tidak merusak pecahan atau pangkat: di awal kotak, ⌫ pindah ke posisi sebelumnya, dan pecahan atau pangkat yang semua kotaknya kosong terhapus seluruhnya.
 :tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Tanda = persamaan ada di halaman tombol ≦∈α (dan di keyboard ponsel, ⌨); saat tampilan alami mati, tombol a=b muncul lagi.
@@ -535,6 +536,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Saat Anda mengetik, saran tampil di bawah kolom input: setelah “to”, satuan tujuan konversi; dengan keyboard, nama fungsi dan satuan.
 :step: Ketik `5 km to`: mi, m, ft, dan lainnya disarankan.
 :step: Ketuk salah satunya untuk mengetiknya.
+:tip: Nama yang Anda buat muncul paling depan beserta nilainya: setelah `price := 1250`, mengetik `pr` menawarkan price = 1250.
+:tip: [[Last number]] di samping ↶ memilih angka di akhir ekspresi, sehingga angka yang diketik berikutnya menggantikannya. Tombol ini muncul bila angka itu tiga digit atau lebih. Tanda dan satuannya tetap.
 
 ### arg-hints | Petunjuk argumen
 :what: Setelah nama fungsi dan “(”, argumennya, kegunaannya, dan contohnya tampil di tempat saran (di bawah kolom input, di atas tombol). Argumen yang sedang Anda ketik dicetak tebal.
@@ -576,6 +579,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Variabel tampil lebih dulu, beserta nilainya. Variabel yang ditetapkan dengan ekspresi juga menampilkan nilai hasil hitungnya (w = 3 k = 6).
 :step: Ketuk nama untuk memasukkannya ke kolom input (fungsi dengan kursor di antara tanda kurungnya).
 :step: ⋯ di kanan: [[Change the value]] ([[Change the expression]] untuk fungsi), [[Rename]], atau [[Delete]]. Masing-masing bisa dibatalkan dengan [[Undo]] tepat setelahnya.
+:tip: `f(x) = x^2 + 1` tanpa titik dua juga menetapkan f. Jika f sudah ada, QCalc menanyakan apakah baris itu diselesaikan untuk x atau f ditetapkan ulang. `sin(x) = 1` tetap diselesaikan seperti biasa.
 :example: `k := 2` → [[Variables]] → ⋯ pada k → [[Change the value]] → 3. Sekarang `k + 1` bernilai 4.
 :tip: Yang ditetapkan dengan `:=` atau `=` ditandai “sementara” dan hilang saat aplikasi ditutup. Yang Anda simpan dengan [[Save variable]] di kolom bawah tetap ada. Mengubah nilai atau nama tetap mempertahankan status sementara atau tersimpan.
 :tip: Nama di catatan perhitungan (`sewa = 2500000 IDR`) hanya berlaku di catatannya dan bukan variabel kalkulator. Nama-nama itu didaftar di bagian bawah, per catatan; ketukan membuka catatan di baris itu.

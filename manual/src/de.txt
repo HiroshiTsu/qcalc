@@ -492,6 +492,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: [[!=]] rechnet.
 :example: Bruchtaste, 2, ▶, 3, ▶, +, Bruchtaste, 1, ▶, 6, ▶ → oben 2/3 + 1/6; [[!=]] → `= 5/6`
 :tip: Auch √ und xʸ erzeugen Kästchen. xʸ nach einer Zahl, einem Buchstaben oder „)“ erzeugt das Kästchen des Exponenten, ohne etwas davor auch ein Kästchen für die Basis. Ist ein Teil des Ausdrucks ausgewählt, wird dieser Teil in Klammern zur Basis. ∛, eˣ und |x| auf der Seite der Funktionen erzeugen Kästchen, und langes Drücken von ÷ einen Bruch.
+:tip: Wird ÷ direkt nach einer Zahl oder nach Klammern gehalten, kommen sie in den Zähler und der Cursor in den Nenner: `12`, dann ÷ halten, ergibt 12 über □. ▶ geht zum nächsten Kästchen.
 :tip: Das Kästchen mit dem Cursor (Zähler, Nenner, Exponent, das unter der Wurzel) ist gepunktet umrahmt. ◀ ▶ gehen zur nächsten Stelle des Ausdrucks oben (die Klammern und der „/“ eines Bruchs werden in einem Schritt übersprungen). Ein Tippen auf den Ausdruck oben setzt den Cursor ebenfalls dorthin.
 :tip: ⌫ zerstört keinen Bruch und keine Potenz: Am Anfang eines Kästchens geht es zur Stelle davor, und ein Bruch oder eine Potenz mit lauter leeren Kästchen wird als Ganzes gelöscht.
 :tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. Das = einer Gleichung steht auf der Tastenseite ≦∈α (und auf der Tastatur des Handys, ⌨); ohne die natürliche Anzeige ist die Taste a=b wieder da.
@@ -535,6 +536,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :what: Beim Tippen erscheinen Vorschläge unter dem Eingabefeld: nach „to“ die Zieleinheiten, mit der Tastatur die Namen von Funktionen und Einheiten.
 :step: Tippe `5 km to`: mi, m, ft und andere werden vorgeschlagen.
 :step: Tippe auf einen Vorschlag, um ihn einzufügen.
+:tip: Deine eigenen Namen stehen vorn, mit ihrem Wert: Nach `price := 1250` bietet `pr` price = 1250 an.
+:tip: [[Last number]] neben ↶ wählt die Zahl am Ende des Ausdrucks aus, und die nächste Ziffer ersetzt sie. Der Knopf erscheint ab drei Ziffern. Vorzeichen und Einheit bleiben stehen.
 
 ### arg-hints | Hinweise zu den Argumenten
 :what: Nach einem Funktionsnamen und „(“ erscheinen dort, wo die Vorschläge stehen (unter dem Eingabefeld, über den Tasten), die Argumente, was die Funktion tut und ein Beispiel. Das Argument, das du gerade eingibst, ist fett.
@@ -576,6 +579,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Die Variablen stehen oben, mit ihren Werten. Eine Variable mit einem Ausdruck zeigt auch den ausgerechneten Wert (w = 3 k = 6).
 :step: Tippe auf einen Namen, um ihn ins Eingabefeld zu setzen (eine Funktion mit dem Cursor zwischen den Klammern).
 :step: ⋯ rechts: [[Change the value]] ([[Change the expression]] bei einer Funktion), [[Rename]] oder [[Delete]]. Alles lässt sich gleich danach mit [[Undo]] zurücknehmen.
+:tip: Auch `f(x) = x^2 + 1` ohne Doppelpunkt definiert f. Gibt es f schon, fragt QCalc, ob die Zeile nach x gelöst oder f neu definiert werden soll. `sin(x) = 1` wird wie immer gelöst.
 :example: `k := 2` → [[Variables]] → ⋯ von k → [[Change the value]] → 3. Jetzt ist `k + 1` gleich 4.
 :tip: Was `:=` oder `=` festlegt, ist als „vorübergehend“ markiert und verschwindet, wenn die App geschlossen wird. Was du mit [[Save variable]] in den Feldern unten speicherst, bleibt. Eine Änderung des Werts oder des Namens ändert daran nichts.
 :tip: Die Namen in den Rechennotizen (`Miete = 850 EUR`) gelten nur in ihrer Notiz und sind keine Variablen des Rechners. Sie stehen unten, nach Notizen geordnet; ein Tippen öffnet die Notiz an dieser Zeile.
