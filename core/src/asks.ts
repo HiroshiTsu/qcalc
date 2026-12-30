@@ -163,6 +163,35 @@ export function decimalOnly(typed: string, shown: string): string {
   const a = asked(typed);
   return /[%‰‱]|\d[eE][−-]\d|(?<![\p{L}\p{N}_])per(?:cent|mille)(?![\p{L}\p{N}_])/u.test(outsideTexts(typed)) || (!!a && a.decimal) ? m[1] + ' ' + m[3]! : shown;
 }
+const AFTER_ROOT = /[\p{L}\p{N}_.,(^!%‰‱°′″'"√∛²³¹⁰⁴-⁹⁻]/u;
+/**
+ * (2.5.0, K-6) An expression as a line of the history shows it, whatever was typed: one space on each side of the + − × ÷ and = between two values (1/3+1/4: 1/3 + 1/4), none in an exponent, and √(2) as √2 where one number or one name is under the root and nothing after it could be
+ * taken for a part of it. Only the signs are touched: a sign before a number, a date, a text in quotes and the / of a unit stay as they are, and so does what is not read (null of asked).
+ */
+export function laidOut(t: string): string {
+  // (plain sums and products of numbers, the most of a history, without reading them: a third of the time)
+  if (/^\d[\d.]*(?: ?[+*×÷] ?\d[\d.]*)+$/.test(t)) return t.replace(/ ?([+*×÷]) ?/g, (_x, o: string) => (o === '*' ? ' × ' : ' ' + o + ' '));
+  const all = t.length > 600 || !/[+−*×÷=<>≤≥≠√∛-]|[sc]b?q?rt/.test(t) ? null : asked(t), puts: { a: number; b: number; by: string }[] = [];
+  if (!all) return t;
+  const sign = (a: number, b: number, tight: boolean): void => {
+    const m = /^\s*([+−*×÷-]|[=<>≤≥≠]|:=|<=|>=|!=)\s*$/.exec(t.slice(a, b));
+    if (m) { const s = m[1] === '-' ? '−' : m[1] === '*' ? '×' : m[1]!; puts.push({ a, b, by: tight ? s : ' ' + s + ' ' }); }
+  };
+  (function look(n: Tree, tight: boolean): void {
+    if (n.k === 'sum' || n.k === 'prod') for (let i = 1; i < n.x.length; i++) sign(n.x[i - 1]!.v.b, n.x[i]!.v.a, tight);
+    if (n.k === 'rel') sign(n.l.b, n.r.a, tight);
+    if (n.k === 'define') { const m = /\s*:=\s*$/.exec(t.slice(n.a, n.x.a)); if (m) sign(n.a + m.index, n.x.a, tight); }
+    const lone = n.k === 'neg' ? n.x.a : n.k === 'sum' ? n.x[0]!.v.a : n.a;
+    if (t.slice(n.a, lone).trim() === '-') puts.push({ a: n.a, b: lone, by: '−' });
+    const x = n.k === 'call' && (n.name === 'sqrt' || n.name === 'cbrt') && !n.inverse && n.args.length === 1 ? n.args[0]! : null;
+    if (x && (x.k === 'num' || (x.k === 'name' && !x.quoted)) && /^(?:sqrt|cbrt|√|∛)\s*\(\s*$/.test(t.slice(n.a, x.a)) && /^\s*\)$/.test(t.slice(x.b, n.b)) && !AFTER_ROOT.test(t.charAt(n.b)))
+      puts.push({ a: n.a, b: x.a, by: /^[s√]/.test(t.slice(n.a)) ? '√' : '∛' }, { a: x.b, b: n.b, by: '' });
+    if (n.k === 'pow') { look(n.base, tight); look(n.exp, true); } else parts(n).forEach((p) => look(p, tight));
+  })(all.tree, false);
+  let out = '', at = 0;
+  for (const p of puts.sort((x, y) => x.a - y.a || x.b - y.b)) { if (p.a < at) return t; out += t.slice(at, p.a) + p.by; at = p.b; }
+  return out + t.slice(at);
+}
 /** Is the name v in it (i, a letter)? */
 export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };
 /** Does it work on the bits: & | xor ~ << >> shift()? */

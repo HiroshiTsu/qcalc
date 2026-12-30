@@ -415,7 +415,7 @@
     let mathOk = false;
     try { if (window.QMath) mathOk = QalcCore.symbols.inLine(h, () => QMath.render(m, normalizeExpr(disp), { richOnly: true })); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
-    const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
+    const exDiv = el('div', { class: 'wv-expr', text: seenExpr(expr, hh0 && hh0.tool) });
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
@@ -593,7 +593,7 @@
     const sh = $('#sheet');
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
-    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
+    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(seenExpr(h.expr, h.tool), 160) }), el('div', { class: 'dt-res' }));
     showResult(head.lastChild, QC.seen.line(h), h.msgs);
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });

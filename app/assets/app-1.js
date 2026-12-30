@@ -9168,6 +9168,8 @@
       .replace(/\^(?:\(([−-]?)(\d{1,4})\)|([−-]?)(\d{1,4}))(?![\d.,(])/g, (m, s1, d1, s2, d2) => supText(d1 !== undefined ? s1 + d1 : s2 + d2))
     )).join('');
   }
+  // ((2.5.0, K-6) the expression of a line as it is seen, whatever was typed: 1/3 + 1/4 and √2 × 3. What is edited, copied and written to a file is what was typed)
+  const seenExpr = /** @param {string} t @param {any} [tool] @returns {string} */ (t, tool) => groupText(prettyExpr(toDisplay(tool ? t : QalcCore.asks.laidOut(String(t || '')))), true);
   // one line of the history: the expression, the result and its warnings
   function historyItem(h) {
     const res = el('div', { class: 'h-res' });
@@ -9179,7 +9181,7 @@
     }
     else showResult(res, QC.seen.line(h), h.msgs);
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
-    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
+    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: seenExpr(h.expr, h.tool) })), res);
     item._h = h;
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
@@ -9283,7 +9285,7 @@
   // kept in the field, until it is drawn). Taps, touching and holding, the number, the menu, a star, searching and choosing lines
   // are those of the line as before (style.css: the expression takes the room left of the answer)
   const oneItems = (root) => (root.classList && root.classList.contains('h-item') ? [root] : Array.from(root.querySelectorAll('.h-item')));
-  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one'); }
+  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one', 'h-thin'); }
   function oneLineMay(it) {
     const h = it._h;
     if (!h || h.note || it.hidden || it.classList.contains('editing') || it.classList.contains('live') || !it.offsetParent) return false;
@@ -9305,7 +9307,12 @@
       const ex = it.querySelector(':scope > .h-expr'), wr = ex && ex.querySelector(':scope > .wr');
       if (!ex || !wr || ex.clientWidth < 8) return true;
       const star = it.classList.contains('starred') ? parseFloat(getComputedStyle(ex).fontSize) * 1.3 : 0;
-      return wr.getBoundingClientRect().width + star > ex.clientWidth + 0.5;
+      const over = wr.getBoundingClientRect().width + star - ex.clientWidth - 0.5;
+      if (over <= 0) return false;
+      // ((2.5.0, K-6) a line that stays on one line with thinner spaces round its signs: .06em less for each, .h-thin)
+      const thin = over <= wr.textContent.split(' ').length * 0.06 * parseFloat(getComputedStyle(ex).fontSize) - 1; // num-ok: draw
+      if (thin) it.classList.add('h-thin');
+      return !thin;
     });
     for (const it of no) it.classList.remove('h-one');
   }
@@ -9975,7 +9982,7 @@
     let mathOk = false;
     try { if (window.QMath) mathOk = QalcCore.symbols.inLine(h, () => QMath.render(m, normalizeExpr(disp), { richOnly: true })); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
-    const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
+    const exDiv = el('div', { class: 'wv-expr', text: seenExpr(expr, hh0 && hh0.tool) });
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
@@ -10153,7 +10160,7 @@
     const sh = $('#sheet');
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
-    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
+    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(seenExpr(h.expr, h.tool), 160) }), el('div', { class: 'dt-res' }));
     showResult(head.lastChild, QC.seen.line(h), h.msgs);
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
@@ -11851,7 +11858,7 @@
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
-    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H, true);
+    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true);
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }
@@ -14393,7 +14400,7 @@
     const full = shareFull(), mk = shareMark(), W = 560, pad = 22;
     const probe = el('canvas').getContext('2d');
     probe.font = '17px system-ui, sans-serif';
-    const ex = wrapText(probe, groupText(prettyExpr(toDisplay(h.expr)), true), W - 2 * pad);
+    const ex = wrapText(probe, seenExpr(h.expr, h.tool), W - 2 * pad);
     probe.font = '600 24px system-ui, sans-serif';
     const res = [].concat(...resultLines(displayResult(h, true)).map((l) => wrapText(probe, l, W - 2 * pad)));
     const H = pad + ex.length * 24 + 10 + res.length * 32 + (mk ? 34 : pad);

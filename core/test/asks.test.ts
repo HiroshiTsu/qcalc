@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solutions, solveSaid, unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders, oneLimit, decimalOnly } from '../src/asks.ts';
+import { solutions, solveSaid, unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders, oneLimit, decimalOnly, laidOut } from '../src/asks.ts';
 import { widthsGiven, widthsKept, widthsTyped } from '../src/engine.ts';
 import { useDefined } from '../src/symbols.ts';
 import { afterValue, typedText, sameText } from '../src/typed.ts';
@@ -246,4 +246,14 @@ test('K-5 (2.5.0) an answer that ends, of an expression with a decimal or %: its
     // (typed as a fraction, a decimal without an end, one form only, several values, a root: as they are)
     ['1980+2/5', both, both], ['8%/3', '= 2/75 ≈ 0.0266666666666667', '= 2/75 ≈ 0.0266666666666667'], ['1980+10%', '= 2178', '= 2178'], ['8% to fraction', '= 2/25', '= 2/25'], ['x^2=8%', 'x = 1/5 = 0.2 or x = 2/5 = 0.4', 'x = 1/5 = 0.2 or x = 2/5 = 0.4'], ['"8%"&1/2', '= "1/2 = 0.5"', '= "1/2 = 0.5"'],
     ['0.5*x', '= x/2 = 1/2 x', '= x/2 = 1/2 x'], ['percentile(1/2)', '= 1/2 = 0.5', '= 1/2 = 0.5']] as const) assert.equal(decimalOnly(t, shown), want, t);
+});
+
+test('K-6: the spaces and the roots of an expression as it is shown', () => {
+  for (const [t, want] of Object.entries({
+    '1/3+1/4': '1/3 + 1/4', '1/3 + 1/4': '1/3 + 1/4', '12+34×5': '12 + 34 × 5', '6*7': '6 × 7', '6÷7': '6 ÷ 7', 'sqrt(2)*3': '√2 × 3', '√(2)×3': '√2 × 3', '√(x)': '√x', 'cbrt(8)+1': '∛8 + 1',
+    '√(2)^2': '√(2)^2', '√(2+1)': '√(2 + 1)', '√(2)x': '√(2)x', '√(12)!': '√(12)!', '-5+3': '−5 + 3', '5-3': '5 − 3', '5--3': '5 − −3', '2^(n-1)+1': '2^(n−1) + 1', '2^-3': '2^−3', '1e-3+1': '1e-3 + 1',
+    '5 km/h+3 km/h': '5 km/h + 3 km/h', '2026-12-30': '2026-12-30', '2026-12-30-5': '2026-12-30 − 5', '"a+b"': '"a+b"', '#1+#2': '#1 + #2', 'x:=5+3': 'x := 5 + 3', '12345': '12345', '': '',
+  })) assert.equal(laidOut(t), want, t);
+  // (the short way of plain sums gives what the reading gives: (…) makes it take the long one)
+  for (const t of ['1+2', '1 +2×3', '12.5÷4*3', '1.08*1.1*2500', '0.5 + 0.25']) assert.equal('(' + laidOut(t) + ')', laidOut('(' + t + ')'), t);
 });

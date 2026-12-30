@@ -1,6 +1,7 @@
 // (2.5.0, feature/hist-250, D-244, the owner's choice of 12-30) the lines of the history: K-5 … K-7 and H4.
 //   H51 K-5: an expression typed with a decimal or %: an answer that ends is its decimal alone, in the history and in the field (1980 + 8% = 2138.4)   H52 a fraction typed, a decimal without an end: both forms, as before
 //   H53 copied: what is seen; kept, #n and the file: as before; "Details" has the fraction                                                              H54 "exact" or a fraction chosen in the settings: both forms, and in the other languages
+//   H61 K-6: the expression of a line as it is laid out (1/3 + 1/4, √2 × 3), the same line kept, edited and copied as it was typed   H62 at 320 px the spaces make no line longer: the short ones stay on one row
 // Run: node tests/ui/test-hist250.js http://127.0.0.1:PORT/
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877);
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -42,6 +43,16 @@ const C = counter('H5');
     await t.H.ctx.close();
     const s = []; for (const [o, want] of [[{ settings: { fraction: 'fraction' } }, null], [{ settings: { approx: 'exact' } }, null], [{ lang: 'de', locale: 'de-DE', settings: { numfmt: 'comma' } }, '= 2138,4'], [{ lang: 'ja', locale: 'ja-JP' }, '= 2138.4']]) { t = await start(o); const r = await t.run('1980+8%'); s.push([o, want ? same(r, want) : /5/.test(r.seen) && r.seen !== '= 2138.4', r.seen]); await t.H.ctx.close(); }
     C.check('H54', 'chosen in the settings, and other languages', s.every((x) => x[1]), s);
+    // ---- K-6
+    t = await start({ lang: 'en', locale: 'en-GB' }); const g = [];
+    for (const [x, want] of [['1/3+1/4', '1/3 + 1/4'], ['sqrt(2)*3', '√2 × 3'], ['2^(5-1)+1', '2^(5−1) + 1'], ['2026-12-30-5', '2026-12-30 − 5'], ['5 km/h+3 km/h', '5 km/h + 3 km/h'], ['(√(2)+1)^2', '(√2 + 1)²'], ['x:=5+3', 'x := 5 + 3']]) { const r = await t.run(x); g.push([x, r.expr === want && r.typed === x, r.expr, r.typed]); }
+    const first = t.p.locator('#history .h-item').first(); await first.locator('.h-expr').tap(); await sleep(500); const edited = await t.p.evaluate(() => document.getElementById('expr').value); await t.p.evaluate(() => window.qalcBack()); await sleep(300);
+    await first.locator('.h-more').tap(); await sleep(500); await t.p.evaluate(() => { document.querySelector('#sheet.open [data-key="copy-expr"]').click(); }); await sleep(400); const cx = await t.p.evaluate(() => window.__copied.slice(-1)[0]);
+    C.check('H61', 'the expressions laid out; kept, edited and copied as typed', g.every((x) => x[1]) && edited === '1/3+1/4' && cx === '1/3+1/4', [g, edited, cx]); await t.H.ctx.close();
+    const now = Date.now(), L = [['1500+2300', '3800'], ['12.5+7.25+9.99', '29.74'], ['5 km/h+3 km/h', '8 km/h'], ['(12+5)*3-4/2', '49'], ['98.5-12.25', '86.25'], ['1200*1.1-100', '1220'], ['120+350+80+45', '595']];
+    t = await start({ w: 320, h: 640, store: { histno: L.length, history: L.map(([expr, r], i) => ({ n: i + 1, expr, result: r, input: r, t: now - 36e5, base: 10, angle: 'rad', msgs: [] })) } });
+    const one = await t.p.evaluate(() => Array.from(document.querySelectorAll('#history .h-item')).map((x) => [x._h.expr, x.classList.contains('h-one'), x.classList.contains('h-thin')]));
+    C.check('H62', '320 px: the short lines stay on one row', one.length === L.length && one.every((x) => x[1]), one); await t.H.ctx.close();
   } catch (e) { C.check('H5..', 'the test ran', false, String(e && e.stack || e).slice(0, 900)); }
   C.check('H5--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
