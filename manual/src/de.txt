@@ -30,6 +30,7 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 
 ## new-2-5 | Neu in 2.5
 Mit QCalc 2.5 kannst du die Tasten auf jedem Bildschirm ausblenden und hast mehr Platz. Auch Brüche, Funktionen und lange Zahlen sind schneller eingegeben.
+- **Weniger tippen (2.5.1)**: x gedrückt halten für `f(x) =` und, sobald f definiert ist, für f( ). Daneben zeigt 🔍 alle Symbole mit ihrem Namen; ein Wort wie Wurzel oder mindestens findet das passende. Die blaue Taste = gedrückt halten, um das = einer Gleichung einzugeben. Über der Tastatur des Handys (⌨) stehen jetzt ^ ( ) = √ π ÷ ×. Ein Tipp auf die Nummer einer Zeile, zum Beispiel #12, setzt ihren Wert in den Ausdruck ein; das geht jetzt auch bei Ergebnissen der Werkzeuge. Das Feld oben in den [[Settings]] findet eine Einstellung.
 - **Tasten ausblenden**: Auf jedem Bildschirm blendet ⌄ rechts über den Tasten sie aus, und [[Show the keys]] unten rechts holt sie zurück. Deine angefangene Eingabe bleibt, wie sie ist ([Die Tastenseiten](#key-pages)).
 - **Die Zahl davor wird zum Zähler**: Tippe 12 und halte dann ÷ gedrückt: 12 steht im Zähler eines Bruchs, und du gibst gleich den Nenner ein ([Natürliche Anzeige (Brüche, Wurzeln und Potenzen in Kästchen)](#natural)).
 - **Eine Funktion mit = definieren**: Gib `f(x) = x^2 + 1` ein, um die Funktion f zu definieren. Danach ergibt f(3) 10. Deine eigenen Variablen und Funktionen stehen bei den Vorschlägen ganz vorn, mit ihren Werten ([Eigene Variablen und Funktionen](#variables)).

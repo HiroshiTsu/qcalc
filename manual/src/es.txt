@@ -30,6 +30,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 
 ## new-2-5 | Novedades de 2.5
 Con QCalc 2.5 puedes esconder las teclas en todas las pantallas y tener más espacio. También cuesta menos escribir fracciones, funciones y números largos.
+- **Menos que escribir (2.5.1)**: mantén presionada la x para `f(x) =` y, cuando f ya está definida, para f( ). Al lado, 🔍 muestra todos los símbolos con su nombre; escribe una palabra, como raíz o al menos, para encontrar uno. Mantén presionada la tecla azul = para escribir el = de una ecuación. Sobre el teclado del teléfono (⌨) aparecen ahora ^ ( ) = √ π ÷ ×. Toca el número de una línea, como #12, para usar su valor en una expresión; ahora también sirve con los resultados de las herramientas. El cuadro de arriba de [[Settings]] busca un ajuste.
 - **Esconder las teclas**: en todas las pantallas, ⌄, a la derecha sobre las teclas, las esconde, y [[Show the keys]], abajo a la derecha, las trae de vuelta. Lo que estabas escribiendo se queda como estaba ([Las páginas de teclas](#key-pages)).
 - **El número de antes pasa al numerador**: escribe 12 y mantén presionada la tecla ÷: el 12 queda en el numerador de una fracción y sigues con el denominador ([Visualización natural (fracciones, raíces y potencias en casillas)](#natural)).
 - **Definir una función con =**: escribe `f(x) = x^2 + 1` para definir la función f. Después, f(3) da 10. Tus variables y funciones aparecen las primeras entre las sugerencias, con sus valores ([Tus variables y funciones](#variables)).

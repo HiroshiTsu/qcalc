@@ -284,7 +284,7 @@
   const PLAIN_VARS = ['x', 'y', 'z', 'n'];
   const varText = (l) => (PLAIN_VARS.indexOf(l) >= 0 || l[0] === '\\' ? l : '\\' + l);
   const TOOLBAR = [
-    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y z t', title: tr('t.x-touch-and-hold-for-y-z-t.977378', 'x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('t.equals-sign-for-equations.205cd5', 'Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('t.convert-units-or-number.57ed85', 'Convert units or number bases (to)', '単位・進数の変換') }],
+    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y f(x)', title: tr('t.x-touch-and-hold-for-f-x-y-z.3c7b2c', 'x (touch and hold for f(x) =, y, z, t and other letters)', 'x（長押しで f(x) = と、y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('t.equals-sign-for-equations.205cd5', 'Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('t.convert-units-or-number.57ed85', 'Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
   // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
@@ -334,6 +334,8 @@
     // ((1.22.0, 7) RPN: = is ENTER)
     if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに入れる（空欄なら X をもう一度入れる）') });
     if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
+    // ((2.5.1, D-249) the blue = held is the = of an equation, on every page of the keys and in every display; held longer than another key (0.65 s), so that one who presses slowly calculates. Not in Simple (plain), where nothing is solved, nor ENTER)
+    if (o.act === 'eq' && !o.plain && !(rpnKeys && !KM.field())) { cls += ' has-more'; o = Object.assign({}, o, { long: () => insert(' = ', 0, false), hint: 'a=b', wait: 650, title: tr('t.calculate-touch-and-hold-for.8a564d', 'Calculate (touch and hold for = of an equation)', '計算する（長押しで方程式の =）') }); }
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
     if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
     if (o.small) b.append(el('small', { text: o.label }));
@@ -358,7 +360,7 @@
         else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
-    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
+    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null), o.wait);
     // ((1.19.0) the small letters above the key with a theme (html.key-hints): what touching and holding it does, from the same
     // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD). Kept on the
     // key (data-hint); the letters themselves are put in only while a theme shows them (syncKeyHints), so that the keys of the
@@ -371,7 +373,7 @@
 
   // press handling: keep the caret in the expression field, support key repeat, or another action
   // when the key is touched and held (onLong)
-  function bindPress(b, run, repeat, onLong) {
+  function bindPress(b, run, repeat, onLong, wait) {
     let timer = null, rep = null, fired = false, viaPointer = false, over = null;
     const stop = () => { clearTimeout(timer); clearInterval(rep); timer = rep = null; b.classList.remove('pressed'); };
     b.addEventListener('pointerdown', (e) => {
@@ -381,7 +383,7 @@
       if (repeat) {
         timer = setTimeout(() => { fired = true; run(); rep = setInterval(run, 70); }, 420);
       } else if (onLong) {
-        timer = setTimeout(() => { fired = true; b.classList.remove('pressed'); vibrate(); onLong(b); }, 420);
+        timer = setTimeout(() => { fired = true; b.classList.remove('pressed'); vibrate(); onLong(b); }, wait || 420);
       }
     });
     b.addEventListener('pointerup', (e) => {
@@ -403,11 +405,12 @@
     const xKey = $('#toolbar .key');
     if (!xKey) return;
     varPopEl.textContent = ''; varPopEl.classList.remove('sym-fields'); // ((2.2.0, S2) the pop-up of the fields was there before
-    for (const l of VAR_LETTERS) {
-      const b = el('button', { class: 'key', text: l, 'aria-label': l });
-      bindPress(b, () => { vibrate(); closeVarPop(); insert(varText(l), 0, false); });
-      varPopEl.append(b);
-    }
+    const row = (list) => varPopEl.append(el('div', { class: 'vp-row' }, ...list.map(([text, name, put, back]) => { const b = el('button', { class: 'key', text, 'aria-label': name }); bindPress(b, () => { vibrate(); closeVarPop(); insert(put(), back, false); }); return b; })));
+    // ((2.5.1, D-248) a function defined and used without the phone's keyboard: the first letter that is free, and the user's functions of one letter, with the caret between their brackets)
+    const FN = ['f', 'g', 'h', 'p', 'q', 'F', 'G'], sy = QalcCore.symbols, mine = FN.filter((n) => sy.ownFunction(n)), next = FN.find((n) => !sy.ownFunction(n) && !sy.own(n)) || 'f';
+    row([[next + '(x) =', trf('t.define-the-function.2fb288', 'Define the function {0}', '関数 {0} を決める', next), () => next + '(x) = ', 0], ...mine.slice(0, 3).map((n) => [n + '( )', trf('t.put-in-the-function.262338', 'Put in the function {0}', '関数 {0} を入れる', n), () => n + '()', 1])]);
+    if (!EK.box) varPopEl.firstChild.append(symFindKey(false)); // (the keys of a field of a tool: not over its panel)
+    row(VAR_LETTERS.map((l) => [l, l, () => varText(l), 0]));
     varPopEl.hidden = false;
     placeVarPop(xKey);
   }
@@ -444,11 +447,29 @@
       // ((2.2.1, the owner's choice A) the last cell, where = is on the other pages: = works it out (blue, "Calculate"; the = of the relations types it). A field of 20 keys has no free cell
       ...Array.from({ length: Math.max(0, 20 - keys.length) }, (x, i) => (i === 19 - keys.length ? ['=', { act: 'eq', cls: 'eq', title: tr('t.calculate.8e5903', 'Calculate', '計算する') }] : ['', { run: () => {}, cls: 'sym-blank' }]))];
   }
+  // ((2.5.1, D-250, the owner on 12-30: "I sometimes struggle to find the right character") every symbol in one list by its field, each with its name, and a box to find it by a part of its name; a tap puts it
+  // into the expression. From the fields of the page ≦∈α and from x touched and held
+  const symFindKey = (/** @type {boolean} */ words) => { const t = tr('t.find-a-symbol.c2996a', 'Find a symbol', '記号を探す'), b = el('button', { class: 'key', text: words ? '🔍 ' + t : '🔍', 'aria-label': t }); bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); openSymFind(); }); return b; };
+  function openSymFind() {
+    panel('symfind', tr('t.find-a-symbol.c2996a', 'Find a symbol', '記号を探す'), (p) => {
+      const sy = QalcCore.symbols, lang = document.documentElement.lang, name = tr('t.name-of-a-symbol-root-angle.90e281', 'Name of a symbol (root, angle, less than…)', '記号の名前（ルート・角度・以上…）'), out = el('div', { class: 'symfind' }), none = el('div', { class: 'form-hint', role: 'status' });
+      const box = /** @type {HTMLInputElement} */ (el('input', { class: 'search', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: name, 'aria-label': name }));
+      const put = (/** @type {any} */ k) => { closePanel(); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); if (k.form) { openForm(k.form); return; } insert(toDisplay(k.ins), k.back, false); focusExpr(); };
+      const grid = (/** @type {any} */ keys) => el('div', { class: 'symfind-grid' }, ...keys.map((/** @type {any} */ k) => el('button', { class: 'symfind-key', type: 'button', 'aria-label': k.label + ' ' + k.title, onclick: () => { vibrate(); put(k); } }, el('b', { text: k.label }), el('small', { text: k.title.replace(/（[\u3040-\u30ff（）]+）$/, '') }))));
+      const show = () => {
+        const q = box.value.trim(), keys = q ? sy.searchedKeys(q, lang, 60) : []; out.textContent = ''; none.textContent = q && !keys.length ? tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') : '';
+        if (q) { out.append(grid(keys)); return; }
+        for (const f of sy.KEY_FIELDS) { const l = sy.keysOf(f, { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) }, lang); if (l.length) out.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: sy.fieldName(f, lang) }), grid(l)); }
+      };
+      box.addEventListener('input', show); p.body.textContent = ''; p.body.append(box, none, out); show();
+    });
+  }
   // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
   function symFields(key, cur, go) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     varPopEl.textContent = '';
     varPopEl.classList.add('sym-fields');
+    if (!EK.box) varPopEl.append(symFindKey(true));
     for (const f of sy.KEY_FIELDS) {
       const b = el('button', { class: 'key' + (f === cur ? ' on' : ''), text: sy.fieldName(f, lang), 'aria-pressed': String(f === cur) });
       bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); go(f); });
@@ -468,6 +489,10 @@
     const tb = $('#toolbar'), nat = !!S.natural;
     tb.textContent = '';
     for (const d of (nat ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
+    // ((2.5.1, D-250) above the phone's keyboard, the signs that it has on another page: ^ ( ) = √ π ÷ ×, the same keys as on the page 123 (style.css: body.kbd))
+    const signs = $('#kbdsigns') || tb.parentElement.insertBefore(el('div', { id: 'kbdsigns', class: 'kbdsigns', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号') }), tb.nextSibling);
+    signs.textContent = '';
+    for (const l of ['xʸ', '(', ')', 'a=b', '√', 'π', '÷', '×']) { const d = l === 'a=b' ? TOOLBAR.find((x) => x[0] === l) : PAGES.num.find((x) => x[0] === l); signs.append(makeKey([l, Object.assign({ cls: 'fn' }, d[1], l === 'xʸ' ? { label: '^' } : l === 'a=b' ? { label: '=' } : {})], true)); }
     tb.classList.toggle('natural', nat);
     naturalRow = nat;
     const tabs = $('#pages');

@@ -30,6 +30,7 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 
 ## new-2-5 | Yang baru di 2.5
 Dengan QCalc 2.5, tombol bisa disembunyikan di setiap layar sehingga ruangnya lebih luas. Pecahan, fungsi, dan angka panjang juga lebih cepat diketik.
+- **Lebih sedikit mengetik (2.5.1)**: tahan x untuk `f(x) =`, dan untuk f( ) setelah f didefinisikan. Di sebelahnya, 🔍 menampilkan semua simbol beserta namanya; ketik kata seperti akar atau paling sedikit untuk mencarinya. Tahan tombol = biru untuk mengetik tanda = persamaan. Di atas keyboard ponsel (⌨) kini ada ^ ( ) = √ π ÷ ×. Ketuk nomor baris, misalnya #12, untuk memakai nilainya dalam ekspresi; ini kini juga berlaku untuk hasil alat. Kotak di bagian atas [[Settings]] mencari pengaturan.
 - **Menyembunyikan tombol**: di setiap layar, ⌄ di sebelah kanan, tepat di atas tombol, menyembunyikan tombol-tombolnya, dan [[Show the keys]] di kanan bawah memunculkannya lagi. Ketikan Anda tetap seperti semula ([Halaman tombol](#key-pages)).
 - **Angka sebelumnya menjadi pembilang**: ketik 12, lalu tekan lama ÷: 12 menjadi pembilang pecahan, dan Anda tinggal mengetik penyebutnya ([Tampilan alami (pecahan, akar, dan pangkat dalam kotak)](#natural)).
 - **Mendefinisikan fungsi dengan =**: ketik `f(x) = x^2 + 1` untuk mendefinisikan fungsi f. Setelah itu, f(3) menghasilkan 10. Variabel dan fungsi Anda sendiri tampil paling depan di antara saran, lengkap dengan nilainya ([Variabel dan fungsi Anda](#variables)).

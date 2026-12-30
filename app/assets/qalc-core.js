@@ -401,7 +401,15 @@ return now.includes(id)?now.filter((x)=>x!==id):idsOf([id].concat(now),PINS_MAX)
 function pinDropped(list,id){const now=idsOf(list,PINS_MAX),after=pinned(now,id);
 return now.find((x)=>x!==id&&!after.includes(x))||null}
 function candidates(typed,lang,max){return findSymbols(typed,lang,max*4).filter(keyable).slice(0,max).map((s)=>keyOf(s,lang))}
-return Object.freeze({LANGS,FIELDS,STAGES,SYMBOLS,BARE,POWER,ownWord,barsOf,givenNames,own,twinOf,withTwins,useDefined,ownBody,ownAs,ownValue,useKept,inLine,keptValue,ownFunction,ENGINE_GREEK,GREEK_FN,hasZeroPow,stopSymbol,textIn,symbolById,nameIndex,findSymbols,typedReplace,KEY_FIELDS,fieldName,keyOf,keysOf,used,pinned,pinDropped,candidates})})();
+const WORDS={less:'未満 より小さい 미만 未滿 fewer below',greater:'より大きい 超 초과 大於 more than above',le:'以下 이하 以下 at most up to höchstens como máximo au plus al massimo no máximo paling banyak',ge:'以上 이상 以上 at least mindestens al menos au moins almeno pelo menos paling sedikit',times:'掛ける かけ算 掛け算 multiply',divide:'割る 割り算',plus:'足す 足し算 add',minus:'引く 引き算 subtract',cbrt:'三乗根 立方根','fourth-root':'四乗根',squared:'二乗 平方 square',cubed:'三乗 立方',mod:'余り あまり 割り切れる remainder rest resto reste sisa 나머지 餘數',combination:'組み合わせ',permutation:'並べ方',angle:'角度',degree:'角度',neq:'不等号 異なる different',equals:'イコール',floor:'切り下げ round down',ceil:'切上げ round up',norm:'ベクトルの長さ length',dot:'ベクトルの内積',cross:'ベクトルの外積',infinity:'無限',};
+function searchedKeys(typed,lang,max){const q=fold(typed),out=new Map();
+if(!q)return[];
+for(const k of candidates(typed,lang,max))out.set(k.id,k);
+const inside=nameIndex(lang).filter((k)=>k.key.includes(q)&&keyable(k.sym)&&!out.has(k.sym.id)).sort((a,b)=>a.rank-b.rank||a.key.length-b.key.length);
+for(const s of Array.from(q).length>1?SYMBOLS:[])if(fold(WORDS[s.id]||'').includes(q)&&!out.has(s.id)&&out.size<max)out.set(s.id,keyOf(s,lang));
+for(const k of inside)if(!out.has(k.sym.id)&&out.size<max)out.set(k.sym.id,keyOf(k.sym,lang));
+return Array.from(out.values())}
+return Object.freeze({LANGS,FIELDS,STAGES,SYMBOLS,BARE,POWER,ownWord,barsOf,givenNames,own,twinOf,withTwins,useDefined,ownBody,ownAs,ownValue,useKept,inLine,keptValue,ownFunction,ENGINE_GREEK,GREEK_FN,hasZeroPow,stopSymbol,textIn,symbolById,nameIndex,findSymbols,typedReplace,KEY_FIELDS,fieldName,keyOf,keysOf,used,pinned,pinDropped,candidates,searchedKeys})})();
 // ---- core/src/forms.ts
 core.forms=(function(){var CALL_NAMES=core.functions.CALL_NAMES,CALL_START=core.functions.CALL_START,OTHER_NAMES=core.functions.OTHER_NAMES,POWERED_NAMES=core.functions.POWERED_NAMES,oneOf=core.functions.oneOf;
 var BARE=core.symbols.BARE,POWER=core.symbols.POWER,ownBody=core.symbols.ownBody,barsOf=core.symbols.barsOf;

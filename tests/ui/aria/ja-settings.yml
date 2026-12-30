@@ -4,6 +4,8 @@
     - img
   - heading "設定" [level=1]
   - button "使い方（説明書を開く）": "?"
+  - searchbox "設定を検索"
+  - status
   - heading "言語" [level=2]
   - text: 言語 / Language 端末の言語に QCalc がないときは英語になります
   - combobox "言語 / Language":

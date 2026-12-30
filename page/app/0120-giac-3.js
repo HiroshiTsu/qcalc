@@ -216,7 +216,7 @@
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
   // ((2.5.0) the last number of the expression chosen with one tap, to be typed over: 12 + 345678 to 12 + 9 was ⌫ six times. In the row of ↶, which is there already: the history does not
   // move while a number is typed. Not for a number of one or two digits, nor one alone in the field (AC))
-  const lastNumEl = el('button', { class: 'undo lastnum', id: 'lastnum', type: 'button', hidden: true, 'aria-label': tr('t.select-the-last-number.9d8c44', 'Select the last number', '最後の数を選ぶ'), text: tr('t.last-number.62c271', 'Last number', '最後の数を選ぶ') });
+  const lastNumEl = el('button', { class: 'undo lastnum', id: 'lastnum', type: 'button', hidden: true, 'aria-label': tr('t.select-the-last-number.9d8c44', 'Select the last number', '最後の数を選ぶ'), html: '<span class="ln-w"></span> <b></b>' }); lastNumEl.firstChild.textContent = tr('t.last-number.62c271', 'Last number', '最後の数を選ぶ');
   function lastNumberAt() {
     const v = exprEl.value, r = kept || exprEl.selectionStart !== exprEl.selectionEnd || exprEl.selectionEnd < v.trimEnd().length ? null : QalcCore.typed.lastNumber(v, commaMode);
     return r && r[1] - r[0] > 2 && /[^\s+\-−(]/.test(v.slice(0, r[0])) ? r : null;
@@ -237,10 +237,10 @@
   function lastNumRoom() {
     const row = lastNumEl.parentElement;
     row.classList.remove('no-vars', 'num-short');
-    for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => x.getBoundingClientRect().right > row.getBoundingClientRect().right + 1)) row.classList.add(c);
+    for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => { const q = x.getBoundingClientRect(), w = row.getBoundingClientRect(); return q.width && (q.right > w.right + 1 || q.left < w.left - 1); })) row.classList.add(c);
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
-  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); lastNumEl.hidden = !nextBoxEl.hidden || !lastNumberAt(); }
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumEl.lastChild.textContent !== n; if (other) lastNumEl.lastChild.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -1162,7 +1162,7 @@
       if (target.closest('.old-rates')) return; // (K-7: its own click says it whole)
       if (target.closest('.h-more')) { historyMenu(h); return; }
       if (target.closest('.h-wv')) { openWhole(h); return; } // (1.16.3, W2)
-      if (target.closest('.h-no')) { if (h.tool) { openToolLine(h); return; } insertResult(h, true); focusExpr(); return; } // (U1)
+      if (target.closest('.h-no')) { if (h.tool && !h.input) { openToolLine(h); return; } insertResult(h, true); focusExpr(); return; } // (U1; (2.5.1, D-250) a line of a tool with a value too: it was in its menu only)
       if (h.tool) { openToolLine(h); return; } // ((2.0.0) the tool, with what was put in)
       // ((1.16.2, E2) a tap on the line being edited, beside its box: the caret into the box)
       if (target.closest('.h-live')) { const c = histEdit && histEdit.cell; if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } } return; }

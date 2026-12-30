@@ -126,6 +126,30 @@
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
     time_limit: { min: MIN_TIME_LIMIT, max: () => MAX_TIME_LIMIT, limit: MAX_TIME_LIMIT, def: DEFAULT_TIME_LIMIT }
   };
+  /** ((2.5.1, D-250, the owner on 12-30: "if the settings could be searched") a box at the top of the settings: only the rows with every word typed stay, by their name, what is said under it, their choices and the title over them; those of "More settings" too @param {HTMLElement} body @param {HTMLDetailsElement} adv */
+  function settingsSearch(body, adv) {
+    const box = /** @type {HTMLInputElement} */ (el('input', { class: 'search settings-search', type: 'search', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: tr('t.search-the-settings.b88602', 'Search the settings', '設定を検索'), 'aria-label': tr('t.search-the-settings.b88602', 'Search the settings', '設定を検索') }));
+    const none = el('div', { class: 'form-hint', role: 'status' }); let open = adv.open, was = false;
+    const filter = () => {
+      const words = toolNorm(box.value).split(' ').filter(Boolean), on = words.length > 0; let found = 0;
+      if (on && !was) open = adv.open;
+      for (const part of [body, adv]) {
+        let title = null, hits = 0;
+        for (const x of Array.from(part.children)) {
+          if (x === box || x === none || x === adv || x.tagName === 'SUMMARY') continue;
+          if (x.classList.contains('section-title')) { title = x; x.classList.toggle('s-off', on); continue; }
+          const text = on ? toolNorm((title ? title.textContent + ' ' : '') + Array.from(x.querySelectorAll('div, option, button, p, span')).concat([x]).filter((n) => !n.children.length).map((n) => n.textContent).join(' ')) : '', yes = words.every((w) => text.includes(w));
+          x.classList.toggle('s-off', !yes);
+          if (yes) { hits++; if (title) title.classList.remove('s-off'); }
+        }
+        found += hits;
+        if (part === adv) { adv.classList.toggle('s-off', on && !hits); adv.open = on ? true : was ? open : adv.open; }
+      }
+      was = on; none.textContent = on && !found ? tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') : '';
+    };
+    box.addEventListener('input', filter);
+    body.prepend(box, none);
+  }
   function openSettings() {
     const p = panel('settings', tr('t.settings.c7f73b', 'Settings', '設定'), (p) => {
       const adv = el('details', { class: 'adv-settings' }, el('summary', { text: tr('t.more-settings.bd657c', 'More settings', '詳しい設定') }));
@@ -284,7 +308,7 @@
         '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
       adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
       adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
-      p.body.append(adv);
+      p.body.append(adv); settingsSearch(p.body, adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
       const digitsList = el('div', { class: 'digits-list' });

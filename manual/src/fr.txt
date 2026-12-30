@@ -30,6 +30,7 @@ QCalc est une calculatrice où vous saisissez un calcul comme sur papier et obte
 
 ## new-2-5 | Nouveautés de la 2.5
 Avec QCalc 2.5, vous pouvez masquer les touches sur tous les écrans et gagner de la place. Les fractions, les fonctions et les longs nombres se saisissent aussi plus vite.
+- **Moins de saisie (2.5.1)** : un appui long sur x donne `f(x) =` et, quand f est définie, f( ). À côté, 🔍 affiche tous les symboles avec leur nom ; tapez un mot, comme racine ou au moins, pour en trouver un. Un appui long sur la touche bleue = écrit le = d'une équation. Au-dessus du clavier du téléphone (⌨) se trouvent maintenant ^ ( ) = √ π ÷ ×. Touchez le numéro d'une ligne, comme #12, pour utiliser sa valeur dans une expression ; cela marche aussi avec les résultats des outils. Le champ en haut des [[Settings]] permet de chercher un réglage.
 - **Masquer les touches** : sur tous les écrans, ⌄, à droite au-dessus des touches, les masque, et [[Show the keys]], en bas à droite, les ramène. Votre saisie en cours reste telle quelle ([Les pages de touches](#key-pages)).
 - **Le nombre d’avant devient le numérateur** : tapez 12, puis faites un appui long sur ÷ : 12 se place au numérateur d’une fraction, et vous continuez avec le dénominateur ([Affichage naturel (fractions, racines et puissances dans des cases)](#natural)).
 - **Définir une fonction avec =** : tapez `f(x) = x^2 + 1` pour définir la fonction f. Ensuite, f(3) donne 10. Vos variables et vos fonctions viennent en premier dans les suggestions, avec leurs valeurs ([Vos variables et fonctions](#variables)).

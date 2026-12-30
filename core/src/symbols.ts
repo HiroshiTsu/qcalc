@@ -927,4 +927,20 @@ export function pinDropped(list: unknown, id: string): string | null {
 export function candidates(typed: string, lang: string, max: number): readonly SymKey[] {
   return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-
+// (2.5.1, D-250) everyday words that are not a name of the sign (以上 for ≥), for the search in the list of all symbols only
+const WORDS: Record<string, string> = {
+  less: '未満 より小さい 미만 未滿 fewer below', greater: 'より大きい 超 초과 大於 more than above', le: '以下 이하 以下 at most up to höchstens como máximo au plus al massimo no máximo paling banyak',
+  ge: '以上 이상 以上 at least mindestens al menos au moins almeno pelo menos paling sedikit', times: '掛ける かけ算 掛け算 multiply', divide: '割る 割り算', plus: '足す 足し算 add', minus: '引く 引き算 subtract',
+  cbrt: '三乗根 立方根', 'fourth-root': '四乗根', squared: '二乗 平方 square', cubed: '三乗 立方', mod: '余り あまり 割り切れる remainder rest resto reste sisa 나머지 餘數', combination: '組み合わせ', permutation: '並べ方',
+  angle: '角度', degree: '角度', neq: '不等号 異なる different', equals: 'イコール', floor: '切り下げ round down', ceil: '切上げ round up', norm: 'ベクトルの長さ length', dot: 'ベクトルの内積', cross: 'ベクトルの外積', infinity: '無限',
+};
+/** The keys found by a part of a name, for the list of all symbols (2.5.1, D-250): those whose name begins with what was typed first (candidates), then those with it inside a name (方根 finds √), one character too. '': none. */
+export function searchedKeys(typed: string, lang: string, max: number): readonly SymKey[] {
+  const q = fold(typed), out = new Map<string, SymKey>();
+  if (!q) return [];
+  for (const k of candidates(typed, lang, max)) out.set(k.id, k);
+  const inside = nameIndex(lang).filter((k) => k.key.includes(q) && keyable(k.sym) && !out.has(k.sym.id)).sort((a, b) => a.rank - b.rank || a.key.length - b.key.length);
+  for (const s of Array.from(q).length > 1 ? SYMBOLS : []) if (fold(WORDS[s.id] || '').includes(q) && !out.has(s.id) && out.size < max) out.set(s.id, keyOf(s, lang));
+  for (const k of inside) if (!out.has(k.sym.id) && out.size < max) out.set(k.sym.id, keyOf(k.sym, lang));
+  return Array.from(out.values());
+}

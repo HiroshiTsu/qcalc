@@ -30,6 +30,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 
 ## new-2-5 | What is new in 2.5
 With QCalc 2.5 you can put the keys away on every screen and have more room. Fractions, functions and long numbers also take less typing.
+- **Less typing (2.5.1)**: touch and hold x for `f(x) =`, and for f( ) once f is defined. The 🔍 next to them lists every symbol with its name; type a word, such as root or at least, to find one. Touch and hold the blue = key to type the = of an equation. Above the phone's keyboard (⌨) there are now ^ ( ) = √ π ÷ ×. Tap the number of a line, such as #12, to use its value in an expression; this now works for the answers of tools too. The box at the top of [[Settings]] finds a setting.
 - **Hiding the keys**: on every screen, ⌄ at the right just above the keys puts them away, and [[Show the keys]] at the bottom right brings them back. What you were typing stays as it was ([The pages of keys](#key-pages)).
 - **The number before goes on top**: type 12, then touch and hold ÷: 12 becomes the top of a fraction, and you go on with the bottom ([Natural display (fractions, roots and powers in boxes)](#natural)).
 - **Defining a function with =**: type `f(x) = x^2 + 1` to define the function f. Then f(3) is 10. Your own variables and functions come first among the suggestions, with their values ([Your variables and functions](#variables)).

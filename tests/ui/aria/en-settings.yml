@@ -4,6 +4,8 @@
     - img
   - heading "Settings" [level=1]
   - button "How to use this (opens the user manual)": "?"
+  - searchbox "Search the settings"
+  - status
   - heading "Language" [level=2]
   - text: Language If QCalc does not have the language of the device, it is shown in English
   - combobox "Language":

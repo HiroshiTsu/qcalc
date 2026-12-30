@@ -20,7 +20,7 @@
 - button "全体を見る": ⤢
 - textbox "式を入力": 2+3×4
 - text: = 14
-- button "x（長押しで y・z・t などの文字）": x
+- button "x（長押しで f(x) = と、y・z・t などの文字）": x
 - button "カンマ": ","
 - button "分数（長押しで方程式の =）": □ □
 - button "単位・進数の変換": →
@@ -60,5 +60,5 @@
   - button "小数点": .
   - button "×10のべき乗": ×10ⁿ
   - button "足す": +
-  - button "計算する": =
+  - button "計算する（長押しで方程式の =）": =
 - status

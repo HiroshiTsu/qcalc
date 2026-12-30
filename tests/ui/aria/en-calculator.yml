@@ -20,7 +20,7 @@
 - button "View in full": ⤢
 - textbox "Enter an expression": 2+3×4
 - text: = 14
-- button "x (touch and hold for y, z, t and other letters)": x
+- button "x (touch and hold for f(x) =, y, z, t and other letters)": x
 - button "Comma": ","
 - button "Fraction (touch and hold for = of an equation)": □ □
 - button "Convert units or number bases (to)": →
@@ -60,5 +60,5 @@
   - button "Decimal point": .
   - button "Times ten to the power": ×10ⁿ
   - button "Plus": +
-  - button "Calculate": =
+  - button "Calculate (touch and hold for = of an equation)": =
 - status
