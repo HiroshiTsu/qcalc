@@ -25,7 +25,10 @@ const tap = async (page, sel, i, doc) => {
       b.click();
       return true;
     }, [sel, i || 0, !!doc], { timeout: 20000, polling: 50 });
-  } catch (e) { throw new Error('nothing to tap: ' + sel); }
+  } catch (e) { // (with what was in the way: until 2.5.1 the reason was lost)
+    const seen = await page.evaluate((sel) => [document.querySelectorAll(sel).length, Array.from(document.querySelectorAll('.panel.open')).map((x) => x.dataset.panel || x.className).join(','), (document.querySelector('#sheet.open') || { textContent: '' }).textContent.slice(0, 60)].join(' | '), sel).catch((x) => String(x.message).split('\n')[0]);
+    throw new Error('nothing to tap: ' + sel + ' (' + String((e && e.message) || e).split('\n')[0].slice(0, 80) + '; there: ' + seen + ')');
+  }
 };
 const tool = async (page, id) => {
   await page.waitForFunction((id) => {
@@ -33,7 +36,7 @@ const tool = async (page, id) => {
     if (row) { row.click(); return true; }
     if (!document.querySelector('.panel.open')) window.qalcOpen('tools');
     return false;
-  }, id, { timeout: 20000, polling: 50 }).catch(() => { throw new Error('no tool ' + id); });
+  }, id, { timeout: 20000, polling: 50 }).catch((e) => { throw new Error('no tool ' + id + ': ' + String((e && e.message) || e).split('\n')[0].slice(0, 120)); });
 };
 const still = async (page) => {
   let was = '', n = 0;
