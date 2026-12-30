@@ -12,7 +12,7 @@
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open, keyMode } = require('./lib-review210.js'), { audit } = require('./lib-ui-audit.js');
 const BASE = ARGS.base(8877), C = counter();
-const N24 = 5; // the rows of 2.4, above those of 2.3.1
+const N24 = 5, N25 = 5; // the rows of 2.4, above those of 2.3.1
 const LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), COMMA = ['es', 'pt-BR', 'de', 'fr', 'it', 'id'];
 const faults = (p) => p.evaluate('(' + audit.toString() + ')({"tap":false,"hist":false})'), told = (l) => l.map((x) => x.at.slice(-50) + ': ' + x.text);
 const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry .unitline, #unitline') || Array.from(document.querySelectorAll('.entry *')).find((x) => x.querySelector(':scope > .u-val, :scope > .u-q')); return u && !u.hidden ? u.textContent : ''; });
@@ -74,11 +74,11 @@ const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry 
     {
       const seen = { news: '2.3', history: [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }] };
       const H = await open(b, BASE, C, { lang, numfmt: nf, w: 320, h: 992, store: seen }), p = H.page; await sleep(500);
-      const n = await p.evaluate(() => document.querySelectorAll('.news-card .news-row').length), f = await faults(p), l = f.split.concat(f.over, f.wide, f.cut.filter((x) => /news/.test(x.at))); if (n !== N24 + (lang === 'ja' ? 8 : 7) || l.length || await p.evaluate(() => document.querySelectorAll('.news-card .news-sub').length) !== 1) eight.push([lang, n, told(l)]);
+      const n = await p.evaluate(() => document.querySelectorAll('.news-card .news-row').length), f = await faults(p), l = f.split.concat(f.over, f.wide, f.cut.filter((x) => /news/.test(x.at))); if (n !== N25 + N24 + (lang === 'ja' ? 8 : 7) || l.length || await p.evaluate(() => document.querySelectorAll('.news-card .news-sub').length) !== 2) eight.push([lang, n, told(l)]); // (2.5.0: the card of 2.5 above both; its own rows are tried in test-news221.js)
       await H.ctx.close();
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n - N25; i++) {
         const K = await open(b, BASE, C, { lang, numfmt: nf, w: 360, h: 740, store: seen }), q = K.page, j = i - N24; await sleep(400);
-        await q.evaluate((i) => document.querySelectorAll('.news-card .news-try')[i].click(), i); await sleep(j === 7 ? 2500 : 2200);
+        await q.evaluate((i) => document.querySelectorAll('.news-card .news-try')[i].click(), N25 + i); await sleep(j === 7 ? 2500 : 2200);
         if (j < 0 && i === N24 - 1) await q.waitForFunction(() => /\d/.test(document.getElementById('preview').textContent), null, { timeout: 20000 }).catch(() => 0); // (the answer comes when the engine is there)
         const r = await q.evaluate(() => ({ e: document.getElementById('expr').value, a: document.getElementById('preview').textContent, m: document.getElementById('msg').textContent, t: (document.querySelector('.panel.open .it-form:not([hidden])') || { dataset: {} }).dataset.mode || '',
           at: [!!document.querySelector('.h-item.editing'), !!document.querySelector('#sheet.open')] }));

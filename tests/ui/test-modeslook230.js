@@ -45,7 +45,7 @@ const put = (id, key, where) => { const m = bad[id]; if (!m.has(key)) m.set(key,
   // (the calculators of QCalc Pro, in Japanese and German)
   for (const lang of LANGS.filter((l) => l === 'ja' || l === 'de')) for (const [skin, dark] of [['black', true], ['silver', false], ['navy', true], ['rose', false], ['retro', true], ['carbon', true]]) for (const mode of ['easy', 'func', 'conv']) for (const big of [false, true]) jobs.push([lang, big, dark, mode, skin]);
   await Promise.all([0, 1].map(async () => { for (let j; (j = jobs.shift());) try { await one(...j); } catch (e) { put('WM00', 'ERR ' + String(e && e.message).slice(0, 160), j.join(' ')); } }));
-  for (const [id, m] of Object.entries(bad)) { for (const [k, l] of m) console.log('  ' + id + ' ' + k + '  (' + l.length + ')  ' + l.slice(0, 3).join('  |  ')); C.check(id, n + ' screens', !m.size, [m.size]); }
+  for (const [id, m] of Object.entries(bad)) { for (const [k, l] of m) console.log('  ' + id + ' ' + k + '  (' + l.length + ')  ' + l.slice(0, 3).join('  |  ')); C.check(id, n + ' screens', !m.size, [m.size, ...Array.from(m).slice(0, 3).map(([k, l]) => k + ': ' + l[0])]); }
   C.check('WM--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close(); C.done();
 })();

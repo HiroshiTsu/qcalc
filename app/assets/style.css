@@ -502,6 +502,7 @@ html:not(.km-easy, .km-conv) body:not(.kbd) .fold-narrow .kb-fold > svg:first-ch
 .kb-show { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--accent-text); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .kb-bar.fp-bar { flex: 0 0 auto; box-sizing: border-box; height: calc(52px + env(safe-area-inset-bottom, 0px)); padding: 0 8px env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); background: var(--bg); }
 html #keypad.folded .pages-row.pages-row { display: none; }
+@media (max-height: 449px) and (max-width: 479px) { html.km-conv body:not(.kbd) #keypad .pages-row { display: none; } } /* ((2.5.0, WM03) a window split so low, 430 px: the band took the second value of the converter, the answer; as in 2.4.0 there) */
 .panel.fp-hid .pin-ans { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
 .kb-bar.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
 .keypad.folded { padding-top: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }

@@ -41,7 +41,7 @@ async function draw(page, box, range, ms) {
   }, [box, range || null]);
   await sleep(ms || 9000);
 }
-const msgOf = (page) => page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.form-hint')).filter((x) => x.offsetParent).map((x) => x.textContent).join(' | '); });
+const msgOf = (page) => page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.form-hint, .plot-says')).filter((x) => x.offsetParent).map((x) => x.textContent).join(' | '); });
 const legendOf = (page) => page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.legend span')).filter((x) => !x.hidden && x.offsetParent).map((x) => x.textContent); });
 async function mode3d(page) { await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.seg button')).find((b) => /^3D/.test(b.textContent.trim())).click(); }); await sleep(6000); }
 const defined = async (H, name) => { const r = await H.calc(name); return r.result; };
