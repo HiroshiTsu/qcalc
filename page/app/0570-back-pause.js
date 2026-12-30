@@ -5,8 +5,11 @@
     if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
-    if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
-    if (closeHistSelect() || closeHistSearch()) return true;
+    // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)
+    const over = $('#drawer').classList.contains('open') || panelStack.length > 0;
+    if (!over && QC.wide.on) { if (!closeHistSelect()) QC.wide.close(); return true; }
+    if (!over && endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes. (2.4.0, Q-3) not with ☰ or a panel open over it: back closes that first, and what was typed stays)
+    if (!over && closeHistSelect()) return true;
     if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
     if (panelStack.length) { closePanel(); return true; }
     if (CF.id) { closeForm(); return true; }
@@ -687,6 +690,6 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value); QC.now.leave();
+    draftNow(); QC.now.leave();
   };
 

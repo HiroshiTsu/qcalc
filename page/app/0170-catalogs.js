@@ -709,7 +709,6 @@
       exprChanged();
       insert(text, cx.start + text.length - pos);
     } else {
-      dropUndo();
       exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
       exprEl.setSelectionRange(pos, pos);
       exprChanged();
@@ -835,7 +834,7 @@
   function argContext() {
     const v = exprEl.value, s = exprEl.selectionStart;
     if (s === undefined || s === null || s !== exprEl.selectionEnd || s > 2000) return null;
-    const sep = commaMode ? ';' : ',';
+    const sep = argSep().trim();
     let depth = 0, commas = 0;
     for (let i = s - 1; i >= 0; i--) {
       const c = v[i];

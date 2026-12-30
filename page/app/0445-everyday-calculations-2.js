@@ -118,9 +118,11 @@
   // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
   function buyLine(line, nf) {
     nf = nf || NF;
-    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
+    const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').replace(/(?<=\d)\s+,\s*(?=\d)/g, ' ').trim(); // (1250円,100株: the comma between them)
     let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
-    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
+    // (2.4.0, Q-9) 1,250円, ¥1,250 and 1,250株 are one number, with nothing said of the other: they were 1 × 250 shares. 1000,100 without a sign is the price and the shares
+    const one = s !== String(line).trim() && /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s);
+    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s) && !one) parts = s.split(/\s*,\s*/);
     const pD = parts.length === 2 ? boxDec(parts[0], FP.money, nf) : null, nD = parts.length === 2 ? boxDec(parts[1], FP.shares, nf) : null;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     // ((2.2.0, D-060【３】) pE, nE: the price and the shares as typed, for the expressions)
@@ -329,10 +331,12 @@
         if (!decIs(capD, '>', 0)) return { msg: tr('t.the-capital-must-be-a-number.eae403', 'The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
         if (!decIs(rD, '>', 0) || !decIs(rD, '<=', 100)) return { msg: tr('t.the-risk-must-be-from-0-to.f4af5f', 'The risk must be from 0 to 100%', '許す損失は 0〜100% にしてください'), bad: 'risk' };
         if (!decIs(eD, '>', 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
+        if (!stD) return notNumber('stop', tr('t.stop-loss-cut.73e5aa', 'Stop (loss cut)', '損切りの株価'), v.stop);
         if (!decIs(stD, '>=', 0) || decIs(stD, '=', eD)) return { msg: tr('t.the-stop-must-be-a-price.f827e6', 'The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
         if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
         if (!shareCount(lotD)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
         const long = decIs(stD, '<', eD);
+        if (v.tp !== '' && !tpD) return notNumber('tp', tr('t.take-profit-optional.d6c14f', 'Take profit (optional)', '利確の株価（なくても可）'), v.tp);
         if (v.tp !== '' && (!decIs(tpD, '>', 0) || decIs(tpD, long ? '<=' : '>=', eD))) return { msg: long ? tr('t.for-a-buy-the-take-profit.e38de8', 'For a buy the take-profit price must be above the entry', '買いの利確の株価は、エントリーより上にしてください') : tr('t.for-a-short-the-take-profit.540d0b', 'For a short the take-profit price must be below the entry', '売りの利確の株価は、エントリーより下にしてください'), bad: 'tp' };
         // ((2.2.0, D-060【３】) the shares exactly: ⌊capital × risk % / (|entry − stop| × unit)⌋ units, with the decimals as typed (a margin of
         // 10⁻⁹ took a quotient of 2.9999999999 units as 3, a loss at the stop above the one allowed); the expressions from the boxes as typed
@@ -494,6 +498,8 @@
     // ((2.1.0, B-10 R5-10: ChatGPT's fifth review) the names of the examples made from the currency they put: "10 shares at 150 USD" put
     // EUR where the money of the region is the dollar; in Japanese the rates in the money of the region (円 only for the yen)
     const defName = JA ? { USD: 'ドル', EUR: 'ユーロ' }[def] || def + ' ' : def;
+    // ((2.4.0, TL-2) the currency of the stock in the name of its rate: a rate typed for the dollar was taken for the pound when the currency was changed, under "Rate now (1 = … 円)", which names none
+    const rateName = (/** @type {unknown} */ c) => trf('t.rate-now-1.d10ffe', 'Rate now (1 {1} = … {0})', '今のレート（1 {1} = … {0}）', homeName, /^[A-Za-z]{3}$/.test(String(c || '').trim()) ? String(c).trim().toUpperCase() : def);
     return simpleTool('fxstock', tr('t.foreign-stocks-in-your-money.633222', 'Foreign stocks in your money', '外国株を自国通貨で'), {
       invest: true,
       chips: [[trf('t.10-shares-at-150.ed9a48', '10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
@@ -503,7 +509,7 @@
           pick: { name: tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ'), open: (now, put) => { loadCatalog('units').then(() => pickUnit({ kind: 'Currency', now: now.trim().toUpperCase(), only: true }, (it) => put(it.name)), () => {}); } } },
         { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in that currency)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10') },
-        { k: 'rate', read: FP.money, label: trf('t.rate-now-1.d10ffe', 'Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
+        { k: 'rate', read: FP.money, label: rateName(def), labelFor: (v) => rateName(v.cur), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
         { k: 'bought', read: FP.money, label: tr('t.bought-at-in-it.9ee796', 'Bought at (in that currency)', '買値（外貨）'), def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), more: true },
         { k: 'boughtRate', read: FP.money, label: tr('t.rate-when-bought.eba81f', 'Rate when bought', '買ったときのレート'), def: '', ph: tr('t.e-g-140.00e9d4', 'e.g. 140', '例：140'), more: true }
       ],
@@ -685,7 +691,7 @@
           const r = v.op === 'plus' ? a + b : a - b;
           return { rows: [{ name: tr('t.result.5faa59', 'Result', '結果'), small: trf('t.hours.6c204c', '{0} hours', '{0} 時間', fmtNum(r / 60, 4)), value: hmText(r), expr: `${a} min ${v.op === 'plus' ? '+' : '−'} ${b} min to h` }] };
         }
-        const br = v.brk ? parseHM(v.brk) : 0;
+        const br = v.brk && !/^\s*[0０]+\s*$/.test(v.brk) ? parseHM(v.brk) : 0; // ((2.4.0, TL-3) no break, written 0)
         if (!isFinite(br)) return { msg: tr('t.write-the-break-as-1-00-or.d1f298', 'Write the break as 1:00 or 45 min', '休憩は 1:00 や 45分 のように書いてください'), bad: 'brk' };
         let w = b - a; if (w < 0) w += 24 * 60;
         w -= br;

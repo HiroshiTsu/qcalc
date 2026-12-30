@@ -309,7 +309,10 @@ function exprOf(t: string, names: readonly string[]): string {
   if (l && !glued) for (let i = l.length - 1; i > 0; i--) {
     const cents = l[i].raw !== undefined, n = cents ? l[i - 1] : l[i], j = cents ? i - 1 : i, and = !!l[j - 1] && l[j - 1].local === true && l[j - 1].v === 'and' ? 1 : 0, u = l[j - 1 - and];
     const fits = money(u) && (u!.k === 'unit' || and === 1 || cents) && !!l[j - 2 - and] && l[j - 2 - and].k === 'num' && n.k === 'num' && (cents ? /^\d{1,2}$/ : /^\d\d$/).test(n.v) && (cents || !l[i + 1] || /^(?:op|sign)$/.test(l[i + 1].k));
-    if (fits) { l[j - 2 - and].v += '.' + n.v.padStart(2, '0'); l[j - 1 - and] = { k: 'unit', v: u!.v, sp: u!.sp, local: true }; l.splice(j - and, i - j + 1 + and); i = j - 1 - and; } else if (cents && !fits) { if (meaningOf(l[i].raw!.toLowerCase()).is !== 'unit') return ''; l[i] = { k: 'unit', v: l[i].raw!, sp: l[i].sp }; } // (50 Cent in German)
+    // (R03, 2.4.0: 1/2 dólar y 50 centavos is 1/2 + 0.50; it was (1/2).50, a product. 1/2 Euro 50 alone may be either: asked)
+    if (fits && !/^\d+$/.test(l[j - 2 - and].v)) { if (!cents && !and) { const v = l[j - 2].v, m = u!.v; return j === 2 && i === l.length - 1 ? [t, `${v} ${m} + 0.${n.v} ${m}`, `${v} ${m} × ${n.v}`, ''].join(UNREAD + UNREAD) : m + UNREAD; } l[j - 2 - and].v = withCents(l[j - 2 - and].v, n.v); }
+    else if (fits) l[j - 2 - and].v += '.' + n.v.padStart(2, '0');
+    if (fits) { l[j - 1 - and] = { k: 'unit', v: u!.v, sp: u!.sp, local: true }; l.splice(j - and, i - j + 1 + and); i = j - 1 - and; } else if (cents && !fits) { if (meaningOf(l[i].raw!.toLowerCase()).is !== 'unit') return ''; l[i] = { k: 'unit', v: l[i].raw!, sp: l[i].sp }; } // (50 Cent in German)
   }
   // (in German the tree reads the rest its own way, das 5 Dollar in Euro with an inch: the word is given back as one that nobody has, and the page names it)
   const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
@@ -420,7 +423,7 @@ export function percentAsked(t: string, names: readonly string[] = []): string {
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */
 export function toldOf(t: string, comma = true): { readonly word: string; readonly say: string }[] {
-  const e = oneAmount(localExpr(t) || t); // (5 ans en jours is 5 years: nothing to say)
+  const e = oneAmount(localExpr(t) || t, t); // (5 ans en jours is 5 years: nothing to say)
   return Object.keys(says).filter((w) => !mine(w) && new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' + (w === 'ans' ? '[ \u00a0]+' : '[ \u00a0]*') + w + '(?![\\p{L}\\d_(])', 'u').test(e)).map((word) => ({ word, say: comma ? says[word] : says[word].replace(/(\d),(?=\d)/g, '$1.') }));
 }
 const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, million: 6, billion: 9, trillion: 12 });
@@ -428,10 +431,12 @@ const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, mi
  * t with its numbers in words of size as one number each: 2 million 500 thousand and 2 thousand 500 are 2500000 and 2500, as people say an amount of money (1 millón 200 mil, 1 juta 200 ribu, which are
  * read as 1 million 200 thousand). They stood side by side, so that they were multiplied: 200,000,000,000 (SC-1). Each part has to fit into the zeros of the one before it: 3 thousand 2 million is left.
  */
-export function oneAmount(t: string): string { return coins(scales(t)); }
-function scales(t: string): string {
+export function oneAmount(t: string, typed = ''): string { return coins(scales(t, /\dE(?:9|12)(?!\d)/i.test(typed))); }
+// (G-1, 2.4.0: 1E9 that was typed is a number, not the billion of the words, and the cells of a row stand side by side: mean([1E9 2]) was that of 1000000002, [2 million 5] one cell)
+function scales(t: string, typed: boolean): string {
   if (!/\d(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12) )/i.test(t) || Object.keys(PLACES).some((w) => own(w))) return t;
-  return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|(?:m|b|tr)illion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|(?:m|b|tr)illion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string) => {
+  return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|(?:m|b|tr)illion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|(?:m|b|tr)illion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|(?:m|b|tr)illion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string, i: number) => {
+    if ((typed && /\dE/i.test(all)) || t.lastIndexOf('[', i) > t.lastIndexOf(']', i)) return all;
     let places = w ? PLACES[w.toLowerCase()]! : Number(e), sum = BigInt(n) * 10n ** BigInt(places); // num-ok: index (9 or 12)
     for (const m of rest.matchAll(/ +(\d+)(?: +(thousand|(?:m|b|tr)illion)|E(9|12))?/gi)) {
       const at = m[2] ? PLACES[m[2].toLowerCase()]! : m[3] ? Number(m[3]) : 0, v = BigInt(m[1]!) * 10n ** BigInt(at); // num-ok: index
@@ -444,14 +449,23 @@ function scales(t: string): string {
 // 5 dollars 50 cents, 3 EUR 50, 5 dollars and 50 cents, $5 and 50 cents: 5.50 of that money (they were multiplied: 5 dollars 50 cents was 2.5 $², 3 Euro 50 mal 2 was 300 €; MO-1). Two digits, unless cents
 // is said; what has no cents (yen, rupiah) is left, and pounds, which are a weight too
 const SMALL = '(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])', COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?' + SMALL + '|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))', 'gu');
-const WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+const PER_IT = /(?:^|[-+−×*=(,;]) *\d+(?:\.\d+)? *[/÷∕⁄] +$/, WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+// (R03, 2.4.0: an amount that is no whole number has the cents added, 1/2 USD and 50 cents; the 2 alone took them, 1/2.50. In x/2 USD and 50 cents both are said)
+const withCents = (v: string, cents: string): string => '(' + v + '+0.' + cents.padStart(2, '0') + ')';
+const PART = '\\d+(?:\\.\\d+)?[/÷∕⁄]\\d+(?:\\.\\d+)?|[#√]\\d+|ans|\\d+!|\\d*[¼-¾⅐-⅞]|\\d+\\.\\d+|\\d+(?:\\^\\d+|[²³])|\\([\\d.+−×÷*/^ -]+\\)', PART_COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷∕⁄:#√)!%°²³¼-¾⅐-⅞])(?:(' + PART + ') ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(' + PART + '))(?: and)? +(\\d{1,2}) ?' + SMALL, 'gu');
+const noCents = (money: string | undefined): boolean => !!money && (own(money) || WHOLE.test(money) || (/^[A-Z]/.test(money) && !isCode(money)));
 function coins(t: string): string {
+  if (/\d ?(?:[Cc]ent|¢)/.test(t)) t = t.replace(PART_COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string) => (noCents(money) ? all : sign ? sign + withCents(m!, cents) : withCents(n!, cents) + ' ' + money));
   if (!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t)) return t;
-  return t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined) => {
-    if (money && (own(money) || WHOLE.test(money) || (/^[A-Z]/.test(money) && !isCode(money)))) return all;
-    const v = (n || m) + '.' + (cents || two)!.padStart(2, '0');
+  let both = '';
+  const said = t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined, i: number) => {
+    if (noCents(money)) return all;
+    const c = (cents || two)!.padStart(2, '0'), v = (n || m) + '.' + c;
+    const apart = n && PER_IT.test(t.slice(0, i)); // (1 / 2 USD and 50 cents: half a dollar and 50 cents, or 1 for each 2.50; it was the second with no word. 10 EUR / 2 EUR 50 is by 2.50)
+    if (n && (apart || /[/÷∕⁄:#√]/.test(t.charAt(i - 1)))) both ||= [t, (apart ? t.slice(0, i).replace(/ *([/÷∕⁄]) +$/, '$1') : t.slice(0, i)) + `${n} ${money} + 0.${c} ${money}` + t.slice(i + all.length), t.slice(0, i) + `(${v} ${money})` + t.slice(i + all.length), ''].join(UNREAD + UNREAD);
     return sign ? sign + v : v + ' ' + money;
   });
+  return both || said;
 }
 
 /** A text without what is in brackets: (1+2) × 3 is × 3; a bracket that is not of a pair is left. */

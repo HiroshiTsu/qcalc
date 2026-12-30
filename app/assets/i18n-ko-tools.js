@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "목록에서는 천 단위 구분 기호를 쓸 수 없습니다. 한 개의 수는 {0} 대신 {1}로, 여러 개의 수는 사이에 공백을 넣어 입력하세요",
     "t.a-number-is-needed.460f44": "{0}: 숫자를 입력하세요",
-    "t.not-a-number.4172e2": "{0}: 숫자로 읽을 수 없습니다: {1}",
     "t.too-large.b2eb6a": "{0}: 너무 큽니다",
     "t.at-least.814e2a": "{0}: {1} 이상으로 하세요",
     "t.at-most.839543": "{0}: {1} 이하로 하세요",
@@ -3250,6 +3249,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: 더 이상 결합되지 않으므로 주항. 주항표의 ◎는 그 1을 포함하는 주항이 하나뿐(필수 주항, 색칠), ○는 다른 주항도 포함하는 곳.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "변수는 {0}개까지입니다(이 식은 {1}개)",
+    "t.not-enough-variable-names.29a52f": "변수 이름이 모자라서 {0}을(를) 추가했습니다",
     "t.bit-strings-and-names-cannot.677afd": "비트열과 변수는 섞을 수 없습니다",
     "t.bit-strings-of-up-to-64-bits.946ed6": "비트열은 64비트까지입니다",
     "t.if-and-only-if.988c76": "필요충분",

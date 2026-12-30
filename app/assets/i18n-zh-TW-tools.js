@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "數列中不能使用千分位分隔符：一個數請輸入 {1}，不要輸入 {0}（多個數請用空格隔開）",
     "t.a-number-is-needed.460f44": "{0}：請輸入數字",
-    "t.not-a-number.4172e2": "{0}：無法讀成數字：{1}",
     "t.too-large.b2eb6a": "{0}：太大",
     "t.at-least.814e2a": "{0}：至少 {1}",
     "t.at-most.839543": "{0}：最多 {1}",
@@ -3250,6 +3249,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱：無法再合併，所以是質蘊涵項。表中 ◎ 表示包含該 1 的質蘊涵項只有一個（必要質蘊涵項，已標色），○ 表示還有其他質蘊涵項包含它。",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "變數最多 {0} 個（此式有 {1} 個）",
+    "t.not-enough-variable-names.29a52f": "變數名稱不足，已補上 {0}",
     "t.bit-strings-and-names-cannot.677afd": "位元串與變數不能混用",
     "t.bit-strings-of-up-to-64-bits.946ed6": "位元串最多 64 位元",
     "t.if-and-only-if.988c76": "若且唯若",

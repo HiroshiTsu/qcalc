@@ -72,3 +72,9 @@ test('AN-1 a name of the user is that name before it is a "to", a "for each" or 
   mine(['i'], () => all({ '5 ft in cm': '(5*ft) to cm' }));
   mine(['ten', 'a'], () => { for (const [t, made, want] of [['3 h ten min', '3 h 10 min', false], ['3 h ten min', '3 h 10 min ten', true], ['5 kg', '5 kg', true], ['a raiz de 16', '√(16)', true]] as const) assert.equal(namesFirst(t, made, ['ten', 'a']), want, t + ' ' + made); });
 });
+
+test('AN-3 min after a time is minutes, not "for each minute"; after another amount it is', () => {
+  all({ '3 h a min': '(3*h) to min', '2 h en min': '(2*h) to min', '3 L a min': '(3*L)/min', '8 h a day': '(8*h)/day' });
+});
+
+test('IP-5 a sign of two halves (😀) is named whole where it cannot be read', () => { for (const t of ['5😀', '😀5']) { const r = parse(t); assert.equal(r.k === 'refused' && r.text, '😀', t); } });

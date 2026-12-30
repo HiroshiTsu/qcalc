@@ -309,7 +309,9 @@
       return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
     }
   };
-  QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
+  QC.steps = { io: null, note() { }, step: () => false, key: () => false, begin() { }, before() { }, take: () => null, give() { }, each() { } }; // (↶ and ↷ of the field: qc-steps.js puts its own here)
+  QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, edit() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
+  QC.wide = { on: false, menu() { }, days() { }, open() { }, close: () => false, toggle() { }, start() { } }; // (the history over the whole screen: qc-wide.js)
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
@@ -481,15 +483,34 @@
   const open = (t) => { let d = 0, bars = 0; for (const c of String(t).replace(/"[^"]*"?/g, '')) { if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; else if (c === '|') bars++; } return d > 0 || bars % 2 === 1 || /#/.test(t); }; // (and a # whose number is still to come)
   // a text put in at the caret of the math-field (pasted, composed, typed, #1) goes into the field's text there, as without the textbook input, and
   // the whole is drawn again (NG-642: MathLive read it letter by letter, cos(60°) as c·o·s·60°, 2^10 as 2¹ × 0)
+  // the text before the caret of the math-field and after it, what is selected in neither: all and '' at its end
+  function place(mf, all, read) {
+    if (mf.selectionIsCollapsed && mf.position === mf.lastOffset) return [all, ''];
+    const was = mf.getValue('latex'), at = mf.position, one = mf.selectionIsCollapsed, times = one && at > 0 && /times|cdot/.test(mf.getValue(at - 1, at, 'latex'));
+    let a = all, b = '';
+    mf.executeCommand(['insert', '\\mathrm{qcalcmark}']); // (a mark put there and read back)
+    try { [a, b] = read(mf.getValue('latex')).split(/\s*[×*]?\s*qcalcmark\s*[×*]?\s*/, 2); if (b === undefined) { a = all; b = ''; } } catch (e) { a = all; b = ''; }
+    set(mf, was); if (one) mf.position = at;
+    // (2.4.0: a × that was typed beside the caret went with the mark: 7×|3)
+    if (one && a + b !== all && a + '×' + b === all) { if (times) a += '×'; else b = '×' + b; }
+    return [a, b];
+  }
+  // (2.4.0) the caret of the math-field where the one of the field is: before the text that is after it
+  function follow(mf, exprEl, read) {
+    const all = exprEl.value, rest = all.slice(exprEl.selectionEnd).replace(/\s/g, ''); if (!rest) return;
+    for (let p = mf.lastOffset - 1, n = 0; p >= 0 && n < 80; p--, n++) { mf.position = p; if (place(mf, all, read)[1].replace(/\s/g, '') === rest) return; }
+    mf.position = mf.lastOffset;
+  }
+  // (2.4.0) the caret of the field where the one of the math-field is; back: the other way round, after the field was changed
+  function caret(mf, exprEl, read, back) {
+    if (back) { follow(mf, exprEl, read); return; }
+    const [a, b] = place(mf, exprEl.value, read);
+    if (a + b !== exprEl.value) exprEl.value = a + b;
+    exprEl.setSelectionRange(a.length, a.length);
+  }
   function put(mf, exprEl, text, how, read) {
     const all = exprEl.value;
-    let a = all, b = '';
-    if (mf.selectionIsCollapsed ? mf.position !== mf.lastOffset : true) { // (not at the end: its place, from a mark put there and read back)
-      const was = mf.getValue('latex');
-      mf.executeCommand(['insert', '\\mathrm{qcalcmark}']);
-      try { [a, b] = read(mf.getValue('latex')).split(/\s*[×*]?\s*qcalcmark\s*[×*]?\s*/, 2); if (b === undefined) { a = all; b = ''; } } catch (e) { a = all; }
-      set(mf, was);
-    }
+    const [a, b] = place(mf, all, read);
     if (!exprEl.dispatchEvent(new InputEvent('beforeinput', { inputType: how || 'insertText', data: text, cancelable: true }))) return; // (after =: beforeinput above)
     exprEl.value = a + text + b;
     exprEl.setSelectionRange((a + text).length, (a + text).length);
@@ -579,5 +600,12 @@
     if (!value.includes('□') && ML.el.getValue('latex').includes('\\placeholder')) for (const c of ['moveToMathfieldStart', 'moveToNextPlaceholder']) ML.el.executeCommand(c);
     return false;
   }
-  QC.textbook = { back: takeBack, goesOn, tex, open, put, focus, keyboard, math, set };
+  // (2.4.0) is a value that is no number typed just before the caret of the math-field: π, ), %, or a power, a root, a fraction just gone out of. (The field's text
+  // ends with the brackets the math-field closes by itself: (5× was taken for (5×), and ×10ⁿ put a second × there.) value: that of the field's text
+  function afterValue(mf, read, value) {
+    const at = mf.position, one = at > 0 ? mf.getValue(at - 1, at, 'latex').trim() : '';
+    if (one) return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one));
+    return /(?:\}|[\^_]\s*\w|\\sqrt\s*\w|\\[dt]?frac\s*\w\s*\w)$/.test(at > 0 ? mf.getValue(0, at, 'latex').trim() : '');
+  }
+  QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set, afterValue };
 })();

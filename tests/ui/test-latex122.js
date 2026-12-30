@@ -1,6 +1,6 @@
 // QCalc 1.22.0 (the owner's choice of 12-05, 2): "Copy as LaTeX" in the menu of a line of the history (⋯), made from the TeX that draws
 // the math notation; = and ≈ as shown (both when both are there); free
-//   LX01 the menu of a line has "Copy as LaTeX" after "Copy expression", for everyone (no QCalc Pro)
+//   LX01 the menu of a line has "Copy as LaTeX" (under "Others" since 2.4.0, D-236) after "Copy expression", for everyone (no QCalc Pro)
 //   LX02 1/3 + 1/6: \frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5 (both lines of the answer, as shown)
 //   LX03 sqrt(2) (exact and approximate): \sqrt{2} = … \approx 1.414…, both
 //   LX04 integrate(x^2*sin(x), 0, pi) + 1/3: the integral sign with its limits, = π² − 11/3 and ≈ 6.2029…
@@ -51,7 +51,7 @@ async function open(browser, lang, pro) {
   };
   H.tex = async () => {
     const items = await H.menu();
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet button')).find((x) => /LaTeX/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = document.querySelector('#sheet button[data-key="copy-tex"]'); if (b) b.click(); });
     await sleep(500);
     const got = await page.evaluate(() => window.__copied.slice(-1)[0] || null);
     await page.evaluate(() => { window.__copied = []; });
@@ -69,8 +69,8 @@ const clean = (t) => !!t && !/\\(htmlClass|htmlData|char|displaystyle)/.test(t) 
     const H = await open(browser, LANG, false);
     await H.calc('1/3 + 1/6');
     const a = await H.tex();
-    const ci = a.items.findIndex((x) => /(Copy expression|式をコピー)/.test(x)), li = a.items.findIndex((x) => /LaTeX/.test(x));
-    check('LX01', 'the menu: "' + T('Copy as LaTeX', 'LaTeX でコピー') + '" after "' + T('Copy expression', '式をコピー') + '", without QCalc Pro', li === ci + 1 && a.items[li] === T('Copy as LaTeX', 'LaTeX でコピー'), a.items);
+    const ci = a.items.findIndex((x) => /(Copy expression|式をコピー)/.test(x)), li = a.items.findIndex((x) => /^(Copy as LaTeX|LaTeX でコピー)$/.test(x));
+    check('LX01', 'the menu: "' + T('Copy as LaTeX', 'LaTeX でコピー') + '" after "' + T('Copy expression', '式をコピー') + '", without QCalc Pro', ci >= 0 && li > ci && a.items[li] === T('Copy as LaTeX', 'LaTeX でコピー'), a.items);
     check('LX02', '1/3 + 1/6: \\frac{1}{3} + \\frac{1}{6} = \\frac{1}{2} = 0.5 (as shown)', a.tex === '\\frac{1}{3} + \\frac{1}{6} = \\frac{1}{2} = 0.5', a.tex);
     all.push(a.tex);
     await H.calc('sqrt(2)');

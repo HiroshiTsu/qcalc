@@ -9,6 +9,8 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | File | What it checks |
 | --- | --- |
 | `test-uiaudit221.js` | (2.2.1, appendix E) 168 screens × 17 sizes and languages, and 34 in three of the looks (all: `--looks`) counted: wider than the screen, cut, shortened, over each other, under 48 px to tap, under 4.5:1, no name. The numbers of `ui-audit-limits.json` are the limit and only go down (`--write`); in CI, the job `ui`. The screens: `lib-ui-screens.js`; the measures: `lib-ui-audit.js` |
+| `test-linemenu240.js` | (2.4.0, K-2) The menu of a line: every choice still there, six buttons at the top, five more in sight at 360 × 740, ten languages, 320 px, text 200 %, on its side, the names for a screen reader; edit, copy, #n, choose, pin and unpin, delete and undo, "Others", a line of a tool, a matrix, a definition (LM01–LM12) |
+| `test-lineplace240.js` | (2.4.0, K-3) ⋯ and #n at one place in every line (one row, two, a matrix, a note, edited, chosen), nothing under the number at five sizes of the text, 48 × 48 to touch, long numbers; the empty field one row high, four lines in sight at 360 × 740, the last line in sight after = at 320 × 640 and with the first key; "Variables 1" beside the hint in ten languages (LP01–LP10) |
 | `test-uifix221.js` | (2.2.1) Gray before typing, only what is on top inert-free and named, the hint of the axes, the answers whole while choosing lines |
 | `test-toolsjump221.js` | (2.2.1, IM-01) The row of the groups over the list of Tools: a tap goes to the group, the row stays, the one in sight is marked |
 | `test-uiimprove221.js` | (2.2.1, A, C, D) = on the page of symbols, one choice for seven calculations or more, the graph beside its fields on a phone on its side |

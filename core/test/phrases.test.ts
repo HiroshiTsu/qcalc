@@ -6,6 +6,7 @@ import { spokenExpr } from '../src/spoken.ts';
 import { localExpr, oneAmount, useWords } from '../src/localwords.ts';
 import type { LocalWords } from '../src/localwords.ts';
 import { amounts, pairOf, phraseExpr } from '../src/phrases.ts';
+import { commaTwice, wholly, xIsLetter } from '../src/lex.ts';
 import { parse, UNREAD } from '../src/tree.ts';
 
 const wordsOf = (lang: string): LocalWords | null => {
@@ -146,4 +147,22 @@ test('MS-1 (2.3.1): 1000 meters squared is 1000 m² or the square of 1000 m, bot
   useWords(null);
   const P: readonly (readonly [string, string, string?])[] = [['1000 meters squared', '1000 meters^2', '(1000 meters)^2'], ['5.5 kilometres cubed', '5.5 kilometres^3', '(5.5 kilometres)^3'], ['1000 meters squared to acres', '1000 meters^2 to acres', '(1000 meters)^2 to acres'], ['1 meter squared', '1 meter^2'], ['5 dollars squared', ''], ['5 blahs squared', '']];
   for (const [t, a, b] of P) assert.deepEqual(twoOf(t), b ? [a, b] : [a], t);
+});
+test('G-2 (2.4.0): x is a letter in all of an expression or in none of it (diff(2 x 3, x) was diff(2 × 3, x) = 0)', () => {
+  for (const t of ['diff(2 x 3, x)', 'integrate(2 x 3, x)', 'solve(2 x 3 = 12, x)', 'solve(2 x 3 = 12)', 'sum(2 x 3, x, 1, 5)', 'plot(2 x 3)', 'f(x) = 2 x 3', 'x = 2 x 3', '2 x 3 + x', '2 x 3 where x = 5', 'd/dx (2 x 3)', '∫ 2 x 3 dx', '[2 x 3, x]', 'ln x + 2 x 3']) {
+    assert.ok(xIsLetter(t), t);
+    for (const part of ['2 x 3', '(2 x 3)']) wholly(t, () => assert.equal(pairOf(part, part), '', t)); // (a part of it, read alone)
+  }
+  for (const t of ['2 x 3', '(1 + 2) x 3', '10 ft x 12 ft x 2 ft', 'max(2 x 3, 5 x 2)', '√(3 x 12)', '3 x 4 = 12', '3 x $5', '2 x pi', '5! x 2', 'exp(2)', '0x1F', '2 X 3', '6" x 4"']) assert.ok(!xIsLetter(t), t);
+  assert.equal(wholly('max(2 x 3, 4)', () => pairOf('2 x 3', '2 x 3')), '2 × 3');
+  assert.equal(pairOf('2 x 3', '2 x 3'), '2 × 3'); // (and nothing is left of the one before)
+});
+test('IP-7 (2.4.0): the key of the comma tapped twice before a digit, and not a text between two commas', () => {
+  for (const t of ['1,,5', '3×1,,5+2', 'max(1,,5)']) assert.ok(commaTwice(t), t);
+  for (const t of ['1,5', '1;,5', '1, ,5', '[4,21,"comma",4]', '"a,,5"', "[1,'x',2]"]) assert.ok(!commaTwice(t), t);
+});
+test('the power of a bracket after sine of (2.4.0): sine of (30°)^2, ((1+3)×2)², ^-1 were refused', () => {
+  const read = (t: string): string => (parse(t).k === 'refused' ? '' : t);
+  for (const [t, want] of [['sine of (30°)^2', 'sin((30°)^2)'], ['cosine of ((1+3)×2)²', 'cos(((1+3)×2)²)'], ['the tangent of (1+3)^-1', 'tan((1+3)^-1)'], ['sine of (1+3)^2.5', 'sin((1+3)^2.5)'], ['2 × sine of (30°)^(2) + 1', '2 × sin((30°)^(2)) + 1']] as const) assert.equal(phraseExpr(t, read), want, t);
+  for (const t of ['sine of (2)(3)^2']) assert.equal(phraseExpr(t, read), '', t);
 });

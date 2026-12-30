@@ -3,6 +3,7 @@
 import { own as given } from './symbols.ts';
 import { kindOf, localExpr, ofOne } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
+import { letterX } from './lex.ts';
 import { eitherScale } from './spellings.ts';
 import { isCode } from './unitcase.ts';
 import { parse, UNREAD } from './tree.ts';
@@ -360,6 +361,7 @@ function sayings(t: string, read: Read, names: readonly string[]): string {
   return '';
 }
 
+const SINE_OF = /(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+(?:\.\d+)?|\([−-]?\d+(?:\.\d+)?\))|[²³]))(?![\d.^(!²³])/giu;
 /** The expression of a saying, or ''. read: as the page reads a text, '' when it is refused. */
 export function phraseExpr(t: string, read: Read, names: readonly string[] = []): string {
   if (t.length > 120 || !/[^\d\s.,+\-×÷*/^()=]/.test(t) || /[=<>≤≥≠≈]/.test(t)) return ''; // (each side of a sign is read by itself, sides.ts: cube root of A > 7 was cbrt(A > 7))
@@ -368,6 +370,7 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   const s = t.trim().replace(/\s*[?？]$/, '').replace(/ +/g, ' '), inner = /^\((.*)\)$/.exec(s), said = amounts(s);
   let deep = 0;
   if (inner && Array.from(inner[1]!).every((c) => (deep += c === '(' ? 1 : c === ')' ? -1 : 0) >= 0)) { const e = phraseExpr(inner[1]!, read, names); return e && !e.includes(UNREAD) ? '(' + e + ')' : e; } // ((five), (half a million))
+  const raised = s.replace(SINE_OF, (_, f: string, x: string) => f.toLowerCase().slice(0, 3) + '(' + x + ')'); if (raised !== s) return read(raised); // (sine of (30°)^2: the power typed as a sign is of the bracket, sin((30°)^2), as in 2.3.0; it was refused, 2.4.0)
   if (SUMS.test(s) && s.search(AND_SCALE) >= 0) return ''; // (the sum of 3 and a half million: 3.5 million, or two values)
   if (said !== s) return phraseExpr(said, read, names) || read(said);
   const e = alone(s) || ofList(s, read);
@@ -428,7 +431,7 @@ function english(e: string, t = e): string {
   // (20 degrees in fahrenheit, 20度を華氏に: of the other scale; an angle has none)
   const g = WARM.exec(e); if (g) { const to = (g[2] || g[3])!.toUpperCase(); e = g[1] + ' °' + (to === 'C' ? 'F' : 'C') + ' to °' + to; }
   // (3 x 4 was 12x: every x stands between two amounts, and none is a value)
-  if (/ x /.test(e) && !own('x') && !/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g, ''))) { const y = e.replace(BY_X, (all, at: number) => { const w = /\p{L}+$/u.exec(e.slice(0, at)); return !w || /^(?:pi|π)$/.test(w[0]) || kindOf(w[0]) ? ' × ' : all; }); // (not ln x (2), max x 2)
+  if (/ x /.test(e) && !own('x') && !letterX(e) && !/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex|"[^"]*"/g, ''))) { const y = e.replace(BY_X, (all, at: number) => { const w = /\p{L}+$/u.exec(e.slice(0, at)); return !w || /^(?:pi|π)$/.test(w[0]) || kindOf(w[0]) ? ' × ' : all; }); // (not ln x (2), max x 2)
     if (!/ x /.test(y)) e = y; }
   return e === s ? s : e;
 }

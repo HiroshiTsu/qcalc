@@ -1,5 +1,6 @@
 // QCalc core: what an answer of the engine says (2.2.1, fix/answer-forms-221, NG-42 to NG-44): the one place that tells from its text whether the
 // engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
+import { cutZeros } from './numbers.ts';
 import { sameOrder } from './pairs.ts';
 import { hasZeroPow } from './symbols.ts';
 import { pmRight, settlePM } from './engine.ts';
@@ -98,20 +99,40 @@ function value(t: string): number {
   if (!m || (!m[2] && !m[3])) return NaN;
   return (m[1] ? -1 : 1) * (m[2] ? Number(m[2].replace('−', '-')) : 1) * (m[3] ? Math.PI : 1) / (m[4] ? Number(m[4]) : 1); // num-ok: index (which of a few points it is: a whole number, a pole; never shown nor worked with)
 }
+/** What the number of an argument is, on its digits: sign −1, 0 or 1; whole, even; one; over: is its size more than 1. As a double 9007199254740993 is even and 1.0000000000000001 is 1 (R12, 2.4.0). null: with π, or no number. */
+type Exact = { readonly sign: number; readonly whole: boolean; readonly even: boolean; readonly one: boolean; readonly over: boolean };
+function exactly(t: string): Exact | null {
+  const m = /^\(?([−-]?)(\d+)(?:\.(\d*))?(?:E([−+-]?\d+))?\)?(?:\s*\/\s*(\d+))?$/.exec(t.trim());
+  if (!m) return null;
+  const all = (m[2]! + (m[3] || '')).replace(/^0+/, ''), digits = cutZeros(all), den = BigInt(m[5] || '1');
+  if (!digits) return { sign: 0, whole: true, even: true, one: false, over: false };
+  if (den === 0n) return null;
+  const e = Number((m[4] || '0').replace('−', '-')) - (m[3] || '').length + all.length - digits.length; // num-ok: index (the place of the last digit)
+  const size = digits.length + e, far = m[5] ? m[5].length : 1; // (the places before the point)
+  // (digits × 10^e over den: e < 0 is no whole number, the last digit is no 0)
+  const twice = 2n * den, ten = (): bigint => { let r = 1n, b = 10n % twice; for (let k = e; k > 0; k = Math.floor(k / 2)) { if (k % 2) r = (r * b) % twice; b = (b * b) % twice; } return r; }; // (10^e, by squares)
+  const left = e < 0 ? 1n : (BigInt(digits) % twice) * ten() % twice, whole = e >= 0 && left % den === 0n;
+  const near = size <= far + 1 && size >= far - 1, a = near ? BigInt(digits) * (e > 0 ? 10n ** BigInt(e) : 1n) : 0n, b = near ? den * (e < 0 ? 10n ** BigInt(-e) : 1n) : 0n;
+  return { sign: m[1] ? -1 : 1, whole, even: whole && left === 0n, one: near && !m[1] && a === b, over: near ? a > b : size > far };
+}
 // a point where a function has no value
-function pole(f: string, a: number, b: number, arg: string, angle: string): boolean {
-  if (/^(?:gamma|lgamma|digamma)$/.test(f)) return Number.isInteger(a) && a <= 0;
-  if (f === 'factorial') return Number.isInteger(a) && a < 0;
-  if (f === 'zeta') return a === 1;
-  if (f === 'beta') return (Number.isInteger(a) && a <= 0) || (Number.isInteger(b) && b <= 0);
+function pole(f: string, a: number, x0: Exact | null, x1: Exact | null, arg: string, angle: string): boolean {
+  const down = (x: Exact | null): boolean => !!x && x.whole && x.sign <= 0;
+  if (/^(?:gamma|lgamma|digamma)$/.test(f)) return down(x0);
+  if (f === 'factorial') return down(x0) && x0!.sign < 0;
+  if (f === 'zeta') return !!x0 && x0.one;
+  if (f === 'beta') return down(x0) || down(x1);
   if (!/^(?:tan|sec|cot|csc)$/.test(f)) return false;
-  const u = /°/.test(arg) || (angle === 'deg') ? Math.PI / 180 : angle === 'gra' ? Math.PI / 200 : 1, x = a * u;
-  return Math.abs(/^(?:tan|sec)$/.test(f) ? Math.cos(x) : Math.sin(x)) < 1e-9 && Math.abs(x) < 1e6;
+  // ((A14, 2.4.0) a number of degrees is 90 + 180 k or it is not: tan(89.99999999°) is 5729577951.3 and was "a point with no value". Of radians, whose poles have π in them, the decimals to 13 digits)
+  const turn = /°/.test(arg) || angle === 'deg' ? 180 : angle === 'gra' ? 200 : 0, half = /^(?:tan|sec)$/.test(f), n = turn ? exactly(arg.replace(/\s*°\s*$/, '')) : null;
+  if (n && Math.abs(a) < 1e15) return n.whole && Math.abs(a) % turn === (half ? turn / 2 : 0);
+  const x = a * (turn ? Math.PI / turn : 1);
+  return Math.abs(half ? Math.cos(x) : Math.sin(x)) < 1e-12 * Math.max(1, Math.abs(x)) && Math.abs(x) < 1e6;
 }
 
 // (2.3.2, EQ-1) functions that came back as they were typed, root(−16, 4) = root(−16, 4), and were a line: why there is no value, '' where "Always exact" keeps the one that there is
 const OUTSIDE = /^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
-const outside = (f: string, a: number, b: number): '' | 'evenroot' | 'pole' => (f === 'root' && a < 0 && b !== 0 && b % 2 === 0 ? 'evenroot' : (f === 'arg' && a === 0) || (f === 'erfinv' && Math.abs(a) > 1) || (f === 'bessely' && b === 0) ? 'pole' : '');
+const outside = (f: string, a: Exact | null, b: Exact | null): '' | 'evenroot' | 'pole' => (f === 'root' && !!a && a.sign < 0 && !!b && b.sign !== 0 && b.even ? 'evenroot' : (f === 'arg' && !!a && !a.sign) || (f === 'erfinv' && !!a && a.over) || (f === 'bessely' && !!b && !b.sign) ? 'pole' : '');
 
 /** Whether the answer is one, and why not. Until 2.2.1 this was in the page, on the text alone: what stays a function is the answer with "Always exact". */
 export function undone(result: string, asked: Asked = {}): Undone {
@@ -125,19 +146,19 @@ export function undone(result: string, asked: Asked = {}): Undone {
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)
   // for 0.2! (NG-43: they were "no answer", "a point with no value", "too large")
   for (const m of last.matchAll(LEFT)) {
-    const f = m[1] || '', arg = m[2] || '', a = value(arg), b = m[3] === undefined ? NaN : value(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
+    const f = m[1] || '', arg = m[2] || '', a = value(arg), x0 = exactly(arg), x1 = m[3] === undefined ? null : exactly(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
     const at = { call: m[0].replace(/^[^\p{L}]+/u, ''), name: f };
-    if ((f === 'mod' || f === 'rem') && b === 0) return { why: 'zero' };
-    if (OUTSIDE.test(f)) { const no = outside(f, a, b); if (LETTERS.test(noCoulombs(last)) || (exact && !no)) continue; return { why: no || 'none', ...at }; }
+    if ((f === 'mod' || f === 'rem') && x1 && !x1.sign) return { why: 'zero' };
+    if (OUTSIDE.test(f)) { const no = outside(f, x0, x1); if (LETTERS.test(noCoulombs(last)) || (exact && !no)) continue; return { why: no || 'none', ...at }; }
     // (1/7 of π and the like: the engine gives the decimals beside it, but with "Always exact")
-    if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
+    if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, x0, x1, arg, angle)) continue;
     // ((2.3.1, NG-183) those that stay with "Always exact" whatever their size: rem(10^30 π, π) was "too large")
     const stays = exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f));
     if (!stays && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
-    if (pole(f, a, b, arg, angle)) return { why: 'pole', ...at };
+    if (pole(f, a, x0, x1, arg, angle)) return { why: 'pole', ...at };
     // (2.3.0, NG-456: taylor(cos(x), x, 1, 3) = cos(1) − sin(1)(x − 1) − …: with an unknown beside it sin(1) is the exact number, not one left. It was "no answer was found", and tan(1) "a point with no value")
     if (trig && LETTERS.test(noCoulombs(last))) continue;
-    const whole = Number.isInteger(a);
+    const whole = !!x0 && x0.whole;
     if (stays || (exact && ((/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1)))) continue;
     // (tan(1.5707963267949): the decimals of a point with no value)
     if (/^(?:tan|sec|cot|csc)$/.test(f)) return { why: 'pole', ...at };
@@ -291,10 +312,22 @@ export function moneyIn(t: string): string[] {
 }
 
 /**
+ * One number pasted as it was copied elsewhere, its digits in groups: 1,234.5 and ¥1,234 where the decimal mark is ".", 1’234.5, 1.234,50 €. Typed, a "," between values separates them ([1 234.5]); a text that is one
+ * number and nothing else is that number, written for the mark of now without its groups (IP-1, 2.4.0). null: any other text (1,2,3 and 1,23 are values; 1,234 where "," is the decimal mark is 1.234).
+ */
+export function pastedNumber(text: string, mark: string): string | null {
+  const m = /^\s*([−+-]?)\s*((?:\p{Sc}|\p{Lu}{3}(?=[ \u00a0\d]))?)[ \u00a0]?([−-]?)([1-9]\d{0,2}(?:([,.'’\u202f\u2009\u00a0 ])\d{3}(?:\5\d{3})*)?)(?:([.,])(\d+))?((?:\s?(?:[^\s\d.,;=+×÷*/^()[\]{}<>−-]|(?<=\p{L})(?:[²³]|\/(?=\p{L})))+)?)\s*$/u.exec(text);
+  if (!m || !m[5] || (m[1] && m[3]) || m[6] === m[5]) return null;
+  if (!m[6] && m[5] === mark) return null; // (1,234 where "," is the decimal mark)
+  if ((m[5] === '.' ? mark === ',' : /\s/.test(m[5])) && (!m[6] || m[6] === mark)) return null; // (1.234,5 where "," is the decimal mark, 1 234.5: read as it is)
+  return m[1]! + m[3]! + m[2]! + (/\p{Lu}/u.test(m[2]!) ? ' ' : '') + m[4]!.replace(/\D/g, '') + (m[6] ? mark + m[7]! : '') + m[8]!;
+}
+/**
  * An answer of QCalc in its two forms, copied and pasted back (AS-1): "27/32 = 0.84375" is 27/32, "7/12 ≈ 0.583333333333333" 7/12, "1 + 27/64 = 1.421875" 1 + 27/64. As they stand they are a
  * comparison (= true), or refused (≈). null for any other text: x = 5, 1/2 = 0.6, 3 + 4 = 7, two of them. With "=" only a fraction whose decimal is that number; mark: the decimal mark of now.
  */
 export function pastedAnswer(text: string, mark: string): string | null {
+  const one = pastedNumber(text, mark); if (one !== null) return one;
   const m = /^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
   if (!m || /[=≈<>≤≥≠"]/.test(m[4]!)) return null;
   const first = m[1]!.trim(), unit = m[4]!.trim();

@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns, pastedAnswer } from '../src/answer.ts';
+import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns, pastedNumber, pastedAnswer } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -165,4 +165,20 @@ test('AN12 a function outside its range that came back as it was typed is no ans
   for (const t of ['erfinv(0.5)', 'root(2, 3)', 'bessely(1, 2)', 'arg(3)', 'Li(2, 0.5)']) assert.equal(why(t, { exact: true }), '', t);
   for (const t of ['root(−16, 4)', 'erfinv(2)', 'arg(0)']) assert.notEqual(why(t, { exact: true }), '', t);
   for (const t of ['x + root(−16, 4)', 'root(x, 4)', '2 × ∛(5)', '√(2) ≈ 1.4142135623731']) assert.equal(why(t), '', t);
+});
+
+test('IP-1 one number pasted with its digits in groups is that number, not the values between its commas', () => {
+  for (const [t, mark, want] of [['1,234.5', '.', '1234.5'], ['1,234', '.', '1234'], ['12,345,678\r\n', '.', '12345678'], ['¥1,234', '.', '¥1234'], ['$1,234.56', ',', '$1234,56'], ['−1,234', '.', '−1234'], ['1,234 km/h', '.', '1234 km/h'], ['1,234%', '.', '1234%'],
+    ['1.234,5', '.', '1234.5'], ['EUR 1.234,50', '.', 'EUR 1234.50'], ['1 234,50 €', '.', '1234.50 €'], ['1’234.5', '.', '1234.5'], ["1'234'567", '.', '1234567']] as const) { assert.equal(pastedNumber(t, mark), want, t); assert.equal(pastedAnswer(t, mark), want, t); }
+  for (const [t, mark] of [['1,2,3', '.'], ['1,23', '.'], ['1,234', ','], ['1.234', '.'], ['1.234', ','], ['1.234,5', ','], ['0,123', '.'], ['1,234 + 5', '.'], ['1,234,5', '.'], ['192.168.001', '.'], ['1 234.5', '.'], ['(1,234', '.'], ['5', '.'], ['', '.']] as const) assert.equal(pastedNumber(t, mark), null, t);
+});
+test('R12 (2.4.0): odd, even, whole, one and zero are told on the digits of a number, not as a double', () => {
+  const why = (t: string): string => undone(t, { exact: true }).why, long = '1.' + '0'.repeat(1998) + '1', nines = '9'.repeat(1999);
+  for (const [t, want] of [['root(−8, 9007199254740993)', ''], ['root(−8, 9007199254740992)', 'evenroot'], ['root(−8, ' + nines + '7)', ''], ['root(−8, ' + nines + '8)', 'evenroot'], ['root(−8, 1E30)', 'evenroot'], ['root(−8, 3)', ''], ['root(−8, 6 / 3)', 'evenroot'], ['root(−8, 6 / 2)', ''], ['root(−8, 2.5)', ''], ['root(8, 4)', ''],
+    ['zeta(1)', 'pole'], ['zeta(1.0)', 'pole'], ['zeta(3 / 3)', 'pole'], ['zeta(10E−1)', 'pole'], ['zeta(1.0000000000000001)', ''], ['zeta(0.99999999999999999999)', ''], ['zeta(' + long + ')', ''], ['zeta(−1)', ''], ['zeta(2)', ''],
+    ['beta(2, −1)', 'pole'], ['beta(2, −1.00000000000000000001)', ''], ['digamma(−3)', 'pole'], ['digamma(−3.00000000000000000001)', ''], ['digamma(−6 / 2)', 'pole'], ['digamma(−7 / 2)', ''],
+    ['erfinv(1.0000000000000001)', 'pole'], ['erfinv(1)', ''], ['erfinv(0.5)', ''], ['erfinv(−3 / 2)', 'pole'], ['erfinv(−1000)', 'pole'], ['erfinv(1E−400)', ''], ['mod(5, 0)', 'zero'], ['mod(5, 1E−400)', ''], ['arg(0)', 'pole'], ['arg(1E−400)', '']] as const) assert.equal(why(t), want, t.slice(0, 60));
+});
+test('A14 (2.4.0): a tangent near a pole and not at it has a value', () => {
+  for (const [t, angle, w] of [['tan(89.99999999)', 'deg', ''], ['tan(90)', 'deg', 'pole'], ['tan(270)', 'deg', 'pole'], ['tan(180)', 'deg', ''], ['cot(180)', 'deg', 'pole'], ['cot(90)', 'deg', ''], ['sec(−90)', 'deg', 'pole'], ['tan(99.9999999999)', 'gra', ''], ['tan(100)', 'gra', 'pole'], ['csc(200)', 'gra', 'pole'], ['tan(1.570796326)', 'rad', ''], ['tan(π / 2)', 'rad', 'pole'], ['tan(1.5707963267949)', 'rad', 'pole']] as const) assert.equal(undone(t, { exact: true, angle }).why, w, t + ' ' + angle);
 });

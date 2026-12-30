@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "Une liste n’a pas de séparateur de milliers : écrivez {1} pour un seul nombre, pas {0} (plusieurs nombres : un espace entre eux)",
     "t.a-number-is-needed.460f44": "{0} : un nombre est nécessaire",
-    "t.not-a-number.4172e2": "{0} : pas un nombre : {1}",
     "t.too-large.b2eb6a": "{0} : trop grand",
     "t.at-least.814e2a": "{0} : au moins {1}",
     "t.at-most.839543": "{0} : au plus {1}",
@@ -3250,6 +3249,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱ : plus regroupé, donc un impliquant premier. Dans la table : ◎ le seul premier pour ce 1 (essentiel, marqué), ○ un autre premier qui le couvre.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Jusqu’à {0} variables (celle-ci en a {1})",
+    "t.not-enough-variable-names.29a52f": "Noms de variables insuffisants : {0} ajouté",
     "t.bit-strings-and-names-cannot.677afd": "On ne peut pas mélanger chaînes de bits et noms",
     "t.bit-strings-of-up-to-64-bits.946ed6": "Chaînes de bits de 64 bits au plus",
     "t.if-and-only-if.988c76": "si et seulement si",

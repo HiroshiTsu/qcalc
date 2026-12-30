@@ -9,18 +9,13 @@
   // worked out again when an older one was).
   let histEdit = null; // { h, keep: what the field held before }
   const editBand = el('div', { id: 'hist-edit', class: 'hedit', role: 'region', hidden: true, 'aria-label': tr('t.editing-a-line-of-the.065f65', 'Editing a line of the history', '履歴の行を直しています') });
-  // (1.16.2, K1 and K3, the review of 11-24 20:53 at 360 × 780) The words and the button in one part that wraps (.hedit-main),
-  // ✕ at the right of the first row: on a narrow phone ✕ went alone to a second row, and with the long heading and the tip
-  // the band, the tip and the field filled the room above the keys (the line being edited was cut). The heading is short,
-  // "Editing #51" (the region keeps its name); the tip of the first time is short and goes when the line is changed.
-  editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('t.editing-a-line-of-the.065f65', 'Editing a line of the history', '履歴の行を直しています') }),
-    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('t.as-a-new-line.80ada1', 'As a new line', '新しい行にする') }, () => endHistEdit(true))),
-    // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
-    // small ✕ at the right of the band)
-    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '編集をやめる（何も変わりません）') }, () => endHistEdit(false)),
-    el('span', { class: 'hedit-n', hidden: true }),
-    // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Tapping an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式をタップすると、その行を編集できます。= を押すと置き換わります。やめる・戻る・AC・Esc で編集をやめられます（履歴は変わりません）。') }));
+  // ((2.4.0, D-236, K-1, the owner's choice A) one row: "#1", "Replace" (what = does, the button that stands out), "New line", "Cancel" in words (1.17.1: the owner did not find
+  // the small ✕). Until 2.3.1 the button that stood out was "As a new line", and that = replaces the line was only in a small tip that made the band higher)
+  editBand.append(el('span', { class: 'hedit-t', 'aria-hidden': 'true' }),
+    tapButton({ class: 'btn hedit-put', type: 'button', text: tr('t.replace.a7cf7b', 'Replace', '置き換える') }, () => commit()),
+    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('t.new-line.7c2410', 'New line', '新しい行に') }, () => endHistEdit(true)),
+    tapButton({ class: 'btn hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '編集をやめる（何も変わりません）') }, () => endHistEdit(false)),
+    el('span', { class: 'hedit-n', hidden: true }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -67,19 +62,20 @@
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
-    if (!histEdit) histEdit = { h, keep: exprEl.value };
+    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, at: exprEl.selectionStart, steps: QC.steps.take() } : null;
+    if (!histEdit) histEdit = { h, keep: exprEl.value, steps: QC.steps.take() };
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
     const n = editBand.querySelector('.hedit-n'), b = Number(h.base || 10), now = Number(S.base);
     n.textContent = [b !== now ? trf('t.this-line-was-in-it-is.e03478', 'This line was in {0}; it is worked out in {1}, as set now', 'この行は {0} でした。今の設定の {1} で計算します', BASE_NAME[b] || String(b), BASE_NAME[now] || String(now)) : '', angleNote(h)].filter(Boolean).join(' ');
     n.hidden = !n.textContent;
-    editBand.querySelector('.hedit-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', h.n);
-    // (1.16.0, R9) the first time: what touching an expression does
-    const tip = editBand.querySelector('.hedit-tip');
-    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.persist('qalc.hedittip', true); }
+    editBand.querySelector('.hedit-t').textContent = '#' + h.n;
+    editBand.setAttribute('aria-label', trf('t.editing.18f139', 'Editing #{0}', '#{0} を編集中', h.n));
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    QC.steps.begin(); // (↶: what is typed for this line; before it, what was being typed for another one, Q-11)
+    if (left) QC.steps.leave(() => { if (!histEdit || history.indexOf(left.h) < 0) return; startHistEdit(left.h); exprEl.value = left.v; exprEl.setSelectionRange(left.at, left.at); QC.steps.give(left.steps); exprChanged(); });
     exprChanged();
     markEditing();
     refreshSteps();
@@ -87,16 +83,16 @@
     revealHistLine(h);
     $('#status').textContent = tr('t.editing-a-line-of-the.ebe6cd', 'Editing a line of the history: = puts the new result in its place', '履歴の行を編集しています。= を押すと、その行が新しい式と答えに置き換わります');
     focusExpr();
+    // (1.16.0, R9) the first time: what touching an expression does, in a message that goes by itself
+    if (store.get('qalc.hedittip', false) !== true) { store.persist('qalc.hedittip', true); toast(tr('t.or-replace-changes-this-line.eb3e68', '= or Replace changes this line', '= か「置き換える」で、この行を直します'), 4000); }
   }
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
   onScreen(4, () => { if (histEdit) syncLiveRow(); });
   // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula
-  // bar) The line being edited shows in its place, as it is typed below: "Editing #51", the expression typed (as the
-  // history writes it), = and its new answer (the preview's result, not worked out again: "…" meanwhile, its error in the
-  // preview's words; only the expression when previews are off), and small and grey "Before: …" (the line as it is, in one
-  // or two lines). The history itself changes only with =; ✕, back and "As a new line" show the line as it was. The line
-  // stays in sight when it grows (revealHistLine, only when it was in sight). Not read out as it changes (no aria-live: the
-  // preview under the field is).
+  // bar) The line being edited shows in its place, as it is typed below: a box with the expression typed, and small and grey
+  // "Before: …" (the line as it is, in one or two lines). ((2.4.0, K-1) its new answer, an error and "Editing #51" are not there: they are
+  // under the field and in the band, and were on the screen twice) The history itself changes only with = and "Replace"; "Cancel", back and
+  // "New line" show the line as it was. The line stays in sight when it grows (revealHistLine, only when it was in sight).
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
   // ((2.3.1, D-189) the gate of a line of a tool (its answer a text, not an expression of the engine): an answer with a value, the number that ans and #n
@@ -145,16 +141,12 @@
       if (box) box.remove();
       box = el('div', { class: 'h-live' });
       box._h = H;
-      box.append(el('div', { class: 'h-live-t', 'aria-hidden': 'true' }), wrapScroll(cell), el('div', { class: 'h-live-a' }), el('div', { class: 'h-live-old' })); // ((1.16.3, F1) wrapScroll)
+      box.append(wrapScroll(cell), el('div', { class: 'h-live-old' })); // ((1.16.3, F1) wrapScroll)
       it.insertBefore(box, it.querySelector(':scope > .h-expr'));
       if (liveCellOn && document.activeElement !== cell) { try { cell.focus({ preventScroll: true }); } catch (e) { cell.focus(); } }
     }
     it.classList.add('live');
-    box.querySelector('.h-live-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', H.n);
     const v = exprEl.value;
-    // (K1) the tip of the first time, once the line is changed: the room for the line
-    const tip = editBand.querySelector('.hedit-tip');
-    if (!tip.hidden && v !== toDisplay(H.expr)) tip.hidden = true;
     if (!liveComposing) {
       // (the field's caret is taken only when the field moved it since: one just moved in the box, not told yet, was taken back; NG-662)
       const at = exprEl.selectionStart + ',' + exprEl.selectionEnd, moved = cell.value !== v || at !== cell._at; cell._at = at;
@@ -171,17 +163,6 @@
     if (cell.style.overflowY === 'auto') { // (NG-655: also with the focus in it: turned, or = that failed, its caret was above or below the box)
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
-    }
-    const holder = box.querySelector('.h-live-a');
-    holder.textContent = '';
-    if (S.preview && v.trim()) {
-      const ans = el('div', { class: 'h-res h-live-r' });
-      if (livePending) ans.textContent = '…';
-      else if (msgEl.classList.contains('error') && msgEl.textContent) { ans.className = 'h-msg error h-live-r'; ans.textContent = msgEl.textContent; }
-      else if (liveRes) showResult(ans, QC.seen.reply(v, liveRes), liveRes.messages);
-      else if (previewEl.textContent) { ans.className = 'h-msg note h-live-r'; ans.textContent = previewEl.textContent; }
-      holder.append(ans);
-      fitMatrices(holder);
     }
     box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H, true);
     if (liveCellOn) revealCaret();
@@ -224,7 +205,7 @@
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter') { e.preventDefault(); commit(); }
       else if (e.key === 'Escape') { e.preventDefault(); endHistEdit(false); }
-      else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { if (stepField(e.key.toLowerCase() === 'z' && !e.shiftKey)) e.preventDefault(); }
+      else QC.steps.key(e);
     });
     c.addEventListener('paste', (e) => {
       e.preventDefault();
@@ -319,19 +300,18 @@
     requestAnimationFrame(run);
     setTimeout(run, 250);
   }
-  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); }; // await-ok: the mark of this queued run, let go when it runs
-  // (the errors the preview writes itself: a wrong decimal sign, □ to fill, a #12 that is not there)
-  new MutationObserver(() => { if (histEdit && !livePending) queueLive(); }).observe(msgEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  // asNew: "As a new line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
+  const queueLive = () => { if (queueLive.on) return; queueLive.on = true; Promise.resolve().then(() => { queueLive.on = false; if (histEdit) syncLiveRow(); }); }; // await-ok: the mark of this queued run, let go when it runs
+  queueLive.on = false;
+  // asNew: "New line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
   // field gets back what it held
   function endHistEdit(asNew) {
     if (!histEdit) return false;
-    const keep = histEdit.keep;
+    const { keep, steps } = histEdit;
     histEdit = null;
     editBand.hidden = true;
     markEditing();
     refreshSteps();
-    if (!asNew) { exprEl.value = keep || ''; exprChanged(); }
+    if (!asNew) { exprEl.value = keep || ''; QC.steps.give(steps); if (!QC.steps.show()) exprChanged(); } // (A08: the caret where it was)
     $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '編集をやめました（何も変わりません）');
     return true;
   }
@@ -354,7 +334,10 @@
     usesTries.set(h, { e, n });
     let r = null;
     try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(e), opts: optsFor(e, lineOpts(h)), timeout: 5000 }); } catch (x) { r = null; }
-    if (r && r.ok && Array.isArray(r.names)) return { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) };
+    if (r && r.ok && Array.isArray(r.names)) {
+      const names = r.names.filter((n) => typeof n === 'string').slice(0, 200), own = names.filter((n) => definedVars.lines.known(n)); // (own: the user's, G-3)
+      return Object.assign({ names, ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) }, own.length ? { own } : {});
+    }
     return kindOf(r).kind !== 'absent' || n >= 3 ? false : undefined;
   }
   // ((2.2.1, T2b-2 and T2b-3 of QCalc実装2's review 221b) a word of the core's reading in which the engine may read more: a name of names
@@ -422,11 +405,13 @@
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
     // ((2.3.1, LB-3) past: a name in it has another definition now than at the line (price := 200 below it, or QCalc was closed since)
-    rx.past = i >= 0 && namesPast(i, namesOf(expr, i)).length > 0;
+    const used = i >= 0 ? namesOf(expr, i) : [], gone = rx.error ? '' : nameGone(i, used, h);
+    if (gone) rx.error = goneMessage(gone);
+    rx.past = i >= 0 && namesPast(i, used).length > 0;
     rx.own = async () => { // (DL-b)
       const a = rx.hidden ? await ownAns(expr, h, prec) : null;
       if (a === false || !rx.past) return a;
-      const named = async (f) => { const was = new Map(); try { await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was); return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
+      const named = async (f) => { const was = new Map(); try { const no = await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was, h); if (no) return { ok: false, error: no }; return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
       return a ? (f) => a(() => named(f)) : (f) => heldFor(() => named(f));
     };
     return rx;
@@ -529,7 +514,9 @@
     try {
       // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
       if (!past.read) { past.read = true; await definedVars.lines.again(); }
-      await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past);
+      await ownNames(target, i);
+      const gone = await giveNames(i, LN.namesOf(expr, await usesNow(target, expr), target.expr === expr ? target : null), past, target);
+      if (gone) return { error: gone };
       if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
       return await recalcNamed(history.indexOf(target), expr, soon, target, past);
     } finally { if (!was) await namesBack(past); }
@@ -553,9 +540,9 @@
     let r;
     try {
       r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
-      await definedVars.lines.by(r, expr, ex, target); // ((2.3.1, LB-1)
+      const given = await definedVars.lines.by(r, expr, ex, target); // ((2.3.1, LB-1)
       if (!came(r)) past.read = false; // await-ok: of this work alone
-      if (came(r) && defName(expr) && defAbove(defName(expr), history.length) <= i) past.delete(defName(expr)); // (its own definition stays, when no line below has another one)
+      if (given && defAbove(given, history.length) <= i) past.delete(given); // (its own definition stays, when no line below has another one)
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
@@ -568,6 +555,7 @@
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
+    if (inp && r.approx) inp = await spreadAsked(inp, ex, opts, target.expr === expr ? target : { expr, ansAt: target.ansAt, n: target.n });
     const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
       if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000, String(r.result)); // ((2.2.1, NG-97)
@@ -577,6 +565,22 @@
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
     if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
     return s;
+  }
+  // ((2.4.0) with few digits set (5), the answer of 5.123456±0.000001 is shown 5.1235, and #n × 3 of it was 15.37, with the width of what is shown: is there a ± of its own in what line h was made of
+  // (typed, of a line or a name in it), and none in the text input of its answer? The two ends of the value have it then (spreadBack)
+  const ownSpreadLost = Bridge.spreadLost = (h, input) => {
+    if (!h.approx || input.includes('±')) return false; // (in base 2, 8 and 16 too: what is kept does not go by the base of the display)
+    const e = String(h.expr), i = h.n ? history.findIndex((x) => x && x.n === h.n) : -1, at = i < 0 ? history.length : i, own = (x) => { const k = x && QalcCore.value.ofRow(x); return !!k && !!QalcCore.value.measured(k); };
+    return QalcCore.asks.spreadShown(normalizeExpr(e)) || lineRefs(e).some((n) => own(history.find((x) => x && x.n === n))) || QalcCore.lex.ansIn(e).some((d) => own(history[ansIdx(at, d)]))
+      || (definedVars.spread && QalcCore.lex.namesIn(e).some((n) => !definedVars.near.has(n) && /±|uncertainty/.test(String(definedVars.values.get(n))))); // regex-ok: a value of the engine
+  };
+  // (the same for a line worked out again, which has no value beside its answer: its two ends asked, of ex over its unit)
+  async function spreadAsked(input, ex, opts, h) {
+    if (!ownSpreadLost(Object.assign({ approx: true }, h), input)) return input;
+    const u = QalcCore.arith.unitTail(input)[1], e = u ? '((' + ex + ')/(1 ' + u + '))' : '(' + ex + ')';
+    const r = await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', precision: Math.max(20, curPrecision()), base: 10 }), 3000);
+    const m = came(r) ? /^\[\s*(\S+)\s+(\S+)\s*\]$/.exec(String(r.result)) : null; // reply-ok: two numbers asked for
+    return (m && QalcCore.value.spreadBack(input, 'interval(' + m[1] + ', ' + m[2] + ')')) || input;
   }
   // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) whether count new lines can be put into the history (replacing: the history is replaced,
   // so its ★ lines do not stay; last: the last number given): not when their numbers would go past MAX_LINE_NO (no number is given twice,
@@ -600,48 +604,60 @@
   // ((2.3.1, LB-3 to LB-5, the reviewer's rule of 12-27 14:1x) a line worked out again has the names as they were at that line: price := 100, n := 3, price × n, price := 200, and n
   // edited to 4: the line is 400, not the 800 of the price of now. The engine has one definition of a name, so it is given those that the lines above have, and after it the ones of
   // before. Until then the names of now were taken, or, when QCalc had been closed since, none (a × n was "4 a", four ares), with no word
-  // the newest line above place `to` that defines nm, or −1; the names a line goes on from
-  const defAbove = (nm, to) => { for (let j = to - 1; j >= 0; j--) if (defName(history[j].expr) === nm) return j; return -1; };
-  const usedNames = (h) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(h.expr)), h.uses).names;
-  const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
-  const isFunction = (e) => { const d = QalcCore.names.defines(String(e)); return !!d && d.args !== null; };
-  // ((2.3.1, HC-2) the names in the definition of line k; of one that goes on from itself (total := total + 1) also those of the definition above it, total := rate × 2: the engine
-  // has it as rate × 2 + 1. Until then rate was not seen in it: total × 10 above rate := 8, edited, was worked out with 8, and a line below was not asked about when rate := 8 was edited
-  function usedInDef(k, nm) {
-    const u = usedNames(history[k]).slice(), up = u.indexOf(nm) >= 0 ? defAbove(nm, k) : -1;
-    return u.filter((x) => x !== nm).concat(up >= 0 ? usedInDef(up, nm) : []);
+  // ((2.4.0, G-3) which definition a line goes on from is decided in the core: core/src/linenames.ts)
+  const LN = QalcCore.linenames, defAbove = (nm, to) => LN.above(history, nm, to), usedNames = LN.used, isFunction = LN.isFunction;
+  const namesOf = (e, i) => { const h = history[i] && history[i].expr === e ? history[i] : null; return LN.namesOf(String(e), h && h.uses, h); };
+  const usedInDef = (k, nm) => LN.inDefinition(history, k, nm), namesPast = (i, used) => LN.past(history, i, used, definedVars.lines), nameGone = (i, used, h) => LN.gone(history, i, used, h, definedVars.lines);
+  // ((2.4.0) a line of 2.3 or before does not say which of its names the user had defined. c := 3 and c × 2, QCalc closed: the engine told c alone for the line; where c is the speed of light it tells
+  // that name too. So the names of the line are asked once more, each alone, when no line defines it and the engine has none: one with another name beside it now, which the line has not, was the user's
+  const told = new Map(); // cache-ok: constant (the names of the engine's own, asked once)
+  async function ownNames(h, i) {
+    const u = h.uses;
+    if (!u || u.own || h.own || !Array.isArray(u.names)) return;
+    const own = [];
+    for (const nm of u.names) {
+      if (defAbove(nm, i) >= 0 || definedVars.lines.known(nm)) continue;
+      if (!told.has(nm)) { const r = await Bridge.send('uses', { expr: nm, opts: engineOpts.value({}), timeout: 5000 }); if (!r || !r.ok || !Array.isArray(r.names)) return; told.set(nm, r.names); } // await-ok: the same for every asking
+      if (told.get(nm).some((x) => u.names.indexOf(x) < 0)) own.push(nm);
+    }
+    if (h.uses === u) u.own = own; // await-ok: of the very text it was asked for
   }
-  // the names used at place i, also by the definitions above it (b := a + 1 is that a), as [name, the line that defines it there], what a definition needs before it
-  function namesAt(i, used) {
-    const seen = new Set(), out = []; // cache-ok: work (one line)
-    const add = (l) => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = defAbove(nm, i); if (k >= 0) { add(usedInDef(k, nm)); out.push([nm, k]); } } };
-    add(used);
-    return out;
-  }
-  // (the names whose definition at place i is another one than the engine has now)
-  const namesPast = (i, used) => namesAt(i, used).filter(([nm, k]) => !definedVars.lines.has(nm, history[k]));
+  const staleNote = () => ({ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }); // (also of a line of a history file that says so: 0550)
+  const goneMessage = (nm) => trf('t.no-line-above-this-one-sets.328e93', 'No line above this one sets {0} any more', '{0} を決めた行が、この行より上の履歴にありません', nm);
   // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave
   // (until then it was worked out from the a of now, which is that line's own: 5, a := a + 1 and line 1 edited to 50 left a at 52)
-  async function giveLine(nm, k, was) {
+  // ((2.4.0, R05, ChatGPT's review of 2.3.1) gives '' when the engine has it, else why not, and who asked works nothing out: price := #1, price × 3, price := 200, and #1 deleted: price × 3
+  // edited was 600, the price of the line below, since nobody looked at whether price := #1 could be given. shown: for the new lines typed after it (engineAsHistory), a variable made
+  // of answers and numbers alone is what its line shows, 100; one with a name in it is not: that name may be another one now
+  async function giveLine(nm, k, was, shown) {
     const h = history[k], fn = isFunction(h.expr);
     if (!was.has(nm)) was.set(nm, definedVars.lines.had(nm, fn));
     let e = String(h.expr), at = /** @type {any} */ ({ h });
     if (!fn && usedNames(h).indexOf(nm) >= 0) {
       const up = defAbove(nm, k);
-      if (up >= 0) { if (!definedVars.lines.has(nm, history[up])) await giveLine(nm, up, was); } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
+      if (up >= 0) { const no = definedVars.lines.has(nm, history[up]) ? '' : await giveLine(nm, up, was); if (no) return no; } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
     }
-    const rx = resolveRefs(e, at);
+    let rx = resolveRefs(e, at);
     // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-    if (rx.error || !history.includes(h)) return;
+    if (rx.error && shown && !fn && !usedInDef(k, nm).length && !usedNames(h).length && lineUsable(h)) { const own = resolveRefs(nm + ' := #' + h.n, { own: h.n + 1 }); if (!own.error) rx = own; }
+    if (rx.error) return rx.error;
+    if (!history.includes(h)) return goneMessage(nm);
     await definedVars.lines.by(await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(h), timeout: timeLimit() * 1000 }), String(h.expr), rx.expr, h);
+    return definedVars.lines.has(nm, h) ? '' : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした');
   }
-  const giveNames = async (i, used, was) => { for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was); };
+  // the names used at place i given to the engine as they are there: '', or why one of them cannot be (its definition is gone, or cannot be worked out)
+  async function giveNames(i, used, was, h) {
+    const gone = nameGone(i, used, h);
+    if (gone) return goneMessage(gone);
+    for (const [nm, k] of namesPast(i, used)) { const no = definedVars.lines.has(nm, history[k]) ? '' : await giveLine(nm, k, was); if (no) return no; }
+    return '';
+  }
   // the names of was as they were before (one the engine did not have, or cannot be given so: as its newest line has it)
   async function namesBack(was) {
     for (const [nm, w] of Array.from(was)) {
       was.delete(nm);
       const k = (await definedVars.lines.back(nm, w)) ? -1 : defAbove(nm, history.length);
-      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map());
+      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map(), true);
     }
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
@@ -664,7 +680,7 @@
     // question. defs: name → the names its definition uses, as of the line looked at
     const defs = new Map(); // cache-ok: work (one edit)
     const alsoLive = () => { for (let more = true; more;) { more = false; for (const [nm, l] of defs) if (!names.has(nm) && l.some((x) => names.has(x))) { names.add(nm); more = true; } } };
-    for (let j = 0; j < i; j++) { const dn = defName(history[j].expr); if (dn) defs.set(dn, usedInDef(j, dn)); }
+    for (let j = 0; j < i; j++) { const dn = LN.gives(history[j]); if (dn) defs.set(dn, usedInDef(j, dn)); }
     if (names.size) alsoLive();
     for (let j = i + 1; j < history.length; j++) {
       // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
@@ -672,7 +688,7 @@
       // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
       // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
-      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[j].uses), used = u.names;
+      const e = history[j].expr, dn = LN.gives(history[j]), u = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[j].uses), used = usedNames(history[j]);
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
@@ -693,7 +709,7 @@
     if (names.size || was.size) await definedVars.lines.again(); // (the engine may have started again: Stop)
     for (const nm of names) {
       const k = defAbove(nm, history.length), had = was.get(nm) || (k >= 0 ? definedVars.lines.had(nm, isFunction(history[k].expr)) : null);
-      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was); // (a function is in no list of the engine: always)
+      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was, true); // (a function is in no list of the engine: always)
       if (had && had.d && !had.fn && !had.temp) await definedVars.lines.saved(nm); // ((2.3.1, LB-1) a saved one stays saved, with the value of the line, as after =)
       was.delete(nm);
     }
@@ -710,7 +726,6 @@
     }
     if (put.length > 8) fitMatrices(histEl); else put.forEach((n) => fitMatrices(n));
     markEditing();
-    if (histFiltered()) filterHistory();
   }
   // (1.16.0, fix/hist-edit-scroll) Keeps line h of the history in sight for a moment (1.5 s, or until a finger is put on the
   // history): all of it inside the history's box with a margin (its top when it is taller than the box), and above the toast
@@ -726,14 +741,13 @@
       let bottom = b.bottom;
       const t = $('#toast');
       if (t.classList.contains('show')) { const q = t.getBoundingClientRect(); if (q.top < b.bottom && q.bottom > b.top && q.top - b.top > r.height + 2 * m) bottom = q.top; }
-      // (1.16.2, K1) a line being edited taller than the room (a narrow phone): from its box to type in down to "Before",
-      // or down to the new answer, or the box alone; its heading may go above
+      // (1.16.2, K1) a line being edited taller than the room (a narrow phone): from its box to type in down to "Before", or the box alone
       const live = it.classList.contains('live') && it.querySelector(':scope > .h-live'), room = bottom - b.top - 2 * m;
       if (live && r.height > room) {
-        const c = live.querySelector('.h-cell'), a = live.querySelector('.h-live-a');
+        const c = live.querySelector('.h-cell');
         const top = c.getBoundingClientRect().top;
         let bot = r.bottom;
-        if (bot - top > room) bot = (a && a.textContent ? a : c).getBoundingClientRect().bottom;
+        if (bot - top > room) bot = c.getBoundingClientRect().bottom;
         if (bot - top > room) bot = top + room;
         r = { top, bottom: bot, height: bot - top };
       }
@@ -795,14 +809,14 @@
     // and 99 typed meanwhile was lost)
     const left = () => raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg));
     if (left()) {
-      await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
+      await engineAsHistory(false, new Set([LN.gives(h), LN.gives({ expr: typed })].filter(Boolean)));
       return;
     }
     if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; } // await-ok: the wait above ends this call (return)
     const i = history.indexOf(h);
     if (i < 0) return;
     const before = new Map([[h, snapEntry(h)]]); // cache-ok: work (one edit and its Undo)
-    const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
+    const names = new Set([LN.gives(h), LN.gives(s)].filter(Boolean));
     const touched = new Set(names); // cache-ok: work (one edit)
     // the lines below that went on from it
     // ((2.2.0, ChatGPT's 2nd review, QRF-60) the question about the lines below first, then the line and its answer kept: until then the new answer and the old
@@ -836,7 +850,7 @@
       }
       for (const d of depLines) {
         before.set(d, snapEntry(d));
-        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]);
       }
     }
     const made = new Map((a === 'all' ? depLines : []).map((x) => [x, madeOf(x)])); // cache-ok: work (one edit); before the line has its new answer
@@ -844,7 +858,7 @@
     hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
-    exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
+    exprEl.value = ''; QC.steps.begin(true); showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
     saveHistoryNow(); // ((1.18.0) at once, as a new line)
@@ -878,14 +892,14 @@
           if (!d || j < 0) continue;
           if (stop) {
             if (!before.has(d)) before.set(d, snapEntry(d));
-            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]);
             stopped++;
             continue;
           }
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(d.expr)), d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
+          const dn0 = LN.gives(d), u0 = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(d.expr)), d.uses), used = usedNames(d); // ((A14, K7, T2b) as editDependents
           const viaA = u0.ans.map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
@@ -902,13 +916,13 @@
           // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
           // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
           if (d.expr !== e0) { before.delete(d); continue; }
-          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
+          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const other = stop ? null : await readingNote(made.get(d), n);
           if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }
           if (other) n.msgs = [other].concat(n.msgs || []);
-          const dn = defName(d.expr); if (dn) touched.add(dn);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
+          for (const dn of [dn0, LN.gives(d)]) if (dn) touched.add(dn);
           done++;
         }
         $('#status').textContent = '';
@@ -925,8 +939,8 @@
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
     let still = '';
-    const was = defName(before.get(h).expr);
-    if (was && was !== defName(h.expr) && !history.some((x) => x && defName(x.expr) === was)) {
+    const was = LN.gives(/** @type {any} */ (before.get(h)));
+    if (was && was !== LN.gives(h) && !history.some((x) => x && LN.gives(x) === was)) {
       const u = await Bridge.send('user_defs');
       if (u && u.ok && (u.variables || []).concat(u.functions || []).some((v) => v && v.name === was)) still = ' ' + trf('t.is-still-defined-with-its.d9b771', '{0} is still defined with its value from before (Lists › Your definitions).', '{0} は前の値のまま定義に残っています（一覧 › 自分の定義）。', was);
     }
@@ -1064,7 +1078,7 @@
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
   }
-  $('#btn-hist').addEventListener('click', historyActions);
+  $('#btn-hist').addEventListener('click', () => QC.wide.toggle()); QC.wide.menu = historyActions; histEl.reveal = revealHistLine; // ((2.4.0, K-4) the history over the whole screen (qc-wide.js); this menu is its ⋯)
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
@@ -1149,11 +1163,8 @@
     // ((2.2.0, ChatGPT's 2nd review, QRF-52) and the steps of Undo and Redo of the field (Ctrl+Z, Ctrl+Y), (a tap waiting to take its place has its text
     // remapped with the field, so it no longer matches): "#1+1" typed
     // before a clear came back with Ctrl+Z as #1 of the new history (9 for 2)
-    fieldSteps.past = fieldSteps.past.map(f);
-    fieldSteps.future = fieldSteps.future.map(f);
-    fieldSteps.last = f(fieldSteps.last);
+    QC.steps.each(f, histEdit && histEdit.steps);
     if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
-    if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
     let changed = false;
     const walk = (o) => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string' && lineRefs(v).length) { o[k] = f(v); changed = true; } else if (v && typeof v === 'object') walk(v); } };
     walk(formDrafts);
@@ -1163,8 +1174,9 @@
   // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
   // (UF-a) and what the field held before a line is edited in place (Cancel)
   exprEl.undoTexts = (read, write) => {
-    const undo = undoText === null ? null : read(undoText), held = histEdit ? read(histEdit.keep) : null, F = fieldSteps, [past, future, last] = [F.past.map(read), F.future.map(read), read(F.last)];
-    return () => { if (undo !== null) undoText = write(undo); if (histEdit && held !== null) histEdit.keep = write(held); F.past = past.map(write); F.future = future.map(write); F.last = write(last); };
+    const held = histEdit ? read(histEdit.keep) : null, was = new Map(), aside = histEdit && histEdit.steps; // cache-ok: work (one change of the format)
+    QC.steps.each((t) => { was.set(t, read(t)); return t; }, aside);
+    return () => { if (histEdit && held !== null) histEdit.keep = write(held); QC.steps.each((t) => (was.has(t) ? write(was.get(t)) : t), aside); };
   };
 
   // ============================================================ panels
@@ -1332,9 +1344,9 @@
     edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
     texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
     startEdit(e) {
-      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      const h = history.find((x) => x.n === e.n), t = exprEl.value, at = exprEl.selectionStart; if (!h) return; // (at: where the caret was, as the start has put it)
       startHistEdit(h); if (!histEdit) return;
-      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(at, at); exprChanged();
     },
     open(way, id) {
       const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);

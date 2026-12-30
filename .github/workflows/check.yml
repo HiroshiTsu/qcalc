@@ -215,7 +215,7 @@ jobs:
         run: node tests/ci/counted.mjs tests/reading/still-read.cjs && node tests/ci/counted.mjs tests/refactor/giac-own-221.cjs && node tests/ci/counted.mjs tests/refactor/listing-230.cjs
       - name: Every test is run by a job or says why not, and none passes with nothing checked (2.3.2, tests/lib/testrun.cjs, tests/ci/counted.mjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs tests/refactor/whole-output.cjs && node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs tests/refactor/parts-by-text.cjs tests/refactor/read-by-page.cjs
+        run: node tests/ci/counted.mjs tests/refactor/whole-output.cjs && node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs tests/refactor/parts-by-text.cjs tests/refactor/read-by-page.cjs tests/refactor/review-240.cjs
       - name: Tests that no job had run (2.3.2) - the replies of the engine by their kind, Undo, the decimals of the tools, the quantiles
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs --test tests/refactor/reply-kinds-221.cjs tests/refactor/undo-221.cjs && node tests/ci/counted.mjs tests/refactor/tools-decimal.cjs . && node tests/ci/counted.mjs tests/stats/quantile-check.cjs
@@ -233,7 +233,7 @@ jobs:
         run: node tests/ci/counted.mjs --test tests/refactor/busy-let-go-221.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs tests/refactor/chatgpt-review-221.mjs
+        run: node tests/ci/counted.mjs tests/refactor/chatgpt-review-221.mjs && node tests/ci/counted.mjs tests/refactor/chatgpt-review-240.cjs .
       - name: The functions Giac may be asked for are those QCalc writes, and no others (R18, D-154; bridge/giac-engine.cc GIAC_ALLOWED)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/cas-text/allowed.cjs

@@ -27,7 +27,7 @@ const SCENE = {
   'cv-old': { langs: ['ja', 'de', 'en'], run: async (H) => {
     const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 20000 }), H.page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.getElementById('btn-hist').click(); await wait(500);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
       const l = Array.from(document.querySelectorAll('#sheet.open button'));
       l.filter((x) => /CSV/.test(x.textContent))[1].click(); // (Export, then Read: the two rows of a CSV file)
     })]);

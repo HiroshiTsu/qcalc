@@ -22,7 +22,8 @@ const BASE = ARGS.base(8877), C = counter('SW');
   const press = async (sel, text) => { await p.evaluate(([sel, text]) => { const x = Array.from(document.querySelectorAll(sel)).filter((y) => y.offsetParent && (!text || y.textContent.includes(text))).pop(); if (!x) throw new Error('no ' + sel + ' ' + (text || '')); x.click(); }, [sel, text]); await sleep(700); };
   const back = async () => { await p.evaluate(async () => { for (let i = 0; i < 8 && document.querySelector('.panel.open, #sheet.open'); i++) { window.qalcBack(); await new Promise((r) => setTimeout(r, 250)); } }); };
   const saves = () => p.evaluate(() => window.__saves.map((x) => x[0].replace(/-\d{8}/, '')).join(' '));
-  const history = async () => { await back(); await press('#btn-hist'); await press('#sheet button', 'Export the history'); };
+  const history = async () => { await back(); if (!await p.evaluate(() => document.body.classList.contains('hwide'))) await press('#btn-hist'); await press('#hist-more'); // (🕘 closes the wide history when it is open)
+    await press('#sheet button', 'Export the history'); };
   const data = async () => {
     await back(); await press('#btn-menu'); await p.evaluate(() => Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙').click());
     await p.waitForSelector('.panel.open details.adv-settings', { state: 'attached', timeout: 30000 }); await sleep(900);

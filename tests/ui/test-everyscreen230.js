@@ -23,9 +23,9 @@ const open = () => {
   if (document.querySelector('.panel.open .wv-ta')) out.push('expression typed');
   for (const p of Array.from(document.querySelectorAll('.panel.open')).reverse()) out.push('panel ' + p.className.replace(/\b(panel|open|has-pin|show|fp-\w*)\b/g, '').replace(/fp-/g, '').trim() + ' ' + (p.querySelector('.ptitle') || p).textContent.trim().slice(0, 24));
   if (document.querySelector('#drawer').classList.contains('open')) out.push('menu');
-  if (document.querySelector('.h-item.editing')) out.push('line edited');
   if (document.body.classList.contains('hselect')) out.push('lines chosen');
-  const s = document.querySelector('.hsearch, #hsearch'); if (see(s)) out.push('search');
+  if (document.body.classList.contains('hwide')) out.push('wide history'); // (2.4.0, K-4: with its search)
+  if (document.querySelector('.h-item.editing')) out.push('line edited');
   if (document.body.classList.contains('cform-open')) out.push('form');
   if (document.body.classList.contains('kbd')) out.push('keyboard');
   return out;
@@ -50,7 +50,8 @@ const open = () => {
         if (DO.includes('back')) {
           const way = []; let was = await P.evaluate(open); way.push(was);
           for (let i = 0; i < 12; i++) {
-            const yes = await P.evaluate(() => window.qalcBack()); await sleep(350); const now = await P.evaluate(open);
+            const yes = await P.evaluate(() => window.qalcBack()); await sleep(350); let now = await P.evaluate(open);
+            for (let k = 0; yes && k < 12 && JSON.stringify(now) === JSON.stringify(was); k++) { await sleep(200); now = await P.evaluate(open); } // (rc66-7: one of 218 on a busy computer; what is closed stays closed)
             if (!yes) { if (now.length) bad.back.push([s.id, 'left open', now, way]); break; }
             // (one thing less; or, the same number with another on top: a panel under it drawn again)
             const back = now[0] === 'keys of a box' && was[0] !== 'keys of a box' ? now.slice(1) : now; // (the box typed into before the sheet: its keys are there again)
@@ -83,13 +84,14 @@ const open = () => {
             const other = () => JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0));
             if (other() && b.gap > 350) { b = await one(k, true) || b; if (b.lines < 0) await again(); } // (on a busy computer the second tap came later than a quick one)
             if (other()) { console.log('  .. ' + s.id + ' ' + k + ' ' + JSON.stringify([a.now, a.lines, b.now, b.lines])); bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]); }
+            if (await P.evaluate(() => /"base":(?!10\b)/.test(localStorage.getItem('qalc.settings') || ''))) await again(); // (a tap on 2 or 16: the screens after it are in base 10, as a table of values needs)
           }
         }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }
     }
     if (opt('json', '')) require('fs').writeFileSync(opt('json'), JSON.stringify(bad, null, 1));
     for (const [k, l] of Object.entries(bad)) for (const x of l.slice(0, SHOW)) console.log('  ' + k + '  ' + JSON.stringify(x));
-    if (DO.includes('back')) C.check('ES01', 'the back button closes one thing at a time (' + n + ' screens)', n > 0 && !bad.back.length, [bad.back.length]);
+    if (DO.includes('back')) C.check('ES01', 'the back button closes one thing at a time (' + n + ' screens)', n > 0 && !bad.back.length, [bad.back.length].concat(bad.back.slice(0, 3)));
     if (DO.includes('read')) C.check('ES02', 'what a screen reader gets', n > 0 && !bad.read.length, [bad.read.length]);
     if (DO.includes('taps')) C.check('ES03', 'two quick taps do what one does (' + taps + ' buttons)', !bad.taps.length, [bad.taps.length]);
   } catch (e) { C.check('ES..', String((e && e.stack) || e).slice(0, 500), false); }

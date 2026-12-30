@@ -15,12 +15,12 @@
   function normalizeJa(s) {
     // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
     if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
-    return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    const one = s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
-      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−')
-      .replace(/\+\/[-−]/g, '±'); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2)
+      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−'); // (one character for one: the texts in quotes stay as long as they are)
+    return QalcCore.lex.mapOutsideTexts(QalcCore.lex.typedTexts(s, one), (p) => p.replace(/\+\/[-−]/g, '±')); // (5 +/- 0.1, as ± is typed without the sign: a value was missing at "+/", 2.3.2; not in quotes, R04)
   }
   // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
   // read as n·P·r (units and constants) and nCr as an unknown r)
@@ -74,7 +74,7 @@
     // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
     if (dotInComma(t)) return '';
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
-    const typed = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
+    const typed = QalcCore.lex.oneSlash(QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' ')); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!typed) return / for (?!\()/.test(t) && !QalcCore.symbols.own('for') ? 'for' + QalcCore.tree.UNREAD : ''; // (ms for 16,000 is no for(16, 0))
     // ((2.3.1, D-228) solve x^2 − 5x + 6 = 0, solve 3x = 6 for x: all of it is what is solved. The engine took solve(x^2), without a word, and then − 5x + 6 = 0: x = 6/5 (2.3.0 too))
     const eq = QalcCore.asks.solveSaid(typed, (x) => givenExpr(x, names)); if (eq) return eq;
@@ -97,7 +97,7 @@
     const words = (w) => {
       const e = QalcCore.spoken.spokenExpr(w, names); if (e.includes(QalcCore.tree.UNREAD)) return e; // (sine of 30 squared: asked, SL-3)
       const passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
-      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w, w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w, names) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
@@ -107,7 +107,7 @@
     const made = ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |% (?:de |di )?[IT]VA|^(?:total \d|trois quarts|[\d.]+ ?% off |twice |double )/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
     // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
     if (!made && (gate ? gate === 'no' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
-    return made || (w === typed ? '' : w);
+    return made || (w === typed && !(/ by \S+\//.test(w) && !/ by \S+\//.test(t)) ? '' : w); // (√16 divided by 1÷2: by all of the half, as by 1/2, Q-1)
   }
   // (the word alone where a bracket is next to it: addʼ(5)(2) is a call, which the engine works out without the name: 0, AD-1)
   const stopped = (w) => { const m = /\p{L}+(?=\P{L}*$)/u.exec(w), k = m ? m.index + m[0].length : 0; return !m ? w : (w.slice(k).trim()[0] === '(' ? m[0] : w.slice(0, k)) + QalcCore.tree.UNREAD + (w.slice(k).trim()[0] === '(' ? '' : w.slice(k)); };
@@ -146,33 +146,8 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
-  // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
-  // change, typing in a row (within 0.7 s) as one step
-  const fieldSteps = { past: [], future: [], last: '', t: 0, quiet: false };
-  function noteField() {
-    const v = exprEl.value;
-    if (fieldSteps.quiet || v === fieldSteps.last) return;
-    const now = clock.now();
-    if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
-    if (fieldSteps.past.length > 100) fieldSteps.past.shift();
-    fieldSteps.future = [];
-    fieldSteps.last = v; fieldSteps.t = now;
-  }
-  function stepField(back) {
-    const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
-    if (!from.length) return false;
-    if (kept) releaseKept('edit');
-    to.push(exprEl.value);
-    const v = from.pop();
-    fieldSteps.quiet = true;
-    exprEl.value = v; exprEl.setSelectionRange(v.length, v.length);
-    fieldSteps.last = v; fieldSteps.t = 0;
-    exprChanged();
-    fieldSteps.quiet = false;
-    return true;
-  }
   // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
   // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
   // In the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
@@ -220,14 +195,14 @@
   const widthsNow = (now, was) => { const l = now.includes('±') ? QalcCore.engine.widthsTyped(toInternal(now), toInternal(was)) : null; if (l) store.persist('qalc.widths', l); };
   document.addEventListener('focusin', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string') typedWas.field = f.value; });
   document.addEventListener('input', (e) => { const f = /** @type {HTMLInputElement} */ (e.target); if (f !== exprEl && typeof f.value === 'string' && f.value.length < 5000) { widthsNow(f.value, typedWas.field); typedWas.field = f.value; } }, true);
-  function exprChanged(typed) {
+  function exprChanged(typed) { QC.wide.close(); // ((2.4.0, K-4) something was put into the field: the calculator is back before it is drawn)
     { const now = exprEl.value, was = typedWas.line; typedWas.line = now; if ((typed === true && !ML.sync) || Math.abs(now.length - was.length) < 4) widthsNow(now, was); }
     if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
     syncTyping();
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
-    noteField();
+    QC.steps.note();
     // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
     QC.now.touch();
     if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
@@ -239,7 +214,7 @@
     clearTimeout(previewTimer);
     updateItBand(); // ((2.0.0) the signs of sets or of logic)
     if (!exprEl.value.trim() || !S.preview) { showPreview(null); return; }
-    if (histEdit) { livePending = true; syncLiveRow(); } // (1.16.2, E: "…" until the preview comes)
+    if (histEdit) syncLiveRow();
     previewTimer = setTimeout(runPreview, 160);
   }
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
@@ -267,7 +242,7 @@
     if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     // (dy/dx, d/dx with nothing after it: how a derivative is written, D-181)
     if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write the expression to differentiate: d/dx (x^2)', '{0} だけでは計算できません。微分する式も入力してください。例：d/dx (x^2)', a);
-    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', /,/.test(String(typed || raw)) && !/;/.test(String(typed || raw)) ? a.replace(/;/g, ',') : a); // (the sign as it was typed: a decimal comma alone was said to be “;”, 2.4.0)
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
     // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
     // ((2.3.2, SC-2) 15 l'heure, 15 all'ora: the word as it is typed, not « l », which is the litre)
@@ -279,6 +254,8 @@
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is not something to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    const twice = /%\s*%/.exec(String(a)); // (50%%: which part of it, 2.4.0)
+    if (twice) return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', twice[0]);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」は値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
@@ -826,7 +803,7 @@
     const e = /E[−-]?\d+$/.exec(num), exp = e ? e[0] : '', mant = e ? num.slice(0, e.index) : num;
     const k = mant.indexOf(NF.dec);
     if (k < 0) return num;
-    const f = mant.slice(k + 1).replace(/[0  ]+$/, '');
+    const f = QalcCore.numbers.cutZeros(mant.slice(k + 1), '0\u202f\u2009');
     return (f ? mant.slice(0, k + 1) + f : mant.slice(0, k)) + exp;
   }
   // a number as nodes: the groups with a place to break after the sign between them (",", "." or a narrow space: the
@@ -1465,7 +1442,10 @@
   }
   // (the bounds of a 32- or 64-bit integer in "must be an integer >= -9223372036854775808 and <= …" say nothing to a person)
   const NO_BOUNDS = / (?:and )?(?:>= -(?:9223372036854775808|2147483648)|<= (?:9223372036854775807|18446744073709551615|2147483647|4294967295))\b/g;
-  function localMessage(text) {
+  // (the note of a line, in the language of now: qc-one.js)
+  const lineMessage = (m) => QC.said.again(m, trf, localMessage);
+  function localMessage(text) { const t = engineMessage(text); return t !== text ? QC.said.keep(t, text) : t; }
+  function engineMessage(text) {
     if (typeof text !== 'string') return text;
     if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))

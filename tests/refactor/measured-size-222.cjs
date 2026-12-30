@@ -27,6 +27,7 @@ const AGAIN = {
     'box.style.minHeight': 'onScreen: fitText',
     'box.style.height': 'onScreen: fitText',
     'exprEl.style.height': 'onScreen: autosize',
+    'exprEl.style.maxHeight': 'onScreen: autosize, from the field with nothing set',
     'ta.style.width': 'onScreen: wrapWidth, from autosize and syncLiveRow',
   },
   'page/app/0090': {
@@ -53,10 +54,6 @@ const AGAIN = {
   },
   'page/app/0120': {
     'g.style.fontSize': 'fitMatrices: the width of the history and onScreen',
-    'no.style.top': 'placeNumbers, at the resize',
-    'it.style.minHeight': 'placeNumbers, at the resize',
-    'wv.style.top': 'placeNumbers, at the resize',
-    'wv.style.height': 'placeNumbers, at the resize',
   },
   'page/app/0130': {
     'g.style.fontSize': 'let go only',

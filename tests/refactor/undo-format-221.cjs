@@ -16,18 +16,18 @@ const tree = treeOf(), root = tree.at('app/assets');
 const page = tree.list('page/app', '.js').map((f) => tree.read('page/app', f)).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-steps.js','qc-one.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 function setup(numfmt) {
-  const q = pageVm(root, 'en-US', numfmt, 'en', [{ n: 1, t: 1, expr: '1 + 1', result: '2', approx: false, base: 10, angle: 'rad', msgs: [], input: '2' }], '\nwindow.qa = { S, exprEl, settingsChanged, action, stepField, exprChanged, fieldSteps, history, edit: (h) => { histEdit = { h, keep: exprEl.value }; }, endHistEdit, undo: () => undoText };', {});
-  q.type = (t) => { q.exprEl.value = t; q.fieldSteps.t = 0; q.exprChanged(); };
+  const q = pageVm(root, 'en-US', numfmt, 'en', [{ n: 1, t: 1, expr: '1 + 1', result: '2', approx: false, base: 10, angle: 'rad', msgs: [], input: '2' }], '\nwindow.qa = { S, exprEl, settingsChanged, action, stepField: (b) => QC.steps.step(b), exprChanged, steps: QC.steps, history, edit: (h) => { histEdit = { h, keep: exprEl.value }; }, endHistEdit, undo: () => QC.steps.state.past[QC.steps.state.past.length - 1].v };', {});
+  q.type = (t) => { q.exprEl.value = t; q.steps.apart(); q.exprChanged(); };
   return q;
 }
 test('UF-01 the expression cleared by AC, brought back after another number format', () => {
   const q = setup('comma');
-  q.type('2,5 × 2'); q.action('clear');
+  q.type('2,5 × 2'); q.steps.apart(); q.action('clear');
   assert.equal(q.undo(), '2,5 × 2');
   q.S.numfmt = 'dot'; q.settingsChanged();
   assert.equal(q.undo(), '2.5 × 2');
@@ -35,19 +35,19 @@ test('UF-01 the expression cleared by AC, brought back after another number form
 test('UF-02 the steps of Ctrl+Z and Ctrl+Y', () => {
   const q = setup('comma');
   q.type('1,5'); q.type('1,5 + 2'); q.type('max(1,5; 2)'); q.stepField(true);
-  const n = q.fieldSteps.past.length;
+  const n = q.steps.state.past.length;
   q.S.numfmt = 'dot'; q.settingsChanged();
   assert.equal(q.exprEl.value, '1.5 + 2');
-  assert.equal(q.fieldSteps.past.length, n, 'no step for the format');
+  assert.equal(q.steps.state.past.length, n, 'no step for the format');
   q.stepField(false); assert.equal(q.exprEl.value, 'max(1.5, 2)');
   q.stepField(true); q.stepField(true); assert.equal(q.exprEl.value, '1.5');
 });
 test('UF-03 another setting: as typed', () => {
   const q = setup('comma');
-  q.type('1.234,5 + 1'); q.fieldSteps.t = 0; q.action('clear');
+  q.type('1.234,5 + 1'); q.steps.apart(); q.action('clear');
   q.S.precision = 20; q.settingsChanged();
   assert.equal(q.undo(), '1.234,5 + 1');
-  assert.ok(q.fieldSteps.past.indexOf('1.234,5 + 1') >= 0);
+  assert.ok(q.steps.state.past.some((x) => x.v === '1.234,5 + 1'));
 });
 test('UF-04 the text of the field before a line is edited, back at Cancel', () => {
   const q = setup('comma');

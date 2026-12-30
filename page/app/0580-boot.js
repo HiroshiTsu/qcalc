@@ -177,7 +177,6 @@
     setTr('#cform', 'aria-label', 't.form.804463', 'Form', '入力フォーム');
     setTr('#varpop', 'aria-label', 't.letters.6a37a6', 'Letters', '文字');
     setTr('#plotbtn', 'aria-label', 't.graph-of-this-expression.fdffa9', 'Graph of this expression', 'この式のグラフ');
-    undoEl.textContent = tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す');
     nextBoxEl.textContent = tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶');
   }
   // "Language" in the menu and in the settings (LANG_TITLE): the page is loaded again in the new language
@@ -348,10 +347,13 @@
       const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
-        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+        const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
+        exprEl.setSelectionRange(n, n);
+          QC.steps.begin();
       }
     });
     step('field', () => { autosize(); focusExpr(); });
+    step('edit', () => QC.now.edit());
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
     step('mark', () => QC.start.mark('ui'));
     setTimeout(afterStart, 2000); // (however long the engine takes)

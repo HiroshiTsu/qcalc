@@ -133,7 +133,7 @@ async function start(browser, base, o) {
     await H.back();
     const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.evaluate(async () => {
       const w = (ms) => new Promise((r) => setTimeout(r, ms)), tap = (re) => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => re.test(x.textContent)); if (b) b.click(); return !!b; };
-      document.getElementById('btn-hist').click(); await w(800);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await w(800);
       tap(/書き出|exportieren|speichern/i); await w(2500);
       tap(/このまま|そのまま|trotzdem/i); // (a line that would not come back whole: exported anyway)
     })]);
@@ -142,7 +142,7 @@ async function start(browser, base, o) {
   H.readCsv = async (text) => {
     await H.back();
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
-      document.getElementById('btn-hist').click(); await new Promise((r) => setTimeout(r, 800));
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await new Promise((r) => setTimeout(r, 800));
       const b = document.querySelector('#sheet.open button[data-key="import"]') || Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /読み込|einlesen|lesen/i.test(x.textContent));
       b.click();
     })]);

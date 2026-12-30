@@ -714,7 +714,7 @@
     let s = q.toString();
     if (sc >= 0) s += '0'.repeat(q === 0n ? 0 : sc);
     else { const f = -sc; s = s.padStart(f + 1, '0'); s = s.slice(0, s.length - f) + '.' + s.slice(s.length - f); }
-    if (!zeros && s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    if (!zeros && s.indexOf('.') >= 0) s = QalcCore.numbers.cutZeros(s).replace(/\.$/, '');
     return (x < 0 && /[1-9]/.test(s) ? '-' : '') + s;
   }
   // the text of a rounded number: the decimal sign of the number format, groups of three digits when asked

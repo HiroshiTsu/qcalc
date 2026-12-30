@@ -10,7 +10,8 @@ module.exports = function more(add, t) {
   const until = async (H, act) => { for (let i = 0; i < 12; i++) { await act(); if (await P(H).waitForFunction(() => document.querySelector('#sheet.open'), null, { timeout: 2500 }).then(() => true, () => false)) { await sleep(300); return; } } throw new Error('the sheet did not open'); };
   const value = (H, sel, v, i) => go(P(H), ([sel, v, i]) => { const p = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document, x = Array.from(p.querySelectorAll(sel)).filter((e) => e.offsetParent)[i || 0]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v, i]);
   const last = async (H) => { await P(H).locator('#history .h-more').filter({ visible: true }).last().tap(); await top(H); };
-  const pick = async (H, key) => { await tap(P(H), '#sheet.open button[data-key="' + key + '"]', 0, true); await sleep(400); };
+  const RARE = ['copy-tex', 'digits', 'ins-ans', 'l-size']; // (2.4.0, K-2: behind "Others")
+  const pick = async (H, key) => { if (RARE.includes(key)) { await tap(P(H), '#sheet.open button[data-key="others"]', 0, true); await sleep(200); } await tap(P(H), '#sheet.open button[data-key="' + key + '"]', 0, true); await sleep(400); };
   // ---- the top row (2.3.0): the list of Simple, Scientific and Conversion; the digits typed, from the list of the chip
   add('mode-list', async (H) => { await tap(P(H), '#mode-btn', 0, true); await top(H); }, { opens: ['kmChoose'] });
   add('digits-typed', async (H) => { await tap(P(H), '#chip-angle', 0, true); await top(H); await tap(P(H), '#sheet.open [data-key="precision:other"]', 0, true); await sleep(500); await top(H); }, { opens: ['precisionOther'] });
@@ -25,7 +26,7 @@ module.exports = function more(add, t) {
   add('digits-other', async (H) => { await go(P(H), () => document.getElementById('chip-angle').click()); await sleep(500); await tap(P(H), '#sheet.open [data-key="precision:other"]', 0, true); await top(H); }, { opens: ['precisionOther'] });
   add('steps', async (H) => { await type(P(H), '2x+3=7'); await equals(P(H)); await P(H).evaluate(() => window.qalcBack()); await tap(P(H), '.h-steps [data-step="steps"]', -1, true); await top(H); }, { opens: ['openSteps'] });
   // ---- lines chosen
-  const choose = async (H) => { await tap(P(H), '#btn-hist', 0, true); await tap(P(H), '#sheet.open button[data-key="h-select"]', 0, true); await sleep(300); for (let i = 0; i < 2; i++) await P(H).locator('#history .h-item').filter({ visible: true }).nth(-1 - i).tap(); };
+  const choose = async (H) => { await tap(P(H), '#btn-hist', 0, true); await sleep(250); await tap(P(H), '#hist-more', 0, true); await tap(P(H), '#sheet.open button[data-key="h-select"]', 0, true); await sleep(300); for (let i = 0; i < 2; i++) await P(H).locator('#history .h-item').filter({ visible: true }).nth(-1 - i).tap(); };
   add('select-more', async (H) => { await choose(H); await tap(P(H), '.hs-more', 0, true); await top(H); }, { opens: ['selMore'] });
   add('select-table', async (H) => { await choose(H); await tap(P(H), '.hselbar .hs-btns .btn', 1, true); await top(H); }, { opens: ['copySelectedTable'] });
   add('paste-values', async (H) => { await go(P(H), () => { const x = document.getElementById('expr'), d = new DataTransfer(); x.focus(); d.setData('text', '1200\n850\n-300'); x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await top(H); }, { opens: ['pasteChoice'] });

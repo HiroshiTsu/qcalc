@@ -28,6 +28,7 @@ return Object.freeze({formAsked})})();
 core.phrases=(function(){var given=core.symbols.own;
 var kindOf=core.localwords.kindOf,localExpr=core.localwords.localExpr,ofOne=core.localwords.ofOne;
 var enNumber=core.spoken.enNumber,jaNumber=core.spoken.jaNumber,NUMBER_WORD=core.spoken.NUMBER_WORD;
+var letterX=core.lex.letterX;
 var eitherScale=core.spellings.eitherScale;
 var isCode=core.unitcase.isCode;
 var parse=core.tree.parse,UNREAD=core.tree.UNREAD;
@@ -163,11 +164,14 @@ if(e)return e;
 for(const[re,f]of east?EAST_SAYS:WEST_SAYS){const m=re.exec(t);if(m){e=f(m,read);if(e)return e;}}
 if(q){const w=t.slice(q[0].length);return read(w)||phraseExpr(w,read,names)}
 return''}
+const SINE_OF=/(?<!\p{L})(?:the )?((?:co)?sine|tangent) of (\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?: ?\^ ?(?:[−-]?\d+(?:\.\d+)?|\([−-]?\d+(?:\.\d+)?\))|[²³]))(?![\d.^(!²³])/giu;
 function phraseExpr(t,read,names=[]){if(t.length>120||!/[^\d\s.,+\-×÷*/^()=]/.test(t)||/[=<>≤≥≠≈]/.test(t))return'';
 if((t.match(/\p{L}+/gu)||[]).some((w)=>own(w)||names.includes(w)))return'';
 const s=t.trim().replace(/\s*[?？]$/,'').replace(/ +/g,' '),inner=/^\((.*)\)$/.exec(s),said=amounts(s);
 let deep=0;
 if(inner&&Array.from(inner[1]).every((c)=>(deep+=c==='('?1:c===')'? -1:0)>=0)){const e=phraseExpr(inner[1],read,names);return e&&!e.includes(UNREAD)?'('+e+')':e}
+const raised=s.replace(SINE_OF,(_,f,x)=>f.toLowerCase().slice(0,3)+'('+x+')');
+if(raised!==s)return read(raised);
 if(SUMS.test(s)&&s.search(AND_SCALE)>=0)return'';
 if(said!==s)return phraseExpr(said,read,names)||read(said);
 const e=alone(s)||ofList(s,read);
@@ -215,7 +219,7 @@ const h=HEAT.exec(e);
 if(h&&h[2]!==h[3]&&!own('c')&&!own('f'))e=h[1]+' °'+h[2].toUpperCase()+' to °'+h[3].toUpperCase();
 const g=WARM.exec(e);
 if(g){const to=(g[2]||g[3]).toUpperCase();e=g[1]+' °'+(to==='C'?'F':'C')+' to °'+to}
-if(/ x /.test(e)&&!own('x')&&!/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g,''))){const y=e.replace(BY_X,(all,at)=>{const w=/\p{L}+$/u.exec(e.slice(0,at));return!w||/^(?:pi|π)$/.test(w[0])||kindOf(w[0])?' × ':all});if(!/ x /.test(y))e=y;}
+if(/ x /.test(e)&&!own('x')&&!letterX(e)&&!/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex|"[^"]*"/g,''))){const y=e.replace(BY_X,(all,at)=>{const w=/\p{L}+$/u.exec(e.slice(0,at));return!w||/^(?:pi|π)$/.test(w[0])||kindOf(w[0])?' × ':all});if(!/ x /.test(y))e=y;}
 return e===s?s:e}
 const CLOCKS=/^(?:(?:from|von|de|desde|da|das|dalle|dari|從) ?)?(\d{1,2}:[0-5]\d) ?(?:to|until|till|bis|a|à|hasta|às|até|alle|sampai|から|부터|到) ?(\d{1,2}:[0-5]\d)(?:まで|까지)?$/i;
 function pairOf(e,t,names=[]){if(names.length&&!noted.length){noted=names;try{return pairOf(e,t)}finally{noted=[]}}

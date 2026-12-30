@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "Dalam daftar tidak ada pemisah ribuan: ketik {1} untuk satu bilangan, bukan {0} (beberapa bilangan: beri spasi di antaranya)",
     "t.a-number-is-needed.460f44": "{0}: perlu angka",
-    "t.not-a-number.4172e2": "{0}: bukan angka: {1}",
     "t.too-large.b2eb6a": "{0}: terlalu besar",
     "t.at-least.814e2a": "{0}: paling sedikit {1}",
     "t.at-most.839543": "{0}: paling banyak {1}",
@@ -3250,6 +3249,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: tidak bisa digabung lagi, jadi implikan prima. Di tabel: ◎ satu-satunya prima untuk angka 1 itu (esensial, ditandai), ○ prima lain yang juga mencakupnya.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Paling banyak {0} variabel (ini punya {1})",
+    "t.not-enough-variable-names.29a52f": "Nama variabel kurang: {0} ditambahkan",
     "t.bit-strings-and-names-cannot.677afd": "String bit dan nama tidak bisa dicampur",
     "t.bit-strings-of-up-to-64-bits.946ed6": "String bit paling banyak 64 bit",
     "t.if-and-only-if.988c76": "jika dan hanya jika",

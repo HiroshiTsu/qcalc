@@ -38,6 +38,7 @@ const WORDS_36 = [
 // the user is among them: they are the buttons under the boxes)
 const EXAMPLES = { split: [['10000 円を 3 人', '10,000 円を 3 人'], ['7777 円を 4 人', '7,777 円を 4 人'], ['10000 für 3', '100 für 3'], ['7777 für 4', '77,77 für 4']],
   loan: [['3000 万円・年 1%・35 年', '3,000 万円・年 1%・35 年'], ['30.000.000 zu 1% für 35 Jahre', '300.000 zu 1% für 35 Jahre'], ['2.000.000 zu 3% für 5 Jahre', '20.000 zu 3% für 5 Jahre']],
+  fxstock: [['今のレート（1 = … 円）', '今のレート（1 USD = … 円）'], ['Kurs jetzt (1 = … EUR)', 'Kurs jetzt (1 USD = … EUR)']], // (2.4.0, TL-2: the rate names its currency)
   savings: [['30.000 im Monat, 3%, 20 Jahre', '300 im Monat, 3%, 20 Jahre'], ['1.000.000 zu 5% für 10 Jahre', '10.000 zu 5% für 10 Jahre']] };
 // what differs, part by part: [part, taken away, added]. A line of the history: the fields 2.2.0 kept (uses, asked by 2.2.1, is new)
 function differ(was, now, parts) {

@@ -90,7 +90,7 @@ async function notes(P) {
   // GE04
   await P.page.evaluate(() => { const m = document.querySelectorAll('#history .h-item')[0].querySelector('.h-more'); const b = m.getBoundingClientRect(); const ev = (t) => m.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); m.click(); });
   await sleep(500);
-  await P.page.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((b) => /other digits/.test(b.textContent)).click());
+  for (const k of ['others', 'digits']) { await P.page.evaluate((k) => document.querySelector('#sheet.open button[data-key="' + k + '"]').click(), k); await sleep(200); } // (2.4.0, K-2: behind "Others")
   await sleep(500);
   await P.page.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((b) => /^50 digits$/.test(b.textContent.trim())).click());
   let sheetText = '';

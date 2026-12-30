@@ -130,7 +130,14 @@
   const glPiece = (f, lo, hi, n) => { const { x, w } = gaussLegendre(n || 24); const m = (lo + hi) / 2, hw = (hi - lo) / 2; let s = 0; for (let j = 0; j < x.length; j++) s += w[j] * f(m + hw * x[j]); return s * hw; };
   const glSum = (f, pts, n) => { let s = 0; for (let i = 1; i < pts.length; i++) if (pts[i] > pts[i - 1]) s += glPiece(f, pts[i - 1], pts[i], n); return s; };
   // the area of the part of a circle of radius q below a chord at the height d above its bottom
-  const circleSeg = (q, d) => (d <= 0 ? 0 : d >= 2 * q ? Math.PI * q * q : q * q * Math.acos((q - d) / q) - (q - d) * Math.sqrt(Math.max(0, 2 * q * d - d * d)));
+  // ((2.4.0) by the angle at the middle, w: q² (w − sin w) / 2, and by its series where w and sin w are nearly the same: with very little in the tank the difference of two
+  // rounded numbers was 0 or below 0)
+  const circleSeg = (q, d) => {
+    if (d <= 0) return 0;
+    if (d >= 2 * q) return Math.PI * q * q;
+    const w = 4 * Math.asin(Math.sqrt(d / (2 * q))), s = w * w;
+    return q * q / 2 * (w < 0.5 ? w * s / 6 * (1 - s / 20 * (1 - s / 42 * (1 - s / 72 * (1 - s / 110)))) : w - Math.sin(w));
+  };
   // the volume of one head, and the liquid in it: standing (the head at the bottom, filled to the height
   // y above its lowest point) or lying (the liquid at the height h above the bottom of the tank)
   function headVolume(g) { return glSum((z) => Math.PI * g.prof(z) * g.prof(z), g.breaks, 32); }
@@ -352,9 +359,17 @@
     const t = String(+r.toPrecision(14)), unit = ctx.base ? ' ' + ctx.base : '', text = '≈ ' + t + unit; // num-ok: approx
     return { result: text, shown: valueShown(text, 'shapes', 'len', true), num: r, expr: t + unit };
   }
+  // ((2.4.0, fix/review-graph-240) an answer whose digits were lost in a difference of two large numbers comes with ± (the liquid 0.5 m high in a
+  // tank of the radius 1E30 m was −1.4E26 ± 1.4E27): asked again with more digits, until there is none. (A ± typed stays: the first answer)
+  Bridge.calcSure = async (/** @type {any} */ p) => {
+    const r = await Bridge.send('calc', p), lost = (q) => q.ok && /±|interval\(/.test(String(q.result)); // reply-ok: whether it has a ±
+    for (const precision of lost(r) ? [60, 150, 400] : []) { const q = await Bridge.send('calc', Object.assign({}, p, { opts: Object.assign({}, p.opts, { precision }) })); if (!lost(q)) return q.ok ? q : r; }
+    return r;
+  };
   // the volume of the liquid in a tank at height h (numbers in one unit), for the height from an amount
   const TANK_V = {
-    htank: (s, h) => s.L * (s.r * s.r * Math.acos((s.r - h) / s.r) - (s.r - h) * Math.sqrt(Math.max(0, 2 * s.r * h - h * h))),
+    // (the angle a of the segment from h/2r and, when it is small, a − sin a from its series: the difference of the two large parts lost the digits of a low level)
+    htank: (s, h) => { const a = 4 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h / (2 * s.r))))), q = a * a; return s.L * s.r * s.r / 2 * (a < 0.1 ? a * q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72))) : a - Math.sin(a)); },
     vtank: (s, h) => Math.PI * s.r * s.r * h,
     stank: (s, h) => Math.PI * h * h * (3 * s.r - h) / 3,
     ctank: (s, h) => Math.PI * s.R * s.R * h * h * h / (3 * s.H * s.H)
@@ -656,7 +671,7 @@
         if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると出ます')); return; }
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
-        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
+        const r = await Bridge.calcSure({ expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
         if (!G.gen.current(seq)) return;
         const k = kindOf(r);
         if (k.kind === 'absent') { showWeight('dens', Bridge.noAnswer(k.why)); return; } // ((NG-303) the density may be right)
@@ -747,7 +762,7 @@
           const pct = row.def[5] === '%'; if (pct) full = `(${expr.replace(/ × 100$/, '')}) to %`;
           // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
+          const r0 = await Bridge.calcSure({ expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const k = kindOf(r0);
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)

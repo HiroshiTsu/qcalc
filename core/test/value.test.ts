@@ -199,3 +199,6 @@ test('inputKept: an amount of money by a rate with every digit, moneyShown: as i
   assert.deepEqual(answered('€87.8889084197574', '', { result: '€87.8889', approx: true, prec: 15 } as never), { input: '€87.8889084197574', near: ['87.8889084197574'] });
   assert.equal(inputKept('[(2 − √(2))  (2 + √(2))  −1]', '[−1  0.585786437626905  3.4142135623731]', true), '[−1  (2 − √(2))  (2 + √(2))]');
 });
+test('Q-8 (2.4.0): the zeros at the end of the second number too, 5.1E3±0.50E1: as before, when they were found by a slow pattern', () => {
+  for (const [t, want] of [['5.1E3±0.50E1', '5.1E3±0.5E1'], ['0.500', '0.5'], ['5.00', '5'], ['1.50E3', '1.5E3'], ['100', '100'], ['1.05', '1.05'], ['2.0E3±0.50E1', '2E3±0.50E1']] as const) assert.equal(decNoEndZeros(t), want, t);
+});

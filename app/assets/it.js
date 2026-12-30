@@ -279,12 +279,16 @@
   const overLine = (s) => String(s).replace(/\p{L}/gu, (c) => { const d = c.normalize('NFD'); return d.length === 2 && d[1] === '\u0304' ? d : c; });
   // the expression: tokens
   const SET_OPS = { '∪': 'or', '+': 'or', '∩': 'and', '·': 'and', '・': 'and', '−': 'diff', '-': 'diff', '\\': 'diff', 'Δ': 'xor', '△': 'xor', '⊕': 'xor', '×': 'prod' };
+  // ((2.4.0, TL-4) each sign and word read keeps its text as typed (w), and a message about it shows that: "Not understood here: diff" was said of −5, with the name the program has for −
+  const typedAs = (out, s) => { let at = 0; return (i) => { const k = out[out.length - 1]; if (k && k.w === undefined) k.w = s.slice(at, i).trim(); at = i; }; };
+  const asTyped = (k) => k.w || k.v || k.t;
   function setTokens(src) {
     const out = [];
     let i = 0;
-    const s = overLine(halfW(src)).replace(/\s+/g, ' ');
+    const s = overLine(halfW(src)).replace(/\s+/g, ' '), typed = typedAs(out, s);
     while (i < s.length) {
-      const c = s[i];
+      typed(i);
+      const c = s[i], before = out[out.length - 1];
       if (c === ' ') { i++; continue; }
       if (c === '{') {
         let d = 0, j = i;
@@ -297,7 +301,9 @@
       if (c === '~' || c === '¬') { out.push({ t: 'pre' }); i++; continue; }
       if ('∈∉⊆⊂⊇⊃=≠⊊'.indexOf(c) >= 0) { out.push({ t: 'rel', v: c === '⊊' ? '⊂' : c }); i++; continue; }
       if (c === '∅') { out.push({ t: 'lit', v: '' }); i++; continue; }
-      if (SET_OPS[c]) { out.push({ t: 'op', v: SET_OPS[c] }); i++; continue; }
+      // ((2.4.0, TL-5) a − before a digit where a set cannot come before it is the sign of a number: −5 ∈ A)
+      const minus = (c === '-' || c === '−') && /\d/.test(s[i + 1] || '') && (!before || ['op', 'rel', '(', 'pre'].indexOf(before.t) >= 0);
+      if (SET_OPS[c] && !minus) { out.push({ t: 'op', v: SET_OPS[c] }); i++; continue; }
       const w = /^(?:(?!ᶜ)[\p{L}_])(?:(?!ᶜ)[\p{L}\p{N}_])*|^[−-]?\d+(?:\.\d+)?/u.exec(s.slice(i)); // (ᶜ is a letter for Unicode: the complement)
       if (w) {
         const word = w[0];
@@ -307,6 +313,7 @@
       }
       throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めない文字：{0}', c);
     }
+    typed(i);
     return out;
   }
   // the tree: { op, a, b } for the binary operations, { op: 'c', a } complement, { op: 'card', a }, { op: 'pow', a }, { op: 'rel', r, a, b },
@@ -354,10 +361,10 @@
       if (t.t === 'lit') { i++; return setBuilder(t.v) || { op: 'lit', v: t.v }; }
       if (t.t === 'name') { i++; return { op: 'name', v: t.v }; }
       if (t.t === 'num') throw SetErr('t.a-number-alone-is-not-a-set.a04ee3', 'A number alone is not a set: write {{0}}', '数だけでは集合になりません。{{0}} と書いてください', t.v);
-      throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
+      throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', asTyped(t));
     }
     const tree = rel();
-    if (i < tk.length) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
+    if (i < tk.length) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', asTyped(tk[i]));
     return tree;
   }
   // the definitions, one a line: "A = {1, 2, 3}", "U = {1..10}"
@@ -898,7 +905,9 @@
     const out = [];
     const s = overLine(halfW(src)); // ((2.0.0, 28) Ā written as one character: A with the line over it; full-width as half-width)
     let i = 0;
+    const typed = typedAs(out, s);
     while (i < s.length) {
+      typed(i);
       const c = s[i];
       if (/\s/.test(c)) { i++; continue; }
       const two = s.slice(i, i + 3);
@@ -923,6 +932,7 @@
       if (d) { out.push(d[0].length === 1 ? { t: 'k', v: Number(d[0]) } : { t: 'bits', v: d[0] }); i += d[0].length; continue; }
       throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めない文字：{0}', c);
     }
+    typed(i);
     // letters side by side (AB): when every name is one letter, a name of more letters is split, and side by side is ∧
     const one = out.filter((x) => x.t === 'v').every((x) => Array.from(x.v).length === 1 || /^[A-Za-z]+$/.test(x.v) && x.v === x.v.toUpperCase());
     const tk = [];
@@ -970,11 +980,11 @@
       if (t.t === 'v') { i++; return { op: 'v', v: t.v }; }
       if (t.t === 'k') { i++; return { op: 'k', v: t.v }; }
       if (t.t === 'bits') { i++; return { op: 'bits', v: t.v }; }
-      throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
+      throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', asTyped(t));
     };
     const and = bin(['and', 'nand'], unary), xor = bin(['xor'], and), or = bin(['or', 'nor'], xor), imp = bin(['imp', 'cimp', 'nimp', 'ncimp'], or, true), iff = bin(['iff'], imp);
     let tree = iff();
-    if (i < tk.length) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
+    if (i < tk.length) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', asTyped(tk[i]));
     // ((26) ← ↛ ↚ written with → and ¬, and said)
     const sugar = [], done = new Map();
     const de = (n) => {
@@ -1477,10 +1487,13 @@
         try {
           const mt = mintermsOf(inEx.value);
           if (mt) {
-            vars = inV.value.split(/[,、\s]+/).map((x) => x.trim()).filter(Boolean);
+            vars = Array.from(new Set(inV.value.split(/[,、\s]+/).map((x) => x.trim()).filter(Boolean)));
             const top = Math.max(0, ...mt.list, ...mt.dcs);
             const need = Math.max(2, Math.ceil(Math.log2(top + 1)));
-            if (vars.length < need) vars = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].slice(0, Math.max(need, vars.length));
+            // ((2.4.0, fix/review-graph-240) the names typed stay, and the ones added are told: P, Q for Σm(1, 7) became A, B, C without a word)
+            const given = vars.length, more = 'ABCDEFGH'.split('').filter((x) => vars.indexOf(x) < 0).slice(0, Math.max(0, need - given));
+            vars = vars.concat(more);
+            if (given && more.length) out.append(el('div', { class: 'it-note', role: 'status', text: TF('t.not-enough-variable-names.29a52f', 'Not enough variable names: {0} added', '変数の名前が足りないので、{0} を足しました', more.join(', ')) }));
             n = vars.length;
             if (n > LOG_MAXV) throw SetErr('t.up-to-variables-this-has.29b950', 'Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, n);
             if (mt.list.concat(mt.dcs).some((x) => x >= 1 << n)) throw SetErr('t.a-number-is-too-large-for.823a94', 'A number is too large for {0} variables', '{0} 変数には大きすぎる番号があります', n);
@@ -1509,7 +1522,7 @@
         out.append(block(T('t.smallest-sum-of-products.1c01b4', 'Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, sopDom), check(okS)),
           el('div', { class: 'it-note', text: TF('t.terms-letters.671b84', '{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('t.the-smallest-by-an-exact.b4e5c9', 'the smallest, by an exact search', '全探索で最小を確認') : T('t.found-by-a-long-search.4ed051', 'found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('t.checked-on-every-row.ba538f', 'checked on every row', '全行で確認') })));
         out.append(block(T('t.smallest-product-of-sums.24dcbb', 'Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
-        out.children[0].append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('t.simplified.f965b5', 'Simplified', '簡略化'),
+        out.querySelector('.it-ans').parentNode.append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('t.simplified.f965b5', 'Simplified', '簡略化'),
           memo: () => ['# ' + inEx.value.trim(), '# = ' + logShow(sop), '# = ' + logShow(pos)] }));
         out.append(block(T('t.canonical-forms.7566ef', 'Canonical forms', '標準形'), table(null, [
           [T('t.sum-of-minterms.aac0e7', 'Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],

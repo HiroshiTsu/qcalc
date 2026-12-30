@@ -28,6 +28,15 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 :tip: Toque em uma resposta do histórico: ela vai para o campo de entrada, na posição do cursor ([Tocar para inserir um resultado](#tap-insert)).
 :mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
 
+## new-2-4 | Novidades da 2.4
+Com o QCalc 2.4, dá menos trabalho corrigir o que você digitou e as linhas do histórico. O histórico abre em tela cheia, e você acha uma linha pelo dia ou por uma palavra.
+- **Editar uma linha**: toque em uma expressão do histórico, altere e toque em [[Replace]]: a expressão e a resposta são atualizadas no mesmo lugar. [[!Nova linha]] mantém também a linha anterior, e [[Cancel]] não muda nada ([Editar uma linha do histórico](#edit-line)).
+- **↶, uma tecla por vez**: ↶ desfaz o que você digitou no campo de entrada, uma tecla por vez, e ↷ refaz. Uma sugestão, um texto colado e AC também podem ser desfeitos ([Apagar e desfazer](#undo)).
+- **O menu de uma linha**: ⋯ em uma linha abre com seis botões no alto: editar, copiar, pôr na expressão, escolher, fixar e excluir. O resto fica embaixo ([Histórico e memória](#history)).
+- **O campo de entrada e os números das linhas**: enquanto está vazio, o campo de entrada fica mais baixo, e aparece mais ou menos uma linha a mais do histórico. ⋯ e o número (#5) ficam no mesmo lugar em todas as linhas.
+- **O histórico em tela cheia**: o botão do relógio (🕘) abre todo o histórico, separado em hoje, ontem e por data. Digite uma palavra na caixa do alto para procurá-la nas expressões, nas respostas e nas notas. [[!Voltar à calculadora]] leva você de volta ao que estava digitando ([Histórico e memória](#history)).
+- **Respostas corrigidas**: `mean([1E9 2])` dá 500000001 (na 2.3.1 dava 1000000002), e `diff(2 x 3, x)` dá 6 (na 2.3.1 dava 0).
+
 ## new-2-3-1 | Novidades da 2.3.1
 O QCalc 2.3.1 faz as contas do jeito que você fala, tem 148 moedas e pergunta o que você quer dizer quando uma expressão pode ter dois sentidos.
 - **Contas do jeito que você fala**: valor por hora ou por quilo, descontos e divisão da conta (`3 quilos a 5 reais o quilo`, `100 reais menos 20%`, `100 reais divididos por 4 pessoas`) e números por extenso (`meio milhão`, `duas horas e meia em minutos`) são calculados ([Como as expressões são lidas](#reading)).
@@ -146,7 +155,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 ## new-1-17 | Novidades da 1.17.1
 - **Depois de =, a expressão e sua resposta ficam no campo**: [[!=]] deixa a expressão no campo como uma linha cinza (com o número da linha antes dela, como “#12”) e a resposta grande embaixo. A linha vai na hora para o histórico e aparece no fim do histórico quando você sai do campo. Um número ou uma função digitados então começam um novo cálculo; + − × ÷ e parecidos continuam a partir da resposta (ans). Se for alterada com ⌫ ou com um toque na expressão, [[!=]] cria uma nova linha. Desligue [[After =, keep the expression in the field with its answer]] nas configurações para que o campo seja esvaziado como antes ([Seus três primeiros cálculos](#first-steps)).
 - **Mais espaço na tela**: um cálculo curto cuja expressão e resposta cabem em uma linha aparece em uma linha no histórico (#12  12 × 7 = 84) ([Histórico e memória](#history)). Em uma ferramenta com um cartão de resultados, a resposta principal aparece em uma linha na parte de baixo da tela enquanto o cartão está fora de vista (um toque leva ao cartão; [Encontrar uma ferramenta](#find-tools)). Rolar o histórico para trás uma tela ou mais com o dedo esconde as teclas ([[Hide the keys when scrolling back the history]] nas configurações). Em uma tela grande, com 840 dp de largura ou mais, “123” e uma página de funções aparecem lado a lado ([As páginas de teclas](#key-pages)).
-- **Ler um arquivo do histórico (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] em 🕘 lê um arquivo que você exportou, e você escolhe se adiciona as linhas dele no fim ou se as usa no lugar do histórico. O arquivo exportado também tem colunas para ★, as notas e # (o número da linha) ([Exportar e ler o histórico (CSV)](#export)).
+- **Ler um arquivo do histórico (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] em 🕘 → ⋯ lê um arquivo que você exportou, e você escolhe se adiciona as linhas dele no fim ou se as usa no lugar do histórico. O arquivo exportado também tem colunas para ★, as notas e # (o número da linha) ([Exportar e ler o histórico (CSV)](#export)).
 - **Parar de editar uma linha**: [[Cancel]] por extenso na ponta direita da faixa. O botão Voltar, AC e Esc também param a edição (o histórico continua como estava; [Editar uma linha do histórico](#edit-line)).
 - **Correções**: em lugares com fuso horário e horário de verão, um cálculo de horários podia errar por uma hora. Com o TalkBack, reler o histórico podia pular de volta para o fim. Com respostas de 200.000 dígitos no histórico, mudar o tamanho do texto com dois dedos era lento. Com a vírgula decimal, a soma das linhas selecionadas aparecia como “8;25”. Um exemplo da primeira tela tocado no meio de outro cálculo podia deixar decimal a resposta seguinte.
 - **O que veio na 1.17.0**:
@@ -228,7 +237,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 | Nº | Nome | Para que serve |
 | 1 | ☰ (menu) | Abre as ferramentas, os gráficos, as listas, as configurações e mais |
 | 2 | Botões | “RAD · 15 alg. ▾” é a unidade de ângulo e a precisão atuais. Um toque abre uma lista com a unidade de ângulo, exato ou aproximado, a base e a precisão; ela fecha quando você escolhe. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos. Os botões de exato ou aproximado e decimal ou hexadecimal só aparecem se você os mudou em relação à configuração inicial |
-| 3 | 🕘 (menu do histórico) | Busca no histórico, seleciona linhas, exporta, apaga |
+| 3 | 🕘 (histórico) | Busca no histórico, seleciona linhas, exporta, apaga |
 | 4 | Histórico | As expressões e suas respostas, as mais novas embaixo |
 | 5 | Campo de entrada | Onde você digita. A resposta enquanto você digita (a prévia) aparece embaixo |
 | 6 | Páginas de teclas | Alternam entre as cinco páginas 123, Funções, Cálculo, Matriz e ≦∈α (símbolos) |
@@ -293,7 +302,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 - `10/4` → `= 5/2 = 2,5` (no máximo duas formas)
 :step: [[Exact or approximate]] nas [[Settings]] escolhe automático, exato ou aproximado. Quando não é a configuração inicial, o botão também fica no topo.
 :step: [[Precision (significant digits)]] nas [[Settings]] muda a precisão (15 dígitos por padrão). Aparece então no topo um botão com o número de dígitos, por exemplo “30 díg.”, que oferece 10, 15, 20, 30, 50, 100 e Outro… (digite um número). A resposta da expressão que está sendo digitada é recalculada na hora, e as respostas do histórico ficam como estão. Os resultados aparecem com os dígitos em grupos de três ([[Digit grouping (1,000)]] desliga isso).
-:step: Para ver uma linha do histórico com mais dígitos, escolha 30, 50, 100 ou Outro… no ⋯ dela → [[Work it out with other digits]]. A resposta aparece em uma folha com [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. A precisão das configurações e a linha ficam como estão.
+:step: Para ver uma linha do histórico com mais dígitos, escolha 30, 50, 100 ou Outro… no ⋯ dela → **Mais** → [[Work it out with other digits]]. A resposta aparece em uma folha com [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. A precisão das configurações e a linha ficam como estão.
 :pro: Até 1000 dígitos é grátis. Mais de 1000, até 200000 dígitos, é um recurso do QCalc Pro.
 :tip: Uma resposta muito longa rola no histórico para que cada dígito possa ser lido; copiá-la copia todos os dígitos, sem separadores de milhar.
 :step: Embaixo da resposta mais nova, botões para o que costuma vir em seguida (no máximo 6): para uma expressão em x [[Details]] · [[Graph]] · [[Factor]] · [[Derivative]] · [[Integral]] · [[Solve = 0]]; para um número [[Details]], [[As a fraction]], [[Scientific]] (um inteiro: [[Prime factors]], [[In hex]]); para dinheiro [[Split the bill]], [[Price: discount and tax]], [[Convert…]] (abrem com o valor preenchido); com uma unidade [[Convert…]] (a conversão abre com o valor e a unidade); para uma matriz [[Determinant]], [[Inverse]], [[Eigenvalues]], [[Transpose]]. O cálculo de um botão vira uma nova linha do histórico.
@@ -303,10 +312,12 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Uma expressão ou resposta longa quebra na borda direita (também a notação matemática, no seu + − × ÷ = mais externo, nunca dentro de uma fração, de uma raiz ou de parênteses). Uma matriz não quebra: fica menor, ou rola de lado com o dedo (uma borda esmaecida mostra onde há mais escondido). Com [[Wrap]] nas configurações, as linhas podem quebrar depois de um número de caracteres, contados como dígitos (podem ser mais longas que a tela e rolar de lado; um texto maior mantém o número), ou nunca quebrar e rolar de lado. Para ler tudo em tamanho grande, toque em ⤢ acima do campo de entrada, em ⤢ à esquerda de uma linha que ocupa duas linhas ou mais ou passa da borda, ou em [[View in full]] no ⋯ de uma linha: ela ocupa a tela toda (dois dedos aumentam ou diminuem, um dedo rola, Voltar fecha). Ali, [[Edit expression]] a edita em letras grandes, com a resposta logo embaixo; [[Done]] a coloca na linha e recalcula (ou de volta no campo de entrada, quando aberta de lá); [[Cancel]] ou Voltar a deixa como estava.
 
 ## undo | Apagar e desfazer
-:what: ⌫ apaga um caractere, AC esvazia o campo de entrada. Logo depois, [[Undo]] acima do campo traz de volta.
+:what: ⌫ apaga um caractere, AC esvazia o campo de entrada. ↶ acima do campo desfaz o que você digitou, uma tecla por vez, e ↷ refaz.
 :step: ⌫ apaga o caractere antes do cursor; segure para continuar apagando.
-:step: AC esvazia o campo de entrada, e [[Undo]] aparece acima dele.
-:step: [[Undo]] traz a expressão de volta.
+:step: ↶ aparece assim que você digita. Cada toque desfaz o que uma tecla fez: um caractere, uma função, uma sugestão, um texto colado, a caixa de uma fração, uma resposta trazida do histórico. Dá para voltar até 100 passos.
+:step: Se voltou demais, toque em ↷.
+:step: AC esvazia o campo de entrada, e [[Undo]] aparece acima dele: toque nele e a expressão volta.
+:tip: Com um teclado, Ctrl+Z e Ctrl+Y fazem o mesmo. Depois de [[!=]], os passos começam de novo.
 :tip: Uma linha apagada do histórico também pode voltar por alguns segundos com [[Undo]] na parte de baixo da tela.
 
 ## number-format | Formato dos números: o separador decimal
@@ -323,10 +334,11 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :what: As expressões e respostas ficam no histórico, até 300 linhas. 🕘 no canto superior direito busca, soma as linhas escolhidas, exporta e apaga.
 :step: Uma linha funciona de dois jeitos, conforme onde você toca: **toque na resposta** para usar o valor ([[!=]] cria uma nova linha; [Tocar para inserir um resultado](#tap-insert)); **toque na expressão** para editar a linha ([[!=]] a substitui; [Editar uma linha do histórico](#edit-line)).
 :step: ⋯ à esquerda de uma linha oferece [[☆ Pin at the top]] e [[Add a short note]].
-:step: 🕘 oferece [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]] e [[Clear the whole history]].
-:shot: history | O menu do histórico em 🕘
+:step: 🕘 abre o histórico na tela inteira, com as linhas sob [[Today]], [[Yesterday]] e a data delas. Busque no campo de cima; [[Select]] dá a soma e a média das linhas escolhidas e as copia; ⋯ tem [[Export the history (CSV file)]], [[Import a history file (CSV file)]] e [[Clear the whole history]]. Tocar em uma linha faz o mesmo que no histórico de sempre. [[Back to the calculator]] (ou 🕘, ou o botão Voltar do celular) traz você de volta, e o que você estava digitando continua lá.
+:shot: history | O histórico aberto com 🕘
 :tip: Para percorrer depressa um histórico longo, gire com o dedo a roda na borda direita para cima ou para baixo. Com um impulso ela continua girando; ao tocar, ela para. Ela aparece quando nem todas as linhas cabem; deslizar sobre as linhas funciona como antes.
 :tip: Linhas fixadas com uma estrela ficam quando o histórico está cheio.
+:tip: ⋯ à esquerda de uma linha abre o menu dela. Com os seis botões do alto você edita a linha, copia a resposta, põe o número dela (#12) na expressão, escolhe, fixa ou exclui a linha. Embaixo ficam [[Details]], [[View in full]], [[Copy expression]] e outros; em **Mais** estão [[Copy as LaTeX]], [[Work it out with other digits]] e o tamanho do texto.
 :tip: Um cálculo curto cuja expressão e resposta cabem em uma linha no tamanho de texto atual aparece em uma linha: “#12  12 × 7 = 84”. Uma linha que não cabe, uma matriz, as respostas exata e aproximada, uma linha com nota e a linha em edição ficam em duas linhas. Também em uma linha, um toque na expressão edita a linha, um toque na resposta a insere, e o número, o toque longo e o ⋯ funcionam como antes.
 
 ## tap-insert | Tocar para inserir um resultado
@@ -338,16 +350,16 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: As linhas usadas na expressão ganham marcas coloridas; apagar a resposta do campo tira a marca dela.
 :example: Toque na linha `120`, pressione ×, toque na linha `3` → o campo fica com `120 × 3`, e a resposta é `= 360`
 :tip: Respostas com √ ou π entram na forma exata, não como decimais arredondados: a resposta de `sqrt(8)` entra como `(2 × √(2))`, então seu quadrado é `= 8`. Uma resposta sem forma exata entra com todos os dígitos da precisão.
-:tip: Para usar uma linha pelo número, escolha “Inserir #12” no ⋯ dela; para copiar uma resposta, [[Copy result]] no ⋯ (copiada sem separadores de milhar).
+:tip: Para usar uma linha pelo número, escolha [[Insert]] no ⋯ dela; para copiar uma resposta, [[Copy]] no ⋯ (copiada sem separadores de milhar).
 :tip: Um toque no número à esquerda de uma linha (#12) coloca #12 na expressão em vez do valor, como apontar para uma célula numa planilha ([Números das linhas e #12](#hist-refs)).
 
 ## edit-line | Editar uma linha do histórico
-:what: Toque na expressão de uma linha (a pequena acima da resposta), ou em [[Edit expression]] no ⋯ dela, para editar essa linha. A expressão vai para o campo de entrada, com a faixa “Editando #12” acima (12: o número da linha). O histórico rola para que a linha e sua resposta fiquem à vista.
-:step: Mude a expressão e pressione [[!=]]. A linha recebe a nova expressão e a nova resposta no mesmo lugar. A ★ e a nota curta ficam, e o menu ⋯ mostra o horário da alteração ao lado do horário da linha.
-:step: Enquanto você digita, a linha mostra no lugar dela a expressão e sua nova resposta, com a linha como era em letras cinza pequenas embaixo (“Antes: …”). Uma linha pode ser editada na própria linha ou no campo de baixo: toque na expressão na linha para colocar o cursor ali, e as teclas, ◀ ▶, ⌫, ⌨, colar e toques em outras respostas funcionam ali; toque no campo para continuar digitando lá. O que é digitado em um aparece na hora no outro. O histórico só muda quando você pressiona [[!=]].
+:what: Toque na expressão de uma linha (a pequena acima da resposta), ou em [[!Editar]] no ⋯ dela, para editar essa linha. A expressão vai para o campo de entrada, com o número da linha (#12) e os botões [[Replace]], [[!Nova linha]] e [[Cancel]] acima. O histórico rola para que a linha fique à vista.
+:step: Mude a expressão e pressione [[Replace]] (ou [[!=]]). A linha recebe a nova expressão e a nova resposta no mesmo lugar. A ★ e a nota curta ficam, e o menu ⋯ mostra o horário da alteração ao lado do horário da linha.
+:step: Enquanto você digita, a linha mostra no lugar dela uma caixa com a expressão, com a linha como era em letras cinza pequenas embaixo (“Antes: …”). A nova resposta aparece embaixo do campo de entrada. Uma linha pode ser editada na própria linha ou no campo de baixo: toque na expressão na linha para colocar o cursor ali, e as teclas, ◀ ▶, ⌫, ⌨, colar e toques em outras respostas funcionam ali; toque no campo para continuar digitando lá. O que é digitado em um aparece na hora no outro. O histórico só muda quando você pressiona [[Replace]] ou [[!=]].
 :step: “[[Edited]]” e [[Undo]] aparecem por alguns segundos. [[Undo]] traz de volta a expressão e a resposta como eram.
 :step: Quando as linhas de baixo usam a resposta desta linha (ans ou #12) ou uma variável que ela define, o app pergunta se deve recalculá-las (“Também as 2 linhas abaixo”) ou [[Only this line]]. As linhas recalculadas piscam por um instante, e [[Undo]] as desfaz também. Com [[Only this line]], as linhas de baixo ganham uma nota de que a resposta delas pode estar desatualizada. [[Cancel]] não muda nada: a nova expressão fica no campo e você continua editando. Uma variável ou ans com uma potência (x², ans²) também conta como usada.
-:step: Para calcular como uma nova linha embaixo, pressione [[As a new line]] na faixa e depois [[!=]]. [[Cancel]] na faixa, AC, o botão Voltar ou Esc param a edição sem mudar nada (a dica da primeira vez também diz isso).
+:step: Para manter a linha e calcular a expressão como uma nova linha embaixo, pressione [[!Nova linha]] e depois [[!=]]. [[Cancel]], AC, o botão Voltar ou Esc param a edição sem mudar nada.
 :tip: Uma linha mantém a unidade de ângulo (graus, radianos) com que foi calculada. A edição, o recálculo das linhas de baixo e os outros dígitos usam essa unidade, e a faixa avisa. Linhas calculadas antes da 1.16 usam a unidade definida agora; com uma função de ângulos, a faixa avisa.
 :tip: As outras configurações (a base e parecidas) são as de agora. Uma linha calculada em outra base avisa na faixa e recebe a base de agora.
 :tip: Apagar a linha em edição, ou apagar o histórico, encerra a edição; a expressão no campo é então calculada como uma nova linha.
@@ -355,11 +367,11 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Enquanto as linhas abaixo são recalculadas, o estado mostra o andamento. [[Stop]] interrompe: as linhas não alcançadas mantêm o resultado, com a nota de que pode estar desatualizado. [[Undo]] desfaz tudo.
 
 ## hist-refs | Números das linhas e #12
-:what: Cada linha do histórico tem um número (o pequeno “#12” embaixo do ⋯ dela). `#12` em uma expressão é a resposta da linha 12, como uma referência a uma célula numa planilha. É o valor completo, não os dígitos mostrados: se a linha 12 é 1/7, mostrada como 0,14, `#12 × 7` é 1. Um valor guardado de um gráfico ou de uma forma também é completo.
-:step: Escolha “Inserir #12 (esta linha pelo número)” no ⋯ de uma linha: `#12` vai para o campo de entrada. Digitar `#` e o número também funciona.
+:what: Cada linha do histórico tem um número (o “#12” ao lado do ⋯ dela). `#12` em uma expressão é a resposta da linha 12, como uma referência a uma célula numa planilha. É o valor completo, não os dígitos mostrados: se a linha 12 é 1/7, mostrada como 0,14, `#12 × 7` é 1. Um valor guardado de um gráfico ou de uma forma também é completo.
+:step: Escolha [[Insert]] no ⋯ de uma linha: `#12` vai para o campo de entrada. Digitar `#` e o número também funciona.
 :step: A resposta com `#12` aparece embaixo do campo enquanto você digita.
 :step: Um número pertence à sua linha: apagar outras linhas não o muda, e nenhum número é dado duas vezes.
-:step: [[Clear the whole history]] em 🕘 recomeça os números: a próxima linha é a #1. [[Undo]] logo depois traz de volta as linhas antigas com seus números; as linhas calculadas nesse meio-tempo recebem os números depois delas, e o #2 delas muda para acompanhar. Um #12 que ficou de antes no campo de entrada vira #? (aquela linha não está mais no histórico), para nunca usar uma linha nova por engano.
+:step: [[Clear the whole history]] em 🕘 → ⋯ recomeça os números: a próxima linha é a #1. [[Undo]] logo depois traz de volta as linhas antigas com seus números; as linhas calculadas nesse meio-tempo recebem os números depois delas, e o #2 delas muda para acompanhar. Um #12 que ficou de antes no campo de entrada vira #? (aquela linha não está mais no histórico), para nunca usar uma linha nova por engano.
 :step: Quando a linha 12 é editada, o app pergunta se deve recalcular as linhas de baixo que usam `#12` ([Editar uma linha do histórico](#edit-line)).
 :example: A linha 12 é `= 250` e a linha 13 é `= 3`: `#12 × #13` → `= 750`
 :mistake: O número de uma linha apagada, ou de uma linha abaixo da que está em edição, não pode ser usado; uma mensagem avisa. Quando uma linha usada é apagada, uma nota embaixo da linha avisa.
@@ -367,20 +379,20 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 
 ## latex | Copiar como LaTeX
 :what: Copia uma linha do histórico como LaTeX, para um relatório ou um artigo: frações, raízes, potências, integrais e matrizes como na exibição matemática, com = e ≈ como aparecem.
-:step: Toque em ⋯ em uma linha do histórico e escolha [[Copy as LaTeX]].
+:step: Toque em ⋯ em uma linha do histórico e escolha **Mais** → [[Copy as LaTeX]].
 :example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
 :tip: As unidades são escritas como \mathrm{…}; com a vírgula decimal, os números têm {,}.
 
 ## pins-notes | Fixar, notas e busca
-:step: Escolha [[☆ Pin at the top]] no ⋯ de uma linha: ela sobe junto com as outras linhas fixadas.
+:step: Escolha [[!Fixar]] no ⋯ de uma linha: ela sobe junto com as outras linhas fixadas.
 :step: Escolha [[Add a short note]] no ⋯ e escreva uma nota curta. Ela aparece acima da expressão.
-:step: Em 🕘, [[Search the history]] mostra só as linhas cuja expressão, resposta ou nota tem as palavras que você digita.
+:step: Em 🕘, digite no campo de cima: aparecem só as linhas cuja expressão, resposta ou nota tem essas palavras.
 :example: Uma linha com a nota “aluguel” é encontrada buscando “aluguel”.
-:tip: Afaste ou aproxime dois dedos sobre o histórico ou o campo de entrada para aumentar ou diminuir o texto (cada um por conta própria; [[Text size: history]] e [[Text size: input field and result]] nas configurações voltam ao normal). Para uma linha só, [[Text size of this line]] no ⋯ dela.
+:tip: Afaste ou aproxime dois dedos sobre o histórico ou o campo de entrada para aumentar ou diminuir o texto (cada um por conta própria; [[Text size: history]] e [[Text size: input field and result]] nas configurações voltam ao normal). Para uma linha só, **Mais** → [[Text size of this line]] no ⋯ dela.
 :step: Durante a busca, [[Select]] (com o número encontrado) escolhe todas as linhas encontradas e mostra a soma e a média.
 
 ## select-sum | Somar linhas
-:step: Escolha [[Select lines: sum, average, copy]] em 🕘. [[Select: sum and average]] no ⋯ de uma linha começa com essa linha escolhida e mostra a soma na hora.
+:step: Escolha [[Select]] em 🕘. [[Select: sum and average]] no ⋯ de uma linha começa com essa linha escolhida e mostra a soma na hora.
 :step: Toque nas linhas a somar. Tocar e segurar uma linha escolhe todas as linhas desde a última escolhida até ela.
 :step: A soma e a média aparecem embaixo, com a unidade quando as unidades combinam. Linhas mostradas como decimais somam um decimal. [[Copy]] copia as linhas (sem separadores de milhar).
 :step: [[Copy as a table]] copia as expressões e respostas das linhas escolhidas em duas colunas, com uma tabulação entre elas: coladas numa planilha, formam uma coluna de expressões e uma coluna de respostas.
@@ -393,9 +405,9 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 ## export | Exportar e ler o histórico (CSV)
 :pro:
 :what: Salva o histórico como um arquivo CSV que as planilhas abrem.
-:step: Escolha [[Export the history (CSV file)]] em 🕘.
+:step: Escolha [[Export the history (CSV file)]] em 🕘 → ⋯.
 :step: Escolha onde salvar na tela de salvamento do Android.
-:step: Para ler de volta um arquivo exportado, escolha [[Import a history file (CSV file)]] em 🕘 e o arquivo. Escolha adicionar as linhas dele no fim (uma linha com o mesmo horário e a mesma expressão de uma do histórico não é adicionada) ou [[Replace the history with them]]. Mesmo assim, [[Undo]], mostrado na hora, desfaz. As respostas vêm como estão no arquivo (não são recalculadas).
+:step: Para ler de volta um arquivo exportado, escolha [[Import a history file (CSV file)]] em 🕘 → ⋯ e o arquivo. Escolha adicionar as linhas dele no fim (uma linha com o mesmo horário e a mesma expressão de uma do histórico não é adicionada) ou [[Replace the history with them]]. Mesmo assim, [[Undo]], mostrado na hora, desfaz. As respostas vêm como estão no arquivo (não são recalculadas).
 :step: Além do horário, da expressão e da resposta, o arquivo tem colunas para ★, notas e # (o número da linha); ★ e as notas voltam quando ele é lido. As linhas lidas recebem números novos, e o #12 nas expressões delas vira o novo número daquela linha (#12 de uma linha que não está no arquivo, ou de um arquivo mais antigo sem a coluna #, vira #?).
 :tip: Para colar numa planilha só as linhas escolhidas, use [[Copy as a table]] ([Somar linhas](#select-sum)).
 :tip: Para guardar também as notas e as configurações, não só o histórico, use [[Export data…]] (grátis; [Guardar seus dados](#backup)).

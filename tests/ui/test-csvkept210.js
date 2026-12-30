@@ -14,6 +14,9 @@
 //   CK05 (R6-03) a file of before 2.1 (no such columns), into an empty history: the sheet says first that a value kept from a tool comes back
 //        as shown; then read as before
 //   CK06 Japanese: このファイルは QCalc 2.1 より前の形式です
+//   CK07 ((2.4.0, R06, ChatGPT's review of 2.3.1) a line that says that its answer may be out of date, and one that was not worked out again: the word "stale" in the column of the
+//        kind; read back (Japanese) both say so in the language of now, the line beside them does not; written again: the same word. Until then the note was gone
+//   CK08 (R06) a kind with a word that is not known is read as without it (so did 2.1 to 2.3: the file of 2.4 is read by them)
 //   CK--  no page errors
 // Usage: node tests/ui/test-csvkept210.js http://127.0.0.1:8787/
 const ARGS = require('../lib/testrun.cjs');
@@ -45,7 +48,7 @@ async function open(browser, o) {
   const read = async (text) => {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.getElementById('btn-hist').click(); await wait(500);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file|履歴を読み込む/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
@@ -60,7 +63,7 @@ async function open(browser, o) {
   const exportText = async () => {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.getElementById('btn-hist').click(); await wait(500);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history|履歴を書き出す/.test(x.textContent)).click();
     })]);
     return require('fs').readFileSync(await dl.path(), 'utf8');
@@ -144,6 +147,20 @@ const csvCells = (line) => { const out = []; let cur = '', q = false; for (let i
       else check('CK06', 'Japanese: "' + r.title + '"', /このファイルは QCalc 2\.1 より前の形式です/.test(r.title) && h.length === 1, { r, h });
       await P.ctx.close();
     }
+  }
+  // CK07, CK08
+  {
+    const note = (o) => Object.assign({ type: 'warning', text: 'A line above was edited: this answer may be out of date' }, o), L = (n, expr, result, msgs) => ({ n, expr, result, input: result, base: 10, angle: 'rad', msgs, t: t0 + n * 1000 });
+    const P = await open(browser, { history: [L(1, '4', '4', []), L(2, '#1+1', '3', [note({ stale: true })]), L(3, '#2*2', '6', [{ type: 'error', text: 'Not worked out again: The time limit was reached', notAgain: true }]), L(4, '7', '7', [])] });
+    const csv = await P.exportText(); await P.ctx.close();
+    const rows = csv.replace(/^\ufeff/, '').split(/\r?\n/).filter((l) => l.trim()).map(csvCells), ki = rows[0].indexOf('QCalc 2.1 kind'), kinds = rows.slice(1).map((r) => r[ki]);
+    const Q = await open(browser, { lang: 'ja' }); await Q.read(csv);
+    const says = await Q.page.evaluate(() => Array.from(document.querySelectorAll('#history .h-item')).map((x) => /この答えは古いかもしれません/.test(x.textContent))), h = await Q.hist(); // text-ok: the note in Japanese, the language of this page
+    const again = (await Q.exportText()).split(/\r?\n/).filter((l) => /stale/.test(l)).length; await Q.ctx.close();
+    check('CK07', 'an answer that may be out of date says so after the file: kinds ' + JSON.stringify(kinds) + ', said ' + JSON.stringify(says) + ', written again ' + again,
+      JSON.stringify(kinds) === '["","stale","stale",""]' && JSON.stringify(says) === '[false,true,true,false]' && h.map((x) => x.result).join() === '4,3,6,7' && again === 2, { kinds, says, h, again });
+    const R = await open(browser, {}); await R.read(csv.replace(/"stale"/g, '"a-word-of-later"')); const g = await R.hist(); await R.ctx.close();
+    check('CK08', 'a word of the kind that is not known: the line is read without it', g.map((x) => x.result).join() === '4,3,6,7' && g.every((x) => !(x.msgs || []).length), g);
   }
   check('CK--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();

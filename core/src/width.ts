@@ -4,6 +4,8 @@
 // sure to all its digits: an integral worked out numerically has the digits the engine is sure of only (0.390241861864 of 15). So the zeros are put
 // back by what the engine knows of the value, not by the number of digits asked for. Decimals as texts and whole numbers: no JavaScript number.
 
+import { cutZeros } from './numbers.ts';
+
 const DEC = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/;
 type Dec = { d: bigint; x: number };
 const abs = (v: bigint): bigint => (v < 0n ? -v : v);
@@ -83,7 +85,7 @@ function shownBy(p: Dec, w: Dec | null, lo: Dec, hi: Dec, e: string): string {
 }
 
 /** A text with its decimals without the zeros at their end. */
-export const bareIn = (t: string): string => (/\d0(?!\d)/.test(t) ? t.replace(/0x[\dA-F]+\.[\dA-F]+|(?<![\d.])\d+\.\d+/g, (d) => (d[1] === 'x' ? d.replace(/\.?0+$/, '') : bare(d))) : t); // (0x1.57870C459, 0x3.70EE5: the 0 before a letter is no end; they were shown 0x1.5787C459 and 0x3.7EE5, other numbers, BS-2)
+export const bareIn = (t: string): string => (/\d0(?!\d)/.test(t) ? t.replace(/0x[\dA-F]+\.[\dA-F]+|(?<![\d.])\d+\.\d+/g, (d) => (d[1] === 'x' ? cutZeros(d).replace(/\.$/, '') : bare(d))) : t); // (0x1.57870C459, 0x3.70EE5: the 0 before a letter is no end; they were shown 0x1.5787C459 and 0x3.7EE5, other numbers, BS-2)
 
 /**
  * dec with zeros at its end, up to prec digits, as far as they are sure: the value (between lo and hi) is no further from dec than half a unit of the

@@ -172,6 +172,22 @@
     return t.replace(/\d+(?:[.,]\d+)+/g, (n) => { const s = n.replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')); return !has.includes(n) && (has.includes(s) || /^\d{1,3}(?:\.\d{3})+$/.test(n) && plain.includes(n.replace(/\./g, ''))) ? s : n; }); // regex-ok: the same (100.000 where the English is 100000)
   };
   QC.inFormat.dot = false;
+  // What a text of the page was made of, so that the note of a line of the history can be said again in another language (2.4.0). Until then it stayed in the language it was made in: a German
+  // note in a French page. A text is [id, English, Japanese, parts …], one of the engine its English; a part that is such a text itself is { say }. whole1: the texts without parts, as many as there
+  // are in the page; partly: the last 1,000 with parts, and those of the engine
+  const whole1 = new Map(), partly = new Map(); // cache-ok: state (the texts said)
+  const what = (t, d) => { const w = whole1.get(t) || partly.get(t); return !w || !Array.isArray(w) ? w : w.map((p, i) => { const q = i > 2 && d < 3 && typeof p === 'string' ? what(p, d + 1) : null; return q ? { say: q } : p; }); };
+  QC.said = {
+    keep(t, w) { if (!Array.isArray(w) || w.length > 3) { partly.delete(t); partly.set(t, w); if (partly.size > 1000) partly.delete(partly.keys().next().value); } else whole1.set(t, w); return t; },
+    // (the notes of the lines, before they are stored)
+    mark(lines) { for (const h of lines) for (const m of (h && h.msgs) || []) if (m && !m.say) { const w = what(m.text, 0); if (w) m.say = w; } },
+    // (trf: texts of the page; engine: those of the engine; a text of a file or a storage that is not one of these is said as it is kept)
+    again(m, trf, engine) {
+      const one = (w) => (typeof w === 'string' ? engine(w) : Array.isArray(w) && w.length > 2 && w.length < 20 && w.slice(0, 3).every((x) => typeof x === 'string')
+        ? trf(w[0], w[1], w[2], ...w.slice(3).map((p) => (p && typeof p === 'object' ? one(p.say) : typeof p === 'string' ? engine(p) : p))) : '');
+      return one(m.say) || engine(m.text);
+    }
+  };
   QC.one.words = (lang) => listOf(lang); // (for the check)
   QC.one.whole = WHOLE;
 })();

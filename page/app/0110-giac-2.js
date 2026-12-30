@@ -321,7 +321,7 @@
   QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
-    init = init || {};
+    init = init || {}; QC.wide.close(); // (2.4.0, K-4)
     if (CF.id) closeForm();
     CF.id = id;
     CF.boxes = {};
@@ -898,7 +898,6 @@
     closeForm();
     if (!FORMS[id].matrix) delete formDrafts[id]; else if (formDrafts[id]) formDrafts[id].used = true;
     saveDrafts();
-    dropUndo();
     const v = exprEl.value;
     exprEl.value = v.slice(0, s) + text + v.slice(e);
     const box = text.indexOf('□');
@@ -1303,7 +1302,7 @@
     histStore.keep(before.concat(later));
     historyChanged();
     // the variables and functions the lines defined: as they were before (taken away when there was none)
-    const names = new Set(added.map((x) => defName(x.expr)).filter(Boolean));
+    const names = new Set(added.map((x) => QalcCore.linenames.gives(x)).filter(Boolean));
     if (names.size && defs0 && defs0.ok) {
       for (const nm of names) {
         const v = defs0.variables.find((d) => d.name === nm), f = defs0.functions.find((d) => d.name === nm);

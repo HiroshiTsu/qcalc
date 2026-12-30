@@ -23,11 +23,11 @@ const SCENE = {
       document.querySelector('.panel.open .backup-in-row').scrollIntoView({ block: 'center' });
     });
   } },
-  'dg-hist': { langs: ['ja', 'de', 'en'], store: () => ({ history: [LINE], histno: 1 }), run: async (H) => { await H.page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(600); } },
+  'dg-hist': { langs: ['ja', 'de', 'en'], store: () => ({ history: [LINE], histno: 1 }), run: async (H) => { await H.page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(600); } },
   'dg-tools': { langs: ['ja', 'de', 'en'], store: () => ({ history: [LINE], histno: 1 }), run: async (H) => {
     const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 20000 }), H.page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      document.getElementById('btn-hist').click(); await wait(500);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet.open button')).filter((x) => /CSV/.test(x.textContent))[1].click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(TOOLS, 'utf8') });

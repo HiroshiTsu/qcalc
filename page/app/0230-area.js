@@ -350,22 +350,30 @@
         if (found.length > max) { to = f.x[k]; break; }
       }
     }
+    // ((2.4.0, R11) a 0 at the last point: every other 0 is found with the point after it (1 − x on 0 … 1 had no zero, x − 1 had one)
+    const n = f.x.length - 1, end = n > 0 && to === f.x[n] && f.y[n] !== null && f.y[n - 1] !== null ? f.y[n] - gy(n) : NaN, before = end === 0 ? f.y[n - 1] - gy(n - 1) : 0;
+    if (end === 0 && isFinite(before) && before !== 0) found.push({ lo: f.x[n - 1], hi: f.x[n], d: Math.abs(before), x: f.x[n] });
     if (o && found.length > max) return null;
-    const pts = Object.assign(found.filter((p, i) => i === 0 || p.x - found[i - 1].x > 1e-9), { f, g, from: f.x[0], to, steep });
+    const pts = Object.assign(found.filter((p, i) => i === 0 || p.x !== found[i - 1].x), { f, g, from: f.x[0], to, steep });
     const fe = f.expr, ge = g ? g.expr : '0';
     // exact crossing points when the engine can solve the equation
     let exact = [];
     const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
     const solved = kindOf(rs);
     if (solved.kind === 'value' || solved.kind === 'form') exact = splitRoots(solved.text); // (else, and with no answer: the crossings are looked for one by one)
+    // ((2.4.0, R10) each crossing its own root: the nearest one between its two points, else (a root as rounded, beside them) the nearest no
+    // other crossing has, less than their distance away. Until then the first one within a millionth of x: 1000000 for the root 1000000.5 too
+    const nearest = (p, ok) => exact.reduce((b, r) => (ok(r) && (!b || Math.abs(r.v - p.x) < Math.abs(b.v - p.x)) ? r : b), null);
+    for (const p of pts) { const h = 1e-14 * Math.abs(p.x), e = nearest(p, (r) => r.v >= p.lo - h && r.v <= p.hi + h); if (e) { p.root = e; e.taken = true; } }
+    for (const p of pts) { const e = p.root || nearest(p, (r) => !r.taken && Math.abs(r.v - p.x) < p.hi - p.lo); if (e) { p.root = e; e.taken = true; } }
     for (const p of pts) {
-      const e = exact.find((r) => Math.abs(r.v - p.x) < Math.max(1e-6, Math.abs(p.x) * 1e-6) || (Math.abs(r.v - p.x) < (p.hi - p.lo)));
+      const e = p.root;
       if (e) { p.text = e.text; p.x = e.v; continue; }
       // (a value too small for a double, exp(1/x) at −0.001: not a zero)
-      if (p.hi !== p.lo && p.x === p.lo && /E[-−]\d{3}/.test(textOr(await askText(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), '', () => ''))) { p.jump = 'small'; p.text = short(p.x); continue; }
+      if (p.hi !== p.lo && (p.x === p.lo || p.x === p.hi) && /E[-−]\d{3}/.test(textOr(await askText(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), '', () => ''))) { p.jump = 'small'; p.text = short(p.x); continue; }
       const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
       const v = numberOr(numberOf(kindOf(r)), NaN, () => NaN);
-      p.x = isFinite(v) ? v : p.x;
+      p.x = isFinite(v) && v >= p.lo && v <= p.hi ? v : p.x; // (R10: a root found outside of the two points is another one)
       // ((2.3.0, NG-248) the sign changes, but there is no zero: a jump (floor(x) − 1/2 at 1). Kept as the place where the area is cut
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
       if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
@@ -374,7 +382,7 @@
     }
     // (the same crossing found from two neighbours: once; in order)
     pts.sort((p, q) => p.x - q.x);
-    for (let i = pts.length - 1; i > 0; i--) if (pts[i].x - pts[i - 1].x <= 1e-9 * Math.max(1e-3, Math.abs(pts[i].x))) pts.splice(pts[i].jump ? i : i - (pts[i - 1].jump ? 1 : 0), 1);
+    for (let i = pts.length - 1; i > 0; i--) if (pts[i].x - pts[i - 1].x <= Math.min(1e-9 * Math.max(1e-3, Math.abs(pts[i].x)), 1e-3 * (pts[i].hi - pts[i].lo))) pts.splice(pts[i].jump ? i : i - (pts[i - 1].jump ? 1 : 0), 1);
     return pts;
   }
   // ((2.2.1, GR-14) the crossing points of f and g over lo … hi (texts a, b), or null when they cannot be told: those of the graph when they

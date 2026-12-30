@@ -21,7 +21,7 @@ const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 
   await page.goto(BASE + '?pro=all');
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(800);
   const pick = (re) => page.evaluate((re) => { const x = Array.from(document.querySelectorAll('#sheet button, .sheet button')).find((q) => new RegExp(re).test(q.textContent)); if (x) x.click(); return !!x; }, re);
-  await page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(800);
+  await page.evaluate(() => (document.getElementById('hist-more') || document.getElementById('btn-hist')).click()); await sleep(800);
   const a = await pick('Select lines'); await sleep(800);
   for (const i of [0, 1]) { await page.locator('#history .h-item').nth(i).tap({ position: { x: 60, y: 12 } }); await sleep(400); }
   await page.evaluate(() => document.querySelector('.hs-more').click()); await sleep(800);

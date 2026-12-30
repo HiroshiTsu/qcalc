@@ -145,7 +145,7 @@ async function open(browser, BASE, C, o) {
     const [dl] = await Promise.all([H.page.waitForEvent('download', { timeout: 30000 }), H.page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
-      document.getElementById('btn-hist').click(); await wait(600);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(600);
       document.querySelector('#sheet.open button[data-key="export"]').click();
     })]);
     return fs.readFileSync(await dl.path(), 'utf8');
@@ -154,7 +154,7 @@ async function open(browser, BASE, C, o) {
     const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 30000 }), H.page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
-      document.getElementById('btn-hist').click(); await wait(600);
+      (document.getElementById('hist-more') || document.getElementById('btn-hist')).click(); await wait(600);
       document.querySelector('#sheet.open button[data-key="import"]').click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });

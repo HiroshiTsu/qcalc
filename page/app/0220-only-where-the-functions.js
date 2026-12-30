@@ -46,6 +46,7 @@
   }
   // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
   // is exact when a simple number lies there, else the number on the real side)
+  /** @param {string} e @param {number} xn @param {number} xr @returns {Promise<{ v: any, text: string, near?: boolean }>} */
   async function realEdge(e, xn, xr) {
     for (let round = 0; round < 10; round++) {
       if (Math.abs(xr - xn) <= 1e-13 * Math.max(1, Math.abs(xr))) break;
@@ -63,7 +64,7 @@
       if (pts[k][0] === xn && pts[j][0] === xr) break; // no closer
       xn = pts[k][0]; xr = pts[j][0];
     }
-    return simpleIn(Math.min(xn, xr), Math.max(xn, xr)) || { v: xr, text: engineNum(xr) };
+    return simpleIn(Math.min(xn, xr), Math.max(xn, xr)) || { v: xr, text: engineNum(xr), near: true };
   }
   // the parts of lo..hi (texts a, b) where e is real, from its samples pts: [{ lo, hi, a, b }].
   // exact: the edges are narrowed down and made exact (else they are those of the samples, and a
@@ -212,19 +213,34 @@
   }
   // ((2.3.0, NG-250) the zeros of f with no change of sign, added to zeros: where the line touches the axis (x² − 2x + 1 at 1; ext, ys: its extrema and
   // their values), and where its real values begin (√(x − 1) at 1)
+  // ((2.4.0, R09) only where f is 0 there, not only small beside the largest value drawn (10000x² + 0.000001 had the zero 0): at a simple number (1/2, π, √2)
+  // its value is 0 to the last digits beside that a step away; at another x, itself rounded, it goes to 0 beside those very near
   async function zerosTouched(f, ext, ys, zeros, live) {
+    const step = (f.x[f.x.length - 1] - f.x[0]) / (f.x.length - 1);
+    const isZero = async (x, text) => {
+      const h = text ? step : 1e-3 * step, [y, a, b] = await Promise.all([text || engineNum(x), engineNum(x - h), engineNum(x + h)].map(async (t) => numberOr(await askNumber(`(${f.expr}) where x = ${t}`), NaN, () => NaN)));
+      const by = Math.max(...[a, b].filter(isFinite).map(Math.abs));
+      if (!(Math.abs(y) <= (text ? 1e-14 : 1e-4) * by) || !text || !y) return Math.abs(y) <= (text ? 1e-14 : 1e-4) * by;
+      // (A13: 10¹²x² + 0.000001 is 10⁹ a step away. What is only rounding goes away with more digits)
+      return Math.abs(numberOr(QalcCore.answer.numberOf(await askEngine(`(${f.expr}) where x = ${text}`, engineOpts.value({ approx: 'approx', precision: 40, grouping: false, fraction: 'decimal' }), 1500)), 0, () => 0)) < 1e-6 * Math.abs(y);
+    };
     const size = f.y.reduce((m, y) => (y !== null && isFinite(y) ? Math.max(m, Math.min(Math.abs(y), 1e6)) : m), 0), more = [], on = (i) => f.y[i] !== null && isFinite(f.y[i]);
-    ext.forEach((e, k) => { if (Math.abs(ys[k]) <= 1e-11 * size) more.push({ x: e.x, text: (simpleIn(e.x - 1e-10, e.x + 1e-10) || { text: String(+e.x.toPrecision(5)) }).text }); }); // num-ok: draw (the label of a mark)
+    for (let k = 0; k < ext.length; k++) {
+      if (!(Math.abs(ys[k]) <= 1e-11 * size)) continue;
+      const x = ext[k].x, s = simpleIn(x - 1e-10, x + 1e-10), zero = await isZero(x, s && s.text);
+      if (!live()) return;
+      if (zero) more.push({ x, text: s ? s.text : String(+x.toPrecision(5)) }); // num-ok: draw (the label of a mark)
+    }
     for (let k = 1; k < f.x.length && more.length <= 12; k++) {
       if (on(k) === on(k - 1)) continue;
       const i = on(k) ? k : k - 1;
       if (!(Math.abs(f.y[i]) <= 0.05 * size)) continue;
       const edge = await realEdge(f.expr, f.x[on(k) ? k - 1 : k], f.x[i]), y = numberOr(await askNumber(`(${f.expr}) where x = ${edge.text}`), NaN, () => NaN);
       if (!live()) return;
-      if (Math.abs(y) <= 1e-11 * size && await partsAt(f.expr, edge.text)) more.push({ x: edge.v, text: edge.text });
+      if (Math.abs(y) <= 1e-11 * size && (edge.near || Math.abs(y) <= 1e-14 * Math.abs(f.y[i])) && await partsAt(f.expr, edge.text)) more.push({ x: edge.v, text: edge.text });
       if (!live()) return;
     }
-    for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
+    for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= Math.min(1e-6 * Math.max(1, Math.abs(z.x)), step))) zeros.push(z);
   }
   // (for the zeros, extrema and tangents of 0200)
   P.lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues, integral: integralInPieces, roughly, curveOwn, curveRange };

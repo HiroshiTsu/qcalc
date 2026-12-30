@@ -259,3 +259,5 @@ export function typedText(n: Tree): string {
   // (a form the tree does not read, a conversion inside a bracket: as written; one that it reads as something else has no text)
   return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }
+/** Does ×10ⁿ after t go on from a value that is no number typed: ans, π, (1+2), 5², 10%? After a digit it is the E of that number. */
+export const afterValue = (t: string): boolean => /[\p{L})\]²³!%]\s*$/u.test(t);

@@ -2527,7 +2527,6 @@
     // 2.0.0 group 3 item 12: number representation and errors
     "t.a-list-has-no-thousands.77a215": "In un elenco non ci sono separatori delle migliaia: scrivi {1} per un numero, non {0} (più numeri: uno spazio tra loro)",
     "t.a-number-is-needed.460f44": "{0}: serve un numero",
-    "t.not-a-number.4172e2": "{0}: non è un numero: {1}",
     "t.too-large.b2eb6a": "{0}: troppo grande",
     "t.at-least.814e2a": "{0}: almeno {1}",
     "t.at-most.839543": "{0}: al massimo {1}",
@@ -3250,6 +3249,7 @@
     "t.not-joined-any-more-so-a.2469b6": "✱: non si unisce più, quindi è un implicante primo. Nella tabella: ◎ l’unico primo per quell’1 (essenziale, evidenziato), ○ un altro primo che lo copre.",
     // (2.0.0, group 1, item 2) logic and truth tables
     "t.up-to-variables-this-has.29b950": "Fino a {0} variabili (questa ne ha {1})",
+    "t.not-enough-variable-names.29a52f": "Nomi di variabili insufficienti: aggiunto {0}",
     "t.bit-strings-and-names-cannot.677afd": "Stringhe di bit e nomi non si possono mescolare",
     "t.bit-strings-of-up-to-64-bits.946ed6": "Stringhe di bit fino a 64 bit",
     "t.if-and-only-if.988c76": "se e solo se",

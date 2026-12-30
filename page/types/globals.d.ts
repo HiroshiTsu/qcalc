@@ -43,13 +43,16 @@ declare const QalcCore: {
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
+  linenames: typeof import('../../core/src/linenames.ts'); find: typeof import('../../core/src/find.ts'); // (2.4.0, G-3, H-1)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
   mixed: typeof import('../../core/src/mixed.ts'); // (feature/next-15)
 };
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
+  wide: { on: boolean; menu: () => void; days(still?: boolean): void; open(): void; close(line?: any): boolean; toggle(): void; start(parts: any): void }; // ((2.4.0, K-4) the history over the whole screen: qc-wide.js)
   one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
+  said: { keep<T>(t: T, w: unknown): T; mark(lines: any[]): void; again(m: any, trf: any, engine: (s: string) => string): string }; // ((2.4.0) what a text of the page was made of: qc-one.js)
   inFormat: { (lang: string, text: string, en: string): string; dot: boolean }; // (qc-one.js)
   percentSign(lang: string): ' %' | '%'; PCT: ' %' | '%'; // (qc-one.js: the sign of per cent after a number shown, of the language of the page)
   equationNote(expr: string, result: string): string; // (page/app/0030-bridge.js)
@@ -71,7 +74,9 @@ declare const QC: {
   names: Readonly<{ hold<T>(p: T): T; now(): boolean; done(): Promise<void> }>; // ((2.3.1, T-24) while the names of the user are being made or listed
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
-  now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
+  steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; leave(f: () => void): void; take(): any; give(x: any): void; show(): boolean; caret(): void; each(f: (v: string) => string, aside?: any): void }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
+  lineMenu?(sh: any, words: Record<string, string>, no: string, pinned: boolean): void; // ((2.4.0, K-2) the menu of a line arranged: qc-linemenu.js)
+  now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
   give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
   toSight(node: Element, how: any): void; // (2.3.1, XB02: an answer that comes into sight by itself, not while a box is typed in)

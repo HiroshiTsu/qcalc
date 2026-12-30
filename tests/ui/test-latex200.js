@@ -41,7 +41,7 @@ const texts = (t) => { const out = []; let i = 0; while ((i = t.indexOf('\\text{
   };
   const tex = async () => {
     await page.evaluate(() => { const l = document.querySelectorAll('#history .h-item .h-more'); const b = l[l.length - 1]; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 8, clientX: 10, clientY: 10 })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 8, clientX: 10, clientY: 10 })); b.click(); }); await sleep(600);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet button')).find((x) => /LaTeX/.test(x.textContent)); if (b) b.click(); }); await sleep(500);
+    await page.evaluate(() => { const b = document.querySelector('#sheet button[data-key="copy-tex"]'); if (b) b.click(); }); await sleep(500);
     const got = await page.evaluate(() => window.__copied.slice(-1)[0] || null);
     await page.evaluate(() => { window.__copied = []; });
     return got;

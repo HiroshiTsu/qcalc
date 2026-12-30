@@ -10,7 +10,7 @@
   const TOOLS = [
     // 1.12.0 (C2): conversion
     ['convert', 'convert', '⇄', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), tr('t.length-weight-volume.8348cf', 'Length, weight, volume, temperature, fuel economy, currencies…', '長さ・重さ・体積・温度・燃費・通貨など'),
-      'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率 convertire conversione unità valuta cambio pollici converter conversão unidade moeda câmbio polegada konversi ubah satuan mata uang kurs inci',
+      'convert conversion unit units currency exchange mile km inch feet pound kg celsius fahrenheit fuel mpg 換算 変換 単位 通貨 為替 マイル インチ フィート ポンド 摂氏 華氏 燃費 尺 坪 升 かんさん たんい umrechnen Einheit Währung convertir unidad moneda convertir unité devise 변환 단위 환율 통화 換算 單位 貨幣 匯率 convertire conversione unità valuta cambio pollici converter conversão unidade moeda câmbio polegada konversi ubah satuan mata uang kurs inci gasoline petrol calorie calories energy tatami ガソリン カロリー エネルギー 畳 Benzin Kalorien gasolina calorías essence 휘발유 칼로리 汽油 卡路里 benzina calorias bensin kalori',
       () => openConverter()],
     // ((1.22.0, 6) the programmer's page of keys: turned on (it is a setting) and opened)
     ['prog', 'convert', '⌗', tr('t.programmer-keys-bits.8af075', 'Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('t.and-or-xor-not-shifts-the.edd8f0', 'AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで'),
@@ -22,20 +22,20 @@
       'notes memo notepad calculation sheet lines budget total sum variables names list 計算メモ メモ 計算 合計 名前 変数 家計 予算 一覧 めも けいさん Notizen Rechenblatt Summe notas cálculo suma notes calcul somme 계산 메모 합계 計算筆記 備忘 總計 appunti note somma anotações soma notas catatan hitungan jumlah',
       () => openNotesTool()],
     ['stats', 'data', '📊', tr('t.statistics.2086b2', 'Statistics', '統計'), tr('t.mean-standard-deviation.462824', 'Mean, standard deviation, histogram; regression; probability distributions', '平均・標準偏差・ヒストグラム、回帰、確率分布'),
-      'distribution normal binomial poisson student chi square probability density cumulative quantile percentile histogram box plot whisker outlier csv polynomial fit 確率分布 正規分布 二項分布 ポアソン分布 t分布 カイ二乗分布 確率 密度 累積 分位点 ヒストグラム 度数分布 箱ひげ図 外れ値 多項式 近似曲線 Verteilung Normalverteilung Binomialverteilung Wahrscheinlichkeit Histogramm Boxplot Ausreißer distribución normal binomial probabilidad histograma diagrama de caja atípico distribution loi normale binomiale probabilité histogramme boîte à moustaches aberrant 분포 정규분포 이항분포 확률 히스토그램 상자그림 이상치 分佈 常態分佈 二項分佈 機率 直方圖 盒鬚圖 離群值 statistics stats mean average median mode standard deviation variance quartile regression correlation trend least squares data 統計 平均 中央値 最頻値 標準偏差 分散 四分位 回帰 相関 決定係数 最小二乗 データ 散布図 へいきん ちゅうおうち とうけい Statistik Mittelwert Durchschnitt Median Standardabweichung Varianz Quartil Regression Korrelation Daten estadística media promedio mediana moda desviación varianza cuartil regresión correlación datos statistiques moyenne médiane mode écart-type variance quartile régression corrélation données 통계 평균 중앙값 최빈값 표준편차 분산 사분위 회귀 상관 데이터 統計 平均 中位數 眾數 標準差 變異數 四分位 迴歸 相關 資料 statistica media mediana deviazione standard varianza regressione distribuzione probabilità istogramma estatística média desvio padrão variância regressão distribuição probabilidade statistik rata-rata simpangan baku varians regresi distribusi peluang',
+      'distribution normal binomial poisson student chi square probability density cumulative quantile percentile histogram box plot whisker outlier csv polynomial fit 確率分布 正規分布 二項分布 ポアソン分布 t分布 カイ二乗分布 確率 密度 累積 分位点 ヒストグラム 度数分布 箱ひげ図 外れ値 多項式 近似曲線 Verteilung Normalverteilung Binomialverteilung Wahrscheinlichkeit Histogramm Boxplot Ausreißer distribución normal binomial probabilidad histograma diagrama de caja atípico distribution loi normale binomiale probabilité histogramme boîte à moustaches aberrant 분포 정규분포 이항분포 확률 히스토그램 상자그림 이상치 分佈 常態分佈 二項分佈 機率 直方圖 盒鬚圖 離群值 statistics stats mean average median mode standard deviation variance quartile regression correlation trend least squares data 統計 平均 中央値 最頻値 標準偏差 分散 四分位 回帰 相関 決定係数 最小二乗 データ 散布図 へいきん ちゅうおうち とうけい Statistik Mittelwert Durchschnitt Median Standardabweichung Varianz Quartil Regression Korrelation Daten estadística media promedio mediana moda desviación varianza cuartil regresión correlación datos statistiques moyenne médiane mode écart-type variance quartile régression corrélation données 통계 평균 중앙값 최빈값 표준편차 분산 사분위 회귀 상관 데이터 統計 平均 中位數 眾數 標準差 變異數 四分位 迴歸 相關 資料 statistica media mediana deviazione standard varianza regressione distribuzione probabilità istogramma estatística média desvio padrão variância regressão distribuição probabilidade statistik rata-rata simpangan baku varians regresi distribusi peluang grades marks scores test score 成績 テスト 点数 平均点 Noten calificaciones notas notes scolaires 성적 voti escolares nilai rapor',
       () => openStatsTool()],
     // 1.12.0 (C1): everyday calculations
     ['price', 'shop', '🏷', tr('t.price-discount-and-tax.5d36b8', 'Price: discount and tax', '値段：割引と税'), tr('t.tax-included-or-not-a.4d8660', 'Tax included or not, a discount (also two), rounding', '税込・税抜、割引（2 回も）、端数の扱い'),
-      'price tax vat sales discount off percent sale shopping 値段 消費税 税込 税抜 税 割引 値引き 割 セール ぜいこみ わりびき Preis Mehrwertsteuer MwSt Steuer Rabatt precio IVA impuesto descuento prix TVA taxe remise réduction 가격 부가세 세금 할인 價格 營業稅 稅 折扣 prezzo sconto imposta tassa saldi preço desconto imposto promoção harga diskon pajak PPN',
+      'price tax vat sales discount off percent sale shopping 値段 消費税 税込 税抜 税 割引 値引き 割 セール ぜいこみ わりびき Preis Mehrwertsteuer MwSt Steuer Rabatt precio IVA impuesto descuento prix TVA taxe remise réduction 가격 부가세 세금 할인 價格 營業稅 稅 折扣 prezzo sconto imposta tassa saldi preço desconto imposto promoção harga diskon pajak PPN half 50% 半額 定価 値下げ zum halben mitad de moitié 반값 半價 metà metade do setengah',
       () => openPriceTool()],
     ['percent', 'shop', '%', tr('t.percentages.8c2dd5', 'Percentages', '割合'), tr('t.a-is-what-of-b-the-change.8d3b8c', 'A is what % of B, the change from A to B', 'A は B の何 %、増減率'),
-      'percent percentage ratio change increase decrease rate 割合 パーセント 何% 増減率 増加率 比率 わりあい Prozent Anteil Änderung porcentaje cambio pourcentage variation 퍼센트 비율 증감률 百分比 比例 增減率 percentuale aumento diminuzione variazione porcentagem percentual redução variação persen persentase kenaikan penurunan perubahan',
+      'percent percentage ratio change increase decrease rate 割合 パーセント 何% 増減率 増加率 比率 わりあい Prozent Anteil Änderung porcentaje cambio pourcentage variation 퍼센트 비율 증감률 百分比 比例 增減率 percentuale aumento diminuzione variazione porcentagem percentual redução variação persen persentase kenaikan penurunan perubahan tip gratuity markup margin チップ 心付け 利益率 粗利 粗利率 原価率 Trinkgeld Marge propina margen pourboire marge 팁 마진 小費 毛利 mancia margine gorjeta margem',
       () => openPercentTool()],
     ['unitprice', 'shop', '⚖', tr('t.unit-price-which-is-cheaper.5580c5', 'Unit price: which is cheaper', '単価の比較'), tr('t.price-per-100-g-100-ml-or.6c8c00', 'Price per 100 g, 100 mL or piece', '100 g・100 mL・1 個あたりの値段で比べる'),
       'unit price cheaper compare per gram kilogram litre 単価 比較 どっちが安い グラム たんか Grundpreis Preisvergleich precio unitario comparar prix unitaire comparer 단가 비교 單價 比較 prezzo unitario al chilo confrontare preço unitário por quilo comparar mais barato harga satuan per kilo bandingkan lebih murah',
       () => openUnitPriceTool()],
     ['split', 'shop', '👥', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), tr('t.each-person-s-share-rounded.e4dbca', 'Each person’s share, rounded', '1 人分（端数の扱い）'),
-      'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang',
+      'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang tip チップ Trinkgeld propina pourboire 팁 小費 mancia gorjeta',
       () => openSplitTool()],
     ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, total interest, table', '毎月の返済額、利息の合計、返済表'),
       'loan mortgage payment monthly interest repayment ローン 住宅ローン 返済 毎月 利息 元利均等 元金均等 ろーん Kredit Darlehen Rate Zinsen préstamo hipoteca cuota intereses prêt crédit mensualité intérêts 대출 상환 이자 貸款 房貸 還款 利息 prestito mutuo rata interessi rimborso empréstimo financiamento parcela prestação juros pinjaman kredit cicilan angsuran bunga KPR',
@@ -66,19 +66,19 @@
       'foreign stock us stocks exchange rate currency dollar profit fx 外国株 米国株 海外株 為替 円 ドル 為替差益 為替差損 がいこくかぶ かわせ ausländische Aktien Wechselkurs acciones extranjeras tipo de cambio actions étrangères taux de change 해외주식 미국주식 환율 外國股票 美股 匯率 azioni estere cambio valuta ações estrangeiras câmbio saham luar negeri kurs',
       () => openFxStockTool()],
     ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days later, age', '日数の差、○日後、年齢'),
-      'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender',
+      'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender deadline due countdown 締切 締め切り 期限 あと何日 記念日 Frist límite cuenta atrás échéance 마감 截止 scadenza prazo tenggat',
       () => openDateTool()],
     ['time', 'time', '⏱', tr('t.times.4b0f91', 'Times', '時間'), tr('t.h-mm-plus-or-minus-hours.3b69de', 'h:mm plus or minus, hours worked and pay', '時:分の足し引き、勤務時間と給料'),
-      'time hours minutes add work shift wage pay hourly 時間 時刻 勤務時間 時給 給料 休憩 じかん Zeit Stunden Arbeitszeit Stundenlohn tiempo horas jornada salario temps heures travail salaire 시간 근무 시급 時間 工時 時薪 ora ore minuti turno paga hora horas minutos jornada salário waktu jam menit kerja upah gaji',
+      'time hours minutes add work shift wage pay hourly 時間 時刻 勤務時間 時給 給料 休憩 じかん Zeit Stunden Arbeitszeit Stundenlohn tiempo horas jornada salario temps heures travail salaire 시간 근무 시급 時間 工時 時薪 ora ore minuti turno paga hora horas minutos jornada salário waktu jam menit kerja upah gaji overtime payroll 残業 残業代 給与 バイト代 Überstunden extra supplémentaires 야근 加班 straordinari extras lembur',
       () => openTimeTool()],
     ['flat', 'geo', '📐', tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形'), tr('t.area-and-perimeter-of-a.677aff', 'Area and perimeter of a circle, rectangle, triangle, trapezoid…', '円・長方形・三角形・台形などの面積と周の長さ'),
-      'area perimeter circle rectangle triangle trapezoid ellipse sector polygon 面積 周 円 長方形 三角形 台形 楕円 扇形 めんせき えん さんかくけい Fläche Umfang Kreis Rechteck Dreieck Trapez área perímetro círculo rectángulo triángulo aire périmètre cercle rectangle triangle 넓이 둘레 원 직사각형 삼각형 面積 周長 圓 長方形 三角形 梯形 perimetro cerchio rettangolo triangolo trapezio perímetro círculo retângulo triângulo trapézio luas keliling lingkaran persegi panjang segitiga trapesium',
+      'area perimeter circle rectangle triangle trapezoid ellipse sector polygon 面積 周 円 長方形 三角形 台形 楕円 扇形 めんせき えん さんかくけい Fläche Umfang Kreis Rechteck Dreieck Trapez área perímetro círculo rectángulo triángulo aire périmètre cercle rectangle triangle 넓이 둘레 원 직사각형 삼각형 面積 周長 圓 長方形 三角形 梯形 perimetro cerchio rettangolo triangolo trapezio perímetro círculo retângulo triângulo trapézio luas keliling lingkaran persegi panjang segitiga trapesium land lot 土地 敷地 Grundstück terreno terrain 땅 tanah',
       () => openShapes(2)],
     ['solids', 'geo', '🧊', tr('t.solids.5cbc19', 'Solids', '立体の図形'), tr('t.volume-and-surface-of-a.5632f9', 'Volume and surface of a sphere, cylinder, cone, box, pyramid…', '球・円柱・円錐・直方体・角錐などの体積と表面積'),
       'volume surface sphere cylinder cone cube box pyramid frustum torus pipe weight density 体積 表面積 球 円柱 円錐 直方体 立方体 角錐 円錐台 パイプ 重さ 密度 たいせき Volumen Oberfläche Kugel Zylinder Kegel Quader Pyramide Gewicht volumen superficie esfera cilindro cono pirámide peso volume surface sphère cylindre cône pyramide poids 부피 겉넓이 구 원기둥 원뿔 무게 體積 表面積 球 圓柱 圓錐 重量 sfera cilindro cono cubo piramide superficie peso esfera pirâmide superfície bola tabung silinder kerucut kubus limas luas permukaan berat',
       () => openShapes(3)],
     ['tanks', 'geo', '🛢', tr('t.tanks-liquid-and-level.8102de', 'Tanks: liquid and level', '容器の液量'), tr('t.amount-of-liquid-from-its.947b50', 'Amount of liquid from its height in a tank, and the height for an amount', 'タンクの液面の高さから液量、液量から高さ'),
-      'tank liquid level height amount litre liter fuel water oil container タンク 容器 液量 液面 水位 灯油 たんく えきりょう Tank Füllstand Flüssigkeit Liter tanque depósito nivel líquido litros réservoir cuve niveau liquide litres 탱크 용기 수위 액량 油槽 水塔 液位 容量 serbatoio cisterna livello liquido litri tanque reservatório nível líquido litros tangki tandon cairan',
+      'tank liquid level height amount litre liter fuel water oil container タンク 容器 液量 液面 水位 灯油 たんく えきりょう Tank Füllstand Flüssigkeit Liter tanque depósito nivel líquido litros réservoir cuve niveau liquide litres 탱크 용기 수위 액량 油槽 水塔 液位 容量 serbatoio cisterna livello liquido litri tanque reservatório nível líquido litros tangki tandon cairan gasoline petrol ガソリン Benzin gasolina essence 휘발유 汽油 benzina bensin',
       () => openShapes(4)],
     ['sections', 'geo', '📏', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), tr('t.cross-sections-or-a-grid-of.205271', 'Cross sections or a grid of heights (earthwork, ponds)', '断面積の表や、格子の点の高さから（土量・池など）'),
       'cross section measured earthwork soil grid heights simpson average end area 断面 土量 点高法 平均断面法 シンプソン 盛土 切土 どりょう Querschnitt Erdmasse Aushub sección transversal movimiento de tierras profil en travers cubature terrassement 단면 토량 斷面 土方 sezione trasversale volume di terra scavo seção transversal terraplenagem escavação penampang melintang volume tanah galian',
@@ -202,7 +202,8 @@
       () => openIT('gfx')]
   ];
   function toolMatches(t, q) {
-    const words = toolNorm(q).split(' ').filter(Boolean);
+    // ((2.4.0, TL-7) 円の面積, 部屋の広さを測る: the words of a phrase of Japanese are parted by の, を, に, で, は … between them; area of a circle: the small words are not looked for)
+    const said = toolNorm(q), words = said.replace(/([\p{Script=Han}\p{Script=Katakana}ー\d%])[のをにではが](?=[\p{Script=Han}\p{Script=Katakana}])/gu, '$1 ').split(' ').filter((w, i, all) => w && (all.length < 2 || !/^(?:a|an|the|of|in|to|for|de|du|des|la|le|les|el|los|del|di|il|do|da|der|die|das|von|ein|eine|un|una|une|um|uma)$/.test(w)));
     if (!words.length) return false;
     const hay = toolNorm(t[3] + ' ' + t[4] + ' ' + t[5]);
     return words.every((w) => hay.indexOf(w) >= 0);
@@ -447,7 +448,7 @@
     addToolLine(Object.assign({}, line, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
-    if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
+    if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); QC.steps.begin(); showPreview(null); } msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)
@@ -754,7 +755,7 @@
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
     let e = Math.floor(Math.log10(Math.abs(Number(t))));
-    const cut = (v) => (trim && v.indexOf('.') >= 0 ? v.replace(/0+$/, '').replace(/\.$/, '') : v);
+    const cut = (v) => (trim && v.indexOf('.') >= 0 ? QalcCore.numbers.cutZeros(v).replace(/\.$/, '') : v);
     if (m) e = Number(m[4]);
     if (e >= n || e >= 6 || e <= -4) {
       const mant = (Number(t) / Math.pow(10, e)).toFixed(Math.max(0, n - 1));
@@ -815,7 +816,7 @@
   const PH_EQ = { uam3: ['{v}^2 - {v0}^2', '2*{a}*{x}'], fallv: ['{v}^2', '2*{g}*{h}'], lens: ['1/{a} + 1/{b}', '1/{f}'] };
   // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
   const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
-  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
+  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.calcSure({ expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
   // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
   async function physGate(F, find, known, calc, found) {
     // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
@@ -824,10 +825,14 @@
     const all = Object.assign({}, known, { [find]: long ? `(${found.dec} ${unit})` : unit === '°' ? `((${calc}) × 1 rad)` : '(' + calc + ')' }), put = (e) => QalcCore.vars.constantsKept(QalcCore.angles.radians(e, 'rad')).replace(/\{(\w+)\}/g, (m, k) => all[k]);
     const [a, b] = (PH_EQ[id] || ['{' + vars[0][0] + '}', forms[vars[0][0]][1]]).map(put), asks = [['', !PH_EQ[id] && find === vars[0][0] ? '0' : `sgn(abs((${a}) − (${b})) − 10^(−9) × ` + (long ? `abs(${a}))` : `(abs(${a}) + abs(${b})))`), 0]];
     for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
-    const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
-    const k = kindOf(r);
-    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
-    const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+    // ((2.4.0, fix/review-graph-240) not equal with 30 digits: asked with more, as a small part beside a large one is lost (v₀ = 1E30 m/s, its square beside 2ax)
+    let got = /** @type {string[]} */ ([]);
+    for (const precision of long ? [15] : [30, 150, 400]) {
+      const k = kindOf(await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision, units: 'base' }));
+      if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
+      got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+      if (/^(?:0|-1)$/.test(got[0])) break;
+    }
     const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
     return QalcCore.gate.gate('answer', found, () => {
       const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;
@@ -1278,7 +1283,7 @@
         return P0({ ask: 'b', base: 16, q: 'toh', expr: prGroup4(b) + '₂', ans: [[n, 1]], how: '0b' + b + ' to hex', tool: nb(b, 2, 16), card: 'base' });
       }
       // a whole part and 4 bits after the point: 5.375 = 101.011₂
-      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = B(f, 2).padStart(4, '0').replace(/0+$/, ''), dec = String(ip + f / 16);
+      const ip = ri(1, 31), f = ri(1, 15), num = ip * 16 + f, fb = QalcCore.numbers.cutZeros(B(f, 2).padStart(4, '0')), dec = String(ip + f / 16);
       return R() < 0.5 ? P0({ ask: 'n', q: 'tod', expr: B(ip, 2) + '.' + fb + '₂', ans: [prQ(num, 16)], dec: true, how: '0b' + B(ip, 2) + '.' + fb, tool: nb(B(ip, 2) + '.' + fb, 2, 10), card: 'base' })
         : P0({ ask: 'b', base: 2, q: 'tob', expr: dec, ans: [prQ(num, 16)], how: dec + ' to bin', tool: nb(dec, 10, 2), card: 'base' });
     }
