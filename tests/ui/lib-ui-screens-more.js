@@ -65,7 +65,7 @@ module.exports = function more(add, t) {
   // ---- Learn, the lists
   add('list-card', async (H) => { await go(P(H), () => localStorage.setItem('qalc.lists.tab', JSON.stringify('functions'))); await menu('lists')(H); await sleep(1200); await tap(P(H), '.item', 0); await sleep(300); }, { opens: ['panel cat-*'], long: true });
   // (2.5.1: every sign with its name, from the fields of the page of signs; a word typed)
-  add('signs', async (H) => { await go(P(H), () => document.getElementById('tab-sym').click()); await sleep(300); await tap(P(H), '#grid .sym-field', 0); await tap(P(H), '#varpop .key', 0); await top(H, '.panel.open'); await sleep(500); }, { opens: ['panel symfind'] });
+  add('signs', async (H) => { await go(P(H), () => document.getElementById('tab-sym').click()); await sleep(300); await tap(P(H), '#keypad .sym-field', 0); await tap(P(H), '#varpop .key', 0); await top(H, '.panel.open'); await sleep(500); }, { opens: ['panel symfind'] });
   add('settings-found', async (H) => { await menu('settings')(H); await go(P(H), () => { const x = document.querySelector('.panel.open .settings-search'); x.value = 'history'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(400); });
   add('sym-card', async (H) => { await menu('learn')(H); await tap(P(H), '.learn-seg button', 6); await tap(P(H), '.sd-sym', 12); await sleep(700); }, { opens: ['panel symcard-*'] });
   add('sym-practice', async (H) => { await menu('learn')(H); await tap(P(H), '.learn-seg button', 6); await tap(P(H), '.sd-practice', 0); await sleep(700); }, { opens: ['panel sympractice'] });

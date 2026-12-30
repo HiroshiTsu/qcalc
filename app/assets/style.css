@@ -2499,8 +2499,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .entry.low-row:not(.natural) > .parsed-row > .undo.lastnum { display: none; } /* ((2.5.0, CS03) on a low screen a line of the history comes first: with it the row had no room beside the field, and took 22 px) */
 .no-vars > .undo.vars { display: none; }
 .lastnum b { font-variant-numeric: tabular-nums; } .num-short > .lastnum > .ln-w { display: none; } /* (2.5.1, D-250) */
-.kbdsigns { display: none; } /* ((2.5.1, D-250) the signs above the phone's keyboard; not on a low screen, where a line of the history comes first) */
-@media (min-height: 460px) { body.kbd .kbdsigns { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; } }
+.kbdsigns { display: none; } /* ((2.5.1, D-250) the signs above the phone's keyboard; not on a low screen, where a line of the history comes first, nor in the converter, which takes a value) */
+@media (min-height: 460px) { html:not(.km-conv) body.kbd .kbdsigns { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; } }
 .kbdsigns .key { height: 48px; font-size: 19px; }
 .num-short > .undo.lastnum { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
 .dv-list { margin-bottom: 6px; }
