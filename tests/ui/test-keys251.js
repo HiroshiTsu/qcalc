@@ -42,7 +42,7 @@ const BASE = ARGS.base(8877), C = counter('TK');
     const got = []; for (const o of [{ input: '10584000 byte', noans: true }, {}]) { const H = await page({ store: tool(o) }); await press(H, '#history .h-no', '#1'); await sleep(900); got.push(await val(H), await H.page.evaluate(() => document.querySelectorAll('.panel.open').length)); await H.ctx.close(); }
     return [JSON.stringify(got) === '["#1",0,"",1]', got];
   });
-  await part('TK04', '"Last number" and its row', async () => {
+  await part('TK04', 'the last number shown on its button', async () => {
     const bad = [], seen = [];
     for (const [w, h, lang] of [[320, 640, 'ja'], [360, 740, 'ja'], [320, 640, 'de'], [360, 740, 'de']]) for (const textbook of [false, true]) {
       const H = await page({ w, h, lang, settings: { natural: textbook, textbook }, store: { defs: undefined } }); await num(H, '250'); await press(H, '#grid .key', '+'); await num(H, '12345'); await sleep(300);

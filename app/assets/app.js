@@ -8305,7 +8305,7 @@
   });
   // (no room for all: "Variables 3" gives its place while the number is typed, then the words are cut short)
   function lastNumRoom() {
-    const row = lastNumEl.parentElement;
+    const row = lastNumEl.parentElement; if (!row) return; // (a page without its rows: the tests in Node)
     row.classList.remove('no-vars', 'num-short');
     for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => { const q = x.getBoundingClientRect(), w = row.getBoundingClientRect(); return q.width && (q.right > w.right + 1 || q.left < w.left - 1); })) row.classList.add(c);
   }
