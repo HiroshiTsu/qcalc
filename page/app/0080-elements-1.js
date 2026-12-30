@@ -464,6 +464,7 @@
       box.addEventListener('input', show); p.body.textContent = ''; p.body.append(box, none, out); show();
     });
   }
+  QC.signFind = openSymFind; // (for the card of what is new)
   // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
   function symFields(key, cur, go) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;

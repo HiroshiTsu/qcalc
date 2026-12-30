@@ -32,7 +32,8 @@
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
   // ((2.4.0, D-236, D-237) the card of 2.4, for those who used 2.3.1 or earlier: ↶, a line of the history edited, its menu, the wide history, the answers that were corrected)
   // ((2.5.0, D-245) the card of 2.5: the keys hidden on every screen, the fraction after a number, f(x) = …, the decimal alone, the last number)
-  const NEWS_VERSION = '2.5.0';
+  // ((2.5.1, D-250) the card of 2.5.1, short: what is under a key held is not seen by itself; the rest in the manual, first line of "New in 2.5")
+  const NEWS_VERSION = '2.5.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -43,6 +44,11 @@
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.5.0) as those of 2.4: each row stands alone. The fifth is the button of the last number, not the message over a graph: the button comes up in front of everyone who types
   // three digits, and its use is not seen from it; the message says itself what it is when it comes)
+  const NEWS_251 = () => [
+    ['🔍', tr('t.touch-and-hold-x-f-x-is.c66c25', 'Touch and hold x: f(x) = is there to tap, and 🔍 beside it finds any symbol by its name, such as root or angle', 'x を長押しすると、f(x) = と 🔍 が出ます。🔍 では、どの記号も「ルート」「角度」のような名前で探せます'), () => QC.signFind()],
+    ['=', tr('t.type-x-2-then-touch-and-hold.582088', 'Type x^2, then touch and hold the blue =: the = of an equation goes in, and you go on with 4', 'x^2 と打って青い ＝ を長押しすると、方程式の = が入ります。続けて 4 を打てます'), () => { if (kept) releaseKept('clear'); setExpr('x^2'); focusExpr(); }],
+    ['⚙', tr('t.settings-has-a-search-box-at.9d0ebe', 'Settings has a search box at the top: type a word, such as dark', '設定の一番上に検索の欄ができました。「文字」「ダーク」のような言葉で探せます'), () => { const t = /** @type {HTMLElement|null} */ (document.querySelector('[data-menu=settings]')); if (t) t.click(); }]
+  ];
   const NEWS_25 = () => {
     const put = (e) => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); };
     return [
@@ -148,7 +154,8 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.5', rows: NEWS_25(), long: true, more: [tr('t.what-is-new-in-2-5-user.1aaf7e', 'What is new in 2.5 (user manual) ›', '2.5 の新しい機能（説明書）›'), 'new-2-5'] },
+    { v: '2.5.1', rows: NEWS_251(), long: true },
+    { v: '2.5', title: tr('t.also-new-in-2-5.9c2dca', 'Also new in 2.5', '2.5 の新しい機能も'), rows: NEWS_25(), long: true, more: [tr('t.what-is-new-in-2-5-user.1aaf7e', 'What is new in 2.5 (user manual) ›', '2.5 の新しい機能（説明書）›'), 'new-2-5'] },
     { v: '2.4', title: tr('t.also-new-in-2-4.c77ff3', 'Also new in 2.4', '2.4 の新しい機能も'), rows: NEWS_24(), long: true, more: [tr('t.what-is-new-in-2-4-user.c6b26d', 'What is new in 2.4 (user manual) ›', '2.4 の新しい機能（説明書）›'), 'new-2-4'] },
     { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
