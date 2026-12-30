@@ -58,7 +58,6 @@
     "t.ok.9ce3bd (notice)": "OK",
     "t.a-day.4286c1 (rate)": "Per hari",
     // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
-    "t.the-keys-of-qcalc.953379": "Tombol QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Keyboard ponsel",
     "t.the-next-formula-a-new-line.db3b15": "Rumus berikutnya (baris baru)",
     "t.a-part-inside-it-twice-is.53c315": "(bagian yang dikelilingi dua kali dihitung sekali)",
@@ -2252,6 +2251,9 @@
     "t.back-to-normal.c7aa44": "Kembali normal",
     "t.hide-the-keys.a78927": "Sembunyikan tombol",
     "t.show-the-keys.3cfd5a": "Tampilkan tombol",
+    "t.hide.34d8b6": "Sembunyikan",
+    "t.calculator-keys.416b2e": "Tombol kalkulator",
+    "t.phone-keyboard.7b9bfa": "Keyboard ponsel",
     "t.after-keep-the-expression-in.930460": "Setelah =, biarkan ekspresi di kolom bersama hasilnya",
     "t.hide-the-keys-when-scrolling.236ae8": "Sembunyikan tombol saat menggulir riwayat ke belakang",
     "t.go-back-to-123-after-a.f2ea5b": "Kembali ke 123 setelah tombol fungsi (sin, ln …)",

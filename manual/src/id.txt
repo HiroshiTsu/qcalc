@@ -445,8 +445,9 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 | [[Matrix]] | Matriks ▦, determinan det, transpos, invers |
 | ≦∈α | Tanda menurut bidang: relasi, himpunan, logika, kalkulus, huruf Yunani, dan lainnya; diawali “Simbol saya” ([Tombol simbol dan kamus](#symbol-keys)) |
 :tip: Jika Anda tidak tahu nama suatu fungsi, cari di [[Lists: functions, units, constants]] ([Daftar](#lists)).
-:tip: Untuk melihat lebih banyak riwayat, lipat tombol dengan ⌄ di ujung kanan tab, atau geser ke bawah pada baris tab. ⌃, geser ke atas, atau ketukan pada kolom input memunculkannya kembali (tombol muncul lagi saat aplikasi dibuka kembali).
-:tip: Menggulir riwayat ke belakang satu layar atau lebih dengan jari melipat tombol dengan sendirinya (seperti ⌄). Tombol kembali di ujung riwayat (juga setelah gulir cepat, atau dengan menggeser jari ke atas di sana), dengan ketukan pada kolom input, ⌃, atau saat jawaban dari riwayat dimasukkan ke kolom. Tidak berlaku dalam posisi miring atau dengan dua kolom. [[Hide the keys when scrolling back the history]] di setelan mematikannya.
+:tip: Untuk melihat lebih banyak riwayat atau isi alat, sembunyikan tombol dengan [[Hide]] ⌄ di kanan atas tombol (di kalkulator ilmiah, di ujung tab), atau geser ke bawah di sana. [[Show the keys]] di kanan bawah, geser ke atas, atau ketukan pada kolom memunculkannya kembali, dan yang sudah diketik tidak berubah. Caranya sama di alat dan catatan perhitungan. Setiap layar tetap seperti terakhir kali sampai QCalc dibuka kembali.
+:tip: Di kolom untuk angka, [[Calculator keys]] di kiri atas keyboard beralih ke tombol besar, dan [[Phone keyboard]] kembali ke keyboard. Pilihan Anda disimpan.
+:tip: Menggulir riwayat ke belakang satu layar atau lebih dengan jari melipat tombol dengan sendirinya (seperti ⌄). Tombol kembali di ujung riwayat (juga setelah gulir cepat, atau dengan menggeser jari ke atas di sana), dengan ketukan pada kolom input, [[Show the keys]], atau saat jawaban dari riwayat dimasukkan ke kolom. Tidak berlaku dalam posisi miring atau dengan dua kolom. [[Hide the keys when scrolling back the history]] di setelan mematikannya.
 :tip: Di layar selebar 840 dp atau lebih tempat setiap tombol tetap berukuran 48 dp atau lebih dengan dua halaman (tablet, ponsel lipat yang terbuka, jendela lebar di Chromebook), “123” dan satu halaman fungsi tampil berdampingan. Tab hanya mengganti sisi fungsi.
 :tip: Setelah tombol di [[Functions]] yang membuka kurung (sin, ln, ∛ …), tombol kembali sendiri ke 123. Untuk mencegahnya, matikan [[Go back to 123 after a function key (sin, ln …)]] di [[Settings]] → [[Input]]. Dalam posisi mendatar dan dengan dua halaman berdampingan tidak ada yang berubah.
 :tip: Halaman keenam, [[Bits]], muncul dengan [[Show the Bits page of keys (for programmers)]] di [[More settings]] ([Tombol pemrogram](#programmer)).
@@ -470,9 +471,9 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Ketuk kolom rumus. Tombol 123, [[Functions]], [[Calculus]], dan ≦∈α muncul di bawah.
 :step: ^ dan = di ujung kiri selalu terlihat. Setelah itu ada huruf untuk rumus tersebut (x dan y, t, θ, z). ⏎ pindah ke rumus berikutnya.
 :step: Tombol di kanan bawah bernama sesuai yang dilakukan layar itu: [[Draw]] di grafik.
-:step: ⌨ berganti ke keyboard ponsel. Satu baris berisi ^, =, √, dan lainnya tetap di atasnya, dan [[Symbols]] menampilkan ∫, Σ, ∞, ≦, ≧, ≠, dan lainnya. 123 kembali ke tombol kalkulator.
+:step: ⌨ berganti ke keyboard ponsel. Satu baris berisi ^, =, √, dan lainnya tetap di atasnya, dan [[Symbols]] menampilkan ∫, Σ, ∞, ≦, ≧, ≠, dan lainnya. [[Calculator keys]] kembali ke tombol kalkulator.
 :shot: fieldkeys | Tombol untuk rumus (grafik 2D)
-:tip: Di kolom yang juga diisi kata-kata, seperti catatan perhitungan, keyboard ponsel muncul lebih dulu dengan baris rumus di atasnya. 123 berganti ke tombol kalkulator.
+:tip: Di kolom yang juga diisi kata-kata, seperti catatan perhitungan, keyboard ponsel muncul lebih dulu dengan baris rumus di atasnya. [[Calculator keys]] berganti ke tombol kalkulator.
 :tip: Tombol yang terakhir dipakai muncul lagi berikutnya. ⌄ atau kembali hanya menutup tombolnya.
 
 ## boxes | Kotak □ (formulir)

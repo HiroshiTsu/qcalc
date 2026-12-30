@@ -445,8 +445,9 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | [[Matrix]] | Matrice ▦, déterminant det, transposée, inverse |
 | ≦∈α | Signes par domaine : relations, ensembles, logique, analyse, lettres grecques et plus ; d'abord « Mes symboles » ([Touches de symboles et dictionnaire](#symbol-keys)) |
 :tip: Si vous ne connaissez pas le nom d'une fonction, cherchez-le dans [[Lists: functions, units, constants]] ([Listes](#lists)).
-:tip: Pour voir plus d’historique, repliez les touches avec ⌄ à droite des onglets, ou glissez vers le bas sur la rangée d’onglets. ⌃, un glissement vers le haut ou un toucher dans le champ de saisie les fait revenir (elles sont de retour à la prochaine ouverture).
-:tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec ⌃ ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
+:tip: Pour voir plus de l’historique ou d’un outil, masquez les touches avec [[Hide]] ⌄, à droite au-dessus des touches (sur la calculatrice scientifique, au bout des onglets), ou glissez vers le bas à cet endroit. [[Show the keys]] en bas à droite, un glissement vers le haut ou un toucher dans le champ les fait revenir, et la saisie reste telle quelle. Cela marche de la même façon dans les outils et les notes de calcul. Chaque écran reste ainsi jusqu’à la prochaine ouverture de QCalc.
+:tip: Dans un champ pour un nombre, [[Calculator keys]], à gauche au-dessus du clavier, passe aux grandes touches et [[Phone keyboard]] revient au clavier. Le choix est conservé.
+:tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec [[Show the keys]] ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
 :tip: Sur un écran de 840 dp de large ou plus où, avec deux pages, chaque touche garde 48 dp ou plus (une tablette, un pliable ouvert, une fenêtre large d’un Chromebook), « 123 » et une page de fonctions s’affichent côte à côte. Les onglets ne changent que le côté des fonctions.
 :tip: Après une touche de [[Functions]] qui ouvre une parenthèse (sin, ln, ∛…), la page 123 revient toute seule. Pour l’éviter, désactivez [[Go back to 123 after a function key (sin, ln …)]] dans [[Settings]] → [[Input]]. En mode paysage et avec deux pages côte à côte, rien ne change.
 :tip: Une sixième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
@@ -470,9 +471,9 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Touchez le champ de la formule. Les touches 123, [[Functions]], [[Calculus]] et ≦∈α apparaissent en bas.
 :step: ^ et =, à gauche, sont toujours visibles. Viennent ensuite les lettres de cette formule (x et y, t, θ, z). ⏎ passe à la formule suivante.
 :step: La touche en bas à droite porte le nom de ce que fait l’écran : [[Draw]] dans les graphiques.
-:step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. 123 revient aux touches de la calculatrice.
+:step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. [[Calculator keys]] revient aux touches de la calculatrice.
 :shot: fieldkeys | Les touches pour une formule (graphique 2D)
-:tip: Dans les champs où l’on écrit aussi des mots, comme les notes de calcul, le clavier du téléphone vient d’abord, avec la rangée pour les formules au-dessus. 123 passe aux touches de la calculatrice.
+:tip: Dans les champs où l’on écrit aussi des mots, comme les notes de calcul, le clavier du téléphone vient d’abord, avec la rangée pour les formules au-dessus. [[Calculator keys]] passe aux touches de la calculatrice.
 :tip: La fois suivante, les dernières touches utilisées reviennent. ⌄ ou retour ne ferme que les touches.
 
 ## boxes | Cases □ (les formulaires)

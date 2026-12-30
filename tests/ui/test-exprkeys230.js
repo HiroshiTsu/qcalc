@@ -113,7 +113,7 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
     got.signs = await H.page.evaluate(() => Array.from(document.querySelectorAll('.fp-signs .key')).filter((x) => x.offsetParent).map((x) => x.textContent));
     await H.key('≦'); got.typed = await H.is();
     got.kept = (await H.kept(['fieldkeys'])).fieldkeys;
-    await H.key('123'); await sleep(500); got.back = await H.is();
+    await H.page.locator('.fieldpad .kbar-sw').tap(); await sleep(500); got.back = await H.is();
     C.check('EK06', 'the phone\'s keyboard and its row', got.phone.mode === 'text' && got.phone.pad && !got.phone.grid && got.phone.focus && got.phone.keys[0] === '^' && got.phone.keys[1] === '=' && ['∫', 'Σ', '∞', '≦', '≧', '≠', 'θ'].every((x) => got.signs.includes(x))
       && ['√', 'π', '÷', '×', '−', '(', ')', 'sin', 'cos', 'tan', 'ln', 'log', 'e'].every((x) => got.phone.keys.includes(x)) && got.typed.v === 'x≦' && got.typed.focus && got.kept === 'phone' && got.back.mode === 'none' && got.back.grid && got.back.focus && got.back.v === 'x≦', got);
     await H.ctx.close();

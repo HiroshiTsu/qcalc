@@ -445,8 +445,9 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 | [[Matrix]] | Matrice ▦, determinante det, trasposta, inversa |
 | ≦∈α | Segni per campo: relazioni, insiemi, logica, analisi, lettere greche e altro; prima «Miei simboli» ([Tasti dei simboli e dizionario](#symbol-keys)) |
 :tip: Quando non conosci il nome di una funzione, cercalo in [[Lists: functions, units, constants]] ([Elenchi](#lists)).
-:tip: Per vedere più cronologia, ripiega i tasti con ⌄ all'estremità destra delle schede, o scorri verso il basso sulla riga delle schede. ⌃, uno scorrimento verso l'alto o un tocco sul campo di inserimento li riportano (alla successiva apertura dell'app sono di nuovo fuori).
-:tip: Scorrere la cronologia indietro di uno schermo o più con un dito ripiega i tasti da solo (come ⌄). Tornano alla fine della cronologia (anche dopo uno scorrimento rapido, o facendo scorrere lì il dito verso l'alto), con un tocco sul campo di inserimento, con ⌃ o mettendo nel campo una risposta della cronologia. Non in orizzontale né con due colonne. [[Hide the keys when scrolling back the history]] nelle impostazioni lo disattiva.
+:tip: Per vedere più cronologia o più contenuto di uno strumento, nascondi i tasti con [[Hide]] ⌄, a destra sopra i tasti (nella calcolatrice scientifica, alla fine delle schede), o scorri lì verso il basso. [[Show the keys]] in basso a destra, uno scorrimento verso l’alto o un tocco sul campo li riportano, e ciò che hai scritto resta com’era. Funziona allo stesso modo negli strumenti e nelle note di calcolo. Ogni schermata resta come l’hai lasciata finché non riapri QCalc.
+:tip: In un campo per un numero, [[Calculator keys]], a sinistra sopra la tastiera, passa ai tasti grandi e [[Phone keyboard]] torna alla tastiera. La scelta viene ricordata.
+:tip: Scorrere la cronologia indietro di uno schermo o più con un dito ripiega i tasti da solo (come ⌄). Tornano alla fine della cronologia (anche dopo uno scorrimento rapido, o facendo scorrere lì il dito verso l'alto), con un tocco sul campo di inserimento, con [[Show the keys]] o mettendo nel campo una risposta della cronologia. Non in orizzontale né con due colonne. [[Hide the keys when scrolling back the history]] nelle impostazioni lo disattiva.
 :tip: Su uno schermo largo 840 dp o più, dove ogni tasto resta di 48 dp o più con due pagine (un tablet, un pieghevole aperto, una finestra larga di un Chromebook), «123» e una pagina di funzioni si mostrano affiancate. Le schede cambiano solo il lato delle funzioni.
 :tip: Dopo un tasto di [[Functions]] che apre una parentesi (sin, ln, ∛…), la pagina 123 torna da sola. Per evitarlo, disattiva [[Go back to 123 after a function key (sin, ln …)]] in [[Settings]] → [[Input]]. In orizzontale e con due pagine affiancate non cambia nulla.
 :tip: Una sesta pagina, [[Bits]], arriva con [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasti per programmatori](#programmer)).
@@ -470,9 +471,9 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Tocca il campo della formula. In basso compaiono i tasti 123, [[Functions]], [[Calculus]] e ≦∈α.
 :step: ^ e =, a sinistra, sono sempre in vista. Seguono le lettere di quella formula (x e y, t, θ, z). ⏎ passa alla formula successiva.
 :step: Il tasto in basso a destra ha il nome di ciò che fa la schermata: [[Draw]] nei grafici.
-:step: ⌨ passa alla tastiera del telefono. Sopra resta una riga con ^, =, √ e altro, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e altri. 123 torna ai tasti della calcolatrice.
+:step: ⌨ passa alla tastiera del telefono. Sopra resta una riga con ^, =, √ e altro, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e altri. [[Calculator keys]] torna ai tasti della calcolatrice.
 :shot: fieldkeys | I tasti per una formula (grafico 2D)
-:tip: Nei campi in cui si scrivono anche parole, come le note di calcolo, compare prima la tastiera del telefono, con la riga per le formule sopra. 123 passa ai tasti della calcolatrice.
+:tip: Nei campi in cui si scrivono anche parole, come le note di calcolo, compare prima la tastiera del telefono, con la riga per le formule sopra. [[Calculator keys]] passa ai tasti della calcolatrice.
 :tip: La volta dopo compaiono i tasti usati per ultimi. ⌄ o indietro chiude solo i tasti.
 
 ## boxes | Caselle □ (i moduli)

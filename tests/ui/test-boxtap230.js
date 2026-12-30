@@ -48,7 +48,7 @@ async function walkThrough(b, box, w, h, mode) {
   if (!s0.keys) { await touch(p, PAD + '.fp-row .fp-key:not([hidden])', 0, 10); } // (words: the phone's keyboard first)
   await p.evaluate(() => { const e = document.querySelector('[data-bt]'); e.setSelectionRange(2, 2); }); await p.evaluate(() => { const e = document.querySelector('[data-bt]'); if (!/^(x\+12|12\+3|0-12)$/.test(e.value)) { e.value = e.tagName === 'TEXTAREA' ? 'x+12' : e.closest('.plot-range') ? '0-12' : '12+3'; e.setSelectionRange(2, 2); e.dispatchEvent(new InputEvent('input', { bubbles: true })); } }); await sleep(300);
   const text = (await state(p)).v;
-  const KBD = PAD + '.tb-toggle', B123 = PAD + 'button[aria-label="The keys of QCalc"]';
+  const KBD = PAD + '.tb-toggle', B123 = PAD + '.kbar-sw';
   for (const [what, sel, n] of [['page 2', PAD + '.ptab', 1], ['page 3', PAD + '.ptab', 2], ['symbols', PAD + '.ptab', 3], ['page 1', PAD + '.ptab', 0], ['⌨', KBD], ['Symbols', PAD + '.fp-word[aria-expanded]'], ['Symbols again', PAD + '.fp-word[aria-expanded]'], ['123', B123], ['⌄', PAD + '.kb-fold'], ['the box', '[data-bt]'], ['page 1', PAD + '.ptab', 0]]) {
     if (what === 'the box') await p.evaluate(() => document.querySelector('[data-bt]').scrollIntoView({ block: 'nearest' }));
     const was = await state(p), t = await touch(p, sel, n, 750); if (!t) continue;
@@ -77,7 +77,7 @@ async function walk(b, SEED) {
     else if (act === 'del') { await p.keyboard.press('Backspace'); await sleep(200); kind = ''; }
     else if (act === 'move') { await p.keyboard.press(pick(['ArrowLeft', 'ArrowRight', 'Home', 'End'])); await sleep(200); }
     else if (act === 'page') t = await touch(p, PAD + '.ptab', rnd(4), 450);
-    else if (act === 'kbd') t = await touch(p, PAD + '.tb-toggle, ' + PAD + 'button[aria-label="The keys of QCalc"]', 0, 700);
+    else if (act === 'kbd') t = await touch(p, PAD + '.tb-toggle, ' + PAD + '.kbar-sw', 0, 700);
     else if (act === 'fold') t = await touch(p, PAD + '.kb-fold', 0, 800);
     else if (act === 'turn') { const [w, h] = pick([[926, 411], [411, 926], [360, 640]]); await p.setViewportSize({ width: w, height: h }); await sleep(1300); }
     else if (act === 'away') { await p.evaluate(async () => { const set = (v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }; set('hidden'); await new Promise((r) => setTimeout(r, 200)); set('visible'); }); await sleep(300); }

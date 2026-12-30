@@ -18,7 +18,7 @@ const open = () => {
   const out = [], see = (e) => !!e && !e.hidden && e.getBoundingClientRect().height > 0;
   if (see(document.getElementById('varpop'))) out.push('letters');
   if (see(document.querySelector('.view3d-menu'))) out.push('views');
-  const pad = document.querySelector('.fieldpad'); if (see(pad)) out.push('keys of a box'); // (over the sheet that its box is in)
+  const pad = document.querySelector('.fieldpad:not(.fp-band)'); if (see(pad)) out.push('keys of a box'); // (over the sheet that its box is in)
   if (document.querySelector('#sheet').classList.contains('open')) out.push('sheet');
   if (document.querySelector('.panel.open .wv-ta')) out.push('expression typed');
   for (const p of Array.from(document.querySelectorAll('.panel.open')).reverse()) out.push('panel ' + p.className.replace(/\b(panel|open|has-pin|show|fp-\w*)\b/g, '').replace(/fp-/g, '').trim() + ' ' + (p.querySelector('.ptitle') || p).textContent.trim().slice(0, 24));

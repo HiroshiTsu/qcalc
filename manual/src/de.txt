@@ -445,8 +445,9 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | [[Matrix]] | Matrix ▦, Determinante det, Transponierte, Inverse |
 | ≦∈α | Zeichen nach Gebiet: Relationen, Mengen, Logik, Analysis, griechische Buchstaben und mehr; zuerst „Meine Zeichen“ ([Symboltasten und Wörterbuch](#symbol-keys)) |
 :tip: Wenn du den Namen einer Funktion nicht kennst, suche in [[Lists: functions, units, constants]] ([Listen](#lists)).
-:tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
-:tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
+:tip: Für mehr Platz im Verlauf oder in einem Werkzeug die Tasten mit [[Hide]] ⌄ rechts über den Tasten ausblenden (im wissenschaftlichen Rechner am Ende der Reiter) oder dort nach unten wischen. [[Show the keys]] unten rechts, Wischen nach oben oder ein Tippen ins Feld holt sie zurück, und das Getippte bleibt, wie es war. In den Werkzeugen und Rechennotizen geht es genauso. Jeder Bildschirm bleibt so, bis QCalc neu geöffnet wird.
+:tip: In einem Feld für eine Zahl wechselt [[Calculator keys]] links über der Tastatur zu großen Tasten und [[Phone keyboard]] wieder zurück. Die Wahl bleibt gespeichert.
+:tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit [[Show the keys]] oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
 :tip: Nach einer Taste auf [[Functions]], die eine Klammer öffnet (sin, ln, ∛ …), erscheint 123 von selbst wieder. Zum Abschalten: [[Go back to 123 after a function key (sin, ln …)]] in [[Settings]] → [[Input]]. Im Querformat und mit zwei Seiten nebeneinander ändert sich nichts.
 :tip: Eine sechste Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
@@ -470,9 +471,9 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf das Feld der Formel. Unten erscheinen die Tasten 123, [[Functions]], [[Calculus]] und ≦∈α.
 :step: ^ und = ganz links sind immer zu sehen. Danach kommen die Buchstaben dieser Formel (x und y, t, θ, z). ⏎ führt zur nächsten Formel.
 :step: Die Taste unten rechts heißt so wie das, was der Bildschirm tut: bei den Graphen [[Draw]].
-:step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. 123 führt zurück zu den Tasten des Rechners.
+:step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. [[Calculator keys]] führt zurück zu den Tasten des Rechners.
 :shot: fieldkeys | Die Tasten für eine Formel (2D-Graph)
-:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. 123 wechselt zu den Tasten des Rechners.
+:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. [[Calculator keys]] wechselt zu den Tasten des Rechners.
 :tip: Beim nächsten Mal erscheinen die zuletzt benutzten Tasten. ⌄ oder Zurück blendet nur die Tasten aus.
 
 ## boxes | Kästchen □ (die Formulare)

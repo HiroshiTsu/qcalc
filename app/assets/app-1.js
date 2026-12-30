@@ -2037,7 +2037,9 @@
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
   // (QC.fold, qc-fold.js: the keys hidden and shown; here what it asks of the page)
   QC.fold.io = {
-    pad: () => $('#keypad'), vibrate, hiding: () => closeVarPop(),
+    pad: () => $('#keypad'), hist: histEl, vibrate, el, press: bindPress, screen: () => KM.now, atEnd: () => histPinned, pin: (on) => { histPinned = on; },
+    words: { hide: tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す'), short: tr('t.hide.34d8b6', 'Hide', '隠す'), show: tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') },
+    hiding: () => { closeVarPop(); if (exprEl.inputMode === 'text') toggleKeyboard(false); }, // (the phone's keyboard too)
     mayScroll: () => !(S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text' || window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches),
     line: () => { const pinned = histPinned; return () => { if (histEdit && history.indexOf(histEdit.h) >= 0) revealHistLine(histEdit.h); else if (pinned) histEl.scrollTop = histEl.scrollHeight; }; },
     stick: () => { histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600; stickEnd(); } // (histStickTill: it stays at the end)
@@ -2429,13 +2431,10 @@
       bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (QC.fold); ⌃ on the thin bar brings them back
-      const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
-      bindPress(f, () => { vibrate(); QC.fold.set(true); });
-      row.append(f);
-      const bar = el('button', { class: 'kb-bar', id: 'kb-bar', type: 'button', text: '⌃', hidden: true, 'aria-label': tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') });
-      bindPress(bar, () => { vibrate(); QC.fold.set(false); });
-      $('#keypad').insertBefore(bar, $('#keypad').firstChild);
-      QC.fold.swipes($('#keypad'));
+      const f = QC.fold.button(() => QC.fold.set(true), 'kb-fold');
+      f.setAttribute('aria-controls', 'keypad'); row.append(QC.fold.grip(), f);
+      $('#keypad').insertBefore(QC.fold.bar(() => QC.fold.set(false), 'kb-bar'), $('#keypad').firstChild);
+      QC.fold.swipes($('#keypad'), '#toolbar, .pages-row, #kb-bar', () => QC.fold.on, (hide) => QC.fold.set(hide));
     }
     applyCompactKeys();
     kmBuild(); // ((2.3.0) the band of Simple, Functions and Convert, and the pages drawn (applyDualKeys))
@@ -3289,7 +3288,6 @@
     exprChanged(true);
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
-  exprEl.addEventListener('pointerdown', () => { QC.fold.set(false); }); // (1.16.2, V: the keys back)
   // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
   // (no click then))
   exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)
@@ -3385,9 +3383,13 @@
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
-    const cut = Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1) ||
+    const row = tabs.parentNode, cutNow = () => Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1) ||
       tabs.scrollWidth > tabs.clientWidth + 1; // ((2.2.1, fix/random-walk-221, RW-11) with ⌨ beside them (large letters) the tabs keep their width: ≦∈α was under ⌨ at 320 px
-    if (!cut) return;
+    // ((2.5.0, K-8) first the picture of the keys beside ⌄ gives its room)
+    if (row) row.classList.remove('fold-narrow');
+    if (!cutNow()) return;
+    if (row) row.classList.add('fold-narrow');
+    if (!cutNow()) return;
     for (const id of Object.keys(TAB_SIGNS)) {
       const b = document.getElementById(id);
       if (!b || b.querySelector('.ptab-s')) continue;
@@ -3529,6 +3531,7 @@
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
     for (const b of histEl.querySelectorAll('.first-modes [data-mode]')) { b.classList.toggle('on', b.dataset.mode === now); b.setAttribute('aria-pressed', String(b.dataset.mode === now)); }
     if (KM.pane) KM.pane.show(now === 'conv');
+    if (now !== was) QC.fold.screen(); // ((2.5.0, K-8) the keys hidden there or not)
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
     if (!all) focusExpr();
@@ -11795,7 +11798,6 @@
     const c = el('textarea', { class: 'h-cell h-live-e', rows: 1, inputmode: exprEl.inputMode === 'text' ? 'text' : 'none', enterkeyhint: 'go', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
     // (the line's own taps and long touch, which keep the focus in the field, are not for the box)
     for (const ev of ['pointerdown', 'pointerup', 'contextmenu', 'click']) c.addEventListener(ev, (e) => e.stopPropagation());
-    c.addEventListener('pointerdown', () => { QC.fold.set(false); }); // (1.16.2, V: the keys back)
     // (1.16.2, K2, the review of 11-24 20:53) the box is right-aligned: a tap on the empty part left of the text put the
     // caret at the start of the line (1200*1.1 and 5 gave 51200*1.1). A tap where there is no text: the caret at the end
     c.addEventListener('click', (e) => {
@@ -16417,7 +16419,7 @@
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('t.more-than-a-screen-above-the.d0682c', 'When you scroll more than a screen above the newest answer with a finger, the keys fold away (as with ⌄). They come back at the end of the history, or with a tap on the field, ⌃ or an answer put into the field. Not in landscape or with two columns',
-          '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
+          '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、「キーを出す」、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
         tr('t.on-the-page-functions-after.3b7aeb', 'On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
@@ -18005,7 +18007,7 @@
   window.qalcBack = function () {
     if (!varPopEl.hidden) { closeVarPop(); return true; }
     if (QC.ui.back()) return true; // ((2.3.0, NG-851) a list that a part of the page has opened over it (onBack): the views of the 3D graph, which stayed open in the graph that was closed)
-    if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
+    if (!wvCancel && EK.box && EK.hide()) return true; // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
     // ((2.4.0, K-4) a panel or the menu opened over the wide history is closed before it (below); back from it leaves the line being edited as it is)

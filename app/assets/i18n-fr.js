@@ -58,7 +58,6 @@
     "t.ok.9ce3bd (notice)": "OK",
     "t.a-day.4286c1 (rate)": "Par jour",
     // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
-    "t.the-keys-of-qcalc.953379": "Touches de QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Clavier du téléphone",
     "t.the-next-formula-a-new-line.db3b15": "Formule suivante (nouvelle ligne)",
     "t.a-part-inside-it-twice-is.53c315": "(une partie entourée deux fois compte une fois)",
@@ -2259,6 +2258,9 @@
     "t.back-to-normal.c7aa44": "Revenir à normal",
     "t.hide-the-keys.a78927": "Masquer les touches",
     "t.show-the-keys.3cfd5a": "Afficher les touches",
+    "t.hide.34d8b6": "Masquer",
+    "t.calculator-keys.416b2e": "Touches de calcul",
+    "t.phone-keyboard.7b9bfa": "Clavier du téléphone",
     "t.after-keep-the-expression-in.930460": "Après =, garder l’expression dans le champ avec son résultat",
     "t.hide-the-keys-when-scrolling.236ae8": "Masquer les touches en remontant l’historique",
     "t.go-back-to-123-after-a.f2ea5b": "Revenir à 123 après une touche de fonction (sin, ln…)",

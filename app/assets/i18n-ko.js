@@ -58,7 +58,6 @@
     "t.ok.9ce3bd (notice)": "확인",
     "t.a-day.4286c1 (rate)": "1일당",
     // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
-    "t.the-keys-of-qcalc.953379": "QCalc 키",
     "t.the-keyboard-of-the-phone.ea4a4f": "휴대폰 키보드",
     "t.the-next-formula-a-new-line.db3b15": "다음 식(줄 바꿈)",
     "t.a-part-inside-it-twice-is.53c315": "(두 번 둘러싸인 부분은 한 번만 셈)",
@@ -2259,6 +2258,9 @@
     "t.back-to-normal.c7aa44": "보통으로 되돌리기",
     "t.hide-the-keys.a78927": "키 숨기기",
     "t.show-the-keys.3cfd5a": "키 보이기",
+    "t.hide.34d8b6": "숨기기",
+    "t.calculator-keys.416b2e": "계산기 키",
+    "t.phone-keyboard.7b9bfa": "휴대폰 키보드",
     "t.after-keep-the-expression-in.930460": "= 뒤에 입력란에 식과 답을 남기기",
     "t.hide-the-keys-when-scrolling.236ae8": "기록을 거슬러 올라가면 키 숨기기",
     "t.go-back-to-123-after-a.f2ea5b": "함수 키(sin, ln 등) 다음에 123으로 돌아가기",

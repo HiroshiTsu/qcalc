@@ -80,7 +80,7 @@ def app_texts():
     # ((2.2.0, D-060【１】) a call carries the ID of its sentence before its English, tr('t.words.3f2a9c', 'English', '日本語'), and the
     # languages' files are keyed by that ID: read the English of every ID, to key them by the English again as the labels [[…]] are)
     sid = r"(?:'t\.[a-z0-9-]+\.[0-9a-f]{6}'\s*,\s*)?"
-    ids = id_english([js] + [open(os.path.join(ASSETS, n), encoding='utf-8').read() for n in sorted(os.listdir(ASSETS)) if re.match(r'^(it(-[a-z]+)?|cad|ar|tech|engine-bridge)\.js$', n)])
+    ids = id_english([js] + [open(os.path.join(ASSETS, n), encoding='utf-8').read() for n in sorted(os.listdir(ASSETS)) if re.match(r'^(it(-[a-z]+)?|cad|ar|tech|engine-bridge|qc-[a-z]+)\.js$', n)])
     en, ja = set(), set()
     for m in re.finditer(r"\btrf?\(\s*" + sid + lit + r"\s*,\s*" + lit, js):
         en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
@@ -89,10 +89,10 @@ def app_texts():
     # ((2.0.0, group 6) the texts of the tools read when they open: it.js and it-*.js (IT), cad.js (CAD), ar.js (AR measuring):
     # T(en, ja), TF(en, ja, …) and the errors of it.js with the same two texts)
     for name in sorted(os.listdir(ASSETS)):
-        if not (name.endswith('.js') and (name.startswith('it') or name in ('cad.js', 'ar.js'))):
+        if not (name.endswith('.js') and (name.startswith('it') or name in ('cad.js', 'ar.js', 'qc-keys.js'))):
             continue
         src = open(os.path.join(ASSETS, name), encoding='utf-8').read()
-        for m in re.finditer(r"\b(?:T|TF|SetErr|Err|E)\(\s*" + sid + lit + r"\s*,\s*" + lit, src):
+        for m in re.finditer(r"\b(?:T|TF|SetErr|Err|E|tr)\(\s*" + sid + lit + r"\s*,\s*" + lit, src):
             en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
     out = {'en': en, 'ja': ja | {t for t in en if not re.search('[A-Za-z]{3}', t)}}
     maps = {}

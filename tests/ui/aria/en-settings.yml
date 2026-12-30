@@ -54,6 +54,8 @@
     - radio "Retro"
     - radio "Carbon"
     - radio "Standard" [checked]: Standard Light or dark as set below
+  - text: "Small letters above the keys What touching and holding a key does: Learn, a/b (a fraction), y z t (letters). Shown only with a theme, on a screen that is high enough. When this is off, holding a key still does the same"
+  - checkbox "Small letters above the keys" [checked]
   - text: Light or dark With a theme other than Standard, the colors of the theme are used
   - combobox "Light or dark":
     - option "Same as the phone" [selected]

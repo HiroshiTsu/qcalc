@@ -445,8 +445,9 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 | [[Matrix]] | Matriz ▦, determinante det, transpuesta, inversa |
 | ≦∈α | Signos por campo: relaciones, conjuntos, lógica, cálculo, letras griegas y más; primero «Mis símbolos» ([Teclas de símbolos y diccionario](#symbol-keys)) |
 :tip: Si no sabes el nombre de una función, búscalo en [[Lists: functions, units, constants]] ([Listas](#lists)).
-:tip: Para ver más historial, pliega las teclas con ⌄ a la derecha de las pestañas, o desliza hacia abajo sobre la fila de pestañas. ⌃, deslizar hacia arriba o tocar el campo de entrada las devuelve (al volver a abrir la app vuelven a estar).
-:tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial (también tras deslizarlo con impulso, o al deslizar el dedo hacia arriba allí), al tocar el campo de entrada, con ⌃ o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
+:tip: Para ver más del historial o de una herramienta, oculta las teclas con [[Hide]] ⌄, a la derecha encima de ellas (en la calculadora científica, al final de las pestañas), o desliza ahí hacia abajo. [[Show the keys]], abajo a la derecha, deslizar hacia arriba o tocar el campo las devuelve, con lo escrito tal como estaba. Funciona igual en las herramientas y en las notas de cálculo. Cada pantalla se queda como la dejaste hasta que vuelvas a abrir QCalc.
+:tip: En un campo para un número, [[Calculator keys]], a la izquierda encima del teclado, cambia a teclas grandes y [[Phone keyboard]] vuelve al teclado. La elección se guarda.
+:tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial (también tras deslizarlo con impulso, o al deslizar el dedo hacia arriba allí), al tocar el campo de entrada, con [[Show the keys]] o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
 :tip: En una pantalla de 840 dp de ancho o más en la que, con dos páginas, cada tecla sigue midiendo 48 dp o más (una tableta, un plegable abierto, una ventana ancha de un Chromebook), «123» y una página de funciones aparecen una junto a otra. Las pestañas cambian solo el lado de las funciones.
 :tip: Tras una tecla de [[Functions]] que abre un paréntesis (sin, ln, ∛…), las teclas vuelven solas a 123. Para evitarlo, desactiva [[Go back to 123 after a function key (sin, ln …)]] en [[Settings]] → [[Input]]. En horizontal y con dos páginas juntas no cambia nada.
 :tip: Una sexta página, [[Bits]], aparece con [[Show the Bits page of keys (for programmers)]] en [[More settings]] ([Teclas para programadores](#programmer)).
@@ -470,9 +471,9 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Toca el campo de la fórmula. Abajo aparecen las teclas 123, [[Functions]], [[Calculus]] y ≦∈α.
 :step: ^ y =, a la izquierda, están siempre a la vista. Les siguen las letras de esa fórmula (x e y, t, θ, z). ⏎ pasa a la fórmula siguiente.
 :step: La tecla de abajo a la derecha lleva el nombre de lo que hace la pantalla: [[Draw]] en las gráficas.
-:step: ⌨ cambia al teclado del teléfono. Encima queda una fila con ^, =, √ y más, y [[Symbols]] muestra ∫, Σ, ∞, ≦, ≧, ≠ y otros. 123 vuelve a las teclas de la calculadora.
+:step: ⌨ cambia al teclado del teléfono. Encima queda una fila con ^, =, √ y más, y [[Symbols]] muestra ∫, Σ, ∞, ≦, ≧, ≠ y otros. [[Calculator keys]] vuelve a las teclas de la calculadora.
 :shot: fieldkeys | Las teclas para una fórmula (gráfica 2D)
-:tip: En los campos donde también se escriben palabras, como las notas de cálculo, sale primero el teclado del teléfono, con la fila para fórmulas encima. 123 cambia a las teclas de la calculadora.
+:tip: En los campos donde también se escriben palabras, como las notas de cálculo, sale primero el teclado del teléfono, con la fila para fórmulas encima. [[Calculator keys]] cambia a las teclas de la calculadora.
 :tip: La próxima vez aparecen las teclas que usaste al final. ⌄ o atrás oculta solo las teclas.
 
 ## boxes | Casillas □ (los formularios)

@@ -70,7 +70,6 @@
     "t.ok.9ce3bd (notice)": "Entendido",
     "t.a-day.4286c1 (rate)": "Por día",
     // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
-    "t.the-keys-of-qcalc.953379": "Teclas de QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Teclado del teléfono",
     "t.the-next-formula-a-new-line.db3b15": "Siguiente fórmula (línea nueva)",
     "t.a-part-inside-it-twice-is.53c315": "(una parte rodeada dos veces se cuenta una vez)",
@@ -2271,6 +2270,9 @@
     "t.back-to-normal.c7aa44": "Volver a normal",
     "t.hide-the-keys.a78927": "Ocultar las teclas",
     "t.show-the-keys.3cfd5a": "Mostrar las teclas",
+    "t.hide.34d8b6": "Ocultar",
+    "t.calculator-keys.416b2e": "Teclas de calculadora",
+    "t.phone-keyboard.7b9bfa": "Teclado del teléfono",
     "t.after-keep-the-expression-in.930460": "Tras =, mantener la expresión en el campo con su respuesta",
     "t.hide-the-keys-when-scrolling.236ae8": "Ocultar las teclas al volver atrás en el historial",
     "t.go-back-to-123-after-a.f2ea5b": "Volver a 123 después de una tecla de función (sin, ln…)",

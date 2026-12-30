@@ -445,8 +445,9 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 | [[Matrix]] | Matriz ▦, determinante det, transposta, inversa |
 | ≦∈α | Sinais por área: relações, conjuntos, lógica, cálculo, letras gregas e mais; primeiro "Meus símbolos" ([Teclas de símbolos e dicionário](#symbol-keys)) |
 :tip: Quando você não souber o nome de uma função, procure em [[Lists: functions, units, constants]] ([Listas](#lists)).
-:tip: Para ver mais do histórico, recolha as teclas com ⌄ na ponta direita das abas, ou deslize para baixo na fileira das abas. ⌃, um deslize para cima ou um toque no campo de entrada as traz de volta (elas reaparecem quando o app é aberto de novo).
-:tip: Rolar o histórico para trás uma tela ou mais com o dedo recolhe as teclas sozinho (como ⌄). Elas voltam no fim do histórico (também depois de arrastar rápido, ou deslizando o dedo para cima ali), com um toque no campo de entrada, com ⌃ ou ao colocar no campo uma resposta do histórico. Não na horizontal nem com duas colunas. [[Hide the keys when scrolling back the history]] nas configurações desliga isso.
+:tip: Para ver mais do histórico ou de uma ferramenta, esconda as teclas com [[Hide]] ⌄, à direita acima das teclas (na calculadora científica, no fim das abas), ou deslize ali para baixo. [[Show the keys]] embaixo à direita, um deslize para cima ou um toque no campo as traz de volta, e o que foi digitado fica como estava. Funciona do mesmo jeito nas ferramentas e nas notas de cálculo. Cada tela fica como você a deixou até o QCalc ser aberto de novo.
+:tip: Em um campo para um número, [[Calculator keys]], à esquerda acima do teclado, muda para teclas grandes e [[Phone keyboard]] volta ao teclado. A escolha fica salva.
+:tip: Rolar o histórico para trás uma tela ou mais com o dedo recolhe as teclas sozinho (como ⌄). Elas voltam no fim do histórico (também depois de arrastar rápido, ou deslizando o dedo para cima ali), com um toque no campo de entrada, com [[Show the keys]] ou ao colocar no campo uma resposta do histórico. Não na horizontal nem com duas colunas. [[Hide the keys when scrolling back the history]] nas configurações desliga isso.
 :tip: Em uma tela com 840 dp de largura ou mais, onde cada tecla continua com 48 dp ou mais com duas páginas (um tablet, um dobrável aberto, uma janela larga de Chromebook), “123” e uma página de funções aparecem lado a lado. As abas mudam só o lado das funções.
 :tip: Depois de uma tecla de [[Functions]] que abre um parêntese (sin, ln, ∛…), as teclas voltam sozinhas a 123. Para evitar isso, desligue [[Go back to 123 after a function key (sin, ln …)]] em [[Settings]] → [[Input]]. Na horizontal e com duas páginas lado a lado, nada muda.
 :tip: Uma sexta página, [[Bits]], aparece com [[Show the Bits page of keys (for programmers)]] em [[More settings]] ([Teclas para programadores](#programmer)).
@@ -470,9 +471,9 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Toque no campo da fórmula. As teclas 123, [[Functions]], [[Calculus]] e ≦∈α aparecem embaixo.
 :step: ^ e =, à esquerda, estão sempre à vista. Depois vêm as letras dessa fórmula (x e y, t, θ, z). ⏎ passa para a próxima fórmula.
 :step: A tecla embaixo à direita tem o nome do que a tela faz: [[Draw]] nos gráficos.
-:step: ⌨ muda para o teclado do celular. Acima dele fica uma fileira com ^, =, √ e mais, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e outros. 123 volta às teclas da calculadora.
+:step: ⌨ muda para o teclado do celular. Acima dele fica uma fileira com ^, =, √ e mais, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e outros. [[Calculator keys]] volta às teclas da calculadora.
 :shot: fieldkeys | As teclas para uma fórmula (gráfico 2D)
-:tip: Nos campos em que também se escrevem palavras, como as notas de cálculo, aparece primeiro o teclado do celular, com a fileira para fórmulas acima. 123 muda para as teclas da calculadora.
+:tip: Nos campos em que também se escrevem palavras, como as notas de cálculo, aparece primeiro o teclado do celular, com a fileira para fórmulas acima. [[Calculator keys]] muda para as teclas da calculadora.
 :tip: Na próxima vez aparecem as últimas teclas usadas. ⌄ ou voltar fecha só as teclas.
 
 ## boxes | Caixas □ (os formulários)

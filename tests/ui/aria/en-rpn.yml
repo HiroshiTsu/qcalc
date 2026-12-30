@@ -34,7 +34,7 @@
   - tab "Calculus keys (derivatives, integrals, limits)": Calculus
   - tab "Matrix and vector keys": Matrix
   - 'tab "Symbol keys by field: relations, sets, logic, calculus, Greek letters and more"': ≦∈α
-- button "Hide the keys" [expanded]: ⌄
+- button "Hide the keys" [expanded]
 - group "Digit and arithmetic keys":
   - button "Left parenthesis": (
   - button "Right parenthesis": )

@@ -46,6 +46,7 @@
   - button "2 つめの単位：マイル (mi)": mi マイル
   - textbox "換算した値": "0.62137119"
   - button "単位を入れ替える": ⇅
+- button "キーを隠す" [expanded]: 隠す
 - group "数字と四則演算のキー":
   - button "すべて消去": AC
   - button "かっこ": ( )

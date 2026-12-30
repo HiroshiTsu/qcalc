@@ -87,6 +87,7 @@
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
     for (const b of histEl.querySelectorAll('.first-modes [data-mode]')) { b.classList.toggle('on', b.dataset.mode === now); b.setAttribute('aria-pressed', String(b.dataset.mode === now)); }
     if (KM.pane) KM.pane.show(now === 'conv');
+    if (now !== was) QC.fold.screen(); // ((2.5.0, K-8) the keys hidden there or not)
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
     if (!all) focusExpr();

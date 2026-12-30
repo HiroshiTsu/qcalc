@@ -58,7 +58,6 @@
     "t.ok.9ce3bd (notice)": "OK",
     "t.a-day.4286c1 (rate)": "Pro Tag",
     // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
-    "t.the-keys-of-qcalc.953379": "Tasten von QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Tastatur des Handys",
     "t.the-next-formula-a-new-line.db3b15": "Nächste Formel (neue Zeile)",
     "t.a-part-inside-it-twice-is.53c315": "(ein doppelt umschlossener Teil zählt einmal)",
@@ -2259,6 +2258,9 @@
     "t.back-to-normal.c7aa44": "Zurück auf Normal",
     "t.hide-the-keys.a78927": "Tasten ausblenden",
     "t.show-the-keys.3cfd5a": "Tasten einblenden",
+    "t.hide.34d8b6": "Ausblenden",
+    "t.calculator-keys.416b2e": "Rechnertasten",
+    "t.phone-keyboard.7b9bfa": "Handytastatur",
     "t.after-keep-the-expression-in.930460": "Nach = den Ausdruck mit seinem Ergebnis im Feld behalten",
     "t.hide-the-keys-when-scrolling.236ae8": "Tasten beim Zurückblättern im Verlauf ausblenden",
     "t.go-back-to-123-after-a.f2ea5b": "Nach einer Funktionstaste (sin, ln …) zurück zu 123",

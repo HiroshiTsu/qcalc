@@ -46,6 +46,7 @@
   - 'button "Unit of the second value: Mile (mi)"': mi Mile
   - textbox "Converted value": "0.62137119"
   - button "Swap the units": ⇅
+- button "Hide the keys" [expanded]: Hide
 - group "Digit and arithmetic keys":
   - button "Clear all": AC
   - button "Parentheses": ( )

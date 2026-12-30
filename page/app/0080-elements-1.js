@@ -95,7 +95,9 @@
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
   // (QC.fold, qc-fold.js: the keys hidden and shown; here what it asks of the page)
   QC.fold.io = {
-    pad: () => $('#keypad'), vibrate, hiding: () => closeVarPop(),
+    pad: () => $('#keypad'), hist: histEl, vibrate, el, press: bindPress, screen: () => KM.now, atEnd: () => histPinned, pin: (on) => { histPinned = on; },
+    words: { hide: tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す'), short: tr('t.hide.34d8b6', 'Hide', '隠す'), show: tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') },
+    hiding: () => { closeVarPop(); if (exprEl.inputMode === 'text') toggleKeyboard(false); }, // (the phone's keyboard too)
     mayScroll: () => !(S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text' || window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches),
     line: () => { const pinned = histPinned; return () => { if (histEdit && history.indexOf(histEdit.h) >= 0) revealHistLine(histEdit.h); else if (pinned) histEl.scrollTop = histEl.scrollHeight; }; },
     stick: () => { histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600; stickEnd(); } // (histStickTill: it stays at the end)
@@ -487,13 +489,10 @@
       bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (QC.fold); ⌃ on the thin bar brings them back
-      const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
-      bindPress(f, () => { vibrate(); QC.fold.set(true); });
-      row.append(f);
-      const bar = el('button', { class: 'kb-bar', id: 'kb-bar', type: 'button', text: '⌃', hidden: true, 'aria-label': tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') });
-      bindPress(bar, () => { vibrate(); QC.fold.set(false); });
-      $('#keypad').insertBefore(bar, $('#keypad').firstChild);
-      QC.fold.swipes($('#keypad'));
+      const f = QC.fold.button(() => QC.fold.set(true), 'kb-fold');
+      f.setAttribute('aria-controls', 'keypad'); row.append(QC.fold.grip(), f);
+      $('#keypad').insertBefore(QC.fold.bar(() => QC.fold.set(false), 'kb-bar'), $('#keypad').firstChild);
+      QC.fold.swipes($('#keypad'), '#toolbar, .pages-row, #kb-bar', () => QC.fold.on, (hide) => QC.fold.set(hide));
     }
     applyCompactKeys();
     kmBuild(); // ((2.3.0) the band of Simple, Functions and Convert, and the pages drawn (applyDualKeys))
@@ -1347,7 +1346,6 @@
     exprChanged(true);
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
-  exprEl.addEventListener('pointerdown', () => { QC.fold.set(false); }); // (1.16.2, V: the keys back)
   // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
   // (no click then))
   exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)

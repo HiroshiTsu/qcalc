@@ -59,7 +59,6 @@
     "t.ok.9ce3bd (notice)": "知道了",
     "t.a-day.4286c1 (rate)": "每天",
     // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
-    "t.the-keys-of-qcalc.953379": "QCalc 的按鍵",
     "t.the-keyboard-of-the-phone.ea4a4f": "手機的鍵盤",
     "t.the-next-formula-a-new-line.db3b15": "下一個式子（換行）",
     "t.a-part-inside-it-twice-is.53c315": "（被圍兩次的部分只算一次）",
@@ -2260,6 +2259,9 @@
     "t.back-to-normal.c7aa44": "回到標準",
     "t.hide-the-keys.a78927": "隱藏按鍵",
     "t.show-the-keys.3cfd5a": "顯示按鍵",
+    "t.hide.34d8b6": "隱藏",
+    "t.calculator-keys.416b2e": "計算機按鍵",
+    "t.phone-keyboard.7b9bfa": "手機鍵盤",
     "t.after-keep-the-expression-in.930460": "按 = 後，在輸入欄保留運算式與答案",
     "t.hide-the-keys-when-scrolling.236ae8": "往回捲動歷史紀錄時隱藏按鍵",
     "t.go-back-to-123-after-a.f2ea5b": "按下函數鍵（sin、ln 等）後回到 123",

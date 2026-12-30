@@ -449,7 +449,29 @@ input, select, textarea { font: inherit; color: inherit; }
 /* (1.16.2, V) ⌄ at the end of the tabs folds the keys away; folded, the thin bar with ⌃ stays under the field. The tabs are
    sized by their names (as with large text), so that "Funktionen" keeps its room beside ⌄. The top of the keypad takes the
    swipes (no scrolling there) */
-.kb-fold { flex: 0 0 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 18px; line-height: 1; padding: 0; position: relative; touch-action: none; }
+.kb-fold { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 50px; border: 1px solid var(--line); border-radius: 20px; background: var(--key-fn); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1; padding: 0 6px; position: relative; touch-action: none; white-space: nowrap; }
+.kb-fold svg, .kb-show svg { display: block; flex: none; }
+/* ((2.5.0, D-240, K-8) the same button at the same place on every screen, at the right end of the band right above the keys: beside the tabs the picture and ⌄; where there are no tabs (Simple,
+   Conversion, the phone's keyboard, the boxes of a panel) a band 32 px high, with the word and the grip in the middle; and the bar in the place of the keys that are hidden) */
+.kbf-w { display: none; margin: 0 2px 0 4px; }
+.kb-grip { display: none; flex: 0 0 auto; width: 36px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .45; }
+html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar { display: flex; position: relative; height: 32px; margin: -2px 0 4px; align-items: stretch; justify-content: flex-end; }
+html:is(.km-easy, .km-conv) #keypad .pages-row > :not(.kb-fold, .kb-grip), body.kbd #keypad .pages-row > :not(.kb-fold, .kb-grip) { display: none; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kbf-w { display: inline; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kb-grip { display: block; position: absolute; left: 50%; top: 50%; margin: -2px 0 0 -18px; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kb-fold { padding: 0 12px; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kb-fold::before, .kbar-sw::before { top: -11px; bottom: -7px; left: -4px; right: -4px; }
+.fold-narrow .kb-fold { min-width: 40px; }
+html:not(.km-easy, .km-conv) body:not(.kbd) .fold-narrow .kb-fold > svg:first-child { display: none; }
+.fieldpad { z-index: 2; }
+.kbar { display: grid; grid-template-columns: minmax(0, auto) 1fr auto; column-gap: 6px; height: auto; min-height: 32px; touch-action: none; }
+.kbar .kb-grip { position: static !important; grid-column: 2; margin: 0 !important; align-self: center; justify-self: center; width: min(36px, 100%); }
+.kbar .kb-fold { grid-column: 3; min-width: max-content; }
+.kbar-sw { min-width: min-content; }
+.kbar.tight .kb-fold { padding: 0 8px; } .kbar.tight .kbar-sw { padding: 0 8px; } .kbar.tight .kb-fold > svg { display: none; }
+.kbar-sw { position: relative; margin-right: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.1; padding: 0 12px; touch-action: none; }
+.kbar-sw::before { content: ""; position: absolute; }
+.kbar-sw.pressed { filter: brightness(.9); }
 .kb-fold::before { content: ""; position: absolute; left: -4px; right: -6px; top: -3px; bottom: -7px; } /* (1.16.3, UX01: over the gap beside the tabs) */
 .kb-fold.pressed, .kb-bar.pressed { filter: brightness(.9); }
 .pages-row .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); } /* ((1.20.0) every tab, not only 123, 45 px or more: 48 to touch with ::before; (1.22.0) four or five tabs (Bits)) */
@@ -468,10 +490,16 @@ input, select, textarea { font: inherit; color: inherit; }
 .pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
 .pages-row .pages:has(#tab-sym) .ptab, .keypad.kb-compact .pages:has(#tab-sym) .ptab { padding: 0 3px; } /* ((2.2.0, S2) the tab of symbols too */
 .keypad .toolbar, .keypad .pages-row { touch-action: none; }
-.kb-bar { display: block; width: 100%; height: 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 22px; line-height: 1; padding: 0; touch-action: none; }
+.kb-bar { display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 48px; border: 0; background: transparent; color: var(--text); line-height: 1; padding: 0; touch-action: none; }
+.kb-bar .kb-grip { display: block; position: absolute; left: 50%; top: 50%; margin: -2px 0 0 -18px; }
+.kb-show { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--accent-text); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.kb-bar.fp-bar { flex: 0 0 auto; box-sizing: border-box; height: calc(52px + env(safe-area-inset-bottom, 0px)); padding: 0 8px env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); background: var(--bg); }
+html #keypad.folded .pages-row.pages-row { display: none; }
+.panel.fp-hid .pin-ans { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
+.kb-bar.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
+.keypad.folded { padding-top: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .kb-bar[hidden] { display: none; }
 .kb-bar { position: relative; }
-.kb-bar::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; } /* ((1.20.0) the thin bar 40 px high: 48 to touch) */
 .keypad.folded > :not(.kb-bar) { display: none; }
 .keypad.kb-compact:not(.tb-open) .toolbar { display: none; }
 /* (the tabs beside the ⌨ sized by their names, so that "Funktionen" keeps its room; the hint of the empty field
@@ -561,6 +589,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
 .fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
+.fieldpad.fp-num .grid { grid-template-columns: repeat(4, 1fr); }
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
 .fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
@@ -3109,7 +3138,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .pages { background: var(--sk-strip); }
 :root[data-skin] .ptab { color: var(--sk-tab-text); }
 :root[data-skin] .ptab.on { background: var(--sk-tab-on); color: var(--sk-tab-on-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
-:root[data-skin] .tb-toggle, :root[data-skin] .kb-fold, :root[data-skin] .kb-bar { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
+:root[data-skin] .tb-toggle, :root[data-skin] .kb-fold { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
 /* (not the one chosen: its own rule, .cad-unit.on, says how it looks; this one was stronger, and the unit chosen for a drawing looked like the others, NG-236: test-chosen230.js) */
 :root[data-skin] .chip:where(:not(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"])) { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
@@ -3996,7 +4025,7 @@ body.typing-next #history .h-steps { display: none; }
 #sheet .quick-row button small { display: block; font-size: 12.5px; font-weight: 400; }
 :root:lang(it) #sheet .quick-row button[data-key^="angle:"] small { font-size: 11.5px; letter-spacing: -.02em; } /* ((2.3.0) "gradi centesimali" at 360 px: 5 px of it were cut) */
 #sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-html:is(.km-easy, .km-conv) :is(.toolbar, #keypad .pages-row) { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
+html:is(.km-easy, .km-conv) .toolbar { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
 html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }
