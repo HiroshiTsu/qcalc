@@ -4215,7 +4215,7 @@
   }
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : resultOf(h));
+    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : QC.seen.own(h.tool ? '' : h.expr || h.typed, '= ' + resultOf(h)).slice(2)); // (2.5.0, K-5: as it is seen)
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -4379,10 +4379,14 @@
   // kept, copied, written to a file and used by #n and ans is the engine's answer as before. expr: as it is shown; own: text as displayResult or resultText writes it)
   const LIST_SEP = () => (JA ? '、' : commaMode ? '; ' : ', ');
   const solved = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const l = QalcCore.asks.solutions(String(expr || ''), asRead, own); return l ? l.join(LIST_SEP()) : own; };
+  // ((2.5.0, K-5) an answer that ends, of an expression with a decimal or %: its decimal alone, where it is seen and where it is copied (1980 + 8% = 2138.4). Its fraction is in "Details"; what is kept, #n and the files are as
+  // before. Not where the fractions or "exact" were chosen in the settings)
+  const plainDecimal = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const o = engineOpts.shown(); return expr && o.fraction === 'auto' && o.approx === 'auto' ? QalcCore.asks.decimalOnly(expr, own) : own; };
   // (value: of the preview, what x = 3 stands for: = 3, which Ctrl+C copies)
   const previewIs = { seen: '', value: '' };
   QC.seen = {
-    line: /** @param {any} h @returns {string} */ (h) => (h.tool || h.cmp ? displayResult(h) : solved(toDisplay(h.expr), displayResult(h))), reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => (r.comparison ? resultText(r) : solved(expr, resultText(r))),
+    own: plainDecimal,
+    line: /** @param {any} h @returns {string} */ (h) => { const own = h.tool ? displayResult(h) : plainDecimal(h.expr, displayResult(h)); return h.tool || h.cmp ? own : solved(toDisplay(h.expr), own); }, reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => { const own = plainDecimal(asRead(expr), resultText(r)); return r.comparison ? own : solved(expr, own); },
     show: /** @param {string} text @param {string} value @param {any} [msgs] */ (text, value, msgs) => { showResult(previewEl, text, msgs); previewIs.seen = text === value ? '' : previewEl.textContent; previewIs.value = value; },
     value: () => { const t = previewEl.textContent || ''; return t && t === previewIs.seen ? previewIs.value : t; }
   };
@@ -5829,7 +5833,7 @@
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
-      QC.seen.show(QC.seen.reply(exprEl.value, r), resultText(r), r.messages);
+      QC.seen.show(QC.seen.reply(exprEl.value, r), QC.seen.own(asRead(exprEl.value), resultText(r)), r.messages);
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
       const typing = isOpen(exprEl.value);
@@ -6299,7 +6303,7 @@
       let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
-      QC.seen.show(t, displayResult(h), h.msgs);
+      QC.seen.show(t, QC.seen.own(h.expr, displayResult(h)), h.msgs);
       fitMatrices(previewEl);
       showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     } else fitMatrices(previewEl);

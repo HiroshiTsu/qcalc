@@ -2398,6 +2398,10 @@ if(p>=q)return false;
 q/=gcd(p,q);
 for(const d of[2n,5n])while(q%d===0n)q/=d;
 return q!==1n}
+function decimalOnly(typed,shown){const m=/^((?:= )?[^=≈"]*=) ([^=≈"]*\d\)?\s*\/\s*\(?\d[^=≈"]*) = ([^=≈"√π]+)$/.exec(shown);
+if(!m||/\/\s*\(?\d| or /.test(m[3]))return shown;
+const a=asked(typed);
+return/[%‰‱]|\d[eE][−-]\d|(?<![\p{L}\p{N}_])per(?:cent|mille)(?![\p{L}\p{N}_])/u.test(outsideTexts(typed))||(!!a&&a.decimal)?m[1]+' '+m[3]:shown}
 const uses=(t,v)=>{const a=asked(t);return!!a&&a.names.has(v)};
 const bitwise=(t)=>{const a=asked(t);return!!a&&within(a.tree,(x)=>x.k==='bits'||(x.k==='logic'&&/^(?:[&|]|xor)$/.test(x.op))||(x.k==='not'&&x.op==='~')||(x.k==='call'&&/^(?:shift|xor|bit)/.test(x.name)))};
 function lettersAt(t){const s=asked(t),out=[],seen=new Set();
@@ -2503,7 +2507,7 @@ return letters.length?[{kind:'greek',part:letters.join(', ')}].concat(out):out}
 function namesFirst(typed,made,names){const l=nameWords(typed),m=nameWords(made);
 for(const n of names){const k=l.filter((w)=>w===n).length;if(k&&m.filter((w)=>w===n).length<k)return parse(typed).k==='refused';}
 return true}
-return Object.freeze({asked,oneLimit,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,uses,bitwise,lettersAt,unsolved,solvedFor,solutions,solveSaid,otherOrders,angled,unitWord,notices,readings,namesFirst})})();
+return Object.freeze({asked,oneLimit,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,decimalOnly,uses,bitwise,lettersAt,unsolved,solvedFor,solutions,solveSaid,otherOrders,angled,unitWord,notices,readings,namesFirst})})();
 // ---- core/src/async.ts
 core.async=(function(){const LANES=Object.freeze({field:'the input field: each change of its text',preview:'the live answer (= makes it old too)',programmer:'the programmer\'s bits',suggest:'the suggestions under the field',formCard:'a form of a calculus or matrix card',valueTable:'the table of values',details:'the details sheet of a line',wholeAnswer:'the sheet of the whole answer',wholeEdit:'the live answer of that sheet',steps:'the steps of a line',olderLines:'the older history lines',histFilter:'the lines found by the search of the history, once before the next picture (2.4.0, H-3)',plot:'the samples of the 2D graph',implicit:'the implicit lines of the 2D graph',graphZeros:'the zeros and extrema of the 2D graph',graphTangent:'the tangent of the 2D graph',areaRange:'the area tool\'s range',areaLength:'the area tool\'s length',revolution:'the solids of revolution',plot3d:'the samples of the 3D graph',volume:'the volume of a 3D graph',shapes:'the shapes and tanks',profile:'the solid from a profile',stl:'the STL file',measured:'the volume from measured values',definitions:'the user\'s definitions',selection:'the bar of the selected lines',memory:'the memory keys',everyday:'the everyday calculations',notes:'the lines of the notes',notesTable:'the table of the notes',distribution:'the distributions',convert:'the unit converter',cad:'a CAD file read in parts',cadLoad:'the CAD file shown (the newest asked for)',itPreview:'the preview of the IT tools',physics:'the physics formulas',practice:'the practice problems',cardExample:'the example of a tool card'});
 function latest(lane){if(!Object.prototype.hasOwnProperty.call(LANES,lane))throw new TypeError('QalcCore.async.latest: "'+String(lane)+'" is not a lane of LANES');

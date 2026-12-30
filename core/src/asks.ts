@@ -153,6 +153,16 @@ export function endless(t: string): boolean {
   for (const d of [2n, 5n]) while (q % d === 0n) q /= d;
   return q !== 1n;
 }
+/**
+ * (2.5.0, K-5) The answer of an expression typed with a decimal or a percentage, by its decimal alone where that is the whole value: 1980 + 8% was = 2138 + 2/5 = 2138.4. A decimal without an end keeps its exact form (8%/3 = 2/75 ≈ 0.02666…), and so does what was typed as a fraction
+ * (1/3 + 1/4). shown: the answer as it is written on the screen, "= 2138 + 2/5 = 2138.4" or "x = 7/200 = 0.035", with the signs of any language.
+ */
+export function decimalOnly(typed: string, shown: string): string {
+  const m = /^((?:= )?[^=≈"]*=) ([^=≈"]*\d\)?\s*\/\s*\(?\d[^=≈"]*) = ([^=≈"√π]+)$/.exec(shown);
+  if (!m || /\/\s*\(?\d| or /.test(m[3]!)) return shown;
+  const a = asked(typed);
+  return /[%‰‱]|\d[eE][−-]\d|(?<![\p{L}\p{N}_])per(?:cent|mille)(?![\p{L}\p{N}_])/u.test(outsideTexts(typed)) || (!!a && a.decimal) ? m[1] + ' ' + m[3]! : shown;
+}
 /** Is the name v in it (i, a letter)? */
 export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };
 /** Does it work on the bits: & | xor ~ << >> shift()? */
