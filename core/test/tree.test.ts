@@ -495,9 +495,9 @@ test('TR59 °C and °F below the line are kelvin and rankine beside a K, a "to" 
 test('TR60 BTU and btu are Btu, after "to" too (NG-380)', () => {
   all({ '12000 BTU/h to kW': '((12000*Btu)/h) to kW', '1 btu to J': '(1*Btu) to J', '3517 W to BTU/h': '(3517*W) to Btu/h', '3 kBTU': '3*kBtu' });
 });
-test('TR61 a value given with "to" or "where" is given to its name: not in brackets, where the engine only compares (NG-167); x = 5 km to m is solved, x == and (v = 5) are asked', () => {
+test('TR61 a value given with "to" or "where" is given to its name: not in brackets, where the engine only compares (NG-167); x = 5 km to m gives x its value too (2.5.0), x == and (v = 5) are asked', () => {
   all({ 'd = 5 km to m': 'd = (5*km) to m', 'v = 36 km/h to m/s': 'v = ((36*km)/h) to m/s', 'v = 2x where x = 3': 'v = (2*x)/.(x = 3)', 'v = 2x + y where x = 3 and y = 2 m': 'v = ((2*x)+y)/.(x = 3 and y = (2*m))', 'v = x to m where x = 3 km': 'v = x/.(x = (3*km)) to m' });
-  all({ 'x = 5 km to m': '(x = (5*km)) to m', 'd == 5 km to m': '(d = (5*km)) to m', '(d = 5 km) to m': '(d = (5*km)) to m', '5 km = 5000 m to m': '((5*km) = (5000*m)) to m', 'x + 2 = 5 where x = 3': '((x+2) = 5) where x = 3', 'v = 2x where x = 3 and v = 6': '(\\v = (2*x)) where x = 3 and \\v = 6' });
+  all({ 'x = 5 km to m': 'x := (5*km) to m', 'd == 5 km to m': '(d = (5*km)) to m', '(d = 5 km) to m': '(d = (5*km)) to m', '5 km = 5000 m to m': '((5*km) = (5000*m)) to m', 'x + 2 = 5 where x = 3': '((x+2) = 5) where x = 3', 'v = 2x where x = 3 and v = 6': '(\\v = (2*x)) where x = 3 and \\v = 6' });
 });
 test('TR63 m°C is a thousandth of a degree, after a slash a metre times °C: in a value, after "to" and in an answer used again (NG-175)', () => {
   all({ '50 m°C': '50*0.001*°C', '50 m°C + 1 K': '(50*0.001*°C)+(1*K)', '10000 m°C/W': '(10000*0.001*°C)/W', '5 µ°C': '5*0.000001*°C', '(5 m°C)/W': '(5*0.001*°C)/W', '5 K to m°C': '(5*K) to m°C', '10 K/W to m°C/W': '((10*K)/W) to m°C/W' });

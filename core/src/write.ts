@@ -554,6 +554,8 @@ function write1(n: Tree, w: Where): string {
     // (expand is a word of the engine before the expression only)
     // (to L/100 km: the 100 km below, for the engine too; it read L/100 · km)
     case 'to': if (/\/\s*\d+\s*\p{L}/u.test(n.to)) { const t = parse(n.to); if (t.k !== 'refused' && t.k !== 'other') return write1({ ...n, to: as(t, w) }, w); }
+      // (x = 5 ft to cm gives x its value, as k = 5 m to cm and x = 5 ft do: the engine solved it for x, and x had none. x to cm = 5 ft is solved (sides.ts). With an unknown at the right, x = 2y to cm, it is an equation; 2.5.0)
+      if (w.top === n && n.x.k === 'rel' && n.x.op === '=' && !n.x.asks && n.x.l.k === 'name' && /^[xyz]$/.test(n.x.l.name) && !unknownIn(n.x.r)) { const r = { ...n, x: n.x.r }; return engineName(n.x.l.name) + ' := ' + write1(r, { ...w, top: r }); }
       // (x² = 4 to % is no percentage of anything: the engine said 100(x = −2)%, EQ-1; x = 1/8 to % is one, source.ts)
       if (/^[%‰]$/.test(n.to) && ofUnknown(n.x)) return write1(n.x, w);
       // (v: what is converted, 50 Hz of vol = 50 Hz to rpm too; and vol = 1:30:00 to s was 90 s, DF-1; x where x = 1:30:00 to s, DF-2)
