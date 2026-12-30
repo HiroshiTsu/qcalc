@@ -198,7 +198,7 @@
         if (!P) return null;
         const M = P.M, n = M.length;
         if (v.op === 'tr') { const Tm = M[0].map((z, j) => M.map((r) => r[j])); return { ans: el('pre', { class: 'it-mono it-mat', text: matText(Tm) }), answer: 'transpose: ' + Tm.map((r) => r.map(ftext).join(' ')).join('; '), copy: Tm.map((r) => r.map(ftext).join(' ')).join('\n') }; }
-        if (v.op === 'rank') { const g = gaussJordan(M); return { ans: TF('t.rank.aaf304', 'Rank {0}', '階数 {0}', g.rank), sub: '(' + M.length + ' × ' + M[0].length + ')', blocks: [el('pre', { class: 'it-mono it-mat', text: matText(g.M) })], answer: 'rank ' + g.rank }; }
+        if (v.op === 'rank') { const g = gaussJordan(M); return { val: H.valueFor(g.rank), ans: TF('t.rank.aaf304', 'Rank {0}', '階数 {0}', g.rank), sub: '(' + M.length + ' × ' + M[0].length + ')', blocks: [el('pre', { class: 'it-mono it-mat', text: matText(g.M) })], answer: 'rank ' + g.rank }; }
         const d = det(M);
         const ed = await eng('det(' + engMat(M) + ')');
         if (ctx.stale()) return null;
@@ -209,7 +209,7 @@
           const plus = [p(0, 1, 2), p(1, 2, 0), p(2, 0, 1)], minus = [p(2, 1, 0), p(0, 2, 1), p(1, 0, 2)];
           steps.push(TF('t.sarrus.d2487a', 'Sarrus: ({0}) − ({1}) = {2}', 'サラスの方法：({0}) − ({1}) = {2}', plus.map(fshow).join(' + '), minus.map(fshow).join(' + '), fshow(d)));
         } else steps.push(T('t.by-elimination-to-a-triangle.f79ba3', 'By elimination to a triangle: the product of the diagonal', '掃き出しで三角行列にして、対角成分の積'));
-        if (v.op === 'det') return { ans: 'det = ' + fshow(d), note: ed ? TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', show(ed.v, ed.approx)) : '', steps, answer: 'det = ' + ftext(d) };
+        if (v.op === 'det') return { val: H.valueFor(d), ans: 'det = ' + fshow(d), note: ed ? TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', show(ed.v, ed.approx)) : '', steps, answer: 'det = ' + ftext(d) };
         if (fzero(d)) return { ans: T('t.no-inverse-det-0.27d696', 'No inverse (det = 0)', '逆行列はありません（det = 0）'), steps, answer: 'no inverse' };
         const aug = M.map((r, i) => r.concat(Array.from({ length: n }, (z, j) => F(i === j ? 1n : 0n))));
         const g = gaussJordan(aug, n);
@@ -268,7 +268,7 @@
         const ec = await eng('(' + a.map((x, i) => '(' + x + ')*(' + b[i] + ')').join('+') + ')/(sqrt(' + a.map((x) => '(' + x + ')^2').join('+') + ')*sqrt(' + b.map((x) => '(' + x + ')^2').join('+') + '))');
         if (ctx.stale()) return null;
         const c = dot / (na * nb); // (θ from the sides of the triangle of the two directions: from cos θ it loses its digits near 0° and 180°)
-        return { ans: 'cos θ = ' + (ec ? show(ec.v, ec.approx) : S(c)), sub: TF('t.x.9c65fb', '(θ ≈ {0}°)', '（θ ≈ {0}°）', S(2 * Math.atan2(Math.hypot(...a.map((x, i) => x / na - b[i] / nb)), Math.hypot(...a.map((x, i) => x / na + b[i] / nb))) * 180 / Math.PI, 5).replace(/^≈ /, '')),
+        return { val: H.valueFor(ec || c), ans: 'cos θ = ' + (ec ? show(ec.v, ec.approx) : S(c)), sub: TF('t.x.9c65fb', '(θ ≈ {0}°)', '（θ ≈ {0}°）', S(2 * Math.atan2(Math.hypot(...a.map((x, i) => x / na - b[i] / nb)), Math.hypot(...a.map((x, i) => x / na + b[i] / nb))) * 180 / Math.PI, 5).replace(/^≈ /, '')),
           steps: [TF('t.a-b.128642', 'a·b = {0}', 'a・b = {0}', S(dot)), TF('t.a-b.7a5fb8', '|a| = {0}, |b| = {1}', '|a| = {0}、|b| = {1}', S(na), S(nb)), TF('t.cos.124e3a', 'cos θ = {0} ÷ ({1} × {2}) = {3}', 'cos θ = {0} ÷ ({1} × {2}) = {3}', S(dot), S(na), S(nb), S(c))], answer: 'cos = ' + S(c) };
       } },
     { k: 'root', fx: true, label: T('t.bisection-newton.d911f8', 'Bisection, Newton', '二分法・ニュートン法'),
@@ -294,7 +294,7 @@
         const ek = window.QalcCore.answer.kindOf(er), et = ek.kind === 'value' ? ek.last : '';
         const head = v.m === 'bis' ? ['n', 'a', 'b', 'm', 'f(m)'] : ['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'];
         const span = Math.max(1, Math.abs(root) * 0.5);
-        return { ans: 'x ≈ ' + S(root, 12).replace(/^≈ /, ''), sub: TF('t.steps.a6aec1', '({0} steps)', '（{0} 回）', rows.length), note: et ? TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', et) : '',
+        return { val: H.valueFor(root), ans: 'x ≈ ' + S(root, 12).replace(/^≈ /, ''), sub: TF('t.steps.a6aec1', '({0} steps)', '（{0} 回）', rows.length), note: et ? TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', et) : '',
           blocks: [plot(g, root - span, root + span, [[root, 0]]), table(head, rows)], answer: v.f + ' = 0: x ≈ ' + S(root, 12) + ' (' + rows.length + ')', table: { head, rows, title: v.f } };
       } },
     { k: 'interp', label: T('t.interpolation.6a9858', 'Interpolation', '補間'),
@@ -316,7 +316,7 @@
         const pTxt = coef.map((c, k) => ({ c, k })).reverse().filter((t) => !fzero(t.c)).map((t, i) => { const neg = t.c.n < 0n, a = F(babs(t.c.n), t.c.d), co = a.n === 1n && a.d === 1n && t.k ? '' : ftext(a); return (i ? (neg ? ' − ' : ' + ') : (neg ? '−' : '')) + co + (t.k ? 'x' + (t.k > 1 ? '^' + t.k : '') : ''); }).join('') || '0';
         const fP = (x) => coef.reduce((s, c, k) => s + fnum(c) * Math.pow(x, k), 0);
         const xs = pts.map((p) => fnum(p[0])), lo = Math.min(...xs, fnum(X)), hi = Math.max(...xs, fnum(X)), pad = (hi - lo) * 0.1 || 1;
-        return { ans: 'P(' + fshow(X) + ') = ' + fshow(val), sub: val.d !== 1n ? '(≈ ' + S(fnum(val)).replace(/^≈ /, '') + ')' : '', note: 'P(x) = ' + pTxt, steps: terms,
+        return { val: H.valueFor(val), ans: 'P(' + fshow(X) + ') = ' + fshow(val), sub: val.d !== 1n ? '(≈ ' + S(fnum(val)).replace(/^≈ /, '') + ')' : '', note: 'P(x) = ' + pTxt, steps: terms,
           blocks: [plot(fP, lo - pad, hi + pad, pts.map((p) => [fnum(p[0]), fnum(p[1])]).concat([[fnum(X), fnum(val)]]))], answer: 'P(' + ftext(X) + ') = ' + ftext(val) + '; P(x) = ' + pTxt };
       } },
     { k: 'euler', fx: true, label: T('t.euler-s-method.c0e444', 'Euler’s method', 'オイラー法'),
@@ -344,7 +344,7 @@
           if (k <= 40 || k === N) rows.push([String(k), S(x, 6), S(y, 8), S(yh, 8), exact ? S(exact({ x }), 8) : '']);
         }
         const ey = exact ? exact({ x }) : null;
-        return { ans: 'y(' + S(x, 6).replace(/^≈ /, '') + ') ≈ ' + S(y, 8).replace(/^≈ /, ''), sub: '(' + TF('t.steps.b491ad', '{0} steps', '{0} 回', N) + ')', note: exact ? TF('t.exact-error-of-euler-of-heun.c106dc', 'Exact {0}: error of Euler {1}, of Heun {2}', '正確な値 {0}：オイラー法の誤差 {1}、ホイン法の誤差 {2}', S(ey, 8), S(y - ey, 3), S(yh - ey, 3)) : '',
+        return { val: H.valueFor(y), ans: 'y(' + S(x, 6).replace(/^≈ /, '') + ') ≈ ' + S(y, 8).replace(/^≈ /, ''), sub: '(' + TF('t.steps.b491ad', '{0} steps', '{0} 回', N) + ')', note: exact ? TF('t.exact-error-of-euler-of-heun.c106dc', 'Exact {0}: error of Euler {1}, of Heun {2}', '正確な値 {0}：オイラー法の誤差 {1}、ホイン法の誤差 {2}', S(ey, 8), S(y - ey, 3), S(yh - ey, 3)) : '',
           blocks: [table(['n', 'x', T('t.euler.722e3c', 'Euler', 'オイラー'), T('t.heun.d328b2', 'Heun', 'ホイン'), T('t.exact.0cae74', 'Exact', '正確')], rows)], answer: "Euler y' = " + v.f + ': y(' + S(x, 6) + ') ≈ ' + S(y, 8) };
       } },
     { k: 'integ', fx: true, label: T('t.trapezoid-simpson.ee0524', 'Trapezoid, Simpson', '台形・シンプソン'),
@@ -368,7 +368,7 @@
         const rows = [[T('t.trapezoid.474643', 'Trapezoid', '台形'), S(trap, 12), off(trap)], [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), simp === null ? T('t.n-must-be-even.c54252', 'n must be even', 'n は偶数') : S(simp, 12), simp === null ? '—' : off(simp)], [T('t.exact-engine.927bae', 'Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '']];
         const fill = [];
         for (let k = 0; k < Math.min(n, 60); k++) fill.push([[a + k * h, 0], [a + k * h, ys[k]], [a + (k + 1) * h, ys[k + 1]], [a + (k + 1) * h, 0]]);
-        return { ans: TF('t.trapezoid.62e439', 'Trapezoid {0}', '台形 {0}', S(trap, 10)), sub: simp !== null ? TF('t.simpson.5cd63c', '(Simpson {0})', '（シンプソン {0}）', S(simp, 10)) : '',
+        return { val: H.valueFor(trap), ans: TF('t.trapezoid.62e439', 'Trapezoid {0}', '台形 {0}', S(trap, 10)), sub: simp !== null ? TF('t.simpson.5cd63c', '(Simpson {0})', '（シンプソン {0}）', S(simp, 10)) : '',
           blocks: [table([T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows), plot((x) => fx({ x }), a, b, null, { fill })], answer: '∫ ' + v.f + ': trapezoid ' + S(trap, 10) + (simp !== null ? ', Simpson ' + S(simp, 10) : '') + (ex ? ', exact ' + show(ex.v, ex.approx) : ''), table: { head: [T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows, title: '∫ ' + v.f } };
       } }
   ];

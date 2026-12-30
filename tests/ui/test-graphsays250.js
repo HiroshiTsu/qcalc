@@ -16,7 +16,7 @@ const BASE = ARGS.base(8787), C = counter('GS');
       const m = Array.from(document.querySelectorAll('.panel.open .plot-wrap')).find((x) => x.offsetParent), s = m.querySelector('.plot-says'), on = !!s && !!s.offsetParent, r = on ? s.getBoundingClientRect() : null, b = m.getBoundingClientRect(), hit = (x) => { const q = x.getBoundingClientRect(); return q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; };
       const t = on ? s.textContent : '';
       return { t, inside: !on || (r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom && s.scrollHeight <= s.clientHeight + 1), over: on ? Array.from(m.querySelectorAll('.plot-ctl button, .tech-badge > span')).filter((x) => x.offsetParent && hit(x)).length : 0,
-        pale: getComputedStyle(m.querySelector('canvas')).opacity !== '1', again: t ? Array.from(document.querySelectorAll('.panel.open .form-hint')).filter((x) => x.offsetParent && x.textContent.includes(t)).length : 0, top: on ? Math.round(r.top) : null };
+        pale: getComputedStyle(m.querySelector('canvas')).opacity !== '1', again: t ? Array.from(document.querySelectorAll('.panel.open .form-hint')).filter((x) => x.offsetParent && x.textContent.includes(t)).length : 0, top: on ? Math.round(r.top) : null }; // text-ok: the message of the page itself, not words of a language
     });
     const put = async (t, wrong) => {
       await p.evaluate((t) => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), ta = Array.from(P.querySelectorAll('textarea')).find((x) => x.offsetParent); ta.value = t; ta.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(P.querySelectorAll('button.btn.primary')).find((x) => x.offsetParent).click(); }, t);

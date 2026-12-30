@@ -142,7 +142,7 @@
         if (ctx.stale()) return null;
         const N = 10000, c = (x) => A.groupText(String(Math.round(x * N)));
         const rows = [[na, c(pa * pba), c(pa * (1 - pba)), c(pa)], ['¬' + na, c((1 - pa) * pbn), c((1 - pa) * (1 - pbn)), c(1 - pa)], [T('t.total.b25928', 'Total', '合計'), c(pb), c(1 - pb), A.groupText(String(N))]];
-        return { ans: 'P(' + na + ' | ' + nb + ') = ' + (post ? show(post.v, post.approx) : S(pba * pa / pb)), sub: post ? '(' + S(Number(post.v) * 100, 4).replace(/^≈ /, '') + A.PCT + ')' : '',
+        return { val: H.valueFor(post || pba * pa / pb), ans: 'P(' + na + ' | ' + nb + ') = ' + (post ? show(post.v, post.approx) : S(pba * pa / pb)), sub: post ? '(' + S(Number(post.v) * 100, 4).replace(/^≈ /, '') + A.PCT + ')' : '',
           steps: [TF('t.p-b.6406b2', 'P(B) = {0} × {1} + {2} × {3} = {4}', 'P(B) = {0} × {1} ＋ {2} × {3} = {4}', S(pba), S(pa), S(pbn), S(1 - pa), S(pb)), TF('t.p-a-b.327b4e', 'P(A | B) = {0} × {1} ÷ {2} = {3}', 'P(A | B) = {0} × {1} ÷ {2} = {3}', S(pba), S(pa), S(pb), post ? show(post.v, post.approx) : '')],
           blocks: [block(TF('t.in-cases.434477', 'In {0} cases', '{0} 件で数えると', A.groupText(String(N))), table(['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows)), bayesTree(pa, pba, pbn, na, nb),
             el('div', { class: 'it-note', text: TF('t.p.d42570', 'P({0} | ¬{1}) = {2}', 'P({0} | ¬{1}) = {2}', na, nb, postN ? show(postN.v, postN.approx) : '—') })],
@@ -163,7 +163,7 @@
         const ee = await eng('(' + L.map(([x, _p, q]) => '(' + x + ')*' + q).join('+') + ')/(' + L.map((l) => l[2]).join('+') + ')'); // (1/6 and the total as they are typed: a die is 3.5, not ≈ 3.5; LF-2)
         if (ctx.stale()) return null;
         const note = Math.abs(tot - 1) > 1e-9 ? TF('t.the-total-is-used-as-1-each.3b2b7a', 'The total {0} is used as 1 (each divided by it)', '合計 {0} を 1 として、それぞれを割りました', S(tot)) : '';
-        return { ans: 'E[X] = ' + (ee ? show(ee.v, ee.approx) : S(E)), sub: '(V = ' + S(V) + ', σ = ' + S(Math.sqrt(V)) + ')', note,
+        return { val: H.valueFor(ee || E), ans: 'E[X] = ' + (ee ? show(ee.v, ee.approx) : S(E)), sub: '(V = ' + S(V) + ', σ = ' + S(Math.sqrt(V)) + ')', note,
           steps: [TF('t.e-x.e78a14', 'E[X] = {0}', 'E[X] = {0}', P.slice(0, 8).map(([x, p]) => S(x) + '×' + S(p, 4)).join(' + ') + (P.length > 8 ? ' + …' : '')), TF('t.v-x-x-e-p.f5b0c9', 'V[X] = Σ (x − E)²·p = {0}', 'V[X] = Σ (x − E)²・p = {0}', S(V)), TF('t.v.24b0f4', 'σ = √V = {0}', 'σ = √V = {0}', S(Math.sqrt(V)))],
           blocks: [table(['x', 'p', 'x·p'], P.map(([x, p]) => [S(x), S(p), S(x * p)]))], answer: 'E = ' + S(E) + ', V = ' + S(V) };
       } },
@@ -294,7 +294,7 @@
         const r = rest ? Math.sign(sxy) * Math.sqrt(1 - rest) : Math.sign(sxy), b = sxy / sxx, a0 = my - b * mx, t = r * Math.sqrt((n - 2) / rest);
         const p = rest ? await pT(t, n - 2) : { v: '0', approx: false };
         if (ctx.stale()) return null;
-        return { ans: 'r = ' + S(r, 6), sub: 'R² = ' + S(r * r, 6), note: TF('t.y-x-test-of-r-0-t-p.715fa2', 'y = {0} + {1}·x; test of r = 0: t = {2}, p = {3}', 'y = {0} + {1}・x；r = 0 の検定：t = {2}、p = {3}', S(a0), S(b), Number.isFinite(t) ? S(t, 5) : '∞', p ? show(p.v, true) : '—'),
+        return { val: H.valueFor(r), ans: 'r = ' + S(r, 6), sub: 'R² = ' + S(r * r, 6), note: TF('t.y-x-test-of-r-0-t-p.715fa2', 'y = {0} + {1}·x; test of r = 0: t = {2}, p = {3}', 'y = {0} + {1}・x；r = 0 の検定：t = {2}、p = {3}', S(a0), S(b), Number.isFinite(t) ? S(t, 5) : '∞', p ? show(p.v, true) : '—'),
           steps: [TF('t.sxx-syy-sxy.2fac77', 'Sxx = {0}, Syy = {1}, Sxy = {2}', 'Sxx = {0}、Syy = {1}、Sxy = {2}', S(sxx), S(syy), S(sxy)), TF('t.r.d55347', 'r = {0} ÷ √({1} × {2}) = {3}', 'r = {0} ÷ √({1} × {2}) = {3}', S(sxy), S(sxx), S(syy), S(r, 6))],
           blocks: [chart([{ pts: x.map((xi, i) => [xi, y[i]]), marks: true, noline: true, c: 2 }, { pts: [[Math.min(...x), a0 + b * Math.min(...x)], [Math.max(...x), a0 + b * Math.max(...x)]], c: 0 }], { aria: T('t.scatter-plot.6e7c57', 'Scatter plot', '散布図') })],
           answer: 'r = ' + S(r, 6) + ', R² = ' + S(r * r, 6) };
@@ -312,7 +312,7 @@
         const F = [x[0]]; for (let i = 1; i <= x.length; i++) F.push(a * x[i - 1] + (1 - a) * F[i - 1]);
         const rows = x.map((xi, i) => [String(i + 1), S(xi), ma[i] === null ? '—' : S(ma[i], 5), S(F[i], 5)]);
         rows.push([String(x.length + 1), '', '', S(F[x.length], 5)]);
-        return { ans: TF('t.next-forecast.25fa01', 'Next forecast {0}', '次の予測 {0}', S(F[x.length], 5)), sub: TF('t.smoothing-last-moving.8fcc44', '(smoothing; last moving average {0})', '（指数平滑。最後の移動平均 {0}）', S(ma[ma.length - 1], 5)),
+        return { val: H.valueFor(F[x.length]), ans: TF('t.next-forecast.25fa01', 'Next forecast {0}', '次の予測 {0}', S(F[x.length], 5)), sub: TF('t.smoothing-last-moving.8fcc44', '(smoothing; last moving average {0})', '（指数平滑。最後の移動平均 {0}）', S(ma[ma.length - 1], 5)),
           blocks: [chart([{ pts: x.map((xi, i) => [i + 1, xi]), marks: true, c: 0 }, { pts: ma.map((m, i) => [i + 1, m]).filter((p) => p[1] !== null), c: 4 }, { pts: F.map((f, i) => [i + 1, f]), c: 6 }], { aria: T('t.series.40c20d', 'Series', '時系列') }),
             el('div', { class: 'it-note', text: T('t.blue-data-purple-moving.37f003', 'Blue: data; purple: moving average; orange: smoothing (one step ahead)', '青：データ、紫：移動平均、橙：指数平滑（1 期先）') }), table(['t', 'x', 'MA', 'F'], rows)],
           answer: 'forecast ' + S(F[x.length], 5), table: { head: ['t', 'x', 'MA(' + k + ')', 'F(α=' + a + ')'], rows, title: T('t.moving-average-and-smoothing.630c04', 'Moving average and smoothing', '移動平均と指数平滑') } };
@@ -351,7 +351,7 @@
         const first = await eng('sum(binomial(' + n + ';x)*(' + ps[0] + ')^x*(1-' + ps[0] + ')^(' + n + '-x);0;' + c + ';x)');
         if (ctx.stale()) return null;
         const rows = ps.map((p) => [S(p * 100, 4) + A.PCT, S(binomCdf(c, n, p), 5)]);
-        return { ans: TF('t.pa-at.2f3aab', 'Pa at {0}%: {1}', '{0}% での Pa：{1}', S(ps[0] * 100, 4), first ? show(first.v, true) : S(binomCdf(c, n, ps[0]), 6)), sub: '(n = ' + n + ', c = ' + c + ')',
+        return { val: H.valueFor(first || binomCdf(c, n, ps[0])), ans: TF('t.pa-at.2f3aab', 'Pa at {0}%: {1}', '{0}% での Pa：{1}', S(ps[0] * 100, 4), first ? show(first.v, true) : S(binomCdf(c, n, ps[0]), 6)), sub: '(n = ' + n + ', c = ' + c + ')',
           blocks: [chart([{ pts, c: 2 }], { y0: 0, y1: 1, aria: T('t.oc-curve.fe6755', 'OC curve', 'OC 曲線') }), table([T('t.defect-rate.96d8e3', 'Defect rate', '不良率'), T('t.probability-of-acceptance-pa.4ded4e', 'Probability of acceptance Pa', '合格の確率 Pa')], rows)], answer: 'OC n = ' + n + ', c = ' + c + ': ' + rows.map((r) => r[0] + ' → ' + r[1]).join('; '),
           table: { head: [T('t.defect-rate.96d8e3', 'Defect rate', '不良率'), 'Pa'], rows, title: 'OC n = ' + n + ', c = ' + c } };
       } },
@@ -374,7 +374,7 @@
         }
         const est = (v.what === 'pi' ? 4 : 1) * hit / n;
         const se = (v.what === 'pi' ? 4 : 1) * Math.sqrt((hit / n) * (1 - hit / n) / n);
-        return { ans: S(est, 6), sub: TF('t.exact-error.a622d3', '(exact {0}; error {1})', '（正確な値 {0}、誤差 {1}）', S(exact, 8), S(est - exact, 3)), note: TF('t.standard-error-about-1-n.03b380', 'Standard error ≈ {0} (about 1/√n)', '標準誤差 ≈ {0}（約 1/√n）', S(se, 3)),
+        return { val: H.valueFor(est), ans: S(est, 6), sub: TF('t.exact-error.a622d3', '(exact {0}; error {1})', '（正確な値 {0}、誤差 {1}）', S(exact, 8), S(est - exact, 3)), note: TF('t.standard-error-about-1-n.03b380', 'Standard error ≈ {0} (about 1/√n)', '標準誤差 ≈ {0}（約 1/√n）', S(se, 3)),
           blocks: [chart([{ pts: conv, c: 2 }], { hlines: [{ y: exact, label: T('t.exact.b55e22', 'exact', '正確') }], aria: T('t.convergence.4e8018', 'Convergence', '収束') })], answer: v.what + ' ≈ ' + S(est, 6) + ' (n = ' + n + ')' };
       } }
   ];

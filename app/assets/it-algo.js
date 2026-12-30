@@ -467,7 +467,7 @@
           const h = (k, a, b, c) => { if (!k) return; h(k - 1, a, c, b); if (moves.length < 1100) moves.push([k, a, c]); h(k - 1, b, a, c); };
           h(n, 'A', 'B', 'C');
           const total = Math.pow(2, n) - 1;
-          return { ans: TF('t.moves.7cc4a6', '{0} moves', '{0} 回', A.groupText(String(total))), sub: '(2^' + n + ' − 1)', steps: moves.slice(0, 64).map(([k, a, c]) => TF('t.disc.3b46ca', 'disc {0}: {1} → {2}', '円盤 {0}：{1} → {2}', k, a, c)).concat(total > 64 ? [TF('t.more.27ba33', '… {0} more', '…あと {0} 回', A.groupText(String(total - 64)))] : []), answer: 'Hanoi ' + n + ': ' + total };
+          return { val: H.valueFor(total), ans: TF('t.moves.7cc4a6', '{0} moves', '{0} 回', A.groupText(String(total))), sub: '(2^' + n + ' − 1)', steps: moves.slice(0, 64).map(([k, a, c]) => TF('t.disc.3b46ca', 'disc {0}: {1} → {2}', '円盤 {0}：{1} → {2}', k, a, c)).concat(total > 64 ? [TF('t.more.27ba33', '… {0} more', '…あと {0} 回', A.groupText(String(total - 64)))] : []), answer: 'Hanoi ' + n + ': ' + total };
         }
         if (v.f === 'fib') {
           let calls = 0;
@@ -477,11 +477,11 @@
           let c = [1, 1]; for (let i = 2; i <= n; i++) c.push(c[i - 1] + c[i - 2] + 1);
           const blocks = [];
           if (tree) blocks.push(binTree(toBin(tree), { label: (x) => x.v, aria: T('t.tree-of-calls.17283f', 'Tree of calls', '呼び出しの木') }));
-          return { ans: 'fib(' + n + ') = ' + A.groupText(String(fib[n])), sub: TF('t.calls-without-a-table-with.ab34d7', '({0} calls without a table, {1} with one)', '（表なしで {0} 回の呼び出し、表ありで {1} 回）', A.groupText(String(c[n])), n + 1), blocks, answer: 'fib(' + n + ') = ' + fib[n] + ', ' + c[n] + ' calls' };
+          return { val: H.valueFor(fib[n]), ans: 'fib(' + n + ') = ' + A.groupText(String(fib[n])), sub: TF('t.calls-without-a-table-with.ab34d7', '({0} calls without a table, {1} with one)', '（表なしで {0} 回の呼び出し、表ありで {1} 回）', A.groupText(String(c[n])), n + 1), blocks, answer: 'fib(' + n + ') = ' + fib[n] + ', ' + c[n] + ' calls' };
         }
         let f = 1n; const st = []; for (let i = n; i >= 1; i--) { if (st.length < 12) st.push(i + '! = ' + i + ' × ' + (i - 1) + '!'); }
         for (let i = 2n; i <= BigInt(n); i++) f *= i;
-        return { ans: n + '! = ' + clipT(A.groupText(f.toString()), 300), steps: st.concat(['0! = 1']), answer: n + '! = ' + f.toString(), copy: f.toString() };
+        return { val: H.valueFor(f), ans: n + '! = ' + clipT(A.groupText(f.toString()), 300), steps: st.concat(['0! = 1']), answer: n + '! = ' + f.toString(), copy: f.toString() };
       } },
     { k: 'big', label: T('t.o-and-time.e88a54', 'O( ) and time', '計算量と時間'),
       fields: [['n', 'n', '1000', { mode: 'numeric' }], ['s', T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), '1e9', { ph: '1e9' }]],
@@ -529,7 +529,7 @@
         const head = [T('t.item.ecdda5', 'Item', '品物')].concat(showCols ? Array.from({ length: cap + 1 }, (x, c) => String(c)) : [String(cap)]);
         const rows = r.dp.map((row, i) => ({ cells: [i ? '#' + i + ' (' + items[i - 1].w + ', ' + fmtN(items[i - 1].v) + ')' : '—'].concat(showCols ? row.map((x) => fmtN(W.back(x))) : [fmtN(W.back(row[cap]))]), cls: r.take.indexOf(i - 1) >= 0 ? 'it-one' : '' }));
         const w = r.take.reduce((s, i) => s + items[i].w, 0);
-        return { ans: TF('t.best-value.78f6a1', 'Best value {0}', '最大の価値 {0}', fmtN(W.back(r.best))), sub: TF('t.items-weight.630bd1', '(items {0}, weight {1})', '（品物 {0}、重さ {1}）', r.take.map((i) => '#' + (i + 1)).join(' ') || '—', w), blocks: [table(head, rows)], answer: 'knapsack ' + cap + ': ' + W.back(r.best) + ' (' + r.take.map((i) => i + 1).join(',') + ')' };
+        return { val: H.valueFor(W.back(r.best)), ans: TF('t.best-value.78f6a1', 'Best value {0}', '最大の価値 {0}', fmtN(W.back(r.best))), sub: TF('t.items-weight.630bd1', '(items {0}, weight {1})', '（品物 {0}、重さ {1}）', r.take.map((i) => '#' + (i + 1)).join(' ') || '—', w), blocks: [table(head, rows)], answer: 'knapsack ' + cap + ': ' + W.back(r.best) + ' (' + r.take.map((i) => i + 1).join(',') + ')' };
       } },
     { k: 'lcs', label: T('t.lcs-dp.5e235d', 'LCS (DP)', 'LCS（DP）'),
       fields: [['a', 'A', 'TOKYO2026', {}], ['b', 'B', 'KYOTO2025', {}]],
@@ -575,7 +575,7 @@
         const ed = (i) => G.V[G.E[i].u] + ' – ' + G.V[G.E[i].v] + ' (' + fmtN(G.E[i].w) + ')';
         const rows = v.w === 'prim' ? r.rows.map((x, k) => [String(k + 1), ed(x.e), TF('t.add.a7cc5a', 'add {0}', '{0} を加える', G.V[x.add])]) : r.rows.map((x, k) => ({ cells: [String(k + 1), ed(x.e), x.ok ? '✓ ' + T('t.taken.13ed36', 'taken', '採用') : '✗ ' + T('t.a-cycle.2d83c6', 'a cycle', '閉路になる')], cls: x.ok ? 'it-one' : 'it-bad-r' }));
         const other = v.w === 'prim' ? kruskal(Gw) : prim(Gw);
-        return { ans: TF('t.total-weight.ec9c36', 'Total weight {0}', '重みの合計 {0}', total), sub: TF('t.edges.368dab', '({0} edges)', '（辺 {0} 本）', r.used.length), note: [r.spanning ? '' : T('t.the-graph-is-not-connected-a.3c0a9a', 'The graph is not connected: a spanning forest', 'グラフがつながっていないので全域森になります ').trim(), back(other.total) === back(r.total) ? TF('t.the-other-method-gives-the.c880ad', 'The other method gives the same total ({0})', 'もう一方の方法でも合計は同じ（{0}）', total) : ''].filter(Boolean).join(' · '),
+        return { val: H.valueFor(total), ans: TF('t.total-weight.ec9c36', 'Total weight {0}', '重みの合計 {0}', total), sub: TF('t.edges.368dab', '({0} edges)', '（辺 {0} 本）', r.used.length), note: [r.spanning ? '' : T('t.the-graph-is-not-connected-a.3c0a9a', 'The graph is not connected: a spanning forest', 'グラフがつながっていないので全域森になります ').trim(), back(other.total) === back(r.total) ? TF('t.the-other-method-gives-the.c880ad', 'The other method gives the same total ({0})', 'もう一方の方法でも合計は同じ（{0}）', total) : ''].filter(Boolean).join(' · '),
           blocks: [table(['#', T('t.edge.8440b9', 'Edge', '辺'), T('t.action.97c89a', 'Action', '動作')], rows), block(T('t.edges-of-the-tree.989a5b', 'Edges of the tree', '木の辺'), el('div', { class: 'it-note', text: r.used.map(ed).join('; ') })), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論') + ' ›' }, () => Q.open('graph', { state: { text: v.g } }, H.A())))],
           answer: (v.w === 'prim' ? 'Prim' : 'Kruskal') + ': ' + back(r.total) + ' (' + r.used.map(ed).join(', ') + ')' };
       } },

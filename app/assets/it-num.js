@@ -634,7 +634,7 @@
         if (!raw) return null;
         if (/[A-Fa-f]/.test(raw) || /^[0-9A-Fa-f]{2}(\s+[0-9A-Fa-f]{2})+$/.test(raw)) {
           const r = unzone(raw, v.k);
-          return { ans: big(r.v), sub: '(' + (v.k === 'zoned' ? T('t.zoned.212b4f', 'zoned', 'ゾーン') : T('t.packed.7aca22', 'packed', 'パック')) + ')', answer: raw + ' = ' + big(r.v),
+          return { val: H.valueFor(r.v), ans: big(r.v), sub: '(' + (v.k === 'zoned' ? T('t.zoned.212b4f', 'zoned', 'ゾーン') : T('t.packed.7aca22', 'packed', 'パック')) + ')', answer: raw + ' = ' + big(r.v),
             steps: [v.k === 'zoned' ? T('t.each-byte-the-zone-left-and.b7c845', 'Each byte: the zone (left) and a digit (right); the zone of the last byte is the sign', '各バイト：左がゾーン部、右が数値部。最後のバイトのゾーン部が符号') : T('t.two-digits-a-byte-the-last.c56e98', 'Two digits per byte; the last half byte is the sign', '1 バイトに 2 桁、最後の半バイトが符号'),
               TF('t.digits-sign.5c4580', 'Digits {0}, sign {1}', '数字 {0}、符号 {1}', r.digits, r.v < 0n ? '−' : '+')] };
         }
@@ -702,7 +702,7 @@
           for (let i = 0; i < 20 && A.closePanel(); i++) { /* (every panel: the calculator) */ }
           A.setExpr(H.toEng(String(v.x).trim())); A.focusExpr();
         })) : null;
-        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
+        return { val: H.valueFor(ex), ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
           answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
       } },
     { k: 'abs', label: T('t.absolute-and-relative-error.cf024c', 'Absolute and relative error', '絶対誤差・相対誤差'),
@@ -720,7 +720,7 @@
         const pc = re ? await eng('(' + re.v + ') * 100') : null;
         const steps = [TF('t.absolute-error.4c5ccd', 'Absolute error = |{0} − {1}| = {2}', '絶対誤差 = |{0} − {1}| = {2}', v.a, v.t, show(ab.v, ab.approx))];
         if (re) steps.push(TF('t.relative-error.5d31c5', 'Relative error = {0} ÷ |{1}| = {2}', '相対誤差 = {0} ÷ |{1}| = {2}', show(ab.v, ab.approx), v.t, show(re.v, re.approx)));
-        return { ans: show(ab.v, ab.approx), sub: '(' + T('t.absolute-error.76084f', 'absolute error', '絶対誤差') + ')' + (re ? '; ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) + (pc ? ' (' + show(pc.v, pc.approx).replace(/^≈ /, '') + A.PCT + ')' : '') : ''),
+        return { val: H.valueFor(ab), ans: show(ab.v, ab.approx), sub: '(' + T('t.absolute-error.76084f', 'absolute error', '絶対誤差') + ')' + (re ? '; ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) + (pc ? ' (' + show(pc.v, pc.approx).replace(/^≈ /, '') + A.PCT + ')' : '') : ''),
           steps, blocks: [table(null, [[T('t.true-value.2740ad', 'True value', '真の値'), show(tv.v, tv.approx)], [T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), show(av.v, av.approx)]])],
           answer: v.a + ' ≈ ' + v.t + ': ' + T('t.absolute.da4dbf', 'absolute', '絶対') + ' ' + show(ab.v, ab.approx) + (re ? ', ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) : '') };
       } }
