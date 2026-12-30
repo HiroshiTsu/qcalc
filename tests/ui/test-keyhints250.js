@@ -23,7 +23,7 @@ const ROW = '.setting[data-key="key_hints"]';
     C.check('KH02', 'off and on in the settings', s0.n > 0 && s1.n === 0 && s1.keys === s0.keys && s1.w === s0.w && s1.h === s0.h && s1.hist > s0.hist && JSON.stringify(s2) === JSON.stringify(s0), [s0, s1, s2]);
     await settings(H); await p.locator(ROW).tap(); await sleep(300); await p.evaluate(() => window.qalcBack()); await sleep(600);
     const hold = async (t) => { const [x, y] = await T.place(t); await p.mouse.move(x, y); await p.mouse.down(); await sleep(900); await p.mouse.up(); await sleep(500); };
-    const seen = () => p.evaluate(() => [document.getElementById('expr').value, Array.from(document.querySelectorAll('.panel.open')).map((x) => x.id).join()]);
+    const seen = () => p.evaluate(() => [document.getElementById('expr').value, Array.from(document.querySelectorAll('.panel.open')).map((x) => x.textContent.slice(0, 40)).join()]);
     await hold('÷'); const h1 = await seen(); await T.key('AC'); await hold('√'); await sleep(1500); const h2 = await seen(); await p.evaluate(() => window.qalcBack()); await sleep(500);
     C.check('KH03', 'holding a key does what it did', h1[0].length > 0 && h1[0] !== '÷' && h2[1].length > 0, [h1, h2]);
     const kept = (await H.kept(['settings'])).settings; await p.reload(); await p.waitForSelector('.grid .key', { timeout: 60000 }); await sleep(1500); const s4 = await look(p);
