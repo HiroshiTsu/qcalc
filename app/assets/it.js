@@ -132,12 +132,29 @@
   const msgEl = () => el('div', { class: 'geo-msg it-msg', role: 'alert' });
   // (the review of 12-06, 3) beside every answer: Copy, Keep in the history (a line with the tool's mark, what was put in and the answer; a
   // tap on it opens the tool so), To the notes; a table also as a table, into the notes as a table and as a CSV file (Pro, as elsewhere)
+  // ((2.5.0, T-3, D-244 no. 11) the value of an answer for the next calculation (#n of the line kept): of a fraction { n, d }, a whole number, what the
+  // engine gave { v, approx } or a number of the computer; unit: one the engine knows (B, bit, s, ms, ns, TB), kept with it. The first number of the answer, with all the
+  // digits it was worked out with, not those shown. null: none (an address, a word, a table)
+  const VALUE_UNIT = /^(?:(?:[kMGTPE]i?)?B|bit|s|ms|µs|ns|min|h)$/;
+  function valueFor(x, unit) {
+    let t = '', approx = false;
+    if (x === null || x === undefined) return null;
+    if (typeof x === 'bigint') t = String(x);
+    else if (typeof x === 'number') { t = String(x); approx = !Number.isSafeInteger(x); }
+    else if (typeof x.d === 'bigint') t = x.n + (x.d === 1n ? '' : '/' + x.d);
+    else if (x.v !== undefined) { t = String(x.v); approx = !!x.approx; }
+    t = t.replace('−', '-').replace('e', 'E').replace('E+', 'E');
+    if (t.length > 2000 || !t.split('/').every((k) => NUMS.parseDec(k))) return null;
+    const u = String(unit || '').trim().replace(/^K(?=i?B$)/, 'k');
+    if (u && !VALUE_UNIT.test(u)) return null;
+    return { v: u ? (t.includes('/') ? '(' + t + ')' : t) + ' ' + (u === 'B' ? 'byte' : u) : t, approx };
+  }
   function answerBar(o) {
     const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
     const ans = () => (o.answer ? o.answer() : o.text());
     const row = el('div', { class: 'it-abar', role: 'group', 'aria-label': T('t.use-the-answer.d84d33', 'Use the answer', '答えを使う') },
       b(T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
-      b(T('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state() })),
+      b(T('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state(), num: (o.val && o.val()) || null })),
       b(T('t.to-the-notes.a88132', 'To the notes', '計算メモへ'), () => A.toMemo((o.memo ? o.memo() : ['# ' + o.input(), '# = ' + ans()]).map((l) => String(l).replace(/\n/g, ' ')), o.title || '')));
     if (o.table) row.append(
       b(T('t.copy-as-a-table.90c99c', 'Copy as a table', '表としてコピー'), () => { const t = o.table(); A.copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
@@ -864,7 +881,7 @@
         } else ansV.textContent = setText(v);
         const exDom = setDom(tree);
         out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, exDom), el('span', { class: 'it-ans-eq', text: ' = ' }), ansV)),
-          answerBar({ tool: 'sets', input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('t.sets.2ab262', 'Sets', '集合') }));
+          answerBar({ tool: 'sets', val: () => (oneNum(v) === undefined ? null : { v: oneNum(v), approx: false }), input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('t.sets.2ab262', 'Sets', '集合') }));
         if (isSet(v)) out.append(el('div', { class: 'it-note', text: TF('t.elements.d2aef1', '{0} elements', '要素の数：{0}', v.set.size) }));
         const uv = setUniverse(D.defs, tree);
         if (uv.made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: uv.lits ? T('t.there-is-no-u-the-complement.b59d60', 'There is no U: the complement is taken in the union of the sets above and those written in the expression', 'U がないので、補集合は上の集合と式に書いた集合すべての和集合の中で考えました') : T('t.there-is-no-u-the-complement.cc151c', 'There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
@@ -4086,7 +4103,7 @@
             thm += ' ' + (ok ? TF('t.2-the-sound-is-kept.b79fd6', '{0} > 2 × {1} = {2}: the sound is kept.', '{0} > 2 × {1} = {2} なので、音は保たれます。', hz(f), hz(fm), hz(twice)) : TF('t.2-too-low-the-high-sounds.631676', '{0} ≤ 2 × {1} = {2}: too low, the high sounds turn into other sounds (aliasing).', '{0} ≤ 2 × {1} = {2} なので低すぎます。高い音は別の音になります（エイリアシング）。', hz(f), hz(fm), hz(twice)));
           }
           const pcmIn = () => inF.value + ', ' + inN.value + ' bit, ' + inC.value + ' ch, ' + inT.value + (inM.value.trim() ? ', fmax ' + inM.value : '');
-          out.append(block(T('t.amount-of-data.a5cba5', 'Amount of data', 'データ量'), ans, answerBar({ tool: 'pcm', input: pcmIn, text: () => ans.textContent.replace(/\s+/g, ' ').trim(), answer: () => N(bytes) + ' B = ' + N(total) + ' bit', state: () => ({ f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value }), title: 'PCM',
+          out.append(block(T('t.amount-of-data.a5cba5', 'Amount of data', 'データ量'), ans, answerBar({ tool: 'pcm', val: () => valueFor(bytes, 'B'), input: pcmIn, text: () => ans.textContent.replace(/\s+/g, ' ').trim(), answer: () => N(bytes) + ' B = ' + N(total) + ' bit', state: () => ({ f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value }), title: 'PCM',
             memo: () => ['# PCM: ' + pcmIn()].concat(steps.map((x) => '# ' + x)), table: () => ({ head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: [[T('t.amount-of-data.a5cba5', 'Amount of data', 'データ量'), N(bytes) + ' B = ' + N(total) + ' bit']].concat(rows), title: 'PCM', name: 'pcm' }) })),
             block(T('t.steps.cdde4f', 'Steps', '途中式'), el('ol', { class: 'it-steps3' }, ...steps.map((x) => el('li', { text: x })))),
             block('', table(null, rows)),
@@ -5953,7 +5970,7 @@
       if (barLabel(ansT)) ansEl.replaceChildren(el('span', { 'aria-hidden': 'true' }, ...ansEl.childNodes), forReader(notText(ansT)));
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansT, answer: () => tidyEq(r.answer || ansT),
-        state: () => ({ m: m.k, v }), memo: r.memo ? () => r.memo : undefined, table: r.table ? () => r.table : undefined, title: m.label })));
+        val: () => r.val, state: () => ({ m: m.k, v }), memo: r.memo ? () => r.memo : undefined, table: r.table ? () => r.table : undefined, title: m.label })));
       if (r.note) out.append(el('div', { class: 'it-note', text: tidyEq(r.note) }));
       if (r.steps && r.steps.length) out.append(stepsFold(r.steps, r.stepsTitle));
       for (const b of r.blocks || []) if (b) out.append(b);
@@ -6109,7 +6126,7 @@
     if (arg && arg.state && p.setState) p.setState(arg.state);
     return p;
   }
-  window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
+  window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, valueFor, oneLine, svg, num, keep, kept,
     toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 

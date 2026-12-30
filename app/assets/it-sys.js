@@ -310,7 +310,7 @@
         const rr = rho.approx ? null : rDec(rho.v), om = rr ? rs(sub(ONE, rr)) : S(1 - r);
         const tblRows = Array.from({ length: 8 }, (z, n) => [String(n), rr ? rs(mul(sub(ONE, rr), pw(rr, n))) : S((1 - r) * r ** n, 5)]);
         tblRows.push(['≥ 8', rr ? rs(pw(rr, 8)) : S(r ** 8, 5)]);
-        return { ans: 'Wq = ' + show(wq.v, wq.approx) + U, sub: '(W = ' + show(w.v, w.approx) + U + ', ρ = ' + R_ + ')',
+        return { val: H.valueFor(wq, u), ans: 'Wq = ' + show(wq.v, wq.approx) + U, sub: '(W = ' + show(w.v, w.approx) + U + ', ρ = ' + R_ + ')',
           note: TF('t.people-waiting-lq-in-the.a90485', 'People waiting Lq = {0}, in the system L = {1}; the probability of waiting = ρ', '待っている人数 Lq = {0}、系内の人数 L = {1}、待たされる確率 = ρ', show(Lq.v, Lq.approx), show(L.v, L.approx)),
           steps: [byInterval ? TF('t.ts-the-mean-interval.baf0b5', 'ρ = Ts ÷ the mean interval = {0} ÷ {1} = {2}', 'ρ = Ts ÷ 平均到着間隔 = {0} ÷ {1} = {2}', v.ts, v.lam, R_) : TF('t.ts.8aa29e', 'ρ = λ × Ts = {0} × {1} = {2}', 'ρ = λ × Ts = {0} × {1} = {2}', v.lam, v.ts, R_),
             TF('t.wq-1-ts.c057df', 'Wq = ρ/(1 − ρ) × Ts = {0}/{1} × {2} = {3}', 'Wq = ρ/(1 − ρ) × Ts = {0}/{1} × {2} = {3}', R_, om, show(ts.v, ts.approx) + U, show(wq.v, wq.approx) + U),
@@ -349,7 +349,7 @@
         if (a < cc) notes.push(TF('t.erlang-c-waiting-m-m-c.9321fc', 'Erlang C (waiting, M/M/c): {0}', 'アーラン C（待たされる確率、M/M/c）：{0}', S(C, 5)) + (tsS !== null ? ' · ' + TF('t.mean-wait-wq.b1c496', 'mean wait Wq = {0}', '平均待ち時間 Wq = {0}', tShow(C * tsS / (cc - a))) : ''));
         else notes.push(TF('t.a-c-with-a-queue-m-m-c-the.a7008b', 'A ≥ c: with a queue (M/M/c) the wait grows without end', 'A ≥ c：待つとき（M/M/c）は待ち行列が限りなく延びます'));
         if (chk) notes.push(TF('t.the-engine-b.e351a1', 'The engine: B = {0}', 'エンジン：B = {0}', show(chk.v, chk.approx)));
-        return { ans: 'B = ' + S(B, 6), sub: '(' + pc(B, 4) + '; c = ' + cc + ', A = ' + S(a) + ' erl)', note: notes.join(' · '),
+        return { val: H.valueFor(B), ans: 'B = ' + S(B, 6), sub: '(' + pc(B, 4) + '; c = ' + cc + ', A = ' + S(a) + ' erl)', note: notes.join(' · '),
           steps: [TF('t.b-0-1-b-k-a-b-k-1-k-a-b-k-1.f8614e', 'B(0) = 1; B(k) = A·B(k−1) ÷ (k + A·B(k−1)), A = {0}', 'B(0) = 1、B(k) = A・B(k−1) ÷ (k + A・B(k−1))、A = {0}', S(a)), TF('t.b-1-b-2-b.08990b', 'B(1) = {0}, B(2) = {1}, …, B({2}) = {3}', 'B(1) = {0}、B(2) = {1}、…、B({2}) = {3}', S(erlangB(1, a), 5), S(erlangB(2, a), 5), cc, S(B, 6))],
           blocks: [table(['c', 'B (' + T('t.loss.c9279f', 'loss', '呼損') + ')', 'C (' + T('t.wait.daaad3', 'wait', '待ち') + ')'], rows)], answer: 'Erlang B(c = ' + cc + ', A = ' + S(a) + ') ' + eqv(S(B, 6)) + (cNeed !== null ? '; c for ≤ ' + pc(tgt, 4) + ': ' + cNeed : ''),
           table: { head: ['c', 'B', 'C'], rows: rows.map((r) => r.cells), title: 'Erlang A = ' + S(a) } };
@@ -382,7 +382,7 @@
           const okc = all.r ? all.r.n === f.n && all.r.d === f.d : all.rf !== undefined ? Math.abs(all.rf - num(f)) < 1e-12 : null;
           note = okc === null ? TF('t.not-checked-over-all-states.27ab69', 'Not checked over all states (more than {0} devices)', 'すべての状態では確かめていません（装置が {0} 個より多い）', 20) : okc ? TF('t.checked-over-all-states-of.4dfcfd', 'Checked over all {0} states of the {1} devices', '{1} 個の装置の全 {0} 状態で確かめました', 2 ** all.N, all.N) : 'CHECK FAILED';
         }
-        return { ans: T('t.availability.681b5b', 'Availability', '稼働率') + ' = ' + ans, sub: '(' + pc(shared.length ? (all.r ? num(all.r) : all.rf) : num(f), 6) + ')', note, steps, stepsTitle: shared.length ? T('t.over-all-the-states.987828', 'Over all the states', 'すべての状態で') : T('t.from-the-inside-out.fc1605', 'From the inside out', '内側から順に'),
+        return { val: H.valueFor(shared.length ? all.r || all.rf : f), ans: T('t.availability.681b5b', 'Availability', '稼働率') + ' = ' + ans, sub: '(' + pc(shared.length ? (all.r ? num(all.r) : all.rf) : num(f), 6) + ')', note, steps, stepsTitle: shared.length ? T('t.over-all-the-states.987828', 'Over all the states', 'すべての状態で') : T('t.from-the-inside-out.fc1605', 'From the inside out', '内側から順に'),
           blocks: [relDraw(e)], answer: T('t.availability.681b5b', 'Availability', '稼働率') + ' ' + relSrc(e) + ' ' + eqv(ans) };
       } },
     { k: 'mtbf', label: 'MTBF, MTTR',
@@ -420,7 +420,7 @@
           if (ctx.stale()) return null;
           if (rt) steps.push(TF('t.r-h-e-t-e.f507f2', 'R({0} h) = e^(−λt) = e^(−{0}/{1}) = {2}', 'R({0} h) = e^(−λt) = e^(−{0}/{1}) = {2}', rs(t), rs(mtbfS), show(rt.v, rt.approx)));
         }
-        return { ans: T('t.availability.681b5b', 'Availability', '稼働率') + ' = ' + rs(Atot), sub: '(' + pc(num(Atot), 6) + ')',
+        return { val: H.valueFor(Atot), ans: T('t.availability.681b5b', 'Availability', '稼働率') + ' = ' + rs(Atot), sub: '(' + pc(num(Atot), 6) + ')',
           note: [TF('t.down-a-year.015a2a', 'Down {0} a year', '1 年に {0} 停止', tShow(num(down) * 3600)), As.length > 1 ? TF('t.mtbf-of-the-series-h.f03dc5', 'MTBF of the series: {0} h', '直列の MTBF：{0} h', rs(mtbfS)) : '', rt ? TF('t.reliability-r-t.670601', 'Reliability R(t) = {0}', '信頼度 R(t) = {0}', show(rt.v, rt.approx)) : ''].filter(Boolean).join(' · '),
           steps, answer: T('t.availability.681b5b', 'Availability', '稼働率') + ' ' + eqv(rs(Atot)) };
       } },
@@ -463,7 +463,7 @@
         let note = '';
         if (String(v.n || '').trim()) { const n = rIn(v.n, T('t.instructions.ed58f2', 'Instructions', '命令数'), { min: 0 }); const tp = mul(n, tins); note = TF('t.the-program.541f79', 'The program: {0} × {1} = {2}', 'プログラムの実行時間：{0} × {1} = {2}', big(num(n)), tShow(num(tins)), tShow(num(tp))); steps.push(note); }
         if (!hasU(ft)) note = [note, TF('t.the-frequency-was-taken-in.cfd50f', 'The frequency was taken in Hz (type the unit: 2 GHz)', '周波数は Hz として読みました（単位を付けてください：2 GHz）')].filter(Boolean).join(' · ');
-        return { ans: 'MIPS = ' + (chk ? show(chk.v, chk.approx) : rs(mips)), sub: '(CPI = ' + rs(cpi) + ', ' + T('t.an-instruction.2f6b1d', 'an instruction', '1 命令') + ' ' + tShow(num(tins)) + ')', note, steps,
+        return { val: H.valueFor(chk || mips), ans: 'MIPS = ' + (chk ? show(chk.v, chk.approx) : rs(mips)), sub: '(CPI = ' + rs(cpi) + ', ' + T('t.an-instruction.2f6b1d', 'an instruction', '1 命令') + ' ' + tShow(num(tins)) + ')', note, steps,
           blocks: rows.length ? [table([T('t.instruction.d2bbe0', 'Instruction', '命令'), T('t.ratio.794f65', 'Ratio', '割合'), T('t.cycles.97f064', 'Cycles', 'サイクル数'), T('t.ratio-cycles.8f62e4', 'Ratio × cycles', '割合 × サイクル数')], rows.concat([[T('t.total.b25928', 'Total', '合計'), '100%', '', rs(cpi)]]))] : [],
           answer: 'CPI ' + eqv(rs(cpi)) + ', MIPS ' + eqv(chk ? show(chk.v, chk.approx) : rs(mips)) };
       } },
@@ -497,7 +497,7 @@
           steps.push(note);
         }
         const pts = []; for (let x = 0; x <= 1.0001; x += 0.05) pts.push([x, x * num(tc) + (1 - x) * num(miss)]);
-        return { ans: T('t.effective-access-time.255800', 'Effective access time', '実効アクセス時間') + ' = ' + rs(te) + ' ns', note, steps,
+        return { val: H.valueFor(te, 'ns'), ans: T('t.effective-access-time.255800', 'Effective access time', '実効アクセス時間') + ' = ' + rs(te) + ' ns', note, steps,
           blocks: [chart([{ pts, c: 2 }, { pts: [[num(h), num(te)]], marks: true, noline: true, c: 6 }], { y0: 0, xl: T('t.hit-rate.568292', 'hit rate', 'ヒット率'), yl: 'ns', aria: T('t.access-time-against-the-hit.8e41af', 'Access time against the hit rate', 'ヒット率とアクセス時間') })],
           answer: T('t.effective-access-time.255800', 'Effective access time', '実効アクセス時間') + ' ' + eqv(rs(te)) + ' ns' };
       } },
@@ -517,7 +517,7 @@
         const steps = [TF('t.a-rotation-60-ms-the-average.9b40f4', 'A rotation: 60 ÷ {0} = {1} ms; the average latency is half: {2} ms', '1 回転：60 ÷ {0} = {1} ms、平均回転待ち時間はその半分：{2} ms', rs(rpm), rs(rot), rs(lat)),
           v.by === 'rate' ? TF('t.transfer-b-mb-s-ms.f94c1f', 'Transfer: {0} B ÷ {1} MB/s = {2} ms', '転送：{0} B ÷ {1} MB/s = {2} ms', rs(sz), rs(tr), rs(xfer)) : TF('t.transfer-ms-ms.93ef8f', 'Transfer: {0} ÷ {1} × {2} ms = {3} ms', '転送：{0} ÷ {1} × {2} ms = {3} ms', rs(sz), rs(tr), rs(rot), rs(xfer)),
           TF('t.ms.82dcd5', '{0} + {1} + {2} = {3} ms', '{0} + {1} + {2} = {3} ms', rs(seek), rs(lat), rs(xfer), rs(tot))];
-        return { ans: T('t.average-access-time.9cca1d', 'Average access time', '平均アクセス時間') + ' = ' + rs(tot) + ' ms', sub: TF('t.seek-latency-transfer.d29124', '(seek {0} + latency {1} + transfer {2})', '（シーク {0} + 回転待ち {1} + 転送 {2}）', rs(seek), rs(lat), rs(xfer)), steps,
+        return { val: H.valueFor(tot, 'ms'), ans: T('t.average-access-time.9cca1d', 'Average access time', '平均アクセス時間') + ' = ' + rs(tot) + ' ms', sub: TF('t.seek-latency-transfer.d29124', '(seek {0} + latency {1} + transfer {2})', '（シーク {0} + 回転待ち {1} + 転送 {2}）', rs(seek), rs(lat), rs(xfer)), steps,
           answer: T('t.average-access-time.9cca1d', 'Average access time', '平均アクセス時間') + ' ' + eqv(rs(tot)) + ' ms' };
       } },
     { k: 'raid', label: 'RAID',
@@ -564,7 +564,7 @@
           for (let d = 0; d < nd; d++) { s.append(svg('rect', { x: 4 + d * 46, y: 22 + row * 24, width: 42, height: 20, rx: 3, class: 'it-raid-' + cells[d][1] }), svg('text', { x: 25 + d * 46, y: 36 + row * 24, 'text-anchor': 'middle', class: 'it-raid-t' }, cells[d][0])); }
         }
         for (let d = 0; d < nd; d++) s.append(svg('text', { x: 25 + d * 46, y: 14, 'text-anchor': 'middle', class: 'it-raid-h' }, '#' + (d + 1)));
-        return { ans: T('t.usable.af46aa', 'Usable', '使える容量') + ' ' + rs(cap) + (un ? ' ' + un : ''), sub: TF('t.failures-allowed.b60300', '({0} × {1}: {2}; failures allowed: {3})', '（{0} × {1}：{2}、壊れてよい台数：{3}）', n, v.size, pc(dataDisks / n, 4), fail), note: [avNote, n > 12 ? TF('t.the-first-disks-drawn.fbedb6', 'The first {0} disks drawn', '最初の {0} 台を描いています', 12) : ''].filter(Boolean).join(' · '), steps,
+        return { val: H.valueFor(cap, un), ans: T('t.usable.af46aa', 'Usable', '使える容量') + ' ' + rs(cap) + (un ? ' ' + un : ''), sub: TF('t.failures-allowed.b60300', '({0} × {1}: {2}; failures allowed: {3})', '（{0} × {1}：{2}、壊れてよい台数：{3}）', n, v.size, pc(dataDisks / n, 4), fail), note: [avNote, n > 12 ? TF('t.the-first-disks-drawn.fbedb6', 'The first {0} disks drawn', '最初の {0} 台を描いています', 12) : ''].filter(Boolean).join(' · '), steps,
           blocks: [el('div', { class: 'it-tw' }, s)], answer: 'RAID ' + lv + ' ' + n + ' × ' + v.size + ': ' + rs(cap) + ' ' + un };
       } },
     { k: 'xfer', label: T('t.transfer-time.4efc2f', 'Transfer time', '伝送時間'),
@@ -582,7 +582,7 @@
         const t = await eng('(' + sz.v + ')*8/((' + sp.v + ')*(' + ef.n + '/' + ef.d + '))');
         if (ctx.stale() || !t) return null;
         const bitsE = Number(sz.v) * 8, eff = Number(sp.v) * num(ef);
-        return { ans: 't = ' + show(t.v, t.approx) + ' s', sub: Number(t.v) >= 60 ? '(' + tShow(Number(t.v)) + ')' : '',
+        return { val: H.valueFor(t, 's'), ans: 't = ' + show(t.v, t.approx) + ' s', sub: Number(t.v) >= 60 ? '(' + tShow(Number(t.v)) + ')' : '',
           steps: [TF('t.b-bit.86454c', '{0} = {1} B = {2} bit', '{0} = {1} B = {2} bit', v.size, big(Number(sz.v)), big(bitsE)), TF('t.effective-speed-bit-s-bit-s.e6f18d', 'Effective speed = {0} bit/s × {1} = {2} bit/s', '実効速度 = {0} bit/s × {1} = {2} bit/s', big(Number(sp.v)), pc(num(ef), 4), big(eff)), TF('t.t-s.e25a44', 't = {0} ÷ {1} = {2} s', 't = {0} ÷ {1} = {2} s', big(bitsE), par(big(eff)), show(t.v, t.approx))],
           answer: v.size + ' @ ' + v.speed + ' × ' + pc(num(ef), 4) + ': ' + show(t.v, t.approx) + ' s' };
       } },
@@ -599,7 +599,7 @@
         const u = await eng('(' + sz.v + ')*8*(' + cn.v + ')/(' + sp.v + ')'), ts = await eng('(' + sz.v + ')*8/(' + sp.v + ')');
         if (ctx.stale() || !u || !ts) return null;
         const x = Number(u.v), bps = Number(sz.v) * 8 * Number(cn.v);
-        return { ans: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' = ' + pc(x, 6), sub: '(' + show(u.v, u.approx) + ')',
+        return { val: H.valueFor(u), ans: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' = ' + pc(x, 6), sub: '(' + show(u.v, u.approx) + ')',
           note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100%: the line cannot carry it (messages pile up)', '100% 以上：回線で送りきれません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
           steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits per second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
           blocks: x < 1 ? [linkBtn(T('t.waiting-time-with-m-m-1.558d8a', 'Waiting time with M/M/1', 'M/M/1 で待ち時間'), () => Q.open('sysperf', { state: { m: 'mm1', v: { lam: (hasU(ct) ? v.cnt : v.cnt + '/s'), ts: A.toDisplay(ts.v) + ' s' } } }, H.A()))] : [],
@@ -666,7 +666,7 @@
           steps.push(TF('t.compression-b.65646a', '÷ {0} (compression) = {1} B', '÷ {0}（圧縮）= {1} B', rs(k), rs(total)));
         }
         const tb = num(total);
-        return { ans: rs(total) + ' B', sub: '(' + bShow(tb).replace(/^[^(]*\(|\)$/g, '') + ')', note: rate ? TF('t.bit-rate-mbit-s.66fe35', 'Bit rate {0} Mbit/s', 'ビットレート {0} Mbit/s', S(num(rate) / 1e6, 6)) : '', steps,
+        return { val: H.valueFor(total, 'B'), ans: rs(total) + ' B', sub: '(' + bShow(tb).replace(/^[^(]*\(|\)$/g, '') + ')', note: rate ? TF('t.bit-rate-mbit-s.66fe35', 'Bit rate {0} Mbit/s', 'ビットレート {0} Mbit/s', S(num(rate) / 1e6, 6)) : '', steps,
           blocks: [linkBtn(T('t.sound-pcm.17b123', 'Sound: PCM', '音：PCM'), () => Q.open('pcm', {}, H.A()))], answer: v.w + '×' + v.h + (still ? '' : ' ' + v.fps + ' fps ' + v.sec + ' s') + ': ' + rs(total) + ' B (' + S(tb / 1e6, 6) + ' MB)' };
       } }
   ];

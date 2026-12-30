@@ -120,6 +120,8 @@ ui toolunits250
 ui typedforms250
 # ((2.5.0, T-2, D-244 no. 10) what is wrong with a graph, over the picture; the picture of before pale)
 ui graphsays250
+# ((2.5.0, T-3, D-244 no. 11) the numeric answers of the tools of IT are values for #n)
+ui itvalue250
 run signs node tests/ci/counted.mjs tests/symbols/dict-examples.mjs "$BASE"
 # ((2.3.2) no job had run these: the tools of IT beside the app (shortest paths, floating point, and values at random worked out by Python), the examples of the dictionary of signs)
 run itgraph node tests/ci/counted.mjs tests/it-review/graph.cjs

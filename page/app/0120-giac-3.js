@@ -228,8 +228,10 @@
     if (!r) return;
     vibrate(); focusExpr();
     exprEl.setSelectionRange(r[0], r[1]); lastNumEl.hidden = true;
-    const n = mlOn() && !editTarget && /[\d.,{}]+$/.exec(ML.el.getValue('latex')); // (the textbook input: each figure and the point is one place)
-    if (n) ML.el.selection = { ranges: [[ML.el.lastOffset - n[0].replace(/[{}]/g, '').length, ML.el.lastOffset]] };
+    if (!mlOn() || editTarget) return;
+    let n = 0; // (the textbook input: each figure and the point is one place)
+    for (const c of Array.from(ML.el.getValue('latex')).reverse()) if (/[\d.,]/.test(c)) n++; else if (!'{}'.includes(c)) break;
+    if (n) ML.el.selection = { ranges: [[ML.el.lastOffset - n, ML.el.lastOffset]] };
   });
   // (no room for all: "Variables 3" gives its place while the number is typed, then the words are cut short)
   function lastNumRoom() {
@@ -1420,7 +1422,7 @@
     if (mcols === 2) more.push(['m-plot', tr('t.draw-the-rows-as-points-2d.161b74', 'Draw the rows as points (2D graph)', '各行を点としてグラフに描く（2D）')]);
     else if (mcols === 3) more.push(['m-plot', tr('t.draw-the-rows-as-points-3d.339072', 'Draw the rows as points (3D graph)', '各行を点としてグラフに描く（3D）')]);
     const asked = h.tool ? sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
-      ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
+      ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ...(h.input ? [['ins-ref', trf('t.insert-this-line-by-its.67b5f2', 'Insert #{0} (this line by its number)', '#{0} を式に入れる（番号でこの行を使う）', h.n)]] : []), ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result, false, true), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],

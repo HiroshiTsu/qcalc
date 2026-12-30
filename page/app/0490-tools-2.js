@@ -905,11 +905,11 @@
     ['gpa', tr('t.weighted-average-of-grades.98daf9', 'Weighted average of grades (GPA)', '成績の加重平均（GPA）'), tr('t.grade-credits-added-up.b51c2a', '(grade × credits, added up) ÷ credits in all', '（評価 × 単位数 の合計）÷ 単位数の合計'), '(4 × 2 + 3 × 3) / (2 + 3)',
       'gpa|grade point|weighted average|加重平均|評定平均|notendurchschnitt|promedio ponderado|moyenne pondérée|media ponderata|média ponderada|ipk|rata-rata tertimbang|학점|가중 평균|가중평균|學分|加權平均|績點']
   ];
-  function typedForms(q, matches, tools) {
+  Bridge.typedForms = (q, matches, tools) => {
     const said = toolNorm(q).replace(/['’]/g, ' '), at = (w) => (/^[\p{Script=Latin}\d\s-]+$/u.test(w) ? (' ' + said + ' ').includes(' ' + w + ' ') : said.includes(w));
     const hit = TYPED_FORMS().filter(([, name, note, , words]) => (tools ? words.split('|').some((w) => toolNorm(w) === toolNorm(q)) : matches(['', '', '', name, note, words], q) || words.split('|').some((w) => at(toolNorm(w)))));
     if (!hit.length) return null;
     return el('div', { class: 'card typed-forms' }, el('div', { class: 'form-hint', text: tr('t.it-can-be-typed-a-tap-puts.9bb38b', 'It can be typed. A tap puts this in the input field; change the numbers to yours:', '式で計算できます。押すと入力欄に入るので、数を自分の値に変えてください：') }),
       ...hit.slice(0, 4).map(([id, name, note, expr]) => tapButton({ class: 'ex-row', 'data-form': id }, () => useExample(expr.replace(/□$/, '')))
         .appendChild(el('span', { class: 'ex-note', text: name })).parentNode.appendChild(el('span', { class: 'mono ex-expr', text: toDisplay(expr) })).parentNode.appendChild(el('span', { class: 'ex-note', text: note })).parentNode));
-  }
+  };

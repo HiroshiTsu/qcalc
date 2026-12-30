@@ -692,7 +692,7 @@
         const steps = [TF('t.bytes.a2c45e', '{0} = {1} bytes', '{0} = {1} バイト', v.x.trim(), exact ? G(bytes.toString()) : fracShow(b.n, b.d))];
         if (k > 0) steps.push(TF('t.1000-1024-more.254ef3', '1000^{0} = {1}, 1024^{0} = {2}: {3}% more', '1000^{0} = {1}、1024^{0} = {2}：{3}% 多い', k, G((1000n ** BigInt(k)).toString()), G((1024n ** BigInt(k)).toString()), S0((1.024 ** k - 1) * 100, 4)));
         const note = chk === null ? '' : chk ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : T('t.the-engine-gives-another.1cab68', 'The engine gives another value', 'エンジンの値と違います');
-        return { ans, note, steps, blocks: [table(head, rows)], answer: ans, table: { head, rows, title: T('t.kb-and-kib.90bcd0', 'KB and KiB', 'KB と KiB') } };
+        return { val: H.valueFor(b, 'B'), ans, note, steps, blocks: [table(head, rows)], answer: ans, table: { head, rows, title: T('t.kb-and-kib.90bcd0', 'KB and KiB', 'KB と KiB') } };
       } },
     { k: 'backup', label: T('t.backup-time.81557a', 'Backup time', 'バックアップ時間'),
       fields: [['size', T('t.data.e5e429', 'Data', 'データ量'), '4 TB', {}], ['chg', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'), '3%', {}], ['rate', T('t.throughput.fc65cf', 'Throughput', 'スループット'), '400 MB/s', {}],
@@ -780,7 +780,7 @@
         const nines = down > 0 ? -Math.log10(downOf(av, 1)) : Infinity;
         const head = [T('t.period.170a28', 'Period', '期間'), T('t.allowed-downtime.117519', 'Allowed downtime', '許される停止時間'), T('t.minutes.092f99', 'Minutes', '分')];
         const ans = TF('t.availability.e789e2', 'Availability {0}', '稼働率 {0}', pc(av, 8));
-        return { ans, sub: TF('t.a-year-down.a4720f', '(down {0} a year)', '（年 {0} 停止）', hms(downOf(av, 365 * 86400))), note: [Number.isFinite(nines) ? TF('t.nines.0daf8a', '{0} nines', '{0} ナイン', S0(nines, 3)) : T('t.no-downtime-at-all.3f2cc3', 'No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
+        return { val: H.valueFor(av), ans, sub: TF('t.a-year-down.a4720f', '(down {0} a year)', '（年 {0} 停止）', hms(downOf(av, 365 * 86400))), note: [Number.isFinite(nines) ? TF('t.nines.0daf8a', '{0} nines', '{0} ナイン', S0(nines, 3)) : T('t.no-downtime-at-all.3f2cc3', 'No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
           blocks: [table(head, rows), linkBtn(T('t.parallel-and-k-of-n.e85de5', 'Parallel and k of n: availability', '並列・n 台中 k 台：稼働率'), () => openTool('sysperf', { m: 'rel' }))],
           answer: ans + '; ' + rows.map((r) => r[0] + ' ' + r[1]).join(LJ()), table: { head, rows, title: T('t.sla-and-downtime.dd28cb', 'SLA and downtime', 'SLA と停止時間') } };
       } },
@@ -830,7 +830,7 @@
         s.append(svg('line', { x1: PL, x2: PR, y1: Y(tgt), y2: Y(tgt), class: 'it-ch-l c5' }), svg('line', { x1: PL, x2: PL + 14, y1: 9, y2: 9, class: 'it-ch-l c5' }), svg('text', { x: PL + 18, y: 12, class: 'it-ch-t' }, tl),
           svg('text', { x: PL, y: 145, class: 'it-ch-t' }, 'c · ' + (v.goal === 'sl' ? T('t.share-served-in-time.e19309', 'share served in time', '時間内の割合') : v.goal === 'wq' ? T('t.mean-wait.353abb', 'mean wait', '平均待ち時間') : T('t.chance-of-waiting.cf7569', 'chance of waiting', '待つ確率'))));
         const ans = TF('t.servers.bd6e92', '{0} servers', '{0} 台', c);
-        return { ans: el('span', { 'data-lk': 'c' + c, tabindex: '0', text: ans }), sub: '(A = ' + S0(Aa, 5) + ', ρ = ' + S0(best.rho, 4) + ')',
+        return { val: H.valueFor(c), ans: el('span', { 'data-lk': 'c' + c, tabindex: '0', text: ans }), sub: '(A = ' + S0(Aa, 5) + ', ρ = ' + S0(best.rho, 4) + ')',
           note: TF('t.with-waiting-wq.c5e239', 'With {0}: waiting {1}, Wq {2}', '{0} 台：待つ確率 {1}、Wq {2}', c, S0(best.C * 100, 4) + A.PCT, hms(best.wq)) + (v.goal === 'sl' ? ', ' + TF('t.within.396dc2', '{0} within {1}', '{1} 以内 {0}', S0(best.sl * 100, 4) + A.PCT, hms(tt)) : ''), steps,
           blocks: [el('div', { class: 'it-tw' }, s), table(head, list.map((r, i) => lkRow('c' + r.c, rows[i], r.c === c ? 'it-ok' : ''))), linkBtn(T('t.erlang-b-c.987534', 'Erlang B, C', 'アーラン B・C'), () => openTool('sysperf', { m: 'erl', v: { a: S0(Aa, 8), c: String(c), tgt: '', ts: v.ts } }))],
           answer: ans + ' (A = ' + S0(Aa, 5) + ')', table: { head, rows, title: T('t.servers-needed-m-m-c.737f90', 'Servers needed (M/M/c)', '必要な台数（M/M/c）') } };
@@ -1046,7 +1046,7 @@
         const steps = [one ? 'NOT ' + binG(a, w) + ' = ' + binG(r, w) : /^(shl|shr|sar)$/.test(v.op) ? binG(a, w) + ' ' + opn + ' ' + b + ' = ' + binG(r, w) : binG(a, w) + ' ' + opn + ' ' + binG(b, w) + ' = ' + binG(r, w)];
         if (v.op === 'sar') steps.push(TF('t.2-rounded-down.cecac3', '{0} ÷ 2^{1} rounded down = {2}', '{0} ÷ 2^{1} を切り下げ = {2}', sgn(a, w), b.toString(), sgn(r, w)));
         const ans = hexW(r, w) + ' = ' + r.toString();
-        return { ans, sub: signed(r, w) !== r ? '(' + T('t.signed.07235a', 'signed', '符号付き') + ' ' + sgn(r, w) + ')' : '', note: notes.join(' · '), steps, blocks: [rowsBox, table(head, rows)], answer: (one ? 'NOT ' + hexW(a, w) : hexW(a, w) + ' ' + opn + ' ' + (/^(shl|shr|sar)$/.test(v.op) ? b.toString() : hexW(b, w))) + ' = ' + ans, table: { head, rows, title: T('t.bit-masks.fcf1da', 'Bit masks', 'ビットマスク') } };
+        return { val: H.valueFor(r), ans, sub: signed(r, w) !== r ? '(' + T('t.signed.07235a', 'signed', '符号付き') + ' ' + sgn(r, w) + ')' : '', note: notes.join(' · '), steps, blocks: [rowsBox, table(head, rows)], answer: (one ? 'NOT ' + hexW(a, w) : hexW(a, w) + ' ' + opn + ' ' + (/^(shl|shr|sar)$/.test(v.op) ? b.toString() : hexW(b, w))) + ' = ' + ans, table: { head, rows, title: T('t.bit-masks.fcf1da', 'Bit masks', 'ビットマスク') } };
       } },
     { k: 'color', label: T('t.colours-and-contrast.9fef0f', 'Colors and contrast', '色とコントラスト'),
       fields: [['fg', T('t.text-colour.d16059', 'Text color', '文字の色'), '#5f6778', {}], ['bg', T('t.background-colour.1876e3', 'Background color', '背景の色'), '#eef1f5', {}]],

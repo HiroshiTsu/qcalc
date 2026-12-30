@@ -21,3 +21,9 @@ test('FT-4 the last number, chosen with one tap', () => {
   assert.equal(of('1 + 1.234,5', true), '1 + [1.234,5]');
   for (const t of ['', '12 +', 'x2', '#12', '0xF', '(3)', 'x', "5'3", '3 x', 'pi', '12:30', '2²']) assert.equal(of(t), '', t);
 });
+test('the number at the end of a long text is looked for once (rc67-1: 250 ms at 16,000 digits before a sign)', () => {
+  const run = '7'.repeat(200000), t = performance.now();
+  for (const x of [run + 'x', run + '%x', run + ')', '1,'.repeat(50000) + 'x', '123 '.repeat(50000) + 'x', run + 'e']) { lastNumber(x); fractionTop(x); }
+  assert.ok(performance.now() - t < 1500, String(performance.now() - t));
+  assert.deepEqual([lastNumber('2514 840'), lastNumber('1234,567'), lastNumber('max(12, 345 678'), lastNumber('.5'), lastNumber('3+.')], [null, null, [8, 15], [0, 2], null]);
+});

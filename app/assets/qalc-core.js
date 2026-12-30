@@ -2692,11 +2692,19 @@ const x=before.slice(a).trimEnd();
 let n=0,one=x[0]==='(';
 for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
 return{from:a,text:one?x:'('+x+')'}}
-const numberAtEnd=(s,comma)=>(comma? /(?:(?:\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d+)(?:,\d*)?|,\d+)(?:[eEᴇ][+\-−]?\d+)?$/u:/(?:(?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eEᴇ][+\-−]?\d+)?$/u).exec(s);
+const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
+function numberFrom(s,end,comma){const point=comma?',':'.',a=digitsBack(s,end),whole=s[a-1]===point?a-1:end;
+let from=digitsBack(s,whole);
+if(from===whole)return whole<a&&a<end?whole:-1;
+for(let len=whole-from;len===3&&(comma?'. \u00a0\u202f':', \u00a0\u202f').includes(s[from-1]||'?');){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
+return from}
+function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
+const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
+return a<0?'':s.slice(a)}
 const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS.unit.includes(w));
 function lastNumber(text,comma=false){let s=text.trimEnd();
 for(let k=0;k<9;k++){const m=/([%°Ω]|°?\p{L}+[²³]?)$/u.exec(s);if(!m||(!/^[%°Ω]$/.test(m[1])&&(own(m[1])||!unitAtEnd(m[1].replace(/[²³]$/,'')))))break;s=s.slice(0,m.index).replace(/\s*[/·⋅*]?\s*$/,'')}
-const m=numberAtEnd(s,comma),a=m?s.length-m[0].length:0;
+const m=numberAtEnd(s,comma),a=s.length-m.length;
 return!m||/[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.,]/u.test(s[a-1]||'')?null:[a,s.length]}
 function topFrom(before,comma){const s=before.replace(/[ \u00a0]+$/,''),end=s.length;
 const one=(e)=>{let p=e;
@@ -2704,7 +2712,7 @@ while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
 if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
 const m=numberAtEnd(s.slice(0,p),comma);
 if(!m)return-1;
-const a=p-m[0].length,b=s[a-1]||'';
+const a=p-m.length,b=s[a-1]||'';
 if(b==='#')return a-1;
 return/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b)? -1:a};
 let a=one(end);

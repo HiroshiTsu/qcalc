@@ -210,7 +210,7 @@
         const chk = exact !== null && bits(exact) < 2000 && bits(n) < 2000 ? await engRaw('mod(' + bigFull(exact) + ';' + bigFull(n) + ')') : null;
         if (ctx.stale()) return null;
         if (chk) notes.push(chk.v === r.toString() ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : 'CHECK FAILED ' + chk.v);
-        return { ans: ex + ' mod ' + big(n) + ' = ' + big(r), note: notes.join(' · '), steps, blocks: n <= 24n ? [clock(Number(n), [Number(r)])] : [], answer: ex + ' mod ' + bigFull(n) + ' = ' + bigFull(r), copy: bigFull(r) };
+        return { val: H.valueFor(r), ans: ex + ' mod ' + big(n) + ' = ' + big(r), note: notes.join(' · '), steps, blocks: n <= 24n ? [clock(Number(n), [Number(r)])] : [], answer: ex + ' mod ' + bigFull(n) + ' = ' + bigFull(r), copy: bigFull(r) };
       } },
     { k: 'cong', label: T('t.congruences-crt.0d5186', 'Congruences, CRT', '合同式・中国剰余定理'),
       fields: [['x', T('t.congruences-one-a-line-7x-3.e0d5a7', 'Congruences, one per line (7x ≡ 3 (mod 12), x ≡ 2 (mod 5))', '合同式（1 行に 1 つ、7x ≡ 3 (mod 12)、x ≡ 2 (mod 5)）'), 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)', { multi: true, rows: 3, signs: [['≡', '≡'], ['(mod )', 'mod']] }]],
@@ -278,7 +278,7 @@
         if (ctx.stale()) return null;
         if (chk) notes.push(chk.v === g.toString() ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : 'CHECK FAILED');
         if (s0 * a0 + t0 * b0 !== g) notes.push('CHECK FAILED (Bézout)');
-        return { ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a0) + ', ' + bigFull(b0) + ') = ' + bigFull(g), copy: bigFull(g) };
+        return { val: H.valueFor(g), ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a0) + ', ' + bigFull(b0) + ') = ' + bigFull(g), copy: bigFull(g) };
       } },
     { k: 'prime', label: T('t.primes-and-factors.b8b292', 'Primes and factors', '素数判定・素因数分解'),
       fields: [['n', T('t.number-or-2-61-1.2269df', 'Number (or 2^61 − 1 …)', '数（2^61 − 1 なども）'), '360', {}]],
@@ -353,7 +353,7 @@
         }
         if (primes.length <= 2000) blocks.push(block(TF('t.the-primes.36ac76', 'The primes ({0})', '素数（{0} 個）', primes.length), mono(primes.join(' '))));
         const lnN = Math.log(n);
-        return { ans: TF('t.primes.d7bc04', 'π({0}) = {1} primes', 'π({0}) = {1} 個', S(n), S(primes.length)), sub: TF('t.the-largest.77cf41', '(the largest {0})', '（最大 {0}）', S(primes[primes.length - 1])), note: TF('t.crossing-out-with-the-primes.d3cd53', 'Crossing out with {0} (the primes up to √{1}); n ÷ ln n = {2}', '{0}（√{1} までの素数）で消す。n ÷ ln n = {2}', used.length > 12 ? used.slice(0, 12).join(', ') + ', …' : used.join(', '), S(n), S(n / lnN, 5)), blocks, answer: 'π(' + n + ') = ' + primes.length };
+        return { val: H.valueFor(primes.length), ans: TF('t.primes.d7bc04', 'π({0}) = {1} primes', 'π({0}) = {1} 個', S(n), S(primes.length)), sub: TF('t.the-largest.77cf41', '(the largest {0})', '（最大 {0}）', S(primes[primes.length - 1])), note: TF('t.crossing-out-with-the-primes.d3cd53', 'Crossing out with {0} (the primes up to √{1}); n ÷ ln n = {2}', '{0}（√{1} までの素数）で消す。n ÷ ln n = {2}', used.length > 12 ? used.slice(0, 12).join(', ') + ', …' : used.join(', '), S(n), S(n / lnN, 5)), blocks, answer: 'π(' + n + ') = ' + primes.length };
       } },
     { k: 'pow', label: T('t.power-mod-n.eb01c1', 'Power mod n', 'べき乗の mod'),
       fields: [['a', T('t.base-a.29ceca', 'Base a', '底 a'), '2', {}], ['e', T('t.exponent-e.e7b1ce', 'Exponent e', '指数 e'), '1104', {}], ['n', T('t.modulus-n.cb694b', 'Modulus n', '法 n'), '1105', {}]],
@@ -376,7 +376,7 @@
         const chk = bits(n) <= 2048 && bits(e) <= 2048 ? await engRaw('powmod(' + a + ';' + e + ';' + n + ')') : null;
         if (ctx.stale()) return null;
         if (chk) notes.push(chk.v === res.toString() && r === res ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : 'CHECK FAILED');
-        return { ans: big(a) + '^' + (bits(e) > 40 ? big(e) : e.toString()) + ' mod ' + big(n) + ' = ' + big(res), note: notes.join(' · '), steps,
+        return { val: H.valueFor(res), ans: big(a) + '^' + (bits(e) > 40 ? big(e) : e.toString()) + ' mod ' + big(n) + ' = ' + big(res), note: notes.join(' · '), steps,
           blocks: [table(['#', T('t.bit.e8835c', 'Bit', 'ビット'), T('t.squared.2634b0', 'Squared', '2 乗'), '× a'], rows), bs.length > 40 ? el('div', { class: 'it-note', text: TF('t.the-first-of-steps-shown.b8c6cc', 'The first {0} of {1} steps shown', '{1} 手のうち最初の {0} 手を表示', 40, bs.length) }) : ''].filter(Boolean),
           answer: bigFull(a) + '^' + bigFull(e) + ' mod ' + bigFull(n) + ' = ' + bigFull(res), copy: bigFull(res) };
       } },
@@ -424,7 +424,7 @@
           for (const [q] of fz.f) while (ord % q === 0n && powmod(g, ord / q, p) === 1n) ord /= q;
           note = ord === p - 1n ? TF('t.g-is-a-primitive-root-mod.894f36', 'g = {0} is a primitive root mod {1} (order {2})', 'g = {0} は mod {1} の原始根（位数 {2}）', big(g), big(p), big(ord)) : TF('t.the-order-of-g-is-not-p-1.27ee22', 'The order of g = {0} is {1}, not p − 1 = {2}: only {1} keys are possible', 'g = {0} の位数は {1}（p − 1 = {2} ではない）：鍵は {1} 通りしかない', big(g), big(ord), big(p - 1n));
         }
-        return { ans: TF('t.shared-key-k.355c8f', 'Shared key K = {0}', '共有鍵 K = {0}', big(K1)), sub: K1 === K2 ? T('t.the-same-on-both-sides.8aa39c', '(the same on both sides)', '（両者で同じ）') : 'CHECK FAILED', note, steps, answer: 'DH p = ' + bigFull(p) + ', g = ' + bigFull(g) + ': K = ' + bigFull(K1), copy: bigFull(K1) };
+        return { val: H.valueFor(K1), ans: TF('t.shared-key-k.355c8f', 'Shared key K = {0}', '共有鍵 K = {0}', big(K1)), sub: K1 === K2 ? T('t.the-same-on-both-sides.8aa39c', '(the same on both sides)', '（両者で同じ）') : 'CHECK FAILED', note, steps, answer: 'DH p = ' + bigFull(p) + ', g = ' + bigFull(g) + ': K = ' + bigFull(K1), copy: bigFull(K1) };
       } },
     { k: 'hash', label: T('t.hashing-the-ideas.06021d', 'Hashing: the ideas', 'ハッシュの考え方'),
       fields: [['a', T('t.text-1.e7d3fc', 'Text 1', '文字列 1'), 'QCalc', {}], ['b', T('t.text-2-one-letter-changed.4520b5', 'Text 2 (one letter changed)', '文字列 2（1 文字違い）'), 'QCald', {}], ['bits', T('t.bits-of-a-hash-birthday.df9888', 'Bits of a hash (birthday bound)', 'ハッシュのビット数（誕生日の上限）'), '32', { mode: 'numeric' }], ['k', T('t.items-hashed.178547', 'Items hashed', 'ハッシュする件数'), '50000', {}]],

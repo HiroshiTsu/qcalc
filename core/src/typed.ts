@@ -274,7 +274,26 @@ export function fractionTop(before: string, comma = false): { readonly from: num
   return { from: a, text: one ? x : '(' + x + ')' };
 }
 // (1 234.5 and 1,234.5 in groups; 1.2E−5 one number)
-const numberAtEnd = (s: string, comma: boolean): RegExpExecArray | null => (comma ? /(?:(?:\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d+)(?:,\d*)?|,\d+)(?:[eEᴇ][+\-−]?\d+)?$/u : /(?:(?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eEᴇ][+\-−]?\d+)?$/u).exec(s);
+const digitsBack = (s: string, i: number): number => { while (i > 0 && s[i - 1]! >= '0' && s[i - 1]! <= '9') i--; return i; };
+/** Where the number that ends at end begins, or −1: its digits in groups of three, its point, 5. and .5 too (each sign is looked at once: 20,000 digits before an x are nothing to try again and again) */
+function numberFrom(s: string, end: number, comma: boolean): number {
+  const point = comma ? ',' : '.', a = digitsBack(s, end), whole = s[a - 1] === point ? a - 1 : end;
+  let from = digitsBack(s, whole);
+  if (from === whole) return whole < a && a < end ? whole : -1;
+  for (let len = whole - from; len === 3 && (comma ? '. \u00a0\u202f' : ', \u00a0\u202f').includes(s[from - 1] || '?');) {
+    const b = digitsBack(s, from - 1);
+    len = from - 1 - b;
+    if (len < 1) break;
+    from = Math.max(b, from - 4); // (2514 840 is no number in groups: there is a digit before it, and who asks takes none)
+  }
+  return from;
+}
+/** The number at the end of a text, as it is written there; '': none. */
+function numberAtEnd(s: string, comma: boolean): string {
+  const d = digitsBack(s, s.length), e = '+-−'.includes(s[d - 1] || '?') ? d - 1 : d;
+  const from = d < s.length && 'eEᴇ'.includes(s[e - 1] || '?') ? numberFrom(s, e - 1, comma) : -1, a = from >= 0 ? from : numberFrom(s, s.length, comma);
+  return a < 0 ? '' : s.slice(a);
+}
 const unitAtEnd = (w: string): boolean => /^°[CF]$/.test(w) || isEngineUnit(w) || (w.length === 1 && LETTERS.unit.includes(w));
 /** The last number of an expression, as [start, end): 345678 of 12 + 345678, without its sign, its unit (5 of 3 + 5 km/h) or %; 1.2E5 is one. null: it does not end with one (x2, #12, 0xF, 3), 5'). (2.5.0) */
 export function lastNumber(text: string, comma = false): readonly [number, number] | null {
@@ -284,7 +303,7 @@ export function lastNumber(text: string, comma = false): readonly [number, numbe
     if (!m || (!/^[%°Ω]$/.test(m[1]!) && (own(m[1]!) || !unitAtEnd(m[1]!.replace(/[²³]$/, ''))))) break;
     s = s.slice(0, m.index).replace(/\s*[/·⋅*]?\s*$/, '');
   }
-  const m = numberAtEnd(s, comma), a = m ? s.length - m[0].length : 0;
+  const m = numberAtEnd(s, comma), a = s.length - m.length;
   return !m || /[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.,]/u.test(s[a - 1] || '') ? null : [a, s.length];
 }
 function topFrom(before: string, comma: boolean): number {
@@ -302,7 +321,7 @@ function topFrom(before: string, comma: boolean): number {
     }
     const m = numberAtEnd(s.slice(0, p), comma);
     if (!m) return -1;
-    const a = p - m[0].length, b = s[a - 1] || '';
+    const a = p - m.length, b = s[a - 1] || '';
     if (b === '#') return a - 1;
     return /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b) ? -1 : a;
   };
