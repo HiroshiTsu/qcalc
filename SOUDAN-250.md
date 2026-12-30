@@ -76,6 +76,13 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 
 - **K-9 できた（12-30 10:3x）：feature/key-hints-250 = 9eb794bd8。** 設定の「表示」に「キーの上の小さい文字」（最初は出す）。消すと、キーの大きさはそのままで、履歴が 78 px 広くなる（360×780）。長押しの働きは同じ。10 言語と説明書も。試験：keyhints250 7、npm test 891、型・ratchet・parts（2442）・types（199）・map。絵：pictures-250/k9-key-hints.png。記録：handoff/integration/feature-key-hints-250.md。GitHub の check は流していない（[skip ci]）。
 - K-8 に進む。
+- **K-8 できた（12-30 13:5x）：feature/keys-hide-250 = 97dfde6ee。** どの画面でも、キーのすぐ上の右端に「⌨ 隠す ⌄」、隠すと右下に「⌨ キーを出す」。履歴の行・式・カーソルは 5 回くり返しても動かない（約 220 画面、欄 153 か所で確認）。数の欄は、帯の左の「電卓のキー」「スマホのキー」で替えられる。隠した所は画面ごとに覚え、開き直すと出ている。横向きと広い画面では、隠すと履歴が幅いっぱいになる。
+  - ratchet の shared は **602**（上限も 603 から 602 に下げた）。K-9 で 604 にしたのに「合格」と書いたのは、私の見落とし。
+  - 押す回数：かんたん・換算で隠す = できない → 1。関数電卓は 1 → 1。
+  - 試験：keyshide250（新しい、KH01〜KH09）、npm test 891、型・types（199）・parts（2436）・map・core・app・ratchet。関係する画面の試験 20 本は、途中の版（75f6e6aa3）で合格。最後の版での everyscreen230 の残り・exprkeys230・widehist240・aria230 は今流している（結果は下に書く）。
+  - lineplace240 の LP06 は 2.4.0 の K-1（私の担当）から。打ってから全部消すと、↶ の段が 30 px 残るため。
+  - 絵：pictures-250/k8-1〜5。決めた事・点検表・期待値を変えた試験と理由：handoff/integration/feature-keys-hide-250.md。
+- 入力の組（feature/input-250）に進む。
 
 - 12-30 10:3x レビュー担当：K-9（9eb794bd8）を読んだ。直す所なし。消した分を履歴に回す形でよい。main の check（2.4.0）は全部合格。
 
