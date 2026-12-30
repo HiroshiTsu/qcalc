@@ -64,7 +64,7 @@ const place = (p) => p.evaluate(() => { const H = document.getElementById('histo
         }, n);
         for (let n = 0; n < 3; n++) {
           const e = await find(n); if (!e) break; if (!e.hit) continue;
-          await p.touchscreen.tap(e.x, e.y); await sleep(450);
+          await p.touchscreen.tap(e.x, e.y); await sleep(650);
           const is = () => p.evaluate(() => { const x = window.__box; let c = null; try { c = [x.selectionStart, x.selectionEnd]; } catch (y) { /* */ } return JSON.stringify([x.isConnected, x.value, c, document.activeElement === x]); });
           if (!await p.evaluate(() => { const x = window.__box; if (!x.isConnected || document.activeElement !== x) return false; try { if (x.value.length > 1) x.setSelectionRange(1, 1); } catch (y) { /* */ } return true; })) continue;
           count.boxes++; count.kinds[e.way] = (count.kinds[e.way] || 0) + 1; const was = await is();
@@ -72,7 +72,7 @@ const place = (p) => p.evaluate(() => { const H = document.getElementById('histo
             const h = (await seen(p)).hide; if (!h || h.touch < 47 || !h.in) { bad.push([s.id, e.way, 'the button', h]); break; }
             const r = await p.evaluate(() => { const x = Array.from(document.querySelectorAll('.fieldpad .kb-fold')).find((y) => y.offsetParent), q = x && x.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; }); if (!r) { bad.push([s.id, e.way, 'no button']); break; }
             await p.touchscreen.tap(r[0], r[1]); await sleep(420);
-            const v = (await seen(p)).show; if (!v || v.touch < 47 || !v.in || await p.evaluate(() => { const f = document.querySelector('.fieldpad'); return !!f && !!f.offsetParent; })) { bad.push([s.id, e.way, 'the bar', v]); break; }
+            const v = (await seen(p)).show; if (!v || v.touch < 47 || !v.in || await p.evaluate(() => { const f = document.querySelector('.fieldpad'); return !!f && !!f.offsetParent; })) { bad.push([s.id, e.way, 'the bar', i, v]); break; }
             if (!i) { bars.set([v.right, v.bottom, v.w].join(' '), s.id); const over = await p.evaluate(() => { const y = document.querySelector('.kb-bar.fp-bar').getBoundingClientRect().top, body = window.__box.closest('.panel-body, .sheet'); return body ? Math.round(body.getBoundingClientRect().bottom - y) : 0; }); if (over > 1) bad.push([s.id, e.way, 'over the panel', over]); if (await is() !== was) bad.push([s.id, e.way, 'hidden', was, await is()]); }
             const q = await p.evaluate(() => { const y = document.querySelector('.kb-bar.fp-bar .kb-show').getBoundingClientRect(); return [y.left + y.width / 2, y.top + y.height / 2]; });
             await p.touchscreen.tap(q[0], q[1]); await sleep(620); // (the keys that have just come up take no second tap of the same finger for half a second)
