@@ -225,15 +225,14 @@
   // (k = 5 m to cm: the value that k gets. The preview said that cm is another quantity than a number)
   asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw), v = d ? '' : QalcCore.asks.definedAs(raw); return d && !d.known ? d.text : / (?:to|→|->) \S/.test(v) ? v : raw; };
   // (and =: as with :=, which is what the line has from here on. With an f there already it is asked: solved for x, as until now, or f given again; '' when neither)
-  const lineGiven = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
+  asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
   asRead.define = /** @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (raw, typed) => {
     const def = QalcCore.vars.functionLine(raw);
     if (!def || (def.known && !typed)) return raw;
     const k = !def.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', def.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', def.name + '()')]]);
     if (typed && exprEl.value.trim() !== raw) return '';
     if (k !== 'define') return k ? raw : '';
-    if (typed) lineGiven(def.text); // (only while the field is as it was: the line above)
-    return def.text;
+    return def.text; // (put into the field when the line has nothing wrong: asRead.given. f(x) = x^ is said to be wrong and stays as it was typed, with its caret, ChatGPT 12-30)
   };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {

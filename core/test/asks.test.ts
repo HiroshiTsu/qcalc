@@ -259,6 +259,8 @@ test('K-6: the spaces and the roots of an expression as it is shown', () => {
   // (a very long one is left as it is: 600 characters are laid out, 601 are not)
   const long = (n: number): string => 'x' + '+1'.repeat((n - 1 >> 1) - 1) + '+' + '1'.repeat(n - 2 * (n - 1 >> 1));
   assert.deepEqual([long(600).length, long(601).length, long(600) === laidOut(long(600)), long(601) === laidOut(long(601))], [600, 601, false, true]);
+  // (what is shown is read as what was typed, ChatGPT 12-30: 100÷5 km is 20 km, 100 ÷ 5 km 20 1/km; √(2) 345 is not √2345)
+  for (const [t, want] of Object.entries({ '100÷5 km': '100÷5 km', '100÷5 km+1 km': '100÷5 km + 1 km', '√x÷5 USD': '√x÷5 USD', '√(2) 345': '√(2) 345', '√(4)±1': '√(4)±1', 'x=100÷5 km': 'x = 100÷5 km', '√(3) x': '√3 x', 'x*5 USD': 'x × 5 USD', '12 km÷3 h': '12 km ÷ 3 h' })) assert.equal(laidOut(t), want, t);
   // (the short way of plain sums gives what the reading gives: (…) makes it take the long one)
   for (const t of ['1+2', '1 +2×3', '12.5÷4*3', '1.08*1.1*2500', '0.5 + 0.25']) assert.equal('(' + laidOut(t) + ')', laidOut('(' + t + ')'), t);
 });

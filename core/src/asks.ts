@@ -10,6 +10,7 @@ import { unitOf } from './spellings.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight, withoutGiven } from './engine.ts';
 import { inWord } from './vars.ts';
+import { sameText } from './typed.ts';
 import { has, defines, isName, nameWords } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
@@ -166,28 +167,36 @@ export function decimalOnly(typed: string, shown: string): string {
 const AFTER_ROOT = /[\p{L}\p{N}_.,(^!%‰‱°′″'"√∛²³¹⁰⁴-⁹⁻]/u;
 /**
  * (2.5.0, K-6) An expression as a line of the history shows it, whatever was typed: one space on each side of the + − × ÷ and = between two values (1/3+1/4: 1/3 + 1/4), none in an exponent, and √(2) as √2 where one number or one name is under the root and nothing after it could be
- * taken for a part of it. Only the signs are touched: a sign before a number, a date, a text in quotes and the / of a unit stay as they are, and so does what is not read (null of asked).
+ * taken for a part of it. Only the signs are touched: a sign before a number, a date, a text in quotes and the / of a unit stay as they are, and so does what is not read (null of asked). It is read as what was typed: 100÷5 km is 20 km and 100 ÷ 5 km is 20 1/km, so where the
+ * spaces would say something else, × and ÷ stand as typed.
  */
 export function laidOut(t: string): string {
   // (plain sums and products of numbers, the most of a history, without reading them: a third of the time)
   if (/^\d[\d.]*(?: ?[+*×÷] ?\d[\d.]*)+$/.test(t)) return t.replace(/ ?([+*×÷]) ?/g, (_x, o: string) => (o === '*' ? ' × ' : ' ' + o + ' '));
-  const all = t.length > 600 || !/[+−*×÷=<>≤≥≠√∛-]|[sc]b?q?rt/.test(t) ? null : asked(t), puts: { a: number; b: number; by: string }[] = [];
+  const all = t.length > 600 || !/[+−*×÷=<>≤≥≠√∛-]|[sc]b?q?rt/.test(t) ? null : asked(t);
   if (!all) return t;
-  const sign = (a: number, b: number, tight: boolean): void => {
+  const s = laid(t, all.tree, false);
+  if (s === t || !/[\p{L}\p{Sc}°%'"]/u.test(t) || sameText(t, s)) return s; // (numbers alone: no space changes them)
+  const u = laid(t, all.tree, true);
+  return sameText(t, u) ? u : t;
+}
+function laid(t: string, tree: Tree, asTyped: boolean): string {
+  const puts: { a: number; b: number; by: string }[] = [];
+  const sign = (a: number, b: number, tight: boolean, keep: boolean): void => {
     const m = /^\s*([+−*×÷-]|[=<>≤≥≠]|:=|<=|>=|!=)\s*$/.exec(t.slice(a, b));
-    if (m) { const s = m[1] === '-' ? '−' : m[1] === '*' ? '×' : m[1]!; puts.push({ a, b, by: tight ? s : ' ' + s + ' ' }); }
+    if (m) { const s = m[1] === '-' ? '−' : m[1] === '*' ? '×' : m[1]!; puts.push({ a, b, by: keep ? m[0].replace(m[1]!, s) : tight ? s : ' ' + s + ' ' }); }
   };
   (function look(n: Tree, tight: boolean): void {
-    if (n.k === 'sum' || n.k === 'prod') for (let i = 1; i < n.x.length; i++) sign(n.x[i - 1]!.v.b, n.x[i]!.v.a, tight);
-    if (n.k === 'rel') sign(n.l.b, n.r.a, tight);
-    if (n.k === 'define') { const m = /\s*:=\s*$/.exec(t.slice(n.a, n.x.a)); if (m) sign(n.a + m.index, n.x.a, tight); }
+    if (n.k === 'sum' || n.k === 'prod') for (let i = 1; i < n.x.length; i++) sign(n.x[i - 1]!.v.b, n.x[i]!.v.a, tight, asTyped && n.k === 'prod');
+    if (n.k === 'rel') sign(n.l.b, n.r.a, tight, false);
+    if (n.k === 'define') { const m = /\s*:=\s*$/.exec(t.slice(n.a, n.x.a)); if (m) sign(n.a + m.index, n.x.a, tight, false); }
     const lone = n.k === 'neg' ? n.x.a : n.k === 'sum' ? n.x[0]!.v.a : n.a;
     if (t.slice(n.a, lone).trim() === '-') puts.push({ a: n.a, b: lone, by: '−' });
     const x = n.k === 'call' ? n.args[0] : null; // (which call it is, and that this is all of it, the text before and after x says)
-    if (x && (x.k === 'num' || (x.k === 'name' && !x.quoted)) && /^(?:sqrt|cbrt|√|∛)\s*\(\s*$/.test(t.slice(n.a, x.a)) && /^\s*\)$/.test(t.slice(x.b, n.b)) && !AFTER_ROOT.test(t.charAt(n.b)))
+    if (x && (x.k === 'num' || (x.k === 'name' && !x.quoted)) && /^(?:sqrt|cbrt|√|∛)\s*\(\s*$/.test(t.slice(n.a, x.a)) && /^\s*\)$/.test(t.slice(x.b, n.b)) && !AFTER_ROOT.test(t.charAt(n.b)) && !/^\s*[\d±]/.test(t.slice(n.b))) // (√(2) 345: √2 345 is √2345; √(4)±1)
       puts.push({ a: n.a, b: x.a, by: /^[s√]/.test(t.slice(n.a)) ? '√' : '∛' }, { a: x.b, b: n.b, by: '' });
     if (n.k === 'pow') { look(n.base, tight); look(n.exp, true); } else parts(n).forEach((p) => look(p, tight));
-  })(all.tree, false);
+  })(tree, false);
   let out = '', at = 0;
   for (const p of puts.sort((x, y) => x.a - y.a)) { if (p.a < at) return t; out += t.slice(at, p.a) + p.by; at = p.b; }
   return out + t.slice(at);

@@ -37,8 +37,8 @@
       place = on ? was : null;
       put(); requestAnimationFrame(put);
     },
-    // another of the three screens (0086, kmSync): its keys as they were left there
-    screen() { const on = !!kept[io.screen()]; if (F.on !== on) { const s = io.screen(), k = kept[s]; F.set(on); if (k) kept[s] = true; else delete kept[s]; } place = null; },
+    // another of the three screens (0086, kmSync): its keys as they were left there (hidden by scrolling on the one before, by hand here: they stay hidden at the end of the history, ChatGPT 12-30)
+    screen() { const on = !!kept[io.screen()]; if (F.on !== on) { const s = io.screen(), k = kept[s]; F.set(on); if (k) kept[s] = true; else delete kept[s]; } else if (on) by = 'hand'; place = null; },
     // the history scrolled by a finger, the wheel or a fling. down: towards its end; end: how far it is from it
     scrolled(down, end, high) {
       // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)

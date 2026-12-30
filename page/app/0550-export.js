@@ -338,8 +338,8 @@
         const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
         const num = col.value >= 0 ? unguard(String(r[col.value] || '')).trim() : ''; // (−9, written so that a spreadsheet does not read a formula)
         const kind = col.kind >= 0 ? String(r[col.kind] || '').trim() : '';
-        if (/^noans(?: near)?$/.test(kind) && Bridge.TOOL_NUM.test(num)) { h.input = num; h.noans = true; if (/near/.test(kind)) h.approx = true; } // ((2.5.0, T-3) kept with a button
-        else if (TOOL_VALUE.test(num)) h.input = num; // ((NG-735)
+        if (/^noans(?: near)?$/.test(kind) && Bridge.TOOL_NUM.test(num)) { h.input = h.fileVal = num; h.noans = true; if (/near/.test(kind)) h.approx = true; } // ((2.5.0, T-3) kept with a button
+        else if (TOOL_VALUE.test(num)) h.input = h.fileVal = num; // ((NG-735) fileVal: two lines that show the same with other values are two lines, histSameLine)
         if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
         const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
         if (note) h.note = note;

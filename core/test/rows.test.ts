@@ -119,3 +119,8 @@ test('K6 sameRow: the line of a file and the line there of the same minute and e
   assert.equal(sameRow(there, { expr: '#1 + 1', result: '1650' }, shown('=|1650', '', [null, [1]])), false);
   assert.equal(sameRow(there, { expr: '#1 + 1', result: '1650' }, shown('=|1650', '', [[1, 2], [1]])), false);
 });
+test('two lines of a tool that show the same with other values are two lines (ChatGPT 12-30: the Monte Carlo of seed 51 and of 55 were one, and #n of the file took the other value)', () => {
+  const there = { tool: 'mc', result: 'π ≈ 3.14', noans: true }, file = { tool: 'mc', result: 'π ≈ 3.14', noans: true, kindKnown: true };
+  assert.equal(sameRow(there, { ...file, fileVal: '1.569576' }, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), false);
+  assert.equal(sameRow(there, { ...file, fileVal: '1.569574' }, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), true);
+});
