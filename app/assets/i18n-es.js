@@ -17,6 +17,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Escribe y pulsa <b>=</b>, o elige abajo",
     "t.leave-box.35f736": "Salir de la casilla ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "Más espacio en todas las pantallas: ⌄, a la derecha sobre las teclas, las esconde, y con «Mostrar las teclas» vuelven",
+    "t.type-12-then-touch-and-hold.a05277": "Escribe 12 y mantén presionada la tecla ÷: el 12 pasa a ser el numerador de una fracción, y sigues con el denominador",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "Escribe f(x) = x^2 + 1 para definir la función f. Después, f(3) da 10",
+    "t.an-expression-typed-with.68596a": "Si la expresión lleva decimales o %, el resultado sale solo en forma decimal: 1980 + 8 % = 2138,4",
+    "t.a-slip-in-a-long-number-last.b3a999": "¿Un error en un número largo? Toca «Último número» para seleccionarlo, y lo que escribas ocupará su lugar",
+    "t.what-is-new-in-2-5-user.1aaf7e": "Novedades de 2.5 (manual) ›",
+    "t.also-new-in-2-4.c77ff3": "También nuevo en 2.4",
     "t.pressed-the-wrong-key-takes.614c0a": "¿Te has equivocado de tecla? ↶ deshace tecla a tecla y ↷ rehace lo deshecho",
     "t.tap-an-expression-in-the.3e6ae7": "Toca una expresión del historial, corrígela y presiona «Sustituir»: el resultado se actualiza en su sitio",
     "t.the-clock-button-opens-the.73d0a3": "El botón del reloj abre el historial a pantalla completa, ordenado por días. Busca por expresión, resultado o nota",

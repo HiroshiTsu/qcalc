@@ -202,6 +202,10 @@ def main():
                 for k in '1234':
                     jobs.append(('UI-' + name + '-' + k, 'node %s %s --part %s' % (f, o.url, k), {'BASE': o.url}, root, o.limit))
                 continue
+            if name == 'test-keyshide250':  # (2.5.0: every panel and sheet with a box, in four parts: a half took more than a quarter of an hour)
+                for k in '1234':
+                    jobs.append(('UI-' + name + '-' + k, 'node %s %s --part %s/4' % (f, o.url, k), {'BASE': o.url}, root, o.limit))
+                continue
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
                 jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), dict({'BASE': o.url}, **giac), root, o.limit))

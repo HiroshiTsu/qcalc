@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
     "t.leave-box.35f736": "칸 밖으로 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "어느 화면에서나 키 바로 위 오른쪽의 ⌄를 누르면 키가 숨어 화면을 넓게 쓸 수 있습니다. “키 보이기”를 누르면 다시 나옵니다",
+    "t.type-12-then-touch-and-hold.a05277": "12를 입력하고 ÷를 길게 누르면 12가 분자인 분수가 됩니다. 이어서 분모를 입력하면 됩니다",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "f(x) = x^2 + 1을 입력하면 함수 f가 정의됩니다. 이어서 f(3)을 입력하면 10이 나옵니다",
+    "t.an-expression-typed-with.68596a": "소수나 %로 입력한 식은 답도 소수로만 나옵니다: 1980 + 8% = 2138.4",
+    "t.a-slip-in-a-long-number-last.b3a999": "긴 수를 잘못 입력했다면 “마지막 수 선택”을 누르세요. 그 수만 선택되고, 새로 입력하면 바뀝니다",
+    "t.what-is-new-in-2-5-user.1aaf7e": "2.5의 새 기능(사용 설명서) ›",
+    "t.also-new-in-2-4.c77ff3": "2.4의 새 기능도",
     "t.pressed-the-wrong-key-takes.614c0a": "키를 잘못 눌러도 ↶로 하나씩 되돌릴 수 있습니다. 너무 많이 되돌렸다면 ↷로 다시 살릴 수 있습니다",
     "t.tap-an-expression-in-the.3e6ae7": "기록의 식을 탭해서 고친 다음 “바꾸기”를 누르면, 그 자리에서 답이 새로 바뀝니다",
     "t.the-clock-button-opens-the.73d0a3": "시계 버튼을 누르면 기록이 화면 전체에 날짜별로 열립니다. 식, 답, 메모로 찾을 수 있습니다",

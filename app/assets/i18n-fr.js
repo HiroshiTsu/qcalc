@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Saisissez et touchez <b>=</b>, ou choisissez",
     "t.leave-box.35f736": "Sortir de la case ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "Plus de place sur tous les écrans : ⌄, à droite au-dessus des touches, les masque, et « Afficher les touches » les ramène",
+    "t.type-12-then-touch-and-hold.a05277": "Tapez 12, puis faites un appui long sur ÷ : 12 devient le numérateur d’une fraction, et vous continuez avec le dénominateur",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "Tapez f(x) = x^2 + 1 pour définir la fonction f. Ensuite, f(3) donne 10",
+    "t.an-expression-typed-with.68596a": "Si l’expression contient des décimales ou un %, le résultat s’affiche seulement en décimal : 1980 + 8 % = 2138,4",
+    "t.a-slip-in-a-long-number-last.b3a999": "Une erreur dans un long nombre ? « Dernier nombre » le sélectionne d’un seul geste, et ce que vous tapez le remplace",
+    "t.what-is-new-in-2-5-user.1aaf7e": "Nouveautés de la 2.5 (manuel) ›",
+    "t.also-new-in-2-4.c77ff3": "Aussi nouveau dans la 2.4",
     "t.pressed-the-wrong-key-takes.614c0a": "Une erreur de touche ? ↶ annule touche par touche, ↷ rétablit",
     "t.tap-an-expression-in-the.3e6ae7": "Touchez une expression de l’historique, corrigez-la et appuyez sur « Remplacer » : le résultat est mis à jour sur place",
     "t.the-clock-button-opens-the.73d0a3": "Le bouton de l’horloge ouvre l’historique en plein écran, jour par jour. Cherchez une expression, un résultat ou une note",

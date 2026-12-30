@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Digite e toque em <b>=</b>, ou escolha abaixo",
     "t.leave-box.35f736": "Sair da caixa ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "Mais espaço em todas as telas: ⌄, à direita, logo acima das teclas, esconde as teclas, e “Mostrar as teclas” traz elas de volta",
+    "t.type-12-then-touch-and-hold.a05277": "Digite 12 e depois segure a tecla ÷: 12 vira o numerador de uma fração, e você continua com o denominador",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "Digite f(x) = x^2 + 1 para definir a função f. Depois, f(3) dá 10",
+    "t.an-expression-typed-with.68596a": "Se a expressão tem decimais ou %, a resposta também sai só em decimal: 1980 + 8% = 2138,4",
+    "t.a-slip-in-a-long-number-last.b3a999": "Errou em um número longo? “Último número” o seleciona com um toque, e o que você digitar entra no lugar dele",
+    "t.what-is-new-in-2-5-user.1aaf7e": "Novidades da 2.5 (manual) ›",
+    "t.also-new-in-2-4.c77ff3": "Também novo na 2.4",
     "t.pressed-the-wrong-key-takes.614c0a": "Errou a tecla? ↶ desfaz uma tecla por vez, e ↷ refaz",
     "t.tap-an-expression-in-the.3e6ae7": "Toque em uma expressão do histórico, corrija e toque em “Substituir”: a resposta é atualizada no mesmo lugar",
     "t.the-clock-button-opens-the.73d0a3": "O botão do relógio abre o histórico em tela cheia, separado por dia. Procure por expressão, resultado ou nota",

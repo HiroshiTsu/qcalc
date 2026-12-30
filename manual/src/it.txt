@@ -28,6 +28,18 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :tip: Tocca una risposta nella cronologia: va nel campo di inserimento, al punto del cursore ([Toccare per inserire un risultato](#tap-insert)).
 :mistake: La lettera x è una variabile, non «per». Moltiplica con il tasto × (o *).
 
+## new-2-5 | Novità della 2.5
+Con QCalc 2.5 puoi nascondere i tasti in ogni schermata e avere più spazio. Anche frazioni, funzioni e numeri lunghi si scrivono più in fretta.
+- **Nascondere i tasti**: in ogni schermata, ⌄, a destra sopra i tasti, li nasconde, e [[Show the keys]], in basso a destra, li riporta. Ciò che stavi scrivendo resta com'era ([Le pagine di tasti](#key-pages)).
+- **Il numero di prima diventa il numeratore**: scrivi 12 e poi tieni premuto ÷: 12 va al numeratore di una frazione, e continui con il denominatore ([Visualizzazione naturale (frazioni, radici e potenze in caselle)](#natural)).
+- **Definire una funzione con =**: scrivi `f(x) = x^2 + 1` per definire la funzione f. Poi f(3) dà 10. Le tue variabili e funzioni sono le prime tra i suggerimenti, con i loro valori ([Le tue variabili e funzioni](#variables)).
+- **Risposte decimali**: se l'espressione contiene decimali o % e la risposta è un decimale esatto, compare solo il decimale. `1980 + 8%` è 2138,4. La frazione è in [[Details]] ([Leggere la risposta: esatta, approssimata, frazioni](#results)).
+- **Ultimo numero**: quando l'espressione finisce con un numero di tre cifre o più, come `250 + 12345`, sopra il campo di inserimento compare [[Last number]]. Toccalo per selezionare quel numero, e ciò che scrivi lo sostituisce ([Cancellare e annullare](#undo)).
+- **Una cronologia più leggibile**: le espressioni hanno un po' di spazio intorno ai segni, come 1/3 + 1/4 o √2 × 3. [[Use the sum]] mette nel campo di inserimento la somma delle righe scelte ([Sommare righe](#select-sum)).
+- **Avvisi sul grafico**: se c'è un errore in un'espressione del grafico, l'avviso compare sopra il disegno ([Grafico 2D](#graph-2d)).
+- **Strumenti**: il pulsante % compare sotto la casella in cui stai scrivendo. Cerca «IMC» o «elettricità» per avere un'espressione da cui partire ([Trovare uno strumento](#find-tools)). Se la risposta di uno strumento di informatica è un numero, conservala nella cronologia e usala come #12 ([Usare gli strumenti di informatica](#it-start)).
+- **Piccole lettere sopra i tasti**: con un tema, sopra alcuni tasti si legge in piccolo «Impara» o «a/b». Puoi toglierle con [[Small letters above the keys]] in [[Settings]] ([Temi: l'aspetto di tutta la calcolatrice](#themes)).
+
 ## new-2-4 | Novità della 2.4
 Con QCalc 2.4 serve meno lavoro per correggere ciò che scrivi e le righe della cronologia. La cronologia si apre a tutto schermo, e trovi una riga dal suo giorno o da una parola.
 - **Modificare una riga**: tocca un’espressione della cronologia, cambiala e tocca [[Replace]]: l’espressione e la sua risposta si aggiornano al loro posto. [[!Nuova riga]] conserva anche la riga di prima, e [[Cancel]] non cambia nulla ([Modificare una riga della cronologia](#edit-line)).
@@ -318,6 +330,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Se sei tornato troppo indietro, tocca ↷.
 :step: AC svuota il campo di inserimento, e sopra compare [[Undo]]: toccalo e l’espressione ritorna.
 :tip: Con una tastiera, Ctrl+Z e Ctrl+Y fanno lo stesso. Dopo [[!=]] i passi ricominciano da capo.
+:tip: Quando l'espressione finisce con un numero di tre cifre o più, come `250 + 12345`, sopra il campo di inserimento compare [[Last number]]. Toccalo per selezionare il numero, senza segno né unità, e ciò che scrivi lo sostituisce.
 :tip: Anche una riga eliminata dalla cronologia si può riportare per qualche secondo con [[Undo]] in fondo allo schermo.
 
 ## number-format | Formato dei numeri: il separatore decimale
@@ -492,7 +505,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: [[!=]] calcola.
 :example: tasto della frazione, 2, ▶, 3, ▶, +, tasto della frazione, 1, ▶, 6, ▶ → sopra è disegnato 2/3 + 1/6; [[!=]] → `= 5/6`
 :tip: Anche √ e xʸ creano caselle. xʸ dopo un numero, una lettera o «)» crea la casella del suo esponente; senza nulla prima, anche una casella per la base. Con una parte dell'espressione selezionata, quella parte tra parentesi è la base. ∛, eˣ e |x| nella pagina delle funzioni creano caselle, e tenere premuto ÷ crea una frazione.
-:tip: Tenendo premuto ÷ subito dopo un numero o una parentesi, questi vanno al numeratore e il cursore passa al denominatore: `12`, poi ÷ tenuto premuto, dà 12 su □. ▶ passa alla casella successiva.
+:tip: Scrivi un numero e poi tieni premuto ÷: il numero diventa il numeratore di una frazione e il cursore va al denominatore. Dopo una parentesi, va al numeratore l'ultima parentesi. ▶ passa alla casella successiva, e basta toccare ↶ una volta per annullare tutto. Funziona allo stesso modo su una riga e con l'inserimento come nei libri.
 :tip: La casella in cui si trova il cursore (un numeratore, un denominatore, un esponente, ciò che sta sotto una radice) è incorniciata da una linea tratteggiata. ◀ ▶ vanno al posto successivo dell'espressione sopra (le parentesi e la «/» di una frazione si saltano subito). Anche un tocco sull'espressione sopra vi mette il cursore.
 :tip: ⌫ non rompe una frazione o una potenza: all'inizio di una casella va al posto precedente, e una frazione o una potenza con tutte le caselle vuote se ne va intera.
 :tip: Con la visualizzazione naturale, a=b nella riga in alto dei tasti diventa il tasto della frazione (□/□); gli altri tasti (x , → ans ⌨ ◀ ▶) restano dove sono. Il segno = di un'equazione è nella pagina di tasti ≦∈α (e sulla tastiera del telefono, ⌨); con la visualizzazione naturale disattivata torna il tasto a=b.
@@ -536,14 +549,13 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :what: Mentre scrivi, sotto il campo di inserimento compaiono suggerimenti: dopo «to» le unità in cui convertire; con la tastiera, i nomi di funzioni e unità.
 :step: Scrivi `5 km to`: vengono suggeriti mi, m, ft e altri.
 :step: Toccane uno per scriverlo.
-:tip: I nomi che hai definito vengono per primi, con il loro valore: dopo `price := 1250`, scrivendo `pr` viene proposto price = 1250.
-:tip: [[Last number]], accanto a ↶, seleziona il numero alla fine dell’espressione, così la cifra successiva lo sostituisce. Compare quando quel numero ha tre cifre o più. Il segno e l’unità restano.
 
 ### arg-hints | Suggerimenti per gli argomenti
 :what: Dopo il nome di una funzione e «(», i suoi argomenti, che cosa fa e un esempio compaiono dove stanno i suggerimenti (sotto il campo di inserimento, sopra i tasti). L'argomento che stai scrivendo è in grassetto.
 :step: Scrivi `round(`: compare «round(valore; [decimali])», con il valore in grassetto.
 :step: Dopo «;», l'argomento successivo (i decimali) è in grassetto. Un argomento tra [ ] si può tralasciare.
 :step: ✕ a destra chiude il suggerimento di quella funzione. [[Show the arguments of a function while typing]] nelle [[Settings]] disattiva i suggerimenti.
+:step: Le tue variabili e funzioni sono le prime, con i loro valori: dopo `price := 1250`, scrivendo pr compare price con «= 1250».
 :example: `round(3,14159; 2)` → 3,14 (come nell'esempio del suggerimento)
 :tip: Circa 60 funzioni hanno suggerimenti: trigonometria, logaritmi, radici, arrotondamenti, resti, il massimo comune divisore, somme, derivate, integrali, limiti, equazioni, serie di Taylor, matrici, statistica e distribuzioni. Un suggerimento legge solo il campo di inserimento: non cambia mai l'espressione.
 
@@ -579,8 +591,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Le variabili vengono per prime, con i loro valori. Una variabile impostata con un'espressione mostra anche il valore calcolato (w = 3 k = 6).
 :step: Tocca un nome per metterlo nel campo di inserimento (una funzione con il cursore tra le sue parentesi).
 :step: ⋯ a destra: [[Change the value]] ([[Change the expression]] per una funzione), [[Rename]] o [[Delete]]. Ognuna si può annullare con [[Undo]] subito dopo.
-:tip: Anche `f(x) = x^2 + 1`, senza i due punti, definisce f. Se f esiste già, QCalc chiede se risolvere la riga per x o definire di nuovo f. `sin(x) = 1` viene risolta, come sempre.
 :example: `k := 2` → [[Variables]] → ⋯ di k → [[Change the value]] → 3. Ora `k + 1` è 4.
+:tip: Anche con =, come in `f(x) = x^2 + 1`, si definisce una funzione, proprio come con `:=`. [[Undo]], che compare subito dopo, la annulla. Se f è già definita, QCalc chiede se la riga è [[An equation to solve]] o una nuova definizione. Una funzione incorporata, come in `sin(x) = 1`, viene sempre risolta come equazione.
 :tip: Ciò che imposta `:=` o `=` è segnato come «temporanea» e sparisce quando chiudi l'app. Ciò che salvi con [[Save variable]] nei campi in fondo resta. Un cambio del valore o del nome la lascia temporanea o salvata.
 :tip: I nomi nelle note di calcolo (`affitto = 850 EUR`) valgono solo nella loro nota e non sono variabili della calcolatrice. Sono elencati in fondo, nota per nota; un tocco apre la nota a quella riga.
 :tip: Vanno bene i nomi con cifre piccole, come `x₁` e `v₀`: dopo `v₀ := 20`, `v₀ × 3` → `= 60`. Funzionano anche nelle [Note di calcolo](#notes).
@@ -609,10 +621,12 @@ Le costanti fisiche sono i valori CODATA 2022 integrati nel motore di calcolo; n
 :legend: 1 «?»: apre questo manuale allo strumento; 2 Esempi: un tocco li compila; 3 Caselle: scrivi i numeri (un numero grigio è un esempio); 4 Risultati: i pulsanti sotto quello principale lo tengono nella cronologia o lo copiano, e un tocco su uno qualsiasi mette l'espressione nel campo di inserimento, tiene il risultato nella cronologia o lo copia; 5 Una riga di avvertenza (strumenti per denaro o sicurezza); 6 Una riga di spiegazione
 :step: Apri [[Tools]] da ☰.
 :step: Scrivi ciò che vuoi fare nella casella in alto, come «prestito», «serbatoio» o «media».
+:step: Se per un calcolo non c'è uno strumento, parole come «IMC», «elettricità» o «velocità media» mostrano un'espressione da cui partire. Toccala per metterla nel campo di inserimento e sostituisci i numeri con i tuoi.
 :step: Oppure tocca un gruppo nella riga sotto la casella: l'elenco va a quel gruppo.
 :step: Tocca lo strumento.
 :step: Tocca un esempio o scrivi i numeri. La risposta compare subito.
 :shot: tools | La schermata Strumenti: la casella di ricerca e i gruppi di strumenti
+:tip: Il pulsante % di una casella compare mentre ci scrivi.
 :tip: Gli strumenti usati di recente vengono per primi. [[Open QCalc quickly]] in fondo aggiunge il widget o il riquadro.
 :tip: [[Keep in the history]] sotto la risposta principale ne fa una riga della cronologia; [[Copy]] la copia senza separatori delle migliaia.
 :tip: In uno strumento con una scheda di risultati (le forme, i serbatoi, le conversioni, la statistica…), mentre la scheda è fuori vista, la sua risposta principale (come Liquido ≈ 1,228 37) compare in una riga in fondo allo schermo. Un tocco porta alla scheda. Non compare mentre la scheda è in vista, prima che ci sia una risposta, o con un errore.
@@ -918,6 +932,7 @@ Le formule:
 :step: Tocca il grafico per vedere le coordinate di un punto.
 :step: Il tipo di ogni curva si riconosce dalla sua forma; anche [[!y = f(x)]], [[Parametric]], [[Polar]] e [[Implicit]] in alto lo scelgono (un tipo diverso da quello della casella vi mette un suo esempio).
 :example: parametrica `x = cos(t), y = sin(2t)` (con un intervallo di t), polare `r = 1 + cos(θ)` (un intervallo di θ, da 0 a 2π all'inizio; t funziona al posto di θ), implicita `x^2 + y^2 = 1`, `x^3 + y^3 = 3x y` (un'equazione con x e y insieme)
+:tip: Se c'è un errore in un'espressione, l'avviso compare sopra il disegno. Se non si è potuto disegnare nulla, il disegno di prima diventa più chiaro; correggi l'espressione e disegna di nuovo.
 :tip: Le curve parametriche e polari prendono gli angoli in radianti. Una curva implicita unisce i punti di una griglia dove membro sinistro − membro destro cambia segno, con una griglia più fine dove la curva è intricata; spostare o ingrandire la ridisegna per la nuova vista.
 :tip: Una curva parametrica o polare ha pulsanti per la sua [[Length]] e la sua [[Area]] (polare, o una parametrica che si chiude). L'area polare è ½∫r² dθ sull'intervallo di θ (ciò che viene percorso due volte conta due volte); una parametrica che incrocia sé stessa non ha area. [[Calculus ▾]] e [[Area and length ▾]] sono per curve y = f(x) (senza una di esse, premendo si dice perché). Le curve parametriche e polari si possono far ruotare attorno a un asse per ottenere un solido con [[!⟳ 3D]] o [[Make a solid ▾]] ([Creare un solido](#solid)). Le curve parametriche e polari si disegnano all'inizio con la stessa scala sui due assi ([[!1:1]] la cambia, e la scelta resta per esse); le sole curve implicite si disegnano sempre così, e [[!1:1]] non compare.
 :tip: Lettere come a e b nelle formule ricevono cursori sotto il grafico (al massimo 6). Spostarne uno ridisegna subito il grafico. Tocca il valore per scrivere un numero; ▶ lo muove avanti e indietro. ⋯ cambia il suo intervallo (da −5 a 5 all'inizio) e il passo (0,1).
@@ -1121,7 +1136,8 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :tip: Una riga tenuta nella cronologia mostra il segno dello strumento, ciò che hai scritto e la risposta; un tocco su di essa riapre lo strumento con lo stesso input.
 :tip: Un tocco su una parte della risposta illumina la stessa cosa nel diagramma e nelle tabelle, e viceversa. ▶ fa avanzare un'esecuzione di un passo ogni mezzo secondo.
 :tip: [[Logic and set symbols (IT tools)]] nelle impostazioni sceglie i simboli degli esami (A・B, A＋B, Ā) o quelli della matematica (∧, ∨, ¬).
-:mistake: La risposta di uno strumento di informatica è testo (un insieme, una tabella, una parola): il #12 di una tale riga non si può usare in un'espressione. Copia invece il numero che ti serve.
+:tip: Quando la risposta è un solo numero, come una quantità di dati, un tempo, una probabilità o un'entropia, conservala nella cronologia e usa il suo #12 in un'espressione. Le unità, come MB o s, restano.
+:mistake: #12 non si può usare per una riga la cui risposta è testo, una tabella, un indirizzo IP o più di un numero. Copia invece il numero che ti serve.
 
 ## it-index | La matematica dell'informatica: indice
 :what: [[IT math: the index]] raggruppa gli strumenti per campo (numeri, logica, algoritmi, reti, gestione, IA…), ognuno con i suoi strumenti, le schede della sua matematica (in Impara) e i suoi esercizi.

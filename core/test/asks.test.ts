@@ -254,6 +254,11 @@ test('K-6: the spaces and the roots of an expression as it is shown', () => {
     '√(2)^2': '√(2)^2', '√(2+1)': '√(2 + 1)', '√(2)x': '√(2)x', '√(12)!': '√(12)!', '-5+3': '−5 + 3', '5-3': '5 − 3', '5--3': '5 − −3', '2^(n-1)+1': '2^(n−1) + 1', '2^-3': '2^−3', '1e-3+1': '1e-3 + 1',
     '5 km/h+3 km/h': '5 km/h + 3 km/h', '2026-12-30': '2026-12-30', '2026-12-30-5': '2026-12-30 − 5', '"a+b"': '"a+b"', '#1+#2': '#1 + #2', 'x:=5+3': 'x := 5 + 3', '12345': '12345', '': '',
   })) assert.equal(laidOut(t), want, t);
+  // (a call of another name, of two values or of none, and √ twice: read by what stands before and after the value)
+  for (const [t, want] of Object.entries({ 'sin(2)+1': 'sin(2) + 1', 'root(8, 3)+1': 'root(8, 3) + 1', 'sqrt( 2 )+1': '√2 + 1', 'rand()+1': 'rand() + 1', '-√(2)+1': '−√2 + 1', '√(√(2))+1': '√(√2) + 1' })) assert.equal(laidOut(t), want, t);
+  // (a very long one is left as it is: 600 characters are laid out, 601 are not)
+  const long = (n: number): string => 'x' + '+1'.repeat((n - 1 >> 1) - 1) + '+' + '1'.repeat(n - 2 * (n - 1 >> 1));
+  assert.deepEqual([long(600).length, long(601).length, long(600) === laidOut(long(600)), long(601) === laidOut(long(601))], [600, 601, false, true]);
   // (the short way of plain sums gives what the reading gives: (…) makes it take the long one)
   for (const t of ['1+2', '1 +2×3', '12.5÷4*3', '1.08*1.1*2500', '0.5 + 0.25']) assert.equal('(' + laidOut(t) + ')', laidOut('(' + t + ')'), t);
 });

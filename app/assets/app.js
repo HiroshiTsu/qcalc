@@ -29247,7 +29247,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
   // ((2.4.0, D-236, D-237) the card of 2.4, for those who used 2.3.1 or earlier: ↶, a line of the history edited, its menu, the wide history, the answers that were corrected)
-  const NEWS_VERSION = '2.4.0';
+  // ((2.5.0, D-245) the card of 2.5: the keys hidden on every screen, the fraction after a number, f(x) = …, the decimal alone, the last number)
+  const NEWS_VERSION = '2.5.0';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -29256,6 +29257,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
+  // ((2.5.0) as those of 2.4: each row stands alone. The fifth is the button of the last number, not the message over a graph: the button comes up in front of everyone who types
+  // three digits, and its use is not seen from it; the message says itself what it is when it comes)
+  const NEWS_25 = () => {
+    const put = (e) => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); };
+    return [
+      // K-8: the keys hidden (as with a finger: the button above them; ⌄ is on every screen, its word "Hide" is not on the scientific one)
+      ['⌨', tr('t.more-room-on-every-screen.5afe96', 'More room on every screen: tap ⌄ at the right, just above the keys, to put them away. “Show the keys” brings them back', 'どの画面でも、キーのすぐ上の右端の ⌄ を押すと、キーが隠れて画面を広く使えます。「キーを出す」で戻ります'),
+        () => { const b = document.getElementById('kb-fold'); if (b) b.click(); }],
+      // the group "input", 1, 2 and 4, and K-5
+      ['÷', tr('t.type-12-then-touch-and-hold.a05277', 'Type 12, then touch and hold ÷: 12 becomes the top of a fraction, and you go on with the bottom', '12 と打って ÷ を長押しすると、12 が分子に入った分数になります。続けて分母を打てます'), () => put('12')],
+      ['f', tr('t.type-f-x-x-2-1-to-define-the.f69a7f', 'Type f(x) = x^2 + 1 to define the function f. Then f(3) is 10', 'f(x) = x^2 + 1 と打つと、関数 f を決められます。続けて f(3) と打つと 10 です'), () => put('f(x) = x^2 + 1')],
+      ['%', tr('t.an-expression-typed-with.68596a', 'An expression typed with decimals or % is answered with a decimal alone: 1980 + 8% = 2138.4', '小数や % で打った式は、答えも小数だけで出ます：1980 + 8% = 2138.4'), () => put('1980 + 8%')],
+      ['12', tr('t.a-slip-in-a-long-number-last.b3a999', 'A slip in a long number? “Last number” selects it with one tap, and what you type takes its place', '長い数を打ち間違えたら「最後の数を選ぶ」を押します。その数だけが選ばれ、打ち直すと入れ替わります'), () => put('250 + 12345')]
+    ];
+  };
   // ((2.4.0) each row stands alone, with the thing it is about before it: one that does not go into 2.4.0 goes away with its line here, its texts, its line in the notes of
   // Google Play and its paragraph in the manual (handoff/integration/release-240.md). The newest line: what is tapped is on the screen, so that each does the same as a finger)
   const NEWS_24 = () => {
@@ -29348,7 +29364,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.4', rows: NEWS_24(), long: true, more: [tr('t.what-is-new-in-2-4-user.c6b26d', 'What is new in 2.4 (user manual) ›', '2.4 の新しい機能（説明書）›'), 'new-2-4'] },
+    { v: '2.5', rows: NEWS_25(), long: true, more: [tr('t.what-is-new-in-2-5-user.1aaf7e', 'What is new in 2.5 (user manual) ›', '2.5 の新しい機能（説明書）›'), 'new-2-5'] },
+    { v: '2.4', title: tr('t.also-new-in-2-4.c77ff3', 'Also new in 2.4', '2.4 の新しい機能も'), rows: NEWS_24(), long: true, more: [tr('t.what-is-new-in-2-4-user.c6b26d', 'What is new in 2.4 (user manual) ›', '2.4 の新しい機能（説明書）›'), 'new-2-4'] },
     { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },

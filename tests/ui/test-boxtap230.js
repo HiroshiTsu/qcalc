@@ -45,7 +45,7 @@ async function walkThrough(b, box, w, h, mode) {
   const H = await come(b, box, w, h, mode, true), p = H.page, at = [box, w + 'x' + h, mode];
   const t0 = await touch(p, '[data-bt]', 0, 900), s0 = await state(p); opened++;
   if (!t0 || !s0.on || !s0.pad || t0.fell.length) { bad[1].push([...at, 'a tap on the box', t0, s0]); await H.ctx.close(); return; }
-  if (!s0.keys) { await touch(p, PAD + '.fp-row .fp-key:not([hidden])', 0, 10); } // (words: the phone's keyboard first)
+  if (!s0.keys) { await touch(p, PAD + '.kbar-sw', 0, 10); } // (words: the phone's keyboard first)
   await p.evaluate(() => { const e = document.querySelector('[data-bt]'); e.setSelectionRange(2, 2); }); await p.evaluate(() => { const e = document.querySelector('[data-bt]'); if (!/^(x\+12|12\+3|0-12)$/.test(e.value)) { e.value = e.tagName === 'TEXTAREA' ? 'x+12' : e.closest('.plot-range') ? '0-12' : '12+3'; e.setSelectionRange(2, 2); e.dispatchEvent(new InputEvent('input', { bubbles: true })); } }); await sleep(300);
   const text = (await state(p)).v;
   const KBD = PAD + '.tb-toggle', B123 = PAD + '.kbar-sw';

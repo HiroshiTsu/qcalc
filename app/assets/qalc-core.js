@@ -2418,12 +2418,12 @@ if(n.k==='rel')sign(n.l.b,n.r.a,tight);
 if(n.k==='define'){const m=/\s*:=\s*$/.exec(t.slice(n.a,n.x.a));if(m)sign(n.a+m.index,n.x.a,tight);}
 const lone=n.k==='neg'?n.x.a:n.k==='sum'?n.x[0].v.a:n.a;
 if(t.slice(n.a,lone).trim()==='-')puts.push({a:n.a,b:lone,by:'−'});
-const x=n.k==='call'&&(n.name==='sqrt'||n.name==='cbrt')&&!n.inverse&&n.args.length===1?n.args[0]:null;
+const x=n.k==='call'?n.args[0]:null;
 if(x&&(x.k==='num'||(x.k==='name'&&!x.quoted))&&/^(?:sqrt|cbrt|√|∛)\s*\(\s*$/.test(t.slice(n.a,x.a))&&/^\s*\)$/.test(t.slice(x.b,n.b))&&!AFTER_ROOT.test(t.charAt(n.b)))puts.push({a:n.a,b:x.a,by:/^[s√]/.test(t.slice(n.a))?'√':'∛'},{a:x.b,b:n.b,by:''});
 if(n.k==='pow'){look(n.base,tight);look(n.exp,true)}else
 parts(n).forEach((p)=>look(p,tight));})(all.tree,false);
 let out='',at=0;
-for(const p of puts.sort((x,y)=>x.a-y.a||x.b-y.b)){if(p.a<at)return t;out+=t.slice(at,p.a)+p.by;at=p.b}
+for(const p of puts.sort((x,y)=>x.a-y.a)){if(p.a<at)return t;out+=t.slice(at,p.a)+p.by;at=p.b}
 return out+t.slice(at)}
 const uses=(t,v)=>{const a=asked(t);return!!a&&a.names.has(v)};
 const bitwise=(t)=>{const a=asked(t);return!!a&&within(a.tree,(x)=>x.k==='bits'||(x.k==='logic'&&/^(?:[&|]|xor)$/.test(x.op))||(x.k==='not'&&x.op==='~')||(x.k==='call'&&/^(?:shift|xor|bit)/.test(x.name)))};

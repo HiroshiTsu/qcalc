@@ -1,0 +1,119 @@
+<en-US>
+• More room on every screen: tap ⌄ at the right, just above the keys, to put them away. “Show the keys” brings them back
+• Type 12, then touch and hold ÷: 12 becomes the top of a fraction
+• Type f(x) = x^2 + 1 to define the function f. Then f(3) is 10
+• An expression typed with decimals or % is answered with a decimal alone: 1980 + 8% = 2138.4
+• A slip in a long number? “Last number” selects it with one tap
+</en-US>
+<en-GB>
+• More room on every screen: tap ⌄ at the right, just above the keys, to put them away. “Show the keys” brings them back
+• Type 12, then touch and hold ÷: 12 becomes the top of a fraction
+• Type f(x) = x^2 + 1 to define the function f. Then f(3) is 10
+• An expression typed with decimals or % is answered with a decimal alone: 1980 + 8% = 2138.4
+• A slip in a long number? “Last number” selects it with one tap
+</en-GB>
+<en-AU>
+• More room on every screen: tap ⌄ at the right, just above the keys, to put them away. “Show the keys” brings them back
+• Type 12, then touch and hold ÷: 12 becomes the top of a fraction
+• Type f(x) = x^2 + 1 to define the function f. Then f(3) is 10
+• An expression typed with decimals or % is answered with a decimal alone: 1980 + 8% = 2138.4
+• A slip in a long number? “Last number” selects it with one tap
+</en-AU>
+<en-IN>
+• More room on every screen: tap ⌄ at the right, just above the keys, to put them away. “Show the keys” brings them back
+• Type 12, then touch and hold ÷: 12 becomes the top of a fraction
+• Type f(x) = x^2 + 1 to define the function f. Then f(3) is 10
+• An expression typed with decimals or % is answered with a decimal alone: 1980 + 8% = 2138.4
+• A slip in a long number? “Last number” selects it with one tap
+</en-IN>
+<hi-IN>
+• हर स्क्रीन पर ज़्यादा जगह: कुंजियों के ठीक ऊपर दाईं ओर ⌄ दबाने पर कुंजियाँ छिप जाती हैं, और “Show the keys” से वापस आ जाती हैं
+• 12 लिखें, फिर ÷ को दबाकर रखें: 12 भिन्न का अंश बन जाता है
+• f(x) = x^2 + 1 लिखने पर फ़ंक्शन f परिभाषित हो जाता है। इसके बाद f(3) का उत्तर 10 है
+• दशमलव या % वाले व्यंजक का उत्तर केवल दशमलव में आता है: 1980 + 8% = 2138.4
+• लंबी संख्या में ग़लती हुई? “Last number” उसे एक टैप में चुन लेता है
+</hi-IN>
+<ja-JP>
+・どの画面でも、キーのすぐ上の右端の ⌄ を押すと、キーが隠れて画面を広く使えます。「キーを出す」で戻ります
+・12 と打って ÷ を長押しすると、12 が分子に入った分数になります
+・f(x) = x^2 + 1 と打つと、関数 f を決められます。続けて f(3) と打つと 10 です
+・小数や % で打った式は、答えも小数だけで出ます：1980 + 8% = 2138.4
+・長い数を打ち間違えたら「最後の数を選ぶ」。その数だけを打ち直せます
+</ja-JP>
+<de-DE>
+• Mehr Platz auf jedem Bildschirm: ⌄ rechts über den Tasten blendet sie aus, mit „Tasten einblenden“ sind sie wieder da
+• Tippe 12 und halte dann ÷ gedrückt: 12 wird zum Zähler eines Bruchs
+• Gib f(x) = x^2 + 1 ein, um die Funktion f zu definieren. Danach ergibt f(3) 10
+• Enthält der Ausdruck Dezimalzahlen oder %, ist auch das Ergebnis nur eine Dezimalzahl: 1980 + 8 % = 2138,4
+• Bei einer langen Zahl vertippt? „Letzte Zahl“ wählt sie mit einem Tippen aus
+</de-DE>
+<es-ES>
+• Más espacio en todas las pantallas: ⌄, a la derecha sobre las teclas, las esconde, y con «Mostrar las teclas» vuelven
+• Escribe 12 y mantén pulsada la tecla ÷: el 12 pasa a ser el numerador de una fracción
+• Escribe f(x) = x^2 + 1 para definir la función f. Después, f(3) da 10
+• Si la expresión lleva decimales o %, el resultado sale solo en forma decimal: 1980 + 8 % = 2138,4
+• ¿Un error en un número largo? Toca «Último número» para seleccionarlo y vuelve a escribirlo
+</es-ES>
+<es-419>
+• Más espacio en todas las pantallas: ⌄, a la derecha sobre las teclas, las esconde, y con «Mostrar las teclas» vuelven
+• Escribe 12 y mantén presionada la tecla ÷: el 12 pasa a ser el numerador de una fracción
+• Escribe f(x) = x^2 + 1 para definir la función f. Después, f(3) da 10
+• Si la expresión lleva decimales o %, el resultado sale solo en forma decimal: 1980 + 8 % = 2138.4
+• ¿Un error en un número largo? Toca «Último número» para seleccionarlo y vuelve a escribirlo
+</es-419>
+<fr-FR>
+• Plus de place sur tous les écrans : ⌄, à droite au-dessus des touches, les masque, et « Afficher les touches » les ramène
+• Tapez 12, puis faites un appui long sur ÷ : 12 devient le numérateur d’une fraction
+• Tapez f(x) = x^2 + 1 pour définir la fonction f. Ensuite, f(3) donne 10
+• Si l’expression contient des décimales ou un %, le résultat s’affiche seulement en décimal : 1980 + 8 % = 2138,4
+• Une erreur dans un long nombre ? « Dernier nombre » le sélectionne d’un seul geste
+</fr-FR>
+<fr-CA>
+• Plus de place sur tous les écrans : ⌄, à droite au-dessus des touches, les masque, et « Afficher les touches » les ramène
+• Tapez 12, puis faites un appui long sur ÷ : 12 devient le numérateur d’une fraction
+• Tapez f(x) = x^2 + 1 pour définir la fonction f. Ensuite, f(3) donne 10
+• Si l’expression contient des décimales ou un %, le résultat s’affiche seulement en décimal : 1980 + 8 % = 2138,4
+• Une erreur dans un long nombre ? « Dernier nombre » le sélectionne d’un seul geste
+</fr-CA>
+<ko-KR>
+• 어느 화면에서나 키 바로 위 오른쪽의 ⌄를 누르면 키가 숨어 화면을 넓게 쓸 수 있습니다. “키 보이기”를 누르면 다시 나옵니다
+• 12를 입력하고 ÷를 길게 누르면 12가 분자인 분수가 됩니다
+• f(x) = x^2 + 1을 입력하면 함수 f가 정의됩니다. 이어서 f(3)을 입력하면 10이 나옵니다
+• 소수나 %로 입력한 식은 답도 소수로만 나옵니다: 1980 + 8% = 2138.4
+• 긴 수를 잘못 입력했다면 “마지막 수 선택”을 눌러 그 수만 다시 입력할 수 있습니다
+</ko-KR>
+<zh-TW>
+• 在任何畫面，按下按鍵正上方右端的 ⌄ 就會隱藏按鍵，畫面更寬敞；按「顯示按鍵」就會再出現
+• 輸入 12 後長按 ÷，12 就會成為分數的分子
+• 輸入 f(x) = x^2 + 1，就能定義函數 f。接著輸入 f(3)，答案是 10
+• 用小數或 % 輸入的算式，答案也只以小數顯示：1980 + 8% = 2138.4
+• 長的數字打錯了嗎？按「選取最後的數」，就能只重新輸入那個數
+</zh-TW>
+<zh-HK>
+• 在任何畫面，按下按鍵正上方右端的 ⌄ 就會隱藏按鍵，畫面更寬敞；按「顯示按鍵」就會再出現
+• 輸入 12 後長按 ÷，12 就會成為分數的分子
+• 輸入 f(x) = x^2 + 1，就能定義函數 f。接著輸入 f(3)，答案是 10
+• 用小數或 % 輸入的算式，答案也只以小數顯示：1980 + 8% = 2138.4
+• 長的數字打錯了嗎？按「選取最後的數」，就能只重新輸入那個數
+</zh-HK>
+<it-IT>
+• Più spazio in ogni schermata: ⌄, a destra sopra i tasti, li nasconde, e «Mostra i tasti» li riporta
+• Scrivi 12 e poi tieni premuto ÷: 12 diventa il numeratore di una frazione
+• Scrivi f(x) = x^2 + 1 per definire la funzione f. Poi f(3) dà 10
+• Se l’espressione contiene decimali o %, anche il risultato è solo decimale: 1980 + 8% = 2138,4
+• Un errore in un numero lungo? «Ultimo numero» lo seleziona con un tocco
+</it-IT>
+<pt-BR>
+• Mais espaço em todas as telas: ⌄, à direita, logo acima das teclas, esconde as teclas, e “Mostrar as teclas” traz elas de volta
+• Digite 12 e depois segure a tecla ÷: 12 vira o numerador de uma fração
+• Digite f(x) = x^2 + 1 para definir a função f. Depois, f(3) dá 10
+• Se a expressão tem decimais ou %, a resposta também sai só em decimal: 1980 + 8% = 2138,4
+• Errou em um número longo? “Último número” o seleciona com um toque
+</pt-BR>
+<id>
+• Ruang lebih luas di setiap layar: ⌄ di sebelah kanan, tepat di atas tombol, menyembunyikan tombol-tombolnya, dan “Tampilkan tombol” memunculkannya lagi
+• Ketik 12, lalu tekan lama ÷: 12 menjadi pembilang pecahan
+• Ketik f(x) = x^2 + 1 untuk mendefinisikan fungsi f. Setelah itu, f(3) menghasilkan 10
+• Ekspresi dengan desimal atau % dijawab dengan desimal saja: 1980 + 8% = 2138,4
+• Salah mengetik angka yang panjang? “Angka terakhir” memilihnya dengan sekali ketuk
+</id>

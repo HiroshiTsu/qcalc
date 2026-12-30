@@ -73,8 +73,10 @@ ui last3-231
 # ((2.5.0) the keys hidden and shown on every screen, K-8; the small letters above the keys, K-9)
 ui keyhints250
 ui input250
-ui keyshide250 --part 1/2
-run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/2
+ui keyshide250 --part 1/4
+run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/4
+run keyshide250-3 node tests/ui/test-keyshide250.js "$BASE" --part 3/4
+run keyshide250-4 node tests/ui/test-keyshide250.js "$BASE" --part 4/4
 # ((2.3.1, LB-1, LB-2) a line of the history that defines something, edited)
 ui defedit231
 # (after 2.3.1, CS-1, CS-2) a history file with dates and times, and one over 1 MB

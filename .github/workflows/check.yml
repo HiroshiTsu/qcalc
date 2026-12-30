@@ -405,7 +405,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12', '12/12'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md; six since 12-27: a fifth took 88 %; ten since 12-28: a sixth took 615 to 698 s as a rule and up to 896 of the 900 on a slow day, and 2.3.2 has more of them; twelve since 12-29: a tenth took 565 to 850 s)
+        shard: ['1/14', '2/14', '3/14', '4/14', '5/14', '6/14', '7/14', '8/14', '9/14', '10/14', '11/14', '12/14', '13/14', '14/14'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md; six since 12-27: a fifth took 88 %; ten since 12-28: a sixth took 615 to 698 s as a rule and up to 896 of the 900 on a slow day, and 2.3.2 has more of them; twelve since 12-29: a tenth took 565 to 850 s; fourteen since 12-30: a twelfth took 530 to 785 s)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -896,23 +896,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # (seven since 12-28: a fifth took 1,000 to 1,860 s as a rule and up to 2,410 of the 3,000 on a slow day)
-        part: ['1/7', '2/7', '3/7', '4/7', '5/7', '6/7', '7/7']
+        # (seven since 12-28: a fifth took 1,000 to 1,860 s as a rule and up to 2,410 of the 3,000 on a slow day; eight since 12-30: a seventh had 2,000 s and more)
+        part: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']
         include:
-          - part: '1/7'
+          - part: '1/8'
             name: a
-          - part: '2/7'
+          - part: '2/8'
             name: b
-          - part: '3/7'
+          - part: '3/8'
             name: c
-          - part: '4/7'
+          - part: '4/8'
             name: d
-          - part: '5/7'
+          - part: '5/8'
             name: e
-          - part: '6/7'
+          - part: '6/8'
             name: f
-          - part: '7/7'
+          - part: '7/8'
             name: g
+          - part: '8/8'
+            name: h
     env:
       UI_PART: ${{ matrix.part }}
     steps:

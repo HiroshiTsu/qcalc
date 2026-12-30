@@ -66,7 +66,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
         const held = await box.inputValue();
         await box.click({ timeout: 5000 }).catch(() => box.focus()); await sleep(330); await S.still(p);
         const words = await box.evaluate((x) => x.dataset.fkWords !== undefined);
-        if (words) { const t = p.locator('.fieldpad .fp-key:visible', { hasText: /^123$/ }); if (await t.count()) { await t.click(); await sleep(450); } }
+        if (words) { const t = p.locator('.fieldpad .kbar-sw:visible'); if (await t.count()) { await t.click(); await sleep(450); } } // (the phone's keyboard first: "Calculator keys" in the band above it, K-8 of 2.5.0; the key 123 until 2.4.0)
         const look = () => p.evaluate(([w, h]) => {
           const R = (e) => e.getBoundingClientRect(), pad = document.querySelector('.fieldpad'), x = document.activeElement, out = [];
           if (!pad || !pad.offsetParent && getComputedStyle(pad).position !== 'fixed' || pad.hidden) return ['no keys'];

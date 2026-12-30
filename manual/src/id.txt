@@ -28,6 +28,18 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-5 | Yang baru di 2.5
+Dengan QCalc 2.5, tombol bisa disembunyikan di setiap layar sehingga ruangnya lebih luas. Pecahan, fungsi, dan angka panjang juga lebih cepat diketik.
+- **Menyembunyikan tombol**: di setiap layar, ⌄ di sebelah kanan, tepat di atas tombol, menyembunyikan tombol-tombolnya, dan [[Show the keys]] di kanan bawah memunculkannya lagi. Ketikan Anda tetap seperti semula ([Halaman tombol](#key-pages)).
+- **Angka sebelumnya menjadi pembilang**: ketik 12, lalu tekan lama ÷: 12 menjadi pembilang pecahan, dan Anda tinggal mengetik penyebutnya ([Tampilan alami (pecahan, akar, dan pangkat dalam kotak)](#natural)).
+- **Mendefinisikan fungsi dengan =**: ketik `f(x) = x^2 + 1` untuk mendefinisikan fungsi f. Setelah itu, f(3) menghasilkan 10. Variabel dan fungsi Anda sendiri tampil paling depan di antara saran, lengkap dengan nilainya ([Variabel dan fungsi Anda](#variables)).
+- **Jawaban desimal**: jika ekspresi berisi desimal atau % dan jawabannya desimal yang tepat, hanya desimalnya yang tampil. `1980 + 8%` adalah 2138,4. Bentuk pecahannya ada di [[Details]] ([Membaca jawaban: eksak, perkiraan, pecahan](#results)).
+- **Angka terakhir**: jika ekspresi berakhir dengan angka tiga digit atau lebih, seperti `250 + 12345`, [[Last number]] tampil di atas kolom input. Ketuk untuk memilih angka itu, dan ketikan Anda menggantikannya ([Menghapus dan mengurungkan](#undo)).
+- **Riwayat yang lebih mudah dibaca**: ekspresi tampil dengan jarak di sekitar tandanya, seperti 1/3 + 1/4 atau √2 × 3. [[Use the sum]] memasukkan jumlah baris yang dipilih ke kolom input ([Menjumlahkan baris](#select-sum)).
+- **Pesan di atas grafik**: jika ada yang salah pada ekspresi grafik, pesannya tampil di atas gambar ([Grafik 2D](#graph-2d)).
+- **Alat**: tombol % tampil di bawah kotak yang sedang Anda isi. Cari “BMI” atau “listrik” untuk mendapat ekspresi siap pakai ([Menemukan alat](#find-tools)). Jika jawaban alat TI berupa angka, simpan di riwayat lalu pakai sebagai #12 ([Memakai alat TI](#it-start)).
+- **Huruf kecil di atas tombol**: saat memakai tema, tulisan kecil “Belajar” dan “a/b” tampil di atas beberapa tombol. Anda bisa mematikannya dengan [[Small letters above the keys]] di [[Settings]] ([Tema: tampilan seluruh kalkulator](#themes)).
+
 ## new-2-4 | Yang baru di 2.4
 Dengan QCalc 2.4, memperbaiki ketikan dan baris riwayat jadi lebih ringkas. Riwayat terbuka satu layar penuh, dan sebuah baris bisa dicari lewat harinya atau lewat sebuah kata.
 - **Mengedit baris**: ketuk ekspresi di riwayat, ubah, lalu tekan [[Replace]]: ekspresi dan jawabannya diperbarui di tempat yang sama. [[!Baris baru]] tetap menyimpan baris lama, dan [[Cancel]] tidak mengubah apa pun ([Mengedit baris riwayat](#edit-line)).
@@ -318,6 +330,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Jika mundur terlalu jauh, tekan ↷.
 :step: AC mengosongkan kolom input, dan [[Undo]] tampil di atasnya: tekan, dan ekspresinya kembali.
 :tip: Dengan papan ketik, Ctrl+Z dan Ctrl+Y berfungsi sama. Setelah [[!=]], langkahnya dimulai dari awal.
+:tip: Jika ekspresi berakhir dengan angka tiga digit atau lebih, seperti `250 + 12345`, [[Last number]] tampil di atas kolom input. Ketuk untuk memilih angka itu tanpa tanda dan satuannya, dan ketikan Anda menggantikannya.
 :tip: Baris yang dihapus dari riwayat juga bisa dikembalikan selama beberapa detik dengan [[Undo]] di bagian bawah layar.
 
 ## number-format | Format angka: tanda desimal
@@ -492,7 +505,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: [[!=]] menghitung.
 :example: tombol pecahan, 2, ▶, 3, ▶, +, tombol pecahan, 1, ▶, 6, ▶ → 2/3 + 1/6 digambar di atas; [[!=]] → `= 5/6`
 :tip: √ dan xʸ juga membuat kotak. xʸ setelah angka, huruf, atau “)” membuat kotak pangkatnya; tanpa apa pun sebelumnya, juga kotak untuk bilangan pokoknya. Jika sebagian ekspresi dipilih, bagian itu dalam tanda kurung menjadi bilangan pokoknya. ∛, eˣ, dan |x| di halaman fungsi membuat kotak, dan menahan ÷ membuat pecahan.
-:tip: Menahan ÷ tepat setelah angka atau tanda kurung menempatkannya sebagai pembilang, dengan kursor di penyebut: `12`, lalu tahan ÷, menjadi 12 per □. ▶ pindah ke kotak berikutnya.
+:tip: Ketik sebuah angka, lalu tekan lama ÷: angka itu menjadi pembilang pecahan dan kursor pindah ke penyebut. Setelah tanda kurung, kurung terakhirlah yang menjadi pembilang. ▶ pindah ke kotak berikutnya, dan satu ketukan ↶ membatalkan semuanya. Caranya sama pada tampilan satu baris dan input gaya buku teks.
 :tip: Kotak tempat kursor berada (pembilang, penyebut, pangkat, isi di bawah akar) dibingkai garis putus-putus. ◀ ▶ pindah ke posisi berikutnya pada ekspresi di atas (tanda kurung dan “/” pada pecahan langsung dilewati). Ketukan pada ekspresi di atas juga menaruh kursor di sana.
 :tip: ⌫ tidak merusak pecahan atau pangkat: di awal kotak, ⌫ pindah ke posisi sebelumnya, dan pecahan atau pangkat yang semua kotaknya kosong terhapus seluruhnya.
 :tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Tanda = persamaan ada di halaman tombol ≦∈α (dan di keyboard ponsel, ⌨); saat tampilan alami mati, tombol a=b muncul lagi.
@@ -536,14 +549,13 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Saat Anda mengetik, saran tampil di bawah kolom input: setelah “to”, satuan tujuan konversi; dengan keyboard, nama fungsi dan satuan.
 :step: Ketik `5 km to`: mi, m, ft, dan lainnya disarankan.
 :step: Ketuk salah satunya untuk mengetiknya.
-:tip: Nama yang Anda buat muncul paling depan beserta nilainya: setelah `price := 1250`, mengetik `pr` menawarkan price = 1250.
-:tip: [[Last number]] di samping ↶ memilih angka di akhir ekspresi, sehingga angka yang diketik berikutnya menggantikannya. Tombol ini muncul bila angka itu tiga digit atau lebih. Tanda dan satuannya tetap.
 
 ### arg-hints | Petunjuk argumen
 :what: Setelah nama fungsi dan “(”, argumennya, kegunaannya, dan contohnya tampil di tempat saran (di bawah kolom input, di atas tombol). Argumen yang sedang Anda ketik dicetak tebal.
 :step: Ketik `round(`: tampil “round(nilai; [desimal])”, dengan nilai dicetak tebal.
 :step: Setelah “;”, argumen berikutnya (desimal) dicetak tebal. Argumen dalam [ ] boleh dihilangkan.
 :step: ✕ di kanan menutup petunjuk fungsi itu. [[Show the arguments of a function while typing]] di [[Settings]] mematikan petunjuk.
+:step: Variabel dan fungsi Anda sendiri tampil paling depan, lengkap dengan nilainya: setelah `price := 1250`, mengetik pr menampilkan price dengan “= 1250”.
 :example: `round(3,14159; 2)` → 3,14 (seperti contoh di petunjuk)
 :tip: Sekitar 60 fungsi punya petunjuk: trigonometri, logaritma, akar, pembulatan, sisa bagi, faktor persekutuan terbesar, jumlah, turunan, integral, limit, persamaan, deret Taylor, matriks, statistik, dan distribusi. Petunjuk hanya membaca kolom input: tidak pernah mengubah ekspresi.
 
@@ -579,8 +591,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Variabel tampil lebih dulu, beserta nilainya. Variabel yang ditetapkan dengan ekspresi juga menampilkan nilai hasil hitungnya (w = 3 k = 6).
 :step: Ketuk nama untuk memasukkannya ke kolom input (fungsi dengan kursor di antara tanda kurungnya).
 :step: ⋯ di kanan: [[Change the value]] ([[Change the expression]] untuk fungsi), [[Rename]], atau [[Delete]]. Masing-masing bisa dibatalkan dengan [[Undo]] tepat setelahnya.
-:tip: `f(x) = x^2 + 1` tanpa titik dua juga menetapkan f. Jika f sudah ada, QCalc menanyakan apakah baris itu diselesaikan untuk x atau f ditetapkan ulang. `sin(x) = 1` tetap diselesaikan seperti biasa.
 :example: `k := 2` → [[Variables]] → ⋯ pada k → [[Change the value]] → 3. Sekarang `k + 1` bernilai 4.
+:tip: Dengan =, seperti `f(x) = x^2 + 1`, fungsi juga didefinisikan, sama seperti dengan `:=`. [[Undo]] yang tampil sesudahnya membatalkannya. Jika f sudah didefinisikan, QCalc bertanya apakah baris itu [[An equation to solve]] atau definisi baru. Fungsi bawaan, seperti pada `sin(x) = 1`, selalu diselesaikan sebagai persamaan.
 :tip: Yang ditetapkan dengan `:=` atau `=` ditandai “sementara” dan hilang saat aplikasi ditutup. Yang Anda simpan dengan [[Save variable]] di kolom bawah tetap ada. Mengubah nilai atau nama tetap mempertahankan status sementara atau tersimpan.
 :tip: Nama di catatan perhitungan (`sewa = 2500000 IDR`) hanya berlaku di catatannya dan bukan variabel kalkulator. Nama-nama itu didaftar di bagian bawah, per catatan; ketukan membuka catatan di baris itu.
 :tip: Nama dengan angka kecil seperti `x₁` dan `v₀` bisa dipakai: setelah `v₀ := 20`, `v₀ × 3` → `= 60`. Nama itu juga berlaku di [Catatan perhitungan](#notes).
@@ -609,10 +621,12 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :legend: 1 “?”: membuka panduan ini di bagian alat itu; 2 Contoh: satu ketukan mengisinya; 3 Kotak: ketik angkanya (angka abu-abu adalah contoh); 4 Hasil: tombol di bawah hasil utama menyimpannya di riwayat atau menyalinnya, dan ketukan pada hasil mana pun menaruh ekspresinya di kolom input, menyimpan hasilnya di riwayat, atau menyalinnya; 5 Satu baris peringatan (alat untuk uang atau keselamatan); 6 Satu baris penjelasan
 :step: Buka [[Tools]] dari ☰.
 :step: Ketik apa yang ingin Anda lakukan di kotak di atas, seperti “pinjaman”, “tangki”, atau “rata-rata”.
+:step: Untuk perhitungan yang tidak punya alat, kata seperti “BMI”, “listrik”, atau “kecepatan rata-rata” menampilkan contoh ekspresi. Ketuk untuk memasukkannya ke kolom input, lalu ganti angkanya dengan angka Anda.
 :step: Atau ketuk sebuah kelompok di baris di bawah kotak: daftar pindah ke kelompok itu.
 :step: Ketuk alatnya.
 :step: Ketuk contoh atau ketik angkanya. Jawabannya langsung muncul.
 :shot: tools | Layar Alat: kotak pencarian dan kelompok alat
+:tip: Tombol % sebuah kotak tampil selama Anda mengetik di kotak itu.
 :tip: Alat yang baru dipakai tampil paling atas. [[Open QCalc quickly]] di bagian bawah menambahkan widget atau ubin.
 :tip: [[Keep in the history]] di bawah jawaban utama menjadikannya baris riwayat; [[Copy]] menyalinnya tanpa pemisah ribuan.
 :tip: Di alat yang punya kartu hasil (bangun, tangki, konversi, statistik…), selama kartunya tidak terlihat, jawaban utamanya (seperti Cairan ≈ 1,228 37) tampil dalam satu baris di bawah layar. Ketukan membawa ke kartu. Baris ini tidak tampil saat kartu terlihat, sebelum ada jawaban, atau saat ada galat.
@@ -918,6 +932,7 @@ Rumus-rumusnya:
 :step: Ketuk grafik untuk melihat koordinat suatu titik.
 :step: Jenis setiap kurva dikenali dari bentuknya; [[!y = f(x)]], [[Parametric]], [[Polar]], dan [[Implicit]] di atas juga memilihnya (jenis yang berbeda dari isi kotak menaruh contohnya di kotak itu).
 :example: parametrik `x = cos(t), y = sin(2t)` (dengan rentang t), polar `r = 1 + cos(θ)` (rentang θ, awalnya 0 sampai 2π; t bisa dipakai sebagai pengganti θ), implisit `x^2 + y^2 = 1`, `x^3 + y^3 = 3x y` (persamaan yang memuat x dan y)
+:tip: Jika ada yang salah pada ekspresi, pesannya tampil di atas gambar. Jika tidak ada yang bisa digambar, gambar sebelumnya menjadi pucat; perbaiki ekspresinya lalu gambar lagi.
 :tip: Kurva parametrik dan polar memakai sudut dalam radian. Kurva implisit menghubungkan titik-titik kisi tempat ruas kiri − ruas kanan berganti tanda, dengan kisi lebih halus di bagian kurva yang rumit; menggeser atau memperbesar menggambarnya lagi untuk tampilan baru.
 :tip: Kurva parametrik atau polar punya tombol untuk [[Length]] dan [[Area]]-nya (polar, atau parametrik yang tertutup). Luas polar adalah ½∫r² dθ pada rentang θ (bagian yang dilalui dua kali dihitung dua kali); kurva parametrik yang memotong dirinya sendiri tidak punya luas. [[Calculus ▾]] dan [[Area and length ▾]] untuk kurva y = f(x) (tanpa kurva itu, menekannya menampilkan alasannya). Kurva parametrik dan polar bisa diputar mengelilingi sumbu menjadi benda putar dengan [[!⟳ 3D]] atau [[Make a solid ▾]] ([Membuat benda putar](#solid)). Kurva parametrik dan polar awalnya digambar dengan skala sama di kedua sumbu ([[!1:1]] menggantinya, dan pilihannya disimpan untuk kurva itu); kurva implisit saja selalu digambar demikian, dan [[!1:1]] tidak ditampilkan.
 :tip: Huruf seperti a dan b dalam rumus mendapat penggeser di bawah grafik (paling banyak 6). Menggeser salah satunya langsung menggambar ulang grafik. Ketuk nilainya untuk mengetik angka; ▶ menggerakkannya bolak-balik. ⋯ mengubah rentangnya (awalnya −5 sampai 5) dan langkahnya (0,1).
@@ -1121,7 +1136,8 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :tip: Baris yang disimpan di riwayat menampilkan tanda alatnya, yang Anda ketik, dan jawabannya; ketukan padanya membuka alat itu lagi dengan masukan yang sama.
 :tip: Ketukan pada bagian jawaban menyorot hal yang sama di diagram dan tabel, dan sebaliknya. ▶ menjalankan proses satu langkah setiap setengah detik.
 :tip: [[Logic and set symbols (IT tools)]] di setelan memilih simbol ujian (A・B, A＋B, Ā) atau simbol matematika (∧, ∨, ¬).
-:mistake: Jawaban alat TI berupa teks (himpunan, tabel, kata): #12 dari baris seperti itu tidak bisa dipakai dalam ekspresi. Salin angka yang Anda perlukan.
+:tip: Jika jawabannya satu angka, misalnya ukuran data, waktu, peluang, atau entropi, simpan di riwayat dan pakai #12-nya dalam ekspresi. Satuan seperti MB atau s tetap ikut.
+:mistake: #12 tidak bisa dipakai untuk baris yang jawabannya teks, tabel, alamat IP, atau lebih dari satu angka. Salin angka yang Anda perlukan.
 
 ## it-index | Matematika TI: daftar isi
 :what: [[IT math: the index]] mengelompokkan alat per bidang (bilangan, logika, algoritme, jaringan, manajemen, AI…), masing-masing dengan alatnya, kartu matematikanya (di Belajar), dan latihan soalnya.

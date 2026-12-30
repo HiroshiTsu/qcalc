@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Ketik lalu tekan <b>=</b>, atau pilih di bawah",
     "t.leave-box.35f736": "Keluar kotak ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "Ruang lebih luas di setiap layar: ⌄ di sebelah kanan, tepat di atas tombol, menyembunyikan tombol-tombolnya, dan “Tampilkan tombol” memunculkannya lagi",
+    "t.type-12-then-touch-and-hold.a05277": "Ketik 12, lalu tekan lama ÷: 12 menjadi pembilang pecahan, dan Anda tinggal mengetik penyebutnya",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "Ketik f(x) = x^2 + 1 untuk mendefinisikan fungsi f. Setelah itu, f(3) menghasilkan 10",
+    "t.an-expression-typed-with.68596a": "Ekspresi dengan desimal atau % dijawab dengan desimal saja: 1980 + 8% = 2138,4",
+    "t.a-slip-in-a-long-number-last.b3a999": "Salah mengetik angka yang panjang? “Angka terakhir” memilihnya dengan sekali ketuk, dan ketikan Anda menggantikannya",
+    "t.what-is-new-in-2-5-user.1aaf7e": "Yang baru di 2.5 (panduan) ›",
+    "t.also-new-in-2-4.c77ff3": "Juga baru di 2.4",
     "t.pressed-the-wrong-key-takes.614c0a": "Salah tekan tombol? ↶ membatalkannya satu per satu, dan ↷ mengembalikannya",
     "t.tap-an-expression-in-the.3e6ae7": "Ketuk ekspresi di riwayat, perbaiki, lalu tekan “Ganti”: jawabannya diperbarui di tempat yang sama",
     "t.the-clock-button-opens-the.73d0a3": "Tombol jam membuka riwayat satu layar penuh, dikelompokkan per hari. Cari ekspresi, hasil, atau catatan",
