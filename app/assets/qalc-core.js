@@ -476,12 +476,12 @@ const unitMeant=(w,after)=>{if(w==='U'&&/^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test
 return Object.freeze({kiloOf,unitOf,MADE,EITHER,longScale,eitherScale,meantBy,unitMeant})})();
 // ---- core/src/vars.ts
 core.vars=(function(){var scan=core.lex.scan;
-var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets;
-var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,twinOf=core.symbols.twinOf;
+var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets,isTypedName=core.names.isTypedName,nameWords=core.names.nameWords;
+var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,ownFunction=core.symbols.ownFunction,twinOf=core.symbols.twinOf;
 var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
 var anyCase=core.unitcase.anyCase,isCode=core.unitcase.isCode,isLined=core.unitcase.isLined;
 var unitOf=core.spellings.unitOf;
-var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
+var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,REST_NAMES=core.functions.REST_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
 const NAMES=[...BARE_NAMES,...OTHER_NAMES].sort((a,b)=>b.length-a.length),INFIX=new Set(INFIX_NAMES);
 const UNITS=new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'+' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'+' second_radiation').split(' '));
 const PREFIXED=/^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/;
@@ -612,7 +612,12 @@ const ownTyped=(s)=>(s.includes(AS)?s.replace(/(?<![\p{L}_])([\p{L}_][\p{L}\p{N}
 function definitionRead(s,names){if(!names.size)return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a-1]==='\\'?w:w.endsWith(AS)?w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]?LONG_NAME[w]:w}).join('')}
 const functionOfX=(t)=>t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu,' × x × ');
-return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX})})();
+function functionLine(s){const h=headOf(s),l=h&&h.sign==='='&&h.args!==null?argsOf(h.args):[];
+if(!h||!l.length||!l.every((v,i)=>isTypedName(v)&&l.indexOf(v)===i&&!isBuiltIn(v)))return null;
+if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||!l.some((v)=>uses(h.body,v))||nameWords(h.body).includes(h.name))return null;
+return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known:ownFunction(h.name)}}
+const isBuiltIn=(w)=>/^(?:e|i|π|pi|ans\d?)$/.test(w)||isFunction(w)||CALL_NAMES.includes(w)||REST_NAMES.includes(w)||isConstant(w);
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine})})();
 // ---- core/src/gate.ts
 core.gate=(function(){var isBare=core.functions.isBare;
 var hasKey=core.vars.hasKey;

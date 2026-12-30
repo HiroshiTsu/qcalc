@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11943 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39620 | 23 | 0580-boot.js | — |
+| escRe | 11955 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39632 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8269 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8490 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8523 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8680 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39387 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8281 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8502 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8535 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8692 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39399 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（232）
 
@@ -29,9 +29,9 @@
 |---|---|---|
 | QalcCore.names.has | core の中で 25 回 | ある |
 | QalcCore.names.isAns | core の中で 1 回 | ある |
-| QalcCore.names.isTypedName | core の中で 2 回 | ある |
+| QalcCore.names.isTypedName | core の中で 4 回 | ある |
 | QalcCore.names.formulaWords | — | ある |
-| QalcCore.names.nameWords | core の中で 3 回 | ある |
+| QalcCore.names.nameWords | core の中で 5 回 | ある |
 | QalcCore.names.wordNamed | core の中で 2 回 | ある |
 | QalcCore.lex.fractionAt | — | ある |
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
@@ -47,13 +47,13 @@
 | QalcCore.functions.schoolName | core の中で 2 回 | ない |
 | QalcCore.functions.isPowered | core の中で 6 回 | ない |
 | QalcCore.functions.OTHER_NAMES | core の中で 6 回 | ある |
-| QalcCore.functions.CALL_NAMES | core の中で 9 回 | ある |
+| QalcCore.functions.CALL_NAMES | core の中で 10 回 | ある |
 | QalcCore.functions.TEXT_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.TEXT_GIVING | core の中で 2 回 | ない |
 | QalcCore.functions.NUMBER_TEXTS | core の中で 5 回 | ない |
 | QalcCore.functions.DIGIT_NAMES | core の中で 3 回 | ない |
 | QalcCore.functions.OBJECT_NAMES | core の中で 2 回 | ない |
-| QalcCore.functions.REST_NAMES | core の中で 2 回 | ない |
+| QalcCore.functions.REST_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.isOther | core の中で 9 回 | ある |
 | QalcCore.functions.INFIX_NAMES | core の中で 9 回 | ある |
 | QalcCore.functions.takingOf | core の中で 10 回 | ある |
@@ -102,7 +102,7 @@
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
 | QalcCore.vars.isUnit | core の中で 21 回 | ある |
-| QalcCore.vars.isConstant | core の中で 11 回 | ない |
+| QalcCore.vars.isConstant | core の中で 12 回 | ない |
 | QalcCore.vars.hasKey | core の中で 3 回 | ない |
 | QalcCore.vars.valuesThen | core の中で 3 回 | ない |
 | QalcCore.vars.lettersBefore | core の中で 13 回 | ある |
@@ -162,7 +162,7 @@
 | QalcCore.tree.properFraction | core の中で 5 回 | ない |
 | QalcCore.tree.angles | core の中で 3 回 | ある |
 | QalcCore.tree.letter | core の中で 49 回 | ある |
-| QalcCore.tree.uses | core の中で 27 回 | ある |
+| QalcCore.tree.uses | core の中で 28 回 | ある |
 | QalcCore.tree.variableFirst | core の中で 4 回 | ない |
 | QalcCore.tree.valued | core の中で 8 回 | ない |
 | QalcCore.tree.single | core の中で 5 回 | ない |
@@ -217,7 +217,7 @@
 | QalcCore.linenames.above | core の中で 12 回 | ある |
 | QalcCore.linenames.namesOf | core の中で 5 回 | ある |
 | QalcCore.linenames.used | core の中で 23 回 | ある |
-| QalcCore.linenames.isFunction | core の中で 6 回 | ない |
+| QalcCore.linenames.isFunction | core の中で 7 回 | ない |
 | QalcCore.linenames.inDefinition | core の中で 3 回 | ある |
 | QalcCore.linenames.at | core の中で 328 回 | ある |
 | QalcCore.linenames.past | — | ある |
