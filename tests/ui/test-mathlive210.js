@@ -158,6 +158,10 @@ async function techRow(page) {
   await P.keys('3', '+', '2', '×10ⁿ', '−', '1'); await sleep(500); s = await P.state(); line = await P.eq();
   check('ML30', 'the key ×10ⁿ: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), !/\b0\b/.test(sE.pre || '') && line && /1,?500\.2/.test(line.res), { sE, s, line });
   await P.key('AC');
+  // ML31 (2.5.0: after a point the key ×10ⁿ did nothing, and 90. ×10ⁿ 3 was 90.3)
+  await P.keys('9', '0', '.', '×10ⁿ', '3'); await sleep(500); s = await P.state(); line = await P.eq();
+  check('ML31', 'the key ×10ⁿ after a point: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), /^90\.?E3$/.test(s.expr) && line && /90,?000/.test(line.res), { s, line });
+  await P.key('AC');
   // ML09
   await P.page.evaluate(() => { const it = Array.from(document.querySelectorAll('#history .h-item')).find((x) => /2\.914/.test(x.textContent)); const r = it.querySelector('.h-res'); const b = r.getBoundingClientRect(); const ev = (t) => r.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); r.click(); });
   await sleep(1200);

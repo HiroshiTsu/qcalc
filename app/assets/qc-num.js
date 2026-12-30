@@ -605,7 +605,7 @@
   // ends with the brackets the math-field closes by itself: (5× was taken for (5×), and ×10ⁿ put a second × there.) value: that of the field's text
   function afterValue(mf, read, value) {
     const at = mf.position, one = at > 0 ? mf.getValue(at - 1, at, 'latex').trim() : '';
-    if (one) return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one));
+    if (one) try { return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one)); } catch (e) { return false; } // (2.5.0: the point alone cannot be read, and 90. ×10ⁿ 3 was 90.3)
     return /(?:\}|[\^_]\s*\w|\\sqrt\s*\w|\\[dt]?frac\s*\w\s*\w)$/.test(at > 0 ? mf.getValue(0, at, 'latex').trim() : '');
   }
   QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set, afterValue };
