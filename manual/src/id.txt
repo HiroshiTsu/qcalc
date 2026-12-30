@@ -293,7 +293,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :example: `6÷2 (1+2)` → `= 9`, dengan “6÷2 (1+2): dari kiri, (a÷b) × c, karena ada spasi setelah pembagian” di bawahnya
 
 ## results | Membaca jawaban: eksak, perkiraan, pecahan
-:what: Jawaban yang diawali “=” adalah eksak; yang diawali “≈” adalah perkiraan. Jawaban dengan pecahan atau √ juga menampilkan desimalnya di baris berikutnya.
+:what: Jawaban yang diawali “=” adalah eksak; yang diawali “≈” adalah perkiraan. Jawaban dengan pecahan atau √ juga menampilkan desimalnya di baris berikutnya. Hitungan yang diketik dengan desimal atau % dan desimalnya berakhir hanya menampilkan desimal (`1980 + 8%` adalah 2138,4).
 - `1/3 + 1/4` → `= 7/12`, lalu `≈ 0,583 333 333 333 333` (pecahannya tetap, beserta desimalnya)
 - `sqrt(8)` → `= 2√2`, lalu `≈ 2,828 427 124 746 19`
 - `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (bilangan bulat ditampilkan lengkap sampai 60 digit)
@@ -400,7 +400,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan. Panjang dalam km, m, dan mil lebih dulu diubah ke satuan baris pertama yang dipilih; jika satuannya tidak bisa dikonversi (m dan kg), alasannya ditampilkan. [[Text size]] untuk baris terpilih juga ada di sana. Setiap baris mengirim nilainya, bukan jawaban yang dibulatkan: desimal dengan semua angkanya, pecahan atau akar (1/7, √2) dengan 20 angka, atau dengan presisi yang disetel bila lebih tinggi.
 :tip: [[Copy as a table]] gratis. Menyimpan seluruh riwayat sebagai file CSV ([Mengekspor riwayat](#export)) adalah fitur QCalc Pro.
 :mistake: Baris dengan satuan berbeda (m dan kg) tidak bisa dijumlahkan; alasannya ditampilkan.
-:step: Di ⋯ pada bilah, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] memasukkan jumlah baris yang dipilih ke kolom sebagai #3 + #4 + …. Setelah [[!=]], jika salah satu baris itu diedit, jumlahnya dapat dihitung ulang.
+:step: [[Use the sum]] di samping jumlah (jika tidak muat, di ⋯ pada bilah: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]) memasukkan jumlah baris yang dipilih ke kolom sebagai #3 + #4 + …. Setelah [[!=]], jika salah satu baris itu diedit, jumlahnya dapat dihitung ulang.
 
 ## export | Mengekspor dan membaca riwayat (CSV)
 :pro:
@@ -589,7 +589,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Untuk memperbaruinya sekarang, tekan [[Update exchange rates now]] di [[Settings]].
 :step: Waktu pembaruan terakhir ada di baris yang sama.
 :tip: Layar konversi menyediakan lebih dari 140 mata uang. Mata uang juga bisa dicari lewat negaranya (Peru → sol, Jerman → euro).
-:mistake: Tanpa internet kurs tidak bisa diperbarui; kurs terakhir yang dipakai.
+:mistake: Tanpa internet kurs tidak bisa diperbarui; kurs terakhir yang dipakai. Jika kurs sudah berumur seminggu atau lebih, baris riwayat diberi tanda seperti “⚠ Kurs 92 hari lalu”; ketuk untuk membaca keterangan lengkapnya.
 
 Harga Bitcoin (BTC) serta emas (XAU), perak (XAG), platina (XPT), dan paladium (XPD) juga diperbarui bersama kurs.
 

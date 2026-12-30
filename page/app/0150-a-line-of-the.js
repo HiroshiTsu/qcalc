@@ -164,7 +164,7 @@
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
-    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H, true);
+    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true);
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }

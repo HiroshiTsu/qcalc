@@ -293,7 +293,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :example: `6÷2 (1+2)` → `= 9`, com “6÷2 (1+2): da esquerda para a direita, (a÷b) × c, por causa do espaço depois da divisão” abaixo
 
 ## results | Ler a resposta: exata, aproximada, frações
-:what: Uma resposta que começa com “=” é exata; uma que começa com “≈” é aproximada. Respostas com frações ou √ também mostram o decimal, na linha seguinte.
+:what: Uma resposta que começa com “=” é exata; uma que começa com “≈” é aproximada. Respostas com frações ou √ também mostram o decimal, na linha seguinte. Uma conta digitada com decimal ou % cujo decimal termina mostra só o decimal (`1980 + 8%` é 2138,4).
 - `1/3 + 1/4` → `= 7/12`, depois `≈ 0,583 333 333 333 333` (a fração fica, com seu decimal)
 - `sqrt(8)` → `= 2√2`, depois `≈ 2,828 427 124 746 19`
 - `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (números inteiros por completo até 60 dígitos)
@@ -400,7 +400,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: O ⋯ da barra leva as respostas das linhas selecionadas para [[See them in the statistics (the answers as data)]] (uma coluna de dados, com um histograma), [[Draw them in a graph (the number of each line and its answer)]] (duas linhas ou mais: o número da linha na horizontal, a resposta na vertical) ou [[Send them to the calculation notes]] (linha por linha; uma linha que usa ans ou #12 envia sua resposta). A estatística e o gráfico usam os números sem a unidade. Comprimentos em km, m e milhas são antes passados para a unidade da primeira linha escolhida; quando as unidades não podem ser convertidas (m e kg), o motivo aparece. Ali também está [[Text size]] para as linhas selecionadas. Cada linha envia o seu valor, não a resposta arredondada: um decimal com todos os dígitos, uma fração ou uma raiz (1/7, √2) com 20 dígitos, ou com a precisão definida, se for maior.
 :tip: [[Copy as a table]] é grátis. Salvar todo o histórico como arquivo CSV ([Exportar o histórico](#export)) é um recurso do QCalc Pro.
 :mistake: Linhas em unidades diferentes (m e kg) não podem ser somadas; o motivo aparece.
-:step: No ⋯ da barra, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] põe a soma das linhas escolhidas no campo como #3 + #4 + …. Depois de [[!=]], ao editar uma dessas linhas a soma pode ser recalculada.
+:step: [[Use the sum]], ao lado da soma (se não houver espaço, no ⋯ da barra: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), põe a soma das linhas escolhidas no campo como #3 + #4 + …. Depois de [[!=]], ao editar uma dessas linhas a soma pode ser recalculada.
 
 ## export | Exportar e ler o histórico (CSV)
 :pro:
@@ -589,7 +589,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Para atualizá-las agora, pressione [[Update exchange rates now]] nas [[Settings]].
 :step: O horário da última atualização fica na mesma linha.
 :tip: A conversão oferece mais de 140 moedas. Elas também são encontradas pelo país (Peru → sol, Alemanha → euro).
-:mistake: Sem internet, as taxas não podem ser atualizadas; as últimas são usadas.
+:mistake: Sem internet, as taxas não podem ser atualizadas; as últimas são usadas. Quando têm uma semana ou mais, a linha do histórico traz uma marca como “⚠ Câmbio de 92 dias atrás”; toque nela para ler o aviso inteiro.
 
 Os preços do Bitcoin (BTC) e do ouro (XAU), da prata (XAG), da platina (XPT) e do paládio (XPD) também são atualizados com as taxas de câmbio.
 

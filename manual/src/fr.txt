@@ -293,7 +293,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: `6÷2 (1+2)` → `= 9`, avec « 6÷2 (1+2) : de gauche à droite, (a÷b) × c, à cause de l’espace après la division » dessous
 
 ## results | Lire le résultat : exact, approché, fractions
-:what: Un résultat qui commence par « = » est exact ; un résultat qui commence par « ≈ » est approché. Les résultats avec des fractions ou √ affichent aussi la valeur décimale, sur la ligne suivante.
+:what: Un résultat qui commence par « = » est exact ; un résultat qui commence par « ≈ » est approché. Les résultats avec des fractions ou √ affichent aussi la valeur décimale, sur la ligne suivante. Un calcul tapé avec un nombre décimal ou % dont la valeur décimale se termine n’affiche que celle-ci (`1980 + 8%` donne 2138,4).
 - `1/3 + 1/4` → `= 7/12`, dessous `≈ 0,583 333 333 333 333` (la fraction reste, avec sa valeur décimale)
 - `sqrt(8)` → `= 2√2`, dessous `≈ 2,828 427 124 746 19`
 - `30!` → `= 265 252 859 812 191 058 636 308 480 000 000` (les entiers en entier jusqu’à 60 chiffres)
@@ -400,7 +400,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité. Les longueurs en km, m et miles sont d’abord converties dans l’unité de la première ligne choisie ; si les unités ne se convertissent pas (m et kg), la raison s’affiche. [[Text size]] pour les lignes choisies s'y trouve aussi. Chaque ligne envoie sa valeur, pas le résultat arrondi : un nombre décimal avec tous ses chiffres, une fraction ou une racine (1/7, √2) avec 20 chiffres, ou avec la précision réglée si elle est plus grande.
 :tip: [[Copy as a table]] est gratuit. Enregistrer tout l'historique dans un fichier CSV ([Exporter l'historique](#export)) est une fonctionnalité de QCalc Pro.
 :mistake: Des lignes d'unités différentes (m et kg) ne s'additionnent pas ; la raison s'affiche.
-:step: Dans le ⋯ de la barre, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
+:step: [[Use the sum]], à côté de la somme (s’il n’y a pas la place, dans le ⋯ de la barre : [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
 
 ## export | Exporter et lire l'historique (CSV)
 :pro:
@@ -589,7 +589,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Pour les mettre à jour tout de suite, appuyez sur [[Update exchange rates now]] dans [[Settings]].
 :step: L'heure de la dernière mise à jour est sur la même ligne.
 :tip: La conversion propose plus de 140 devises. On les trouve aussi par le pays (Pérou → sol, Allemagne → euro).
-:mistake: Sans internet, ils ne se mettent pas à jour ; les derniers téléchargés sont utilisés.
+:mistake: Sans internet, ils ne se mettent pas à jour ; les derniers téléchargés sont utilisés. S’ils datent d’une semaine ou plus, la ligne de l’historique porte une marque comme « ⚠ Taux d’il y a 92 jours » ; touchez-la pour lire tout l’avis.
 
 Les prix du bitcoin (BTC) et de l'or (XAU), de l'argent (XAG), du platine (XPT) et du palladium (XPD) sont aussi mis à jour avec les taux de change.
 

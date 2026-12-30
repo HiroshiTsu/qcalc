@@ -4152,7 +4152,7 @@
   }
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : resultOf(h));
+    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : QC.seen.own(h.tool ? '' : h.expr || h.typed, '= ' + resultOf(h)).slice(2)); // (2.5.0, K-5: as it is seen)
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -4316,10 +4316,14 @@
   // kept, copied, written to a file and used by #n and ans is the engine's answer as before. expr: as it is shown; own: text as displayResult or resultText writes it)
   const LIST_SEP = () => (JA ? '、' : commaMode ? '; ' : ', ');
   const solved = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const l = QalcCore.asks.solutions(String(expr || ''), asRead, own); return l ? l.join(LIST_SEP()) : own; };
+  // ((2.5.0, K-5) an answer that ends, of an expression with a decimal or %: its decimal alone, where it is seen and where it is copied (1980 + 8% = 2138.4). Its fraction is in "Details"; what is kept, #n and the files are as
+  // before. Not where the fractions or "exact" were chosen in the settings)
+  const plainDecimal = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const o = engineOpts.shown(); return expr && o.fraction === 'auto' && o.approx === 'auto' ? QalcCore.asks.decimalOnly(expr, own) : own; };
   // (value: of the preview, what x = 3 stands for: = 3, which Ctrl+C copies)
   const previewIs = { seen: '', value: '' };
   QC.seen = {
-    line: /** @param {any} h @returns {string} */ (h) => (h.tool || h.cmp ? displayResult(h) : solved(toDisplay(h.expr), displayResult(h))), reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => (r.comparison ? resultText(r) : solved(expr, resultText(r))),
+    own: plainDecimal,
+    line: /** @param {any} h @returns {string} */ (h) => { const own = h.tool ? displayResult(h) : plainDecimal(h.expr, displayResult(h)); return h.tool || h.cmp ? own : solved(toDisplay(h.expr), own); }, reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => { const own = plainDecimal(asRead(expr), resultText(r)); return r.comparison ? own : solved(expr, own); },
     show: /** @param {string} text @param {string} value @param {any} [msgs] */ (text, value, msgs) => { showResult(previewEl, text, msgs); previewIs.seen = text === value ? '' : previewEl.textContent; previewIs.value = value; },
     value: () => { const t = previewEl.textContent || ''; return t && t === previewIs.seen ? previewIs.value : t; }
   };
@@ -5766,7 +5770,7 @@
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
-      QC.seen.show(QC.seen.reply(exprEl.value, r), resultText(r), r.messages);
+      QC.seen.show(QC.seen.reply(exprEl.value, r), QC.seen.own(asRead(exprEl.value), resultText(r)), r.messages);
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
       const typing = isOpen(exprEl.value);
@@ -6236,7 +6240,7 @@
       let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
-      QC.seen.show(t, displayResult(h), h.msgs);
+      QC.seen.show(t, QC.seen.own(h.expr, displayResult(h)), h.msgs);
       fitMatrices(previewEl);
       showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     } else fitMatrices(previewEl);
@@ -6262,10 +6266,10 @@
     keptShow(true);
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
     setTimeout(() => { if (kept && kept.h === h) keptShow(); }, 220);
-    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => lineMessage(m));
+    const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => QC.give.oldRates(m) || lineMessage(m));
     const ign = ignoredNote(h.msgs, h.ign);
     if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
-    if (notes.length) { msgEl.append(notes.join(' ')); if (!ign) msgEl.className = 'msg'; }
+    if (notes.length) { notes.forEach((x, i) => msgEl.append(i ? ' ' : '', x)); if (!ign) msgEl.className = 'msg'; }
     const inch = h.expr ? inNote(h.expr) : null;
     if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
     // ((2.1.0, feature/cas-giac, D-021) "Calculated with Giac" under the answer at once, as under its line of the history: the line kept
@@ -9100,6 +9104,8 @@
       .replace(/\^(?:\(([−-]?)(\d{1,4})\)|([−-]?)(\d{1,4}))(?![\d.,(])/g, (m, s1, d1, s2, d2) => supText(d1 !== undefined ? s1 + d1 : s2 + d2))
     )).join('');
   }
+  // ((2.5.0, K-6) the expression of a line as it is seen, whatever was typed: 1/3 + 1/4 and √2 × 3. What is edited, copied and written to a file is what was typed)
+  const seenExpr = /** @param {string} t @param {any} [tool] @returns {string} */ (t, tool) => groupText(prettyExpr(toDisplay(tool ? t : QalcCore.asks.laidOut(String(t || '')))), true);
   // one line of the history: the expression, the result and its warnings
   function historyItem(h) {
     const res = el('div', { class: 'h-res' });
@@ -9111,7 +9117,7 @@
     }
     else showResult(res, QC.seen.line(h), h.msgs);
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
-    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
+    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: seenExpr(h.expr, h.tool) })), res);
     item._h = h;
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
@@ -9137,7 +9143,7 @@
     if (tapMarks.length) paintTapMark(item);
     if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
-    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: lineMessage(m) }));
+    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type }, QC.give.oldRates(m) || lineMessage(m)));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
@@ -9151,6 +9157,7 @@
     // last to it, as a range of cells)
     bindLongPress(item, () => { if (!histSel) historyMenu(h); else selectRange(item); }, (target) => {
       if (histSel) { toggleSelected(item); return; }
+      if (target.closest('.old-rates')) return; // (K-7: its own click says it whole)
       if (target.closest('.h-more')) { historyMenu(h); return; }
       if (target.closest('.h-wv')) { openWhole(h); return; } // (1.16.3, W2)
       if (target.closest('.h-no')) { if (h.tool) { openToolLine(h); return; } insertResult(h, true); focusExpr(); return; } // (U1)
@@ -9215,7 +9222,7 @@
   // kept in the field, until it is drawn). Taps, touching and holding, the number, the menu, a star, searching and choosing lines
   // are those of the line as before (style.css: the expression takes the room left of the answer)
   const oneItems = (root) => (root.classList && root.classList.contains('h-item') ? [root] : Array.from(root.querySelectorAll('.h-item')));
-  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one'); }
+  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one', 'h-thin'); }
   function oneLineMay(it) {
     const h = it._h;
     if (!h || h.note || it.hidden || it.classList.contains('editing') || it.classList.contains('live') || !it.offsetParent) return false;
@@ -9237,7 +9244,12 @@
       const ex = it.querySelector(':scope > .h-expr'), wr = ex && ex.querySelector(':scope > .wr');
       if (!ex || !wr || ex.clientWidth < 8) return true;
       const star = it.classList.contains('starred') ? parseFloat(getComputedStyle(ex).fontSize) * 1.3 : 0;
-      return wr.getBoundingClientRect().width + star > ex.clientWidth + 0.5;
+      const over = wr.getBoundingClientRect().width + star - ex.clientWidth - 0.5;
+      if (over <= 0) return false;
+      // ((2.5.0, K-6) a line that stays on one line with thinner spaces round its signs: .06em less for each, .h-thin)
+      const thin = over <= wr.textContent.split(' ').length * 0.06 * parseFloat(getComputedStyle(ex).fontSize) - 1; // num-ok: draw
+      if (thin) it.classList.add('h-thin');
+      return !thin;
     });
     for (const it of no) it.classList.remove('h-one');
   }
@@ -9907,7 +9919,7 @@
     let mathOk = false;
     try { if (window.QMath) mathOk = QalcCore.symbols.inLine(h, () => QMath.render(m, normalizeExpr(disp), { richOnly: true })); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
-    const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
+    const exDiv = el('div', { class: 'wv-expr', text: seenExpr(expr, hh0 && hh0.tool) });
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
@@ -10085,8 +10097,9 @@
     const sh = $('#sheet');
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
-    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
+    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(seenExpr(h.expr, h.tool), 160) }), el('div', { class: 'dt-res' }));
     showResult(head.lastChild, QC.seen.line(h), h.msgs);
+    for (const m of h.msgs || []) { const old = QC.give.oldRates(m, true); if (old) head.append(el('div', { class: 'h-msg warning' }, old)); } // (K-7)
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => detailGen.end(seq));
@@ -11783,7 +11796,7 @@
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
-    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H, true);
+    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true);
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }
@@ -14324,7 +14337,7 @@
     const full = shareFull(), mk = shareMark(), W = 560, pad = 22;
     const probe = el('canvas').getContext('2d');
     probe.font = '17px system-ui, sans-serif';
-    const ex = wrapText(probe, groupText(prettyExpr(toDisplay(h.expr)), true), W - 2 * pad);
+    const ex = wrapText(probe, seenExpr(h.expr, h.tool), W - 2 * pad);
     probe.font = '600 24px system-ui, sans-serif';
     const res = [].concat(...resultLines(displayResult(h, true)).map((l) => wrapText(probe, l, W - 2 * pad)));
     const H = pad + ex.length * 24 + 10 + res.length * 32 + (mk ? 34 : pad);
@@ -14731,6 +14744,13 @@
     r.messages = r.messages.filter((/** @type {any} */ m) => !isNote(m, 'rates')).concat([{ type: 'warning', text: 'It has been ' + days + ' days since the exchange rates last were updated.' }]);
     return r;
   };
+  // ((2.5.0, K-7) old rates in a line of the history and under the answer kept: one short mark. A tap on it says the whole warning, as Details does; the screen reader has the whole one at once)
+  QC.give.oldRates = (/** @type {any} */ m, /** @type {boolean} */ whole) => {
+    const d = isNote(m, 'rates') && /\d+/.exec(m.text); // num-ok: count (of the days)
+    if (!d) return null;
+    const long = el('span', { class: whole ? '' : 'sr-only', text: '⚠ ' + lineMessage(m) }), short = el('span', { class: 'or-short', 'aria-hidden': 'true', text: trf('t.rates-from-days-ago.7fb1d8', '⚠ Rates from {0} days ago', '⚠ {0} 日前のレート', d[0]) });
+    return whole ? long : el('span', { class: 'old-rates', onclick: () => { if (!document.body.classList.contains('hselect')) { long.className = ''; short.hidden = true; } } }, short, long);
+  };
   // the rates have come: what is open with an answer of the old ones is worked out again
   Bridge.ratesCame = () => { for (const k of ['convert', 'fxstock']) if (digitsRefresh[k]) digitsRefresh[k](); };
 
@@ -14825,7 +14845,9 @@
     // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
     el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('t.more-statistics-graph.834c4a', 'More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
     el('button', { class: 'btn primary', type: 'button', text: tr('t.done.e9b450', 'Done', '終わる'), onclick: () => closeHistSelect() }));
-  selBar.append(selInfo, selBtns);
+  // ((2.5.0, H4) the sum into the field with one tap, beside the sum (until then only in ⋯). Shown where it makes the bar no higher (fitSelBar), for two lines or more that can be added up
+  const sumBtn = /** @type {HTMLButtonElement} */ (el('button', { class: 'btn hs-put', type: 'button', disabled: true, hidden: true, text: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(history.filter((h) => histSel && histSel.has(h))) }));
+  selBar.append(selInfo, sumBtn, selBtns);
   document.body.append(selBar);
   // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
   // the text size): until then 150 px, and the last line stayed under a bar 220 px high
@@ -14835,6 +14857,10 @@
     if (selBar.hidden) return;
     selBtns.classList.remove('hs-two');
     selBtns.classList.toggle('hs-two', selBar.scrollWidth > selBar.clientWidth + 1);
+    sumBtn.hidden = true;
+    if (sumBtn.disabled) return;
+    const high = selBar.offsetHeight; sumBtn.hidden = false;
+    if (selBar.offsetHeight > high + 8 || selBar.scrollWidth > selBar.clientWidth + 1) sumBtn.hidden = true;
   }
   onScreen(9.6, fitSelBar);
   // first: a line to choose at once (1.16.0, feature/hist-excel: ⋯ "Select" of a line: its sum and average at once)
@@ -14905,27 +14931,30 @@
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
+    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2 || list.some((h) => h.tool); fitSelBar(); }; // (H4)
+    if (list.length < 2) canPut(false);
     if (!list.length) return;
     const vals = list.map((h) => insertText(h));
-    if (vals.some((v) => !v)) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
+    if (vals.some((v) => !v)) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
     // ((2.2.0, ChatGPT's 2nd review, QRF-58) an approximate line with its uncertainty, as #n and "the sum as a formula" use it, and the answer
     // settled the same way (selUnc, 0120): a sum that lost every digit says so, and the average is not worked out. Until then (1.414) + (−1.4141)
     // showed −0.0001 although 1.414 is only right to ±0.0005
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
-    if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
+    if (new Set(list.map(selKindOf)).size > 1) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
     const j = await selJudge(list), { r, sum, unc } = j;
     if (!selGen.current(seq)) return;
-    if (j.reason) { selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
+    if (j.reason) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
     if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
-    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
+    if (avg.lossFail) { canPut(true); selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
     if (/^(?:value|form)$/.test(kindOf(avg).kind)) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+    canPut(true);
   }
   // ((2.2.0, fix/review7-stats-input, A10: ChatGPT's review of 12-21, the owner's decision) the judgement of a sum of lines, one for the bar
   // (updateSelected) and "the sum as a formula" (selMore): for the same lines in the same versions (number, expression, answer, value, unit)
@@ -15055,10 +15084,44 @@
     if (unit) notes.push(trf('t.without-the-unit.f99521', 'Without the unit ({0})', '単位（{0}）は外しました', unit));
     return { vals, unit, note: notes.join('. ') };
   }
+  // the sum of the lines into the field, as a formula of them (the button of the bar and ⋯)
+  async function putSum(list) {
+    // ((A10) the same lines still selected (not after the lines were chosen again; their versions: selJudge)
+    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
+    // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
+    // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
+    // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
+    const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+    // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
+    // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
+    // "= ¥2050 + 1" with no word, which the bar refuses (H4)
+    const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
+      : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
+    if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
+    // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
+    // the units cannot be added up; nothing put in when the lines were chosen again meanwhile
+    // ((2.2.1 stage 4, §5) the same lines edited meanwhile (other versions): judged again for what they are now (until then nothing was
+    // put in, with no word); refused when the judgement refuses (the units)
+    if (!sameLines()) return;
+    let j = use.length ? await selJudge(use) : null;
+    for (let n = 0; n < 3 && j && sameLines() && j.key !== selKey(use); n++) j = await selJudge(use);
+    if (!sameLines() || (j && j.key !== selKey(use))) return;
+    if (j && j.state === 'refused') { toast(j.text, 3200); return; }
+    closeHistSelect();
+    if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+    if (!use.length) return;
+    const text = use.map((h) => '#' + h.n).join(' + ');
+    const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
+    const put = v.trim() ? '(' + text + ')' : text;
+    f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by sameLines() and the judgement's key after the wait (A10)
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    focusExpr();
+    const at = v.trim() ? a + put.length : put.length;
+    f.setSelectionRange(at, at);
+    reviewMoment('select');
+  }
   async function selMore() {
     const list = history.filter((h) => histSel && histSel.has(h));
-    // ((A10) the same lines still selected: what the menu was opened for (not after the lines were chosen again; their versions: selJudge)
-    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
@@ -15068,40 +15131,7 @@
       ['size', tr('t.text-size.3cc6e1', 'Text size', '文字の大きさ')]]);
     if (!k) return;
     if (k === 'size') { lineSizeSheet(list); return; }
-    if (k === 'formula') {
-      // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
-      // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
-      // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
-      const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
-      // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
-      // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
-      // "= ¥2050 + 1" with no word, which the bar refuses (H4)
-      const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
-        : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
-      if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
-      // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
-      // the units cannot be added up; nothing put in when the lines were chosen again meanwhile
-      // ((2.2.1 stage 4, §5) the same lines edited meanwhile (other versions): judged again for what they are now (until then nothing was
-      // put in, with no word); refused when the judgement refuses (the units)
-      if (!sameLines()) return;
-      let j = use.length ? await selJudge(use) : null;
-      for (let n = 0; n < 3 && j && sameLines() && j.key !== selKey(use); n++) j = await selJudge(use);
-      if (!sameLines() || (j && j.key !== selKey(use))) return;
-      if (j && j.state === 'refused') { toast(j.text, 3200); return; }
-      closeHistSelect();
-      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
-      if (!use.length) return;
-      const text = use.map((h) => '#' + h.n).join(' + ');
-      const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
-      const put = v.trim() ? '(' + text + ')' : text;
-      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by sameLines() and the judgement's key after the wait (A10)
-      f.dispatchEvent(new Event('input', { bubbles: true }));
-      focusExpr();
-      const at = v.trim() ? a + put.length : put.length;
-      f.setSelectionRange(at, at);
-      reviewMoment('select');
-      return;
-    }
+    if (k === 'formula') { await putSum(list); return; }
     if (k === 'notes') {
       // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
       // the memo does not have

@@ -71,7 +71,7 @@
     const full = shareFull(), mk = shareMark(), W = 560, pad = 22;
     const probe = el('canvas').getContext('2d');
     probe.font = '17px system-ui, sans-serif';
-    const ex = wrapText(probe, groupText(prettyExpr(toDisplay(h.expr)), true), W - 2 * pad);
+    const ex = wrapText(probe, seenExpr(h.expr, h.tool), W - 2 * pad);
     probe.font = '600 24px system-ui, sans-serif';
     const res = [].concat(...resultLines(displayResult(h, true)).map((l) => wrapText(probe, l, W - 2 * pad)));
     const H = pad + ex.length * 24 + 10 + res.length * 32 + (mk ? 34 : pad);
