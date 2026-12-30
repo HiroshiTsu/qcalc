@@ -269,6 +269,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .old-rates { position: relative; cursor: pointer; } /* (2.5.0, K-7: a short mark, the whole warning after a tap; the area to touch goes beyond it, not over the answer above) */
 .old-rates > .or-short { font-weight: 600; white-space: nowrap; }
 .old-rates::after { content: ""; position: absolute; inset: -5px -14px -16px; }
+.msg:has(> .old-rates) { padding: 0 14px 6px; margin: 0 -14px -6px; } /* (under the answer kept: the area inside the message, which scrolls: 16 px beyond it could be scrolled to (SC01)) */
+.msg > .old-rates::after { inset: 0 -14px -6px; }
 .h-msg.error { color: var(--danger); }
 .h-msg.warning { color: color-mix(in srgb, var(--warn) 85%, var(--text)); } /* ((feature/next-8) 4.13:1 on the light ground of the history) */
 .h-msg.h-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) "Calculated with Giac" */
@@ -2489,6 +2491,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .undo.vars { font-weight: 600; }
 /* ((2.5.0) the last number chosen with one tap) */
 .undo.lastnum { white-space: nowrap; }
+.entry.low-row:not(.natural) > .parsed-row > .undo.lastnum { display: none; } /* ((2.5.0, CS03) on a low screen a line of the history comes first: with it the row had no room beside the field, and took 22 px) */
 .no-vars > .undo.vars { display: none; }
 .num-short > .undo.lastnum { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
 .dv-list { margin-bottom: 6px; }
