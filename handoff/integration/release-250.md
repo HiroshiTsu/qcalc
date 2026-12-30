@@ -5,9 +5,9 @@
 
 | 決まったら書く所 | 値 |
 |---|---|
-| 最後の版のコミット（REL） | |
+| 最後の版のコミット（REL） | 690c4f36cabab3248af775ae164329a644326e8c |
 | check と全体試験の番号と結果 | |
-| AAB の SHA-256（署名の前、64 文字）と大きさ | |
+| AAB の SHA-256（署名の前、64 文字）と大きさ | 658a82f5e7cfa34e1ea0b9bf7d5e3ed6fa495487a3ad24151d6be3c6b29d524f、29,367,094 バイト |
 | 内部テストに出た時刻／審査へ送った時刻／公開された時刻 | |
 | release/2.5.0 ／ main のコミット | |
 
@@ -45,8 +45,8 @@ OLD_AAB=<2.4.0 の QCalc-2.4.0-66-billing-unsigned.aab> WORK=/dev/shm/aab \
   bash tests/release/aab-make.sh <REL> <出す所>
 ```
 
-- [ ] 2 回作って 1 バイトも違わない。`aab-check.py`、`apk.py`、`python3 tests/java/after-r8.py` が不合格 0。版 2.5.0（67）、権限と外から呼べる部品が 2.4.0 と同じ、課金あり。
-- [ ] 名前を `QCalc-2.5.0-67-billing-unsigned.aab` にして渡す。SHA-256 を上の表・板・返事の 3 か所に書き、同じかを見る。
+- [x] 2 回作って 1 バイトも違わない。`aab-check.py`、`apk.py`、`python3 tests/java/after-r8.py` が不合格 0。版 2.5.0（67）、権限と外から呼べる部品が 2.4.0 と同じ、課金あり。
+- [x] 名前を `QCalc-2.5.0-67-billing-unsigned.aab` にして渡す。SHA-256 を上の表・板・返事の 3 か所に書き、同じかを見る。
 
 ## 3. 署名（オーナーの PC。5 分）
 
