@@ -189,3 +189,7 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - 流した物：toolunits250 5（端の場合を足した）、walkfix221 21、sliders-drawn、npm test 900、check:app、check:core、型（199）、ratchet、parts（2442）、map は合格。関係する試験 graphsays250・freshloop221・toolfields221・lowkeys230 も合格。keyshide250 は 1・2・4〜8 と、3 の 4 分の 1 が合格。
 - **CI で見てほしい物**：exprkeys230 の EK10 と EK14（手元のブラウザーが途中で落ちる。EK10 は基点でも同じ）、keyshide250 の 3 の残り、graphlow221、samples230。qc-keys.js を変えたため。
 - 記録は handoff/integration/fix-tools-250b.md。ここで止まる。
+- QCalc実装6（12-30 17:25）：**feature/libs-250 = dd9a51f59**（基点 0973ab197）。KaTeX 0.19.5 と MathLive 0.112.1、どちらも入れた（戻した物なし）。記録は handoff/integration/feature-libs-250.md。
+  - KaTeX は版の数字だけの違い。MathLive は 765 式の読み返し・3,200 手の操作・80 枚の見た目を新旧で比べ、違いは入れ子の上限（256 → 128 段）だけ。自分たちのパッチは無い。AAB はおよそ +3 KB の見込み。
+  - 別コミットの直し 2 つ：上限を超えた式の後に次のキーを押すと式が消えた（2.4.0 にもある）、教科書入力で 90. ×10ⁿ 3 が 90.3 になった（2.4.0 にもある）。
+  - 試験：npm test 900、検査一式、画面 19 本が合格。caretsight230 は CS03 が不合格で、**基点 0973ab197 でも同じ**（低い画面で履歴が 1 行分より低い、27〜44 px）。この枝の外の話なので直していない。keyshide250 と全体試験は流していない。
