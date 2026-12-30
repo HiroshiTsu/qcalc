@@ -2924,13 +2924,16 @@
       text = text.slice(0, text.length - back) + sel + text.slice(text.length - back);
       back = 0;
     }
-    text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
+    // ((2.5.0) a fraction after a number, or after brackets: that is its upper part, the caret in the lower one)
+    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), v.includes(',') && commaMode) : null, s0 = s;
+    if (top) { s = top.from; text = top.text + '/(□)'; }
+    else text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
     const pos = s + text.length - (back || 0);
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
-    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
+    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s: s0, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -3076,7 +3079,7 @@
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
-    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', over = text === FRACTION && ML.el.selectionIsCollapsed && /[\d)!}]\s*$/.test(ML.el.getValue(0, ML.el.position, 'latex')), tex = on ? null : over ? '\\frac{#@}{#?}' : QC.textbook.tex(text, back, mlDrawn, commaMode);
     if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
     if (tex === null) { const v = exprEl.value; mlText(on ? String(text) : from + (from ? String(text).trimStart() : QalcCore.typed.keyBeside(v, String(text).trimStart()))); if (on) ML.text = exprEl.value; put(); if (ML.plain && !from) insert.done = { f: exprEl, now: exprEl.value, at: exprEl.selectionStart, to: exprEl.selectionEnd, was: v, s: v.length, e: v.length }; return; /* (ans and the key mod: ans mod, not ansmod; and ⌫ takes the key back in one press on one line too: DK02) */ } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
@@ -3173,6 +3176,9 @@
         if (f === editTarget && (boxSelected(f) || (s === v.length && e === v.length)) && formMove(f, 'next')) break;
         CF.navSel = null;
         if (naturalMove(1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
+        // ((2.5.0) nothing but brackets and a sign up to the next box to fill in: that box, (12)/(□))
+        const box = /^[)\]\s/^×÷·,;(]*□/.exec(v.slice(e));
+        if (box) { f.setSelectionRange(e + box[0].length - 1, e + box[0].length); if (f === exprEl) { updateSuggest(false); updateNextBox(); } break; }
         let p = e;
         if (s === e && p < v.length) p += /[\uD800-\uDBFF]/.test(v[p]) && p + 1 < v.length ? 2 : 1;
         f.setSelectionRange(p, p);

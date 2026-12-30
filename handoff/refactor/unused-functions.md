@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11937 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39614 | 23 | 0580-boot.js | — |
+| escRe | 11943 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39620 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8263 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8484 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8517 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8674 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39381 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8269 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8490 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8523 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8680 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39387 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（232）
 
@@ -219,7 +219,7 @@
 | QalcCore.linenames.used | core の中で 23 回 | ある |
 | QalcCore.linenames.isFunction | core の中で 6 回 | ない |
 | QalcCore.linenames.inDefinition | core の中で 3 回 | ある |
-| QalcCore.linenames.at | core の中で 325 回 | ある |
+| QalcCore.linenames.at | core の中で 328 回 | ある |
 | QalcCore.linenames.past | — | ある |
 | QalcCore.linenames.gone | core の中で 3 回 | ある |
 | QalcCore.real.isNone | core の中で 11 回 | ある |

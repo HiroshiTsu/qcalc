@@ -2659,7 +2659,25 @@ for(const s of[first,...[{},{second:true},{mark:true},{second:true,mark:true}].m
 if(holes)return done(first);
 return/^(?:other|refused)$/.test(parse(first).k)?first:other('no text that is read as this')}
 const afterValue=(t)=>/[\p{L})\]²³!%]\s*$/u.test(t);
-return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue})})();
+function fractionTop(before,comma=false){const a=topFrom(before,comma);
+if(a<0)return null;
+const x=before.slice(a).trimEnd();
+let n=0,one=x[0]==='(';
+for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
+return{from:a,text:one?x:'('+x+')'}}
+function topFrom(before,comma){const s=before.replace(/[ \u00a0]+$/,''),end=s.length;
+const one=(e)=>{let p=e;
+while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
+if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
+const m=(comma? /(?:(?:\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d+)(?:,\d*)?|,\d+)(?:[eEᴇ][+\-−]?\d+)?$/u:/(?:(?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eEᴇ][+\-−]?\d+)?$/u).exec(s.slice(0,p));
+if(!m)return-1;
+const a=p-m[0].length,b=s[a-1]||'';
+if(b==='#')return a-1;
+return/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b)? -1:a};
+let a=one(end);
+for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}
+return a>1&&/[+\-−]/.test(s[a-1])&&s[a-2]==='^'? -1:a}
+return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue,fractionTop})})();
 // ---- core/src/find.ts
 core.find=(function(){var refsIn=core.lex.refsIn;
 const SIGNS={'×':'*','·':'*','⋅':'*','∗':'*','÷':'/','⁄':'/','∕':'/','−':'-','–':'-'};
