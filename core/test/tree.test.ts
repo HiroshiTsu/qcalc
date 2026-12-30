@@ -165,8 +165,10 @@ test('TR54 the letter of a slider is put in where the tree has it: the k of 2kx,
   const at = (t: string, by: Record<string, string>): unknown => sent(slidersPut(t, by));
   assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' })],
     ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*(2)*x)', 'sum(\\k*x, 1, 3, \\k)', '5*km*x']);
-  // (2.5.0, T-2: a line that is not finished stays as typed, so that the graph says what is missing, as it does without a slider; 2kx+ was drawn as 2kx, a sin( as a, a x^ as a x)
-  assert.deepEqual(['2kx+', 'k sin(', 'k x^'].map((t) => slidersPut(t, { k: '5' })), ['2kx+', 'k sin(', 'k x^']);
+  // (2.5.0, T-2: a line that lacks an exponent or what is in brackets stays as typed, so that the graph says what is missing, as it does without a slider; a sin( was drawn as a, a x^ as a x)
+  assert.deepEqual(['k sin(', 'k x^', 'k x*('].map((t) => slidersPut(t, { k: '5' })), ['k sin(', 'k x^', 'k x*(']);
+  // (and one that ends in + − × ÷ is drawn without it, as in every version)
+  assert.deepEqual(['2kx+', '2kx −', 'k x^2×', 'kx/'].map((t) => slidersPut(t, { k: '5' })), ['2*(5)*x', '2*(5)*x', '(5)*(x^2)', '(5)*x']);
 });
 test('TR53 a percentage right after a power stays right after it when it is written back (NG-840)', () => {
   for (const [t, w] of Object.entries({ '3-erf^x(2)60%': '3-(erf(2)^x)60%', '3-erf^2(2)60%': '3-(erf(2)^2)60%', '100-x^y 10%': '100-x^y 10%' })) { assert.equal(typedText(parse(t) as Tree), w); assert.equal(sent(w), sent(t)); }

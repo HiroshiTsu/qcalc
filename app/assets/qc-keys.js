@@ -323,9 +323,9 @@
       if (body.classList.contains('sheet')) { const h = EK.node.offsetHeight + under; body.style.bottom = h + 'px'; body.style.maxHeight = 'calc(100vh - ' + (h + 8) + 'px)'; }
       const b = body.getBoundingClientRect(), room = b.bottom - b.top - 8, go = doer(box), foot = (x) => (x && x.offsetParent ? x.getBoundingClientRect().bottom : 0);
       let top = box.getBoundingClientRect().top;
-      if (kind(box) !== 'fk') { // (a box alone: in sight above the keys)
+      if (kind(box) !== 'fk') { // (a box alone: in sight above the keys. One that is whole at the edge stays where it was tapped: until rc67 it went 4 px down or 8 px up)
         const q = box.getBoundingClientRect(), end = Math.min(q.bottom, q.top + room);
-        if (end > b.bottom - 4) body.scrollTop += end - b.bottom + 8; else if (q.top < b.top + 4) body.scrollTop += q.top - b.top - 4;
+        if (end > b.bottom + 0.5) body.scrollTop += end - b.bottom + 8; else if (q.top < b.top - 0.5) body.scrollTop += q.top - b.top - 4;
         return;
       }
       EK.view.style.fontSize = '';
@@ -336,8 +336,8 @@
       // (a narrow screen: "Symbols" goes with the keys that scroll, so that some of them are in sight)
       N.scroll.after(N.sign);
       if (!N.sign.hidden && N.scroll.clientWidth < 100) N.more.before(N.sign);
-      if (to > b.bottom - 4) body.scrollTop += Math.min(to - b.bottom + 4, Math.max(0, top - b.top - 4)); // (the box itself first)
-      else if (top < b.top + 4) body.scrollTop += top - b.top - 4;
+      if (to > b.bottom + 0.5) body.scrollTop += Math.min(to - b.bottom + 4, Math.max(0, top - b.top - 4)); // (the box itself first)
+      else if (top < b.top - 0.5) body.scrollTop += top - b.top - 4;
     }
     function hideExprKeys() {
       if (!EK.node || EK.node.hidden) return;
