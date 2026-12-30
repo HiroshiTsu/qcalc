@@ -2403,8 +2403,8 @@
         if (q) { out.append(grid(keys)); return; }
         for (const f of sy.KEY_FIELDS) { const l = sy.keysOf(f, { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) }, lang); if (l.length) out.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: sy.fieldName(f, lang) }), grid(l)); }
       };
-      box.addEventListener('input', show); p.body.textContent = ''; p.body.append(box, none, out); show();
-    });
+      box.addEventListener('input', show); p.body.append(box, none, out); p.anew = () => { box.value = ''; show(); p.body.scrollTop = 0; };
+    }).anew(); // (opened again: every sign, not the word of last time)
   }
   QC.signFind = openSymFind; // (for the card of what is new)
   // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
@@ -2433,7 +2433,7 @@
     tb.textContent = '';
     for (const d of (nat ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
     // ((2.5.1, D-250) above the phone's keyboard, the signs that it has on another page: ^ ( ) = √ π ÷ ×, the same keys as on the page 123 (style.css: body.kbd))
-    const signs = $('#kbdsigns') || tb.parentElement.insertBefore(el('div', { id: 'kbdsigns', class: 'kbdsigns', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号') }), tb.nextSibling);
+    const signs = $('#kbdsigns') || tb.parentElement.appendChild(el('div', { id: 'kbdsigns', class: 'kbdsigns', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号') })); // (the last of the keypad: the keys of the pages, hidden meanwhile, stay the first of their names)
     signs.textContent = '';
     for (const l of ['xʸ', '(', ')', 'a=b', '√', 'π', '÷', '×']) { const d = l === 'a=b' ? TOOLBAR.find((x) => x[0] === l) : PAGES.num.find((x) => x[0] === l); signs.append(makeKey([l, Object.assign({ cls: 'fn' }, d[1], l === 'xʸ' ? { label: '^' } : l === 'a=b' ? { label: '=' } : {})], true)); }
     tb.classList.toggle('natural', nat);
@@ -16617,6 +16617,7 @@
     };
     box.addEventListener('input', filter);
     body.prepend(box, none);
+    return () => { if (box.value) { box.value = ''; filter(); } };
   }
   function openSettings() {
     const p = panel('settings', tr('t.settings.c7f73b', 'Settings', '設定'), (p) => {
@@ -16776,7 +16777,7 @@
         '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
       adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
       adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
-      p.body.append(adv); settingsSearch(p.body, adv);
+      p.body.append(adv); p.searchAnew = settingsSearch(p.body, adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
       const digitsList = el('div', { class: 'digits-list' });
@@ -16824,6 +16825,7 @@
           if (p.skinMark) p.skinMark(); // ((1.19.0) the theme chosen, also after QCalc Pro was bought)
         } }));
     });
+    p.searchAnew(); // (opened again: every setting, not the word of last time)
     return p;
   }
   function settingsChanged() {

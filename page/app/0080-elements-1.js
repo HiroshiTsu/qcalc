@@ -461,8 +461,8 @@
         if (q) { out.append(grid(keys)); return; }
         for (const f of sy.KEY_FIELDS) { const l = sy.keysOf(f, { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) }, lang); if (l.length) out.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: sy.fieldName(f, lang) }), grid(l)); }
       };
-      box.addEventListener('input', show); p.body.textContent = ''; p.body.append(box, none, out); show();
-    });
+      box.addEventListener('input', show); p.body.append(box, none, out); p.anew = () => { box.value = ''; show(); p.body.scrollTop = 0; };
+    }).anew(); // (opened again: every sign, not the word of last time)
   }
   QC.signFind = openSymFind; // (for the card of what is new)
   // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
@@ -491,7 +491,7 @@
     tb.textContent = '';
     for (const d of (nat ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
     // ((2.5.1, D-250) above the phone's keyboard, the signs that it has on another page: ^ ( ) = √ π ÷ ×, the same keys as on the page 123 (style.css: body.kbd))
-    const signs = $('#kbdsigns') || tb.parentElement.insertBefore(el('div', { id: 'kbdsigns', class: 'kbdsigns', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号') }), tb.nextSibling);
+    const signs = $('#kbdsigns') || tb.parentElement.appendChild(el('div', { id: 'kbdsigns', class: 'kbdsigns', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号') })); // (the last of the keypad: the keys of the pages, hidden meanwhile, stay the first of their names)
     signs.textContent = '';
     for (const l of ['xʸ', '(', ')', 'a=b', '√', 'π', '÷', '×']) { const d = l === 'a=b' ? TOOLBAR.find((x) => x[0] === l) : PAGES.num.find((x) => x[0] === l); signs.append(makeKey([l, Object.assign({ cls: 'fn' }, d[1], l === 'xʸ' ? { label: '^' } : l === 'a=b' ? { label: '=' } : {})], true)); }
     tb.classList.toggle('natural', nat);
