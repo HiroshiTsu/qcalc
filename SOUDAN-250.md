@@ -140,3 +140,13 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 3. 説明書 10 言語：new-2-5 の節と、まだ書いていない 9〜12（道具とグラフの組）と入力の 1〜4 の所。版と日付（2.5.0、2026-12-31）。写真は撮り直さなくてよい。
 4. store/2.5.0/ に README.md と sign-2.5.0.sh（2.4.0 の物をもとに。OLD_AAB の行、番号 67）。handoff/integration/release-250.md（release-240.md をもとに、短く。§8 の main に残す物と PDF のアイコンの注意も）。スマホで確かめる表は 12 行まで。
 5. 流す物：test-news221 など、カードと説明書と文の試験、npm test、型、ratchet、parts、map、i18n-forms、formula-signs、app-says、manual-answers。
+
+# QCalc実装6：文と版の番号（12-30 15:33。docs/release-250 = e92a3c035、基点 6c0220c65）
+
+- **1〜5 は全部できた。** 版 2.5.0（67）、カード NEWS_25（5 行、8 言語の訳、2.4 は「2.4 の新しい機能も」）、ノート 17 言語（最長 483 字）、説明書 10 言語（new-2-5 と、道具の 9〜12・入力の 1〜4 の所）、store/2.5.0/、release-250.md（実機の表は 12 行）。
+- **頼みと変えた所が 2 つ**：①カードとノートの 1 行目は「隠す」でなく **⌄** と書いた（関数電卓のボタンには「隠す」の字が無く、⌄ はどの画面にもある）。②5 行目は、グラフの知らせでなく **「最後の数を選ぶ」** にした（3 桁以上の数を打つと毎回出るのに、見ただけでは用が分からないため。グラフの知らせは説明書に書いた）。
+- **流した物（全部合格）**：test-news221 8（10 言語、360 px、100・200 %、「試す」の全部）、npm test 900、manual-answers・app-says・text-examples 違い 0、i18n-forms、i18n-meanings、address-forms、formula-signs、percent-sign、release-notes、api-given、型 199、ratchet（shared 602）、parts 2442、map、check:app・core、manual/build.py --check。例の答え（2138.4、f(3) = 10）は 10 言語の画面で見た。
+- **決めてほしい事**：KaTeX 0.19.5（今 0.19.4）と MathLive 0.112.1（今 0.111.4）が出ている（15:21 に見た）。D-153 なら全体試験の前に上げる。GMP・MPFR・libxml2 はサイトを見ていない。
+- IN08（x = 5 ft to cm）と IN09（5' 3" x 2）は、まだまとめに無いので説明書に書いていない。
+- main に入れる手順（release-250.md の 8）は、手元で試して A 3・D 3・M 7 になった（push なし）。PDF は、main のアイコンに替えた後の中身で作る。
+- 流していない物：check、全体試験、20 万桁の回帰、AAB、実機、母語の人の確かめ。説明書の写真は撮り直していない。ここで止まる。
