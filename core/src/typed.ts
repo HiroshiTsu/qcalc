@@ -5,7 +5,7 @@ import { isUnitName, parse, other, properFraction, type Factor, type Tree } from
 import { forEngine, ordered } from './write.ts';
 import { INFIX_NAMES, isBare, isPowered } from './functions.ts';
 import { KEY_FIELDS, keysOf, own, ownFunction } from './symbols.ts';
-import { LIMITS, lettersBefore } from './vars.ts';
+import { LETTERS, LIMITS, isEngineUnit, lettersBefore } from './vars.ts';
 
 const OPEN = '\uE000'; // (nothing typed yet)
 const word = (c: string): boolean => /[\p{L}\p{N}_.]/u.test(c);
@@ -261,3 +261,58 @@ export function typedText(n: Tree): string {
 }
 /** Does ×10ⁿ after t go on from a value that is no number typed: ans, π, (1+2), 5², 10%? After a digit it is the E of that number. */
 export const afterValue = (t: string): boolean => /[\p{L})\]²³!%]\s*$/u.test(t);
+/**
+ * The value that a fraction made after it (÷ held, a/b) takes as its upper part (where it begins, and its text in brackets), or null: the number, or the brackets with the function or the root before them, with its power, and
+ * ² ³ ! after it. It is the value that ÷ typed there divides: 6 × 12 the 12, 2^3 all of it, #12 the line. Not a name (x, km), a % (of what is before it) or the digits of a name (x2, 0xF). (2.5.0)
+ */
+export function fractionTop(before: string, comma = false): { readonly from: number; readonly text: string } | null {
+  const a = topFrom(before, comma);
+  if (a < 0) return null;
+  const x = before.slice(a).trimEnd();
+  let n = 0, one = x[0] === '(';
+  for (let i = 0; one && i < x.length; i++) if (x[i] === '(') n++; else if (x[i] === ')' && --n === 0) one = i === x.length - 1;
+  return { from: a, text: one ? x : '(' + x + ')' };
+}
+// (1 234.5 and 1,234.5 in groups; 1.2E−5 one number)
+const numberAtEnd = (s: string, comma: boolean): RegExpExecArray | null => (comma ? /(?:(?:\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d+)(?:,\d*)?|,\d+)(?:[eEᴇ][+\-−]?\d+)?$/u : /(?:(?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eEᴇ][+\-−]?\d+)?$/u).exec(s);
+const unitAtEnd = (w: string): boolean => /^°[CF]$/.test(w) || isEngineUnit(w) || (w.length === 1 && LETTERS.unit.includes(w));
+/** The last number of an expression, as [start, end): 345678 of 12 + 345678, without its sign, its unit (5 of 3 + 5 km/h) or %; 1.2E5 is one. null: it does not end with one (x2, #12, 0xF, 3), 5'). (2.5.0) */
+export function lastNumber(text: string, comma = false): readonly [number, number] | null {
+  let s = text.trimEnd();
+  for (let k = 0; k < 9; k++) {
+    const m = /([%°Ω]|°?\p{L}+[²³]?)$/u.exec(s);
+    if (!m || (!/^[%°Ω]$/.test(m[1]!) && (own(m[1]!) || !unitAtEnd(m[1]!.replace(/[²³]$/, ''))))) break;
+    s = s.slice(0, m.index).replace(/\s*[/·⋅*]?\s*$/, '');
+  }
+  const m = numberAtEnd(s, comma), a = m ? s.length - m[0].length : 0;
+  return !m || /[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.,]/u.test(s[a - 1] || '') ? null : [a, s.length];
+}
+function topFrom(before: string, comma: boolean): number {
+  const s = before.replace(/[ \u00a0]+$/, ''), end = s.length;
+  const one = (e: number): number => {
+    let p = e;
+    while (p > 0 && /[²³⁰¹⁴-⁹!]/.test(s[p - 1])) p--;
+    if (s[p - 1] === ')') {
+      let n = 0, a = p - 1;
+      for (; a >= 0; a--) { if (s[a] === ')') n++; else if (s[a] === '(' && --n === 0) break; }
+      if (a < 0) return -1;
+      if (/[√∛∜]/.test(s[a - 1] || '')) return a - 1;
+      const at = nameAt(s, a), w = at + factors(s.slice(at, a)), name = s.slice(w, a);
+      return !name ? a : ownFunction(name) || (!own(name) && name.length > 1) ? w : a;
+    }
+    const m = numberAtEnd(s.slice(0, p), comma);
+    if (!m) return -1;
+    const a = p - m[0].length, b = s[a - 1] || '';
+    if (b === '#') return a - 1;
+    return /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b) ? -1 : a;
+  };
+  let a = one(end);
+  for (let k = 0; a > 0 && s[a - 1] === '^' && k < 9; k++) {
+    const b = one(a - 1);
+    if (b >= 0) { a = b; continue; }
+    const w = nameAt(s, a - 1);
+    return w < a - 1 ? w : -1;
+  }
+  // (−2^… : the sign stays before the fraction; 2^−3 is no number of its own)
+  return a > 1 && /[+\-−]/.test(s[a - 1]) && s[a - 2] === '^' ? -1 : a;
+}

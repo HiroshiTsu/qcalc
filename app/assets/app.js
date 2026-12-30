@@ -2266,8 +2266,9 @@
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
     // arguments becomes ";"
-    if (commaMode && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
-    else if (commaMode && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
+    const comma = commaMode;
+    if (comma && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
+    else if (comma && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
     let cls = 'key';
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
@@ -2923,13 +2924,16 @@
       text = text.slice(0, text.length - back) + sel + text.slice(text.length - back);
       back = 0;
     }
-    text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
+    // ((2.5.0) a fraction after a number, or after brackets: that is its upper part, the caret in the lower one)
+    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), commaMode) : null, s0 = s;
+    if (top) { s = top.from; text = top.text + '/(□)'; }
+    else text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
     const pos = s + text.length - (back || 0);
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
-    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
+    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s: s0, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -3075,7 +3079,7 @@
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
-    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', over = text === FRACTION && ML.el.selectionIsCollapsed && /[\d)!}]\s*$/.test(ML.el.getValue(0, ML.el.position, 'latex')), tex = on ? null : over ? '\\frac{#@}{#?}' : QC.textbook.tex(text, back, mlDrawn, commaMode);
     if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
     if (tex === null) { const v = exprEl.value; mlText(on ? String(text) : from + (from ? String(text).trimStart() : QalcCore.typed.keyBeside(v, String(text).trimStart()))); if (on) ML.text = exprEl.value; put(); if (ML.plain && !from) insert.done = { f: exprEl, now: exprEl.value, at: exprEl.selectionStart, to: exprEl.selectionEnd, was: v, s: v.length, e: v.length }; return; /* (ans and the key mod: ans mod, not ansmod; and ⌫ takes the key back in one press on one line too: DK02) */ } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
@@ -3172,6 +3176,9 @@
         if (f === editTarget && (boxSelected(f) || (s === v.length && e === v.length)) && formMove(f, 'next')) break;
         CF.navSel = null;
         if (naturalMove(1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
+        // ((2.5.0) nothing but brackets and a sign up to the next box to fill in: that box, (12)/(□))
+        const box = /^[)\]\s/^×÷·,;(]*□/.exec(v.slice(e));
+        if (box) { f.setSelectionRange(e + box[0].length - 1, e + box[0].length); if (f === exprEl) { updateSuggest(false); updateNextBox(); } break; }
         let p = e;
         if (s === e && p < v.length) p += /[\uD800-\uDBFF]/.test(v[p]) && p + 1 < v.length ? 2 : 1;
         f.setSelectionRange(p, p);
@@ -3761,6 +3768,19 @@
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.5.0) f(x) = x² + 1 as f(x) := x² + 1, where f is no name of the user's yet: a preview tells of a definition, not of f, an unknown word)
+  asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw); return d && !d.known ? d.text : raw; };
+  // (and =: as with :=, which is what the line has from here on. With an f there already it is asked: solved for x, as until now, or f given again; '' when neither)
+  const lineGiven = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
+  asRead.define = /** @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (raw, typed) => {
+    const def = QalcCore.vars.functionLine(raw);
+    if (!def || (def.known && !typed)) return raw;
+    const k = !def.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', def.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', def.name + '()')]]);
+    if (typed && exprEl.value.trim() !== raw) return '';
+    if (k !== 'define') return k ? raw : '';
+    if (typed) lineGiven(def.text); // (only while the field is as it was: the line above)
+    return def.text;
+  };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
     const l = QalcCore.tree.leftName(asRead(raw));
@@ -4020,7 +4040,7 @@
   // ((1.16.3, W3) the same calculation as the preview under the field, for an expression typed elsewhere ("View whole"): what
   // it shows, { result } (the text of the answer) or { note, error }; h: the line it is the expression of (its #, its angle)
   async function previewFor(raw, h) {
-    raw = String(raw || '').trim();
+    raw = asRead.defining(String(raw || '').trim());
     if (!raw) return {};
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = asRead(raw);
@@ -4072,7 +4092,7 @@
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
     if (QC.names.now()) { const pg = previewGen.now(); QC.names.done().then(() => { if (!QC.turn.busy() && previewGen.current(pg)) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
-    const raw = exprEl.value.trim();
+    const raw = asRead.defining(exprEl.value.trim());
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
     const expr = raw && asRead(raw);
@@ -5929,8 +5949,8 @@
   async function exactCame(ns) {
     if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
   }
-  async function commitWork(given, pasted) { // await-ok(16): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
-    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
+  async function commitWork(given, pasted) { // await-ok(17): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+    let raw = given !== undefined ? String(given).trim() : exprEl.value.trim(); const fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
       if (raw === kept.raw && !keptStale()) { toast(trf('t.already-in-the-history-as.7eca6e', 'Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
@@ -5938,7 +5958,7 @@
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
     if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the previous calculation: press = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
-    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; }
+    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; } const def = QalcCore.vars.functionLine(raw) ? await asRead.define(raw, given === undefined) : raw; if (!def) return; raw = def; // ((2.5.0) f(x) = x² + 1 defines f, as with :=)
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
@@ -7853,9 +7873,9 @@
     let lines = tableIn.rowsOf(t);
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
-    const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
+    const comma = commaMode, num = (x) => NUM_RE.test(x) || (comma && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
     if (t.indexOf('\t') >= 0) cut = (l) => l.split('\t');
-    else if (!commaMode && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
+    else if (!comma && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
     return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
@@ -8237,7 +8257,31 @@
   nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
   nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
-  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); }
+  // ((2.5.0) the last number of the expression chosen with one tap, to be typed over: 12 + 345678 to 12 + 9 was ⌫ six times. In the row of ↶, which is there already: the history does not
+  // move while a number is typed. Not for a number of one or two digits, nor one alone in the field (AC))
+  const lastNumEl = el('button', { class: 'undo lastnum', id: 'lastnum', type: 'button', hidden: true, 'aria-label': tr('t.select-the-last-number.9d8c44', 'Select the last number', '最後の数を選ぶ'), text: tr('t.last-number.62c271', 'Last number', '最後の数を選ぶ') });
+  function lastNumberAt() {
+    const v = exprEl.value, r = kept || exprEl.selectionStart !== exprEl.selectionEnd || exprEl.selectionEnd < v.trimEnd().length ? null : QalcCore.typed.lastNumber(v, commaMode);
+    return r && r[1] - r[0] > 2 && /[^\s+\-−(]/.test(v.slice(0, r[0])) ? r : null;
+  }
+  nextBoxEl.before(lastNumEl);
+  lastNumEl.addEventListener('pointerdown', (e) => e.preventDefault());
+  lastNumEl.addEventListener('click', () => {
+    const r = lastNumberAt();
+    if (!r) return;
+    vibrate(); focusExpr();
+    exprEl.setSelectionRange(r[0], r[1]); lastNumEl.hidden = true;
+    const n = mlOn() && !editTarget && /[\d.,{}]+$/.exec(ML.el.getValue('latex')); // (the textbook input: each figure and the point is one place)
+    if (n) ML.el.selection = { ranges: [[ML.el.lastOffset - n[0].replace(/[{}]/g, '').length, ML.el.lastOffset]] };
+  });
+  // (no room for all: "Variables 3" gives its place while the number is typed, then the words are cut short)
+  function lastNumRoom() {
+    const row = lastNumEl.parentElement;
+    row.classList.remove('no-vars', 'num-short');
+    for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => x.getBoundingClientRect().right > row.getBoundingClientRect().right + 1)) row.classList.add(c);
+  }
+  if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); lastNumEl.hidden = !nextBoxEl.hidden || !lastNumberAt(); }
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -14002,6 +14046,14 @@
     const seen = new Set();
     return out.filter((c) => !seen.has(c.kind + c.text) && seen.add(c.kind + c.text)).slice(0, 8);
   }
+  // ((2.5.0) the user's own variables and functions whose name begins with the letters typed, each with what it is: price = 1,250, f() = x² + 1. The first of the row, from one letter on)
+  function ownChips(word) {
+    const w = word.toLowerCase(), of = (/** @type {string} */ n) => n !== word && n.toLowerCase().startsWith(w), out = [];
+    const note = (/** @type {any} */ t) => (t === undefined || t === null || t === '' ? '' : '= ' + clip(answerDisplay(String(t)), 18));
+    for (const n of definedVars) if (of(n)) out.push({ kind: 'v', text: n, note: note(definedVars.values.get(n)) });
+    for (const n of new Set([...definedVars.funcs, ...tempFuncs.entries().map(([k]) => k)])) if (n.toLowerCase().startsWith(w)) out.push({ kind: 'f', text: n, note: note((tempFuncs.get(n) || definedVars.made.get('function:' + n) || {}).expr) });
+    return out.sort((a, b) => a.text.length - b.text.length || (a.text < b.text ? -1 : 1)).slice(0, 5);
+  }
   // the one category of the units in an expression, or '' (no unit, or units of several categories)
   function unitCategory(src) {
     const cats = new Set(unitsIn(src).map((it) => it._conv));
@@ -14214,9 +14266,11 @@
     const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
     const cx = sugContext();
-    if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
+    if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || !cx.word))) { showSuggest([]); return; }
+    const mine = cx.conv ? [] : ownChips(cx.word);
+    if (!cx.conv && cx.word.length < 2) { showSuggest(mine, cx); return; }
     if (!sugData) {
-      showSuggest([]);
+      showSuggest(mine, cx);
       if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
@@ -14224,7 +14278,7 @@
     // ((NG-657) letters that are factors before the word: 2πsi, xsq, anssi had no suggestions)
     const own = !chips.length && !cx.conv && QalcCore.typed.factorsFirst(cx.word);
     if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
-    showSuggest(chips, cx);
+    showSuggest(mine.concat(chips.filter((c) => !mine.some((m) => m.text === c.text && m.kind === c.kind))).slice(0, 10), cx);
   }
 
   // -------------------------------------------------------------- plot

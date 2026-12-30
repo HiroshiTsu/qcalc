@@ -476,12 +476,12 @@ const unitMeant=(w,after)=>{if(w==='U'&&/^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test
 return Object.freeze({kiloOf,unitOf,MADE,EITHER,longScale,eitherScale,meantBy,unitMeant})})();
 // ---- core/src/vars.ts
 core.vars=(function(){var scan=core.lex.scan;
-var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets;
-var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,twinOf=core.symbols.twinOf;
+var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets,isTypedName=core.names.isTypedName,nameWords=core.names.nameWords;
+var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,ownFunction=core.symbols.ownFunction,twinOf=core.symbols.twinOf;
 var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
 var anyCase=core.unitcase.anyCase,isCode=core.unitcase.isCode,isLined=core.unitcase.isLined;
 var unitOf=core.spellings.unitOf;
-var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
+var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,REST_NAMES=core.functions.REST_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
 const NAMES=[...BARE_NAMES,...OTHER_NAMES].sort((a,b)=>b.length-a.length),INFIX=new Set(INFIX_NAMES);
 const UNITS=new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'+' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'+' second_radiation').split(' '));
 const PREFIXED=/^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/;
@@ -612,7 +612,12 @@ const ownTyped=(s)=>(s.includes(AS)?s.replace(/(?<![\p{L}_])([\p{L}_][\p{L}\p{N}
 function definitionRead(s,names){if(!names.size)return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a-1]==='\\'?w:w.endsWith(AS)?w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]?LONG_NAME[w]:w}).join('')}
 const functionOfX=(t)=>t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu,' × x × ');
-return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX})})();
+function functionLine(s){const h=headOf(s),l=h&&h.sign==='='&&h.args!==null?argsOf(h.args):[];
+if(!h||!l.length||!l.every((v,i)=>isTypedName(v)&&l.indexOf(v)===i&&!isBuiltIn(v)))return null;
+if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||!l.some((v)=>uses(h.body,v))||nameWords(h.body).includes(h.name))return null;
+return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known:ownFunction(h.name)}}
+const isBuiltIn=(w)=>/^(?:e|i|π|pi|ans\d?)$/.test(w)||isFunction(w)||CALL_NAMES.includes(w)||REST_NAMES.includes(w)||isConstant(w);
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine})})();
 // ---- core/src/gate.ts
 core.gate=(function(){var isBare=core.functions.isBare;
 var hasKey=core.vars.hasKey;
@@ -2611,7 +2616,7 @@ core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse
 var forEngine=core.write.forEngine,ordered=core.write.ordered;
 var INFIX_NAMES=core.functions.INFIX_NAMES,isBare=core.functions.isBare,isPowered=core.functions.isPowered;
 var KEY_FIELDS=core.symbols.KEY_FIELDS,keysOf=core.symbols.keysOf,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
-var LIMITS=core.vars.LIMITS,lettersBefore=core.vars.lettersBefore;
+var LETTERS=core.vars.LETTERS,LIMITS=core.vars.LIMITS,isEngineUnit=core.vars.isEngineUnit,lettersBefore=core.vars.lettersBefore;
 const OPEN='\uE000';
 const word=(c)=>/[\p{L}\p{N}_.]/u.test(c);
 const isPlain=(n)=>n.k==='num'||n.k==='ref'||n.k==='time';
@@ -2681,7 +2686,31 @@ for(const s of[first,...[{},{second:true},{mark:true},{second:true,mark:true}].m
 if(holes)return done(first);
 return/^(?:other|refused)$/.test(parse(first).k)?first:other('no text that is read as this')}
 const afterValue=(t)=>/[\p{L})\]²³!%]\s*$/u.test(t);
-return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue})})();
+function fractionTop(before,comma=false){const a=topFrom(before,comma);
+if(a<0)return null;
+const x=before.slice(a).trimEnd();
+let n=0,one=x[0]==='(';
+for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
+return{from:a,text:one?x:'('+x+')'}}
+const numberAtEnd=(s,comma)=>(comma? /(?:(?:\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d+)(?:,\d*)?|,\d+)(?:[eEᴇ][+\-−]?\d+)?$/u:/(?:(?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eEᴇ][+\-−]?\d+)?$/u).exec(s);
+const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS.unit.includes(w));
+function lastNumber(text,comma=false){let s=text.trimEnd();
+for(let k=0;k<9;k++){const m=/([%°Ω]|°?\p{L}+[²³]?)$/u.exec(s);if(!m||(!/^[%°Ω]$/.test(m[1])&&(own(m[1])||!unitAtEnd(m[1].replace(/[²³]$/,'')))))break;s=s.slice(0,m.index).replace(/\s*[/·⋅*]?\s*$/,'')}
+const m=numberAtEnd(s,comma),a=m?s.length-m[0].length:0;
+return!m||/[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.,]/u.test(s[a-1]||'')?null:[a,s.length]}
+function topFrom(before,comma){const s=before.replace(/[ \u00a0]+$/,''),end=s.length;
+const one=(e)=>{let p=e;
+while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
+if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
+const m=numberAtEnd(s.slice(0,p),comma);
+if(!m)return-1;
+const a=p-m[0].length,b=s[a-1]||'';
+if(b==='#')return a-1;
+return/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b)? -1:a};
+let a=one(end);
+for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}
+return a>1&&/[+\-−]/.test(s[a-1])&&s[a-2]==='^'? -1:a}
+return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue,fractionTop,lastNumber})})();
 // ---- core/src/find.ts
 core.find=(function(){var refsIn=core.lex.refsIn;
 const SIGNS={'×':'*','·':'*','⋅':'*','∗':'*','÷':'/','⁄':'/','∕':'/','−':'-','–':'-'};

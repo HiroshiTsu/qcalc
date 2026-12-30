@@ -1,3 +1,19 @@
+  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers, equations, comparisons, matrices or
+  // results that cannot be inserted. "+ C" of an indefinite integral is left out.
+  function functionOfX(h) {
+    if (h.cmp || h.cut) return null;
+    let t = insertText(h);
+    if (t === null || t.length > 2000 || /[[\]=<>≤≥≠]/.test(t) || / (?:or|and) /.test(t)) return null;
+    if (outerParens(t)) t = t.slice(1, -1);
+    t = t.replace(/\s*\+\s*C$/, '');
+    return hasX(t) ? t : null; // 3x and x³ count, x2 is another name
+  }
+  // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
+  function outerParens(t) {
+    if (t[0] !== '(' || t[t.length - 1] !== ')') return false;
+    for (let i = 0, d = 0; i < t.length; i++) if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1;
+    return false;
+  }
   // ------------------------------------------------- next steps and details (1.15.0)
   // The owner's design of 11-23 10:46. Under the newest answer, a row of buttons for what is often done next with it
   // (setting "Suggest the next steps", on at first): by the kind of the answer, at most 6, in a row that scrolls

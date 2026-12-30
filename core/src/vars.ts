@@ -3,12 +3,12 @@
 // wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
 // tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
 import { scan } from './lex.ts';
-import { argsOf, headOf, inBrackets } from './names.ts';
-import { givenNames, own, ownAs, twinOf } from './symbols.ts';
+import { argsOf, headOf, inBrackets, isTypedName, nameWords } from './names.ts';
+import { givenNames, own, ownAs, ownFunction, twinOf } from './symbols.ts';
 import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
 import { anyCase, isCode, isLined } from './unitcase.ts';
 import { unitOf } from './spellings.ts';
-import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
+import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, REST_NAMES, isBare, isOther } from './functions.ts';
 
 /** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
 export type Place = { readonly a: number; readonly b: number; readonly unknown: boolean; readonly word: boolean };
@@ -320,3 +320,15 @@ export function definitionRead(s: string, names: ReadonlySet<string>): string {
 }
 /** ((2.3.1, MG-3) t as a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts (phrases.ts). */
 export const functionOfX = (t: string): string => t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu, ' × x × ');
+/**
+ * f(x) = x² + 1 as a line that defines f, as it is written in a textbook: the same with := for = (text), and whether f is a function of the user's already (known: it may be an equation then). null
+ * for what stays an equation: a function there is (sin(x) = 1), a variable of the user's (a(x) = 6 is a × x), x, y, z, e, i, π and ans, what is in the brackets not a letter or a name each once, a
+ * right side without one of them (f(x) = 4), with f itself, with another = < > or a "where". (2.5.0)
+ */
+export function functionLine(s: string): { readonly text: string; readonly name: string; readonly known: boolean } | null {
+  const h = headOf(s), l = h && h.sign === '=' && h.args !== null ? argsOf(h.args) : [];
+  if (!h || !l.length || !l.every((v, i) => isTypedName(v) && l.indexOf(v) === i && !isBuiltIn(v))) return null;
+  if (isBuiltIn(h.name) || /^[xyz]$/.test(h.name) || own(h.name) || /[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body) || !l.some((v) => uses(h.body, v)) || nameWords(h.body).includes(h.name)) return null;
+  return { text: h.head.slice(0, -1) + ':=' + h.body, name: h.name, known: ownFunction(h.name) };
+}
+const isBuiltIn = (w: string): boolean => /^(?:e|i|π|pi|ans\d?)$/.test(w) || isFunction(w) || CALL_NAMES.includes(w) || REST_NAMES.includes(w) || isConstant(w);

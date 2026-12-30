@@ -678,6 +678,14 @@
     const seen = new Set();
     return out.filter((c) => !seen.has(c.kind + c.text) && seen.add(c.kind + c.text)).slice(0, 8);
   }
+  // ((2.5.0) the user's own variables and functions whose name begins with the letters typed, each with what it is: price = 1,250, f() = x² + 1. The first of the row, from one letter on)
+  function ownChips(word) {
+    const w = word.toLowerCase(), of = (/** @type {string} */ n) => n !== word && n.toLowerCase().startsWith(w), out = [];
+    const note = (/** @type {any} */ t) => (t === undefined || t === null || t === '' ? '' : '= ' + clip(answerDisplay(String(t)), 18));
+    for (const n of definedVars) if (of(n)) out.push({ kind: 'v', text: n, note: note(definedVars.values.get(n)) });
+    for (const n of new Set([...definedVars.funcs, ...tempFuncs.entries().map(([k]) => k)])) if (n.toLowerCase().startsWith(w)) out.push({ kind: 'f', text: n, note: note((tempFuncs.get(n) || definedVars.made.get('function:' + n) || {}).expr) });
+    return out.sort((a, b) => a.text.length - b.text.length || (a.text < b.text ? -1 : 1)).slice(0, 5);
+  }
   // the one category of the units in an expression, or '' (no unit, or units of several categories)
   function unitCategory(src) {
     const cats = new Set(unitsIn(src).map((it) => it._conv));
@@ -890,9 +898,11 @@
     const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
     const cx = sugContext();
-    if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
+    if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || !cx.word))) { showSuggest([]); return; }
+    const mine = cx.conv ? [] : ownChips(cx.word);
+    if (!cx.conv && cx.word.length < 2) { showSuggest(mine, cx); return; }
     if (!sugData) {
-      showSuggest([]);
+      showSuggest(mine, cx);
       if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
@@ -900,6 +910,6 @@
     // ((NG-657) letters that are factors before the word: 2πsi, xsq, anssi had no suggestions)
     const own = !chips.length && !cx.conv && QalcCore.typed.factorsFirst(cx.word);
     if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
-    showSuggest(chips, cx);
+    showSuggest(mine.concat(chips.filter((c) => !mine.some((m) => m.text === c.text && m.kind === c.kind))).slice(0, 10), cx);
   }
 
