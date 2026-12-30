@@ -38,7 +38,7 @@
   // ((1.18.2) the fling: the time until which the history moving by itself is the fling of the finger that lifted (each scroll of it
   // makes it longer), set only when the finger had moved the history (histDragged): the app's own scroll just after a tap is not one)
   let histFlingTill = 0, histDragged = false, histTouchY = null, histTouchLow = 0;
-  // ((1.18.2) the keys just brought back at the end of the history (autoFold): the history grows shorter by their room, and the scroll
+  // ((1.18.2) the keys just brought back at the end of the history (QC.fold.atEnd): the history grows shorter by their room, and the scroll
   // of the finger or of its fling, still going on in the browser, kept its place (the end of the history as it was, 337 px from the
   // new end on 360 × 740), over the app's move to the end. The history stays at its end until that scroll is over: histStickTill,
   // longer with each scroll of it; given up when the finger goes back (down by 16 px from where it was, histStickY), a new touch, or the wheel going back)
@@ -72,7 +72,7 @@
     // on the history counted: a quick fling back to the end, the finger lifted at once, left the keys folded at the end)
     const fling = !histTouching && performance.now() < histFlingTill;
     if (fling) histFlingTill = performance.now() + 400;
-    if (user && (histTouching || histWheel || fling)) autoFold(histEl.scrollTop > prevTop + 0.5);
+    if (user && (histTouching || histWheel || fling)) QC.fold.scrolled(histEl.scrollTop > prevTop + 0.5, histToEnd(), histEl.clientHeight);
   }, { passive: true });
   // ((next version, the owner's choice of 12-04 15:10, plan A) the thin shadow at the top of the history while it is scrolled down
   // (style.css .history.scrolled::before): a passive listener that only compares and sets the class when it changes; markHistScrolled
@@ -90,25 +90,16 @@
   // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
   // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
   // keys stay folded at the end of the history, as before.
-  let autoFolded = false, histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (autoFolded && keysFolded) foldKeys(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
+  let histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (QC.fold.by === 'scroll') QC.fold.set(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
   histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
-  function autoFold(down) {
-    const d = histToEnd();
-    // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
-    if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
-    if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
-    // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
-    // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
-    if (!down && d >= histEl.clientHeight) { foldKeys(true); autoFolded = true; }
-  }
-  // the keys folded by scrolling back brought back at the end of the history, which stays there (histStickTill)
-  function keysBackAtEnd() {
-    foldKeys(false);
-    histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600;
-    stickEnd();
-  }
+  // (QC.fold, qc-fold.js: the keys hidden and shown; here what it asks of the page)
+  QC.fold.io = {
+    pad: () => $('#keypad'), vibrate, hiding: () => closeVarPop(),
+    mayScroll: () => !(S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text' || window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches),
+    line: () => { const pinned = histPinned; return () => { if (histEdit && history.indexOf(histEdit.h) >= 0) revealHistLine(histEdit.h); else if (pinned) histEl.scrollTop = histEl.scrollHeight; }; },
+    stick: () => { histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600; stickEnd(); } // (histStickTill: it stays at the end)
+  };
   histEl.addEventListener('touchstart', (e) => { histTouching = true; histDragged = false; histFlingTill = 0; histStickTill = 0; histTouchY = histTouchLow = histFingerY = e.touches && e.touches.length ? e.touches[0].clientY : null; }, { passive: true });
   // ((1.18.2) the finger moved on the history, more than a tap moves (16 px: beyond it the browser takes no tap): what goes on after it
   // lifts is its fling. The moves, not the scrolls: a quick flick can lift the finger before the first scroll of it comes.
@@ -122,7 +113,7 @@
     if (Math.abs(y - histTouchY) > 16) histDragged = true;
     histTouchLow = Math.max(histTouchLow, y);
     if (histStickTill && histStickY !== null && y - histStickY > 16) histStickTill = 0;
-    if (keysFolded && autoFolded && histTouchLow - y > 16 && histToEnd() < 2) keysBackAtEnd();
+    if (QC.fold.by === 'scroll' && histTouchLow - y > 16 && histToEnd() < 2) QC.fold.atEnd();
   }, { passive: true });
   // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
   // was still followed: a touch that did not scroll)
@@ -495,14 +486,14 @@
       const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を表示'), hidden: true });
       bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
-      // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
+      // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (QC.fold); ⌃ on the thin bar brings them back
       const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
-      bindPress(f, () => { vibrate(); foldKeys(true); });
+      bindPress(f, () => { vibrate(); QC.fold.set(true); });
       row.append(f);
       const bar = el('button', { class: 'kb-bar', id: 'kb-bar', type: 'button', text: '⌃', hidden: true, 'aria-label': tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') });
-      bindPress(bar, () => { vibrate(); foldKeys(false); });
+      bindPress(bar, () => { vibrate(); QC.fold.set(false); });
       $('#keypad').insertBefore(bar, $('#keypad').firstChild);
-      bindKeySwipes();
+      QC.fold.swipes($('#keypad'));
     }
     applyCompactKeys();
     kmBuild(); // ((2.3.0) the band of Simple, Functions and Convert, and the pages drawn (applyDualKeys))
@@ -548,64 +539,6 @@
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));
     t.classList.toggle('on', open);
-  }
-  // (1.16.2, V, the owner's wish of 11-24 21:28: more lines of the history in sight) The keys fold away, and the history
-  // takes their room: ⌄ at the end of the tabs, or a swipe down on the top of the keypad (the row of tabs and the top row of
-  // keys only: a swipe on the keys stays what it was, and not from the left and right edges, where Android has its back
-  // gesture). Folded, a thin bar with ⌃ stays under the field; ⌃, a swipe up on the bar (not from the bottom edge: the home
-  // gesture), or a tap on the input field or on the box of a line being edited brings the keys back. It works while a line
-  // is edited too. Not kept: the app opened again has its keys (a keypad that does not come back would look broken).
-  let keysFolded = false;
-  function foldKeys(on) {
-    const kp = $('#keypad');
-    if (!kp || keysFolded === !!on) return;
-    const pinned = histPinned, bar = $('#kb-bar'), f = $('#kb-fold'), had = document.activeElement;
-    keysFolded = !!on;
-    autoFolded = false; // ((1.17.1, C④) set again by autoFold when it folds them)
-    if (keysFolded) closeVarPop();
-    kp.classList.toggle('folded', keysFolded);
-    if (bar) bar.hidden = !keysFolded;
-    if (f) f.setAttribute('aria-expanded', String(!keysFolded));
-    // (the focus of a screen reader stays on the button that took the place of the one pressed)
-    if (keysFolded && had === f && bar) bar.focus({ preventScroll: true });
-    else if (!keysFolded && had === bar && f) f.focus({ preventScroll: true });
-    const keep = () => { if (histEdit && history.indexOf(histEdit.h) >= 0) revealHistLine(histEdit.h); else if (pinned) histEl.scrollTop = histEl.scrollHeight; };
-    keep(); requestAnimationFrame(keep);
-  }
-  function bindKeySwipes() {
-    const kp = $('#keypad');
-    if (!kp || kp._swipes) return;
-    kp._swipes = true;
-    let sw = null, noClick = 0;
-    const zone = (x) => !!(x && x.closest && (x.closest('#toolbar') || x.closest('.pages-row') || x.closest('#kb-bar')));
-    kp.addEventListener('pointerdown', (e) => {
-      sw = null;
-      if (!zone(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (e.clientX < 24 || e.clientX > window.innerWidth - 24) return; // (the back gesture of Android)
-      if (keysFolded && e.clientY > window.innerHeight - 32) return; // (the home gesture)
-      sw = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target, on: false };
-    }, true);
-    kp.addEventListener('pointermove', (e) => {
-      if (!sw || e.pointerId !== sw.id || sw.on) return;
-      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-      if (Math.abs(dy) > 24 && Math.abs(dy) > 1.5 * Math.abs(dx) && (keysFolded ? dy < 0 : dy > 0)) {
-        sw.on = true;
-        // (the key or tab under the finger is not pressed: its press and its repeat stop)
-        const b = sw.target.closest && sw.target.closest('button');
-        if (b) b.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: false }));
-      }
-    }, true);
-    kp.addEventListener('pointerup', (e) => {
-      if (!sw || e.pointerId !== sw.id) return;
-      const s = sw;
-      sw = null;
-      if (!s.on) return;
-      e.stopPropagation(); e.preventDefault();
-      noClick = performance.now() + 600;
-      if (Math.abs(e.clientY - s.y) > 40) { vibrate(); foldKeys(!keysFolded); }
-    }, true);
-    kp.addEventListener('pointercancel', (e) => { if (e.isTrusted && sw && e.pointerId === sw.id) sw = null; }, true);
-    kp.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function setPage(id) { kmLeave(true);
     if (dualKeys) { // ((1.17.1, C③) the functions side only; "123" is always in sight)
@@ -919,7 +852,7 @@
   function openProgKeys() {
     if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを表示しました（設定 › 詳しい設定）'), 3000); }
     while (panelStack.length) closePanel();
-    if (keysFolded) foldKeys(false);
+    QC.fold.set(false);
     setPage('prog');
   }
   // the answer to show: the result of the preview (r), or the line kept after =; written in another base than 10, it is asked again
@@ -1414,7 +1347,7 @@
     exprChanged(true);
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
-  exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
+  exprEl.addEventListener('pointerdown', () => { QC.fold.set(false); }); // (1.16.2, V: the keys back)
   // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
   // (no click then))
   exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)

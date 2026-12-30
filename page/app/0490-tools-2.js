@@ -833,7 +833,7 @@
     { id: 'app-csv', pro: true, t: tr('t.the-history-as-a-csv-file.ad4b3e', 'The history as a CSV file', '履歴の CSV ファイル'), one: tr('t.save-the-history-for-a.1fc299', 'Save the history for a spreadsheet, and read a saved file back with its ★ and notes.', '履歴を表計算ソフト用に保存し、保存したファイルを ★ やメモごと読み込めます。'),
       where: tr('t.export-the-history-csv-file.456686', '🕘 → Export the history (CSV file)', '🕘 →「履歴を書き出す（CSV ファイル）」'), sec: 'export', run: () => exportHistory() },
     { id: 'app-keys', t: tr('t.more-room-hide-the-keys.a013bd', 'More room: hide the keys', 'キーを隠して広く'), one: tr('t.fold-the-keys-away-to-read.8544fc', 'Fold the keys away to read more of the history; a tap on the input field brings them back.', 'キーをたたむと履歴が広く見えます。入力欄をタップすると戻ります。'),
-      where: tr('t.at-the-right-end-of-the-tabs.b55682', '⌄ at the right end of the tabs, or a swipe down on the tabs', 'タブの右端の ⌄、またはタブの上で下へスワイプ'), sec: 'key-pages', run: () => foldKeys(true) },
+      where: tr('t.at-the-right-end-of-the-tabs.b55682', '⌄ at the right end of the tabs, or a swipe down on the tabs', 'タブの右端の ⌄、またはタブの上で下へスワイプ'), sec: 'key-pages', run: () => QC.fold.set(true) },
     { id: 'app-stats', t: tr('t.statistics.2086b2', 'Statistics', '統計'), one: tr('t.mean-median-standard.9a5626', 'Mean, median, standard deviation and quartiles with a histogram; regression for two columns.', '平均・中央値・標準偏差・四分位数とヒストグラム。2 列なら回帰。'),
       where: tr('t.tools-statistics.0434a3', 'Tools → Statistics', '道具 → 統計'), sec: 'stats', run: () => openStatsTool() },
     { id: 'app-shapes', t: tr('t.shapes-and-tanks.931752', 'Shapes and tanks', '図形と容器'), one: tr('t.areas-volumes-and-the-liquid.f68143', 'Areas, volumes and the liquid in a tank at a given level, with a picture.', '面積・体積や、液面の高さからの液量を、図つきで。'),
