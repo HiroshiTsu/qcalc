@@ -3439,6 +3439,7 @@
     "t.edited-and-the-line-below.cdc403": "Modifiée ; la ligne en dessous recalculée",
     "t.working-out-again-of.0f4317": "Recalcul : {0} sur {1}",
     "t.put-the-sum-into-the-field.881aa2": "Mettre la somme dans le champ comme formule (#3 + #4 + …) : elle suit les lignes quand on les modifie",
+    "t.use-the-sum.5cb1ae": "Utiliser la somme",
     "t.lines-of-tools-were-left-out.13c15f": "Les lignes d’outils ont été laissées de côté (leur résultat est du texte) : {0}",
     "t.working-out-the-lines-below.af032d": "Recalcul des lignes en dessous…",
     "t.stopped-lines-below-were-not.62eda0": "Arrêté : {0} lignes en dessous n’ont pas été recalculées (leurs résultats sont peut-être périmés)",

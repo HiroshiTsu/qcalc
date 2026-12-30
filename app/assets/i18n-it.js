@@ -3435,6 +3435,7 @@
     "t.edited-and-the-line-below.cdc403": "Modificata, e la riga sotto ricalcolata",
     "t.working-out-again-of.0f4317": "Ricalcolo: {0} di {1}",
     "t.put-the-sum-into-the-field.881aa2": "Metti la somma nel campo come formula (#3 + #4 + …): segue le righe quando vengono modificate",
+    "t.use-the-sum.5cb1ae": "Usa la somma",
     "t.lines-of-tools-were-left-out.13c15f": "Le righe degli strumenti sono state escluse (il loro risultato è testo): {0}",
     "t.working-out-the-lines-below.af032d": "Ricalcolo delle righe sotto…",
     "t.stopped-lines-below-were-not.62eda0": "Fermato: {0} righe sotto non sono state ricalcolate (i loro risultati potrebbero non essere aggiornati)",

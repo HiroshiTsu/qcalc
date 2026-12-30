@@ -3430,6 +3430,7 @@
     "t.edited-and-the-line-below.cdc403": "Diedit, dan baris di bawah dihitung ulang",
     "t.working-out-again-of.0f4317": "Menghitung ulang: {0} dari {1}",
     "t.put-the-sum-into-the-field.881aa2": "Masukkan jumlah ke kolom sebagai rumus (#3 + #4 + …): mengikuti baris saat diedit",
+    "t.use-the-sum.5cb1ae": "Pakai jumlahnya",
     "t.lines-of-tools-were-left-out.13c15f": "Baris alat tidak dimasukkan (hasilnya teks): {0}",
     "t.working-out-the-lines-below.af032d": "Menghitung ulang baris di bawah…",
     "t.stopped-lines-below-were-not.62eda0": "Dihentikan: {0} baris di bawah tidak dihitung ulang (hasilnya mungkin sudah usang)",

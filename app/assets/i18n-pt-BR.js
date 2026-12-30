@@ -3430,6 +3430,7 @@
     "t.edited-and-the-line-below.cdc403": "Editada, e a linha abaixo recalculada",
     "t.working-out-again-of.0f4317": "Recalculando: {0} de {1}",
     "t.put-the-sum-into-the-field.881aa2": "Pôr a soma no campo como fórmula (#3 + #4 + …): acompanha as linhas quando elas são editadas",
+    "t.use-the-sum.5cb1ae": "Usar a soma",
     "t.lines-of-tools-were-left-out.13c15f": "Linhas de ferramentas ficaram de fora (o resultado delas é texto): {0}",
     "t.working-out-the-lines-below.af032d": "Recalculando as linhas abaixo…",
     "t.stopped-lines-below-were-not.62eda0": "Parado: {0} linhas abaixo não foram recalculadas (os resultados podem estar desatualizados)",

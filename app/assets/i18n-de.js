@@ -3439,6 +3439,7 @@
     "t.edited-and-the-line-below.cdc403": "Bearbeitet, die Zeile darunter neu berechnet",
     "t.working-out-again-of.0f4317": "Wird neu berechnet: {0} von {1}",
     "t.put-the-sum-into-the-field.881aa2": "Summe als Formel ins Eingabefeld (#3 + #4 + …): folgt den Zeilen, wenn sie bearbeitet werden",
+    "t.use-the-sum.5cb1ae": "Summe nutzen",
     "t.lines-of-tools-were-left-out.13c15f": "Zeilen von Werkzeugen wurden ausgelassen (ihr Ergebnis ist Text): {0}",
     "t.working-out-the-lines-below.af032d": "Die Zeilen darunter werden neu berechnet…",
     "t.stopped-lines-below-were-not.62eda0": "Angehalten: {0} Zeilen darunter wurden nicht neu berechnet (ihre Ergebnisse sind vielleicht veraltet)",

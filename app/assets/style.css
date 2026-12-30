@@ -1910,7 +1910,8 @@ body.hselect .h-item .h-more { visibility: hidden; }
 /* (1.16.0, fix/hist-selbar: with "Copy as a table" the three buttons left the sum and the average 8 px in German, 88 px in
    Japanese on a phone 360 px wide; the buttons go under the numbers when these would have less than 200 px) */
 .hselbar { flex-wrap: wrap; row-gap: 8px; }
-.hs-info { flex: 1 1 200px; min-width: 0; }
+.hs-info { flex: 1 1 120px; min-width: 0; }
+.hs-put { flex: 0 0 auto; align-self: center; min-height: 48px; padding: 4px 14px; font-size: 14px; } /* (2.5.0, H4) */
 .hs-n { font-size: 13px; color: var(--muted); }
 .hs-row { display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
 .hs-row.sum { font-size: 20px; font-weight: 700; }

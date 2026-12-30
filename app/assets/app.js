@@ -28707,7 +28707,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
     el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('t.more-statistics-graph.834c4a', 'More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
     el('button', { class: 'btn primary', type: 'button', text: tr('t.done.e9b450', 'Done', '終わる'), onclick: () => closeHistSelect() }));
-  selBar.append(selInfo, selBtns);
+  // ((2.5.0, H4) the sum into the field with one tap, beside the sum (until then only in ⋯). Shown where it makes the bar no higher (fitSelBar), for two lines or more that can be added up
+  const sumBtn = /** @type {HTMLButtonElement} */ (el('button', { class: 'btn hs-put', type: 'button', disabled: true, hidden: true, text: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(history.filter((h) => histSel && histSel.has(h))) }));
+  selBar.append(selInfo, sumBtn, selBtns);
   document.body.append(selBar);
   // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
   // the text size): until then 150 px, and the last line stayed under a bar 220 px high
@@ -28717,6 +28719,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (selBar.hidden) return;
     selBtns.classList.remove('hs-two');
     selBtns.classList.toggle('hs-two', selBar.scrollWidth > selBar.clientWidth + 1);
+    sumBtn.hidden = true;
+    if (sumBtn.disabled) return;
+    const high = selBar.offsetHeight; sumBtn.hidden = false;
+    if (selBar.offsetHeight > high + 8 || selBar.scrollWidth > selBar.clientWidth + 1) sumBtn.hidden = true;
   }
   onScreen(9.6, fitSelBar);
   // first: a line to choose at once (1.16.0, feature/hist-excel: ⋯ "Select" of a line: its sum and average at once)
@@ -28787,27 +28793,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
+    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2 || list.some((h) => h.tool); fitSelBar(); }; // (H4)
+    if (list.length < 2) canPut(false);
     if (!list.length) return;
     const vals = list.map((h) => insertText(h));
-    if (vals.some((v) => !v)) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
+    if (vals.some((v) => !v)) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
     // ((2.2.0, ChatGPT's 2nd review, QRF-58) an approximate line with its uncertainty, as #n and "the sum as a formula" use it, and the answer
     // settled the same way (selUnc, 0120): a sum that lost every digit says so, and the average is not worked out. Until then (1.414) + (−1.4141)
     // showed −0.0001 although 1.414 is only right to ±0.0005
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
-    if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
+    if (new Set(list.map(selKindOf)).size > 1) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
     const j = await selJudge(list), { r, sum, unc } = j;
     if (!selGen.current(seq)) return;
-    if (j.reason) { selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
+    if (j.reason) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
     if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
-    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
+    if (avg.lossFail) { canPut(true); selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
     if (/^(?:value|form)$/.test(kindOf(avg).kind)) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+    canPut(true);
   }
   // ((2.2.0, fix/review7-stats-input, A10: ChatGPT's review of 12-21, the owner's decision) the judgement of a sum of lines, one for the bar
   // (updateSelected) and "the sum as a formula" (selMore): for the same lines in the same versions (number, expression, answer, value, unit)
@@ -28937,10 +28946,44 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (unit) notes.push(trf('t.without-the-unit.f99521', 'Without the unit ({0})', '単位（{0}）は外しました', unit));
     return { vals, unit, note: notes.join('. ') };
   }
+  // the sum of the lines into the field, as a formula of them (the button of the bar and ⋯)
+  async function putSum(list) {
+    // ((A10) the same lines still selected (not after the lines were chosen again; their versions: selJudge)
+    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
+    // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
+    // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
+    // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
+    const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+    // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
+    // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
+    // "= ¥2050 + 1" with no word, which the bar refuses (H4)
+    const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
+      : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
+    if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
+    // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
+    // the units cannot be added up; nothing put in when the lines were chosen again meanwhile
+    // ((2.2.1 stage 4, §5) the same lines edited meanwhile (other versions): judged again for what they are now (until then nothing was
+    // put in, with no word); refused when the judgement refuses (the units)
+    if (!sameLines()) return;
+    let j = use.length ? await selJudge(use) : null;
+    for (let n = 0; n < 3 && j && sameLines() && j.key !== selKey(use); n++) j = await selJudge(use);
+    if (!sameLines() || (j && j.key !== selKey(use))) return;
+    if (j && j.state === 'refused') { toast(j.text, 3200); return; }
+    closeHistSelect();
+    if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+    if (!use.length) return;
+    const text = use.map((h) => '#' + h.n).join(' + ');
+    const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
+    const put = v.trim() ? '(' + text + ')' : text;
+    f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by sameLines() and the judgement's key after the wait (A10)
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    focusExpr();
+    const at = v.trim() ? a + put.length : put.length;
+    f.setSelectionRange(at, at);
+    reviewMoment('select');
+  }
   async function selMore() {
     const list = history.filter((h) => histSel && histSel.has(h));
-    // ((A10) the same lines still selected: what the menu was opened for (not after the lines were chosen again; their versions: selJudge)
-    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
@@ -28950,40 +28993,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['size', tr('t.text-size.3cc6e1', 'Text size', '文字の大きさ')]]);
     if (!k) return;
     if (k === 'size') { lineSizeSheet(list); return; }
-    if (k === 'formula') {
-      // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
-      // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
-      // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
-      const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
-      // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
-      // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
-      // "= ¥2050 + 1" with no word, which the bar refuses (H4)
-      const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
-        : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
-      if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
-      // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
-      // the units cannot be added up; nothing put in when the lines were chosen again meanwhile
-      // ((2.2.1 stage 4, §5) the same lines edited meanwhile (other versions): judged again for what they are now (until then nothing was
-      // put in, with no word); refused when the judgement refuses (the units)
-      if (!sameLines()) return;
-      let j = use.length ? await selJudge(use) : null;
-      for (let n = 0; n < 3 && j && sameLines() && j.key !== selKey(use); n++) j = await selJudge(use);
-      if (!sameLines() || (j && j.key !== selKey(use))) return;
-      if (j && j.state === 'refused') { toast(j.text, 3200); return; }
-      closeHistSelect();
-      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
-      if (!use.length) return;
-      const text = use.map((h) => '#' + h.n).join(' + ');
-      const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
-      const put = v.trim() ? '(' + text + ')' : text;
-      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by sameLines() and the judgement's key after the wait (A10)
-      f.dispatchEvent(new Event('input', { bubbles: true }));
-      focusExpr();
-      const at = v.trim() ? a + put.length : put.length;
-      f.setSelectionRange(at, at);
-      reviewMoment('select');
-      return;
-    }
+    if (k === 'formula') { await putSum(list); return; }
     if (k === 'notes') {
       // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
       // the memo does not have

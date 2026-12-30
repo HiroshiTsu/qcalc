@@ -3442,6 +3442,7 @@
     "t.edited-and-the-line-below.cdc403": "고쳤습니다(아래 1줄도 다시 계산했습니다)",
     "t.working-out-again-of.0f4317": "다시 계산하는 중: {0} / {1}줄",
     "t.put-the-sum-into-the-field.881aa2": "합계를 식으로 입력란에 넣기(#3 + #4 + …. 줄을 고치면 다시 계산할 수 있습니다)",
+    "t.use-the-sum.5cb1ae": "합계를 식에 넣기",
     "t.lines-of-tools-were-left-out.13c15f": "도구의 줄은 넣지 않았습니다(결과가 문자이므로): {0}",
     "t.working-out-the-lines-below.af032d": "아래 줄을 다시 계산하는 중…",
     "t.stopped-lines-below-were-not.62eda0": "멈췄습니다(아래 {0}줄은 다시 계산하지 않았습니다. 결과가 오래되었을 수 있습니다)",

@@ -3451,6 +3451,7 @@
     "t.edited-and-the-line-below.cdc403": "Editada. La línea de abajo también se calculó de nuevo",
     "t.working-out-again-of.0f4317": "Calculando de nuevo: {0} de {1}",
     "t.put-the-sum-into-the-field.881aa2": "Poner la suma en el campo como fórmula (#3 + #4 + …): sigue a las líneas cuando se editan",
+    "t.use-the-sum.5cb1ae": "Usar la suma",
     "t.lines-of-tools-were-left-out.13c15f": "Se omitieron líneas de herramientas (su resultado es texto): {0}",
     "t.working-out-the-lines-below.af032d": "Calculando de nuevo las líneas de abajo…",
     "t.stopped-lines-below-were-not.62eda0": "Detenido: {0} líneas de abajo no se calcularon de nuevo (sus resultados pueden estar desactualizados)",

@@ -3443,6 +3443,7 @@
     "t.edited-and-the-line-below.cdc403": "已修改（下方 1 列也已重新計算）",
     "t.working-out-again-of.0f4317": "正在重新計算：{0} / {1} 列",
     "t.put-the-sum-into-the-field.881aa2": "把總和以運算式放進輸入欄（#3 + #4 + …，修改那些列後可重新計算）",
+    "t.use-the-sum.5cb1ae": "把總和放進算式",
     "t.lines-of-tools-were-left-out.13c15f": "工具的列沒有放入（結果是文字）：{0}",
     "t.working-out-the-lines-below.af032d": "正在重新計算下方的列…",
     "t.stopped-lines-below-were-not.62eda0": "已停止（下方 {0} 行沒有重新計算，結果可能是舊的）",

@@ -293,7 +293,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :example: `6÷2 (1+2)` → `= 9`, con «6÷2 (1+2): da sinistra, (a÷b) × c, per lo spazio dopo la divisione» sotto
 
 ## results | Leggere la risposta: esatta, approssimata, frazioni
-:what: Una risposta che inizia con «=» è esatta; una che inizia con «≈» è approssimata. Le risposte con frazioni o √ mostrano anche il decimale, sulla riga successiva.
+:what: Una risposta che inizia con «=» è esatta; una che inizia con «≈» è approssimata. Le risposte con frazioni o √ mostrano anche il decimale, sulla riga successiva. Un calcolo scritto con un decimale o con % il cui decimale finisce mostra solo il decimale (`1980 + 8%` è 2138,4).
 - `1/3 + 1/4` → `= 7/12`, poi `≈ 0,583 333 333 333 333` (la frazione resta, con il suo decimale)
 - `sqrt(8)` → `= 2√2`, poi `≈ 2,828 427 124 746 19`
 - `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (i numeri interi per intero fino a 60 cifre)
@@ -400,7 +400,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Il ⋯ della barra porta le risposte delle righe selezionate a [[See them in the statistics (the answers as data)]] (una colonna di dati, con un istogramma), [[Draw them in a graph (the number of each line and its answer)]] (due righe o più: il numero della riga in orizzontale, la risposta in verticale) o [[Send them to the calculation notes]] (riga per riga; una riga che usa ans o #12 manda la sua risposta). La statistica e il grafico prendono i numeri senza la loro unità. Le lunghezze in km, m e miglia vengono prima portate nell’unità della prima riga scelta; se le unità non si possono convertire (m e kg), viene mostrato il motivo. Lì c'è anche [[Text size]] per le righe selezionate. Ogni riga manda il suo valore, non la risposta arrotondata: un decimale con tutte le cifre, una frazione o una radice (1/7, √2) con 20 cifre, o con la precisione impostata se è maggiore.
 :tip: [[Copy as a table]] è gratis. Salvare tutta la cronologia come file CSV ([Esportare la cronologia](#export)) è una funzione di QCalc Pro.
 :mistake: Righe in unità diverse (m e kg) non si possono sommare; se ne mostra il motivo.
-:step: Nel ⋯ della barra, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] mette la somma delle righe scelte nel campo come #3 + #4 + …. Dopo [[!=]], modificando una di quelle righe la somma si può ricalcolare.
+:step: [[Use the sum]], accanto alla somma (se non c’è spazio, nel ⋯ della barra: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), mette la somma delle righe scelte nel campo come #3 + #4 + …. Dopo [[!=]], modificando una di quelle righe la somma si può ricalcolare.
 
 ## export | Esportare e leggere la cronologia (CSV)
 :pro:
@@ -588,7 +588,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Per aggiornarli subito, tocca [[Update exchange rates now]] nelle [[Settings]].
 :step: L'ora dell'ultimo aggiornamento è sulla stessa riga.
 :tip: La conversione offre più di 140 valute. Si trovano anche per Paese (Perù → sol, Germania → euro).
-:mistake: Senza Internet i tassi non si possono aggiornare; si usano gli ultimi.
+:mistake: Senza Internet i tassi non si possono aggiornare; si usano gli ultimi. Se hanno una settimana o più, la riga della cronologia ha un segno come «⚠ Tassi di 92 giorni fa»: toccalo per leggere tutto l’avviso.
 
 Anche i prezzi del Bitcoin (BTC) e di oro (XAU), argento (XAG), platino (XPT) e palladio (XPD) si aggiornano con i tassi di cambio.
 

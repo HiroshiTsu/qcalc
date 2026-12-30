@@ -293,7 +293,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :example: `6÷2 (1+2)` → `= 9`, darunter „6÷2 (1+2): von links gerechnet, (a÷b) × c, wegen des Leerzeichens nach der Division“
 
 ## results | Das Ergebnis lesen: exakt, genähert, Brüche
-:what: Ein Ergebnis mit „=“ ist exakt, eines mit „≈“ genähert. Ergebnisse mit Brüchen oder √ zeigen auch die Dezimalzahl, in der nächsten Zeile.
+:what: Ein Ergebnis mit „=“ ist exakt, eines mit „≈“ genähert. Ergebnisse mit Brüchen oder √ zeigen auch die Dezimalzahl, in der nächsten Zeile. Eine mit Dezimalzahl oder % getippte Rechnung, deren Dezimalzahl endet, zeigt nur diese (`1980 + 8%` ist 2138,4).
 - `1/3 + 1/4` → `= 7/12`, darunter `≈ 0,583 333 333 333 333` (der Bruch bleibt, mit Dezimalzahl)
 - `sqrt(8)` → `= 2√2`, darunter `≈ 2,828 427 124 746 19`
 - `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (ganze Zahlen bis 60 Stellen vollständig)
@@ -400,7 +400,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit. Längen in km, m und Meilen werden vorher in die Einheit der ersten ausgewählten Zeile umgerechnet; lassen sich die Einheiten nicht umrechnen (m und kg), wird der Grund angezeigt. Auch [[Text size]] für die ausgewählten Zeilen steht dort. Jede Zeile gibt ihren Wert weiter, nicht das gerundete Ergebnis: eine Dezimalzahl mit allen Stellen, einen Bruch oder eine Wurzel (1/7, √2) mit 20 Stellen oder mit der eingestellten Genauigkeit, wenn sie höher ist.
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
-:step: Im ⋯ der Leiste setzt [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
+:step: [[Use the sum]] neben der Summe (wenn dort kein Platz ist, im ⋯ der Leiste: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]) setzt die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
 
 ## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:
@@ -588,7 +588,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Zum sofortigen Aktualisieren drücke [[Update exchange rates now]] in den [[Settings]].
 :step: Der Zeitpunkt der letzten Aktualisierung steht in derselben Zeile.
 :tip: Die Umrechnung bietet über 140 Währungen. Sie lassen sich auch über das Land finden (Peru → Sol, Deutschland → Euro).
-:mistake: Ohne Internet lassen sich die Kurse nicht aktualisieren; es gelten die zuletzt geladenen.
+:mistake: Ohne Internet lassen sich die Kurse nicht aktualisieren; es gelten die zuletzt geladenen. Sind sie eine Woche alt oder älter, steht in der Zeile des Verlaufs ein Hinweis wie „⚠ Kurse von vor 92 Tagen“; ein Tippen darauf zeigt den ganzen Text.
 
 Die Preise von Bitcoin (BTC) und von Gold (XAU), Silber (XAG), Platin (XPT) und Palladium (XPD) werden zusammen mit den Wechselkursen aktualisiert.
 
