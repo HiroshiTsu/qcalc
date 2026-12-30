@@ -4,6 +4,8 @@
 //   CL02 a file that cannot be read, asked before the one on screen, says nothing over it
 //   CL03 the cut of a large mesh moved while the cut before is measured, and that one fails: the cut of now is measured (until then "The cut
 //        could not be measured")
+//   CL04 (2.5.1) the tool left while a STEP file is read: nothing opens by itself when it is ready; the model waits in the tool, and its
+//        button shows it (until then the 3D view came seconds later over the calculator)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadload221.js
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -41,6 +43,15 @@ const C = counter('CL');
     await tap('step'); await sleep(400); await tap('logo'); await H.page.waitForFunction(() => window.__done > 0, null, { timeout: 90000 }); await sleep(800);
     const bad = await info(H);
     C.check('CL02', 'a file that failed, asked before the one on screen, says nothing', /SVG/.test(bad.sub) && !bad.msg, bad);
+    // CL04
+    const up = () => H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).map((x) => x.dataset.panel || x.className));
+    await H.page.evaluate(() => { window.__done = 0; window.__hold = { op: 'occt', ms: 2500 }; });
+    await tap('step'); await sleep(500); await H.back(); await H.page.waitForFunction(() => !document.querySelector('.panel.open'), null, { timeout: 20000 });
+    await H.page.waitForFunction(() => window.__done > 0, null, { timeout: 90000 }); await sleep(1500); const late = await up();
+    await H.tool('cad'); const kept = await wait(H, (x) => /STEP/.test(x.sub), 15000);
+    await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .cad-3d')).pop().click()); await H.page.waitForFunction(() => document.querySelectorAll('.panel.open').length > 1, null, { timeout: 20000 }).catch(() => null); const seen = await up();
+    C.check('CL04', 'the tool left while a file is read: its 3D view waits for its button', !late.length && /STEP/.test(kept.sub) && seen.includes('plot'), { late, kept, seen });
+    await H.back(); await H.tool('cad'); await sleep(800);
     // CL03: a mesh of more triangles than are drawn (a wavy sheet as an STL of 420 × 420 × 2)
     await H.page.evaluate(() => {
       window.__hold = null;
