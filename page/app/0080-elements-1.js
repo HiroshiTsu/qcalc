@@ -1100,9 +1100,10 @@
     }
     ML.sync = true;
     try {
-      QC.textbook.set(ML.el, ok ? tex : '');
-      if (ok && tex) { try { ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true)); } catch (e) { ok = false; } }
-    } finally { ML.sync = false; }
+      QC.textbook.set(ML.el, ok ? tex : ''); // (more than 128 levels deep: MathLive throws, and the expression stays in the field; it was left out of the math-field, and the next key took its place)
+      if (ok && tex) ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true));
+    } catch (e) { ok = false; }
+    ML.sync = false;
     if (ML.plain && ok) ML.typed = t; ML.bad = ''; mlPlain(!ok);
     if (ok && tex) for (const c of t.includes('□') ? ['moveToMathfieldStart', 'moveToNextPlaceholder'] : ['moveToMathfieldEnd']) ML.el.executeCommand(c); ML.seen = ML.el.getValue('latex'); ML.drawn = ok && !t.includes('□') ? t : null; // (and in sight)
     mlWords();
