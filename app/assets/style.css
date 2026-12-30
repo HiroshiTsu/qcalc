@@ -2197,6 +2197,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-mini-chips { margin-left: auto; }
 :is(.tool-mini-chips .area-chip, .tool-units .area-chip, .tool-pick)::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
 /* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
+.own-place { overflow-anchor: none; }
 .tool-units { display: none; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .units-on .tool-units, .units-room .tool-units { display: flex; } .units-room .tool-units { visibility: hidden; } /* ((2.5.0, T-1) the box being typed in only: showUnits) */
 .tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }

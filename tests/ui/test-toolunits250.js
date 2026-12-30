@@ -1,6 +1,7 @@
 // QCalc 2.5.0 (feature/tools-250, T-1, D-244 no. 9): the buttons 円 万 億, % 割 of a tool are shown for the box being typed in only.
 //   TU01 the tool opened: no buttons; a box tapped: its own, and no other box's; the number of years and of people have none
-//   TU02 from box to box, in every order: the box tapped does not move on the screen (2 px at most), 320 to 411 px wide, letters of 200 % too
+//   TU02 from box to box, in every order: the box tapped does not move on the screen (2 px at most), 320 to 411 px wide, letters of 200 % too;
+//        whole at either edge of the panel (the keys that come up moved it 4 or 8 px), and tapped again after the keys went away (27 px)
 //   TU03 a button tapped adds its word, the box stays the one typed in, and its buttons stay
 //   TU04 the answer is seen without scrolling where it was under the screen (the stock's profit: the top of the answer, before and after)
 //   TU-- no page errors
@@ -11,7 +12,7 @@ const BASE = ARGS.base(8787), C = counter();
 const P = "Array.from(document.querySelectorAll('.panel.open')).pop()";
 (async () => {
   const browser = await chromium.launch(), bad = { TU01: [], TU02: [], TU03: [], TU04: [] };
-  let moves = 0;
+  let moves = 0, edges = 0;
   const shown = (H) => H.page.evaluate((P) => Object.fromEntries(Array.from(eval(P).querySelectorAll('[data-k]')).map((r) => [r.dataset.k, Array.from(r.querySelectorAll('.tool-unit')).filter((b) => getComputedStyle(b).visibility === 'visible' && b.offsetParent).map((b) => b.textContent).join(' ')]).filter((x) => x[1])), P);
   const tap = async (H, k) => {
     const box = await H.page.$('.panel.open [data-k="' + k + '"] input');
@@ -33,6 +34,19 @@ const P = "Array.from(document.querySelectorAll('.panel.open')).pop()";
         if (Object.keys(s).some((x) => x !== k) || ((k === 'years' || tool === 'split' && k === 'n') && s[k])) bad.TU01.push([w, tool, k, s]);
       }
     }
+    // the box at the edge of the panel, whole; and the same box again after the keys went away at the end of the panel
+    await H.tool('pnl');
+    const tops = (k) => H.page.evaluate(([P, k]) => { const b = eval(P).querySelector('.panel-body').getBoundingClientRect(), r = eval(P).querySelector('[data-k="' + k + '"] input').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, h: r.height, above: r.top - b.top, below: b.bottom - r.bottom }; }, [P, k]);
+    for (const [k, other] of [['sell', 'n'], ['feeSell', 'n'], ['n', 'n']]) for (const at of ['top', 'bottom', 'away']) {
+      await tap(H, other);
+      await H.page.evaluate(([P, k, at]) => { const B = eval(P).querySelector('.panel-body'), b = B.getBoundingClientRect(), r = eval(P).querySelector('[data-k="' + k + '"] input').getBoundingClientRect(); B.scrollTop += at === 'bottom' ? Math.ceil(r.bottom - b.bottom) : at === 'top' ? Math.floor(r.top - b.top) : 9999; }, [P, k, at]);
+      if (at === 'away') { await H.page.evaluate(() => document.activeElement.blur()); await sleep(400); }
+      const a = await tops(k); if (a.above < 0 || a.below < 0) continue; // (cut by the edge: brought in sight, as it should be)
+      await H.page.touchscreen.tap(a.x, a.y + a.h / 2); await sleep(300); moves++;
+      const z = await tops(k), cut = z.above < 0 || z.below < -0.5; edges++;
+      if (Math.abs(z.y - a.y) > 2 && !(at === 'away' && z.below < 12)) bad.TU02.push([w, big ? '200%' : '', 'edge', k, at, Math.round(z.y - a.y), a, z]);
+      if (cut) bad.TU02.push([w, 'cut', k, at, z]);
+    }
     await H.tool('price'); await H.fill({ dir: 'add', price: '12', off: '', tax: '10' }); await tap(H, 'price');
     const b = await H.page.$('.panel.open [data-k="price"] .tool-unit:text-is("万")'), r = b && await b.boundingBox();
     if (r) await H.page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await sleep(500);
@@ -52,7 +66,7 @@ const P = "Array.from(document.querySelectorAll('.panel.open')).pop()";
     await H.ctx.close();
   }
   C.check('TU01', 'the buttons of the box being typed in only', !bad.TU01.length, bad.TU01.slice(0, 6));
-  C.check('TU02', 'the box tapped stays where it is (' + moves + ' taps)', moves > 150 && !bad.TU02.length, bad.TU02.slice(0, 12));
+  C.check('TU02', 'the box tapped stays where it is (' + moves + ' taps, ' + edges + ' at an edge)', moves > 150 && edges > 12 && !bad.TU02.length, bad.TU02.slice(0, 12));
   C.check('TU03', 'a button adds its word, the box and its buttons stay', !bad.TU03.length, bad.TU03);
   C.check('TU04', 'the answer of the stock’s profit on the screen', !bad.TU04.length, bad.TU04);
   C.check('TU--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

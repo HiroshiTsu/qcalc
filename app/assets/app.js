@@ -30198,6 +30198,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       body.scrollTop += top() - y;
     }
     const p = panel(id, title, (p) => {
+      p.body.classList.add('own-place'); // (showUnits keeps the place; the browser's own keeping took a box 27 px away when the keys came back)
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
       toolFresh.delete(id);
       const saved = toolSaved(id, spec.fields);

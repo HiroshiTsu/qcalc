@@ -367,9 +367,11 @@ function readWith(s: string, all: readonly { readonly n: string; readonly to: st
   return typeof w === 'string' ? w : null;
 }
 /** s with the values of the letters of its sliders (by), each in brackets, where the tree has the letters: the k of 2kx is that letter, not 1000 as the text for the engine has it (NG-147);
- * as it is typed where that is read the same. A line not finished (k x^) stays as typed: what is missing is said (2.5.0, T-2). */
+ * as it is typed where that is read the same. A line not finished with + − × ÷ is drawn without it, as it always was (2kx +); one that lacks an exponent or what is in brackets
+ * (k x^, k sin( ) stays as typed: what is missing is said, k x was drawn for it (2.5.0, T-2). */
 export function slidersPut(s: string, by: Readonly<Record<string, string>>): string {
-  const all = Object.keys(by).filter((v) => s.includes(v)).map((n, i) => ({ n, to: '#' + (9000001 + i) })), c = parse(s), w = all.length && !(c.k !== 'other' && c.k !== 'refused' && c.cut) ? readWith(s, all) : null; // num-ok: an index // (2kx +, not typed to its end)
+  const all = Object.keys(by).filter((v) => s.includes(v)).map((n, i) => ({ n, to: '#' + (9000001 + i) })), c = parse(s), end = c.k !== 'other' && c.k !== 'refused' && c.cut ? c.b : s.length,
+    w = all.length && /^[\s+\-−×*÷/·]*$/.test(s.slice(end)) ? readWith(s.slice(0, end), all) : null; // num-ok: an index // (2kx +, not typed to its end)
   const of = new Map(all.map((v) => [v.to, by[v.n]!]));
   return w === null ? s : w.replace(/#9\d{6}(?!\d)/g, (k) => (of.has(k) ? '(' + of.get(k) + ')' : k));
 }
