@@ -41,3 +41,8 @@
 ## 次の版に入れるかを、オーナーが絵で選ぶ物（まだ作らない）
 
 T-1〜T-5、K-5〜K-7、入力の案 1〜5、ChatGPT の案 I1〜I4・T1〜T4・H1〜H4。見つけただけの物：`x = 5 ft to cm` で x が決まらない、`5' 3" x 2` の x が文字になる、MathLive 0.112.1、Play の「R8 の最適化」のお勧め。
+
+# QCalc実装の記録
+
+- **K-9 できた（12-30 10:3x）：feature/key-hints-250 = 9eb794bd8。** 設定の「表示」に「キーの上の小さい文字」（最初は出す）。消すと、キーの大きさはそのままで、履歴が 78 px 広くなる（360×780）。長押しの働きは同じ。10 言語と説明書も。試験：keyhints250 7、npm test 891、型・ratchet・parts（2442）・types（199）・map。絵：pictures-250/k9-key-hints.png。記録：handoff/integration/feature-key-hints-250.md。GitHub の check は流していない（[skip ci]）。
+- K-8 に進む。
