@@ -4,7 +4,7 @@
 //   KH03 every panel and sheet with a box: the button above the keyboard, the bar at the bottom over nothing, the text and the caret kept, five times; the same place on every screen
 //   KH04 a box for a number with the large keys: digits, sign, point, one deleted, all deleted, on to the next box; kept   KH05 back: the keys first, then the panel; the phone's keyboard as before
 //   KH06 typed with a keyboard of its own while hidden   KH07 sizes, languages, text 200 %, dark: seen whole, 48 px to touch, no name of a tab cut   KH08 the phone closes its keyboard: the bar
-//   KH--  no page errors
+//   KH09 a panel closed with its keys hidden: they are there when it is opened again   KH--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-keyshide250.js [--do 1,2,3,…] [--only <regexp>] [--part 1/3] (the walk of KH03; the others with the first part)
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), taps = require('./lib-taps240.js');
@@ -99,6 +99,11 @@ const place = (p) => p.evaluate(() => { const H = document.getElementById('histo
   await part('5', 'KH05', 'back: the keys, then the panel', async () => {
     const out = {}; for (const keep of ['keys', 'phone']) { const H = await price({ store: { fieldnum: keep } }), p = H.page, l = [await nums(p)]; for (let i = 0; i < 2; i++) { await p.evaluate(() => window.qalcBack()); await sleep(600); l.push(await nums(p)); } out[keep] = l.map((x) => [x.pad, x.panel]); await H.ctx.close(); }
     return [JSON.stringify(out.keys) === '[[true,true],[false,true],[false,false]]' && JSON.stringify(out.phone.slice(0, 2)) === '[[true,true],[false,false]]', out];
+  });
+  await part('5', 'KH09', 'a panel closed with its keys hidden has them when it is opened again', async () => {
+    const H = await price(), p = H.page, T = taps(H), l = []; await T.tap('.fieldpad .kb-fold', 600); l.push((await nums(p)).pad); await H.tool('price'); await sleep(700);
+    l.push(await p.evaluate(() => { const y = document.querySelector('.fp-bar'); return !!y && !!y.offsetParent; })); await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.geo-size input').focus()); await sleep(500); l.push((await nums(p)).pad); await H.ctx.close();
+    return [JSON.stringify(l) === '[false,false,true]', l];
   });
   await part('6', 'KH06', 'typed with a keyboard of its own while hidden', async () => {
     const H = await price(), p = H.page, T = taps(H), got = []; await p.keyboard.type('12'); await T.tap('.fieldpad .kb-fold', 500); await p.keyboard.type('34'); got.push(await nums(p)); await T.tap('.kb-bar.fp-bar', 500); await p.keyboard.type('5'); got.push(await nums(p)); await H.ctx.close();

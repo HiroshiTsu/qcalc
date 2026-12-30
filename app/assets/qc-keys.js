@@ -73,7 +73,7 @@
     const hostOf = (box) => box.closest('.panel, .sheet');
     // (a sheet closed with its box still the focused one: no focus goes out of what is made inert)
     const sheet = document.getElementById('sheet');
-    if (sheet) new MutationObserver(() => { if (sheet.classList.contains('open')) return; if (at() && sheet.contains(at())) at().blur(); if (hid && sheet.contains(hid)) { hid = null; noBar(); sheet.style.bottom = ''; } }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
+    if (sheet) new MutationObserver(() => { if (sheet.classList.contains('open')) return; if (at() && sheet.contains(at())) at().blur(); }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
     // (before the focus, so that the phone's keyboard does not come up and go)
     const setMode = (b, keys) => { if (b._im === undefined) b._im = b.dataset.fk !== undefined ? 'text' : b.inputMode; b.inputMode = keys ? 'none' : b._im; };
     const ready = (e) => { if (isBox(e.target) && hostOf(e.target)) setMode(e.target, !EK.phone(e.target)); };
@@ -108,11 +108,14 @@
     }
     EK.hide = hide;
     function noBar() { if (!EK.bar) return; EK.bar.hidden = true; for (const n of document.querySelectorAll('.fp-hid')) n.classList.remove('fp-hid'); }
+    // (the panel or the sheet closed: opened again, its keys are there again)
+    const shut = new MutationObserver(() => { const h = hid && hostOf(hid); if (h && h.isConnected && h.classList.contains('open')) return; hid = null; noBar(); if (sheet) sheet.style.bottom = ''; shut.disconnect(); });
     // the bar in the place of the keys, at the bottom of the panel (or under the sheet)
     function hiddenBar(host) {
       const inSheet = host.classList.contains('sheet'), to = inSheet ? document.body : host;
       if (EK.bar.parentNode !== to) to.append(EK.bar);
       EK.bar.classList.toggle('fp-under', inSheet);
+      shut.disconnect(); shut.observe(host, { attributes: true, attributeFilter: ['class'] });
       EK.bar.hidden = false; host.classList.add('fp-hid'); // (what is pinned at the bottom of the panel stands above the bar)
       if (inSheet) host.style.bottom = EK.bar.offsetHeight + 'px';
     }
@@ -253,7 +256,7 @@
         N.tabs.append(b);
       }
       N.kbd = press({ class: 'tb-toggle', text: '⌨', 'aria-label': tr('t.the-keyboard-of-the-phone.ea4a4f', 'The keyboard of the phone', 'スマホのキーボード') }, fpSwitch);
-      N.fold = QC.fold.button(hide);
+      N.fold = QC.fold.button(() => { if (!EK.fresh) hide(); }); // (not by the second of two quick taps on what brought the keys)
       N.tabrow = el('div', { class: 'pages-row' }, N.tabs, N.kbd);
       N.grid = el('div', { class: 'grid', role: 'group' });
       const pad = el('section', { class: 'fieldpad', 'aria-label': tr('t.keys-for-the-formula.787c1b', 'Keys for the formula', '式のキー') }, N.band, N.signs, N.row, N.tabrow, N.grid);

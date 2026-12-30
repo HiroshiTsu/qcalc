@@ -468,7 +468,7 @@ html:not(.km-easy, .km-conv) body:not(.kbd) .fold-narrow .kb-fold > svg:first-ch
 .kbar .kb-grip { position: static !important; grid-column: 2; margin: 0 !important; align-self: center; justify-self: center; width: min(36px, 100%); }
 .kbar .kb-fold { grid-column: 3; min-width: max-content; }
 .kbar-sw { min-width: min-content; }
-.kbar.tight .kb-fold, .kbar.tight .kbar-sw { padding: 0 8px; font-size: 11.5px; } .kbar.tight .kbf-w { margin: 0; } .kbar.tight .kb-fold > svg { display: none; }
+.kbar.tight .kb-fold, .kbar.tight .kbar-sw { padding: 0 6px; font-size: 11.5px; } .kbar.tight .kbf-w { margin: 0; } .kbar.tight { column-gap: 0; } .kbar.tight .kb-grip { display: none; } .kbar.tight .kb-fold > svg { display: none; }
 .kbar-sw { position: relative; margin-right: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.1; padding: 0 12px; touch-action: none; }
 .kbar-sw::before { content: ""; position: absolute; }
 .kbar-sw.pressed { filter: brightness(.9); }
