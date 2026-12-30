@@ -2232,7 +2232,7 @@ function readWith(s,all){const n=parse(s+' where '+all.map((v)=>v.n+' = '+v.to).
 if(n.k!=='where'||n.by.length!==all.length)return null;
 const t=all.reduce((x,v)=>x&&valued(x,v.n,{k:'ref',text:v.to,a:0,b:0}),n.x),w=t&&forEngine(t);
 return typeof w==='string'?w:null}
-function slidersPut(s,by){const all=Object.keys(by).filter((v)=>s.includes(v)).map((n,i)=>({n,to:'#'+(9000001+i)})),c=parse(s),w=all.length?readWith(c.k!=='other'&&c.k!=='refused'&&c.cut?s.slice(0,c.b):s,all):null;
+function slidersPut(s,by){const all=Object.keys(by).filter((v)=>s.includes(v)).map((n,i)=>({n,to:'#'+(9000001+i)})),c=parse(s),w=all.length&&!(c.k!=='other'&&c.k!=='refused'&&c.cut)?readWith(s,all):null;
 const of=new Map(all.map((v)=>[v.to,by[v.n]]));
 return w===null?s:w.replace(/#9\d{6}(?!\d)/g,(k)=>(of.has(k)?'('+of.get(k)+')':k))}
 function namesPut(s,names,typed){const all=names.map((n,i)=>({n,to:'#'+(9000001+i)})).filter((v)=>s.includes(v.n));

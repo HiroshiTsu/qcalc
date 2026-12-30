@@ -163,8 +163,10 @@ test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () =>
 });
 test('TR54 the letter of a slider is put in where the tree has it: the k of 2kx, not 1000 (NG-147)', () => {
   const at = (t: string, by: Record<string, string>): unknown => sent(slidersPut(t, by));
-  assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' }), at('2kx+', { k: '5' })],
-    ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*(2)*x)', 'sum(\\k*x, 1, 3, \\k)', '5*km*x', '2*(5)*x']);
+  assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' })],
+    ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*(2)*x)', 'sum(\\k*x, 1, 3, \\k)', '5*km*x']);
+  // (2.5.0, T-2: a line that is not finished stays as typed, so that the graph says what is missing, as it does without a slider; 2kx+ was drawn as 2kx, a sin( as a, a x^ as a x)
+  assert.deepEqual(['2kx+', 'k sin(', 'k x^'].map((t) => slidersPut(t, { k: '5' })), ['2kx+', 'k sin(', 'k x^']);
 });
 test('TR53 a percentage right after a power stays right after it when it is written back (NG-840)', () => {
   for (const [t, w] of Object.entries({ '3-erf^x(2)60%': '3-(erf(2)^x)60%', '3-erf^2(2)60%': '3-(erf(2)^2)60%', '100-x^y 10%': '100-x^y 10%' })) { assert.equal(typedText(parse(t) as Tree), w); assert.equal(sent(w), sent(t)); }

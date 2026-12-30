@@ -114,6 +114,8 @@ ui statslarge240
 ui toolunits250
 # ((2.5.0, T-5, D-244 no. 12) a word no tool is found for: the calculations that can be typed)
 ui typedforms250
+# ((2.5.0, T-2, D-244 no. 10) what is wrong with a graph, over the picture; the picture of before pale)
+ui graphsays250
 run signs node tests/ci/counted.mjs tests/symbols/dict-examples.mjs "$BASE"
 # ((2.3.2) no job had run these: the tools of IT beside the app (shortest paths, floating point, and values at random worked out by Python), the examples of the dictionary of signs)
 run itgraph node tests/ci/counted.mjs tests/it-review/graph.cjs

@@ -869,7 +869,7 @@
         Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2 (matter)', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
       } else Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.solid), text: Q3.link ? Q3.link.title : '' }));
       if (Md.k === 'prism') Q3.legend.append(el('span', { class: 'note', text: tr('t.drawn-with-a-square-base-of.21a884', '(drawn with a square base of that area)', '（底面は、その面積の正方形で描いています）') }));
-      Q3.msg.textContent = '';
+      Q3.msg.textContent = ''; Bridge.graphSays(Q3, '');
       clearMark3d();
       if (!Md.started) {
         Md.started = true;
@@ -884,13 +884,13 @@
       Q3.data = points3dData();
       Q3.legend.textContent = '';
       Q3.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + Q3.points.length }));
-      Q3.msg.textContent = '';
+      Q3.msg.textContent = ''; Bridge.graphSays(Q3, '');
       clearMark3d();
       draw3d();
       return;
     }
-    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); draw3d(); return; }
-    if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
+    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); Bridge.graphSays(Q3, Q3.msg.textContent); draw3d(); return; }
+    if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); Bridge.graphSays(Q3, Q3.msg.textContent, true); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
     const slVals = slLetters.length ? sliderValues(SL_KEY3D, slLetters) : null;
@@ -898,7 +898,7 @@
     Q3.sl.set(slLetters);
     Q3.canvas.dataset.sliders = slVals ? Object.keys(slVals).map((l) => l + '=' + slVals[l]).join(',') : '';
     if (Q3.slDraws) Q3.canvas.dataset.slDraws = String(Q3.slDraws);
-    if (!quick) Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
+    if (!quick) { Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); Q3.msg.hidden = false; }
     // (the 1:1 chosen for other functions is dropped: these are automatic until 1:1 is pressed, 1.9.3)
     if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.persist('qalc.plot3d.equal', 'auto'); }
     clearVolume();
@@ -922,9 +922,10 @@
     }
     if (!r.ok) {
       Q3.msg.textContent = r.error === 'invalid x range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : r.error === 'invalid y range' ? tr('t.check-the-range-of-y.15403d', 'Check the range of y', 'y の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした'));
+      Bridge.graphSays(Q3, Q3.msg.textContent, true);
       return;
     }
-    if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); Bridge.graphSays(Q3, Q3.msg.textContent, true); return; }
     if (!quick) Q3.letterNotes = await Bridge.letterNotes(exprs);
     if (!Q3.gen.current(seq)) return;
     const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
@@ -955,6 +956,7 @@
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
       : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true)) + (Q3.letterNotes || []).map((t) => ' ' + t).join('');
+    const wrong = err || series.some((q) => !q.complete || !q.z.some((v) => v === v)) || (Q3.refused && Q3.refused.length) ? note : '';
     let shown = false;
     const show = () => {
       if (shown || !Q3.gen.current(seq)) return;
@@ -965,7 +967,7 @@
       // (1.12.0, BG09: the solid turns into being once its edges are known; until then "Calculating…")
       if (Q3.growNext && rimsReady()) { const ax = Q3.growNext; Q3.growNext = null; startGrow(ax); }
       // (1.15.0: a surface that rises out of the box toward its edge is drawn when the engine has found where it leaves it)
-      Q3.msg.textContent = Q3.growNext ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : !data.edgesExact && series.some((q) => q.rising) ? [note, tr('t.working-out-where-a-surface.018bfa', 'Working out where a surface leaves the box…', '曲面が箱から出る所を計算中…')].filter(Boolean).join(' ') : note;
+      Q3.msg.textContent = Q3.growNext ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : !data.edgesExact && series.some((q) => q.rising) ? [note, tr('t.working-out-where-a-surface.018bfa', 'Working out where a surface leaves the box…', '曲面が箱から出る所を計算中…')].filter(Boolean).join(' ') : note; Bridge.graphSays(Q3, wrong);
       legend3d(data, vals.length > 0);
       if (!quick && Q3.volUI && !Q3.volUI.box.hidden) volumeSurfacesChanged();
       if (!quick && Q3.partUI && !Q3.partUI.box.hidden) partialSurfacesChanged();
@@ -1025,7 +1027,7 @@
     if (!Q3.gen.current(seq)) return;
     if (shown) {
       if (Q3.growNext && rimsReady()) { const ax = Q3.growNext; Q3.growNext = null; Q3.msg.textContent = note; startGrow(ax); }
-      if (refined || clipped || data.edgesExact) { if (!Q3.growNext) Q3.msg.textContent = note; legend3d(data, vals.length > 0); draw3d(); }
+      if (refined || clipped || data.edgesExact) { if (!Q3.growNext) { Q3.msg.textContent = note; Bridge.graphSays(Q3, wrong); } legend3d(data, vals.length > 0); draw3d(); }
     } else show();
     if (Q3.pending) { const run = Q3.pending; Q3.pending = null; run(); }
   }

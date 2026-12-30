@@ -49,7 +49,7 @@ const VALUE = { bmi: /20\.76/, tscore: /60/, ideal: /63\.58/, speed: /80/, burn:
         if (!q.added || !(VALUE[id] || (id === 'elec' ? /7\.2/ : /20/)).test(q.shown)) bad.TF03.push([id, f.v, q]);
       }
       const T = await look(H, 'loan'), N = await look(H, 'qwertyuiop'), S = await look(H, 'submission');
-      if (!(T.tools > 0 && !T.forms.length && !N.forms.length && /No tool was found/.test(N.text) && !S.forms.length)) bad.TF04.push([T, N, S]);
+      if (!(T.tools > 0 && !T.forms.length && !N.forms.length && /No tool was found/.test(N.text) && !S.forms.length)) bad.TF04.push([T, N, S]); // text-ok: this page is opened in English
     }
     await H.ctx.close();
   }
