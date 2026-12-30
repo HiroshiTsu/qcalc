@@ -107,7 +107,7 @@ async function techRow(page) {
   const loaded0 = loads.slice();
   let sb = await settingsBox(P.page);
   let tr = await techRow(P.page);
-  check('ML01', 'off at first: no math-field, MathLive not read, the row unticked, the technology turned off', s.latex === null && !loaded0.length && sb && sb.was === false && tr && tr.state === 'ok' && /MathLive 0\.111\.4/.test(tr.ver) && /Turned off in Settings/.test(tr.why), { s, loaded0, sb, tr });
+  check('ML01', 'off at first: no math-field, MathLive not read, the row unticked, the technology turned off', s.latex === null && !loaded0.length && sb && sb.was === false && tr && tr.state === 'ok' && /MathLive 0\.112\.1/.test(tr.ver) && /Turned off in Settings/.test(tr.why), { s, loaded0, sb, tr });
   // ML02 (one script since S5 of plan/one-parser-221: mltex.js is not loaded)
   sb = await settingsBox(P.page, true);
   await P.page.waitForFunction(() => document.getElementById('mlfield') && document.getElementById('mlfield').shadowRoot, null, { timeout: 30000 }).catch(() => { });
@@ -121,10 +121,13 @@ async function techRow(page) {
   s = await P.state();
   check('ML03', 'keys 2 × 3', s.latex === '2\\times3' && s.expr === '2×3' && /\b6\b/.test(s.pre), s);
   // ML04
-  await P.key('÷', true); await P.keys('1', '▶', '4', '▶', '+', '√', '2'); await sleep(600);
+  // (since 2.5.0 the number before the caret goes into the fraction: 2×3, ÷ held, is 2×(3/□); before, it was 3 × 1/4, said under the field)
+  await P.key('÷', true); await sleep(300);
+  const took = (await P.state()).latex;
+  await P.keys('4', '▶', '+', '√', '2'); await sleep(600);
   s = await P.state();
   let line = await P.eq();
-  check('ML04', 'a fraction and a root: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.latex === '2\\times3\\frac14+\\sqrt2' && s.expr === "2×3 (1/4)+√(2)" && /3 × 1\/4/.test(s.msg) && line && /equals the square root of 2 plus 3 over 2/.test(line.res) && /2\.914/.test(line.res), { s, line });
+  check('ML04', 'a fraction of the number before it, and a root: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), /^2\\times\\frac\{?3\}?\{\\placeholder\{\}\}$/.test(took) && s.latex === '2\\times\\frac34+\\sqrt2' && s.expr === '2×(3/4)+√(2)' && line && /equals the square root of 2 plus 3 over 2/.test(line.res) && /2\.914/.test(line.res), { took, s, line });
   // ML05
   await P.keys('×', '2'); await sleep(500);
   const s5 = await P.state();
