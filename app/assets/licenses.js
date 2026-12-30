@@ -73,7 +73,7 @@ window.QCALC_LICENSES = {
   },
   {
    "name": "KaTeX",
-   "version": "0.19.4",
+   "version": "0.19.5",
    "license": "MIT License",
    "license_ja": "MIT ライセンス",
    "copyright": "Copyright (c) 2013-2020 Khan Academy and other contributors",
@@ -84,7 +84,7 @@ window.QCALC_LICENSES = {
   },
   {
    "name": "MathLive",
-   "version": "0.111.4",
+   "version": "0.112.1",
    "license": "MIT License",
    "license_ja": "MIT ライセンス",
    "copyright": "Copyright (c) 2017 - present Arno Gourdol",
@@ -92,8 +92,8 @@ window.QCALC_LICENSES = {
    "texts": [
     "mathlive"
    ],
-   "source": "Used only for the textbook input (a setting). Its files in the app (mathlive/mathlive.min.js, LICENSE.txt) are those of the npm package mathlive 0.111.4, unchanged.",
-   "source_ja": "教科書入力（設定）のためだけに使います。アプリの中のファイル（mathlive/mathlive.min.js、LICENSE.txt）は npm のパッケージ mathlive 0.111.4 のものそのままです。"
+   "source": "Used only for the textbook input (a setting). Its files in the app (mathlive/mathlive.min.js, LICENSE.txt) are those of the npm package mathlive 0.112.1, unchanged.",
+   "source_ja": "教科書入力（設定）のためだけに使います。アプリの中のファイル（mathlive/mathlive.min.js、LICENSE.txt）は npm のパッケージ mathlive 0.112.1 のものそのままです。"
   },
   {
    "name": "MathJax",
