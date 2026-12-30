@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Scrivi e tocca <b>=</b>, o scegli qui sotto",
     "t.leave-box.35f736": "Esci dalla casella ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "Più spazio in ogni schermata: ⌄, a destra sopra i tasti, li nasconde, e «Mostra i tasti» li riporta",
+    "t.type-12-then-touch-and-hold.a05277": "Scrivi 12 e poi tieni premuto ÷: 12 diventa il numeratore di una frazione, e continui con il denominatore",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "Scrivi f(x) = x^2 + 1 per definire la funzione f. Poi f(3) dà 10",
+    "t.an-expression-typed-with.68596a": "Se l’espressione contiene decimali o %, anche il risultato è solo decimale: 1980 + 8% = 2138,4",
+    "t.a-slip-in-a-long-number-last.b3a999": "Un errore in un numero lungo? «Ultimo numero» lo seleziona con un tocco, e ciò che scrivi lo sostituisce",
+    "t.what-is-new-in-2-5-user.1aaf7e": "Novità della 2.5 (manuale) ›",
+    "t.also-new-in-2-4.c77ff3": "Novità anche della 2.4",
     "t.pressed-the-wrong-key-takes.614c0a": "Tasto sbagliato? ↶ annulla un tasto alla volta e ↷ lo ripristina",
     "t.tap-an-expression-in-the.3e6ae7": "Tocca un’espressione della cronologia, correggila e tocca «Sostituisci»: la risposta si aggiorna al suo posto",
     "t.the-clock-button-opens-the.73d0a3": "Il pulsante con l’orologio apre la cronologia a tutto schermo, giorno per giorno. Cerca un’espressione, un risultato o una nota",

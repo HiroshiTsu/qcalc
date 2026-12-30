@@ -5,6 +5,13 @@
     "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
     "t.leave-box.35f736": "Feld verlassen ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "Mehr Platz auf jedem Bildschirm: ⌄ rechts über den Tasten blendet sie aus, mit „Tasten einblenden“ sind sie wieder da",
+    "t.type-12-then-touch-and-hold.a05277": "Tippe 12 und halte dann ÷ gedrückt: 12 wird zum Zähler eines Bruchs, und du gibst gleich den Nenner ein",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "Gib f(x) = x^2 + 1 ein, um die Funktion f zu definieren. Danach ergibt f(3) 10",
+    "t.an-expression-typed-with.68596a": "Enthält der Ausdruck Dezimalzahlen oder %, ist auch das Ergebnis nur eine Dezimalzahl: 1980 + 8 % = 2138,4",
+    "t.a-slip-in-a-long-number-last.b3a999": "Bei einer langen Zahl vertippt? „Letzte Zahl“ wählt sie mit einem Tippen aus, und deine neue Eingabe ersetzt sie",
+    "t.what-is-new-in-2-5-user.1aaf7e": "Neu in 2.5 (Handbuch) ›",
+    "t.also-new-in-2-4.c77ff3": "Auch neu in 2.4",
     "t.pressed-the-wrong-key-takes.614c0a": "Vertippt? ↶ nimmt die Eingabe Taste für Taste zurück, ↷ stellt sie wieder her",
     "t.tap-an-expression-in-the.3e6ae7": "Tippe im Verlauf auf einen Ausdruck, ändere ihn und drücke „Ersetzen“: Das Ergebnis wird an derselben Stelle erneuert",
     "t.the-clock-button-opens-the.73d0a3": "Die Taste mit der Uhr öffnet den Verlauf auf dem ganzen Bildschirm, nach Tagen geordnet. Suche nach Ausdruck, Ergebnis oder Notiz",

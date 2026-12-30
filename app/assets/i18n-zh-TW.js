@@ -6,6 +6,13 @@
     "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
     "t.leave-box.35f736": "離開此欄 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.more-room-on-every-screen.5afe96": "在任何畫面，按下按鍵正上方右端的 ⌄ 就會隱藏按鍵，畫面更寬敞；按「顯示按鍵」就會再出現",
+    "t.type-12-then-touch-and-hold.a05277": "輸入 12 後長按 ÷，12 就會成為分數的分子，接著輸入分母即可",
+    "t.type-f-x-x-2-1-to-define-the.f69a7f": "輸入 f(x) = x^2 + 1，就能定義函數 f。接著輸入 f(3)，答案是 10",
+    "t.an-expression-typed-with.68596a": "用小數或 % 輸入的算式，答案也只以小數顯示：1980 + 8% = 2138.4",
+    "t.a-slip-in-a-long-number-last.b3a999": "長的數字打錯了嗎？按「選取最後的數」就能一次選取，再輸入新的數字即可取代",
+    "t.what-is-new-in-2-5-user.1aaf7e": "2.5 的新功能（使用說明書）›",
+    "t.also-new-in-2-4.c77ff3": "2.4 的新功能",
     "t.pressed-the-wrong-key-takes.614c0a": "按錯鍵時，按 ↶ 可以一鍵一鍵地復原；復原過頭時，按 ↷ 就能重做",
     "t.tap-an-expression-in-the.3e6ae7": "點一下歷史紀錄中的算式，修改後按「取代」，答案就會在原來的位置更新",
     "t.the-clock-button-opens-the.73d0a3": "按下時鐘按鈕，歷史紀錄會以全螢幕開啟，並依日期排列。可以搜尋算式、答案或備註",
