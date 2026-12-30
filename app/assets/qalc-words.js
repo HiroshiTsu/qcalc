@@ -371,7 +371,7 @@ if(!sign.some((g)=>new RegExp(SIGN).test(g))||side.some((x)=>!x.trim()))return t
 if(sign.some((g,i)=>(/where/.test(g)||sign.slice(0,i).some((h)=>/where/.test(h)))&&/^\p{L}/u.test(side[i+1])&&/=/.test(sign[i+1]||'')&&read(side[i+1])!==side[i+1]))return t;
 const out=side.map((x,i)=>(i&&AMPERE.test(x)?x:read(x.trim())||x));
 if(said(out))return said(out);
-if(new RegExp(SIGN).test(sign[0])&&(sign.length===1||/where/.test(sign[1]))){const[l,r]=[out[0],out[1]],a=converted(l,r),b=converted(r,l);if(a||b){const[p,q,to]=[a?a[0]:l,b?b[0]:r,(b||a)[1]];out[0]=p;out[1]=q+(to!=='%'&&(amountOf(tree(p))||amountOf(tree(q)))?' to '+to:'')}}
+if(new RegExp(SIGN).test(sign[0])&&(sign.length===1||/where/.test(sign[1]))){const[l,r]=[out[0],out[1]],a=converted(l,r),b=converted(r,l);if(a||b){const[p,q,to]=[a?a[0]:l,b?b[0]:r,(b||a)[1]];out[0]=p;out[1]=q+(to!=='%'&&(amountOf(tree(p))||amountOf(tree(q)))?' to '+to:'');if(a&&/^[xyz]$/.test(p)&&sign[0].trim()==='='&&out[1]!==q){out[0]=q;out[1]=p+' to '+to}}}
 const w=sign.findIndex((g)=>/where/.test(g));
 if(w>=0)given(out,sign,w);
 return out.some((x,i)=>x!==side[i])||s!==t?out.map((x,i)=>x+(sign[i]||'')).join(''):t}

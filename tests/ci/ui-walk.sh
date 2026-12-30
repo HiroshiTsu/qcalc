@@ -72,6 +72,7 @@ ui leftover231
 ui last3-231
 # ((2.5.0) the keys hidden and shown on every screen, K-8; the small letters above the keys, K-9)
 ui keyhints250
+ui input250
 ui keyshide250 --part 1/2
 run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/2
 # ((2.3.1, LB-1, LB-2) a line of the history that defines something, edited)
