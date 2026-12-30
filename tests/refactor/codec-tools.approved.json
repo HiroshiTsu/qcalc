@@ -2,7 +2,8 @@
  "backup/brokenline": {
   "reasons": [
    "M4-5",
-   "FirstMinute231"
+   "FirstMinute231",
+   "K9"
   ],
   "value": {
    "saved": [
@@ -81,6 +82,7 @@
         "lang": "ja",
         "theme": "blue",
         "skin": "standard",
+        "key_hints": true,
         "appearance": "system",
         "numfmt": "dot",
         "memkeys": false,
@@ -119,7 +121,8 @@
  "backup/defs": {
   "reasons": [
    "M4-5",
-   "FirstMinute231"
+   "FirstMinute231",
+   "K9"
   ],
   "value": {
    "saved": [
@@ -198,6 +201,7 @@
         "lang": "ja",
         "theme": "blue",
         "skin": "standard",
+        "key_hints": true,
         "appearance": "system",
         "numfmt": "dot",
         "memkeys": false,
@@ -254,7 +258,8 @@
  "backup/empty": {
   "reasons": [
    "M4-5",
-   "FirstMinute231"
+   "FirstMinute231",
+   "K9"
   ],
   "value": {
    "saved": [
@@ -301,6 +306,7 @@
         "lang": "ja",
         "theme": "blue",
         "skin": "standard",
+        "key_hints": true,
         "appearance": "system",
         "numfmt": "dot",
         "memkeys": false,
@@ -339,7 +345,8 @@
  "backup/history": {
   "reasons": [
    "M4-5",
-   "FirstMinute231"
+   "FirstMinute231",
+   "K9"
   ],
   "value": {
    "saved": [
@@ -418,6 +425,7 @@
         "lang": "ja",
         "theme": "blue",
         "skin": "standard",
+        "key_hints": true,
         "appearance": "system",
         "numfmt": "dot",
         "memkeys": false,
@@ -456,7 +464,8 @@
  "backup/notes": {
   "reasons": [
    "M4-5",
-   "FirstMinute231"
+   "FirstMinute231",
+   "K9"
   ],
   "value": {
    "saved": [
@@ -561,6 +570,7 @@
         "lang": "ja",
         "theme": "blue",
         "skin": "standard",
+        "key_hints": true,
         "appearance": "system",
         "numfmt": "dot",
         "memkeys": false,

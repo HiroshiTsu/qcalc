@@ -1253,6 +1253,8 @@
     "t.learn.b04837": "Lernen",
     "t.theme.a797e3": "Design",
     "t.the-look-of-the-whole.67a561": "Das Aussehen des ganzen Rechners: die Tasten, ihre Plätze und die Rechnungen bleiben gleich",
+    "t.small-letters-above-the-keys.422d10": "Kleine Schrift über den Tasten",
+    "t.what-touching-and-holding-a.f31f65": "Was langes Drücken einer Taste tut: Lernen, a/b (ein Bruch), y z t (Buchstaben). Nur mit einem Design und auf einem ausreichend hohen Bildschirm. Auch wenn dies aus ist, tut langes Drücken dasselbe",
     "t.with-a-theme-other-than.61ea96": "Bei einem anderen Design als Standard gelten die Farben des Designs",
     "t.the-color-of-the-keys-and.b81b27": "Die Farbe der Tasten und Hervorhebungen im Design Standard, hell und dunkel",
     "t.recommended.5e8124": " (empfohlen)",

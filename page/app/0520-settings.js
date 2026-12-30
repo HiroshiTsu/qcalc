@@ -43,6 +43,10 @@
         tr('t.fractions-powers-roots.074945', 'Fractions, powers, roots, integrals and the like: the expression above the input field, and results', '分数・べき乗・根号・積分などを、入力欄の上の式と結果に使います')],
       // ((1.19.0) the themes: tiles, the recommended first (QCalc Pro; Standard free))
       ['skin', tr('t.theme.a797e3', 'Theme', 'テーマ'), 'skin', tr('t.the-look-of-the-whole.67a561', 'The look of the whole calculator: the keys, their places and the calculations stay the same', '電卓全体の見た目です。キーの並びと計算は変わりません')],
+      // ((2.5.0, D-242, K-9) the small letters above the keys with a theme: applyKeyHints, 0580)
+      ['key_hints', tr('t.small-letters-above-the-keys.422d10', 'Small letters above the keys', 'キーの上の小さい文字'), 'bool',
+        tr('t.what-touching-and-holding-a.f31f65', 'What touching and holding a key does: Learn, a/b (a fraction), y z t (letters). Shown only with a theme, on a screen that is high enough. When this is off, holding a key still does the same',
+          'キーの長押しで何ができるか（学ぶ・a/b は分数・y z t は文字）を表示します。出るのは、テーマを使っていて、画面の高さが足りるときだけです。オフにしても、長押しの働きは変わりません')],
       ['appearance', tr('t.light-or-dark.a17b3a', 'Light or dark', 'ライト／ダーク'), [['system', tr('t.same-as-the-phone.95fc49', 'Same as the phone', '端末の設定と同じ')], ['light', tr('t.light.a36ef8', 'Light', 'ライト')], ['dark', tr('t.dark.ae1ef0', 'Dark', 'ダーク')]],
         tr('t.with-a-theme-other-than.61ea96', 'With a theme other than Standard, the colors of the theme are used', '標準以外のテーマを選んでいる間は、テーマの色を使います')],
       // (1.16.2, Z2) the history and the input field apart, each also with two fingers ("Custom (120%)" then)
@@ -253,7 +257,7 @@
             p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); }; // num-ok: count
             p.precisionBack();
           }
-          part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
+          part.append(el(input._box ? 'div' : 'label', { 'data-key': key, class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
             el('div', { class: 'lbl' }, name, sub ? el('div', { class: 's', text: sub }) : null), back ? el('div', { class: 'precision-box' }, input, back) : input._box || input));
           // ((2.3.0, NG-631) the name of a setting is its label alone; what it does is its description, read after it (until then the
           // name was both, up to 170 characters before the value was said)

@@ -1253,6 +1253,8 @@
     "t.learn.b04837": "배우기",
     "t.theme.a797e3": "테마",
     "t.the-look-of-the-whole.67a561": "계산기 전체의 모습입니다. 키와 그 위치, 계산은 그대로입니다",
+    "t.small-letters-above-the-keys.422d10": "키 위의 작은 글자",
+    "t.what-touching-and-holding-a.f31f65": "키를 길게 누르면 무엇을 하는지 보여 줍니다: 배우기, a/b(분수), y z t(문자). 테마를 쓰고 화면 높이가 충분할 때만 나옵니다. 꺼도 길게 누르는 기능은 그대로입니다",
     "t.with-a-theme-other-than.61ea96": "표준이 아닌 테마를 쓰는 동안에는 테마의 색을 씁니다",
     "t.the-color-of-the-keys-and.b81b27": "표준 테마일 때의 키와 강조 표시의 색(밝게·어둡게 모두)",
     "t.recommended.5e8124": " (권장)",

@@ -1253,6 +1253,8 @@
     "t.learn.b04837": "Impara",
     "t.theme.a797e3": "Tema",
     "t.the-look-of-the-whole.67a561": "L’aspetto di tutta la calcolatrice: i tasti, la loro posizione e i calcoli restano uguali",
+    "t.small-letters-above-the-keys.422d10": "Piccole lettere sopra i tasti",
+    "t.what-touching-and-holding-a.f31f65": "Che cosa fa tenere premuto un tasto: Impara, a/b (una frazione), y z t (lettere). Compaiono solo con un tema e su uno schermo abbastanza alto. Anche se disattivate, tenere premuto il tasto fa la stessa cosa",
     "t.with-a-theme-other-than.61ea96": "Con un tema diverso da Standard si usano i colori del tema",
     "t.the-color-of-the-keys-and.b81b27": "Il colore dei tasti e delle evidenziazioni del tema Standard, nell’aspetto chiaro e scuro",
     "t.recommended.5e8124": " (consigliato)",

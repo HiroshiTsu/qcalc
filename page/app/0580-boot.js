@@ -72,7 +72,7 @@
   // ((1.19.0) the small letters above the keys: with a theme, and only where the screen is high enough: not with large text
   // (the compact keys of 1.12.0), not on a phone turned sideways, and not below 720 dp high (320 × 640: the history keeps its room))
   function applyKeyHints() {
-    const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
+    const on = S.key_hints !== false && !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
       && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
     document.documentElement.classList.toggle('key-hints', on);
     syncKeyHints(on);

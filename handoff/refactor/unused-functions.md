@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11999 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39659 | 23 | 0580-boot.js | — |
+| escRe | 12002 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39679 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8326 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8547 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8580 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8737 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39426 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8327 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8548 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8581 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8738 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39446 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（232）
 
@@ -174,6 +174,12 @@
 | QalcCore.tree.whereGives | core の中で 15 回 | ある |
 | QalcCore.tree.nameAs | core の中で 1 回 | ない |
 | QalcCore.angles.oneAngle | core の中で 2 回 | ある |
+| QalcCore.numbers.exactDec | core の中で 3 回 | ある |
+| QalcCore.numbers.decAdd | core の中で 8 回 | ある |
+| QalcCore.numbers.decMul | core の中で 7 回 | ある |
+| QalcCore.numbers.decIs | core の中で 2 回 | ある |
+| QalcCore.numbers.decWhole | core の中で 1 回 | ある |
+| QalcCore.numbers.readField | — | ある |
 | QalcCore.pairs.about | core の中で 6 回 | ある |
 | QalcCore.pairs.sameOrder | core の中で 3 回 | ある |
 | QalcCore.pairs.asShown | core の中で 2 回 | ある |
@@ -196,18 +202,12 @@
 | QalcCore.answer.noted | core の中で 2 回 | ある |
 | QalcCore.answer.moneyIn | core の中で 2 回 | ある |
 | QalcCore.answer.pastedNumber | core の中で 1 回 | ある |
-| QalcCore.numbers.exactDec | core の中で 3 回 | ある |
-| QalcCore.numbers.decAdd | core の中で 8 回 | ある |
-| QalcCore.numbers.decMul | core の中で 7 回 | ある |
-| QalcCore.numbers.decIs | core の中で 2 回 | ある |
-| QalcCore.numbers.decWhole | core の中で 1 回 | ある |
-| QalcCore.numbers.readField | — | ある |
 | QalcCore.write.bare | core の中で 101 回 | ある |
 | QalcCore.write.hasZero | core の中で 2 回 | ない |
 | QalcCore.asks.solvedFor | core の中で 1 回 | ない |
 | QalcCore.async.LANES | core の中で 2 回 | ある |
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
-| QalcCore.find.plain | core の中で 32 回 | ある |
+| QalcCore.find.plain | core の中で 41 回 | ある |
 | QalcCore.fresh.settingsKey | core の中で 2 回 | ある |
 | QalcCore.history.FILE_COLUMNS | — | ある |
 | QalcCore.history.ROW_FIELDS | core の中で 11 回 | ある |

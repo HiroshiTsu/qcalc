@@ -1473,7 +1473,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 | [[Retro]] | Badan cokelat dan layar seperti kalkulator lama, dengan digit berhuruf lebar tetap; gelap |
 | [[Carbon]] | Anyaman serat karbon dan layar yang bercahaya biru; gelap |
 :tip: Selama tema dipakai, warnanya menggantikan [[Light or dark]] dan [[Color theme]]. Saat kembali ke [[Standard]], kedua setelan itu dipakai seperti semula.
-:tip: Dengan tema, huruf kecil di atas tombol menunjukkan apa yang terjadi bila tombol disentuh lama (“a/b” di atas ÷, “y z t” di atas x, “Belajar” di atas tombol yang membuka kartu Belajar-nya). Huruf itu tidak tampil di layar yang tingginya kurang dari 720 dp, di ponsel miring yang kurang tinggi, atau saat teks besar menyembunyikan baris tombol teratas. Huruf kecil itu bukan tempat untuk diketuk: ketuk tombolnya.
+:tip: Dengan tema, huruf kecil di atas tombol menunjukkan apa yang terjadi bila tombol disentuh lama (“a/b” di atas ÷, “y z t” di atas x, “Belajar” di atas tombol yang membuka kartu Belajar-nya). Huruf itu tidak tampil di layar yang tingginya kurang dari 720 dp, di ponsel miring yang kurang tinggi, atau saat teks besar menyembunyikan baris tombol teratas. Huruf kecil itu bukan tempat untuk diketuk: ketuk tombolnya. Untuk menyembunyikannya, matikan [[Small letters above the keys]] di [[Settings]]; sentuhan lama tetap berfungsi sama.
 :tip: Bilah di atas dan di bawah layar mengikuti warna tema, begitu juga grafik, tampilan 3D, alat, catatan perhitungan, dan Belajar. Di setiap tema, teks punya kontras 4,5:1 atau lebih terhadap latar belakangnya.
 :tip: Mulai pembukaan ketiga QCalc, kartu “Anda bisa memilih tema” tampil sekali, setelah perhitungan yang berhasil. [[Take a look]] membuka setelan ini.
 

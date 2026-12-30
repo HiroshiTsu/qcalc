@@ -1472,7 +1472,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 | [[Retro]] | A brown body and a display like that of an old calculator, its digits in a fixed-width font; dark |
 | [[Carbon]] | A carbon fiber weave and a display glowing blue; dark |
 :tip: While a theme is used, its colors take the place of [[Light or dark]] and [[Color theme]]. With [[Standard]] again, those two settings are used as they are.
-:tip: With a theme, small letters above the keys tell what touching and holding a key does ("a/b" above ÷, "y z t" above x, "Learn" above the keys that open their card of Learn). They are not shown on screens less than 720 dp high, on a phone on its side that is not high enough, or when large text hides the top row of keys. The small letters are not a place to tap: tap the key.
+:tip: With a theme, small letters above the keys tell what touching and holding a key does ("a/b" above ÷, "y z t" above x, "Learn" above the keys that open their card of Learn). They are not shown on screens less than 720 dp high, on a phone on its side that is not high enough, or when large text hides the top row of keys. The small letters are not a place to tap: tap the key. To hide them, turn off [[Small letters above the keys]] in [[Settings]]; holding a key still does the same.
 :tip: The bars at the top and the bottom of the screen take the colors of the theme, and so do the graphs, the 3D view, the tools, the calculation notes and Learn. In every theme the text has a contrast of 4.5:1 or more with what is behind it.
 :tip: From the third time QCalc is opened, a card "You can choose a theme" shows once, after a calculation that worked. [[Take a look]] opens this setting.
 

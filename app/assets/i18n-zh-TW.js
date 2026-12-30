@@ -1254,6 +1254,8 @@
     "t.learn.b04837": "學習",
     "t.theme.a797e3": "主題",
     "t.the-look-of-the-whole.67a561": "整個計算機的外觀。按鍵、按鍵的位置與計算都不變",
+    "t.small-letters-above-the-keys.422d10": "按鍵上方的小字",
+    "t.what-touching-and-holding-a.f31f65": "顯示長按按鍵的功能：學習、a/b（分數）、y z t（字母）。只在使用主題且畫面高度足夠時顯示。關閉後，長按的功能仍然相同",
     "t.with-a-theme-other-than.61ea96": "選用「標準」以外的主題時，使用主題的顏色",
     "t.the-color-of-the-keys-and.b81b27": "主題為「標準」時，按鍵與強調的顏色（淺色與深色皆適用）",
     "t.recommended.5e8124": "（建議）",

@@ -1265,6 +1265,8 @@
     "t.learn.b04837": "Lección",
     "t.theme.a797e3": "Tema",
     "t.the-look-of-the-whole.67a561": "El aspecto de toda la calculadora: las teclas, su posición y los cálculos no cambian",
+    "t.small-letters-above-the-keys.422d10": "Letras pequeñas sobre las teclas",
+    "t.what-touching-and-holding-a.f31f65": "Lo que hace mantener presionada una tecla: Lección, a/b (una fracción), y z t (letras). Solo se muestran con un tema y en una pantalla con altura suficiente. Aunque esté desactivado, mantener presionada la tecla hace lo mismo",
     "t.with-a-theme-other-than.61ea96": "Con un tema distinto de Estándar, se usan los colores del tema",
     "t.the-color-of-the-keys-and.b81b27": "El color de las teclas y de los resaltados del tema Estándar, en el aspecto claro y en el oscuro",
     "t.recommended.5e8124": " (recomendado)",

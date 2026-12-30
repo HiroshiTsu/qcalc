@@ -1248,6 +1248,8 @@
     "t.learn.b04837": "Belajar",
     "t.theme.a797e3": "Tema",
     "t.the-look-of-the-whole.67a561": "Tampilan seluruh kalkulator: tombol, letaknya, dan perhitungannya tetap sama",
+    "t.small-letters-above-the-keys.422d10": "Huruf kecil di atas tombol",
+    "t.what-touching-and-holding-a.f31f65": "Yang terjadi bila tombol disentuh lama: Belajar, a/b (pecahan), y z t (huruf). Hanya tampil dengan tema dan di layar yang cukup tinggi. Saat dimatikan, sentuhan lama tetap berfungsi sama",
     "t.with-a-theme-other-than.61ea96": "Dengan tema selain Standar, warna tema yang dipakai",
     "t.the-color-of-the-keys-and.b81b27": "Warna tombol dan sorotan pada tema Standar, dalam tampilan terang dan gelap",
     "t.recommended.5e8124": " (disarankan)",

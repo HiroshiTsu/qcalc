@@ -859,7 +859,7 @@
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
     grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, key_back: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
-    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, rpn: false, next_steps: true, arg_hints: true,
+    text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', key_hints: true, appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, rpn: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
     // everything…"); a phone with settings from before keeps them (natural122 below))
@@ -37097,6 +37097,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         tr('t.fractions-powers-roots.074945', 'Fractions, powers, roots, integrals and the like: the expression above the input field, and results', '分数・べき乗・根号・積分などを、入力欄の上の式と結果に使います')],
       // ((1.19.0) the themes: tiles, the recommended first (QCalc Pro; Standard free))
       ['skin', tr('t.theme.a797e3', 'Theme', 'テーマ'), 'skin', tr('t.the-look-of-the-whole.67a561', 'The look of the whole calculator: the keys, their places and the calculations stay the same', '電卓全体の見た目です。キーの並びと計算は変わりません')],
+      // ((2.5.0, D-242, K-9) the small letters above the keys with a theme: applyKeyHints, 0580)
+      ['key_hints', tr('t.small-letters-above-the-keys.422d10', 'Small letters above the keys', 'キーの上の小さい文字'), 'bool',
+        tr('t.what-touching-and-holding-a.f31f65', 'What touching and holding a key does: Learn, a/b (a fraction), y z t (letters). Shown only with a theme, on a screen that is high enough. When this is off, holding a key still does the same',
+          'キーの長押しで何ができるか（学ぶ・a/b は分数・y z t は文字）を表示します。出るのは、テーマを使っていて、画面の高さが足りるときだけです。オフにしても、長押しの働きは変わりません')],
       ['appearance', tr('t.light-or-dark.a17b3a', 'Light or dark', 'ライト／ダーク'), [['system', tr('t.same-as-the-phone.95fc49', 'Same as the phone', '端末の設定と同じ')], ['light', tr('t.light.a36ef8', 'Light', 'ライト')], ['dark', tr('t.dark.ae1ef0', 'Dark', 'ダーク')]],
         tr('t.with-a-theme-other-than.61ea96', 'With a theme other than Standard, the colors of the theme are used', '標準以外のテーマを選んでいる間は、テーマの色を使います')],
       // (1.16.2, Z2) the history and the input field apart, each also with two fingers ("Custom (120%)" then)
@@ -37307,7 +37311,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); }; // num-ok: count
             p.precisionBack();
           }
-          part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
+          part.append(el(input._box ? 'div' : 'label', { 'data-key': key, class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
             el('div', { class: 'lbl' }, name, sub ? el('div', { class: 's', text: sub }) : null), back ? el('div', { class: 'precision-box' }, input, back) : input._box || input));
           // ((2.3.0, NG-631) the name of a setting is its label alone; what it does is its description, read after it (until then the
           // name was both, up to 170 characters before the value was said)
@@ -39494,7 +39498,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((1.19.0) the small letters above the keys: with a theme, and only where the screen is high enough: not with large text
   // (the compact keys of 1.12.0), not on a phone turned sideways, and not below 720 dp high (320 × 640: the history keeps its room))
   function applyKeyHints() {
-    const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
+    const on = S.key_hints !== false && !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
       && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
     document.documentElement.classList.toggle('key-hints', on);
     syncKeyHints(on);

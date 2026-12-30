@@ -1248,6 +1248,8 @@
     "t.learn.b04837": "Aprender",
     "t.theme.a797e3": "Tema",
     "t.the-look-of-the-whole.67a561": "A aparência da calculadora inteira: as teclas, suas posições e os cálculos continuam iguais",
+    "t.small-letters-above-the-keys.422d10": "Letrinhas acima das teclas",
+    "t.what-touching-and-holding-a.f31f65": "O que faz tocar e segurar uma tecla: Aprender, a/b (uma fração), y z t (letras). Só aparecem com um tema e numa tela com altura suficiente. Mesmo com isso desativado, tocar e segurar faz a mesma coisa",
     "t.with-a-theme-other-than.61ea96": "Com um tema diferente de Padrão, são usadas as cores do tema",
     "t.the-color-of-the-keys-and.b81b27": "A cor das teclas e dos destaques do tema Padrão, no visual claro e no escuro",
     "t.recommended.5e8124": " (recomendado)",

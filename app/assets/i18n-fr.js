@@ -1253,6 +1253,8 @@
     "t.learn.b04837": "Leçon",
     "t.theme.a797e3": "Thème",
     "t.the-look-of-the-whole.67a561": "L’apparence de toute la calculatrice : les touches, leur place et les calculs ne changent pas",
+    "t.small-letters-above-the-keys.422d10": "Petites lettres au-dessus des touches",
+    "t.what-touching-and-holding-a.f31f65": "Ce que fait un appui long sur une touche : Leçon, a/b (une fraction), y z t (des lettres). Affichées seulement avec un thème et sur un écran assez haut. Même désactivées, l’appui long fait la même chose",
     "t.with-a-theme-other-than.61ea96": "Avec un autre thème que Standard, les couleurs du thème sont utilisées",
     "t.the-color-of-the-keys-and.b81b27": "La couleur des touches et des mises en évidence du thème Standard, en clair et en sombre",
     "t.recommended.5e8124": " (recommandé)",
