@@ -2,7 +2,7 @@
 //   H51 K-5: an expression typed with a decimal or %: an answer that ends is its decimal alone, in the history and in the field (1980 + 8% = 2138.4)   H52 a fraction typed, a decimal without an end: both forms, as before
 //   H53 copied: what is seen; kept, #n and the file: as before; "Details" has the fraction                                                              H54 "exact" or a fraction chosen in the settings: both forms, and in the other languages
 //   H61 K-6: the expression of a line as it is laid out (1/3 + 1/4, √2 × 3), the same line kept, edited and copied as it was typed   H62 at 320 px the spaces make no line longer: the short ones stay on one row
-//   H71 K-7: old rates in a line: one short mark, the whole warning after a tap on it, in Details and for the screen reader; the 10 languages at 320 px   H81 H4: the sum into the field with one tap in the bar   H82 not with units that do not match, a text, one line
+//   H71 K-7: old rates in a line: one short mark, the whole warning after a tap on it, in Details and for the screen reader; the 10 languages at 320 px   H72 the same under the answer kept: said once by the screen reader, the message does not scroll   H81 H4: the sum into the field with one tap in the bar   H82 not with units that do not match, a text, one line
 // Run: node tests/ui/test-hist250.js http://127.0.0.1:PORT/
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877);
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -65,6 +65,14 @@ const C = counter('H5');
       m.push([lang, /92/.test(a.short) && a.rows === 1 && a.left >= 0 && a.quiet === 'true' && !a.seen && /92/.test(a.long) && a.long.length > a.short.length && !b2.short && b2.seen && !b2.field && (!d || d.includes(a.long)), a.short, a.long, a.high, b2.high]); await t.H.ctx.close();
     }
     C.check('H71', 'old rates: a short mark in the line, the whole warning after a tap and in Details', m.every((x) => x[1]) && new Set(m.map((x) => x[2])).size === 10, m);
+    // (the answer kept: the rates of the server are as old as the app's own file)
+    const kept = []; for (const [lang, w] of [['en', 320], ['ja', 360]]) {
+      t = await start({ lang, w, h: 640 }); await t.H.calc('10 dollars an hour'); await sleep(600);
+      const see = () => t.p.evaluate(() => { const e = document.getElementById('msg'), o = e.querySelector('.old-rates'), E = document.querySelector('.entry'); return { short: o.querySelector('.or-short').textContent, long: o.lastChild.textContent, seen: o.lastChild.getBoundingClientRect().width > 2, said: document.getElementById('status').textContent, over: [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth, E.scrollHeight - E.clientHeight] }; });
+      const a = await see(); await t.p.locator('#msg .old-rates').tap(); await sleep(250); const b2 = await see();
+      kept.push([lang, a.said.endsWith(a.long) && !a.said.includes(a.short) && !a.seen && b2.seen && [...a.over, ...b2.over].every((x) => x <= 1), a, b2.over]); await t.H.ctx.close();
+    }
+    C.check('H72', 'old rates under the answer kept: said once, nothing to scroll', kept.every((x) => x[1]), kept);
     // ---- H4
     const pick = async (list, o) => {
       t = await start(Object.assign({ h: 640, store: { histno: list.length, history: list } }, o)); const p = t.p;

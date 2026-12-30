@@ -5932,7 +5932,7 @@
   // ((2.3.2, feature/next-39, TB-5) a screen reader was told of an answer only: after = with an error it heard nothing, and how a line was read ("," as
   // the separator of values, sin(30) in radians) was only on the screen. The message under the field goes to it too, after the answer if there is one)
   function sayNote() {
-    const st = $('#status'), note = msgEl.textContent.replace(/\s+/g, ' ').trim();
+    const st = $('#status'), short = msgEl.querySelector('.or-short'), note = msgEl.textContent.replace(short ? short.textContent : '', '').replace(/\s+/g, ' ').trim(); // ((2.5.0, SC01) without the short mark of old rates, which is for the eyes: it was said, then the whole warning)
     if (!st || !note || committing || $('#toast').textContent === note) return;
     st.textContent = /error/.test(msgEl.className) ? note : st.textContent && !st.textContent.endsWith(note) ? st.textContent + tr('t.x.d3bc9a', ', ', '、') + note : note;
   }
