@@ -595,6 +595,7 @@
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
     const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(seenExpr(h.expr, h.tool), 160) }), el('div', { class: 'dt-res' }));
     showResult(head.lastChild, QC.seen.line(h), h.msgs);
+    for (const m of h.msgs || []) { const old = QC.give.oldRates(m, true); if (old) head.append(el('div', { class: 'h-msg warning' }, old)); } // (K-7)
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => detailGen.end(seq));

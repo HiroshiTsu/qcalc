@@ -2665,6 +2665,7 @@
     "t.shares-for-a-share.d7a33c": "Azioni (per un’azione)",
     "t.cost-value-rate-a-year-days.d94d3d": "Costo = valore × tasso annuo × giorni / giorni nell’anno, arrotondato per difetto. I giorni sono quelli che conta il tuo broker (spesso dal giorno di regolamento dell’apertura a quello della chiusura).",
     "t.rates-and-the-way-days-are.189dd4": "Tassi e modo di contare i giorni variano da broker a broker e cambiano.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ Tassi di {0} giorni fa",
     "t.enter-the-value-the-rate-and.740766": "Inserisci il valore, il tasso e i giorni",
     "t.the-value-must-be-a-number.34bafa": "Il valore deve essere un numero maggiore di 0",
     "t.the-rate-must-be-from-0-to.ebcacc": "Il tasso deve essere da 0 a 100%",

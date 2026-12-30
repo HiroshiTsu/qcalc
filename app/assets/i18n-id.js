@@ -2660,6 +2660,7 @@
     "t.shares-for-a-share.d7a33c": "Lembar (per lembar)",
     "t.cost-value-rate-a-year-days.d94d3d": "Biaya = nilai × suku bunga per tahun × hari / hari dalam setahun, dibulatkan ke bawah. Harinya adalah yang dihitung pialang Anda (sering dari hari penyelesaian pembukaan sampai penutupan).",
     "t.rates-and-the-way-days-are.189dd4": "Suku bunga dan cara menghitung hari berbeda-beda tiap pialang dan bisa berubah.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ Kurs {0} hari lalu",
     "t.enter-the-value-the-rate-and.740766": "Masukkan nilai, suku bunga, dan jumlah hari",
     "t.the-value-must-be-a-number.34bafa": "Nilai harus angka di atas 0",
     "t.the-rate-must-be-from-0-to.ebcacc": "Suku bunga harus 0 sampai 100%",

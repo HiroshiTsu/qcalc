@@ -2668,6 +2668,7 @@
     "t.shares-for-a-share.d7a33c": "주식 수(1주당 계산)",
     "t.cost-value-rate-a-year-days.d94d3d": "비용 = 포지션 금액 × 연이율 × 일수 ÷ 1년의 일수(끝수 버림). 일수는 증권사의 계산 방식에 따릅니다(진입과 청산의 결제일 사이 등).",
     "t.rates-and-the-way-days-are.189dd4": "이율과 일수 계산 방식은 증권사와 시기에 따라 다릅니다.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ {0}일 전 환율",
     "t.enter-the-value-the-rate-and.740766": "포지션 금액, 연이율, 일수를 입력하세요",
     "t.the-value-must-be-a-number.34bafa": "포지션 금액은 0보다 큰 수로 입력하세요",
     "t.the-rate-must-be-from-0-to.ebcacc": "연이율은 0~100%로 입력하세요",

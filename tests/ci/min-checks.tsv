@@ -450,7 +450,7 @@ tests/ui/test-histexport220.js	6
 tests/ui/test-histfind240.js	15
 tests/ui/test-histgrip230.js	11
 tests/ui/test-histlow240.js	9
-tests/ui/test-hist250.js	7
+tests/ui/test-hist250.js	8
 tests/ui/test-histnames240.js	61
 tests/ui/test-histreview220.js	8
 tests/ui/test-histshade.js	1

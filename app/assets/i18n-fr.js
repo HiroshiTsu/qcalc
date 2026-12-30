@@ -2668,6 +2668,7 @@
     "t.shares-for-a-share.d7a33c": "Actions (par action)",
     "t.cost-value-rate-a-year-days.d94d3d": "Coût = valeur × taux annuel × jours / jours dans l’année, arrondi vers le bas. Les jours sont ceux que compte votre courtier (souvent du jour de règlement de l’ouverture à celui de la clôture).",
     "t.rates-and-the-way-days-are.189dd4": "Les taux et la façon de compter les jours varient selon le courtier et changent.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ Taux d’il y a {0} jours",
     "t.enter-the-value-the-rate-and.740766": "Saisissez la valeur, le taux et les jours",
     "t.the-value-must-be-a-number.34bafa": "La valeur doit être un nombre supérieur à 0",
     "t.the-rate-must-be-from-0-to.ebcacc": "Le taux doit être compris entre 0 et 100 %",

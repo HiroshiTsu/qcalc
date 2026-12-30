@@ -266,6 +266,9 @@ input, select, textarea { font: inherit; color: inherit; }
   border-width: 0 2px;
   border-radius: 7px;
 }
+.old-rates { position: relative; cursor: pointer; } /* (2.5.0, K-7: a short mark, the whole warning after a tap; the area to touch goes beyond it, not over the answer above) */
+.old-rates > .or-short { font-weight: 600; white-space: nowrap; }
+.old-rates::after { content: ""; position: absolute; inset: -5px -14px -16px; }
 .h-msg.error { color: var(--danger); }
 .h-msg.warning { color: color-mix(in srgb, var(--warn) 85%, var(--text)); } /* ((feature/next-8) 4.13:1 on the light ground of the history) */
 .h-msg.h-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) "Calculated with Giac" */

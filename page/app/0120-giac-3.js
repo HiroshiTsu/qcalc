@@ -1119,7 +1119,7 @@
     if (tapMarks.length) paintTapMark(item);
     if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
-    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: lineMessage(m) }));
+    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type }, QC.give.oldRates(m) || lineMessage(m)));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
@@ -1133,6 +1133,7 @@
     // last to it, as a range of cells)
     bindLongPress(item, () => { if (!histSel) historyMenu(h); else selectRange(item); }, (target) => {
       if (histSel) { toggleSelected(item); return; }
+      if (target.closest('.old-rates')) return; // (K-7: its own click says it whole)
       if (target.closest('.h-more')) { historyMenu(h); return; }
       if (target.closest('.h-wv')) { openWhole(h); return; } // (1.16.3, W2)
       if (target.closest('.h-no')) { if (h.tool) { openToolLine(h); return; } insertResult(h, true); focusExpr(); return; } // (U1)

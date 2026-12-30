@@ -2669,6 +2669,7 @@
     "t.shares-for-a-share.d7a33c": "股數（算每股）",
     "t.cost-value-rate-a-year-days.d94d3d": "費用 ＝ 部位金額 × 年利率 × 天數 ÷ 一年的天數（無條件捨去）。天數依券商的算法（常為建倉與平倉交割日之間）。",
     "t.rates-and-the-way-days-are.189dd4": "利率與天數算法因券商與時期而異。",
+    "t.rates-from-days-ago.7fb1d8": "⚠ {0} 天前的匯率",
     "t.enter-the-value-the-rate-and.740766": "請輸入部位金額、年利率與天數",
     "t.the-value-must-be-a-number.34bafa": "部位金額必須是大於 0 的數",
     "t.the-rate-must-be-from-0-to.ebcacc": "年利率必須在 0～100% 之間",

@@ -2660,6 +2660,7 @@
     "t.shares-for-a-share.d7a33c": "Ações (por ação)",
     "t.cost-value-rate-a-year-days.d94d3d": "Custo = valor × taxa anual × dias / dias no ano, arredondado para baixo. Os dias são os que a sua corretora conta (muitas vezes do dia de liquidação da abertura ao do fechamento).",
     "t.rates-and-the-way-days-are.189dd4": "As taxas e a forma de contar os dias variam de corretora para corretora e mudam.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ Câmbio de {0} dias atrás",
     "t.enter-the-value-the-rate-and.740766": "Digite o valor, a taxa e os dias",
     "t.the-value-must-be-a-number.34bafa": "O valor deve ser um número maior que 0",
     "t.the-rate-must-be-from-0-to.ebcacc": "A taxa deve ser de 0 a 100%",

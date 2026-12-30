@@ -2668,6 +2668,7 @@
     "t.shares-for-a-share.d7a33c": "Aktien (für je Aktie)",
     "t.cost-value-rate-a-year-days.d94d3d": "Kosten = Wert × Jahressatz × Tage / Tage im Jahr, abgerundet. Die Tage sind die, die dein Broker zählt (oft vom Valutatag der Eröffnung bis zu dem der Schließung).",
     "t.rates-and-the-way-days-are.189dd4": "Sätze und die Zählung der Tage unterscheiden sich je Broker und ändern sich.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ Kurse von vor {0} Tagen",
     "t.enter-the-value-the-rate-and.740766": "Gib Wert, Satz und Tage ein",
     "t.the-value-must-be-a-number.34bafa": "Der Wert muss eine Zahl über 0 sein",
     "t.the-rate-must-be-from-0-to.ebcacc": "Der Satz muss zwischen 0 und 100 % liegen",

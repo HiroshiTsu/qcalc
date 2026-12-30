@@ -2,6 +2,7 @@
 //   H51 K-5: an expression typed with a decimal or %: an answer that ends is its decimal alone, in the history and in the field (1980 + 8% = 2138.4)   H52 a fraction typed, a decimal without an end: both forms, as before
 //   H53 copied: what is seen; kept, #n and the file: as before; "Details" has the fraction                                                              H54 "exact" or a fraction chosen in the settings: both forms, and in the other languages
 //   H61 K-6: the expression of a line as it is laid out (1/3 + 1/4, √2 × 3), the same line kept, edited and copied as it was typed   H62 at 320 px the spaces make no line longer: the short ones stay on one row
+//   H71 K-7: old rates in a line: one short mark, the whole warning after a tap on it, in Details and for the screen reader; the 10 languages at 320 px
 // Run: node tests/ui/test-hist250.js http://127.0.0.1:PORT/
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877);
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -53,6 +54,17 @@ const C = counter('H5');
     t = await start({ w: 320, h: 640, store: { histno: L.length, history: L.map(([expr, r], i) => ({ n: i + 1, expr, result: r, input: r, t: now - 36e5, base: 10, angle: 'rad', msgs: [] })) } });
     const one = await t.p.evaluate(() => Array.from(document.querySelectorAll('#history .h-item')).map((x) => [x._h.expr, x.classList.contains('h-one'), x.classList.contains('h-thin')]));
     C.check('H62', '320 px: the short lines stay on one row', one.length === L.length && one.every((x) => x[1]), one); await t.H.ctx.close();
+    // ---- K-7
+    const row = (n, expr, result, more) => Object.assign({ n, expr, result, input: result, t: now - 36e5, base: 10, angle: 'rad', msgs: [] }, more), OLD = [{ type: 'warning', text: 'It has been 92 days since the exchange rates last were updated.' }];
+    const kept7 = { histno: 2, history: [row(1, '100 USD to JPY', '15230.5 JPY', { msgs: OLD }), row(2, '50 EUR + 20 USD', '71.25 EUR', { msgs: OLD })] }, m = [];
+    for (const lang of ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
+      t = await start({ lang, w: 320, h: 640, store: kept7 }); const p = t.p;
+      const see = () => p.evaluate(() => { const e = Array.from(document.querySelectorAll('#history .old-rates')).pop(), s = e.querySelector('.or-short'), l = e.lastChild, q = (x) => x.getBoundingClientRect(); return { short: s.hidden ? '' : s.textContent, rows: Math.round(q(s).height / 15), left: Math.round(q(s).left), quiet: s.getAttribute('aria-hidden'), long: l.textContent, seen: q(l).width > 2, high: Math.round(q(e.closest('.h-item')).height), field: document.getElementById('expr').value }; });
+      const a = await see(); await p.locator('#history .old-rates').last().tap(); await sleep(250); const b2 = await see();
+      let d = ''; if (lang === 'en' || lang === 'ja') { await p.locator('#history .h-item').last().locator('.h-more').tap(); await sleep(500); await p.evaluate(() => document.querySelector('#sheet.open [data-key="details"]').click()); await sleep(900); d = await p.evaluate(() => document.querySelector('.dt-head').textContent); }
+      m.push([lang, /92/.test(a.short) && a.rows === 1 && a.left >= 0 && a.quiet === 'true' && !a.seen && /92/.test(a.long) && a.long.length > a.short.length && !b2.short && b2.seen && !b2.field && (!d || d.includes(a.long)), a.short, a.long, a.high, b2.high]); await t.H.ctx.close();
+    }
+    C.check('H71', 'old rates: a short mark in the line, the whole warning after a tap and in Details', m.every((x) => x[1]) && new Set(m.map((x) => x[2])).size === 10, m);
   } catch (e) { C.check('H5..', 'the test ran', false, String(e && e.stack || e).slice(0, 900)); }
   C.check('H5--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

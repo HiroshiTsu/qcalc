@@ -2680,6 +2680,7 @@
     "t.shares-for-a-share.d7a33c": "Acciones (por acción)",
     "t.cost-value-rate-a-year-days.d94d3d": "Costo = valor × tasa anual × días / días del año, redondeado hacia abajo. Los días son los que cuenta tu bróker (a menudo desde la liquidación de la apertura hasta la del cierre).",
     "t.rates-and-the-way-days-are.189dd4": "Las tasas y la forma de contar los días varían según el bróker y cambian.",
+    "t.rates-from-days-ago.7fb1d8": "⚠ Tipos de cambio de hace {0} días",
     "t.enter-the-value-the-rate-and.740766": "Ingresa el valor, la tasa y los días",
     "t.the-value-must-be-a-number.34bafa": "El valor debe ser un número mayor que 0",
     "t.the-rate-must-be-from-0-to.ebcacc": "La tasa debe estar entre 0 y 100 %",
