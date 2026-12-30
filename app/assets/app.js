@@ -15381,6 +15381,20 @@
     }
     draw();
   }
+  // ((2.5.0, T-2, D-244 no. 10) what is wrong with what was asked to be drawn, over the picture (the message was under it, below the screen): text, '' when all is drawn.
+  // old: nothing was drawn, the picture is still that of before; it is made pale until the next drawing. All of it, the lines typed again as they were too: it is
+  // one picture of what was asked before (other lines, another range, other values of the letters), and which of its lines still hold is not known
+  // without the calculation that failed. Where the others were drawn (a parametric, polar or implicit line wrong beside them) nothing is pale
+  Bridge.graphSays = (G, text, old) => {
+    const w = G.canvas.parentNode, was = w.querySelector('.plot-says'), box = was || el('div', { class: 'plot-says', role: 'alert' });
+    if (!was) w.append(box);
+    if (!old) G.drawn = true;
+    const said = old && !G.drawn ? '' : text; // (nothing drawn yet: the message under the graph is enough)
+    if (box.textContent !== said) box.textContent = said;
+    box.hidden = !said;
+    w.classList.toggle('plot-old', !!old && !!G.drawn);
+    G.msg.hidden = !!said && G.msg.textContent.trim() === said.trim(); // (not twice)
+  };
   async function compute(min, max, keepView, quick) {
     // ((1.18.1, found by the search for buttons that do nothing: a page error) the values of an older drawing that came back after a
     // newer one had begun (a sample tapped, then another line drawn at once) were taken with the newer functions: their lines had no
@@ -15396,18 +15410,18 @@
         P.view = null;
         P.legend.textContent = '';
         P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
-        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '';
+        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : ''; Bridge.graphSays(P, P.msg.textContent);
         draw();
         applyPending();
       } else if (P.refused && P.refused.length) {
         // ((2.2.1, WW-3) every line defines something: none drawn, and the lines of before are not left on the graph
         P.series = []; P.dataX = null; P.view = null; P.area = null; P.marks = []; P.legend.textContent = '';
-        P.msg.textContent = Bridge.refusedNote(P.refused);
+        P.msg.textContent = Bridge.refusedNote(P.refused); Bridge.graphSays(P, P.msg.textContent);
         draw();
-      } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
+      } else { P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます'); Bridge.graphSays(P, P.msg.textContent, true); }
       return;
     }
-    if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
+    if (!quick) { P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); P.msg.hidden = false; }
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
     const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
@@ -15426,8 +15440,8 @@
       }
       if (!P.drawGen.current(gen)) return; // (the guard reads the wait of the swapped drawing above, which returns)
     }
-    if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
-    if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); Bridge.graphSays(P, P.msg.textContent, true); return; }
+    if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); Bridge.graphSays(P, P.msg.textContent, true); return; }
     if (!quick) P.letterNotes = (await Bridge.letterNotes(exprs.concat((P.curves || []).filter((C) => C.F).map((C) => C.F)))).concat(await Bridge.letterNotes((P.curves || []).flatMap((C) => [C.x, C.y, C.r].filter(Boolean)), 't')); // ((2.2.1) ax: a read as the are)
     if (!P.drawGen.current(gen)) return;
     const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.y));
@@ -15443,7 +15457,9 @@
     if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値を計算できません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes, P.letterNotes || []).filter(Boolean).join(' ');
+    const none = P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr);
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, none, 6, false)].concat(curveNotes, P.letterNotes || []).filter(Boolean).join(' ');
+    Bridge.graphSays(P, err || none.length || curveNotes.length || (P.refused && P.refused.length) ? P.msg.textContent : '');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();
@@ -21927,7 +21943,7 @@
         Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2 (matter)', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
       } else Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.solid), text: Q3.link ? Q3.link.title : '' }));
       if (Md.k === 'prism') Q3.legend.append(el('span', { class: 'note', text: tr('t.drawn-with-a-square-base-of.21a884', '(drawn with a square base of that area)', '（底面は、その面積の正方形で描いています）') }));
-      Q3.msg.textContent = '';
+      Q3.msg.textContent = ''; Bridge.graphSays(Q3, '');
       clearMark3d();
       if (!Md.started) {
         Md.started = true;
@@ -21942,13 +21958,13 @@
       Q3.data = points3dData();
       Q3.legend.textContent = '';
       Q3.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + Q3.points.length }));
-      Q3.msg.textContent = '';
+      Q3.msg.textContent = ''; Bridge.graphSays(Q3, '');
       clearMark3d();
       draw3d();
       return;
     }
-    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); draw3d(); return; }
-    if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
+    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); Bridge.graphSays(Q3, Q3.msg.textContent); draw3d(); return; }
+    if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); Bridge.graphSays(Q3, Q3.msg.textContent, true); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
     const slVals = slLetters.length ? sliderValues(SL_KEY3D, slLetters) : null;
@@ -21956,7 +21972,7 @@
     Q3.sl.set(slLetters);
     Q3.canvas.dataset.sliders = slVals ? Object.keys(slVals).map((l) => l + '=' + slVals[l]).join(',') : '';
     if (Q3.slDraws) Q3.canvas.dataset.slDraws = String(Q3.slDraws);
-    if (!quick) Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
+    if (!quick) { Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); Q3.msg.hidden = false; }
     // (the 1:1 chosen for other functions is dropped: these are automatic until 1:1 is pressed, 1.9.3)
     if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.persist('qalc.plot3d.equal', 'auto'); }
     clearVolume();
@@ -21980,9 +21996,10 @@
     }
     if (!r.ok) {
       Q3.msg.textContent = r.error === 'invalid x range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : r.error === 'invalid y range' ? tr('t.check-the-range-of-y.15403d', 'Check the range of y', 'y の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした'));
+      Bridge.graphSays(Q3, Q3.msg.textContent, true);
       return;
     }
-    if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); Bridge.graphSays(Q3, Q3.msg.textContent, true); return; }
     if (!quick) Q3.letterNotes = await Bridge.letterNotes(exprs);
     if (!Q3.gen.current(seq)) return;
     const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
@@ -22013,6 +22030,7 @@
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
       : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true)) + (Q3.letterNotes || []).map((t) => ' ' + t).join('');
+    const wrong = err || series.some((q) => !q.complete || !q.z.some((v) => v === v)) || (Q3.refused && Q3.refused.length) ? note : '';
     let shown = false;
     const show = () => {
       if (shown || !Q3.gen.current(seq)) return;
@@ -22023,7 +22041,7 @@
       // (1.12.0, BG09: the solid turns into being once its edges are known; until then "Calculating…")
       if (Q3.growNext && rimsReady()) { const ax = Q3.growNext; Q3.growNext = null; startGrow(ax); }
       // (1.15.0: a surface that rises out of the box toward its edge is drawn when the engine has found where it leaves it)
-      Q3.msg.textContent = Q3.growNext ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : !data.edgesExact && series.some((q) => q.rising) ? [note, tr('t.working-out-where-a-surface.018bfa', 'Working out where a surface leaves the box…', '曲面が箱から出る所を計算中…')].filter(Boolean).join(' ') : note;
+      Q3.msg.textContent = Q3.growNext ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : !data.edgesExact && series.some((q) => q.rising) ? [note, tr('t.working-out-where-a-surface.018bfa', 'Working out where a surface leaves the box…', '曲面が箱から出る所を計算中…')].filter(Boolean).join(' ') : note; Bridge.graphSays(Q3, wrong);
       legend3d(data, vals.length > 0);
       if (!quick && Q3.volUI && !Q3.volUI.box.hidden) volumeSurfacesChanged();
       if (!quick && Q3.partUI && !Q3.partUI.box.hidden) partialSurfacesChanged();
@@ -22083,7 +22101,7 @@
     if (!Q3.gen.current(seq)) return;
     if (shown) {
       if (Q3.growNext && rimsReady()) { const ax = Q3.growNext; Q3.growNext = null; Q3.msg.textContent = note; startGrow(ax); }
-      if (refined || clipped || data.edgesExact) { if (!Q3.growNext) Q3.msg.textContent = note; legend3d(data, vals.length > 0); draw3d(); }
+      if (refined || clipped || data.edgesExact) { if (!Q3.growNext) { Q3.msg.textContent = note; Bridge.graphSays(Q3, wrong); } legend3d(data, vals.length > 0); draw3d(); }
     } else show();
     if (Q3.pending) { const run = Q3.pending; Q3.pending = null; run(); }
   }
@@ -30105,6 +30123,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
   }
   function simpleTool(id, title, spec) {
+    // ((2.5.0, T-1) the buttons of the words of a box (円 万 億, % 割) are shown for the box being typed in only: the answer was under the screen (5 rows of
+    // buttons). The box tapped stays where it is on the screen: what is opened and closed above it is scrolled away, and where there is
+    // nothing to scroll, the room of the buttons closed is kept, empty, until the next box or until no box is typed in
+    function showUnits(body, row, inp) {
+      if (row.classList.contains('units-on')) return;
+      const was = Array.from(body.querySelectorAll('.units-on, .units-room')), top = () => inp.getBoundingClientRect().top, y = top(), at = body.scrollTop;
+      for (const r of was) r.classList.remove('units-on', 'units-room');
+      row.classList.add('units-on');
+      body.scrollTop += top() - y;
+      if (Math.abs(top() - y) < 1) return;
+      for (const r of was) r.classList.add('units-room');
+      body.scrollTop = at;
+      body.scrollTop += top() - y;
+    }
     const p = panel(id, title, (p) => {
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
       toolFresh.delete(id);
@@ -30144,7 +30176,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = f.area ? el('textarea', { rows: 4, inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), 'aria-label': f.label }) : el('input', { inputmode: f.kind === 'date' || f.kind === 'time' ? 'text' : 'decimal', type: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), value: typeof saved[f.k] === 'string' ? saved[f.k] : decSign(typeof f.def === 'function' ? f.def() : f.def || ''), 'aria-label': f.label });
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
-        inp.addEventListener('focus', () => inp.select()); // (F, task 3: a value is replaced by typing, as in the shapes)
+        inp.addEventListener('focus', () => { inp.select(); showUnits(p.body, row, inp); }); // (F, task 3: a value is replaced by typing, as in the shapes)
+        inp.addEventListener('blur', () => setTimeout(() => { if (!document.activeElement.closest('[data-k]')) for (const r of p.body.querySelectorAll('.units-room')) r.classList.remove('units-room'); }, 250));
         inputs[f.k] = inp;
         const row = el('label', { class: 'geo-size' + (f.area ? ' tool-area' : ''), 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), inp);
         // ((2.2.0, D-053, the owner's choice of 12-15) the keyboard of a box is for numbers (inputmode decimal): 割, 円, 万 and 億 could
@@ -30417,12 +30450,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const unitWord = () => (MONEY().cur === 'JPY' ? tr('t.x.da39a3', '', '円') : '');
 
   // ((2.2.0, D-053) the words a box may end with, as buttons beside it (QalcCore.numbers.POLICY): a sum of money 円 (yen only), 万 and
-  // 億; a rate % and 割; a count 万. In Japanese only, but % in every language (割, 万, 億 and 円 are Japanese)
+  // 億; a rate % and 割; a number of shares 万 (a count, of years or people: none, 2.5.0, T-1; 1.5万 typed is read). In Japanese only, but % in every language (割, 万, 億 and 円 are Japanese)
   function unitButtons(policy) {
     if (!policy) return [];
     const ja = LANG === 'ja', out = [];
     if (policy.currency && ja && MONEY().cur === 'JPY' && !policy.percent) out.push('円');
-    if (policy.bigWords && ja && !policy.percent) out.push('万');
+    if (policy.bigWords && (policy.currency || policy.shares) && ja && !policy.percent) out.push('万');
     if (policy.bigWords && policy.currency && ja) out.push('億');
     if (policy.percent) { out.push('%'); if (ja) out.push('割'); }
     return out;
@@ -35075,8 +35108,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const hit = TOOLS.filter((t) => toolMatches(t, q)), own1 = hit.find((t) => toolNorm(t[3]) === toolNorm(q)); // (the tool called so first)
         const hits = (own1 ? [own1].concat(hit.filter((t) => t !== own1)) : hit).map(toolRow);
         if (quickMatches(q)) hits.push(quickRow());
+        const typed = typedForms(q, toolMatches, hits.length > 0);
         if (hits.length) found.append(el('div', { class: 'card tool-list' }, ...hits));
-        else found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
+        if (typed) found.append(typed);
+        else if (!hits.length) found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
       };
       search.addEventListener('input', find);
       p.refresh = () => { fill(); find(); mark(); };
@@ -36873,7 +36908,39 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (U && U.rev && U.rev.box.hidden) U.rev.open();
     return U;
   }
-
+  // ---- ((2.5.0, T-5, D-244 no. 12) a word no tool is found for (BMI, 電気代, 偏差値): calculations that can be typed, as examples. A tap puts one in the input
+  // field, nothing is worked out. Where a tool has the word by chance (steps: Karnaugh maps), under it, only for a word of the list itself. A price that differs by the country and the time is a □ (left to be typed: the caret is there)
+  // [id, name, what it is, the expression, the words it is found by, in the 10 languages (a word of Latin letters as a whole word)]
+  const TYPED_FORMS = () => [
+    ['bmi', tr('t.bmi-body-mass-index.690752', 'BMI (body mass index)', 'BMI（体格指数）'), tr('t.weight-kg-height-m.facdf6', 'weight (kg) ÷ height (m)²', '体重（kg）÷ 身長（m）の 2 乗'), '60 / 1.70^2',
+      'bmi|body mass|体格指数|肥満度|ボディマス|körpermasse|masa corporal|masse corporelle|massa corporea|massa corporal|massa tubuh|체질량|비만도|身體質量|體重指數'],
+    ['elec', tr('t.electricity-cost.4d78ea', 'Electricity cost', '電気代'), tr('t.power-kw-hours-price-of-1.9f2548', 'power (kW) × hours × price of 1 kWh (it is on your bill)', '消費電力（kW）× 時間 × 1 kWh の単価（検針票にあります）'), '1.2 × 3 × □',
+      'electric bill|electricity|power bill|energy cost|電気代|電気料金|電力料金|光熱費|stromkosten|strompreis|stromrechnung|electricidad|recibo de la luz|factura de la luz|électricité|bolletta|elettricità|luce|conta de luz|eletricidade|energia elétrica|listrik|전기 요금|전기요금|전기세|電費'],
+    ['tscore', tr('t.t-score-mean-50-standard.664cb5', 'T-score (mean 50, standard deviation 10)', '偏差値'), tr('t.50-10-score-mean-standard.085587', '50 + 10 × (score − mean) ÷ standard deviation', '50 + 10 ×（点数 − 平均点）÷ 標準偏差'), '50 + 10 × (72 − 60) / 12',
+      't-score|t score|standard score|偏差値|t-wert|puntuación t|puntuación típica|score t|punteggio t|escore t|skor t|t점수|표준점수|偏差值|t分數'],
+    ['ideal', tr('t.weight-for-a-bmi-of-22.0a407e', 'Weight for a BMI of 22', '標準体重（BMI 22）'), tr('t.22-height-m.a40317', '22 × height (m)²', '22 × 身長（m）の 2 乗'), '22 × 1.70^2',
+      'ideal weight|normal weight|healthy weight|標準体重|適正体重|理想体重|idealgewicht|normalgewicht|peso ideal|poids idéal|peso ideale|berat ideal|berat badan ideal|표준 체중|표준체중|적정 체중|標準體重|理想體重'],
+    ['speed', tr('t.average-speed.ad989e', 'Average speed', '平均の速さ'), tr('t.distance-time.b5606e', 'distance ÷ time', '道のり ÷ 時間'), '120 km / 1.5 h to km/h',
+      'average speed|平均の速さ|平均速度|平均時速|時速|durchschnittsgeschwindigkeit|velocidad media|velocidad promedio|vitesse moyenne|velocità media|velocidade média|kecepatan rata-rata|평균 속력|평균 속도|평균속도|평균속력|平均速率'],
+    ['fuel', tr('t.fuel-cost-of-a-trip.06acc1', 'Fuel cost of a trip', 'ガソリン代'), tr('t.distance-distance-per-liter.d98451', 'distance ÷ distance per liter × price of 1 liter', '走る距離 ÷ 1 L で走る距離 × 1 L の値段'), '150 / 15 × □',
+      'fuel cost|gas cost|gas mileage|petrol|gasoline|ガソリン|燃料代|spritkosten|benzinkosten|tankkosten|gasolina|combustible|essence|carburant|benzina|carburante|combustível|bensin|biaya bahan bakar|기름값|주유비|유류비|휘발유|油錢|油費|加油'],
+    ['burn', tr('t.calories-burned.a4b131', 'Calories burned', '消費カロリー'), tr('t.mets-weight-kg-hours-walking.195e58', 'METs × weight (kg) × hours (walking: about 3 METs)', 'METs × 体重（kg）× 時間（歩く：約 3 METs）'), '3 × 60 × 0.5',
+      'calories burned|burn calories|exercise calories|mets|消費カロリー|カロリー消費|運動カロリー|kalorienverbrauch|calorías quemadas|calories brûlées|calorie bruciate|calorias gastas|calorias queimadas|kalori terbakar|칼로리 소모|소모 칼로리|칼로리소모|소비 칼로리|消耗熱量|卡路里消耗|消耗卡路里'],
+    ['steps', tr('t.distance-from-steps.1ca419', 'Distance from steps', '歩数から距離'), tr('t.steps-length-of-a-step.d385ee', 'steps × length of a step', '歩数 × 歩幅'), '8000 × 0.7 m to km',
+      'steps|step count|歩数|歩幅|万歩計|schritte|pasos|nombre de pas|passi|passos|langkah|걸음|보폭|만보|步數|步幅'],
+    ['paint', tr('t.paint-needed.bfdbdf', 'Paint needed', 'ペンキの量'), tr('t.area-m-area-painted-by-1.9472b4', 'area (m²) ÷ area painted by 1 liter × coats', '塗る面積（m²）÷ 1 L で塗れる面積 × 塗る回数'), '40 / 6 × 2',
+      'paint|ペンキ|塗料|塗装|wandfarbe|streichen|pintura|peinture|vernice|tinta de parede|tinteggiare|cat tembok|페인트|도료|油漆'],
+    ['gpa', tr('t.weighted-average-of-grades.98daf9', 'Weighted average of grades (GPA)', '成績の加重平均（GPA）'), tr('t.grade-credits-added-up.b51c2a', '(grade × credits, added up) ÷ credits in all', '（評価 × 単位数 の合計）÷ 単位数の合計'), '(4 × 2 + 3 × 3) / (2 + 3)',
+      'gpa|grade point|weighted average|加重平均|評定平均|notendurchschnitt|promedio ponderado|moyenne pondérée|media ponderata|média ponderada|ipk|rata-rata tertimbang|학점|가중 평균|가중평균|學分|加權平均|績點']
+  ];
+  function typedForms(q, matches, tools) {
+    const said = toolNorm(q).replace(/['’]/g, ' '), at = (w) => (/^[\p{Script=Latin}\d\s-]+$/u.test(w) ? (' ' + said + ' ').includes(' ' + w + ' ') : said.includes(w));
+    const hit = TYPED_FORMS().filter(([, name, note, , words]) => (tools ? words.split('|').some((w) => toolNorm(w) === toolNorm(q)) : matches(['', '', '', name, note, words], q) || words.split('|').some((w) => at(toolNorm(w)))));
+    if (!hit.length) return null;
+    return el('div', { class: 'card typed-forms' }, el('div', { class: 'form-hint', text: tr('t.it-can-be-typed-a-tap-puts.9bb38b', 'It can be typed. A tap puts this in the input field; change the numbers to yours:', '式で計算できます。押すと入力欄に入るので、数を自分の値に変えてください：') }),
+      ...hit.slice(0, 4).map(([id, name, note, expr]) => tapButton({ class: 'ex-row', 'data-form': id }, () => useExample(expr.replace(/□$/, '')))
+        .appendChild(el('span', { class: 'ex-note', text: name })).parentNode.appendChild(el('span', { class: 'mono ex-expr', text: toDisplay(expr) })).parentNode.appendChild(el('span', { class: 'ex-note', text: note })).parentNode));
+  }
   // ---------------------------------------------------------------- lists
   // "Lists" (1.12.0): the functions, the units and currencies, the constants and the user's own
   // variables and functions, as four tabs above each of the four lists; the last tab used opens.

@@ -863,6 +863,12 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 /* (feature/3d-view) the solid drawn with WebGL 2, a layer over the 2D canvas; the time of a drawing (test builds) */
 .plot-wrap canvas.plot-gl { position: absolute; left: 0; top: 0; pointer-events: none; }
 .plot-wrap canvas.plot-gl[hidden] { display: none; }
+/* ((2.5.0, T-2) what is wrong, over the picture, beside the round buttons and under the name of what draws the 3D view; the picture of before is pale: Bridge.graphSays) */
+.plot-says { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 72px); max-height: calc(100% - 16px); overflow: hidden; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--danger); border-radius: 10px; background: var(--surface); color: var(--danger); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none; }
+.plot-says::before { content: "⚠ "; }
+.tech-badge:not([hidden]) ~ .plot-says { top: 36px; }
+.plot-old canvas { opacity: .3; }
+@media (max-height: 650px) { .plot-says { max-width: calc(100% - 118px); } }
 .plot-ms { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, .85); color: #111827; pointer-events: none; }
 html.dark .plot-ms { background: rgba(0, 0, 0, .6); color: #e5e7eb; }
 .plot-ms[hidden] { display: none; }
@@ -2191,7 +2197,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-mini-chips { margin-left: auto; }
 :is(.tool-mini-chips .area-chip, .tool-units .area-chip, .tool-pick)::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
 /* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
-.tool-units { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.tool-units { display: none; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.units-on .tool-units, .units-room .tool-units { display: flex; } .units-room .tool-units { visibility: hidden; } /* ((2.5.0, T-1) the box being typed in only: showUnits) */
 .tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }
 .geo-size:has(.tool-units) input { min-width: 88px; }
 

@@ -1,7 +1,7 @@
 // QCalc 2.2.0 (fix/tool-unit-buttons, D-053, the owner's choice of 12-15): the keyboard of a tool's box is for numbers, so 割, 円, 万
 // and 億 could not be typed (only pasted). Buttons beside a box add them at the end of its value, only those its policy reads; and
 // montecarlo, the one function libqalculate hides, is in the list of functions.
-//   UB01 Japanese, the price tool: 値段 has 円 万 億, 割引 and 税率 have % 割; the split: 合計 円 万 億, 人数 万
+//   UB01 Japanese, the price tool: 値段 has 円 万 億, 割引 and 税率 have % 割; the split: 合計 円 万 億, 人数 none (2.5.0, D-244 no. 9: a number of people or years has no 万; until then it had)
 //   UB02 割引 "3" and 割: "3割", the price 1000 with 0 % tax is 700 (3割 off); then % takes the place of 割 ("3%")
 //   UB03 値段 1, 億, 2000, 万: "1億2000万" (read as 120,000,000: with no discount and 0 % tax the price is 120,000,000); 円 then 万
 //        twice: "1億2000万円", no second 万; an empty box takes nothing
@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await H.tool('price'); const pu = await units();
     await H.tool('split'); const su = await units();
     check('UB01', 'ja: 値段 [' + pu.price + '], 割引 [' + pu.off + '], 税率 [' + pu.tax + ']; split 合計 [' + su.total + '], 人数 [' + su.n + ']',
-      pu.price === '円 万 億' && pu.off === '% 割' && pu.tax === '% 割' && su.total === '円 万 億' && su.n === '万', { pu, su });
+      pu.price === '円 万 億' && pu.off === '% 割' && pu.tax === '% 割' && su.total === '円 万 億' && su.n === '', { pu, su });
     // UB02
     await H.tool('price'); await H.fill({ dir: 'add', price: '1000', off: '3', tax: '0' }); await tap('off', '割');
     const r2 = await H.read(); await tap('off', '%'); const r2b = await H.read();
