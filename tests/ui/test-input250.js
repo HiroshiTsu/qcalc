@@ -36,7 +36,7 @@ const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').spl
     return [JSON.stringify(r08) === '["f(x)=x^",2,true]' && r10.join() === 'hand,,scroll,hand,hand', { r08, r10 }];
   });
   // (R11) IN11: what was selected is selected after the page is opened again, and typed over
-  await part('11', 'a selection kept over a new start', async () => {
+  await part('11', 'a selection kept over a new start', async () => { // 'IN11' (qalc.draftto of tests/refactor/old-kept-221.json: a draft of 2.4.0 has none, and its caret stands where it was, OK02 of test-oldkept240.js)
     const H = await page({}), p = H.page; await p.locator('#expr').fill('12+345678'); await sleep(300); await p.evaluate(() => { document.getElementById('expr').setSelectionRange(3, 9); window.qalcPause(); }); await sleep(300);
     const store = await H.kept(['draft', 'draftat', 'draftto']); await H.ctx.close(); const N = await page({ store }), s = await N.page.evaluate(() => { const e = document.getElementById('expr'); return [e.value, e.selectionStart, e.selectionEnd]; }); await N.ctx.close();
     return [JSON.stringify(s) === '["12+345678",3,9]', { s, store }];

@@ -896,25 +896,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # (seven since 12-28: a fifth took 1,000 to 1,860 s as a rule and up to 2,410 of the 3,000 on a slow day; eight since 12-30: a seventh had 2,000 s and more)
-        part: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']
+        # (seven since 12-28: a fifth took 1,000 to 1,860 s as a rule and up to 2,410 of the 3,000 on a slow day; twelve since 12-30: an eighth took up to 3,000 s)
+        part: ['1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12', '12/12']
         include:
-          - part: '1/8'
+          - part: '1/12'
             name: a
-          - part: '2/8'
+          - part: '2/12'
             name: b
-          - part: '3/8'
+          - part: '3/12'
             name: c
-          - part: '4/8'
+          - part: '4/12'
             name: d
-          - part: '5/8'
+          - part: '5/12'
             name: e
-          - part: '6/8'
+          - part: '6/12'
             name: f
-          - part: '7/8'
+          - part: '7/12'
             name: g
-          - part: '8/8'
+          - part: '8/12'
             name: h
+          - part: '9/12'
+            name: i
+          - part: '10/12'
+            name: j
+          - part: '11/12'
+            name: k
+          - part: '12/12'
+            name: l
     env:
       UI_PART: ${{ matrix.part }}
     steps:
