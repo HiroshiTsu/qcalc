@@ -880,4 +880,36 @@
     if (U && U.rev && U.rev.box.hidden) U.rev.open();
     return U;
   }
-
+  // ---- ((2.5.0, T-5, D-244 no. 12) a word no tool is found for (BMI, 電気代, 偏差値): calculations that can be typed, as examples. A tap puts one in the input
+  // field, nothing is worked out. Where a tool has the word by chance (steps: Karnaugh maps), under it, only for a word of the list itself. A price that differs by the country and the time is a □ (left to be typed: the caret is there)
+  // [id, name, what it is, the expression, the words it is found by, in the 10 languages (a word of Latin letters as a whole word)]
+  const TYPED_FORMS = () => [
+    ['bmi', tr('t.bmi-body-mass-index.690752', 'BMI (body mass index)', 'BMI（体格指数）'), tr('t.weight-kg-height-m.facdf6', 'weight (kg) ÷ height (m)²', '体重（kg）÷ 身長（m）の 2 乗'), '60 / 1.70^2',
+      'bmi|body mass|体格指数|肥満度|ボディマス|körpermasse|masa corporal|masse corporelle|massa corporea|massa corporal|massa tubuh|체질량|비만도|身體質量|體重指數'],
+    ['elec', tr('t.electricity-cost.4d78ea', 'Electricity cost', '電気代'), tr('t.power-kw-hours-price-of-1.9f2548', 'power (kW) × hours × price of 1 kWh (it is on your bill)', '消費電力（kW）× 時間 × 1 kWh の単価（検針票にあります）'), '1.2 × 3 × □',
+      'electric bill|electricity|power bill|energy cost|電気代|電気料金|電力料金|光熱費|stromkosten|strompreis|stromrechnung|electricidad|recibo de la luz|factura de la luz|électricité|bolletta|elettricità|luce|conta de luz|eletricidade|energia elétrica|listrik|전기 요금|전기요금|전기세|電費'],
+    ['tscore', tr('t.t-score-mean-50-standard.664cb5', 'T-score (mean 50, standard deviation 10)', '偏差値'), tr('t.50-10-score-mean-standard.085587', '50 + 10 × (score − mean) ÷ standard deviation', '50 + 10 ×（点数 − 平均点）÷ 標準偏差'), '50 + 10 × (72 − 60) / 12',
+      't-score|t score|standard score|偏差値|t-wert|puntuación t|puntuación típica|score t|punteggio t|escore t|skor t|t점수|표준점수|偏差值|t分數'],
+    ['ideal', tr('t.weight-for-a-bmi-of-22.0a407e', 'Weight for a BMI of 22', '標準体重（BMI 22）'), tr('t.22-height-m.a40317', '22 × height (m)²', '22 × 身長（m）の 2 乗'), '22 × 1.70^2',
+      'ideal weight|normal weight|healthy weight|標準体重|適正体重|理想体重|idealgewicht|normalgewicht|peso ideal|poids idéal|peso ideale|berat ideal|berat badan ideal|표준 체중|표준체중|적정 체중|標準體重|理想體重'],
+    ['speed', tr('t.average-speed.ad989e', 'Average speed', '平均の速さ'), tr('t.distance-time.b5606e', 'distance ÷ time', '道のり ÷ 時間'), '120 km / 1.5 h to km/h',
+      'average speed|平均の速さ|平均速度|平均時速|時速|durchschnittsgeschwindigkeit|velocidad media|velocidad promedio|vitesse moyenne|velocità media|velocidade média|kecepatan rata-rata|평균 속력|평균 속도|평균속도|평균속력|平均速率'],
+    ['fuel', tr('t.fuel-cost-of-a-trip.06acc1', 'Fuel cost of a trip', 'ガソリン代'), tr('t.distance-distance-per-liter.d98451', 'distance ÷ distance per liter × price of 1 liter', '走る距離 ÷ 1 L で走る距離 × 1 L の値段'), '150 / 15 × □',
+      'fuel cost|gas cost|gas mileage|petrol|gasoline|ガソリン|燃料代|spritkosten|benzinkosten|tankkosten|gasolina|combustible|essence|carburant|benzina|carburante|combustível|bensin|biaya bahan bakar|기름값|주유비|유류비|휘발유|油錢|油費|加油'],
+    ['burn', tr('t.calories-burned.a4b131', 'Calories burned', '消費カロリー'), tr('t.mets-weight-kg-hours-walking.195e58', 'METs × weight (kg) × hours (walking: about 3 METs)', 'METs × 体重（kg）× 時間（歩く：約 3 METs）'), '3 × 60 × 0.5',
+      'calories burned|burn calories|exercise calories|mets|消費カロリー|カロリー消費|運動カロリー|kalorienverbrauch|calorías quemadas|calories brûlées|calorie bruciate|calorias gastas|calorias queimadas|kalori terbakar|칼로리 소모|소모 칼로리|칼로리소모|소비 칼로리|消耗熱量|卡路里消耗|消耗卡路里'],
+    ['steps', tr('t.distance-from-steps.1ca419', 'Distance from steps', '歩数から距離'), tr('t.steps-length-of-a-step.d385ee', 'steps × length of a step', '歩数 × 歩幅'), '8000 × 0.7 m to km',
+      'steps|step count|歩数|歩幅|万歩計|schritte|pasos|nombre de pas|passi|passos|langkah|걸음|보폭|만보|步數|步幅'],
+    ['paint', tr('t.paint-needed.bfdbdf', 'Paint needed', 'ペンキの量'), tr('t.area-m-area-painted-by-1.9472b4', 'area (m²) ÷ area painted by 1 liter × coats', '塗る面積（m²）÷ 1 L で塗れる面積 × 塗る回数'), '40 / 6 × 2',
+      'paint|ペンキ|塗料|塗装|wandfarbe|streichen|pintura|peinture|vernice|tinta de parede|tinteggiare|cat tembok|페인트|도료|油漆'],
+    ['gpa', tr('t.weighted-average-of-grades.98daf9', 'Weighted average of grades (GPA)', '成績の加重平均（GPA）'), tr('t.grade-credits-added-up.b51c2a', '(grade × credits, added up) ÷ credits in all', '（評価 × 単位数 の合計）÷ 単位数の合計'), '(4 × 2 + 3 × 3) / (2 + 3)',
+      'gpa|grade point|weighted average|加重平均|評定平均|notendurchschnitt|promedio ponderado|moyenne pondérée|media ponderata|média ponderada|ipk|rata-rata tertimbang|학점|가중 평균|가중평균|學分|加權平均|績點']
+  ];
+  function typedForms(q, matches, tools) {
+    const said = toolNorm(q).replace(/['’]/g, ' '), at = (w) => (/^[\p{Script=Latin}\d\s-]+$/u.test(w) ? (' ' + said + ' ').includes(' ' + w + ' ') : said.includes(w));
+    const hit = TYPED_FORMS().filter(([, name, note, , words]) => (tools ? words.split('|').some((w) => toolNorm(w) === toolNorm(q)) : matches(['', '', '', name, note, words], q) || words.split('|').some((w) => at(toolNorm(w)))));
+    if (!hit.length) return null;
+    return el('div', { class: 'card typed-forms' }, el('div', { class: 'form-hint', text: tr('t.it-can-be-typed-a-tap-puts.9bb38b', 'It can be typed. A tap puts this in the input field; change the numbers to yours:', '式で計算できます。押すと入力欄に入るので、数を自分の値に変えてください：') }),
+      ...hit.slice(0, 4).map(([id, name, note, expr]) => tapButton({ class: 'ex-row', 'data-form': id }, () => useExample(expr.replace(/□$/, '')))
+        .appendChild(el('span', { class: 'ex-note', text: name })).parentNode.appendChild(el('span', { class: 'mono ex-expr', text: toDisplay(expr) })).parentNode.appendChild(el('span', { class: 'ex-note', text: note })).parentNode));
+  }

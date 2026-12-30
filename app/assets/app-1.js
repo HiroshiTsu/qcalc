@@ -16247,7 +16247,6 @@
     if (/[+−-]/.test(s) && /[×*÷]/.test(s)) return 'order';
     return null;
   }
-
   // ---------------------------------------------------------------- lists
   // "Lists" (1.12.0): the functions, the units and currencies, the constants and the user's own
   // variables and functions, as four tabs above each of the four lists; the last tab used opens.
