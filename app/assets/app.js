@@ -30140,6 +30140,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
   }
   function simpleTool(id, title, spec) {
+    // ((2.5.0, T-1) the buttons of the words of a box (円 万 億, % 割) are shown for the box being typed in only: the answer was under the screen (5 rows of
+    // buttons). The box tapped stays where it is on the screen: what is opened and closed above it is scrolled away, and where there is
+    // nothing to scroll, the room of the buttons closed is kept, empty, until the next box or until no box is typed in
+    function showUnits(body, row, inp) {
+      if (row.classList.contains('units-on')) return;
+      const was = Array.from(body.querySelectorAll('.units-on, .units-room')), top = () => inp.getBoundingClientRect().top, y = top(), at = body.scrollTop;
+      for (const r of was) r.classList.remove('units-on', 'units-room');
+      row.classList.add('units-on');
+      body.scrollTop += top() - y;
+      if (Math.abs(top() - y) < 1) return;
+      for (const r of was) r.classList.add('units-room');
+      body.scrollTop = at;
+      body.scrollTop += top() - y;
+    }
     const p = panel(id, title, (p) => {
       // ((2.1.0, fix/tool-numbers, B-10 A03) kept with the number format they were typed in (f), and read in that of now
       toolFresh.delete(id);
@@ -30179,7 +30193,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = f.area ? el('textarea', { rows: 4, inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), 'aria-label': f.label }) : el('input', { inputmode: f.kind === 'date' || f.kind === 'time' ? 'text' : 'decimal', type: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), value: typeof saved[f.k] === 'string' ? saved[f.k] : decSign(typeof f.def === 'function' ? f.def() : f.def || ''), 'aria-label': f.label });
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
-        inp.addEventListener('focus', () => inp.select()); // (F, task 3: a value is replaced by typing, as in the shapes)
+        inp.addEventListener('focus', () => { inp.select(); showUnits(p.body, row, inp); }); // (F, task 3: a value is replaced by typing, as in the shapes)
+        inp.addEventListener('blur', () => setTimeout(() => { if (!document.activeElement.closest('[data-k]')) for (const r of p.body.querySelectorAll('.units-room')) r.classList.remove('units-room'); }, 250));
         inputs[f.k] = inp;
         const row = el('label', { class: 'geo-size' + (f.area ? ' tool-area' : ''), 'data-k': f.k }, el('span', { class: 'geo-lbl', text: f.label }), inp);
         // ((2.2.0, D-053, the owner's choice of 12-15) the keyboard of a box is for numbers (inputmode decimal): 割, 円, 万 and 億 could
@@ -30452,12 +30467,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const unitWord = () => (MONEY().cur === 'JPY' ? tr('t.x.da39a3', '', '円') : '');
 
   // ((2.2.0, D-053) the words a box may end with, as buttons beside it (QalcCore.numbers.POLICY): a sum of money 円 (yen only), 万 and
-  // 億; a rate % and 割; a count 万. In Japanese only, but % in every language (割, 万, 億 and 円 are Japanese)
+  // 億; a rate % and 割; a number of shares 万 (a count, of years or people: none, 2.5.0, T-1; 1.5万 typed is read). In Japanese only, but % in every language (割, 万, 億 and 円 are Japanese)
   function unitButtons(policy) {
     if (!policy) return [];
     const ja = LANG === 'ja', out = [];
     if (policy.currency && ja && MONEY().cur === 'JPY' && !policy.percent) out.push('円');
-    if (policy.bigWords && ja && !policy.percent) out.push('万');
+    if (policy.bigWords && (policy.currency || policy.shares) && ja && !policy.percent) out.push('万');
     if (policy.bigWords && policy.currency && ja) out.push('億');
     if (policy.percent) { out.push('%'); if (ja) out.push('割'); }
     return out;

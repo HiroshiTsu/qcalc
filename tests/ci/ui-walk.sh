@@ -110,6 +110,8 @@ ui tools240
 ui reviewgraph240
 # ((2.4.0, Q-4) the regressions of y far larger than its differences: the prediction and the equation of the history)
 ui statslarge240
+# ((2.5.0, T-1, D-244 no. 9) the buttons 円 万 億, % 割 of the box being typed in only)
+ui toolunits250
 run signs node tests/ci/counted.mjs tests/symbols/dict-examples.mjs "$BASE"
 # ((2.3.2) no job had run these: the tools of IT beside the app (shortest paths, floating point, and values at random worked out by Python), the examples of the dictionary of signs)
 run itgraph node tests/ci/counted.mjs tests/it-review/graph.cjs
