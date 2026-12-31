@@ -3431,7 +3431,7 @@
     return s;
   }
   window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
-    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop };
+    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
     const x = String(t).replace(/^[\r\n]+|[\r\n]+$/g, '');
