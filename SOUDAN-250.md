@@ -278,3 +278,13 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 | QCalc実装2 | feature/ts7-tools | build-core.mjs・core/tools・core/test・tests/refactor を TypeScript 7 に。6.0.3 をなくす。作った qalc-core.js などが 1 バイトも変わらない事 |
 | QCalc実装3 | spike/occt-8 | occt-import-js を Open CASCADE 8.0.2 で組み立て直す PoC。結果は handoff/poc/occt-8/ |
 - 確かめる道具：package.json、app/build.gradle、build.gradle、gradle-wrapper、fetch-sources.sh、build-giac.sh、ziglang、.github の actions、licenses.js の版を読み、npm・Google Maven・Maven Central・GitHub・Gradle の最新の安定版と比べて表に出す。古い物があれば終了コード 1、つながらなくて確かめられない物は「未確認」と書いて 2。ふだんの check には入れず（外の都合で赤くなるため）、AAB を作る前に手で流す。
+
+# 実装8：サイトを 2.5.1 に合わせた（12-31 10:35、docs/site-251 = 520321220、基点 8dc3c7802）
+
+- **説明書の PDF 10 言語**：全部「版 2.5.1 · 2026-12-31」。ja 134、en 140、de 149、es 148、fr 149、ko 125、zh-TW 123、it 143、pt-BR 148、id 146 ページ。どれも写真 25 枚。
+- **写真**：2.5.1 で 250 枚を試しに撮り、前と違う 130 枚だけ入れ替えた。全言語で変わったのは main、history、settings、modes、fieldkeys、form、price、loan、themes。
+- **design/04-user-manual(-en).pdf**：上の ja・en の PDF と同じ物。
+- **docs/index.html、README（英・日）、docs/icon-512.png**：main にある今の物を土台にした（main の直しは消していない）。足した事：キーを隠す、f(x) = で関数を決める、記号を名前で探す、設定の検索、スマホのキーボードの上の列、広い履歴、KaTeX 0.19.5、操作マニュアルは 2.5.1。サイトの頭に「2.5 の新しいこと」を英・日で足した。
+- **manual/shots.js**：積分のフォームの写真が、答えの出る速さで言語ごとに違っていたので、答えを待って上端に戻してから撮る様にした。app/ と manual/src は変えていない。
+- **合わせてほしい所（レビュー担当）**：① README の設計書の行は「第 19 版、2.0.0」のまま（PDF がまだ第 19 版なので）。第 20 版の PDF を入れる時に、README.md・README.ja.md の 1 行ずつを直す。② design/README.md の 04 の行は「2.0.0、116／120 ページ」のまま。今は 2.5.1、ja 134／en 140 ページ。③ main とこの枝は歴史がつながっていないので、普通のマージはできない。前の版と同じやり方で main に入れる。
+- 確かめた物：build.py --check、PDF の版・ページ・写真の数、変わった写真は 6 種類を全言語で目で見た。全体試験は流していない（app/ は同じ）。ここで止まる。
