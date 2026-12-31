@@ -17,7 +17,7 @@ function idOf(en) {
 
 // ID → English of the calls of a checkout (root: the folder of the repository)
 function catalog(root) {
-  const ts = require(path.join(path.resolve(root), 'node_modules', 'typescript'));
+  const ts = require('../../core/tools/ts.mjs').default;
   const ID = /^t\.[a-z0-9-]+\.[0-9a-f]{6}$/, out = new Map();
   const text = (n) => (!n ? null : ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text : ts.isParenthesizedExpression(n) ? text(n.expression)
     : ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken ? ((a, b) => (a === null || b === null ? null : a + b))(text(n.left), text(n.right)) : null);

@@ -5,10 +5,9 @@
 //   · a name of app-1.js in app-2.js is the same thing: a const or a function is handed over, a let is read and written where it is (_$.name);
 //   · a function of app-2.js called before it is there waits for it (const LATER in 0580-boot.js: there); taps on anything but the keys wait too, and no expression is worked out before.
 // Written and checked by core/tools/build-app.mjs.
-import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const ts = createRequire(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json'))('typescript');
+import ts from './ts.mjs';
 /** The parts that wait. */
 export const LATER = /^0(?:18|19|2\d|3[0-7]|44|46|47|48|49)\d?/;
 /** Names of those parts that the first screen, or typing, reads at once: they stay in app-1.js, with what they use. */
@@ -18,9 +17,7 @@ const MARK = 'const LATER = null;';
 
 /** text: app.js; partOf(line): the part a line (from 1) is in. */
 export function split(text, partOf) {
-  const sf = ts.createSourceFile('/app.js', text, ts.ScriptTarget.ES2023, true, ts.ScriptKind.JS), stop = (m) => { throw new Error('split-start: ' + m); };
-  const host = ts.createCompilerHost({}); host.getSourceFile = (n) => (n === '/app.js' ? sf : undefined); host.fileExists = (n) => n === '/app.js';
-  const ck = ts.createProgram(['/app.js'], { allowJs: true, noLib: true, noResolve: true, target: ts.ScriptTarget.ES2023 }, host).getTypeChecker();
+  const { sf, symbolOf, valueOf, declOf } = ts.scriptNames(text), stop = (m) => { throw new Error('split-start: ' + m); };
   let start = null;
   (function find(n) { if (start) return; if (ts.isFunctionExpression(n) && n.name && n.name.text === 'start') { start = n; return; } ts.forEachChild(n, find); })(sf);
   if (!start) stop('no function start() in app.js');
@@ -31,7 +28,7 @@ export function split(text, partOf) {
   let around = start.parent; while (around && !(ts.isBlock(around) && ts.isFunctionLike(around.parent))) around = around.parent;
   const outer = around ? [...around.statements].filter((st) => !(st.pos <= start.pos && start.end <= st.end)) : [];
   for (const st of outer.concat([...list])) {
-    const add = (id, kind) => { const d = { name: id.text, kind, st, id }; names.set(ck.getSymbolAtLocation(id), d); if (byName.has(id.text)) stop('two of ' + id.text); byName.set(id.text, d); };
+    const add = (id, kind) => { const d = { name: id.text, kind, st, id }; names.set(symbolOf(id), d); if (byName.has(id.text)) stop('two of ' + id.text); byName.set(id.text, d); };
     if (ts.isFunctionDeclaration(st)) add(st.name, 'fn');
     else if (ts.isClassDeclaration(st)) add(st.name, 'const');
     else if (ts.isVariableStatement(st)) for (const d of st.declarationList.declarations) (function each(n) { if (ts.isIdentifier(n)) add(n, st.declarationList.flags & ts.NodeFlags.Let ? 'let' : d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)) ? 'fn' : 'const'); else for (const e of n.elements) if (e.name) each(e.name); })(d.name);
@@ -40,7 +37,7 @@ export function split(text, partOf) {
   for (const st of list) {
     const u = []; uses.set(st, u);
     (function walk(n) {
-      if (ts.isIdentifier(n)) { const short = n.parent && ts.isShorthandPropertyAssignment(n.parent) && n.parent.name === n, y = short ? ck.getShorthandAssignmentValueSymbol(n.parent) : ck.getSymbolAtLocation(n), d = names.get(y); if (d && d.id !== n) u.push({ d, n, short }); else if (!d && y && y.valueDeclaration && (ts.isVariableDeclaration(y.valueDeclaration) || ts.isFunctionDeclaration(y.valueDeclaration) || ts.isBindingElement(y.valueDeclaration)) && late(st) && !(y.valueDeclaration.pos >= st.pos && y.valueDeclaration.end <= st.end) && y.valueDeclaration.getSourceFile() === sf) stop(n.text + ' in line ' + lineAt(n.getStart(sf)) + ' is no name of start() nor of the function around it'); }
+      if (ts.isIdentifier(n)) { const short = n.parent && ts.isShorthandPropertyAssignment(n.parent) && n.parent.name === n, y = short ? valueOf(n.parent) : symbolOf(n), d = names.get(y); if (d && d.id !== n) u.push({ d, n, short }); else if (!d && y && late(st)) { const v = declOf(y); if (v && (ts.isVariableDeclaration(v) || ts.isFunctionDeclaration(v) || ts.isBindingElement(v)) && !(v.pos >= st.pos && v.end <= st.end)) stop(n.text + ' in line ' + lineAt(n.getStart(sf)) + ' is no name of start() nor of the function around it'); } }
       ts.forEachChild(n, walk);
     })(st);
   }

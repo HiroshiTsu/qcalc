@@ -1,6 +1,6 @@
 // Builds app/assets/qalc-core.js from the TypeScript of core/src (refactor/pilot-price-split, 12-15, D-046, design-review-5 §3 #3).
 // 1. tsc (the pinned version of package.json, the options of tsconfig.json) writes each module as JavaScript, in memory;
-// 2. a transformer added to tsc's own emit (on the syntax tree, not on the text: ChatGPT's review of 12-15 【3】) makes each module the
+// 2. each module's JavaScript, read as a syntax tree (its places, not a search in the text: ChatGPT's review of 12-15 【3】), is made the
 //    body of a classic script: "export function" and "export const" lose "export" (their names are kept), a named import of another
 //    module of core/src becomes "var n = core.<module>.n"; anything else (export default, export { }, a namespace or side-effect import,
 //    an import of something outside core/src) stops the build;
@@ -15,81 +15,70 @@
 // first screen is there (page/app/0580-boot.js). They may import the others; no other may import one of them)
 // Usage: node core/build-core.mjs            write app/assets/qalc-core.js, qalc-voice.js, qalc-words.js and qalc-phrases.js
 //        node core/build-core.mjs --check    exit 1 when a committed file is not what tsc gives now (CI)
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import ts from './tools/ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
-const ts = createRequire(join(repo, 'package.json'))('typescript');
 // (four scripts, so that each stays small, and each needs those before it: the LaTeX of the textbook input and the gate, what is said, the words of the ten languages and the unit an answer is shown in, the ways of saying a sum and the questions of every day)
 const LATER = [['qalc-tex.js', ['texread', 'evidence']], ['qalc-voice.js', ['voice', 'spoken']], ['qalc-words.js', ['localwords', 'answerunit', 'sides']], ['qalc-phrases.js', ['asform', 'phrases']]], WAITS = LATER.flatMap(([, l]) => l), OUT = (name) => join(repo, 'app', 'assets', name);
 const CHECK = process.argv.includes('--check');
 const fail = (msg) => { console.error('build-core: ' + msg); process.exit(1); };
 
 // 1. tsc, in memory
-const cfg = ts.getParsedCommandLineOfConfigFile(join(repo, 'tsconfig.json'), {}, Object.assign({}, ts.sys, { onUnRecoverableConfigFileDiagnostic: (d) => fail(ts.flattenDiagnosticMessageText(d.messageText, '\n')) }));
 const src = join(here, 'src');
 const files = readdirSync(src).filter((f) => f.endsWith('.ts')).sort().map((f) => join(src, f));
-const options = Object.assign({}, cfg.options, { noEmit: false, outDir: join(here, '.out'), rootDir: src, declaration: false, sourceMap: false, removeComments: true });
-const program = ts.createProgram(files, options);
-const diags = ts.getPreEmitDiagnostics(program);
-if (diags.length) fail(ts.formatDiagnostics(diags, { getCanonicalFileName: (f) => f, getCurrentDirectory: () => repo, getNewLine: () => '\n' }));
+const program = ts.compile(join(repo, 'tsconfig.json'), files, { noEmit: false, outDir: join(here, '.out'), rootDir: src, declaration: false, sourceMap: false, removeComments: true });
+if (program.errors.length) fail(program.text(program.errors));
 const emitted = new Map(), deps = new Map(), names = new Map();
 const modOf = (f) => basename(f).replace(/\.[cm]?[jt]s$/, '');
 const mods = files.map(modOf).sort();
 // ((R3) the name of a module is the name of its namespace, window.QalcCore.<name>: one word, so that the script is valid)
 for (const m of mods) if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(m)) fail('core/src/' + m + '.ts: the name of a module must be one word (letters, digits, _)');
-// (for the messages: a node made by tsc's transformers may have no place in the source)
-const textOf = (sf, n) => { try { return n.getText(sf).split('\n')[0]; } catch (e) { return ts.SyntaxKind[n.kind]; } };
-const what = (sf, n) => { let at = ''; try { at = ':' + (sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1); } catch (e) { at = ''; } return 'core/src/' + modOf(sf.fileName) + '.ts' + at + ': '; };
-// the transformer runs after tsc's own ones (types erased, imports used only as types gone), on each module's JavaScript
-const classic = (context) => (sf) => {
-  const f = context.factory, mod = modOf(sf.fileName), uses = [], exported = [];
-  const noExport = (mods0) => (mods0 || []).filter((m) => m.kind !== ts.SyntaxKind.ExportKeyword);
-  const isExport = (n) => ts.canHaveModifiers(n) && (ts.getModifiers(n) || []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
-  const statements = sf.statements.map((n) => {
+// 2. on the tree of each module's JavaScript (types erased, imports used only as types gone): the statements that import or export are changed at their places in the text; nothing else is
+// ((2.5.2, D-256) TypeScript 7 takes no transformer into its emit, as 6.0.3 did; the scripts are the same, byte by byte)
+const classic = (mod, text) => {
+  const sf = ts.createSourceFile(mod + '.js', text, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS), uses = [], exported = [], K = ts.SyntaxKind;
+  const head = (n) => n.getText(sf).split('\n')[0];
+  // (for the messages: the line of the source that begins as the statement does; the JavaScript has other lines)
+  const same = (t) => t.replace(/\.[jt]s\b|["';\s]/g, ''), what = (n) => { const h = same(head(n)).slice(0, 24), at = readFileSync(join(src, mod + '.ts'), 'utf8').split('\n').findIndex((l) => same(l).startsWith(h)); return 'core/src/' + mod + '.ts' + (at < 0 ? '' : ':' + (at + 1)) + ': '; };
+  let out = '', from = 0;
+  const put = (a, b, t) => { out += text.slice(from, a) + t; from = b; };
+  const drop = (n) => put(n.getStart(sf), n.getEnd() + (text[n.getEnd()] === '\n' ? 1 : 0), ''); // (the statement and the end of its line)
+  for (const n of sf.statements) {
     if (ts.isImportDeclaration(n)) {
       const spec = ts.isStringLiteral(n.moduleSpecifier) ? n.moduleSpecifier.text : '';
       const m = /^\.\/([A-Za-z]\w*)\.[jt]s$/.exec(spec), c = n.importClause;
-      if (!m || !mods.includes(m[1]) || m[1] === mod) fail(what(sf, n) + 'imports "' + spec + '", not another module of core/src');
-      if (!c || c.name || !c.namedBindings || !ts.isNamedImports(c.namedBindings) || c.isTypeOnly) fail(what(sf, n) + 'only named imports are allowed: ' + textOf(sf, n));
+      if (!m || !mods.includes(m[1]) || m[1] === mod) fail(what(n) + 'imports "' + spec + '", not another module of core/src');
+      if (!c || c.name || !c.namedBindings || !ts.isNamedImports(c.namedBindings)) fail(what(n) + 'only named imports are allowed: ' + head(n));
       uses.push(m[1]);
-      const decls = c.namedBindings.elements.map((e) => {
-        if (e.isTypeOnly) return null;
-        const from = (e.propertyName || e.name).text;
-        return f.createVariableDeclaration(e.name.text, undefined, undefined, f.createPropertyAccessExpression(f.createPropertyAccessExpression(f.createIdentifier('core'), m[1]), from));
-      }).filter(Boolean);
-      // the new statement takes the import's place in the source, so the comments before it are kept
-      if (!decls.length) return f.createNotEmittedStatement(n);
-      return ts.setOriginalNode(ts.setTextRange(f.createVariableStatement(undefined, f.createVariableDeclarationList(decls, ts.NodeFlags.None)), n), n);
+      const l = Array.from(c.namedBindings.elements, (e) => e.name.text + ' = core.' + m[1] + '.' + (e.propertyName || e.name).text);
+      if (l.length) put(n.getStart(sf), n.getEnd(), 'var ' + l.join(', ') + ';'); else drop(n);
+      continue;
     }
     if (ts.isExportDeclaration(n)) {
-      if (!n.moduleSpecifier && !n.isTypeOnly && n.exportClause && ts.isNamedExports(n.exportClause) && n.exportClause.elements.length === 0) return f.createNotEmittedStatement(n);
-      fail(what(sf, n) + 'an export that is not allowed: ' + textOf(sf, n));
+      if (!n.moduleSpecifier && n.exportClause && ts.isNamedExports(n.exportClause) && n.exportClause.elements.length === 0) { drop(n); continue; }
+      fail(what(n) + 'an export that is not allowed: ' + head(n));
     }
-    if (ts.isExportAssignment(n)) fail(what(sf, n) + 'export default / export = is not allowed');
-    if (!isExport(n)) return n;
-    if ((ts.getModifiers(n) || []).some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) fail(what(sf, n) + 'export default is not allowed');
-    if (ts.isFunctionDeclaration(n) && n.name) {
-      exported.push(n.name.text);
-      return f.updateFunctionDeclaration(n, noExport(n.modifiers), n.asteriskToken, n.name, n.typeParameters, n.parameters, n.type, n.body);
-    }
-    if (ts.isVariableStatement(n) && (n.declarationList.flags & ts.NodeFlags.Const)) {
-      for (const d of n.declarationList.declarations) { if (!ts.isIdentifier(d.name)) fail(what(sf, n) + 'export const with a pattern is not allowed'); exported.push(d.name.text); }
-      return f.updateVariableStatement(n, noExport(n.modifiers), n.declarationList);
-    }
-    fail(what(sf, n) + 'only export function and export const are allowed: ' + textOf(sf, n));
-  }).filter(Boolean);
+    if (ts.isExportAssignment(n)) fail(what(n) + 'export default / export = is not allowed');
+    const mark = (ts.getModifiers(n) || []).find((m) => m.kind === K.ExportKeyword);
+    if (!mark) continue;
+    if (ts.getModifiers(n).some((m) => m.kind === K.DefaultKeyword)) fail(what(n) + 'export default is not allowed');
+    if (ts.isFunctionDeclaration(n) && n.name) exported.push(n.name.text);
+    else if (ts.isVariableStatement(n) && (n.declarationList.flags & ts.NodeFlags.Const)) {
+      for (const d of n.declarationList.declarations) { if (!ts.isIdentifier(d.name)) fail(what(n) + 'export const with a pattern is not allowed'); exported.push(d.name.text); }
+    } else fail(what(n) + 'only export function and export const are allowed: ' + head(n));
+    put(mark.getStart(sf), mark.getEnd() + 1, '');
+  }
   deps.set(mod, uses); names.set(mod, exported);
-  // the list keeps its place in the source too: the comment at the head of a file (detached by a blank line) is placed by it
-  return f.updateSourceFile(sf, ts.setTextRange(f.createNodeArray(statements), sf.statements));
+  return out + text.slice(from);
 };
-const res = program.emit(undefined, (name, text) => { if (name.endsWith('.js')) emitted.set(basename(name, '.js'), text.replace(/\r\n/g, '\n').replace(/^ +/gm, '').trimEnd()); }, undefined, false, { after: [classic] });
-if (res.emitSkipped) fail('tsc did not emit');
-if (res.diagnostics.length) fail(ts.formatDiagnostics(res.diagnostics, { getCanonicalFileName: (f) => f, getCurrentDirectory: () => repo, getNewLine: () => '\n' }));
+const res = program.emit();
+if (!res.ok) fail('tsc did not emit\n' + program.text(res.errors));
+for (const [name, text] of res.out) if (name.endsWith('.js')) emitted.set(modOf(name), classic(modOf(name), text.replace(/\r\n/g, '\n')).replace(/^ +/gm, '').trimEnd());
 for (const m of mods) if (!emitted.has(m) || !names.has(m)) fail('core/src/' + m + '.ts was not emitted');
 
 // 3. the modules wrapped, in the order of their imports
@@ -99,7 +88,7 @@ for (const m of mods) visit(m, []);
 for (const m of WAITS) if (!mods.includes(m)) fail('no core/src/' + m + '.ts (WAITS)');
 for (const m of mods) for (const d of deps.get(m)) if (WAITS.includes(d) && !WAITS.includes(m)) fail('core/src/' + m + '.ts imports ' + d + ', which is in a script that waits (qalc-tex.js, qalc-voice.js, qalc-words.js, qalc-phrases.js)');
 for (const [i, [, l]] of LATER.entries()) for (const m of l) for (const d of deps.get(m)) if (LATER.slice(i + 1).some(([, x]) => x.includes(d))) fail('core/src/' + m + '.ts imports ' + d + ', which is in a script after it');
-const version = JSON.parse(readFileSync(join(repo, 'node_modules', 'typescript', 'package.json'), 'utf8')).version;
+const version = ts.version;
 const script = (name, list, core) => {
 const quoted = ['// GENERATED by core/build-core.mjs from core/src/*.ts (TypeScript ' + version + '): do not edit. Change the .ts and run: npm run build:core',
   '(function () {', "'use strict';", core]

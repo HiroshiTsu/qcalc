@@ -5,29 +5,23 @@
 // Usage: node core/tools/types.mjs            check against the limit; exit 1 when the count went up
 //        node core/tools/types.mjs --update   write the count of now as the limit (only when it did not go up)
 //        node core/tools/types.mjs --list     the errors, one a line (file:line:column TSnnnn message)
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from './ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = process.env.QCALC_REPO || join(here, '..', '..');
-const ts = createRequire(join(here, '..', '..', 'package.json'))('typescript');
 const LIMITS = join(here, 'types-limits.json');
 const args = process.argv.slice(2);
 
-const cfgFile = join(repo, 'tsconfig.page.json');
-const cfg = ts.readConfigFile(cfgFile, ts.sys.readFile);
-if (cfg.error) { console.error(ts.flattenDiagnosticMessageText(cfg.error.messageText, '\n')); process.exit(1); }
-const parsed = ts.parseJsonConfigFileContent(cfg.config, ts.sys, repo);
-const program = ts.createProgram(parsed.fileNames, parsed.options);
+const program = ts.compile(join(repo, 'tsconfig.page.json'));
 // (the core's sources are read for their types only: they are checked by npm run typecheck with the strict options of tsconfig.json; with
 // the lenient options here, a narrowing they rely on (ok: true | false) is not made, so their diagnostics here are not counted)
-const diags = ts.getPreEmitDiagnostics(program).filter((d) => d.category === ts.DiagnosticCategory.Error && !(d.file && /[\\/]core[\\/]src[\\/]/.test(d.file.fileName)));
+const diags = program.errors.filter((d) => !/[\\/]core[\\/]src[\\/]/.test(d.fileName || ''));
 const rows = diags.map((d) => {
-  const f = d.file ? relative(repo, d.file.fileName) : '(config)';
-  const pos = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start) : { line: -1, character: -1 };
-  return { file: f, line: pos.line + 1, col: pos.character + 1, code: 'TS' + d.code, text: ts.flattenDiagnosticMessageText(d.messageText, ' ') };
+  const at = d.startPosition || { line: -1, character: -1 };
+  return { file: d.fileName ? relative(repo, d.fileName) : '(config)', line: at.line + 1, col: at.character + 1, code: 'TS' + d.code, text: ts.flattenDiagnosticMessageText(d, ' ') };
 });
 const byFile = {};
 for (const r of rows) byFile[r.file] = (byFile[r.file] || 0) + 1;

@@ -12,7 +12,7 @@ if (!process.argv[3]) { console.log('usage: node tests/refactor/i18n-ids.cjs <ch
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const ts = require(path.join(__dirname, '..', '..', 'node_modules', 'typescript'));
+const ts = require('../../core/tools/ts.mjs').default;
 
 const ID = /^t\.[a-z0-9-]+\.[0-9a-f]{6}$/;
 const LANGS = ['de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW'];

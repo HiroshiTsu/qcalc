@@ -50,15 +50,14 @@
 //        node core/tools/ratchet.mjs --update   write the counts of now as the new limits (only when none went up; the first time, when
 //                                               there is no limits file, any count but syntax)
 //        node core/tools/ratchet.mjs --list numbers app.js   the places counted, one a line (to choose what to move next)
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import ts from './ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = process.env.QCALC_REPO || join(here, '..', '..');
-const ts = createRequire(join(here, '..', '..', 'package.json'))('typescript');
 const ASSETS = join(repo, 'app', 'assets');
 const LIMITS = join(here, 'ratchet-limits.json');
 const args = process.argv.slice(2);

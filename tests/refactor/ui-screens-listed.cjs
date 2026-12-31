@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const { treeOf } = require('../lib/tree.cjs');
 const repo = treeOf(process.argv[2]).root;
-const ts = require('typescript');
+const ts = require('../../core/tools/ts.mjs').default;
 // (the list of the screens needs no browser here: playwright is not installed where this runs)
 const Module = require('module'), load = Module._load;
 Module._load = function (id, ...a) { return id === 'playwright' ? { chromium: {} } : load.call(this, id, ...a); };

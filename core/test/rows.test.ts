@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import ts from '../tools/ts.mjs';
 import { ROW_FIELDS, EDIT_KEYS, FILE_COLUMNS, FILE_KEY, TRANSIENT, ROW_KINDS, checkRow, lossOf, sameRow } from '../src/history.ts';
 import { PAGE_KEYS } from '../src/persist.ts';
 
@@ -15,7 +15,7 @@ const typeFields = (() => {
   let out: string[] = [];
   sf.forEachChild((n) => {
     if (ts.isTypeAliasDeclaration(n) && n.name.text === 'HistoryRow' && ts.isTypeLiteralNode(n.type))
-      out = n.type.members.map((m) => (m.name && ts.isIdentifier(m.name) ? m.name.text : '')).filter(Boolean);
+      out = n.type.members.map((m) => (ts.isPropertySignatureDeclaration(m) && ts.isIdentifier(m.name) ? m.name.text : '')).filter(Boolean);
   });
   return out;
 })();

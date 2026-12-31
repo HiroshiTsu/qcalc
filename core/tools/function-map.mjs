@@ -5,14 +5,13 @@
 // write; then the shared variables with how many functions read and write each (the counts of §5.1, kept by the ratchet in R2).
 // Usage: node core/tools/function-map.mjs            write handoff/refactor/function-map.md
 //        node core/tools/function-map.mjs --check    exit 1 when the committed map is not what app.js gives now (CI)
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from './ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
-const ts = createRequire(join(repo, 'package.json'))('typescript');
 // (start() of app.js: const start = (function start() {…}), compiled while it is read, item 46; before 2.3.2 a declaration)
 const startFn = (s) => { if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start') return s; if (!ts.isVariableStatement(s)) return null; let i = s.declarationList.declarations[0].initializer; while (i && ts.isParenthesizedExpression(i)) i = i.expression; return i && ts.isFunctionExpression(i) && i.name && i.name.text === 'start' ? i : null; };
 const OUT = join(repo, 'handoff', 'refactor', 'function-map.md');

@@ -90,7 +90,7 @@ test('RD03 files at random: given = drawn + said', () => {
 });
 
 test('RD04 no quiet way out of a reader', () => {
-  const ts = require('typescript'), READERS = { 'cadp.js': ['dxf', 'stl', 'obj', 'ply', 'fromOcct', 'solidLeft'], 'cad.js': ['readSvg', 'pathPts'] };
+  const ts = require('../../core/tools/ts.mjs').default, READERS = { 'cadp.js': ['dxf', 'stl', 'obj', 'ply', 'fromOcct', 'solidLeft'], 'cad.js': ['readSvg', 'pathPts'] };
   // (what counts as a word, or as drawing it: the calls after which a way out is no loss)
   const WORD = /^(say\.\w+|tooDeep|push|polyOut|polyOf|polyline|walk|item|inBox|visit)$/;
   const check = (file, text, names) => {

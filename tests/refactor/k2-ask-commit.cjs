@@ -15,7 +15,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const ts = require('typescript');
+const ts = require('../../core/tools/ts.mjs').default;
 const read = f => fs.readFileSync(f, 'utf8');
 const root = path.resolve('app/assets');
 const parts = fs.readdirSync('page/app').filter(f => f.endsWith('.js')).sort();

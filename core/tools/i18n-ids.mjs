@@ -12,14 +12,13 @@
 // Usage: node core/tools/i18n-ids.mjs           give an ID to every call and key that has none (again: nothing more to do)
 //        node core/tools/i18n-ids.mjs --check   exit 1 when a call or a key is left without its ID, or one ID has two English texts (CI)
 //        node core/tools/i18n-ids.mjs --id 'English'   the ID of a text
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import ts from './ts.mjs';
 
 const repo = process.env.QCALC_REPO || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ts = createRequire(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json'))('typescript');
 const ASSETS = join(repo, 'app', 'assets'), PARTS = join(repo, 'page', 'app');
 const CHECK = process.argv.includes('--check');
 export const ID_RE = /^t\.[a-z0-9-]+\.[0-9a-f]{6}$/;

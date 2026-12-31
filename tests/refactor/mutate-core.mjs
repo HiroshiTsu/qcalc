@@ -5,15 +5,14 @@
 // No library: a copy of core/ in a temporary folder (node_modules linked), node --test on each mutant, a few at a time.
 // Usage: node tests/refactor/mutate-core.mjs [--max N] [--jobs J] [--list]
 //   exit 0 only when every mutant is killed or is listed as equivalent below (with why)
-import { createRequire } from 'node:module';
 import { readdirSync, mkdtempSync, mkdirSync, cpSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import ts from '../../core/tools/ts.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
 // ((2.2.1 stage 4) --file x.ts: only the mutants of that file (to try the tests of one file here; CI runs them all)

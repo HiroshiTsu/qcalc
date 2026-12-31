@@ -4,7 +4,7 @@
 // test-cadfix200.js saw it, in the full test). Here every A.name of each script is among what its function gives, or put there by the script itself.
 //   node tests/refactor/api-given.cjs [TREE]
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), ts = require('typescript'), { root } = require('../lib/tree.cjs').treeOf(process.argv[2]);
+const fs = require('node:fs'), path = require('node:path'), ts = require('../../core/tools/ts.mjs').default, { root } = require('../lib/tree.cjs').treeOf(process.argv[2]);
 const A = path.join(root, 'app/assets'), P = path.join(root, 'page/app'), page = fs.readdirSync(P).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(P, f), 'utf8')).join('\n');
 const parse = (t) => ts.createSourceFile('x.js', t, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS), walk = (n, f) => { f(n); n.forEachChild((x) => walk(x, f)); };
 const given = {}, src = parse(page);

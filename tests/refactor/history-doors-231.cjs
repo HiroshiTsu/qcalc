@@ -9,7 +9,7 @@
 // Run from the QCalc repository root with Node 24: node --test tests/refactor/history-doors-231.cjs
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { test } = require('node:test'), assert = require('node:assert/strict');
-const ts = require(path.resolve('node_modules/typescript')), { treeOf } = require('../lib/tree.cjs');
+const ts = require('../../core/tools/ts.mjs').default, { treeOf } = require('../lib/tree.cjs');
 const text = fs.readFileSync(treeOf().at('app/assets/app.js'), 'utf8'), file = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true);
 // [function, call]: what has to stand before it there ('' with its reason: nothing new comes in)
 const DOORS = {

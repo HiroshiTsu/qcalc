@@ -42,7 +42,7 @@ function words(t) {
   return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was|does)\b|\\[sdwb][*+]|\\U\+|\\p\{|\p{L}__v?(?!\p{L})|^try\d |^minus-ten$|^[A-Z]{2,}(?:--| =)$/u.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
 }
 function corpus() {
-  const ts = require('typescript'), out = new Map();
+  const ts = require('../../core/tools/ts.mjs').default, out = new Map();
   const add = (t, from) => { t = String(t).trim(); if (words(t)) return; if (t && t.length <= 160 && !/[\n\r]/.test(t) && !out.has(t)) out.set(t, from); };
   const walk = (d) => {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {

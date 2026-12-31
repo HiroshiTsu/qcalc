@@ -9,7 +9,7 @@
 const path = require('node:path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const ts = require('typescript');
+const ts = require('../../core/tools/ts.mjs').default;
 const { treeOf } = require('../lib/tree.cjs');
 const { pageVm } = require('../lib/page-vm.cjs');
 const T = treeOf(), K = ts.SyntaxKind;
