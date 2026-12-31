@@ -3500,19 +3500,22 @@
       let bld = null, build = false, rxText = null;
       const buildBox = el('div'), testBox = el('div'), typeRow = el('div'), typeTests = el('div'), typeRow2 = el('div');
       const lookRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-write-it.341711', 'How to write it', '書き方') });
-      const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, T('t.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-kindc it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
+      const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, T('t.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
       const putBuild = (g, b) => { build = true; looks(); for (const x of [typeRow, typeTests, typeRow2]) x.hidden = true; buildBox.hidden = testBox.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
       function setBuild(on, g, b) {
         if (!on) { build = false; looks(); for (const x of [typeRow, typeTests, typeRow2]) x.hidden = false; buildBox.hidden = testBox.hidden = true; run(); return; }
         if (bld) { putBuild(g, b); return; }
         // (the strings tried so far: those that match now should, the others should not)
         const now = () => { try { const t = rxParse(inA.value); if (t.js) return null; const M = pikeCompile(t), l = inT.value.split('\n').filter((x) => x !== ''), y = l.map((x) => rxMatches(M, x, !find, 1).list.length > 0); return [l.filter((x, j) => y[j]).join('\n'), l.filter((x, j) => !y[j]).join('\n')]; } catch (e) { return null; } };
-        loadExt('it-rxb.js').then(() => loadExt('it-rxbui.js')).then(() => {
+        // (chosen twice while the files are read: made once)
+        const make = () => {
+          if (bld) { putBuild(g, b); return; }
           const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
-          bld = window.QIT._.rxb.mount({ find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = new Map(); run(); }, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
+          bld = window.QIT._.rxb.mount({ find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
           buildBox.append(bld.node); testBox.append(bld.tests); outs.push(...bld.outs);
           putBuild();
-        }).catch((e) => { msg.textContent = errText(e); });
+        };
+        loadExt('it-rxb.js').then(() => loadExt('it-rxbui.js')).then(make).catch((e) => { msg.textContent = errText(e); });
       }
       let rxGen = 0;
       const outs = [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut];
@@ -3527,7 +3530,7 @@
         if (build && bld.holding()) { bld.update(null); return; }
         try { L = build || rxText === inA.value ? { kind: 'rx', tree: rxParse(inA.value) } : readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
         // (what only the RegExp of the page matches: one job at a time, the builder's after the lines')
-        if (build && !L.tree.js) bld.update(L.tree);
+        if (build && !L.tree.js) bld.update(L.tree, () => gen === rxGen);
         try {
           if (L.kind === 'rx') {
             const tree = L.tree, parts = rxParts(tree), M = { G: tree.groups || 0, base: 2 * ((tree.groups || 0) + 1) };
@@ -3595,8 +3598,8 @@
             else {
               const wait = el('div', { class: 'it-note it-rxwait', text: T('t.matching-with-the-regexp-of.2a9dec', 'Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
               linesOut.append(wait);
-              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); if (build) bld.update(tree); }, (e) => {
-                if (gen === rxGen && !e.stale && build) bld.update(tree);
+              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); if (build) bld.update(tree, () => gen === rxGen); }, (e) => {
+                if (gen === rxGen && !e.stale && build) bld.update(tree, () => gen === rxGen);
                 if (gen !== rxGen || e.stale) return;
                 wait.remove();
                 linesOut.append(el('div', { class: 'it-note it-warn' + (e.timeout ? ' it-rxstop' : ''), role: 'alert', text: errText(e) }));

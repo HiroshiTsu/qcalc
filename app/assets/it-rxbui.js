@@ -19,7 +19,7 @@
   const maybe = (q) => q.min === 0 && q.max === 1;
   const single = (q) => maybe(q) || q.min === 1 && q.max === 1;
   const jaNames = (l) => andList(l.map((x) => (x === 'hira' ? T('t.hiragana.b5f4fa', 'hiragana', 'ひらがな') : x === 'kata' ? T('t.katakana.2a2106', 'katakana', 'カタカナ') : T('t.kanji.1577bb', 'kanji', '漢字'))));
-  const chars = (f) => { const a = Array.from(f), out = []; for (let i = 0; i < a.length; i++) { if (a[i + 1] === '-' && i + 2 < a.length && R.fromField(a.slice(i, i + 3).join('')).length === 1 && /[\p{L}\p{N}]/u.test(a[i])) { out.push(a[i] + '–' + a[i + 2]); i += 2; } else out.push(seen(a[i])); } return out.join(' '); };
+  const chars = (f) => { const a = Array.from(f), out = []; for (let i = 0; i < a.length; i++) { if (a[i + 1] === '-' && i + 2 < a.length && R.fromField(a.slice(i, i + 3).join('')).length === 1 && /[\p{L}\p{N}]/u.test(a[i])) { out.push(a[i] + '–' + a[i + 2]); i += 2; } else out.push(seen(a[i])); } return out.join(' '); }; // regex-ok: one character of a field
   function rangeWords(p) {
     const t = TF('t.a-number-from-to.520e3b', 'a number from {0} to {1}', '{0}〜{1} の数', p.lo, p.hi), w = String(p.hi).length;
     if (p.zero === 'no' || String(p.lo).length === w) return t;
@@ -106,7 +106,7 @@
   // ------------------------------------------------------------ the screen
   // api: { text(), set(text), hold(message), find(), setFind(b), save(), lines(list) }: the tool below
   R.mount = function (api, st) {
-    let m = null, open = null, undo = [], gen = 0, note = '', dirty = false;
+    let m = null, open = null, undo = [], note = '', dirty = false;
     const tap = (cls, text, f, o) => A.tapButton(Object.assign({ class: cls, type: 'button', text }, o || {}), f);
     const exprBox = el('div', { class: 'rxb-expr', role: 'group', 'aria-label': T('t.the-expression-part-by-part.a1be8f', 'The expression, part by part', '式（部品ごと）') });
     const sayBox = el('div', { class: 'rxb-say', 'aria-live': 'polite' });
@@ -250,7 +250,7 @@
         if (s.k === 'group' && !p.flags) {
           const cap = R.isCap(s.open);
           box.append(pick(T('t.take-it-out.56748a', 'Take it out', '取り出す'), [['no', T('t.no.fd1286', 'no', '取り出さない')], ['yes', T('t.yes-to-use-in-replacing.330a0d', 'yes, to use in replacing', '取り出して、置き換えなどで使う')]], cap ? 'yes' : 'no', (v) => chg(id, (x) => R.change(x, { open: v === 'yes' ? '(' : '(?:' }))));
-          if (cap) box.append(text(T('t.name-optional.9c9f03', 'Name (optional)', '名前（なくてもよい）'), R.nameOf(s.open), (v, inp) => { const x = v.trim(), ok = x === '' || /^[A-Za-z_]\w*$/.test(x); lack(ok ? '' : T('t.a-name-is-letters-digits-and.c3eca3', 'A name is letters, digits and _, a letter first', '名前は英字・数字・_ で、英字から始めてください')); if (ok) quiet(id, (y) => R.change(y, { open: x ? '(?<' + x + '>' : '(' }), inp); }, { ph: 'year' }));
+          if (cap) box.append(text(T('t.name-optional.9c9f03', 'Name (optional)', '名前（なくてもよい）'), R.nameOf(s.open), (v, inp) => { const x = v.trim(), ok = x === '' || /^[A-Za-z_]\w*$/.test(x); lack(ok ? '' : T('t.a-name-is-letters-digits-and.c3eca3', 'A name is letters, digits and _, a letter first', '名前は英字・数字・_ で、英字から始めてください')); if (ok) quiet(id, (y) => R.change(y, { open: x ? '(?<' + x + '>' : '(' }), inp); }, { ph: 'year' })); // regex-ok: the name of a group
         }
         if (s.k === 'group') box.append(list(s.inner, () => '', nums, depth + 1), adder(id));
         box.append(why);
@@ -286,8 +286,8 @@
       const c = R.check({ lead: '', trail: '', segs: f.segs });
       if (c.text === undefined) { madeBox.textContent = c.err ? errText(c.err) : ''; return; }
       if (load(c.text, 'edit')) { note = ''; draw(); api.setFind(false); api.set(c.text); }
-      const bad = linesOf(inN);
-      Promise.resolve(matchAll(c.tree, bad, false)).then((ok) => { const n = bad.filter((x, j) => ok[j]); madeBox.textContent = n.length ? TF('t.parts-were-made-but-they.420172', 'Parts were made, but they also match “{0}”, which should not match. Make a part narrower.', '部品を作りましたが、合ってはだめな「{0}」にも合います。どれかの部品をもっと狭くしてください。', seen(n[0])) : TF('t.parts-were-made-from.0b04ac', 'Parts were made from {0} examples.', '{0} 個の例から部品を作りました。', f.n); }, () => { madeBox.textContent = ''; });
+      const bad = linesOf(inN), current = () => !dirty && m && R.write(m) === c.text;
+      Promise.resolve(matchAll(c.tree, bad, false)).then((ok) => { if (!current()) return; const n = bad.filter((x, j) => ok[j]); madeBox.textContent = n.length ? TF('t.parts-were-made-but-they.420172', 'Parts were made, but they also match “{0}”, which should not match. Make a part narrower.', '部品を作りましたが、合ってはだめな「{0}」にも合います。どれかの部品をもっと狭くしてください。', seen(n[0])) : TF('t.parts-were-made-from.0b04ac', 'Parts were made from {0} examples.', '{0} 個の例から部品を作りました。', f.n); }, () => { if (current()) madeBox.textContent = ''; });
     };
     // whether each line matches; at once, or later by the RegExp of the page (look-around, back references)
     function matchAll(tree, lines, find) {
@@ -305,15 +305,16 @@
     }
     const mark = (ok) => el('span', { class: 'it-rxmark', 'aria-hidden': 'true', text: ok ? '✓' : '✗' });
     // what the expression gives: the examples, the edges, what often goes wrong
-    async function update(tree) {
-      const g = ++gen, find = api.find();
+    // (live: whether nothing was asked since)
+    async function update(tree, live) {
+      const find = api.find();
       for (const o of outs) o.textContent = '';
       if (!m || !m.segs.length || dirty) return;
       sayBox.textContent = sentence(m, find);
       const good = linesOf(inG), bad = linesOf(inN), all = good.concat(bad), cands = R.edges(m, tree);
       let ok, okE;
-      try { const r = matchAll(tree, all.concat(cands.map((c) => c.t)), find), v = Array.isArray(r) ? r : await r; ok = v.slice(0, all.length); okE = v.slice(all.length); } catch (e) { if (g === gen && !(e && e.stale)) sumBox.textContent = errText(e); return; }
-      if (g !== gen) return;
+      try { const r = matchAll(tree, all.concat(cands.map((c) => c.t)), find), v = Array.isArray(r) ? r : await r; ok = v.slice(0, all.length); okE = v.slice(all.length); } catch (e) { if (live() && !(e && e.stale)) sumBox.textContent = errText(e); return; }
+      if (!live()) return;
       const want = all.map((x, j) => j < good.length), wrong = all.filter((x, j) => ok[j] !== want[j]).length;
       sumBox.className = 'rxb-sum' + (all.length ? (wrong ? ' ng' : ' ok') : '');
       sumBox.textContent = !all.length ? T('t.write-examples-above-each-is.5270e0', 'Write examples above: each is checked at once.', '上に例を書くと、すぐに確かめます。') : wrong ? (wrong === 1 ? T('t.1-example-is-not-as-you-want.fe8bd6', '1 example is not as you want.', '1 個が思ったとおりではありません。') : TF('t.examples-are-not-as-you-want.48058f', '{0} examples are not as you want.', '{0} 個が思ったとおりではありません。', wrong)) : all.length === 1 ? T('t.the-example-is-as-you-want.16bdcf', 'The example is as you want.', '1 個、思ったとおりです。') : TF('t.all-examples-are-as-you-want.b5f0a1', 'All {0} examples are as you want.', '{0} 個とも、思ったとおりです。', all.length);

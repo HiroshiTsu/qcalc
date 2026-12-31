@@ -102,7 +102,7 @@
   const rangeOk = (p) => p.lo >= 0 && p.lo <= p.hi && p.hi <= LAST;
   const numText = (v, p) => { const w = String(p.hi).length, s = String(v); return p.zero === 'pad' ? s.padStart(w, '0') : s; };
   // the range that a node of digits alone is, by counting all it takes: { lo, hi, zero } or null
-  const seenRange = new Map();
+  const seenRange = new Map(); // cache-ok: a list of digits alone, which nothing else changes
   function lens(n) {
     if (n.t === 'set') return n.s.every(([a, b]) => a >= 48 && b <= 57) ? [1, 1] : null;
     if (n.t === 'grp') return n.kind ? null : lens(n.a);
@@ -142,7 +142,7 @@
   // (the character written, also under (?i), where the set has both cases: the one written is what its source says)
   const litCp = (n) => (n.wr !== undefined ? n.wr : n.s[0][0]);
   const seg = (k, base, more) => Object.assign({ id: ++ids, k, base, p: {}, q: NOQ(), ci: false, open: '', node: null }, more);
-  const OPEN = /^\((?:\?:|\?P?<[A-Za-z_]\w*>|\?'[A-Za-z_]\w*'|\?[ims]*(?:-[ims]*)?:)?/;
+  const OPEN = /^\((?:\?:|\?P?<[A-Za-z_]\w*>|\?'[A-Za-z_]\w*'|\?[ims]*(?:-[ims]*)?:)?/; // regex-ok: how a bracket of a regular expression opens
 
   function setKind(n, src) {
     let s = n.s;
@@ -306,9 +306,9 @@
   R.find = function (segs, id) { for (let i = 0; i < segs.length; i++) { if (segs[i].id === id) return { list: segs, i, s: segs[i] }; if (segs[i].inner) { const r = R.find(segs[i].inner, id); if (r) return r; } } return null; };
 
   // ------------------------------------------------------------ the groups that are kept: whose number is whose
-  const isCap = (open) => open === '(' || /^\(\?(?:P?<[A-Za-z_]|')/.test(open);
+  const isCap = (open) => open === '(' || /^\(\?(?:P?<[A-Za-z_]|')/.test(open); // regex-ok: how a bracket of a regular expression opens
   R.isCap = isCap;
-  R.nameOf = (open) => { const m = /^\(\?(?:P?<|')([A-Za-z_]\w*)[>']$/.exec(open); return m ? m[1] : ''; };
+  R.nameOf = (open) => { const m = /^\(\?(?:P?<|')([A-Za-z_]\w*)[>']$/.exec(open); return m ? m[1] : ''; }; // regex-ok: how a bracket of a regular expression opens
   function capKeys(segs, out) {
     for (const s of segs) {
       if (s.k === 'raw') { let n = 0; if (s.node) { const w = (x) => { if (!x) return; if (x.t === 'grp' && x.cap) n++; w(x.a); w(x.b); }; w(s.node); } for (let j = 0; j < n; j++) out.push(s.id + ':' + j); continue; }
