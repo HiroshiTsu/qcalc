@@ -3296,7 +3296,9 @@
   }
   // ---- the meaning of each part in words ("a digit, 3 times")
   function rxMean(n) {
-    const lst = (rs) => rs.slice(0, 6).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > 6 ? ', …' : '');
+    // ((2.6.0) the ranges first and up to 20 of them: [A-Za-z0-9._%+-] was “%, +, -, ., 0–9, A–Z, _, …”, its a–z left out)
+    const many = 20, wide1 = ([a, b]) => b > a + 1;
+    const lst = (rs) => [...rs.filter(wide1), ...rs.filter((r) => !wide1(r))].slice(0, many).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > many ? ', …' : '');
     switch (n.t) {
       case 'set': {
         if (n.ch !== undefined) return TF('t.x.3aa694', '“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '');
@@ -3345,11 +3347,13 @@
   }
   // ---- the railroad diagram: left to right, | as branches, * + as lines back, ? and * as a line over, the counts under; the parts in colours
   const rrW = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 13 : 7.6), 0);
-  function rrDiagram(tree, parts) {
+  // ((2.6.0, the owner's phone of 12-31 13:21) a diagram wider than the room goes on in the next row, as a line of text does: until 2.5.1
+  // what was past the edge was cut off and could not be reached. What is still wider (one long [ ]) is fitted and zoomed as the others are)
+  function rrDiagram(tree, parts, room) {
     const color = new Map();
     parts.forEach((pt, j) => pt.forEach((n) => color.set(n, j)));
     const src = (n) => (tree.chars ? tree.chars.slice(n.p0, n.p1).join('') : rxShow(n));
-    const GAP = 10, ARC = 10;
+    const GAP = 10, ARC = 10, LEFT = 24, most = Math.max(120, (room || 340) - 60); // (most: the widest row)
     const box = (label, col, round, title) => { const w = Math.max(26, rrW(label) + 16); return { w, up: 13, down: 13, draw: (g, x, y) => { g.append(svg('rect', { x, y: y - 12, width: w, height: 24, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : '') }, title ? svg('title', {}, title) : null)); g.append(svg('text', { x: x + w / 2, y: y + 5, class: 'rr-t', 'text-anchor': 'middle' }, label)); } }; };
     const line = (g, d) => g.append(svg('path', { d, class: 'rr-l' }));
     const lay = (n, col) => {
@@ -3370,9 +3374,11 @@
             if (m.t === 'set' && m.ch !== undefined && last && last.lit !== undefined && last.col === c2) { last.lit += m.ch === ' ' ? '␣' : String.fromCodePoint(m.s[0][0]); continue; }
             ls.push(m.t === 'set' && m.ch !== undefined ? { lit: m.ch === ' ' ? '␣' : String.fromCodePoint(m.s[0][0]), col: c2 } : { m, col: c2 });
           }
-          const L = ls.map((x) => (x.lit !== undefined ? box(x.lit, x.col, false) : lay(x.m, x.col)));
+          // (a string of characters wider than a row: several boxes of its colour)
+          const cut = (x) => { const c = Array.from(x.lit), n = Math.max(4, Math.floor((most - 16) / (rrW(x.lit) / c.length))), out = []; for (let k = 0; k < c.length; k += n) out.push(box(c.slice(k, k + n).join(''), x.col, false)); return out; };
+          const L = ls.flatMap((x) => (x.lit !== undefined ? cut(x) : [lay(x.m, x.col)]));
           const w = L.reduce((t, l) => t + l.w, 0) + GAP * (L.length - 1);
-          return { w, up: Math.max(...L.map((l) => l.up)), down: Math.max(...L.map((l) => l.down)), draw: (g, x, y) => { let x0 = x; L.forEach((l, k) => { l.draw(g, x0, y); if (k < L.length - 1) line(g, `M${x0 + l.w},${y} H${x0 + l.w + GAP}`); x0 += l.w + GAP; }); } };
+          return { w, up: Math.max(...L.map((l) => l.up)), down: Math.max(...L.map((l) => l.down)), row: L, draw: (g, x, y) => { let x0 = x; L.forEach((l, k) => { l.draw(g, x0, y); if (k < L.length - 1) line(g, `M${x0 + l.w},${y} H${x0 + l.w + GAP}`); x0 += l.w + GAP; }); } };
         }
         case 'or': {
           const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); };
@@ -3415,20 +3421,46 @@
     };
     const root = lay(tree, -1);
     const pre = tree.anchS ? box('^', -1, true, T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初')) : null, post = tree.anchE ? box('$', -1, true, T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後')) : null;
-    const W = 24 + (pre ? pre.w + GAP : 0) + root.w + (post ? post.w + GAP : 0) + 24, up = Math.max(root.up, 13) + 10, H = up + Math.max(root.down, 13) + 10;
-    const s = svg('svg', { class: 'it-rr', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('t.railroad-diagram-of-the.48fb47', 'Railroad diagram of the expression', '式の構文図（線路図）') });
-    if (W > 340) { s.style.width = W + 'px'; s.style.maxWidth = 'none'; }
-    const g = svg('g'), y = up;
+    const all = [pre, ...(root.row || [root]), post].filter(Boolean), rows = [[]];
+    let used = 0;
+    for (const l of all) {
+      const r = rows[rows.length - 1];
+      if (r.length && used + GAP + l.w > most) { rows.push([l]); used = l.w; } else { used += (r.length ? GAP : 0) + l.w; r.push(l); }
+    }
+    const wide = (r) => r.reduce((n, l) => n + l.w, 0) + GAP * (r.length - 1), top = (r) => Math.max(13, ...r.map((l) => l.up)), under = (r) => Math.max(13, ...r.map((l) => l.down));
+    const X = LEFT + Math.max(...rows.map(wide)) + 2 * ARC; // (where a row turns back)
+    const s = svg('svg', { class: 'it-rr', role: 'img', 'aria-label': T('t.railroad-diagram-of-the.48fb47', 'Railroad diagram of the expression', '式の構文図（線路図）') });
+    const g = svg('g');
     s.append(g);
+    let y = top(rows[0]) + 10, x = 12;
     g.append(svg('circle', { cx: 8, cy: y, r: 4, class: 'rr-end' }));
-    let x = 12;
-    line(g, `M${x},${y} H${x + 12}`); x += 12;
-    if (pre) { pre.draw(g, x, y); x += pre.w; line(g, `M${x},${y} H${x + GAP}`); x += GAP; }
-    root.draw(g, x, y); x += root.w;
-    if (post) { line(g, `M${x},${y} H${x + GAP}`); x += GAP; post.draw(g, x, y); x += post.w; }
+    line(g, `M${x},${y} H${LEFT}`);
+    rows.forEach((r, k) => {
+      x = LEFT;
+      r.forEach((l, i) => { if (i) { line(g, `M${x},${y} H${x + GAP}`); x += GAP; } l.draw(g, x, y); x += l.w; });
+      if (k === rows.length - 1) return;
+      // the way to the next row: right, down, back under this row (with an arrow) and down again
+      const back = y + under(r) + ARC, next = back + ARC + Math.max(ARC, top(rows[k + 1]));
+      line(g, `M${x},${y} H${X - ARC} Q${X},${y} ${X},${y + ARC} V${back - ARC} Q${X},${back} ${X - ARC},${back} H${4 + ARC} Q4,${back} 4,${back + ARC} V${next - ARC} Q4,${next} ${4 + ARC},${next} H${LEFT}`);
+      const m = (X + 4) / 2;
+      g.append(svg('path', { d: `M${m + 4},${back - 4} L${m - 1},${back} L${m + 4},${back + 4}`, class: 'rr-l' }));
+      y = next;
+    });
     line(g, `M${x},${y} H${x + 8}`);
     g.append(svg('circle', { cx: x + 12, cy: y, r: 4, class: 'rr-end' }));
+    const W = rows.length > 1 ? X + 4 : x + 20, H = y + under(rows[rows.length - 1]) + 10;
+    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    s._all = [0, 0, W, H];
     return s;
+  }
+  // the diagram in its box: as wide as there is room, again when the room changes (the phone turned)
+  function rrBox(tree, parts, p) {
+    const dia = el('div', { class: 'it-dia it-rrbox' });
+    let at = 0;
+    const draw = () => { const room = Math.floor(diaCW(dia, p)); if (room === at) return; at = room; dia.textContent = ''; const s = rrDiagram(tree, parts, room); dia.append(s); diaFit(s, s._all); };
+    dia._turned = draw;
+    draw();
+    return dia;
   }
   window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
     rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop };
@@ -3510,7 +3542,7 @@
             const partSrc = (pt) => tree.chars.slice(pt[0].p0, pt[pt.length - 1].p1).join('');
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
-            readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), el('div', { class: 'it-dia it-rrbox' }, rrDiagram(tree, parts)),
+            readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), rrBox(tree, parts, p),
               table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('t.x.3aa694', '“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
@@ -5211,7 +5243,6 @@
     const dayW = Math.max(6, Math.min(28, 300 / Math.max(1, R.end))), rowH = 22, lw = 92;
     const W = lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Hh = 26 + n * rowH + 8;
     const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート') });
-    if (W > 440) { g.style.width = W + 'px'; g.style.maxWidth = 'none'; }
     const step = Math.max(1, Math.ceil(30 / dayW));
     for (let k = 0; k <= Math.ceil(R.end); k += step) {
       g.append(svg('line', { x1: lw + k * dayW, y1: 20, x2: lw + k * dayW, y2: Hh - 4, class: 'it-gt-grid' }));
@@ -5226,7 +5257,10 @@
     });
     const tw = table(head, rows.map((r, i) => ({ cls: R.crit[i] ? 'it-crit' : '', cells: r })), { cls: 'it-ptbl' });
     const lightRow = rowPick(tw, (i) => { lightRow(i); });
-    out.append(block(T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート'), el('div', { class: 'it-dia' }, g), el('div', { class: 'it-note', text: T('t.bar-the-task-from-its.acfd7f', 'Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('t.working-days.df8e47', 'Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T('t.x.d3bc9a', ', ', '・'))) + (o.hol.size ? T('t.holidays-left-out.e4d893', '; holidays left out', '。休日を除く') : '') : '') })));
+    // ((2.6.0, the same as the diagram of a regular expression) fitted to the screen and zoomed: until 2.5.1 a chart wider than the screen was cut)
+    const gd = el('div', { class: 'it-dia' }, g);
+    diaFit(g, [0, 0, W, Hh]);
+    out.append(block(T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート'), gd, el('div', { class: 'it-note', text: T('t.bar-the-task-from-its.acfd7f', 'Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('t.working-days.df8e47', 'Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T('t.x.d3bc9a', ', ', '・'))) + (o.hol.size ? T('t.holidays-left-out.e4d893', '; holidays left out', '。休日を除く') : '') : '') })));
     out.append(block(T('t.times-and-floats.b1bd94', 'Times and floats', '日程と余裕'), tw, el('div', { class: 'it-note', text: T('t.es-ef-the-earliest-start-and.9f1582', 'ES/EF: the earliest start and finish (forward from the start); LS/LF: the latest (backward from the end). Total float = LS − ES; free float: how late a task can be without making the next one late.', 'ES/EF は最早開始・最早終了（始めから前向きに）、LS/LF は最遅開始・最遅終了（終わりから後ろ向きに）。全余裕 = LS − ES、自由余裕は次の作業を遅らせずに遅れてよい日数。') })));
   }
   window.QIT._.pert = { pertParse, pertCalc, workDays, pertDate };
