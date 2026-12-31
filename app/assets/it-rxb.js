@@ -113,7 +113,8 @@
   R.rangeOf = function (node, src) {
     if (seenRange.has(src)) return seenRange.get(src);
     let out = null;
-    const l = /^[0-9d\\[\]\-(?:)|{},]*$/.test(src) ? lens(node) : null;
+    // (a bracket inside that is kept, $2: not a range, or it would be lost)
+    const l = /^[0-9d\\[\]\-(?:)|{},]*$/.test(src) && !/\((?!\?:)/.test(src) ? lens(node) : null;
     if (l && l[0] >= 1 && l[1] <= String(LAST).length) {
       const re = new RegExp('^(?:' + src + ')$', 'u'), got = new Set();
       let lo = Infinity, hi = -1;
