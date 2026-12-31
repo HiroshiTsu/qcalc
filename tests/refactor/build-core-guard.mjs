@@ -33,6 +33,7 @@ for (const [name, body, want, other] of CASES) {
     mkdirSync(join(dir, 'core'), { recursive: true });
     mkdirSync(join(dir, 'app', 'assets'), { recursive: true });
     for (const f of ['build-core.mjs', 'package.json']) cpSync(join(repo, 'core', f), join(dir, 'core', f));
+    cpSync(join(repo, 'core', 'tools', 'ts.mjs'), join(dir, 'core', 'tools', 'ts.mjs'));
     cpSync(join(repo, 'core', 'src'), join(dir, 'core', 'src'), { recursive: true });
     for (const f of ['tsconfig.json', 'package.json']) cpSync(join(repo, f), join(dir, f));
     symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'), 'dir');

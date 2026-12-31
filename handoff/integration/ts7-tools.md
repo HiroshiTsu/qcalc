@@ -8,3 +8,11 @@
 ## この枝（feature/ts7-tools）で移した物と、残した物
 - 移した：core/tools の 9 本、core/test の 4 本、tests の 14 本。
 - **6.0.3 のまま残した：core/build-core.mjs と core/tools/types.mjs。** 7 で書けるが、頼みの条件（1 バイトも変わらない、types の数が同じ）から外れるため。続きは feature/ts7-tools-all にあり、決まるまで入れない。
+
+## この枝（feature/ts7-tools-all）：6.0.3 を外した形（決めてほしい所が 2 つ）
+1. **作られる 5 つのスクリプト（qalc-core・tex・voice・words・phrases.js）は、1 行目の注釈の版の字だけが変わる**：`(TypeScript 6.0.3)` → `(TypeScript 7.1.2)`。大きさは同じで、2 行目からは 1 バイトも変わらない。
+2. **types の数が 199 → 158**（app.js のソースは同じ）。型を確かめる中身が Go で書き直されていて、checkJs の出し方が違う。減った主な物は TS2339 と TS2345、別の番号になった物は TS2739・TS2741・TS2810・TS2554・TS2488。道具の側では合わせられない。上限は 158 に下げた（ratchet は下がるだけ、の決まりの中）。わざと誤りを足すと止まる事は types-guard の 3 つで確かめた。
+- build-core.mjs：7 には自分の transformer を入れる口が無い。7 が書き出した JavaScript を木として読み、export と import の文だけを、その場所で書き変える（文字の検索ではない）。許さない形の見張り build-core-guard は 12 個とも通る。誤りの行番号は、ソースの同じ文を探して出す（見つからない時は行番号なし）。
+- 6.0.3 と typescript-7 の名前は package.json と package-lock.json から外し、`typescript` 7.1.2 だけにした。新しいライブラリはない。
+- 流した試験：check.yml の「check」と「merged」の組の 114 の命令（npm test 912、typecheck、check:core、check:app、build-core-guard 12、build-app-guard、types-guard 3、i18n-ids-guard、ratchet-guard ほか）が全部通る。mutate-core は、作る変異 3,697 個の一覧が 6.0.3 と同じ事だけを見た（変異は流していない）。
+- 流していない：mutate の本番、エンジンや画面が要る組（reading、ui、walk、shape、invariants）、GitHub の CI。

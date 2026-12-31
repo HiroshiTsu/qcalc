@@ -39,5 +39,5 @@ test('no other file of the repository speaks to the package itself', () => {
     }
   };
   for (const d of ['core', 'tests']) look(d);
-  assert.deepEqual(found.sort(), ['core/build-core.mjs', 'core/tools/ts.mjs', 'core/tools/types.mjs']);
+  assert.deepEqual(found.sort(), ['core/tools/ts.mjs']);
 });

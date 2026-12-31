@@ -7,9 +7,9 @@
 //   - a hole of an array, [, a], is an empty BindingElement, not an OmittedExpression (isOmittedExpression);
 //   - the errors of the parser are asked for (parseDiagnostics).
 import { createRequire } from 'node:module';
-import { API, DiagnosticCategory, ModuleKind, ModuleResolutionKind, TypeFlags, flattenDiagnosticMessage, formatDiagnostics, sortAndDeduplicateDiagnostics } from 'typescript-7/sync';
-import { serverFS } from 'typescript-7/fs';
-import * as ast from 'typescript-7/ast';
+import { API, DiagnosticCategory, ModuleKind, ModuleResolutionKind, TypeFlags, flattenDiagnosticMessage, formatDiagnostics, sortAndDeduplicateDiagnostics } from 'typescript/sync';
+import { serverFS } from 'typescript/fs';
+import * as ast from 'typescript/ast';
 
 let api = null; // the program, started when the first source is read
 const open = () => { if (!api) { api = new API({}); process.once('exit', () => { try { api.close(); } catch (e) { /* it ended by itself */ } }); } return api; };
@@ -26,7 +26,7 @@ const ts = Object.assign({}, ast, {
     let bad = null;
     return Object.defineProperty(sf, 'parseDiagnostics', { get: () => bad || (bad = (open().transpileModule(text, { reportDiagnostics: true, fileName: '/ts-mjs/' + (kind === 3 ? 'a.ts' : 'a.js') }).diagnostics || []).map((d) => ({ start: d.pos, code: d.code, messageText: d.text }))) });
   },
-  version: createRequire(import.meta.url)('typescript-7/package.json').version,
+  version: createRequire(import.meta.url)('typescript/package.json').version,
   /** The files of a tsconfig.json (or those given), with other options: the errors as texts, and every module as JavaScript, name → text (emit). */
   compile(config, files, options) {
     const cfg = open().parseConfigFile(config), p = open().createProgram(files || cfg.fileNames, Object.assign({}, cfg.options, options));

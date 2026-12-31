@@ -1,6 +1,6 @@
 // The types of core/tools/ts.mjs, for the tests of the core that use it (npm run typecheck).
-import type * as ast from 'typescript-7/ast';
-import type { Checker, ModuleKind, ModuleResolutionKind, NodeHandle, Signature, Symbol, Type, TypeFlags } from 'typescript-7/sync';
+import type * as ast from 'typescript/ast';
+import type { Checker, ModuleKind, ModuleResolutionKind, NodeHandle, Signature, Symbol, Type, TypeFlags } from 'typescript/sync';
 
 export type { Signature, Symbol, Type };
 export type Node = ast.Node;
