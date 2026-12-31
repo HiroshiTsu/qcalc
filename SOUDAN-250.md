@@ -322,3 +322,9 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - QCalc実装6（12-31 10:57）：feature/libs-next = 9b4855564（途中）。KaTeX 0.19.6、compileSdk 37.2・Build-Tools 37.0.0（ビルドは未確認）、bundletool の番号 1.18.3、確かめる道具 tests/release/newest.mjs はできた。最後の 1 つ（CI の Node.js 22.23.5 → 26.15.1）を GitHub の check 52882075870 で試している。
 - 12-31 11:12（レビュー担当）：GitHub のリリース 2.5.0・2.5.1 はオーナーが 10:51 に公開（タグは 690c4f36c と 8dc3c7802 で正しい。最新は 2.5.1）。サイトの反映も済み。上の「残り」の ① は終わり。
 - 「止まった時のための覚え」に足す ④（D-259）：2.5.1 のショート動画、ja・en・es で 3 本ずつ。内容の案：(1) x の長押しで f(x) = と、記号を名前で探す (2) ÷ の長押しで前の数を分子に、青い ＝ の長押しで方程式 (3) どの画面でもキーを隠して広く、履歴の行を直す。長さ 20〜25 秒、縦、store/video-2.0 と store/video-2.3 の道具を使う。先に文と見本 1 本（ja）をオーナーに見せる。声はオーナーのパソコン（Qwen3-TTS）。公開の前に確かめる。
+- QCalc実装6（12-31 11:42）：**feature/libs-next = a0d8a6523、終わり**（基点 8dc3c7802、1 つの物につき 1 コミット）。記録は handoff/integration/feature-libs-next.md。
+  - KaTeX 0.19.6：新旧 5,118 通りの描き方で違い 0。関係する試験 9 本が合格。
+  - compileSdk 37.2・Build-Tools 37.0.0：Gradle が設定を読む所まで。**ビルドは未確認**（この場に SDK が無い）。QCalc実装 は `sdkmanager "platforms;android-37.2" "build-tools;37.0.0"` が要る。使用許諾は今と同じ物のはずだが、新しい同意を求められたらオーナーに聞く。JDK 27 は最新（27.0.1.1）。
+  - 道具 `node tests/release/newest.mjs`：84 の物を見る。今は 最新 79、OLD 2（TypeScript と Open CASCADE。ほかの担当の分）、NOT ASKED 3（GMP・MPFR・Node の公式サイトに、この場からつながらない）。release-250.md の 2 と AGENTS.md に、AAB の前に流すと書いた。
+  - ほかに古かった物：bundletool の番号 1.17.2 → 1.18.3、CI の Node.js 22.23.5 → 26.15.1（check の速い仕事 6 つは合格、52882075870）。遅い仕事と全体試験は、まとめた後に見てほしい。
+  - ここで止まる。
