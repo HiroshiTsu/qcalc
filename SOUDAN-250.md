@@ -270,3 +270,11 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 ## 次の版の候補：ライブラリ（レビュー担当、12-31 10:32、オーナーの「ライブラリーは全て最新ですか？」）
 - 配布元（npm、Google Maven、Maven Central、GitHub、gmplib.org、mpfr.org、services.gradle.org）と比べた。**古い物は KaTeX だけ：0.19.5 → 0.19.6（12-31 01:38 日本時間に公開。2.5.1 の元 8dc3c7802 は 06:06）。** 違いは src/domTree.ts の 1 行（î ï í ì の扱い）。スペイン語・イタリア語・フランス語の語と分数・根の 9 つの式で、0.19.5 と 0.19.6 の HTML は字の数も同じ。次の版の作業の初めに 0.19.6（その時の最新）にする。
 - 前から分かっている物：occt-import-js は最新の 0.0.23 だが、中の Open CASCADE は 7.6.1（本家は 8.0.2）。TypeScript は 7.1.2 で型を確かめ、組み立ての道具だけ 6.0.3（理由は core/tools/typecheck.mjs）。compileSdk は 37（37.2 もある）。
+
+## 全部を最新にする（D-256、オーナー 12-31 10:34）。元は 8dc3c7802、どれも次の版へ
+| 担当 | 枝 | 中身 |
+|---|---|---|
+| QCalc実装6 | feature/libs-next | KaTeX 0.19.6、compileSdk 37.2・Build-Tools・JDK などの道具、「最新か」を確かめる道具（下） |
+| QCalc実装2 | feature/ts7-tools | build-core.mjs・core/tools・core/test・tests/refactor を TypeScript 7 に。6.0.3 をなくす。作った qalc-core.js などが 1 バイトも変わらない事 |
+| QCalc実装3 | spike/occt-8 | occt-import-js を Open CASCADE 8.0.2 で組み立て直す PoC。結果は handoff/poc/occt-8/ |
+- 確かめる道具：package.json、app/build.gradle、build.gradle、gradle-wrapper、fetch-sources.sh、build-giac.sh、ziglang、.github の actions、licenses.js の版を読み、npm・Google Maven・Maven Central・GitHub・Gradle の最新の安定版と比べて表に出す。古い物があれば終了コード 1、つながらなくて確かめられない物は「未確認」と書いて 2。ふだんの check には入れず（外の都合で赤くなるため）、AAB を作る前に手で流す。
