@@ -328,3 +328,14 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
   - 道具 `node tests/release/newest.mjs`：84 の物を見る。今は 最新 79、OLD 2（TypeScript と Open CASCADE。ほかの担当の分）、NOT ASKED 3（GMP・MPFR・Node の公式サイトに、この場からつながらない）。release-250.md の 2 と AGENTS.md に、AAB の前に流すと書いた。
   - ほかに古かった物：bundletool の番号 1.17.2 → 1.18.3、CI の Node.js 22.23.5 → 26.15.1（check の速い仕事 6 つは合格、52882075870）。遅い仕事と全体試験は、まとめた後に見てほしい。
   - ここで止まる。
+
+# QCalc実装2：道具を TypeScript 7 に（12-31、基点 8dc3c7802、記録は handoff/integration/ts7-tools.md）
+
+- **【1】7.1.2 の API で全部書ける。** 足りなかったのは「書き出しに自分の変換を入れる口」だけで、書き出した JS の木を読んで同じ事をした。
+- **feature/ts7-tools = 2a9ad4c3b**：共通の入口 core/tools/ts.mjs を作り、build-core.mjs と types.mjs 以外の道具と試験を全部 7 に移した。条件は全部満たす（アプリのスクリプトは変わらない。ratchet は場所の一覧 8,743 行まで同じ、parts・function-map・types も同じ）。6.0.3 は残る。
+- **feature/ts7-tools-all = f010c9a3e**（上に 1 コミット）：残りの 2 つも 7 に移し、6.0.3 を package.json から外した形。**条件から外れる所が 2 つあるので、入れるかを決めてほしい。**
+  1. 作られる 5 つのスクリプトの 1 行目の注釈の版が `6.0.3` → `7.1.2` に変わる。ほかは 1 バイトも同じ。
+  2. types の数が 199 → 158。app.js は同じで、7 の型の確かめ方が違うため。上限は 158 に下げてある。
+- **おすすめ**：-all を入れる（どちらも道具の版が変わる事そのもので、アプリの動きは変わらない）。
+- **流した試験（両方の枝）**：check.yml の check と merged の組 114 の命令、npm test、typecheck、build-core-guard 12、build-app-guard、types-guard 3、ratchet-guard。**流していない**：mutate の本番（変異 3,697 個の一覧が同じ事だけ見た）、エンジン・画面の組、GitHub の CI。
+- 新しいライブラリはない。ここで止まる。
