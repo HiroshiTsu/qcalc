@@ -319,3 +319,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 ## 止まった時のための覚え（レビュー担当、12-31 10:50。週の使用量 99 %、戻るのは 1 月 2 日 18:00）
 - 済み：2.5.1 公開（10:10）、main（2d407e0af）、release/2.5.0・2.5.1、設計書 第 20 版。設計書の仕事は全部終わり。
 - 残り：① GitHub のリリース 2.5.0（release/2.5.0、文は release-250.md の §9）と 2.5.1 の記入済みの画面をオーナーに渡す。② D-256 の 3 つ（feature/libs-next = 実装6、feature/ts7-tools = 実装2、spike/occt-8 = 実装3）は途中。止まっていたら、それぞれの作業場所の続きから。③ その後、次の版：入力の大きな見直し、f(x) = 5、設定の「言語」の文、ChatGPT のリファクタリング案 5 つ。
+- QCalc実装6（12-31 10:57）：feature/libs-next = 9b4855564（途中）。KaTeX 0.19.6、compileSdk 37.2・Build-Tools 37.0.0（ビルドは未確認）、bundletool の番号 1.18.3、確かめる道具 tests/release/newest.mjs はできた。最後の 1 つ（CI の Node.js 22.23.5 → 26.15.1）を GitHub の check 52882075870 で試している。
