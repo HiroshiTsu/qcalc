@@ -70,6 +70,7 @@ tests/refactor/qc-num.cjs	Compares the functions moved into qc-num.js with the c
 tests/release/aab-check.py	With aab-make.sh
 tests/release/aab-make.sh	Makes the AAB twice (Gradle and the Android SDK): by hand for a release
 tests/release/jdk27.sh	With aab-make.sh
+tests/release/newest.mjs	By hand before an AAB is made (D-256): it asks Maven, npm, GitHub and others for their newest versions, which change any day	--offline	"items":[1-9]
 tests/release/without-asset.py	By hand for a release: a file of the app taken out of an APK, to try it
 tests/sanitize/giac-requests.py	With run-giac.sh
 tests/sanitize/run-giac.sh	The sanitizers on Giac need its sources built, hours: by hand when Giac or its bridge changes

@@ -39,6 +39,8 @@
 
 ## 2. AAB（QCalc実装、レビュー担当の合図の後）
 
+- [ ] **AAB を作る前に、全部が最新かを確かめる**（D-256、次の版から）：`node tests/release/newest.mjs`。終了コード 0 なら進む。1（OLD）は上げるか、理由を tests/release/newest-held.tsv に書く。2（NOT ASKED）は、その物の公式のサイトを見る。
+
 ```
 bash tests/release/jdk27.sh /dev/shm/jd
 OLD_AAB=<2.4.0 の QCalc-2.4.0-66-billing-unsigned.aab> WORK=/dev/shm/aab \
