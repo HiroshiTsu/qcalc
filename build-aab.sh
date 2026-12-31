@@ -56,9 +56,9 @@ def field(num, payload):            # length-delimited protobuf field
         if not n: break
     return tag + size + payload
 
-# BundleConfig { bundletool { version: "1.17.2" }
+# BundleConfig { bundletool { version: "1.18.3" }
 #                optimizations { uncompress_native_libraries { enabled: false } } }
-bundle_config = field(1, field(2, b'1.17.2')) + field(2, field(2, b''))
+bundle_config = field(1, field(2, b'1.18.3')) + field(2, field(2, b''))
 
 STAMP = (1981, 1, 1, 1, 1, 2)
 def add(z, name, data):
