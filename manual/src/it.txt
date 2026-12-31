@@ -1192,7 +1192,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 
 ## regex | Espressioni regolari
 :what: Prova un'espressione regolare su delle stringhe, la legge parte per parte, trova e sostituisce, e la converte in un NFA (Thompson), un DFA (sottoinsiemi), il DFA più piccolo e di nuovo indietro.
-:step: Apri [[Regular expressions: test, read and convert]] e scrivi l'espressione come la scrivono i programmi: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), riferimenti all'indietro \1 \k<name>, (?> ) e a++. Si leggono anche i segni dell'esame | * + ? ( ) ε.
+:step: Apri [[Regular expressions]] e scrivi l'espressione come la scrivono i programmi: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), riferimenti all'indietro \1 \k<name>, (?> ) e a++. Si leggono anche i segni dell'esame | * + ? ( ) ε.
 :step: Scegli «La stringa intera» o «Cerca nella stringa», e scrivi le stringhe da provare, una per riga.
 :step: Ogni riga mostra ✓ o ✗ con le sue parti a colori; «Come si legge» spiega ogni parte.
 :example: Esempio di lavoro «Numero di telefono»: `0\d{1,4}-\d{1,4}-\d{4}` corrisponde a 03-1234-5678, 090-1234-5678 e 0120-12-3456, non a 03-1234-567 né a 3-1234-5678 (3 righe su 5).

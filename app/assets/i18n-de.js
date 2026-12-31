@@ -974,7 +974,7 @@
     "t.copy-the-answer.346e2c": "Das Ergebnis kopieren",
     "t.copy-what-was-put-in.b4a757": "Die Eingabe kopieren",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
-    "t.regular-expressions-test.e3b5db": "Reguläre Ausdrücke: testen, lesen und umwandeln",
+    "t.regular-expressions.3172c4": "Reguläre Ausdrücke",
     "t.a-digit.7d0468": "eine Ziffer",
     "t.any-character.5959d2": "ein beliebiges Zeichen",
     "t.a-count.aba0b4": "eine Anzahl",

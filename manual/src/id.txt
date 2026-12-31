@@ -1192,7 +1192,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 
 ## regex | Ekspresi reguler
 :what: Menguji ekspresi reguler pada string, membacanya bagian demi bagian, mencari dan mengganti, serta mengubahnya menjadi NFA (Thompson), DFA (subset), DFA terkecil, dan kembali lagi.
-:step: Buka [[Regular expressions: test, read and convert]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
+:step: Buka [[Regular expressions]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
 :step: Pilih “Seluruh string” atau “Cari di dalam string”, lalu ketik string yang akan diuji, satu per baris.
 :step: Setiap baris menampilkan ✓ atau ✗ dengan bagian-bagiannya berwarna; “Cara membacanya” menjelaskan setiap bagian.
 :example: Contoh kerja “Nomor telepon”: `0\d{1,4}-\d{1,4}-\d{4}` cocok dengan 03-1234-5678, 090-1234-5678, dan 0120-12-3456, tidak cocok dengan 03-1234-567 maupun 3-1234-5678 (3 dari 5 baris).

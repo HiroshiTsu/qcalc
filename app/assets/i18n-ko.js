@@ -974,7 +974,7 @@
     "t.copy-the-answer.346e2c": "답 복사",
     "t.copy-what-was-put-in.b4a757": "입력 복사",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
-    "t.regular-expressions-test.e3b5db": "정규 표현식: 시험·읽기·변환",
+    "t.regular-expressions.3172c4": "정규 표현식",
     "t.a-digit.7d0468": "숫자",
     "t.any-character.5959d2": "아무 한 글자",
     "t.a-count.aba0b4": "횟수",

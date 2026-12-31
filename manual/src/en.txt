@@ -1191,7 +1191,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 
 ## regex | Regular expressions
 :what: Tests a regular expression on strings, reads it part by part, finds and replaces, and converts it into an NFA (Thompson), a DFA (subsets), the smallest DFA and back.
-:step: Open [[Regular expressions: test, read and convert]] and write the expression as programs write it: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, look-aheads and look-behinds (?= ) (?! ) (?<= ) (?<! ), back-references \1 \k<name>, (?> ) and a++. The exam's | * + ? ( ) ε are read too.
+:step: Open [[Regular expressions]] and write the expression as programs write it: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, look-aheads and look-behinds (?= ) (?! ) (?<= ) (?<! ), back-references \1 \k<name>, (?> ) and a++. The exam's | * + ? ( ) ε are read too.
 :step: Choose "The whole string" or "Find in the string", and type the strings to try, one per line.
 :step: Each line shows ✓ or ✗ with its parts in colors; "How it reads" explains each part.
 :example: Work example "Phone number": `0\d{1,4}-\d{1,4}-\d{4}` matches 03-1234-5678, 090-1234-5678 and 0120-12-3456, not 03-1234-567 nor 3-1234-5678 (3 of 5 lines).

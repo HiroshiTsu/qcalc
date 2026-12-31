@@ -1192,7 +1192,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 
 ## regex | Expressões regulares
 :what: Testa uma expressão regular em cadeias, lê parte por parte, encontra e substitui, e converte em um AFN (Thompson), um AFD (subconjuntos), o menor AFD e de volta.
-:step: Abra [[Regular expressions: test, read and convert]] e escreva a expressão como os programas escrevem: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferências \1 \k<name>, (?> ) e a++. Os sinais do exame | * + ? ( ) ε também são lidos.
+:step: Abra [[Regular expressions]] e escreva a expressão como os programas escrevem: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferências \1 \k<name>, (?> ) e a++. Os sinais do exame | * + ? ( ) ε também são lidos.
 :step: Escolha “A cadeia inteira” ou “Procurar na cadeia”, e digite as cadeias para testar, uma por linha.
 :step: Cada linha mostra ✓ ou ✗ com suas partes em cores; “Como se lê” explica cada parte.
 :example: Exemplo de trabalho “Número de telefone”: `0\d{1,4}-\d{1,4}-\d{4}` combina com 03-1234-5678, 090-1234-5678 e 0120-12-3456, não com 03-1234-567 nem com 3-1234-5678 (3 de 5 linhas).

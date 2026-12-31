@@ -1192,7 +1192,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 
 ## regex | Expressions régulières
 :what: Teste une expression régulière sur des chaînes, la lit partie par partie, cherche et remplace, et la convertit en AFN (Thompson), en AFD (sous-ensembles), en AFD minimal et inversement.
-:step: Ouvrez [[Regular expressions: test, read and convert]] et écrivez l’expression comme l’écrivent les programmes : [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, assertions avant et arrière (?= ) (?! ) (?<= ) (?<! ), références arrière \1 \k<name>, (?> ) et a++. Les signes de l’examen | * + ? ( ) ε sont lus aussi.
+:step: Ouvrez [[Regular expressions]] et écrivez l’expression comme l’écrivent les programmes : [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, assertions avant et arrière (?= ) (?! ) (?<= ) (?<! ), références arrière \1 \k<name>, (?> ) et a++. Les signes de l’examen | * + ? ( ) ε sont lus aussi.
 :step: Choisissez « La chaîne entière » ou « Chercher dans la chaîne », et saisissez les chaînes à essayer, une par ligne.
 :step: Chaque ligne montre ✓ ou ✗ avec ses parties en couleurs ; « Comment elle se lit » explique chaque partie.
 :example: Exemple du travail « Numéro de téléphone » : `0\d{1,4}-\d{1,4}-\d{4}` correspond à 03-1234-5678, 090-1234-5678 et 0120-12-3456, pas à 03-1234-567 ni à 3-1234-5678 (3 lignes sur 5).

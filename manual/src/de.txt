@@ -1192,7 +1192,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 
 ## regex | Reguläre Ausdrücke
 :what: Testet einen regulären Ausdruck an Zeichenketten, liest ihn Teil für Teil, sucht und ersetzt und wandelt ihn in einen NEA (Thompson), einen DEA (Teilmengen), den kleinsten DEA und zurück.
-:step: Öffne [[Regular expressions: test, read and convert]] und schreibe den Ausdruck wie in Programmen: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, Lookahead und Lookbehind (?= ) (?! ) (?<= ) (?<! ), Rückverweise \1 \k<name>, (?> ) und a++. Die Zeichen der Prüfung | * + ? ( ) ε werden auch gelesen.
+:step: Öffne [[Regular expressions]] und schreibe den Ausdruck wie in Programmen: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, Lookahead und Lookbehind (?= ) (?! ) (?<= ) (?<! ), Rückverweise \1 \k<name>, (?> ) und a++. Die Zeichen der Prüfung | * + ? ( ) ε werden auch gelesen.
 :step: Wähle „Die ganze Zeichenkette“ oder „In der Zeichenkette suchen“ und gib die zu testenden Zeichenketten ein, eine pro Zeile.
 :step: Jede Zeile zeigt ✓ oder ✗ mit ihren Teilen in Farben; „Wie er sich liest“ erklärt jeden Teil.
 :example: Beispiel aus der Arbeit „Telefonnummer“: `0\d{1,4}-\d{1,4}-\d{4}` passt auf 03-1234-5678, 090-1234-5678 und 0120-12-3456, nicht auf 03-1234-567 und 3-1234-5678 (3 von 5 Zeilen).

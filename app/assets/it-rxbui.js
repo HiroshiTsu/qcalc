@@ -82,6 +82,13 @@
     return t;
   }
   function sentence(m, find) {
+    // ((D-261) conditions on the whole are no order: "somewhere a digit and a small letter, 8 or more characters in all")
+    const c = R.condOf(R.write(m));
+    if (c) {
+      const l = [[c.d, T('t.a-digit.7d0468', 'a digit', '数字')], [c.l, T('t.a-small-letter.e0380a', 'a small letter', '小文字')], [c.u, T('t.a-capital-letter.b486f1', 'a capital letter', '大文字')], [c.s, T('t.a-sign.7289b1', 'a sign', '記号')]].filter((x) => x[0]).map((x) => x[1]).join(T('t.x.d3bc9a', ', ', '、'));
+      const n = c.max === Infinity ? TF('t.or-more-characters.8a8526', '{0} or more characters', '{0} 文字以上', c.min) : c.min === c.max ? TF('t.characters.b4592f', '{0} characters', '{0} 文字', c.min) : TF('t.to-characters.85a777', '{0} to {1} characters', '{0}〜{1} 文字', c.min, c.max), has = l;
+      return (c.ascii ? TF('t.somewhere-there-must-be-in.6f54f9', 'Somewhere there must be: {0}. In all {1}, only letters, digits and signs.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。英字・数字・記号だけ。', has, n) : TF('t.somewhere-there-must-be-in.d2d47f', 'Somewhere there must be: {0}. In all {1}.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。', has, n));
+    }
     const nums = R.numbers(m), t = m.segs.map((s) => words(s, nums)).join(T('t.then.b4df91', ', then ', '、次に'));
     return find ? TF('t.anywhere-in-the-text.d43765', 'Anywhere in the text: {0}.', '文字列の中のどこかに：{0}。', t) : TF('t.the-whole-text-is.f5127e', 'The whole text is: {0}.', '文字列全体が：{0}。', t);
   }

@@ -3500,7 +3500,7 @@
     ['(a|b)*abb', { a: '(a|b)*abb', t: 'abb\naabb\nbabb\nabab\nab', find: false }]
   ];
   tools.regex = function (arg) {
-    const p = toolPanel('regex', T('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), (p) => {
+    const p = toolPanel('regex', T('t.regular-expressions.3172c4', 'Regular expressions', '正規表現'), (p) => {
       const sv = kept('regex') || {};
       const ex0 = RX_EX()[0][1];
       const [rA, inA] = field(T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), sv.a !== undefined ? sv.a : ex0.a, { multi: true, rows: 2, ph: '\\d{3}-\\d{4}' });
@@ -3508,7 +3508,7 @@
         ['[ ]', T('t.one-of-the-characters.dd63c2', 'one of the characters', 'どれか 1 文字')], ['\\d', T('t.a-digit.7d0468', 'a digit', '数字')], ['.', T('t.any-character.5959d2', 'any character', '任意の 1 文字')], ['{ }', T('t.a-count.aba0b4', 'a count', '回数')], ['ε', T('t.the-empty-string.13e46a', 'the empty string', '空文字列')]]);
       let find = sv.find !== undefined ? !!sv.find : !!ex0.find;
       const kindRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-match.a418b3', 'How to match', '合わせ方') });
-      const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
+      const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, build ? T('t.all-of-it-has-this-form.1feb2a', 'All of it has this form', '全部がこの形') : T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, build ? T('t.look-for-it-in-a-text.8d5663', 'Look for it in a text', '文章の中から探す') : T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
       const msg = msgEl();
       const readOut = el('div', { class: 'it-live' });
       // the strings to try (one a line): ✓ or ✗ and the parts in their colours; a tap runs the automaton on the line
@@ -3536,9 +3536,9 @@
       const lookRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-write-it.341711', 'How to write it', '書き方') });
       const moreFold = fold(T('t.other-tools-replace-compare.125778', 'Other tools (replace, compare, automata)', 'ほかの道具（置き換え・比べる・図など）'), false);
       const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, T('t.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
-      const putBuild = (g, b) => { build = true; looks(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = true; buildBox.hidden = false; bld.kindSlot.append(kindRow); moreFold.append(low); moreFold.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
+      const putBuild = (g, b) => { build = true; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = true; buildBox.hidden = false; bld.kindSlot.append(kindRow); moreFold.append(low); moreFold.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
       function setBuild(on, g, b) {
-        if (!on) { build = false; looks(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = false; buildBox.hidden = true; kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true; run(); return; }
+        if (!on) { build = false; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = false; buildBox.hidden = true; kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true; run(); return; }
         if (bld) { putBuild(g, b); return; }
         // (the strings tried so far: those that match now should, the others should not)
         const now = () => { try { const t = rxParse(inA.value); if (t.js) return null; const M = pikeCompile(t), l = inT.value.split('\n').filter((x) => x !== ''), y = l.map((x) => rxMatches(M, x, !find, 1).list.length > 0); return [l.filter((x, j) => y[j]).join('\n'), l.filter((x, j) => !y[j]).join('\n')]; } catch (e) { return null; } };

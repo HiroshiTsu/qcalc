@@ -975,7 +975,7 @@
     "t.copy-the-answer.346e2c": "複製答案",
     "t.copy-what-was-put-in.b4a757": "複製輸入內容",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
-    "t.regular-expressions-test.e3b5db": "正規表示式：測試、閱讀與轉換",
+    "t.regular-expressions.3172c4": "正規表示式",
     "t.a-digit.7d0468": "數字",
     "t.any-character.5959d2": "任一字元",
     "t.a-count.aba0b4": "次數",
