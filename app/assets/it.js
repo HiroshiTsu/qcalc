@@ -3494,16 +3494,40 @@
       const MODES = [['nfa', T('t.nfa-thompson.aa2702', '→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('t.nfa-dfa-subsets.f3c94d', 'NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('t.smallest-dfa.05bcf1', 'Smallest DFA', '最小の DFA')], ['rx', T('t.regular-expression.25c05a', '→ regular expression', '→ 正規表現')]];
       const chips = () => { steps.textContent = ''; for (const [k, label] of MODES) steps.append(A.tapButton({ class: 'chip it-mode' + (k === mode ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === mode), text: label }, () => { mode = k; chips(); run(); })); };
       let view = null, word = sv.word || '';
-      const save = () => keep('regex', { a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word });
+      const save = () => keep('regex', Object.assign({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word }, bld ? { build, good: bld.good(), bad: bld.bad() } : null, build ? { rx: rxText } : null));
+      // ((2.6.0, D-260) the screen "Build": the parts and the examples (it-rxb.js, it-rxbui.js, read when it is first chosen); the same expression,
+      // the same matching and all that is below for both. rxText: an expression that the parts wrote, read as one whatever its characters)
+      let bld = null, build = false, rxText = null;
+      const buildBox = el('div'), testBox = el('div'), typeRow = el('div'), typeTests = el('div'), typeRow2 = el('div');
+      const lookRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-write-it.341711', 'How to write it', '書き方') });
+      const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, T('t.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-kindc it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
+      const putBuild = (g, b) => { build = true; looks(); for (const x of [typeRow, typeTests, typeRow2]) x.hidden = true; buildBox.hidden = testBox.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
+      function setBuild(on, g, b) {
+        if (!on) { build = false; looks(); for (const x of [typeRow, typeTests, typeRow2]) x.hidden = false; buildBox.hidden = testBox.hidden = true; run(); return; }
+        if (bld) { putBuild(g, b); return; }
+        // (the strings tried so far: those that match now should, the others should not)
+        const now = () => { try { const t = rxParse(inA.value); if (t.js) return null; const M = pikeCompile(t), l = inT.value.split('\n').filter((x) => x !== ''), y = l.map((x) => rxMatches(M, x, !find, 1).list.length > 0); return [l.filter((x, j) => y[j]).join('\n'), l.filter((x, j) => !y[j]).join('\n')]; } catch (e) { return null; } };
+        loadExt('it-rxb.js').then(() => loadExt('it-rxbui.js')).then(() => {
+          const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
+          bld = window.QIT._.rxb.mount({ find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = new Map(); run(); }, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
+          buildBox.append(bld.node); testBox.append(bld.tests); outs.push(...bld.outs);
+          putBuild();
+        }).catch((e) => { msg.textContent = errText(e); });
+      }
       let rxGen = 0;
-      const run = A.answersOf([readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut], () => {
+      const outs = [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut];
+      const run = A.answersOf(() => outs, () => {
+        if (build) inT.value = bld.lines().join('\n');
         save();
         const gen = ++rxGen;
         if (rxwJob) rxwStop();
         msg.textContent = '';
         for (const o of [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut]) o.textContent = '';
         let L;
-        try { L = readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
+        if (build && bld.holding()) { bld.update(null); return; }
+        try { L = build || rxText === inA.value ? { kind: 'rx', tree: rxParse(inA.value) } : readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
+        // (what only the RegExp of the page matches: one job at a time, the builder's after the lines')
+        if (build && !L.tree.js) bld.update(L.tree);
         try {
           if (L.kind === 'rx') {
             const tree = L.tree, parts = rxParts(tree), M = { G: tree.groups || 0, base: 2 * ((tree.groups || 0) + 1) };
@@ -3571,7 +3595,8 @@
             else {
               const wait = el('div', { class: 'it-note it-rxwait', text: T('t.matching-with-the-regexp-of.2a9dec', 'Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
               linesOut.append(wait);
-              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); }, (e) => {
+              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); if (build) bld.update(tree); }, (e) => {
+                if (gen === rxGen && !e.stale && build) bld.update(tree);
                 if (gen !== rxGen || e.stale) return;
                 wait.remove();
                 linesOut.append(el('div', { class: 'it-note it-warn' + (e.timeout ? ' it-rxstop' : ''), role: 'alert', text: errText(e) }));
@@ -3624,11 +3649,15 @@
       inA.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       for (const i of [inT, inR, inB]) i.addEventListener('input', run);
       kinds(); chips();
-      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); run(); };
-      p.body.append(el('div', { class: 'it-tool' }, exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs, kindRow, msg, readOut,
-        block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut), matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
-        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), hint));
+      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
+      if (sv.rx !== undefined && sv.rx === inA.value) rxText = sv.rx;
+      looks(); buildBox.hidden = testBox.hidden = true;
+      typeRow.append(exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs);
+      typeTests.append(block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut)); typeRow2.append(hint);
+      p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, buildBox, kindRow, msg, testBox, readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
+        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), typeRow2));
       p.run = run;
+      if (sv.build) setBuild(true);
     });
     if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;

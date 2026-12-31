@@ -334,6 +334,38 @@
     R.each(m.segs, (s) => { for (const r of s.refs || []) { const b = now[k++]; if (!ref && (!b || keys[b.g - 1] !== r.key)) ref = s; } });
     return ref ? { why: 'ref', s: ref } : { text, tree };
   };
+  // after an edit: the parts as they are now read (what is under a (?i), a ^ that is now the start), with their old ids; texts side by side
+  // that the reader joins stay the parts they were
+  R.settle = function (m, text) {
+    const now = R.read(text);
+    const fit = (old, nw) => {
+      const out = [];
+      let i = 0;
+      for (const s of nw) {
+        if (s.k === 'raw' && s.why === 'glue' && !(old[i] && old[i].base === s.base)) continue;
+        const o = old[i];
+        if (!o) return null;
+        if (s.k === 'fixed' && !s.q.src && !s.open && o.k === 'fixed') {
+          let t = '';
+          while (i < old.length && old[i].k === 'fixed' && !old[i].q.src && !old[i].open && t.length < s.base.length) { t += old[i].base; old[i].ci = s.ci; out.push(old[i++]); }
+          if (t !== s.base) return null;
+          continue;
+        }
+        if (segSrc(o) !== segSrc(s)) return null;
+        i++;
+        // (one word, or the numbers 0 to 9, are the part that was chosen while it is on the screen)
+        if (s.k !== o.k) { if (JSON.stringify(R.canon([s])) !== JSON.stringify(R.canon([o])) && !(o.k === 'words' && s.k === 'fixed') && !(o.k === 'range' && s.k === 'group')) { s.id = o.id; out.push(s); } else { o.ci = s.ci; out.push(o); } continue; }
+        s.id = o.id;
+        if (s.inner) { const inn = fit(o.inner, s.inner); if (inn) s.inner = inn; }
+        out.push(s);
+      }
+      return i === old.length ? out : null;
+    };
+    const l = fit(m.segs, now.segs);
+    if (l) now.segs = l;
+    refsOf(now);
+    return now;
+  };
   // two lists of parts that say the same: the texts side by side as one, (?:abc) as abc, 0–9 as a digit
   R.canon = function (segs) {
     const out = [];
@@ -473,7 +505,7 @@
     return out;
   };
   // at most three that match and three that do not, those that tell most first; ok: what the matcher said of each; seen: the examples there are
-  const ORDER = ['over', 'less', 'more', 'last', 'short', 'most', 'under', 'near', 'wide', 'case', 'after', 'before', 'line'];
+  const ORDER = ['over', 'less', 'more', 'last', 'short', 'most', 'wide', 'under', 'near', 'case', 'after', 'before', 'line'];
   R.pickEdges = function (cands, ok, seen, n) {
     const l = cands.map((c, i) => Object.assign({ ok: ok[i] }, c)).filter((c) => seen.indexOf(c.t) < 0);
     // (one of each reason first; then the others)
