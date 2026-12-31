@@ -81,7 +81,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22.23.5'
+          node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
         run: bash tests/ci/setup.sh
@@ -109,7 +109,7 @@ jobs:
           fetch-depth: 0   # (the tests compare with older commits on other branches: 7418cb8, c68b3a9, 15d102b, a4a20f2)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22.23.5'
+          node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
         env:
