@@ -339,3 +339,6 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - **おすすめ**：-all を入れる（どちらも道具の版が変わる事そのもので、アプリの動きは変わらない）。
 - **流した試験（両方の枝）**：check.yml の check と merged の組 114 の命令、npm test、typecheck、build-core-guard 12、build-app-guard、types-guard 3、ratchet-guard。**流していない**：mutate の本番（変異 3,697 個の一覧が同じ事だけ見た）、エンジン・画面の組、GitHub の CI。
 - 新しいライブラリはない。ここで止まる。
+
+## 次の版の枝 feature/next-260（レビュー担当、12-31 12:15）
+- **feature/next-260 = 950b54c05** = 8dc3c7802 + feature/libs-next（a0d8a6523）+ feature/ts7-tools-all（f010c9a3e）。TypeScript は「6.0.3 をなくす形」を入れる（1 行目の版の番号と、types の数 199 → 158 は、道具の版が変わる事そのもの）。手元：typecheck・check:core・check:app・types・map・ratchet・parts・npm test 912・説明書の点検、全部合格。check は review/next260-1。main の check（52881145478）は 45／45 合格。次の版の仕事はこの枝を元にする。
