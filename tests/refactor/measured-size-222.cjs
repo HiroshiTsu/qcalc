@@ -102,8 +102,6 @@ const AGAIN = {
     's.style.width': 'diaView, by onSize(s.parentNode; the diagram of a pattern as wide as itself, scrolled',
     's.style.height': 'diaView, by onSize(s.parentNode',
     's.style.maxWidth': 'diaView; the diagram of a pattern',
-    'g.style.width': 'the Gantt chart: as wide as its days, scrolled',
-    'g.style.maxWidth': 'the Gantt chart',
   },
   'app/assets/cad.js': {
     'cv.width': 'V.draw, by onSize(wrap',

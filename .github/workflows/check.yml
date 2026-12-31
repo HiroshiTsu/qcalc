@@ -27,7 +27,7 @@ permissions:
 # (item 38 of QUEUE-231.md, 12-27; measured on the 1,283 runs of 12-20 to 12-27, handoff/integration/feature-next-38.md) one push started 22 jobs, 7 hours of runners, and the last full test
 # waited 45 minutes behind them. Now:
 #   a branch of work (feature/, fix/, refactor/, test/, docs/, plan/, spike/, store/, build/, perf/): the quick jobs: check, guard, merged, changed, reading
-#   where branches are put together or released (feature/names-…, the frame feature/next-232, and every other name: stage/, review/, integration/, release/, main), and a pull request: all
+#   where branches are put together or released (feature/names-…, the frame feature/next-260, and every other name: stage/, review/, integration/, release/, main), and a pull request: all
 #   a branch of work whose last commit says [all checks] in its message: all, for that push
 # The slow jobs (mutate, invariants, walk, ui, shape) have one and the same "if". A new frame of the next version is named stage/<version>, or its name is put in the lists here; tests/ci/scope.cjs
 # (a step of check) says which jobs run on which branch, and fails when a list is not the same as the others, a new job is in none, or the branch is a frame that is not in the lists.
@@ -396,7 +396,7 @@ jobs:
   # ((2.2.1, T3 of appendix C, the owner 12-22 06:1x) in two shards side by side: the one job took 12 min 45 s of its 15 (every mutant still
   # run, each in one shard: --shard i/n of tests/refactor/mutate-core.mjs)
   mutate:
-    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
     runs-on: ubuntu-24.04
     concurrency:
       group: slow-mutate-${{ strategy.job-index }}-${{ github.ref }}
@@ -405,7 +405,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1/14', '2/14', '3/14', '4/14', '5/14', '6/14', '7/14', '8/14', '9/14', '10/14', '11/14', '12/14', '13/14', '14/14'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md; six since 12-27: a fifth took 88 %; ten since 12-28: a sixth took 615 to 698 s as a rule and up to 896 of the 900 on a slow day, and 2.3.2 has more of them; twelve since 12-29: a tenth took 565 to 850 s; fourteen since 12-30: a twelfth took 530 to 785 s)
+        shard: ['1/18', '2/18', '3/18', '4/18', '5/18', '6/18', '7/18', '8/18', '9/18', '10/18', '11/18', '12/18', '13/18', '14/18', '15/18', '16/18', '17/18', '18/18'] # (18 since 12-31: one of 14 took 92 % of the 15 minutes, 52892254639; three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md; six since 12-27: a fifth took 88 %; ten since 12-28: a sixth took 615 to 698 s as a rule and up to 896 of the 900 on a slow day, and 2.3.2 has more of them; twelve since 12-29: a tenth took 565 to 850 s; fourteen since 12-30: a twelfth took 530 to 785 s)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -465,14 +465,14 @@ jobs:
   # already in the branch. The same safety: pinned actions, read-only, no credentials kept (the integration branch is fetched from the public
   # repository).
   merged:
-    if: ${{ (startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'refactor/')) && !startsWith(github.ref_name, 'feature/names-') && !contains(fromJSON('["feature/next-232"]'), github.ref_name) }}
+    if: ${{ (startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'refactor/')) && !startsWith(github.ref_name, 'feature/names-') && !contains(fromJSON('["feature/next-260"]'), github.ref_name) }}
     runs-on: ubuntu-24.04
     concurrency:
       group: quick-merged-${{ github.ref }}
       cancel-in-progress: true
     timeout-minutes: 15
     env:
-      INTEGRATION: feature/next-232 # (the frame of the next version, the same name as in the lists; until 12-27 integration/2.2.1, in every branch since long: the job had nothing to do)
+      INTEGRATION: feature/next-260 # (the frame of the next version, the same name as in the lists; until 12-27 integration/2.2.1, in every branch since long: the job had nothing to do)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -517,7 +517,7 @@ jobs:
   # ((2.2.1, K10, the review of 12-21 18:26 【３】) and where the phone is elsewhere: the browser in German with the time of Lima, in Japanese
   # with the time of Tokyo, and a first use (tests/ui/lib-invariants.js INV_VARIANT); the cases known to fail only there are "I1@<variant>"
   invariants:
-    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: slow-invariants-${{ strategy.job-index }}-${{ github.ref }}
@@ -566,7 +566,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: quick-changed-${{ github.ref }}
-      cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
+      cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -596,7 +596,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: quick-reading-${{ strategy.job-index }}-${{ github.ref }}
-      cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
+      cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
     timeout-minutes: 45
     # (two parts since 12-28: 1,308 s as a rule, up to 1,790 of the 2,700 on a slow day, and 2.3.2 has twelve tests more: the first has the steps of the engine and every third of the readers, the second the rest of them)
     strategy:
@@ -887,7 +887,7 @@ jobs:
   # The app's engine as for "invariants"; the same safety
   # Five parts side by side since 2.3.1 (one after another they had grown past the limit; of three, the second did too): 21 to 25 minutes each
   walk:
-    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: slow-walk-${{ strategy.job-index }}-${{ github.ref }}
@@ -956,7 +956,7 @@ jobs:
   # Tools, 10 languages at 360 px, also 320 px, text 200 %, on its side, wide and dark. The numbers of now are the limit
   # (tests/ui/ui-audit-limits.json) and only go down. The app's engine as for "invariants"; the same safety. Three parts side by side
   ui:
-    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: slow-ui-${{ strategy.job-index }}-${{ github.ref }}
@@ -1004,7 +1004,7 @@ jobs:
 
   # ((2.2.2, NG-150, NG-151, NG-152, NG-846) every screen made low, on its side and narrow, and back: each part as when it is opened there (tests/ui/test-staleshape222.js), in three parts side by side
   shape:
-    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-260"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/')) }}
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: slow-shape-${{ strategy.job-index }}-${{ github.ref }}
