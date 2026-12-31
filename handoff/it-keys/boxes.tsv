@@ -1,0 +1,75 @@
+画面	欄	形	入る物の例	判定
+hist-wide	履歴を検索	search	式・答え・メモを検索	そのまま（言葉・検索・数だけ）
+learn-sym	カードを検索	search	カードを検索（sin・ローン・面積…）	そのまま（言葉・検索・数だけ）
+line-note	この行のひとことメモ	text	例：3 月の家賃	そのまま（言葉・検索・数だけ）
+list-defs	例：r	text	例：r	合ったキーが要る
+list-defs	例：hyp	text	例：hyp	合ったキーが要る
+list-functions	検索（名前・説明）	search	検索（名前・説明）	そのまま（言葉・検索・数だけ）
+manual	説明書を検索	search	説明書を検索	そのまま（言葉・検索・数だけ）
+notes-table	メモの名前	text		そのまま（言葉・検索・数だけ）
+settings	設定を検索	search	設定を検索	そのまま（言葉・検索・数だけ）
+settings	有効桁数	number	15	そのまま（言葉・検索・数だけ）
+settings	計算の制限時間（秒）	number	20	そのまま（言葉・検索・数だけ）
+signs	記号の名前（ルート・角度・以上…）	search	記号の名前（ルート・角度・以上…）	そのまま（言葉・検索・数だけ）
+tool-automata	遷移（1 行に 1 つ）	textarea	# 1 の数が 3 の倍数 ⏎ start a ⏎ accept a ⏎ a 0 a ⏎ a 1 b ⏎ b 0 b ⏎ b 1 c ⏎ c 0 c	合ったキーが要る
+tool-automata	入力の文字列	text	1011	合ったキーが要る
+tool-circuit	論理式	text	∀x (x^2 ≥ x)	合ったキーが要る
+tool-circuit	変数の範囲	text	{1..10}	合ったキーが要る
+tool-coding	記号と確率（または回数）	textarea	A 0.5 ⏎ B 0.25 ⏎ C 0.125 ⏎ D 0.125	合ったキーが要る
+tool-date	日付	text	2026-12-31	合ったキーが要る
+tool-emb	値（または生の値：0x6488）	text	3.14159	合ったキーが要る
+tool-emb	形式（Q15、Q3.12、UQ8.8）	text	Q3.12	合ったキーが要る
+tool-emb	掛ける値（なくてもよい）	text	-0.75	合ったキーが要る
+tool-gfx	掛ける順に操作（1 行に 1 つ：T、R、S、H、F）	textarea	T 2 1 ⏎ R 90	合ったキーが要る
+tool-gfx	点 x y（1 行に 1 つ）	textarea	0 0 ⏎ 2 0 ⏎ 2 1 ⏎ 0 1	合ったキーが要る
+tool-graph	辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV	textarea	R1 - R2 4 ⏎ R1 - R3 2 ⏎ R2 - R3 1 ⏎ R2 - R4 5 ⏎ R3 - R4 8 ⏎ R3 - R5 10	合ったキーが要る
+tool-graph	グラフを作る：n か m×n	text	5	合ったキーが要る
+tool-graph	始点	text	最初	合ったキーが要る
+tool-graph	終点	text	最後	合ったキーが要る
+tool-graph	確かめる歩道（頂点を空白で区切る）	text	R1 R3 R2 R4	合ったキーが要る
+tool-itmath	分野を検索	search	検索（サブネット・ベイズ・ハフマン…）	そのまま（言葉・検索・数だけ）
+tool-linalg	拡大係数行列 [A | b]（1 行に 1 つ）	textarea	2 1 -1 | 8 ⏎ -3 -1 2 | -11 ⏎ -2 1 2 | -3	合ったキーが要る
+tool-logic	推論（前提 ⊢ 結論）	text	p → q, ¬q ⊢ ¬p	合ったキーが要る
+tool-machines	機械（1 行に 1 つ、または表）	textarea	# 直前の 2 つの入力が 1 のとき出力 1 ⏎ start A ⏎ A 0/0 A ⏎ A 1/0 B ⏎ B 0/0 A ⏎ B 1/	合ったキーが要る
+tool-mgmt	目的関数（max 3x + 2y、または min …）	text	max 3x + 2y	合ったキーが要る
+tool-mgmt	制約（1 行に 1 つ、x, y ≥ 0 は前提）	textarea	x + y <= 4 ⏎ x + 3y <= 6 ⏎ 2x + y <= 7	合ったキーが要る
+tool-ml	件数：行が実際、列が予測	textarea	42 8 ⏎ 6 144	合ったキーが要る
+tool-ml	クラスの名前（陽性を先に）	text	スパム 通常	そのまま（言葉・検索・数だけ）
+tool-ntheory	式（整数の + − × ^）	text	123 × 456 + 789	合ったキーが要る
+tool-ntheory	法 n	text	7	合ったキーが要る
+tool-ntheory	… と合同か（なくてもよい）	text	12	合ったキーが要る
+tool-numrep	数	text	0.1	合ったキーが要る
+tool-pcm	標本化周波数 fs	text	44.1 kHz	合ったキーが要る
+tool-pcm	時間	text	1 min	合ったキーが要る
+tool-pcm	音の最高周波数（なくてもよい）	text	20 kHz	合ったキーが要る
+tool-pda	規則（q0, a, Z → q1, AZ。ε は読まない・積まない）	textarea	start: q0 ⏎ accept: q0, q3 ⏎ q0, a, Z → q1, AZ ⏎ q1, a, A → q1, AA	合ったキーが要る
+tool-pert	作業（1 行に 1 つ：作業、日数、先行作業）	textarea	要件定義 3 ⏎ 設計 5 要件定義 ⏎ 実装 8 設計 ⏎ テスト計画 2 設計 ⏎ テスト 4 実装 テスト計画 ⏎ 説明書 3 設計 ⏎ 	合ったキーが要る
+tool-pert	開始日	text	2026-12-31	合ったキーが要る
+tool-pert	休日（日付、なくてもよい）	text	12	合ったキーが要る
+tool-prac	ネットワーク	text	10.20.0.0/22	合ったキーが要る
+tool-prac	サブネット：数（8）、プレフィックス（/26）、または 1 行に 1 つずつ名前とホスト数（VLSM）	textarea	Tokyo 400 ⏎ Osaka 200 ⏎ Lab 50 ⏎ WAN link 2	合ったキーが要る
+tool-prob	P(A)：事前確率	text	0.01	合ったキーが要る
+tool-prob	P(B | A)	text	0.9	合ったキーが要る
+tool-prob	P(B | A でない)	text	0.05	合ったキーが要る
+tool-prob	A は	text	病気	そのまま（言葉・検索・数だけ）
+tool-prob	B は	text	陽性	そのまま（言葉・検索・数だけ）
+tool-quick	やりたいことで道具を探す	search	やりたいことで探す	そのまま（言葉・検索・数だけ）
+tool-regex	正規表現	textarea	0\d{1,4}-\d{1,4}-\d{4}	合ったキーが要る
+tool-regex	試す文字列（1 行に 1 つ）	textarea	03-1234-5678 ⏎ 090-1234-5678 ⏎ 0120-12-3456 ⏎ 03-1234-567 ⏎ 3-1234-5	合ったキーが要る
+tool-regex	置き換える文字（$1, $2 … かっこの中、$& 一致した所）	text	2	合ったキーが要る
+tool-regex	入力（イベントを空白で区切る）	text	0	合ったキーが要る
+tool-regex	同じ言語か調べる相手（任意）	textarea	(a|b)*a(b|ε)b	合ったキーが要る
+tool-sets	集合（1 行に 1 つ）	textarea	U = {1..10} ⏎ A = {1, 2, 3, 4, 5} ⏎ B = {2, 4, 6, 8} ⏎ C = {3, 6, 	合ったキーが要る
+tool-sets	式	text	(A ∪ B) ∩ C	合ったキーが要る
+tool-simplify	式、または最小項	text	Σm(0, 2, 5, 7, 8, 10, 13, 15)	合ったキーが要る
+tool-simplify	変数（最小項のとき）	text	A, B, C, D	合ったキーが要る
+tool-sysperf	到着：単位時間あたり λ（6/h）か平均到着間隔（10 min）	text	6/h	合ったキーが要る
+tool-sysperf	平均サービス時間 Ts	text	6 min	合ったキーが要る
+tool-testd	入力項目	text	年齢	そのまま（言葉・検索・数だけ）
+tool-testd	有効なクラス：名前と範囲（1 行に 1 つ）	textarea	子ども 0..12 ⏎ 中高生 13..17 ⏎ 大人 18..64 ⏎ シニア 65..120	合ったキーが要る
+tool-testd	刻み（整数は 1、金額は 0.01）	text	1	合ったキーが要る
+tool-time	始め・1 つめ	text	9:00	合ったキーが要る
+tool-time	終わり・2 つめ	text	17:30	合ったキーが要る
+tool-time	休憩	text	1:00	合ったキーが要る
+tool-turing	規則（q0, 1 → q1, 0, R。_ は空白）	textarea	start: right ⏎ accept: done ⏎ right, 0 → right, 0, R ⏎ right, 1 → 	合ったキーが要る
+tool-turing	最初のテープ	text	1011	合ったキーが要る
