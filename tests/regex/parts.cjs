@@ -43,7 +43,7 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
     R.each(m.segs, (s) => { kinds[s.k] = (kinds[s.k] || 0) + 1; });
     // RB02
     const c = R.clone(m);
-    R.each(c.segs, (s) => { if (s.k !== 'raw' && s.k !== 'group' && !(s.k === 'any' && s.p.nl) && !s.p.script) R.change(s, { p: {}, q: {} }); });
+    R.each(c.segs, (s) => { if (s.k !== 'raw' && s.k !== 'group' && s.k !== 'or' && !(s.k === 'any' && s.p.nl) && !s.p.script) R.change(s, { p: {}, q: {} }); });
     const w = R.write(c);
     try {
       const t2 = C.rxParse(w);
@@ -52,7 +52,7 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
     } catch (x) { bad2.push([seed, e, w, String(x && (x.en || x.stack)).slice(0, 200)]); }
     // RB04
     if (seed % 2 === 0 && m.segs.length > 1 && bad4.length < 9) {
-      const d = R.clone(m), L = d.segs, i = Math.floor(r() * L.length), how = Math.floor(r() * 4), was = new Map(L.map((s) => [s.id, R.segSrc(s)])), touched = L[i].id;
+      const d = R.clone(m), L = d.segs, i = Math.floor(r() * L.length), how = Math.floor(r() * 4), was = new Map(L.map((s) => [s.id, R.segSrc(s, L.length === 1)])), touched = L[i].id;
       if (how === 0) L.splice(i, 1); else if (how === 1) { const s = L.splice(i, 1)[0]; L.splice(Math.floor(r() * (L.length + 1)), 0, s); } else if (how === 2) L.splice(i, 0, R.make('fixed', { text: '1' })); else if (L[i].k !== 'raw') R.change(L[i], { q: { min: 2, max: 3 } });
       const k = R.check(d);
       if (k.text !== undefined) {
@@ -74,10 +74,11 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
     const r = rng(seed * 7), pick = (a) => a[Math.floor(r() * a.length)];
     const q = () => pick([{}, {}, {}, { min: 0, max: 1 }, { min: 1, max: Infinity }, { min: 0, max: Infinity }, { min: 3, max: 3 }, { min: 1, max: 4 }, { min: 2, max: Infinity }, { min: 1, max: Infinity, lazy: true }]);
     const part = (d) => {
-      const k = pick(['digit', 'letter', 'alnum', 'space', 'fixed', 'oneof', 'notof', 'words', 'range', 'any', 'ja'].concat(d > 0 ? ['group'] : []));
+      const k = pick(['digit', 'letter', 'alnum', 'space', 'fixed', 'oneof', 'notof', 'words', 'range', 'any', 'ja'].concat(d > 0 ? ['group', 'or'] : []));
       const lo = Math.floor(r() * 400), p = { letter: { how: pick(['both', 'up', 'low']) }, alnum: { how: pick(['both', 'up', 'low']) }, fixed: { text: pick(['-', 'ID', '(a+b)*', '1', '^$', 'あ', '\\d', 'ε', 'a|b', '[x]', '{2}']) }, oneof: { chars: pick(['ab', '+-', 'a-z_', ']^\\', '-', '[:', 'α-ω', '0-5']) }, notof: { chars: pick(['"', '"↵', 'a-z', '^', ',']) },
         words: { list: pick([['cat', 'dog'], ['a', 'ab', 'abc'], ['1', '2'], ['x|y', 'z*'], ['.jpg', '.png']]) }, range: { lo, hi: lo + 1 + Math.floor(r() * (r() < 0.5 ? 20 : 3000)), zero: pick(['no', 'opt', 'pad']) }, ja: { kinds: pick([['hira'], ['kata'], ['kanji'], ['hira', 'kata', 'kanji']]) }, group: null }[k] || {};
       if (k === 'group') return R.make('group', { inner: Array.from({ length: 2 + Math.floor(r() * 2) }, () => part(d - 1)) }, q(), pick(['(?:', '(']));
+      if (k === 'or') return R.make('or', { alts: Array.from({ length: 2 + Math.floor(r() * 2) }, () => [R.make('letter', { how: 'both' }, q()), part(d - 1)]) }, q(), pick(['(?:', '(']));
       return R.make(k, p, q(), k === 'words' || k === 'range' ? pick(['(?:', '(']) : undefined);
     };
     const L = Array.from({ length: 1 + Math.floor(r() * 4) }, () => part(2)), t = R.write({ lead: '', trail: '', segs: L });

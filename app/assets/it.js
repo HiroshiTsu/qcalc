@@ -3354,12 +3354,14 @@
     parts.forEach((pt, j) => pt.forEach((n) => color.set(n, j)));
     const src = (n) => (tree.chars ? tree.chars.slice(n.p0, n.p1).join('') : rxShow(n));
     const GAP = 10, ARC = 10, LEFT = 24, most = Math.max(120, (room || 340) - 60); // (most: the widest row)
-    const box = (label, col, round, title) => { const w = Math.max(26, rrW(label) + 16); return { w, up: 13, down: 13, draw: (g, x, y) => { g.append(svg('rect', { x, y: y - 12, width: w, height: 24, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : '') }, title ? svg('title', {}, title) : null)); g.append(svg('text', { x: x + w / 2, y: y + 5, class: 'rr-t', 'text-anchor': 'middle' }, label)); } }; };
+    const box = (label, col, round, title) => { const w = Math.max(26, rrW(label) + 16); return { w, up: 13, down: 13, draw: (g, x, y) => { g.append(svg('rect', { x, y: y - 12, width: w, height: 24, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : ''), 'data-p': col >= 0 ? String(col) : undefined }, title ? svg('title', {}, title) : null)); g.append(svg('text', { x: x + w / 2, y: y + 5, class: 'rr-t', 'text-anchor': 'middle' }, label)); } }; };
     const line = (g, d) => g.append(svg('path', { d, class: 'rr-l' }));
     const lay = (n, col) => {
       if (color.has(n)) col = color.get(n);
       switch (n.t) {
         case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxMean(n));
+        // ((D-263) a part as a whole, called by its words: the diagram of the screen "Build")
+        case 'word': { const most1 = most - 8, l = Array.from(n.text); let t = n.text; while (rrW(t) + 16 > most1 && l.length > 4) { l.pop(); t = l.join('') + '…'; } return box(t, col, true, n.text); }
         case 'eps': return box('ε', col, true);
         case 'empty': return box('∅', col, true);
         case 'bol': case 'eol': case 'wb': case 'nwb': case 'bref': return box(src(n), col, true, rxMean(n));
@@ -3463,7 +3465,7 @@
     return dia;
   }
   window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
-    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP };
+    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP, rrBox };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
     const x = String(t).replace(/^[\r\n]+|[\r\n]+$/g, '');
