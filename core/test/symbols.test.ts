@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { SYMBOLS, LANGS, FIELDS, STAGES, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, textIn, symbolById, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue, ownFunction, ownBody } from '../src/symbols.ts';
+import { SYMBOLS, LANGS, FIELDS, STAGES, stopSymbol, hasZeroPow, typedReplace, findSymbols, searchedKeys, nameIndex, textIn, symbolById, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue, ownFunction, ownBody } from '../src/symbols.ts';
 import { readings } from '../src/asks.ts';
 
 
@@ -363,4 +363,14 @@ test('what the page gives of the names of the user: each is asked, and is nothin
     assert.equal(ownFunction('f'), true); assert.equal(ownFunction('g'), false); assert.equal(ownBody('f'), body); assert.equal(ownBody('g'), null); assert.equal(ownValue('n'), '3');
   } finally { useDefined(null); }
   assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null); assert.equal(ownValue('n'), null);
+});
+test('2.5.1 (D-250): the list of all symbols is searched by a part of a name and by everyday words', () => {
+  const F = (w: string, l: string, n = 60) => searchedKeys(w, l, n).map((k) => k.label).join(' ');
+  assert.equal(F('', 'ja'), ''); assert.equal(F('qqq', 'en'), '');
+  assert.equal(F('ルート', 'ja'), '√'); assert.equal(F('方根', 'ja'), '∛ √'); assert.equal(F('以上', 'ja'), '≥'); assert.equal(F('以下', 'ja'), '≤'); assert.equal(F('未満', 'ja'), '<');
+  assert.ok(F('角度', 'ja').startsWith('° ∠')); assert.ok(F('角', 'ja').startsWith('∠ ')); assert.equal(F('余り', 'ja'), 'mod'); assert.equal(F('組み合わせ', 'ja'), 'ₙCᵣ'); assert.equal(F('割る', 'ja'), '÷');
+  assert.equal(F('at least', 'en'), '≥'); assert.equal(F('remainder', 'en'), 'mod'); assert.equal(F('Winkel', 'de').slice(0, 3), '∠ °'); assert.equal(F('나머지', 'ko'), 'mod');
+  assert.equal(searchedKeys('a', 'en', 5).length, 5); // one character: the names with it, at most max
+  const ids = searchedKeys('ar', 'en', 60).map((k) => k.id); assert.equal(new Set(ids).size, ids.length); // none twice
+  for (const [l, words] of Object.entries({ en: ['root', 'angle', 'less than'], ja: ['ルート', '角度', '以上'], de: ['Wurzel', 'Winkel', 'kleiner als'], es: ['raíz', 'ángulo', 'menor que'], fr: ['racine', 'angle', 'inférieur à'], id: ['akar', 'sudut', 'kurang dari'], it: ['radice', 'angolo', 'minore di'], ko: ['루트', '각도', '보다 작다'], 'pt-BR': ['raiz', 'ângulo', 'menor que'], 'zh-TW': ['根號', '角度', '小於'] })) for (const w of words) assert.ok(F(w, l), l + ' ' + w); // the examples in the box are found
 });

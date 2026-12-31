@@ -95,7 +95,7 @@ async function open(browser, BASE, C, o) {
     const n0 = (await hist()).length;
     await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, expr);
     await sleep(400);
-    await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.classList.contains('eq') && (k.firstChild ? k.firstChild.textContent : '').trim() === '=').click());
     // (until the line is added or a message is shown: the engine under qemu may take seconds)
     let h = [];
     for (let i = 0; i < 40; i++) { await sleep(300); h = await hist(); if (h.length > n0 || (i > 3 && await page.evaluate(() => !!((document.getElementById('msg') || {}).textContent || '').trim()))) break; }
@@ -111,4 +111,10 @@ async function open(browser, BASE, C, o) {
 }
 // ((2.3.0, feature/mode-title-230) Simple, Functions or Convert ('easy', 'func', 'conv') chosen as a finger does: the button at the top left, then the list
 async function keyMode(page, id) { await page.click('#mode-btn'); await page.waitForSelector('#sheet.open [data-key="mode-' + id + '"]'); await sleep(260); await page.click('#sheet.open [data-key="mode-' + id + '"]'); await page.waitForFunction(() => !document.querySelector('#sheet.open')); await sleep(260); }
-module.exports = { chromium, sleep, counter, open, keyMode };
+// (the engine is there: its version stands in the menu)
+const ready = (page, ms) => page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: ms || 120000 });
+// ((2.5.1, ES01) an act after which the app starts its page again: Replace of a data file, Reset, another language. The new page is waited
+// for by its own load, asked for before the act, then its engine. Never a sleep: on a busy computer the page went 1 to 3 s after the tap,
+// so what came next was read from the page that was going, or from one half there)
+const reloads = async (page, act, ms) => { const l = page.waitForEvent('load', { timeout: ms || 120000 }), r = await Promise.all([l, act()]); await ready(page, ms); return r[1]; };
+module.exports = { chromium, sleep, counter, open, keyMode, ready, reloads };

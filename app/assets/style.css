@@ -233,7 +233,9 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: calc(15px * var(--hfs) * var(--lfs, 1));
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  word-spacing: -.1em; /* (2.5.0, K-6: 1/3 + 1/4 takes no more lines than 1/3+1/4 did) */
 }
+.h-item.h-thin > .h-expr { word-spacing: -.16em; }
 .h-res {
   font-size: calc(22px * var(--hfs) * var(--lfs, 1));
   font-weight: 600;
@@ -264,6 +266,11 @@ input, select, textarea { font: inherit; color: inherit; }
   border-width: 0 2px;
   border-radius: 7px;
 }
+.old-rates { position: relative; cursor: pointer; } /* (2.5.0, K-7: a short mark, the whole warning after a tap; the area to touch goes beyond it, not over the answer above) */
+.old-rates > .or-short { font-weight: 600; white-space: nowrap; }
+.old-rates::after { content: ""; position: absolute; inset: -5px -14px -16px; }
+.msg:has(> .old-rates) { padding: 0 14px 6px; margin: 0 -14px -6px; } /* (under the answer kept: the area inside the message, which scrolls: 16 px beyond it could be scrolled to (SC01)) */
+.msg > .old-rates::after { inset: 0 -14px -6px; }
 .h-msg.error { color: var(--danger); }
 .h-msg.warning { color: color-mix(in srgb, var(--warn) 85%, var(--text)); } /* ((feature/next-8) 4.13:1 on the light ground of the history) */
 .h-msg.h-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) "Calculated with Giac" */
@@ -449,7 +456,29 @@ input, select, textarea { font: inherit; color: inherit; }
 /* (1.16.2, V) ⌄ at the end of the tabs folds the keys away; folded, the thin bar with ⌃ stays under the field. The tabs are
    sized by their names (as with large text), so that "Funktionen" keeps its room beside ⌄. The top of the keypad takes the
    swipes (no scrolling there) */
-.kb-fold { flex: 0 0 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 18px; line-height: 1; padding: 0; position: relative; touch-action: none; }
+.kb-fold { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 50px; border: 1px solid var(--line); border-radius: 20px; background: var(--key-fn); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1; padding: 0 6px; position: relative; touch-action: none; white-space: nowrap; }
+.kb-fold svg, .kb-show svg { display: block; flex: none; }
+/* ((2.5.0, D-240, K-8) the same button at the same place on every screen, at the right end of the band right above the keys: beside the tabs the picture and ⌄; where there are no tabs (Simple,
+   Conversion, the phone's keyboard, the boxes of a panel) a band 36 px high, with the word and the grip in the middle; and the bar in the place of the keys that are hidden) */
+.kbf-w { display: none; margin: 0 2px 0 4px; }
+.kb-grip { display: none; flex: 0 0 auto; width: 36px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .45; }
+html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar { display: flex; position: relative; height: 36px; margin: -2px 0 4px; align-items: stretch; justify-content: flex-end; }
+html:is(.km-easy, .km-conv) #keypad .pages-row > :not(.kb-fold, .kb-grip), body.kbd #keypad .pages-row > :not(.kb-fold, .kb-grip) { display: none; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kbf-w { display: inline; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kb-grip { display: block; position: absolute; left: 50%; top: 50%; margin: -2px 0 0 -18px; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kb-fold { padding: 0 12px; }
+:is(html:is(.km-easy, .km-conv) #keypad .pages-row, body.kbd #keypad .pages-row, .kbar) .kb-fold::before, .kbar-sw::before { top: -9px; bottom: -5px; left: -4px; right: -4px; } /* (48 px to touch, and none of it from the box above and the keys below) */
+.fold-narrow .kb-fold { min-width: 40px; }
+html:not(.km-easy, .km-conv) body:not(.kbd) .fold-narrow .kb-fold > svg:first-child { display: none; }
+.fieldpad { z-index: 2; }
+.kbar { display: grid; grid-template-columns: minmax(0, auto) 1fr auto; column-gap: 6px; height: auto; min-height: 36px; touch-action: none; }
+.kbar .kb-grip { position: static !important; grid-column: 2; margin: 0 !important; align-self: center; justify-self: center; width: min(36px, 100%); }
+.kbar .kb-fold { grid-column: 3; min-width: max-content; }
+.kbar-sw { min-width: min-content; }
+.kbar.tight .kb-fold, .kbar.tight .kbar-sw { padding: 0 6px; font-size: 11.5px; } .kbar.tight .kbf-w { margin: 0; } .kbar.tight { column-gap: 0; } .kbar.tight .kb-grip { display: none; } .kbar.tight .kb-fold > svg { display: none; }
+.kbar-sw { position: relative; margin-right: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.1; padding: 0 12px; touch-action: none; }
+.kbar-sw::before { content: ""; position: absolute; }
+.kbar-sw.pressed { filter: brightness(.9); }
 .kb-fold::before { content: ""; position: absolute; left: -4px; right: -6px; top: -3px; bottom: -7px; } /* (1.16.3, UX01: over the gap beside the tabs) */
 .kb-fold.pressed, .kb-bar.pressed { filter: brightness(.9); }
 .pages-row .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); } /* ((1.20.0) every tab, not only 123, 45 px or more: 48 to touch with ::before; (1.22.0) four or five tabs (Bits)) */
@@ -468,10 +497,17 @@ input, select, textarea { font: inherit; color: inherit; }
 .pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
 .pages-row .pages:has(#tab-sym) .ptab, .keypad.kb-compact .pages:has(#tab-sym) .ptab { padding: 0 3px; } /* ((2.2.0, S2) the tab of symbols too */
 .keypad .toolbar, .keypad .pages-row { touch-action: none; }
-.kb-bar { display: block; width: 100%; height: 40px; border: 0; border-radius: 10px; background: var(--key-fn); color: var(--text); font-size: 22px; line-height: 1; padding: 0; touch-action: none; }
+.kb-bar { display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 48px; border: 0; background: transparent; color: var(--text); line-height: 1; padding: 0; touch-action: none; }
+.kb-bar .kb-grip { display: block; position: absolute; left: 50%; top: 50%; margin: -2px 0 0 -18px; }
+.kb-show { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--accent-text); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.kb-bar.fp-bar { flex: 0 0 auto; box-sizing: border-box; height: calc(52px + env(safe-area-inset-bottom, 0px)); padding: 0 8px env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); background: var(--bg); }
+html #keypad.folded .pages-row.pages-row { display: none; }
+@media (max-height: 449px) and (max-width: 479px) { html.km-conv body:not(.kbd) #keypad .pages-row { display: none; } } /* ((2.5.0, WM03) a window split so low, 430 px: the band took the second value of the converter, the answer; as in 2.4.0 there) */
+.panel.fp-hid .pin-ans { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
+.kb-bar.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
+.keypad.folded { padding-top: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .kb-bar[hidden] { display: none; }
 .kb-bar { position: relative; }
-.kb-bar::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; } /* ((1.20.0) the thin bar 40 px high: 48 to touch) */
 .keypad.folded > :not(.kb-bar) { display: none; }
 .keypad.kb-compact:not(.tb-open) .toolbar { display: none; }
 /* (the tabs beside the ⌨ sized by their names, so that "Funktionen" keeps its room; the hint of the empty field
@@ -561,6 +597,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
 .fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
+.fieldpad.fp-num .grid { grid-template-columns: repeat(4, 1fr); }
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
 .fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
@@ -829,6 +866,12 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 /* (feature/3d-view) the solid drawn with WebGL 2, a layer over the 2D canvas; the time of a drawing (test builds) */
 .plot-wrap canvas.plot-gl { position: absolute; left: 0; top: 0; pointer-events: none; }
 .plot-wrap canvas.plot-gl[hidden] { display: none; }
+/* ((2.5.0, T-2) what is wrong, over the picture, beside the round buttons and under the name of what draws the 3D view; the picture of before is pale: Bridge.graphSays) */
+.plot-says { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 72px); max-height: calc(100% - 16px); overflow: hidden; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--danger); border-radius: 10px; background: var(--surface); color: var(--danger); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none; }
+.plot-says::before { content: "⚠ "; }
+.tech-badge:not([hidden]) ~ .plot-says { top: 36px; }
+.plot-old canvas { opacity: .3; }
+@media (max-height: 650px) { .plot-says { max-width: calc(100% - 118px); } }
 .plot-ms { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, .85); color: #111827; pointer-events: none; }
 html.dark .plot-ms { background: rgba(0, 0, 0, .6); color: #e5e7eb; }
 .plot-ms[hidden] { display: none; }
@@ -1258,6 +1301,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
   box-shadow: 0 6px 20px rgba(16, 24, 40, .18);
 }
 .varpop[hidden] { display: none; }
+.varpop:not(.sym-fields) { flex-direction: column; } .vp-row { display: flex; gap: 4px; } .varpop .vp-row:last-child .key { flex: 1 1 32px; width: auto; min-width: 32px; max-width: 48px; height: 48px; } .varpop .vp-row:first-child .key { width: auto; min-width: 48px; height: 48px; padding: 0 12px; } /* ((2.5.1, D-248) f(x) = and the user's functions above the letters) */
 .varpop .key { width: 40px; height: 44px; font-size: 19px; background: var(--key-fn); flex: 0 0 auto; }
 /* ((2.2.0, D-054 S2) the page of symbols: the name of its field over two keys; the list of the fields in the pop-up of the x key, a grid of
    their names (48 dp high, the one shown marked); the symbols in the font of the keys, not shrunk below 16 px */
@@ -1796,6 +1840,8 @@ body.hselect .h-no { pointer-events: none; }
 .ptab::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -4px; bottom: -6px; } /* ((1.20.0) over the half of the gaps: 45 px tabs, 48 to touch) */
 #expr { min-height: 48px; }
 input.search { min-height: 48px; box-sizing: border-box; }
+.symfind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(100px * min(var(--fs, 1), 1.35)), 1fr)); gap: 6px; } .symfind-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); min-width: 0; } .symfind-key b { font-size: 21px; font-weight: 500; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; } .symfind-key small { font-size: 11.5px; line-height: 1.25; color: var(--muted); text-align: center; max-width: 100%; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; } /* (2.5.1, D-250) */
+.settings-search { margin: 2px 0 4px; } .s-off { display: none !important; } /* (2.5.1, D-250) */
 .h-more { width: 48px; height: 48px; left: -10px; top: -4px; border-radius: 24px; }
 /* (1.16.2, R4) the number beside the first line of the answer, under the ⋯: the ⋯ 38 px high, so that a tap on the number
    is the number's (app.js placeNumbers keeps the number under it) */
@@ -1820,6 +1866,12 @@ input.search { min-height: 48px; box-sizing: border-box; }
   .entry { grid-area: entry; }
   #cform { grid-column: 1; grid-row: 2 / 5; }
   .keypad { grid-area: keys; align-self: end; border-left: 1px solid var(--line); }
+}
+/* ((2.5.0, K-8) the keys beside the history hidden: the history over the whole width, the bar beside the field */
+@media (min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
+  body:not(.cform-open) #app.no-keys { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "bar bar" "hist hist" "entry keys" "form form"; }
+  body:not(.cform-open) .keypad.folded { display: flex; align-self: stretch; align-items: flex-end; justify-content: flex-end; padding-left: 12px; padding-right: 8px; border-left: 0; }
+  body:not(.cform-open) .keypad.folded .kb-grip { display: none; }
 }
 /* ((1.17.1, C③) two pages of keys side by side on a large screen (app.js applyDualKeys: 840 dp or more and every key 48 dp or
    more): "123" on the left, the page of functions chosen on the right under its tabs */
@@ -1905,7 +1957,8 @@ body.hselect .h-item .h-more { visibility: hidden; }
 /* (1.16.0, fix/hist-selbar: with "Copy as a table" the three buttons left the sum and the average 8 px in German, 88 px in
    Japanese on a phone 360 px wide; the buttons go under the numbers when these would have less than 200 px) */
 .hselbar { flex-wrap: wrap; row-gap: 8px; }
-.hs-info { flex: 1 1 200px; min-width: 0; }
+.hs-info { flex: 1 1 120px; min-width: 0; }
+.hs-put { flex: 0 0 auto; align-self: center; min-height: 48px; padding: 4px 14px; font-size: 14px; } /* (2.5.0, H4) */
 .hs-n { font-size: 13px; color: var(--muted); }
 .hs-row { display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
 .hs-row.sum { font-size: 20px; font-weight: 700; }
@@ -2150,7 +2203,9 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-mini-chips { margin-left: auto; }
 :is(.tool-mini-chips .area-chip, .tool-units .area-chip, .tool-pick)::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
 /* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
-.tool-units { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.own-place { overflow-anchor: none; }
+.tool-units { display: none; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.units-on .tool-units, .units-room .tool-units { display: flex; } .units-room .tool-units { visibility: hidden; } /* ((2.5.0, T-1) the box being typed in only: showUnits) */
 .tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }
 .geo-size:has(.tool-units) input { min-width: 88px; }
 
@@ -2439,6 +2494,15 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* (1.16.0) the list of the user's variables and functions ("My own", and the button "Variables" above the input field):
    a row is the name with its value (a tap puts the name into the input field) and ⋯, 48 px high */
 .undo.vars { font-weight: 600; }
+/* ((2.5.0) the last number chosen with one tap) */
+.undo.lastnum { white-space: nowrap; }
+.entry.low-row:not(.natural) > .parsed-row > .undo.lastnum { display: none; } /* ((2.5.0, CS03) on a low screen a line of the history comes first: with it the row had no room beside the field, and took 22 px) */
+.no-vars > .undo.vars { display: none; }
+.lastnum b { font-variant-numeric: tabular-nums; } .num-short > .lastnum > .ln-w { display: none; } /* (2.5.1, D-250) */
+.kbdsigns { display: none; } /* ((2.5.1, D-250) the signs above the phone's keyboard; not on a low screen, where a line of the history comes first, nor in the converter, which takes a value) */
+@media (min-height: 460px) { html:not(.km-conv) body.kbd .kbdsigns { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; } }
+.kbdsigns .key { height: 48px; font-size: 19px; }
+.num-short > .undo.lastnum { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
 .dv-list { margin-bottom: 6px; }
 .dv-row { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); }
 .dv-main { flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 4px; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
@@ -3109,7 +3173,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .pages { background: var(--sk-strip); }
 :root[data-skin] .ptab { color: var(--sk-tab-text); }
 :root[data-skin] .ptab.on { background: var(--sk-tab-on); color: var(--sk-tab-on-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
-:root[data-skin] .tb-toggle, :root[data-skin] .kb-fold, :root[data-skin] .kb-bar { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
+:root[data-skin] .tb-toggle, :root[data-skin] .kb-fold { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
 /* (not the one chosen: its own rule, .cad-unit.on, says how it looks; this one was stronger, and the unit chosen for a drawing looked like the others, NG-236: test-chosen230.js) */
 :root[data-skin] .chip:where(:not(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"])) { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
@@ -3996,7 +4060,7 @@ body.typing-next #history .h-steps { display: none; }
 #sheet .quick-row button small { display: block; font-size: 12.5px; font-weight: 400; }
 :root:lang(it) #sheet .quick-row button[data-key^="angle:"] small { font-size: 11.5px; letter-spacing: -.02em; } /* ((2.3.0) "gradi centesimali" at 360 px: 5 px of it were cut) */
 #sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-html:is(.km-easy, .km-conv) :is(.toolbar, #keypad .pages-row) { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
+html:is(.km-easy, .km-conv) .toolbar { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
 html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }
@@ -4042,7 +4106,7 @@ html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) *
   .convpane { grid-area: entry; }
 }
 @media (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
-  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -6px; bottom: -8px; }
+  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -7px; bottom: -9px; } /* (the button has a border now: 48 px to touch, 46 without it) */
   #expr { min-height: 48px; }
   .grid.easy-grid .key, html.km-conv .grid.easy-grid .key { height: auto; }
 }

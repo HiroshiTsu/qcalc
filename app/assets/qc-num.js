@@ -309,6 +309,7 @@
       return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
     }
   };
+  QC.fold = { io: null, on: false, by: '', set() { }, scrolled() { }, atEnd() { }, screen() { }, swipes() { }, grip: () => document.createElement('span'), button: () => document.createElement('button'), bar: () => document.createElement('button') }; // (the keys hidden and shown: qc-fold.js puts its own here)
   QC.steps = { io: null, note() { }, step: () => false, key: () => false, begin() { }, before() { }, take: () => null, give() { }, each() { } }; // (↶ and ↷ of the field: qc-steps.js puts its own here)
   QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, edit() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
   QC.wide = { on: false, menu() { }, days() { }, open() { }, close: () => false, toggle() { }, start() { } }; // (the history over the whole screen: qc-wide.js)
@@ -604,7 +605,7 @@
   // ends with the brackets the math-field closes by itself: (5× was taken for (5×), and ×10ⁿ put a second × there.) value: that of the field's text
   function afterValue(mf, read, value) {
     const at = mf.position, one = at > 0 ? mf.getValue(at - 1, at, 'latex').trim() : '';
-    if (one) return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one));
+    if (one) try { return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one)); } catch (e) { return false; } // (2.5.0: the point alone cannot be read, and 90. ×10ⁿ 3 was 90.3)
     return /(?:\}|[\^_]\s*\w|\\sqrt\s*\w|\\[dt]?frac\s*\w\s*\w)$/.test(at > 0 ? mf.getValue(0, at, 'latex').trim() : '');
   }
   QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set, afterValue };

@@ -5,7 +5,7 @@ import { isUnitName, parse, other, properFraction, type Factor, type Tree } from
 import { forEngine, ordered } from './write.ts';
 import { INFIX_NAMES, isBare, isPowered } from './functions.ts';
 import { KEY_FIELDS, keysOf, own, ownFunction } from './symbols.ts';
-import { LIMITS, lettersBefore } from './vars.ts';
+import { LETTERS, LIMITS, isEngineUnit, lettersBefore } from './vars.ts';
 
 const OPEN = '\uE000'; // (nothing typed yet)
 const word = (c: string): boolean => /[\p{L}\p{N}_.]/u.test(c);
@@ -142,7 +142,7 @@ function meaning(n: Tree): string {
     case 'matrix': return '[' + n.rows.map(all).join('; ') + ']';
     case 'to': return M(n.x) + ' to ' + n.to;
     case 'where': return M(n.x) + ' where ' + all(n.by);
-    case 'define': return n.head + M(n.x);
+    case 'define': return n.head.replace(/\s+/g, '') + M(n.x);
     case 'call': {
       // (f(2): the function f that is defined, or f × 2: the field has the same text for both)
       if (/^.$/u.test(n.name)) return M({ k: 'prod', side: true, x: [{ op: '', v: { k: 'name', name: n.name, as: 'word', a: n.a, b: n.b } }, { op: '×', v: n.args.length === 1 ? n.args[0] : { k: 'list', x: n.args, a: n.a, b: n.b } }], a: n.a, b: n.b });
@@ -261,3 +261,119 @@ export function typedText(n: Tree): string {
 }
 /** Does ×10ⁿ after t go on from a value that is no number typed: ans, π, (1+2), 5², 10%? After a digit it is the E of that number. */
 export const afterValue = (t: string): boolean => /[\p{L})\]²³!%]\s*$/u.test(t);
+/**
+ * The value that a fraction made after it (÷ held, a/b) takes as its upper part (where it begins, and its text in brackets), or null: the number, or the brackets with the function or the root before them, with its power, and
+ * ² ³ ! after it. It is the value that ÷ typed there divides: 6 × 12 the 12, 2^3 all of it, #12 the line. Not a name (x, km), a % (of what is before it) or the digits of a name (x2, 0xF). (2.5.0)
+ */
+export function fractionTop(before: string, comma = false): { readonly from: number; readonly text: string } | null {
+  const a = topFrom(before, comma);
+  if (a < 0) return null;
+  const x = before.slice(a).trimEnd();
+  let n = 0, one = x[0] === '(';
+  for (let i = 0; one && i < x.length; i++) if (x[i] === '(') n++; else if (x[i] === ')' && --n === 0) one = i === x.length - 1;
+  return { from: a, text: one ? x : '(' + x + ')' };
+}
+// (1 234.5, 1,234.5 and 0.123 456 in groups, as tree.ts reads them; 1.2E−5 one number)
+const digitsBack = (s: string, i: number): number => { while (i > 0 && s[i - 1]! >= '0' && s[i - 1]! <= '9') i--; return i; };
+const digitsEnd = (s: string, i: number): number => { while (s[i]! >= '0' && s[i]! <= '9') i++; return i; };
+const gapBack = (s: string, i: number): number => { while (i > 0 && ' \u00a0\u2009\u202f'.includes(s[i - 1]!)) i--; return i; };
+/** The bracket that s ends in: '' none is open, '(', '[' a row of a matrix without a comma ([1 234), where a space parts two elements, or ',' one with. */
+function openAt(s: string, comma: boolean): '' | '(' | '[' | ',' {
+  let n = 0, one = true, row = true; // (one: no comma yet in the row; row: still in it, from its end)
+  for (let i = s.length - 1; i >= 0; i--) {
+    const c = s[i]!;
+    if (c === ')' || c === ']') n++;
+    else if ((c === '(' || c === '[') && n-- === 0) return c === '(' ? c : one ? c : ',';
+    else if (n === 0 && row && c === (comma ? ';' : ',')) one = false;
+    else if (n === 0 && c === ';') row = false;
+  }
+  return '';
+}
+/**
+ * Where the number that ends at end begins, or −1: its digits in groups, its point, 5. and .5 too (each sign is looked at once: 20,000 digits before an x are nothing to try again and again). The same rule as in tree.ts ("groups"):
+ * groups of three, after the point of one to three, too, and none in a row of a matrix, but a narrow space joins everywhere; no group with a comma in brackets. What stands so that no number is read there (12 3456) is none here either, never a part of it.
+ */
+function numberFrom(s: string, end: number, comma: boolean): number {
+  const point = comma ? ',' : '.', open = openAt(s.slice(0, end), comma), row = open === '[';
+  // the digits before e, with the groups before them: [where they begin, are all of three (the first aside), of three at most]
+  const groups = (e: number): readonly [number, boolean, boolean] => {
+    let a = digitsBack(s, e), three = true, few = true;
+    for (let g = gapBack(s, a); a < e && g < a; g = gapBack(s, a)) {
+      const b = digitsBack(s, g), narrow = /^[\u2009\u202f]+$/.test(s.slice(g, a));
+      if (b === g || (row && !narrow) || s[b - 1] === '#') break;
+      if (/[\p{L}_]/u.test(s[b - 1] || '')) return [a, false, false]; // (x2 345: the reader asks whether x · 2345 is meant)
+      const n = digitsEnd(s, a) - a;
+      if (!narrow && n !== 3) three = false;
+      if (!narrow && n > 3) few = false;
+      a = b;
+    }
+    return [a, three, few];
+  };
+  const [a, three, few] = groups(end), dot = s[a - 1] === point && s[a - 2] !== point;
+  if (!dot && a < end && !three) return -1; // (12 3456)
+  if (dot && !few) return -1; // (0.12 3456)
+  const whole = dot || (a === end && s[end - 1] === point) ? (dot ? a - 1 : end - 1) : end;
+  let [from, ok] = whole === end ? [a, true] : groups(whole);
+  if (!ok) return -1;
+  if (from === whole) return dot && a < end ? whole : -1;
+  const sep = comma ? '.' : open ? '' : ','; // (max(900,500: two values, as everywhere in brackets)
+  for (let len = digitsEnd(s, from) - from; len === 3 && sep && s[from - 1] === sep;) {
+    const b = digitsBack(s, from - 1);
+    len = from - 1 - b;
+    if (len < 1) break;
+    from = Math.max(b, from - 4); // (2514,840 is no number in groups: there is a digit before it, and who asks takes none)
+  }
+  return from;
+}
+/** The number at the end of a text, as it is written there; '': none. */
+function numberAtEnd(s: string, comma: boolean): string {
+  const d = digitsBack(s, s.length), e = '+-−'.includes(s[d - 1] || '?') ? d - 1 : d;
+  const from = d < s.length && 'eEᴇ'.includes(s[e - 1] || '?') ? numberFrom(s, e - 1, comma) : -1, a = from >= 0 ? from : numberFrom(s, s.length, comma);
+  return a < 0 ? '' : s.slice(a);
+}
+const unitAtEnd = (w: string): boolean => /^°[CF]$/.test(w) || isEngineUnit(w) || (w.length === 1 && LETTERS.unit.includes(w));
+/** The last number of an expression, as [start, end): 345678 of 12 + 345678, without its sign, its unit (5 of 3 + 5 km/h) or %; 1.2E5 is one. null: it does not end with one (x2, #12, 0xF, 3), 5'). (2.5.0) */
+export function lastNumber(text: string, comma = false): readonly [number, number] | null {
+  let s = text.trimEnd();
+  for (let k = 0; k < 9; k++) {
+    // (from the end, each sign once: 1,200 spaces before a unit took half a second, ChatGPT 12-30)
+    const end = s.length, e = /[²³]/.test(s[end - 1] || '') ? end - 1 : end;
+    let a = e;
+    while (a > 0 && /\p{L}/u.test(s[a - 1]!)) a--;
+    if (a < e) { if (s[a - 1] === '°') a--; if (own(s.slice(a)) || !unitAtEnd(s.slice(a, e))) break; } else if (e === end && /[%°]/.test(s[end - 1] || '')) a = end - 1; else break;
+    s = s.slice(0, a).trimEnd();
+    if (/[/·⋅*]/.test(s[s.length - 1] || '')) s = s.slice(0, -1).trimEnd();
+  }
+  const m = numberAtEnd(s, comma), a = s.length - m.length;
+  if (!m || /[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.]/u.test(s[a - 1] || '')) return null;
+  return s[a - 1] === ',' && (comma || !openAt(s.slice(0, a), comma)) ? null : [a, s.length]; // (max(900,500: the 500; 1234,567 is no number)
+}
+function topFrom(before: string, comma: boolean): number {
+  const s = before.trimEnd(), end = s.length;
+  const one = (e: number): number => {
+    let p = e;
+    while (p > 0 && /[²³⁰¹⁴-⁹!]/.test(s[p - 1])) p--;
+    if (s[p - 1] === ')') {
+      let n = 0, a = p - 1;
+      for (; a >= 0; a--) { if (s[a] === ')') n++; else if (s[a] === '(' && --n === 0) break; }
+      if (a < 0) return -1;
+      if (/[√∛∜]/.test(s[a - 1] || '')) return a - 1;
+      const at = nameAt(s, a), w = at + factors(s.slice(at, a)), name = s.slice(w, a);
+      return !name ? a : ownFunction(name) || (!own(name) && name.length > 1) ? w : a;
+    }
+    const m = numberAtEnd(s.slice(0, p), comma);
+    if (!m) return -1;
+    const a = p - m.length, b = s[a - 1] || '';
+    if (b === '#') return a - 1;
+    return /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b) ? -1 : a;
+  };
+  let a = one(end);
+  for (let k = 0; a > 0 && s[a - 1] === '^' && k < 9; k++) {
+    const b = one(a - 1);
+    if (b >= 0) { a = b; continue; }
+    const w = nameAt(s, a - 1);
+    return w < a - 1 ? w : -1;
+  }
+  // (−2^… : the sign stays before the fraction; 2^−3 is no number of its own)
+  return a > 1 && /[+\-−]/.test(s[a - 1]) && s[a - 2] === '^' ? -1 : a;
+}

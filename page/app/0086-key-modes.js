@@ -21,7 +21,7 @@
   const KM_KEYS = () => [
     ['AC', { act: 'clear', cls: 'ctl' }], ['( )', { run: kmParen, cls: 'fn', title: tr('t.parentheses.f96271', 'Parentheses', 'かっこ') }], ['%', { ins: '%' }], ['÷', { ins: '÷', op: true, cls: 'op' }],
     ['7'], ['8'], ['9'], ['×', { ins: '×', op: true, cls: 'op' }], ['4'], ['5'], ['6'], ['−', { ins: '−', cls: 'op' }],
-    ['1'], ['2'], ['3'], ['+', { ins: '+', op: true, cls: 'op' }], ['0'], ['.'], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['=', { act: 'eq', cls: 'eq' }]
+    ['1'], ['2'], ['3'], ['+', { ins: '+', op: true, cls: 'op' }], ['0'], ['.'], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['=', { act: 'eq', cls: 'eq', plain: 1 }]
   ];
   function kmBuild() {
     if (!KM.btn) {
@@ -87,6 +87,7 @@
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
     for (const b of histEl.querySelectorAll('.first-modes [data-mode]')) { b.classList.toggle('on', b.dataset.mode === now); b.setAttribute('aria-pressed', String(b.dataset.mode === now)); }
     if (KM.pane) KM.pane.show(now === 'conv');
+    if (now !== was) QC.fold.screen(); // ((2.5.0, K-8) the keys hidden there or not)
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
     if (!all) focusExpr();

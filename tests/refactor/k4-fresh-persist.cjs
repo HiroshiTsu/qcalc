@@ -266,7 +266,7 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
   const q = setup('dot', { 'qalc.digits.price': { m: 'sig', n: 2 }, 'qalc.tool.loan': { f: '.,' }, 'qalc.plot.foo': 1, 'qalc.langsys': 'de' });
   const keys = Object.keys(core.persist.PAGE_KEYS).filter((k) => k.indexOf('*') < 0).concat(['qalc.digits.price', 'qalc.tool.loan', 'qalc.plot.foo', 'qalc.dev.gl3d']).sort();
   const reset = (part) => Array.from(q.resetKeys(part)).filter((k) => keys.includes(k)).sort();
-  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.draftat', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory', 'qalc.widths']);
+  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.draftat', 'qalc.draftto', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory', 'qalc.widths']);
   assert.deepEqual(reset('notes'), ['qalc.notes']);
   assert.deepEqual(reset('study'), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
   assert.deepEqual(reset('defs'), ['qalc.it.setvars']); // ((M4-5, the owner 12-22) the sets with the variables; the tools of IT and AR with the settings)
@@ -276,7 +276,7 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
     'qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot.polar.min', 'qalc.plot.sliders', 'qalc.plot3d.equal', 'qalc.plot3d.exprs', 'qalc.plot3d.res',
     'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.sliders', 'qalc.plot3d.xmax', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.plot3d.ymin', 'qalc.prog',
     'qalc.profile', 'qalc.rev', 'qalc.sections', 'qalc.settings', 'qalc.shapes', 'qalc.stats', 'qalc.stl', 'qalc.symfield', 'qalc.sympins', 'qalc.symrecent',
-    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.keymode' /* 2.3.0, the way of the keys */, 'qalc.fieldkeys', 'qalc.fieldpage', 'qalc.fieldwords' /* 2.3.0, the keys of a box for a formula */, 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
+    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.keymode' /* 2.3.0, the way of the keys */, 'qalc.fieldkeys', 'qalc.fieldpage', 'qalc.fieldwords', 'qalc.fieldnum' /* 2.3.0, the keys of a box for a formula */, 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
     'qalc.vol.custom', 'qalc.vol.signed'].sort());
   const file = Object.fromEntries(keys.map((k) => [k, q.backupPartOf(k)]));
   assert.equal(file['qalc.rev'], 'settings');

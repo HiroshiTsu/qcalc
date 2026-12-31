@@ -26,7 +26,7 @@ const CASES = [
   ['19', 'Q-2: two arguments, one function in another, x := 9 deleted', ['k := 2', 'x := 9', 'g(x; y) := k*x + y', 'f(x) := g(x; 1)', 'f(3)', 'y := 4'], [2], 0, 1, 'k := 5', 5, '16', '', 'g(1; y)', '9'],
   ['20', 'Q-2: x above it edited: the function is not worked out with it, what uses x is', ['x := 9', 'f(x) := 2x', 'f(3) + x'], [], 0, 1, 'x := 1', 3, '7', '', 'f(1)', '2'],
   ['21', 'ES-1: x = 3 = 3 gives x no value: it and what is below go on from x := 7', ['x := 7', 'x = 3 = 3', 'x × 2'], [], 0, 1, 'x := 3', 3, '6', '', 'x + 0', '3'],
-  ['22', 'ES-1: x = 5 ft to cm neither: a line below with x is worked out', ['x = 5 ft to cm', 'b := 2', 'b × x'], [], 0, 2, 'b := 3', 3, '3x', '', 'b + 0', '3'],
+  ['22', '(2.5.0) x = 5 ft to cm gives x its value, as k = 5 m to cm: a line below with x goes on from it', ['x = 5 ft to cm', 'b := 2', 'b × x'], [], 0, 2, 'b := 3', 3, '15 ft', '', 'b + 0', '3'],
   ['23', 'ES-1: x = 3, 4 neither: the x of x := 7', ['x := 7', 'x = 3, 4', 'x × 2', 'x := 9'], [], 0, 3, 'x × 3', 3, '21', '', 'x + 0', '9'],
   ['24', 'ES-1: a definition edited into none: x is that of the line above it', ['x := 7', 'x := 8', 'x × 2'], [], 0, 2, 'x = 3, 4', 3, '14', '', 'x + 0', '7'],
   ['14', 'a name typed into a line above it is that of now', ['2+2', 'a := 5'], [], 0, 1, 'a*2', 1, '10', '', 'a + 0', '5']

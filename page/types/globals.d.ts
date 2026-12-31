@@ -51,6 +51,7 @@ declare const QalcCore: {
 type QcDec = { m: bigint; e: number };
 declare const QC: {
   wide: { on: boolean; menu: () => void; days(still?: boolean): void; open(): void; close(line?: any): boolean; toggle(): void; start(parts: any): void }; // ((2.4.0, K-4) the history over the whole screen: qc-wide.js)
+  signFind(): void; // ((2.5.1, D-250) every sign with its name, searched: 0080-elements-1.js)
   one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
   said: { keep<T>(t: T, w: unknown): T; mark(lines: any[]): void; again(m: any, trf: any, engine: (s: string) => string): string }; // ((2.4.0) what a text of the page was made of: qc-one.js)
   inFormat: { (lang: string, text: string, en: string): string; dot: boolean }; // (qc-one.js)
@@ -74,13 +75,14 @@ declare const QC: {
   names: Readonly<{ hold<T>(p: T): T; now(): boolean; done(): Promise<void> }>; // ((2.3.1, T-24) while the names of the user are being made or listed
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
+  fold: { io: any; readonly on: boolean; readonly by: '' | 'hand' | 'scroll'; set(on: boolean, why?: 'hand' | 'scroll'): void; scrolled(down: boolean, end: number, high: number): void; atEnd(): void; screen(): void; grip(): HTMLElement; button(run: () => void, id?: string): HTMLElement; bar(run: () => void, id?: string): HTMLElement; swipes(pad: HTMLElement | null, at: string, hidden: () => boolean, go: (hide: boolean) => void): void }; // ((2.5.0, K-8) the keys hidden and shown: qc-fold.js)
   steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; leave(f: () => void): void; take(): any; give(x: any): void; show(): boolean; caret(): void; each(f: (v: string) => string, aside?: any): void }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
   lineMenu?(sh: any, words: Record<string, string>, no: string, pinned: boolean): void; // ((2.4.0, K-2) the menu of a line arranged: qc-linemenu.js)
   now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
-  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
+  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
   toSight(node: Element, how: any): void; // (2.3.1, XB02: an answer that comes into sight by itself, not while a box is typed in)
-  seen: { line(h: any): string; reply(expr: string, r: any): string; show(text: string, value: string, msgs?: any): void; value(): string }; // (2.3.1, D-228: the answer of an equation as it is seen, x = 3, x = 2; the preview and the value it stands for)
+  seen: { own(expr: string, own: string): string; line(h: any): string; reply(expr: string, r: any): string; show(text: string, value: string, msgs?: any): void; value(): string }; // (2.3.1, D-228: the answer of an equation as it is seen, x = 3, x = 2; the preview and the value it stands for)
   start: { building: boolean; engine: Promise<any> | null; lines(all: number): number; rest(): Promise<void> | null; mark(k: string): void; times(): { [k: string]: number } }; // ((2.3.2, item 46) the first screen and its times)
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
   grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)

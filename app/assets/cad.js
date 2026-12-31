@@ -651,6 +651,9 @@
   async function load(name, bytes) {
     if (!S.ui) return;
     const g = loads.next();
+    // ((2.5.1) read to the end after the tool was left, or with another screen opened over it, a model waits in the tool, with its button
+    // "View in 3D and measure". Until then its 3D view came by itself, seconds later, over whatever was on the screen)
+    const left = S.left, here = () => { const top = Array.from(document.querySelectorAll('.panel.open')).pop(); return left === S.left && (!top || top === S.p.node || top.dataset.panel === 'plot'); };
     S.ui.msg.textContent = ''; S.ui.msg.hidden = true;
     if (bytes.length > MAXB) { showError({ code: 'too-big' }); return; }
     const C = window.CADP(), kind = C.kindOf(name, bytes);
@@ -669,7 +672,7 @@
     } catch (x) { if (loads.current(g)) { S.ui.info.textContent = ''; showError(x); } return; }
     if (!loads.current(g)) return;
     doc.name = String(name || '').slice(0, 120);
-    if (doc.kind === '3d') show3d(doc);
+    if (doc.kind === '3d') show3d(doc, here());
     else { S.model = null; show2d(doc); }
   }
   function show2d(doc) {
@@ -715,7 +718,7 @@
   const DISP_TRIS = 40000, LO_TRIS = 12000;
   const AXN = ['x', 'y', 'z'];
   function sizeText(doc) { const b = doc.stats.box, k = CUR.k; return fmtN((b[1] - b[0]) * k) + ' × ' + fmtN((b[3] - b[2]) * k) + ' × ' + fmtN((b[5] - b[4]) * k) + ' ' + doc.unit; }
-  function show3d(doc) {
+  function show3d(doc, view) {
     // (STL, OBJ and PLY never say their units; STEP and IGES are read in the unit of the file, mm when it says none)
     doc.fileUnit = doc.brep && doc.unitSaid ? doc.unit0 : '';
     doc.unit = doc.base = doc.brep ? doc.unit0 || 'mm' : 'mm';
@@ -748,7 +751,7 @@
     S.vals = vals;
     // (STEP and IGES: shown in the unit of the file, or converted to another)
     area.append(unitRow, el('div', { class: 'tool-acts cad-acts' }, go), vals);
-    open3d();
+    if (view) open3d();
   }
   // the model for the 3D view (as the solids of "Shapes" are: box, mesh(), colors, and here the cut and what is drawn over it)
   function makeModel(doc) {
@@ -1650,7 +1653,7 @@
       const p = A.panel('cad', T('t.cad-drawings-and-models.90db13', 'CAD drawings and models', 'CAD の図面とモデル'), (pp) => build(pp));
       S.p = p;
       // (the free trial: said at the top while it lasts, and over when the tool is closed)
-      p.onClose = () => A.cadClosed();
+      p.onClose = () => { S.left = (S.left || 0) + 1; A.cadClosed(); };
       if (S.ui) S.ui.trial.hidden = !A.trialOn();
       if (arg && arg.sample) sample(arg.sample);
       else if (S.view) requestAnimationFrame(() => S.view.draw());

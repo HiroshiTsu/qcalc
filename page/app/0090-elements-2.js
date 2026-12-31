@@ -146,7 +146,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) { store.persist('qalc.draft', kept ? '' : exprEl.value); store.persist('qalc.draftat', kept ? 0 : exprEl.selectionStart); store.persist('qalc.draftto', kept ? 0 : exprEl.selectionEnd); } }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
   // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
@@ -221,6 +221,19 @@
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.5.0) f(x) = x² + 1 as f(x) := x² + 1, where f is no name of the user's yet: a preview tells of a definition, not of f, an unknown word)
+  // (k = 5 m to cm: the value that k gets. The preview said that cm is another quantity than a number)
+  asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw), v = d ? '' : QalcCore.asks.definedAs(raw); return d && !d.known ? d.text : / (?:to|→|->) \S/.test(v) ? v : raw; };
+  // (and =: as with :=, which is what the line has from here on. With an f there already it is asked: solved for x, as until now, or f given again; '' when neither)
+  asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
+  asRead.define = /** @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (raw, typed) => {
+    const def = QalcCore.vars.functionLine(raw);
+    if (!def || (def.known && !typed)) return raw;
+    const k = !def.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', def.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', def.name + '()')]]);
+    if (typed && exprEl.value.trim() !== raw) return '';
+    if (k !== 'define') return k ? raw : '';
+    return def.text; // (put into the field when the line has nothing wrong: asRead.given. f(x) = x^ is said to be wrong and stays as it was typed, with its caret, ChatGPT 12-30)
+  };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
     const l = QalcCore.tree.leftName(asRead(raw));
@@ -480,7 +493,7 @@
   // ((1.16.3, W3) the same calculation as the preview under the field, for an expression typed elsewhere ("View whole"): what
   // it shows, { result } (the text of the answer) or { note, error }; h: the line it is the expression of (its #, its angle)
   async function previewFor(raw, h) {
-    raw = String(raw || '').trim();
+    raw = asRead.defining(String(raw || '').trim());
     if (!raw) return {};
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = asRead(raw);
@@ -532,7 +545,7 @@
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
     if (QC.names.now()) { const pg = previewGen.now(); QC.names.done().then(() => { if (!QC.turn.busy() && previewGen.current(pg)) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
-    const raw = exprEl.value.trim();
+    const raw = asRead.defining(exprEl.value.trim());
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
     const expr = raw && asRead(raw);
@@ -611,7 +624,7 @@
   }
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : resultOf(h));
+    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : QC.seen.own(h.tool ? '' : h.expr || h.typed, '= ' + resultOf(h)).slice(2)); // (2.5.0, K-5: as it is seen)
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -775,10 +788,14 @@
   // kept, copied, written to a file and used by #n and ans is the engine's answer as before. expr: as it is shown; own: text as displayResult or resultText writes it)
   const LIST_SEP = () => (JA ? '、' : commaMode ? '; ' : ', ');
   const solved = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const l = QalcCore.asks.solutions(String(expr || ''), asRead, own); return l ? l.join(LIST_SEP()) : own; };
+  // ((2.5.0, K-5) an answer that ends, of an expression with a decimal or %: its decimal alone, where it is seen and where it is copied (1980 + 8% = 2138.4). Its fraction is in "Details"; what is kept, #n and the files are as
+  // before. Not where the fractions or "exact" were chosen in the settings)
+  const plainDecimal = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const o = engineOpts.shown(); return expr && o.fraction === 'auto' && o.approx === 'auto' ? QalcCore.asks.decimalOnly(expr, own) : own; };
   // (value: of the preview, what x = 3 stands for: = 3, which Ctrl+C copies)
   const previewIs = { seen: '', value: '' };
   QC.seen = {
-    line: /** @param {any} h @returns {string} */ (h) => (h.tool || h.cmp ? displayResult(h) : solved(toDisplay(h.expr), displayResult(h))), reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => (r.comparison ? resultText(r) : solved(expr, resultText(r))),
+    own: plainDecimal,
+    line: /** @param {any} h @returns {string} */ (h) => { const own = h.tool ? displayResult(h) : plainDecimal(h.expr, displayResult(h)); return h.tool || h.cmp ? own : solved(toDisplay(h.expr), own); }, reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => { const own = plainDecimal(asRead(expr), resultText(r)); return r.comparison ? own : solved(expr, own); },
     show: /** @param {string} text @param {string} value @param {any} [msgs] */ (text, value, msgs) => { showResult(previewEl, text, msgs); previewIs.seen = text === value ? '' : previewEl.textContent; previewIs.value = value; },
     value: () => { const t = previewEl.textContent || ''; return t && t === previewIs.seen ? previewIs.value : t; }
   };

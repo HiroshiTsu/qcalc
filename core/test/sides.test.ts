@@ -19,7 +19,7 @@ test('DF10 words are read on each side of the sign, and in what where gives', ()
   assert.equal(bySides('2 ten where ten = 5', (t) => t.replace(/ten/g, '10')), '2 ten where ten = 5');
 });
 test('DF11 a conversion before the sign is one of the answer; of two amounts that are compared there is none', () => {
-  for (const [t, want] of [['5 ft in cm = x', '5 ft = x to cm'], ['5 ft to cm = x', '5 ft = x to cm'], ['x to cm = 5 ft', 'x = 5 ft to cm'], ['x in cm = 5 ft', 'x = 5 ft to cm'], ['5 ft = x in cm', '5 ft = x to cm'], ['100 F to C = x', '100°F = x to °C'], ['x + 5 ft in cm = 2 m', 'x+5 ft = 2 m to cm'],
+  for (const [t, want] of [['5 ft in cm = x', '5 ft = x to cm'], ['5 ft to cm = x', '5 ft = x to cm'], ['x to cm = 5 ft', '5 ft = x to cm'], ['x in cm = 5 ft', '5 ft = x to cm'], ['5 ft = x in cm', '5 ft = x to cm'], ['100 F to C = x', '100°F = x to °C'], ['x + 5 ft in cm = 2 m', 'x+5 ft = 2 m to cm'],
     ['5 ft in cm = 152.4 cm', '5 ft = 152.4 cm'], ['5 ft in cm > 150 cm', '5 ft > 150 cm'], ['x ft in cm = 30 cm', 'x ft = 30 cm'], ['5 ft in cm < x', '5 ft < x to cm'], ['5 ft in cm = x where y = 2', '5 ft = x to cm where y = 2']] as const) assert.equal(sides(t).replace(/ {2,}/g, ' '), want, t);
   assert.equal(sides('5 in = x cm'), '5 in = x cm'); assert.equal(sides('x in = 5 cm'), 'x in = 5 cm'); // (inches)
 });

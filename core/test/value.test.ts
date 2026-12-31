@@ -202,3 +202,7 @@ test('inputKept: an amount of money by a rate with every digit, moneyShown: as i
 test('Q-8 (2.4.0): the zeros at the end of the second number too, 5.1E3±0.50E1: as before, when they were found by a slow pattern', () => {
   for (const [t, want] of [['5.1E3±0.50E1', '5.1E3±0.5E1'], ['0.500', '0.5'], ['5.00', '5'], ['1.50E3', '1.5E3'], ['100', '100'], ['1.05', '1.05'], ['2.0E3±0.50E1', '2E3±0.50E1']] as const) assert.equal(decNoEndZeros(t), want, t);
 });
+test('an estimate of a tool is approximate for #n and M+, however few its digits are (ChatGPT 12-30, R05: 3.1364 of the Monte Carlo was exact)', () => {
+  const row = { tool: 'prob', input: '3.1364', noans: true, approx: true, result: 'pi ≈ 3.1364' };
+  assert.deepEqual([ofRow({ ...row, near: ['3.1364'] })?.exact, ofRow({ ...row, near: ['3.1364'] })?.near, ofRow(row)?.exact], [false, ['3.1364'], true]); // (0.5 of another tool, worked out as a decimal of the machine, is 0.5)
+});

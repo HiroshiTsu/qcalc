@@ -133,8 +133,8 @@
 .	K 5 x⁻¹ 2 =
 .	K 5 n! n! =
 .	K 5 n! 2 =
-.	K a/b 1 ▶ 2 =
-.	K 2 a/b =
+.	K a/b 1 ▶ 2 =	= 0.5	(2.5.0, D-244 no. 1) ▶ goes on to the next box of a fraction, and = works it out: the 2 went behind the brackets of the 1
+.	K 2 a/b =	—	(2.5.0, D-244 no. 1) the 2 goes on top of the fraction made after it, and the box below is asked for; until 2.4.0 it was 2 × □/□
 .	K 1 ÷ 2 ÷ 3 =
 .	K 1 ÷ 2 π =
 .	K 6 ÷ 2 ( 1 + 2 ) =
@@ -261,8 +261,8 @@
 .n	K 5 x⁻¹ 2 =
 .n	K 5 n! n! =
 .n	K 5 n! 2 =
-.n	K a/b 1 ▶ 2 =
-.n	K 2 a/b =
+.n	K a/b 1 ▶ 2 =	= 0.5	(2.5.0, D-244 no. 1) ▶ goes on to the next box of a fraction, and = works it out: the 2 went behind the brackets of the 1
+.n	K 2 a/b =	—	(2.5.0, D-244 no. 1) the 2 goes on top of the fraction made after it, and the box below is asked for; until 2.4.0 it was 2 × □/□
 .n	K 1 ÷ 2 ÷ 3 =
 .n	K 1 ÷ 2 π =
 .n	K 6 ÷ 2 ( 1 + 2 ) =

@@ -14,6 +14,7 @@
 const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
+const { reloads } = require('./lib-review210.js');
 const BASE = ARGS.base(8877);
 const C = counter('TK');
 const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse(x) : null))(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t));
@@ -34,8 +35,8 @@ const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse
     await H.page.evaluate(() => { for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) window.qalcBack(); }); await sleep(500);
     await H.menu('settings'); await sleep(1200);
     await H.page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open button')).find((x) => x.textContent.trim().startsWith(t)).click(), H.L('t.reset-everything.' + RESET_ID).replace(/…$/, '')); await sleep(900); // text-ok: the page's own text by its id
-    await H.page.evaluate((parts) => { for (const b of document.querySelectorAll('#sheet input[data-part]')) if (b.checked !== parts.includes(b.dataset.part)) b.click(); document.querySelector('#sheet .reset-go').click(); }, parts);
-    await sleep(2500); await ready(H);
+    await reloads(H.page, () => H.page.evaluate((parts) => { for (const b of document.querySelectorAll('#sheet input[data-part]')) if (b.checked !== parts.includes(b.dataset.part)) b.click(); document.querySelector('#sheet .reset-go').click(); }, parts));
+    await sleep(700);
   };
   const src = fs.readFileSync(__dirname + '/../../app/assets/app.js', 'utf8');
   const RESET_ID = (/'t\.reset-everything\.([0-9a-f]{6})'/.exec(src) || [])[1];

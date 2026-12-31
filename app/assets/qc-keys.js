@@ -16,6 +16,11 @@
  *                     its value: a shorter name for the key ("Save" for "Save variable")
  *   data-fk-next      (with data-fk) one of several boxes or a cell: the key goes to the next one; "enter": it is Enter in the box
  *   data-fk-one       on a textarea that holds one formula, not one on each line
+ *
+ * ((2.5.0, K-8, D-240) every other box of a panel or a sheet, for a number, a name, a search, has the band above the phone's keyboard too, with "Hide"; a box for a number
+ * (inputmode decimal or numeric) may be typed with twenty large keys instead ("Calculator keys" on the band, kept in qalc.fieldnum). Hidden, the bar "Show the keys" is at the bottom
+ * of the panel, in the place of the keys and over nothing; the box keeps the focus and its caret, so a keyboard of its own types on. A touch on a box brings the keys back.
+ * EK.box is the box the calculator's keys type into; at() any box that has the focus.)
  * In a sheet from the bottom the keys are under it, and the sheet above them.
  * A formula box without data-fk stops tests/refactor/expr-keys-230.cjs.
  * p: what the page gives: el, tr, store, vibrate, bindPress, makeKey, pages, tabs, names, draw(node, text): the notation, false: unreadable */
@@ -24,13 +29,22 @@
   QC.exprKeys = function (p) {
     const { el, tr, store, vibrate, bindPress, makeKey } = p;
     let cur = null, was = ''; // the box typed into, and what it held when it was entered
-    const EK = { aside: false, get box() { if (cur && !cur.isConnected) leave(); return EK.aside ? null : cur; }, node: null, nodes: {}, view: null, fresh: false, down: false, phone: (box) => (wordy(box || EK.box) ? store.get('qalc.fieldwords', 'phone') : store.get('qalc.fieldkeys', 'keys')) === 'phone' };
+    const at = () => { if (cur && !cur.isConnected) leave(); return cur; };
+    const EK = { aside: false, get box() { const b = at(); return EK.aside || (b && kind(b) !== 'fk' && EK.phone(b)) ? null : b; }, node: null, nodes: {}, view: null, fresh: false, down: false, phone: (box) => { const b = box || at(), k = b ? kind(b) : 'fk'; return k === 'other' || (k === 'num' ? store.get('qalc.fieldnum', 'phone') : wordy(b) ? store.get('qalc.fieldwords', 'phone') : store.get('qalc.fieldkeys', 'keys')) === 'phone'; } };
     const FP_PAGES = ['num', 'fn', 'calc', 'sym'];
     // the signs above the phone's keyboard ("Symbols"): those of formulas, which that keyboard has not or hides
     const FP_SIGNS = [['∫', 'integrate(□)', 'int'], ['Σ', 'sum(□, □, □)', 'sum'], ['∞', '∞'], ['≦', '≦'], ['≧', '≧'], ['≠', '≠'], ['<', '<'], ['>', '>'], ['θ', 'θ'], ['α', 'α'], ['β', 'β'], ['λ', 'λ'], ['²', '²'], ['³', '³'], ['∛', 'cbrt()', 1], ['!', '!'], ['°', '°'], ['±', '±'], ['%', '%']];
     const wordy = (box) => !!box && box.dataset.fkWords !== undefined;
-    const isBox = (x) => !!x && !!x.dataset && x.dataset.fk !== undefined && !x.disabled && !x.readOnly;
-    const lines = () => EK.box.tagName === 'TEXTAREA' && EK.box.dataset.fkOne === undefined;
+    // what a box is typed with: 'fk' a formula, 'num' a number (typed with a caret of its own: not type=number), 'other' the phone's keyboard only; '' not a box
+    const kind = (x) => {
+      if (!x || !x.dataset || x.disabled || x.readOnly || !/^(?:INPUT|TEXTAREA)$/.test(x.tagName)) return '';
+      if (x.dataset.fk !== undefined) return 'fk';
+      if (x.tagName === 'INPUT' && !/^(?:text|search|number|tel|url|email)$/.test(x.type)) return '';
+      const im = x._im === undefined ? x.inputMode : x._im;
+      return im === 'none' ? '' : /^(?:decimal|numeric)$/.test(im) && x.type !== 'number' ? 'num' : 'other';
+    };
+    const isBox = (x) => kind(x) !== '';
+    const lines = () => at().tagName === 'TEXTAREA' && at().dataset.fkOne === undefined;
     // what the panel does with the box: the nearest button marked with data-fk-do
     function doer(box) {
       for (let n = box && box.parentElement; n && n !== document.body; n = n.parentElement) {
@@ -48,14 +62,23 @@
       }
       return null;
     }
+    // (a box for a number: the next one of the panel, in the order they are seen)
+    function after(box) {
+      if (box.dataset.fkNext !== undefined) return nextBox(box);
+      if (kind(box) !== 'num') return null;
+      const body = box.closest('.panel-body, .sheet'), all = body ? Array.from(body.querySelectorAll('input, textarea')).filter((x) => x.offsetParent && kind(x) === 'num') : [];
+      return all[all.indexOf(box) + 1] || null;
+    }
     const doName = (b) => b.dataset.fkDo || b.textContent.trim();
     const hostOf = (box) => box.closest('.panel, .sheet');
     // (a sheet closed with its box still the focused one: no focus goes out of what is made inert)
     const sheet = document.getElementById('sheet');
-    if (sheet) new MutationObserver(() => { if (EK.box && sheet.contains(EK.box) && !sheet.classList.contains('open')) EK.box.blur(); }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
+    if (sheet) new MutationObserver(() => { if (sheet.classList.contains('open')) return; if (at() && sheet.contains(at())) at().blur(); }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
     // (before the focus, so that the phone's keyboard does not come up and go)
-    const ready = (e) => { if (isBox(e.target)) e.target.inputMode = EK.phone(e.target) ? 'text' : 'none'; };
-    document.addEventListener('pointerdown', ready, true);
+    const setMode = (b, keys) => { if (b._im === undefined) b._im = b.dataset.fk !== undefined ? 'text' : b.inputMode; b.inputMode = keys ? 'none' : b._im; };
+    const ready = (e) => { if (isBox(e.target) && hostOf(e.target)) setMode(e.target, !EK.phone(e.target)); };
+    let touched = null, hid = null, quiet = false; // (the box touched last; the box whose keys are hidden; it gets the focus back, without its keys)
+    document.addEventListener('pointerdown', (e) => { touched = e.target; ready(e); if (hid && e.target === hid) show(); }, true);
     // the box is left: what the keys put in is told as a change (the browser tells only of what it put in itself). The keys go a moment
     // later: the tap that takes the focus away, on "Draw", ends where it began
     function leave() {
@@ -64,16 +87,50 @@
       if (box && box.isConnected && box.value !== was) box.dispatchEvent(new Event('change', { bubbles: true }));
       setTimeout(() => { if (!cur) hideExprKeys(); }, 260);
     }
+    const caret = (b) => { try { return [b.selectionStart, b.selectionEnd]; } catch (e) { return [null, null]; } }, setCaret = (b, c) => { try { if (c[0] !== null) b.setSelectionRange(c[0], c[1]); } catch (e) { /* a box without a caret of its own */ } };
+    // the keys hidden by hand (the button, a swipe, back; the phone's own way to close its keyboard): the box keeps the focus. false: nothing was there
+    function hide() {
+      const b = at();
+      if (!b) return false;
+      const c = caret(b);
+      quiet = true; b.blur(); hid = b; setMode(b, true);
+      hideExprKeys();
+      setTimeout(() => { if (hid === b && b.isConnected && !cur) { b.focus({ preventScroll: true }); setCaret(b, c); } quiet = false; }, 30);
+      return true;
+    }
+    function show() {
+      const b = hid;
+      hid = null; noBar();
+      if (!b || !b.isConnected) return;
+      const c = caret(b);
+      quiet = true; b.blur(); quiet = false; touched = b;
+      setTimeout(() => { b.focus({ preventScroll: true }); setCaret(b, c); }, 30);
+    }
+    EK.hide = hide;
+    function noBar() { if (!EK.bar) return; EK.bar.hidden = true; for (const n of document.querySelectorAll('.fp-hid')) n.classList.remove('fp-hid'); }
+    // (the panel or the sheet closed: opened again, its keys are there again)
+    const shut = new MutationObserver(() => { const h = hid && hostOf(hid); if (h && h.isConnected && h.classList.contains('open')) return; hid = null; noBar(); if (sheet) sheet.style.bottom = ''; shut.disconnect(); });
+    // the bar in the place of the keys, at the bottom of the panel (or under the sheet)
+    function hiddenBar(host) {
+      const inSheet = host.classList.contains('sheet'), to = inSheet ? document.body : host;
+      if (EK.bar.parentNode !== to) to.append(EK.bar);
+      EK.bar.classList.toggle('fp-under', inSheet);
+      shut.disconnect(); shut.observe(host, { attributes: true, attributeFilter: ['class'] });
+      EK.bar.hidden = false; host.classList.add('fp-hid'); // (what is pinned at the bottom of the panel stands above the bar)
+      if (inSheet) host.style.bottom = EK.bar.offsetHeight + 'px';
+    }
     document.addEventListener('change', (e) => { if (e.target === cur) was = cur.value; }, true);
     document.addEventListener('focusin', (e) => {
       if (cur && e.target !== cur) leave();
       if (!isBox(e.target) || !hostOf(e.target)) return;
+      if (hid && (quiet || touched !== e.target)) { if (hostOf(hid) === hostOf(e.target)) { hid = e.target; setMode(hid, true); return; } } // (the focus without a touch, by Enter, Tab or the page itself: still hidden)
+      hid = null; noBar();
       ready(e); cur = e.target; was = cur.value; showExprKeys();
     });
     document.addEventListener('focusout', (e) => { if (e.target === cur) leave(); });
-    const now = () => { if (!EK.box) return; const h = EK.view.offsetHeight; fpLetters(); fpView(); if (EK.view.offsetHeight !== h) fpRoom(); };
-    document.addEventListener('input', (e) => { if (e.target === EK.box) now(); });
-    for (const ev of ['keyup', 'pointerup']) document.addEventListener(ev, (e) => { if (e.target === EK.box) setTimeout(now, 0); }); // (the caret in another line)
+    const now = () => { if (!at() || kind(cur) !== 'fk') return; const h = EK.view.offsetHeight; fpLetters(); fpView(); if (EK.view.offsetHeight !== h) fpRoom(); };
+    document.addEventListener('input', (e) => { if (e.target === at()) now(); });
+    for (const ev of ['keyup', 'pointerup']) document.addEventListener(ev, (e) => { if (e.target === at()) setTimeout(now, 0); }); // (the caret in another line)
     // the line of the caret: [from, to]
     function fpLine(box) {
       const v = box.value, p = box.selectionStart === null ? v.length : box.selectionStart, a = v.lastIndexOf('\n', p - 1) + 1, b = v.indexOf('\n', p);
@@ -92,7 +149,7 @@
     }
     // the line being typed in mathematical notation, right under the box (a box in a row, of a range: under the row); nothing while it cannot be read
     function fpView() {
-      const box = EK.box, v = EK.view || (EK.view = el('div', { class: 'fp-view', 'aria-hidden': 'true' })), row = lines() ? box : rowOf(box);
+      const box = at(), v = EK.view || (EK.view = el('div', { class: 'fp-view', 'aria-hidden': 'true' })), row = lines() ? box : rowOf(box);
       if (!row) { if (EK.node.firstChild !== v) EK.node.prepend(v); } else if (row.nextSibling !== v) row.after(v);
       const [a, b] = fpLine(box), t = box.value.slice(a, b);
       let ok = false;
@@ -108,17 +165,17 @@
     };
     const fpEquals = () => ['=', { ins: '=', op: false, cls: 'op', title: tr('t.equals-sign-for-equations.205cd5', 'Equals sign (for equations)', '等号（方程式用）') }];
     function fpAct() {
-      const box = EK.box;
+      const box = at();
       if (!box) return;
       if (box.dataset.fkNext === 'enter') { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return; }
-      const b = doer(box), n = !b && box.dataset.fkNext !== undefined ? nextBox(box) : null;
+      const b = doer(box), n = !b ? after(box) : null;
       if (n) { n.focus(); return; }
       box.blur();
       if (b) b.click();
     }
     const fpName = () => {
-      const box = EK.box, b = doer(box);
-      if (box.dataset.fkNext === 'enter' || (!b && box.dataset.fkNext !== undefined && nextBox(box))) return tr('t.next.bc9819', 'Next', '次へ');
+      const box = at(), b = doer(box);
+      if (box.dataset.fkNext === 'enter' || (!b && after(box))) return tr('t.next.bc9819', 'Next', '次へ');
       return b ? doName(b) : tr('t.done.e9b450', 'Done', '決定');
     };
     const fpDo = () => [fpName(), { run: fpAct, cls: 'eq fp-do' }];
@@ -128,12 +185,21 @@
       return p.pages[pg].map((d) => (d[1] && d[1].act === 'eq' ? fpDo() : d[1] && d[1].act === 'more' ? fpComma : d));
     }
     function fpLetters() {
-      EK.box.dispatchEvent(new CustomEvent('fk'));
-      const fk = EK.box.dataset.fk, L = fk.split(fk.includes('\t') ? '\t' : ' ').filter(Boolean), id = L.join('\t');
+      at().dispatchEvent(new CustomEvent('fk'));
+      const fk = at().dataset.fk, L = fk.split(fk.includes('\t') ? '\t' : ' ').filter(Boolean), id = L.join('\t');
       if (EK.nodes.letters.dataset.id === id) return;
       EK.nodes.letters.dataset.id = id;
       EK.nodes.letters.textContent = '';
       for (const l of L) EK.nodes.letters.append(fpKey(l, { ins: l, cls: 'fn' }));
+    }
+    // the keys for a number: the digits, the sign, % (or the next line, in a box of several), and on to the next box
+    function fpDigits() {
+      const g = EK.nodes.grid, many = cur.tagName === 'TEXTAREA';
+      g.textContent = ''; g.classList.remove('fp-flow'); g.setAttribute('aria-label', p.tabs[0][2]);
+      const del = ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ac = ['AC', { act: 'clear', cls: 'ctl' }];
+      for (const d of [['7'], ['8'], ['9'], del, ['4'], ['5'], ['6'], ac, ['1'], ['2'], ['3'], ['−', { ins: '-', cls: 'op' }], ['0'], ['.'],
+        many ? ['⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') }] : ['%', { ins: '%' }], fpDo()]) g.append(makeKey(d, false));
+      fpFit();
     }
     function fpPage(pg) {
       if (pg) store.persist('qalc.fieldpage', pg);
@@ -161,13 +227,13 @@
     }
     // the other keyboard, for every box of this kind; the box keeps the focus and its caret
     function fpSwitch() {
-      const box = EK.box;
-      store.persist(wordy(box) ? 'qalc.fieldwords' : 'qalc.fieldkeys', EK.phone() ? 'keys' : 'phone');
-      if (box) box.inputMode = EK.phone() ? 'text' : 'none';
+      const box = at();
       if (!box) return;
-      const s = box.selectionStart, e = box.selectionEnd;
-      box.blur();
-      setTimeout(() => { box.focus({ preventScroll: true }); box.setSelectionRange(s, e); }, 30);
+      store.persist(kind(box) === 'num' ? 'qalc.fieldnum' : wordy(box) ? 'qalc.fieldwords' : 'qalc.fieldkeys', EK.phone() ? 'keys' : 'phone');
+      setMode(box, !EK.phone());
+      const c = caret(box);
+      box.blur(); touched = box;
+      setTimeout(() => { box.focus({ preventScroll: true }); setCaret(box, c); }, 30);
     }
     function fpBuild() {
       const N = EK.nodes, press = (attrs, run) => { const b = el('button', Object.assign({ type: 'button' }, attrs)); bindPress(b, () => { vibrate(); run(b); }); return b; };
@@ -175,11 +241,13 @@
       N.more = el('div', { class: 'fp-more' });
       N.first = el('div', { class: 'fp-first' });
       N.sign = press({ class: 'key fn fp-key fp-word', 'aria-expanded': 'false', text: tr('t.symbols.22ad66', 'Symbols', '記号') }, (b) => { const on = N.signs.hidden; N.signs.hidden = !on; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); fpRoom(); });
-      N.back = press({ class: 'key fn fp-key', text: '123', 'aria-label': tr('t.the-keys-of-qcalc.953379', 'The keys of QCalc', 'QCalc のキー') }, fpSwitch);
+      // the band above the phone's keyboard, and above the keys for a number: the other keys, the grip, "Hide"
+      N.sw = press({ class: 'kbar-sw' }, fpSwitch);
+      N.band = el('div', { class: 'kbar' }, N.sw, QC.fold.grip());
       N.draw = press({ class: 'key eq fp-key fp-word fp-draw' }, fpAct);
       N.signs = el('div', { class: 'fp-signs', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号'), hidden: true });
       N.scroll = el('div', { class: 'fp-scroll' }, N.letters, N.more);
-      N.row = el('div', { class: 'fp-row' }, N.first, N.scroll, N.sign, N.back, N.draw);
+      N.row = el('div', { class: 'fp-row' }, N.first, N.scroll, N.sign, N.draw);
       N.tabs = el('div', { class: 'pages', role: 'tablist', 'aria-label': tr('t.keys.e5651c', 'Keys', 'キーの種類') });
       for (const id of FP_PAGES) {
         const d = p.tabs.find((t) => t[0] === id), b = press({ class: 'ptab', role: 'tab', 'aria-label': d[2] }, () => fpPage(id));
@@ -188,18 +256,20 @@
         N.tabs.append(b);
       }
       N.kbd = press({ class: 'tb-toggle', text: '⌨', 'aria-label': tr('t.the-keyboard-of-the-phone.ea4a4f', 'The keyboard of the phone', 'スマホのキーボード') }, fpSwitch);
-      N.fold = press({ class: 'kb-fold', text: '⌄', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') }, () => { if (EK.box) EK.box.blur(); });
-      N.tabrow = el('div', { class: 'pages-row' }, N.tabs, N.kbd, N.fold);
+      N.fold = QC.fold.button(hide);
+      N.tabrow = el('div', { class: 'pages-row' }, N.tabs, N.kbd);
       N.grid = el('div', { class: 'grid', role: 'group' });
-      const pad = el('section', { class: 'fieldpad', 'aria-label': tr('t.keys-for-the-formula.787c1b', 'Keys for the formula', '式のキー') }, N.signs, N.row, N.tabrow, N.grid);
+      const pad = el('section', { class: 'fieldpad', 'aria-label': tr('t.keys-for-the-formula.787c1b', 'Keys for the formula', '式のキー') }, N.band, N.signs, N.row, N.tabrow, N.grid);
       // (the keys come up under the finger or the pointer that tapped the box: what ends there did not begin on a key)
       pad.addEventListener('pointerdown', () => { EK.down = true; }, true);
       for (const ev of ['pointerup', 'click']) pad.addEventListener(ev, (e) => { if (EK.fresh && !EK.down) { e.stopPropagation(); e.preventDefault(); } }, true);
+      QC.fold.swipes(pad, '.kbar, .pages-row', () => false, hide);
+      EK.bar = QC.fold.bar(show); EK.bar.classList.add('fp-bar'); QC.fold.swipes(EK.bar, '.kb-bar', () => true, show);
       return pad;
     }
     // the keys of the row, made again when it is shown (the number format, the language of the keys may be others now)
     function fpRow() {
-      const N = EK.nodes, phone = EK.phone(), arrows = [['◀', { act: 'left', repeat: true, cls: 'fn' }], ['▶', { act: 'right', repeat: true, cls: 'fn' }]];
+      const N = EK.nodes, phone = EK.phone(), k = kind(cur), arrows = [['◀', { act: 'left', repeat: true, cls: 'fn' }], ['▶', { act: 'right', repeat: true, cls: 'fn' }]];
       N.first.textContent = ''; N.more.textContent = ''; N.signs.textContent = '';
       N.first.append(fpKey('^', { ins: '^', cls: 'op', title: p.names['xʸ'] }), fpKey(...fpEquals()));
       const sq = ['√', { ins: '√()', back: 1, cls: 'op' }], f = (l, t) => [l, { ins: (t || l) + '()', back: 1, cls: 'fn sm' }];
@@ -209,19 +279,21 @@
         : [...arrows, ...(lines() ? [['⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') }]] : []), fpComma];
       for (const d of keys) N.more.append(fpKey(d[0], d[1]));
       for (const [l, t, w] of FP_SIGNS) N.signs.append(fpKey(l, { ins: t, back: w === 1 ? 1 : 0, cls: 'fn' }));
-      N.sign.hidden = N.back.hidden = !phone; N.tabrow.hidden = N.grid.hidden = phone;
+      N.sign.hidden = !phone; N.row.hidden = k !== 'fk'; N.tabrow.hidden = phone || k !== 'fk'; N.grid.hidden = phone; N.band.hidden = !phone && k === 'fk'; (N.band.hidden ? N.tabrow : N.band).append(N.fold); N.band.classList.remove('tight');
+      N.sw.hidden = k === 'other'; N.sw.textContent = phone ? tr('t.calculator-keys.416b2e', 'Calculator keys', '電卓のキー') : tr('t.phone-keyboard.7b9bfa', 'Phone keyboard', 'スマホのキー');
+      EK.node.classList.toggle('fp-num', k === 'num'); EK.node.classList.toggle('fp-band', phone && k !== 'fk'); // (the band alone: the phone's keyboard is under it, and back is the phone's)
       if (!phone) N.signs.hidden = true;
       N.letters.dataset.id = ' ';
-      fpLetters();
+      if (k === 'fk') fpLetters();
     }
     let told = 0;
-    const grown = typeof ResizeObserver !== 'function' ? { observe() {}, disconnect() {} } : new ResizeObserver(() => { cancelAnimationFrame(told); told = requestAnimationFrame(() => { if (EK.box) fpRoom(); }); });
+    const grown = typeof ResizeObserver !== 'function' ? { observe() {}, disconnect() {} } : new ResizeObserver(() => { cancelAnimationFrame(told); told = requestAnimationFrame(() => { if (at()) fpRoom(); }); });
     function showExprKeys() {
-      const host = hostOf(EK.box);
+      const host = hostOf(at());
       const first = !EK.node;
-      if (first) EK.node = fpBuild();
-      const inSheet = host.classList.contains('sheet'), at = inSheet ? document.body : host;
-      if (EK.node.parentNode !== at) at.append(EK.node);
+      if (first) { EK.node = fpBuild(); }
+      const inSheet = host.classList.contains('sheet'), home = inSheet ? document.body : host;
+      if (EK.node.parentNode !== home) home.append(EK.node);
       EK.node.classList.toggle('fp-under', inSheet);
       for (const n of document.querySelectorAll('.fp-open')) if (n !== host) n.classList.remove('fp-open');
       host.classList.add('fp-open');
@@ -229,49 +301,67 @@
       EK.node.hidden = false;
       EK.nodes.draw.textContent = fpName();
       fpRow();
-      if (!EK.phone()) fpPage();
-      fpView();
+      const fk = kind(cur) === 'fk', band = EK.nodes.band;
+      if (!band.hidden && EK.nodes.sw.offsetWidth + EK.nodes.fold.offsetWidth + 6 > band.clientWidth) band.classList.add('tight'); // (large letters: the pictures give their room to the words)
+      if (!EK.phone()) { if (fk) fpPage(); else fpDigits(); }
+      if (fk) fpView(); else if (EK.view) EK.view.hidden = true;
+      low = [window.innerWidth, window.innerHeight];
       fpRoom();
       // (an answer that comes above the box, however late, pushes it down: in sight again. Not when the panel is scrolled by hand)
       grown.disconnect();
-      const body = EK.box.closest('.panel-body, .sheet');
+      const body = at().closest('.panel-body, .sheet');
       if (body) for (const x of [body, ...body.querySelectorAll(':scope > *, :scope > * > *')]) grown.observe(x);
     }
     // The room: the panel's body gives way to the keys (on a low screen the panel's title too: style.css). The box and the line under it are
     // always in sight, the line drawn smaller when it is high; and what the panel does with them: its button when there is room for it, or
     // else the key of the row
     function fpRoom() {
-      const box = EK.box, body = box && box.closest('.panel-body, .sheet');
-      if (!body || !EK.view) return;
+      const box = at(), body = box && box.closest('.panel-body, .sheet');
+      if (!body) return;
       const vv = window.visualViewport, under = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0, N = EK.nodes;
       EK.node.style.marginBottom = under ? under + 'px' : '';
       if (body.classList.contains('sheet')) { const h = EK.node.offsetHeight + under; body.style.bottom = h + 'px'; body.style.maxHeight = 'calc(100vh - ' + (h + 8) + 'px)'; }
       const b = body.getBoundingClientRect(), room = b.bottom - b.top - 8, go = doer(box), foot = (x) => (x && x.offsetParent ? x.getBoundingClientRect().bottom : 0);
       let top = box.getBoundingClientRect().top;
+      if (kind(box) !== 'fk') { // (a box alone: in sight above the keys. One that is whole at the edge stays where it was tapped: until rc67 it went 4 px down or 8 px up)
+        const q = box.getBoundingClientRect(), end = Math.min(q.bottom, q.top + room);
+        if (end > b.bottom + 0.5) body.scrollTop += end - b.bottom + 8; else if (q.top < b.top - 0.5) body.scrollTop += q.top - b.top - 4;
+        return;
+      }
       EK.view.style.fontSize = '';
       for (let z = 17; z >= 11 && foot(EK.view) - top > room; z -= 2) EK.view.style.fontSize = z + 'px';
       if (box.offsetHeight > room) top += Math.max(0, box.offsetHeight - room); // (a box higher than the room: its end)
       const both = Math.max(foot(box), foot(EK.view)), end = Math.max(both, foot(go)), all = end - top <= room, to = all ? end : both;
       N.draw.hidden = !EK.phone() || all || !go;
       // (a narrow screen: "Symbols" goes with the keys that scroll, so that some of them are in sight)
-      N.back.before(N.sign);
+      N.scroll.after(N.sign);
       if (!N.sign.hidden && N.scroll.clientWidth < 100) N.more.before(N.sign);
-      if (to > b.bottom - 4) body.scrollTop += Math.min(to - b.bottom + 4, Math.max(0, top - b.top - 4)); // (the box itself first)
-      else if (top < b.top + 4) body.scrollTop += top - b.top - 4;
+      if (to > b.bottom + 0.5) body.scrollTop += Math.min(to - b.bottom + 4, Math.max(0, top - b.top - 4)); // (the box itself first)
+      else if (top < b.top - 0.5) body.scrollTop += top - b.top - 4;
     }
     function hideExprKeys() {
       if (!EK.node || EK.node.hidden) return;
       EK.node.hidden = true;
       grown.disconnect();
-      EK.view.hidden = true;
+      if (EK.view) EK.view.hidden = true;
       for (const n of document.querySelectorAll('.fp-open')) n.classList.remove('fp-open');
       if (sheet) sheet.style.bottom = sheet.style.maxHeight = '';
+      if (hid && hid.isConnected && hostOf(hid)) hiddenBar(hostOf(hid));
     }
-    for (const w of [window, window.visualViewport]) if (w) w.addEventListener('resize', () => { if (EK.box) { fpFit(); fpRoom(); } });
+    // (the phone's keyboard closed by the phone, its back or its own key: the screen is higher at once, and the keys are hidden as with "Hide")
+    let low = [0, 0];
+    for (const w of [window, window.visualViewport]) if (w) w.addEventListener('resize', () => {
+      if (!at()) return;
+      const vv = window.visualViewport, h = vv ? Math.min(window.innerHeight, vv.height) : window.innerHeight;
+      if (low[0] !== window.innerWidth) low = [window.innerWidth, h];
+      else if (EK.phone() && h > low[1] * 1.3 && hide()) return;
+      low[1] = Math.min(low[1], h);
+      fpFit(); fpRoom();
+    });
     // AC: the line of the caret only
-    EK.clearLine = () => { const f = EK.box, [a, b] = fpLine(f), v = f.value; f.value = v.slice(0, a) + v.slice(b); f.setSelectionRange(a, a); };
+    EK.clearLine = () => { const f = at(), [a, b] = fpLine(f), v = f.value; f.value = v.slice(0, a) + v.slice(b); f.setSelectionRange(a, a); };
     EK.line = fpLine;
-    EK.redraw = () => fpPage();
+    EK.redraw = () => (kind(cur) === 'fk' ? fpPage() : fpDigits());
     return EK;
   };
 })();

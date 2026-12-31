@@ -70,6 +70,14 @@ ui itunits231
 ui orwords231
 ui leftover231
 ui last3-231
+# ((2.5.0) the keys hidden and shown on every screen, K-8; the small letters above the keys, K-9)
+ui keyhints250
+ui keys251
+ui input250
+ui keyshide250 --part 1/4
+run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/4
+run keyshide250-3 node tests/ui/test-keyshide250.js "$BASE" --part 3/4
+run keyshide250-4 node tests/ui/test-keyshide250.js "$BASE" --part 4/4
 # ((2.3.1, LB-1, LB-2) a line of the history that defines something, edited)
 ui defedit231
 # (after 2.3.1, CS-1, CS-2) a history file with dates and times, and one over 1 MB
@@ -110,6 +118,14 @@ ui tools240
 ui reviewgraph240
 # ((2.4.0, Q-4) the regressions of y far larger than its differences: the prediction and the equation of the history)
 ui statslarge240
+# ((2.5.0, T-1, D-244 no. 9) the buttons 円 万 億, % 割 of the box being typed in only)
+ui toolunits250
+# ((2.5.0, T-5, D-244 no. 12) a word no tool is found for: the calculations that can be typed)
+ui typedforms250
+# ((2.5.0, T-2, D-244 no. 10) what is wrong with a graph, over the picture; the picture of before pale)
+ui graphsays250
+# ((2.5.0, T-3, D-244 no. 11) the numeric answers of the tools of IT are values for #n)
+ui itvalue250
 run signs node tests/ci/counted.mjs tests/symbols/dict-examples.mjs "$BASE"
 # ((2.3.2) no job had run these: the tools of IT beside the app (shortest paths, floating point, and values at random worked out by Python), the examples of the dictionary of signs)
 run itgraph node tests/ci/counted.mjs tests/it-review/graph.cjs

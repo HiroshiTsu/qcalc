@@ -106,7 +106,7 @@ const areaDone = (p) => until(p, () => /[=≈]/.test((document.querySelector('.a
   const a13 = [];
   for (const [f, v] of [['sin(x)', ''], ['sin(x)', '('], ['sin(x)', '-5'], ['x = cos(t), y = sin(t)', ''], ['x = cos(t), y = sin(t)', '0']]) {
     await put(p, '.plot-form textarea', 0, f); await put(p, '.plot-form .plot-range input', 0, v); await p.evaluate(() => document.querySelector('.panel[data-panel="plot"] .plot-form .plot-range button').click()); await sleep(2500);
-    a13.push(await p.evaluate(() => Array.from(document.querySelectorAll('.panel[data-panel="plot"] .form-hint')).some((x) => x.offsetParent && /^Check the range of/.test(x.textContent))));
+    a13.push(await p.evaluate(() => Array.from(document.querySelectorAll('.panel[data-panel="plot"] :is(.form-hint, .plot-says)')).some((x) => x.offsetParent && /^Check the range of/.test(x.textContent)))); // (2.5.0, T-2: over the picture)
   }
   C.check('WF13', 'the range of a graph', a13.join() === 'true,true,false,true,false', a13);
   await H.tool('automata'); const word = () => p.evaluate(() => { const x = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-block input.it-in')); return x.map((e) => e.value); });

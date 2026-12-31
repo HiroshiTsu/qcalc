@@ -200,7 +200,7 @@ const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^
  */
 export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   // ---- the history: its lines (their fields: ROW), its numbers, the input field's draft, the memory; what lasts a moment, reset only
-  'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('expr', 'history'), 'qalc.draftat': k('count', 'history', { file: false }),
+  'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('expr', 'history'), 'qalc.draftat': k('count', 'history', { file: false }), 'qalc.draftto': k('count', 'history', { file: false }),
   'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
   'qalc.widths': k('data', 'history'), // (the ± typed by hand that look as the page's own, PM-2)
   // ---- the notes: their lines and the cells and formulas of their tables. Words, kept as typed: a line that is a comment (NOTE_COMMENT of
@@ -218,7 +218,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
   'qalc.tbopen': k('flag', 'settings'), 'qalc.keymode': k('text', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
   // (2.2.2) the keys for a formula typed on a panel: the calculator's or the phone's keyboard, and the page of them shown last
-  'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'), 'qalc.fieldwords': k('text', 'settings'),
+  'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'), 'qalc.fieldwords': k('text', 'settings'), 'qalc.fieldnum': k('text', 'settings'),
   'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
   'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
   'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),

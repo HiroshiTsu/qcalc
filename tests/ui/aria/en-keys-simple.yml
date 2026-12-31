@@ -5,14 +5,14 @@
   - 'button "Precision: 15 significant digits"': 15 dig ▾
   - button "History"
 - main "History":
-  - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
+  - text: 1/3 + 1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
   - 'button "#1: put it into the expression (this line by its number)"': "#1"
   - 'button "#1: Menu of this result"': ⋯
   - 'button "#1: view in full"': ⤢
-  - text: (its answer is in the expression) x²=4 x = 2 or x = −2
+  - text: (its answer is in the expression) x² = 4 x = 2 or x = −2
   - 'button "#2: put it into the expression (this line by its number)"': "#2"
   - 'button "#2: Menu of this result"': ⋯
-  - text: 2+5 = 7
+  - text: 2 + 5 = 7
   - 'button "#3: put it into the expression (this line by its number)"': "#3"
   - 'button "#3: Menu of this result"': ⋯
 - status: 2+5, = 7
@@ -21,6 +21,7 @@
 - button "View in full": ⤢
 - textbox "Enter an expression": "#1"
 - text: equals 7 over 12 ≈ 0.583 333 333 333 333
+- button "Hide the keys" [expanded]: Hide
 - group "Digit and arithmetic keys":
   - button "Clear all": AC
   - button "Parentheses": ( )

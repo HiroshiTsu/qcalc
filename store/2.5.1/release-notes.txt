@@ -1,0 +1,119 @@
+<en-US>
+• Touch and hold x: f(x) = is there to tap
+• Can’t find a symbol? Hold x and tap the magnifying glass. Every symbol is listed with its name; search for root, angle or at least
+• Touch and hold the blue = to type the = of an equation, as in x^2 = 4
+• While you use the phone’s keyboard, ^ ( ) = √ π ÷ × are in a row above it
+• Search box at the top of Settings
+</en-US>
+<en-GB>
+• Touch and hold x: f(x) = is there to tap
+• Can’t find a symbol? Hold x and tap the magnifying glass. Every symbol is listed with its name; search for root, angle or at least
+• Touch and hold the blue = to type the = of an equation, as in x^2 = 4
+• While you use the phone’s keyboard, ^ ( ) = √ π ÷ × are in a row above it
+• Search box at the top of Settings
+</en-GB>
+<en-AU>
+• Touch and hold x: f(x) = is there to tap
+• Can’t find a symbol? Hold x and tap the magnifying glass. Every symbol is listed with its name; search for root, angle or at least
+• Touch and hold the blue = to type the = of an equation, as in x^2 = 4
+• While you use the phone’s keyboard, ^ ( ) = √ π ÷ × are in a row above it
+• Search box at the top of Settings
+</en-AU>
+<en-IN>
+• Touch and hold x: f(x) = is there to tap
+• Can’t find a symbol? Hold x and tap the magnifying glass. Every symbol is listed with its name; search for root, angle or at least
+• Touch and hold the blue = to type the = of an equation, as in x^2 = 4
+• While you use the phone’s keyboard, ^ ( ) = √ π ÷ × are in a row above it
+• Search box at the top of Settings
+</en-IN>
+<hi-IN>
+• x को दबाकर रखें: f(x) = वहीं मिल जाता है
+• कोई चिह्न नहीं मिल रहा? x को दबाकर रखें और आवर्धक लेंस पर टैप करें। हर चिह्न अपने नाम के साथ दिखता है; root, angle या at least लिखकर खोजें
+• समीकरण का = लिखने के लिए नीली = कुंजी को दबाकर रखें, जैसे x^2 = 4 में
+• फ़ोन के कीबोर्ड के साथ ^ ( ) = √ π ÷ × उसके ऊपर एक पंक्ति में दिखते हैं
+• Settings में सबसे ऊपर खोज का बॉक्स
+</hi-IN>
+<ja-JP>
+・x を長押しすると、f(x) = を選べます
+・記号が見つからない時は、x を長押しして虫めがねを押します。すべての記号が名前付きで並び、「ルート」「角度」「以上」のような言葉で探せます
+・青い ＝ を長押しすると、x^2 = 4 のような方程式の = が入ります
+・スマホのキーボードを使っている間は、その上に ^ ( ) = √ π ÷ × が並びます
+・設定の一番上に、検索の欄ができました
+</ja-JP>
+<de-DE>
+• x gedrückt halten: Dort steht f(x) = bereit
+• Ein Symbol nicht gefunden? x gedrückt halten und auf die Lupe tippen. Alle Symbole stehen dort mit ihrem Namen; suche nach Wurzel, Winkel oder mindestens
+• Die blaue Taste = gedrückt halten, um das = einer Gleichung einzugeben, wie in x^2 = 4
+• Über der Tastatur des Handys stehen ^ ( ) = √ π ÷ × in einer Reihe
+• Suchfeld oben in den Einstellungen
+</de-DE>
+<es-ES>
+• Mantén pulsada la x: ahí está f(x) =
+• ¿No encuentras un símbolo? Mantén pulsada la x y toca la lupa. Todos aparecen con su nombre; busca raíz, ángulo o al menos
+• Mantén pulsada la tecla azul = para escribir el = de una ecuación, como en x^2 = 4
+• Mientras usas el teclado del teléfono, encima aparecen ^ ( ) = √ π ÷ ×
+• Un cuadro de búsqueda arriba de los ajustes
+</es-ES>
+<es-419>
+• Mantén presionada la x: ahí está f(x) =
+• ¿No encuentras un símbolo? Mantén presionada la x y toca la lupa. Todos aparecen con su nombre; busca raíz, ángulo o al menos
+• Mantén presionada la tecla azul = para escribir el = de una ecuación, como en x^2 = 4
+• Mientras usas el teclado del teléfono, encima aparecen ^ ( ) = √ π ÷ ×
+• Un cuadro de búsqueda arriba de los ajustes
+</es-419>
+<fr-FR>
+• Un appui long sur x propose f(x) =
+• Un symbole introuvable ? Appui long sur x, puis touchez la loupe. Tous les symboles y sont avec leur nom ; cherchez racine, angle ou au moins
+• Un appui long sur la touche bleue = écrit le = d’une équation, comme dans x^2 = 4
+• Avec le clavier du téléphone, ^ ( ) = √ π ÷ × s’affichent juste au-dessus
+• Un champ de recherche en haut des paramètres
+</fr-FR>
+<fr-CA>
+• Un appui long sur x propose f(x) =
+• Un symbole introuvable ? Appui long sur x, puis touchez la loupe. Tous les symboles y sont avec leur nom ; cherchez racine, angle ou au moins
+• Un appui long sur la touche bleue = écrit le = d’une équation, comme dans x^2 = 4
+• Avec le clavier du téléphone, ^ ( ) = √ π ÷ × s’affichent juste au-dessus
+• Un champ de recherche en haut des paramètres
+</fr-CA>
+<ko-KR>
+• x를 길게 누르면 f(x) =를 고를 수 있습니다
+• 기호를 찾기 어렵다면 x를 길게 누르고 돋보기를 누르세요. 모든 기호가 이름과 함께 나오며, ‘루트’, ‘각도’, ‘이상’ 같은 말로 찾을 수 있습니다
+• 파란 = 키를 길게 누르면 x^2 = 4 같은 방정식의 =가 들어갑니다
+• 휴대폰 키보드를 쓰는 동안 그 위에 ^ ( ) = √ π ÷ ×가 나옵니다
+• 설정 맨 위에 검색 칸이 생겼습니다
+</ko-KR>
+<zh-TW>
+• 長按 x，就可以輸入 f(x) =
+• 找不到符號嗎？長按 x，再按放大鏡。所有符號都附上名稱，可以用「根號」「角度」「大於」等字詞尋找
+• 長按藍色的 = 鍵，可輸入方程式的 =，例如 x^2 = 4
+• 使用手機鍵盤時，上方會列出 ^ ( ) = √ π ÷ ×
+• 設定最上方有搜尋欄
+</zh-TW>
+<zh-HK>
+• 長按 x，就可以輸入 f(x) =
+• 找不到符號嗎？長按 x，再按放大鏡。所有符號都附上名稱，可以用「根號」「角度」「大於」等字詞尋找
+• 長按藍色的 = 鍵，可輸入方程式的 =，例如 x^2 = 4
+• 使用手機鍵盤時，上方會列出 ^ ( ) = √ π ÷ ×
+• 設定最上方有搜尋欄
+</zh-HK>
+<it-IT>
+• Tieni premuta la x: trovi f(x) =
+• Non trovi un simbolo? Tieni premuta la x e tocca la lente. Ci sono tutti, con il loro nome; cerca radice, angolo o almeno
+• Tieni premuto il tasto blu = per scrivere l’= di un’equazione, come in x^2 = 4
+• Con la tastiera del telefono, ^ ( ) = √ π ÷ × compaiono in una riga sopra
+• Un campo di ricerca in cima alle impostazioni
+</it-IT>
+<pt-BR>
+• Segure o x: ali está f(x) =
+• Não achou um símbolo? Segure o x e toque na lupa. Todos aparecem com o nome; busque raiz, ângulo ou pelo menos
+• Segure a tecla azul = para digitar o = de uma equação, como em x^2 = 4
+• Com o teclado do celular, ^ ( ) = √ π ÷ × ficam em uma linha acima dele
+• Um campo de busca no alto das configurações
+</pt-BR>
+<id>
+• Tahan x: f(x) = ada di sana
+• Tidak menemukan simbol? Tahan x lalu ketuk kaca pembesar. Semua simbol tampil dengan namanya; cari akar, sudut, atau paling sedikit
+• Tahan tombol = biru untuk mengetik tanda = persamaan, seperti pada x^2 = 4
+• Saat memakai keyboard ponsel, ^ ( ) = √ π ÷ × tampil berjajar di atasnya
+• Kotak pencarian di bagian atas Setelan
+</id>

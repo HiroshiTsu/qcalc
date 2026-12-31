@@ -132,7 +132,7 @@ async function shade(page) {
     return { leave, along, all: n };
   });
   await P.page.evaluate((t) => { const x = document.getElementById('expr'); x.value = t; x.dispatchEvent(new Event('input')); }, '6 * 7'); await sleep(300);
-  await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1400);
+  await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => (k.firstChild ? k.firstChild.textContent : '').trim() === '=').click()); await sleep(1400);
   const s4 = await state(P.page);
   // SH02 at 360 × 780, light, at the newest line
   const d2 = await shade(P.page);

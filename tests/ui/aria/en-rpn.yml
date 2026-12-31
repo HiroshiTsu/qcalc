@@ -20,7 +20,7 @@
 - button "View in full": ⤢
 - textbox "Enter an expression": "4"
 - text: = 4
-- button "x (touch and hold for y, z, t and other letters)": x
+- button "x (touch and hold for f(x) =, y, z, t and other letters)": x
 - button "Comma": ","
 - button "Equals sign (for equations)": a=b
 - button "Convert units or number bases (to)": →
@@ -34,7 +34,7 @@
   - tab "Calculus keys (derivatives, integrals, limits)": Calculus
   - tab "Matrix and vector keys": Matrix
   - 'tab "Symbol keys by field: relations, sets, logic, calculus, Greek letters and more"': ≦∈α
-- button "Hide the keys" [expanded]: ⌄
+- button "Hide the keys" [expanded]
 - group "Digit and arithmetic keys":
   - button "Left parenthesis": (
   - button "Right parenthesis": )

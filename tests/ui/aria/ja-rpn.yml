@@ -20,7 +20,7 @@
 - button "全体を見る": ⤢
 - textbox "式を入力": "4"
 - text: = 4
-- button "x（長押しで y・z・t などの文字）": x
+- button "x（長押しで f(x) = と、y・z・t などの文字）": x
 - button "カンマ": ","
 - button "等号（方程式の = を入力）": a=b
 - button "単位・進数の変換": →
@@ -34,7 +34,7 @@
   - tab "解析（微分・積分・極限）のキー": 解析
   - tab "行列・ベクトルのキー": 行列
   - tab "分野ごとの記号のキー：関係・集合・論理・解析・ギリシャ文字など": ≦∈α
-- button "キーを隠す" [expanded]: ⌄
+- button "キーを隠す" [expanded]
 - group "数字と四則演算のキー":
   - button "左かっこ": (
   - button "右かっこ": )

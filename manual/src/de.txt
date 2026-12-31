@@ -28,6 +28,19 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 :tip: Tippe auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multipliziere mit der Taste × (oder *).
 
+## new-2-5 | Neu in 2.5
+Mit QCalc 2.5 kannst du die Tasten auf jedem Bildschirm ausblenden und hast mehr Platz. Auch Brüche, Funktionen und lange Zahlen sind schneller eingegeben.
+- **Weniger tippen (2.5.1)**: x gedrückt halten für f(x) = und, sobald f definiert ist, für f( ). Daneben zeigt 🔍 alle Symbole mit ihrem Namen; ein Wort wie Wurzel oder mindestens findet das passende. Die blaue Taste = gedrückt halten, um das = einer Gleichung einzugeben. Über der Tastatur des Handys (⌨) stehen jetzt ^ ( ) = √ π ÷ ×. Ein Tipp auf die Nummer einer Zeile, zum Beispiel #12, setzt ihren Wert in den Ausdruck ein; das geht jetzt auch bei Ergebnissen der Werkzeuge. Das Feld oben in den [[Settings]] findet eine Einstellung.
+- **Tasten ausblenden**: Auf jedem Bildschirm blendet ⌄ rechts über den Tasten sie aus, und [[Show the keys]] unten rechts holt sie zurück. Deine angefangene Eingabe bleibt, wie sie ist ([Die Tastenseiten](#key-pages)).
+- **Die Zahl davor wird zum Zähler**: Tippe 12 und halte dann ÷ gedrückt: 12 steht im Zähler eines Bruchs, und du gibst gleich den Nenner ein ([Natürliche Anzeige (Brüche, Wurzeln und Potenzen in Kästchen)](#natural)).
+- **Eine Funktion mit = definieren**: Gib `f(x) = x^2 + 1` ein, um die Funktion f zu definieren. Danach ergibt f(3) 10. Deine eigenen Variablen und Funktionen stehen bei den Vorschlägen ganz vorn, mit ihren Werten ([Eigene Variablen und Funktionen](#variables)).
+- **Ergebnisse als Dezimalzahl**: Enthält der Ausdruck Dezimalzahlen oder % und ist das Ergebnis eine endliche Dezimalzahl, wird nur sie angezeigt. `1980 + 8%` ist 2138,4. Den Bruch findest du unter [[Details]] ([Das Ergebnis lesen: exakt, genähert, Brüche](#results)).
+- **Letzte Zahl**: Endet ein Ausdruck mit einer Zahl ab drei Stellen, etwa `250 + 12345`, erscheint über dem Eingabefeld [[Last number]]. Ein Tippen wählt die Zahl aus, und deine neue Eingabe ersetzt sie ([Löschen und rückgängig machen](#undo)).
+- **Ein besser lesbarer Verlauf**: Die Ausdrücke stehen mit etwas Abstand um die Zeichen, zum Beispiel 1/3 + 1/4 oder √2 × 3. [[Use the sum]] setzt die Summe der ausgewählten Zeilen ins Eingabefeld ([Zeilen addieren](#select-sum)).
+- **Hinweise über dem Graphen**: Stimmt etwas an einem Ausdruck des Graphen nicht, steht der Hinweis direkt über dem Bild ([2D-Graph](#graph-2d)).
+- **Werkzeuge**: Die Taste % erscheint unter dem Feld, in das du gerade tippst. Suchst du nach „BMI“ oder „Stromkosten“, bekommst du einen passenden Ausdruck ([Ein Werkzeug finden](#find-tools)). Ist das Ergebnis eines IT-Werkzeugs eine Zahl, kannst du es aus dem Verlauf als #12 verwenden ([Die IT-Werkzeuge benutzen](#it-start)).
+- **Kleine Schrift über den Tasten**: Mit einem Design stehen über manchen Tasten klein „Lernen“ und „a/b“. Unter [[Settings]] schaltest du das mit [[Small letters above the keys]] aus ([Designs: das Aussehen des ganzen Rechners](#themes)).
+
 ## new-2-4 | Neu in 2.4
 Mit QCalc 2.4 korrigierst du Tippfehler und Zeilen des Verlaufs mit weniger Aufwand. Der Verlauf öffnet sich auf dem ganzen Bildschirm, und du findest eine Zeile über ihren Tag oder ein Wort.
 - **Eine Zeile bearbeiten**: Tippe im Verlauf auf einen Ausdruck, ändere ihn und drücke [[Replace]]: Ausdruck und Ergebnis werden an derselben Stelle erneuert. Mit [[!Neue Zeile]] bleibt auch die alte Zeile erhalten, [[Cancel]] ändert nichts ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
@@ -293,7 +306,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :example: `6÷2 (1+2)` → `= 9`, darunter „6÷2 (1+2): von links gerechnet, (a÷b) × c, wegen des Leerzeichens nach der Division“
 
 ## results | Das Ergebnis lesen: exakt, genähert, Brüche
-:what: Ein Ergebnis mit „=“ ist exakt, eines mit „≈“ genähert. Ergebnisse mit Brüchen oder √ zeigen auch die Dezimalzahl, in der nächsten Zeile.
+:what: Ein Ergebnis mit „=“ ist exakt, eines mit „≈“ genähert. Ergebnisse mit Brüchen oder √ zeigen auch die Dezimalzahl, in der nächsten Zeile. Eine mit Dezimalzahl oder % getippte Rechnung, deren Dezimalzahl endet, zeigt nur diese (`1980 + 8%` ist 2138,4).
 - `1/3 + 1/4` → `= 7/12`, darunter `≈ 0,583 333 333 333 333` (der Bruch bleibt, mit Dezimalzahl)
 - `sqrt(8)` → `= 2√2`, darunter `≈ 2,828 427 124 746 19`
 - `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (ganze Zahlen bis 60 Stellen vollständig)
@@ -318,6 +331,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Zu weit zurück? Drücke ↷.
 :step: AC leert das Eingabefeld, darüber erscheint [[Undo]]: Drücke es, und der Ausdruck ist wieder da.
 :tip: Mit einer Tastatur gehen auch Strg+Z und Strg+Y. Nach [[!=]] beginnen die Schritte von vorn.
+:tip: Endet ein Ausdruck mit einer Zahl ab drei Stellen, etwa `250 + 12345`, erscheint über dem Eingabefeld [[Last number]]. Ein Tippen wählt die Zahl ohne Vorzeichen und Einheit aus, und deine neue Eingabe ersetzt sie.
 :tip: Eine aus dem Verlauf gelöschte Zeile lässt sich ebenfalls einige Sekunden lang mit [[Undo]] unten am Bildschirm zurückholen.
 
 ## number-format | Zahlenformat: das Dezimaltrennzeichen
@@ -400,7 +414,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit. Längen in km, m und Meilen werden vorher in die Einheit der ersten ausgewählten Zeile umgerechnet; lassen sich die Einheiten nicht umrechnen (m und kg), wird der Grund angezeigt. Auch [[Text size]] für die ausgewählten Zeilen steht dort. Jede Zeile gibt ihren Wert weiter, nicht das gerundete Ergebnis: eine Dezimalzahl mit allen Stellen, einen Bruch oder eine Wurzel (1/7, √2) mit 20 Stellen oder mit der eingestellten Genauigkeit, wenn sie höher ist.
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
-:step: Im ⋯ der Leiste setzt [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
+:step: [[Use the sum]] neben der Summe (wenn dort kein Platz ist, im ⋯ der Leiste: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]) setzt die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
 
 ## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:
@@ -445,8 +459,9 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | [[Matrix]] | Matrix ▦, Determinante det, Transponierte, Inverse |
 | ≦∈α | Zeichen nach Gebiet: Relationen, Mengen, Logik, Analysis, griechische Buchstaben und mehr; zuerst „Meine Zeichen“ ([Symboltasten und Wörterbuch](#symbol-keys)) |
 :tip: Wenn du den Namen einer Funktion nicht kennst, suche in [[Lists: functions, units, constants]] ([Listen](#lists)).
-:tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
-:tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
+:tip: Für mehr Platz im Verlauf oder in einem Werkzeug die Tasten mit [[Hide]] ⌄ rechts über den Tasten ausblenden (im wissenschaftlichen Rechner am Ende der Reiter) oder dort nach unten wischen. [[Show the keys]] unten rechts, Wischen nach oben oder ein Tippen ins Feld holt sie zurück, und das Getippte bleibt, wie es war. In den Werkzeugen und Rechennotizen geht es genauso. Jeder Bildschirm bleibt so, bis QCalc neu geöffnet wird.
+:tip: In einem Feld für eine Zahl wechselt [[Calculator keys]] links über der Tastatur zu großen Tasten und [[Phone keyboard]] wieder zurück. Die Wahl bleibt gespeichert.
+:tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit [[Show the keys]] oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
 :tip: Nach einer Taste auf [[Functions]], die eine Klammer öffnet (sin, ln, ∛ …), erscheint 123 von selbst wieder. Zum Abschalten: [[Go back to 123 after a function key (sin, ln …)]] in [[Settings]] → [[Input]]. Im Querformat und mit zwei Seiten nebeneinander ändert sich nichts.
 :tip: Eine sechste Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
@@ -470,9 +485,9 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf das Feld der Formel. Unten erscheinen die Tasten 123, [[Functions]], [[Calculus]] und ≦∈α.
 :step: ^ und = ganz links sind immer zu sehen. Danach kommen die Buchstaben dieser Formel (x und y, t, θ, z). ⏎ führt zur nächsten Formel.
 :step: Die Taste unten rechts heißt so wie das, was der Bildschirm tut: bei den Graphen [[Draw]].
-:step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. 123 führt zurück zu den Tasten des Rechners.
+:step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. [[Calculator keys]] führt zurück zu den Tasten des Rechners.
 :shot: fieldkeys | Die Tasten für eine Formel (2D-Graph)
-:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. 123 wechselt zu den Tasten des Rechners.
+:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. [[Calculator keys]] wechselt zu den Tasten des Rechners.
 :tip: Beim nächsten Mal erscheinen die zuletzt benutzten Tasten. ⌄ oder Zurück blendet nur die Tasten aus.
 
 ## boxes | Kästchen □ (die Formulare)
@@ -491,6 +506,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: [[!=]] rechnet.
 :example: Bruchtaste, 2, ▶, 3, ▶, +, Bruchtaste, 1, ▶, 6, ▶ → oben 2/3 + 1/6; [[!=]] → `= 5/6`
 :tip: Auch √ und xʸ erzeugen Kästchen. xʸ nach einer Zahl, einem Buchstaben oder „)“ erzeugt das Kästchen des Exponenten, ohne etwas davor auch ein Kästchen für die Basis. Ist ein Teil des Ausdrucks ausgewählt, wird dieser Teil in Klammern zur Basis. ∛, eˣ und |x| auf der Seite der Funktionen erzeugen Kästchen, und langes Drücken von ÷ einen Bruch.
+:tip: Tippe eine Zahl und halte dann ÷ gedrückt: Die Zahl wird zum Zähler eines Bruchs, und der Cursor steht im Nenner. Nach einer Klammer kommt die letzte Klammer in den Zähler. ▶ springt ins nächste Kästchen, und ein Druck auf ↶ macht alles rückgängig. In der einzeiligen Anzeige und in der Lehrbucheingabe geht es genauso.
 :tip: Das Kästchen mit dem Cursor (Zähler, Nenner, Exponent, das unter der Wurzel) ist gepunktet umrahmt. ◀ ▶ gehen zur nächsten Stelle des Ausdrucks oben (die Klammern und der „/“ eines Bruchs werden in einem Schritt übersprungen). Ein Tippen auf den Ausdruck oben setzt den Cursor ebenfalls dorthin.
 :tip: ⌫ zerstört keinen Bruch und keine Potenz: Am Anfang eines Kästchens geht es zur Stelle davor, und ein Bruch oder eine Potenz mit lauter leeren Kästchen wird als Ganzes gelöscht.
 :tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. Das = einer Gleichung steht auf der Tastenseite ≦∈α (und auf der Tastatur des Handys, ⌨); ohne die natürliche Anzeige ist die Taste a=b wieder da.
@@ -540,6 +556,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe `round(`: „round(Wert; [Nachkommastellen])“ erscheint, der Wert fett.
 :step: Nach dem Trennzeichen ist das nächste Argument (die Nachkommastellen) fett. Ein Argument in [ ] kann wegfallen.
 :step: ✕ rechts schließt den Hinweis dieser Funktion. [[Show the arguments of a function while typing]] in den [[Settings]] schaltet die Hinweise aus.
+:step: Deine eigenen Variablen und Funktionen stehen ganz vorn, mit ihren Werten: Nach `price := 1250` zeigt die Eingabe pr den Vorschlag price mit „= 1250“.
 :example: `round(3,14159; 2)` → 3,14 (wie im Beispiel des Hinweises)
 :tip: Etwa 60 Funktionen haben Hinweise: Trigonometrie, Logarithmen, Wurzeln, Runden, Reste, größter gemeinsamer Teiler, Summen, Ableitungen, Integrale, Grenzwerte, Gleichungen, Taylorreihen, Matrizen, Statistik und Verteilungen. Ein Hinweis liest nur das Eingabefeld und ändert den Ausdruck nie.
 
@@ -576,6 +593,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf einen Namen, um ihn ins Eingabefeld zu setzen (eine Funktion mit dem Cursor zwischen den Klammern).
 :step: ⋯ rechts: [[Change the value]] ([[Change the expression]] bei einer Funktion), [[Rename]] oder [[Delete]]. Alles lässt sich gleich danach mit [[Undo]] zurücknehmen.
 :example: `k := 2` → [[Variables]] → ⋯ von k → [[Change the value]] → 3. Jetzt ist `k + 1` gleich 4.
+:tip: Auch mit =, wie in `f(x) = x^2 + 1`, wird eine Funktion definiert, genau wie mit `:=`. [[Undo]] erscheint gleich danach und nimmt es zurück. Ist f schon definiert, fragt QCalc, ob die Zeile [[An equation to solve]] oder eine neue Definition ist. Eine eingebaute Funktion wie in `sin(x) = 1` wird immer als Gleichung gelöst.
 :tip: Was `:=` oder `=` festlegt, ist als „vorübergehend“ markiert und verschwindet, wenn die App geschlossen wird. Was du mit [[Save variable]] in den Feldern unten speicherst, bleibt. Eine Änderung des Werts oder des Namens ändert daran nichts.
 :tip: Die Namen in den Rechennotizen (`Miete = 850 EUR`) gelten nur in ihrer Notiz und sind keine Variablen des Rechners. Sie stehen unten, nach Notizen geordnet; ein Tippen öffnet die Notiz an dieser Zeile.
 :tip: Namen mit kleinen Ziffern wie `x₁` und `v₀` sind möglich: Nach `v₀ := 20` ergibt `v₀ × 3` → `= 60`. Das gilt auch in [Rechennotizen](#notes).
@@ -588,7 +606,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Zum sofortigen Aktualisieren drücke [[Update exchange rates now]] in den [[Settings]].
 :step: Der Zeitpunkt der letzten Aktualisierung steht in derselben Zeile.
 :tip: Die Umrechnung bietet über 140 Währungen. Sie lassen sich auch über das Land finden (Peru → Sol, Deutschland → Euro).
-:mistake: Ohne Internet lassen sich die Kurse nicht aktualisieren; es gelten die zuletzt geladenen.
+:mistake: Ohne Internet lassen sich die Kurse nicht aktualisieren; es gelten die zuletzt geladenen. Sind sie eine Woche alt oder älter, steht in der Zeile des Verlaufs ein Hinweis wie „⚠ Kurse von vor 92 Tagen“; ein Tippen darauf zeigt den ganzen Text.
 
 Die Preise von Bitcoin (BTC) und von Gold (XAU), Silber (XAG), Platin (XPT) und Palladium (XPD) werden zusammen mit den Wechselkursen aktualisiert.
 
@@ -604,10 +622,12 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :legend: 1 „?“: öffnet diese Anleitung beim Werkzeug; 2 Beispiele: ein Tippen füllt sie aus; 3 Felder: Zahlen eingeben (eine graue Zahl ist ein Beispiel); 4 Ergebnisse: die Schaltflächen unter dem Hauptergebnis legen es im Verlauf ab oder kopieren es, und ein Tippen auf ein Ergebnis übernimmt den Ausdruck ins Eingabefeld, legt das Ergebnis im Verlauf ab oder kopiert es; 5 Ein Hinweis (Werkzeuge für Geld oder Sicherheit); 6 Eine Zeile Erklärung
 :step: Öffne [[Tools]] über ☰.
 :step: Tippe oben ein, was du tun möchtest, etwa „Kredit“, „Tank“ oder „Mittelwert“.
+:step: Gibt es für eine Rechnung kein Werkzeug, zeigen Wörter wie „BMI“, „Stromkosten“ oder „Durchschnittsgeschwindigkeit“ einen passenden Ausdruck. Antippen setzt ihn ins Eingabefeld; ersetze dann die Zahlen durch deine.
 :step: Oder tippe in der Reihe unter dem Feld auf eine Gruppe: Die Liste springt zu dieser Gruppe.
 :step: Tippe auf das Werkzeug.
 :step: Tippe auf ein Beispiel oder gib die Zahlen ein. Das Ergebnis erscheint sofort.
 :shot: tools | Der Bildschirm Werkzeuge: das Suchfeld und die Gruppen
+:tip: Die Taste % eines Feldes erscheint, solange du in dieses Feld tippst.
 :tip: Zuletzt genutzte Werkzeuge stehen oben. [[Open QCalc quickly]] ganz unten fügt das Widget oder die Kachel hinzu.
 :tip: [[Keep in the history]] unter der Hauptantwort macht sie zu einer Zeile des Verlaufs; [[Copy]] kopiert sie ohne Zifferngruppierung.
 :tip: In einem Werkzeug mit Ergebniskarte (Formen, Tanks, Umrechnungen, Statistik …) steht, solange die Karte nicht zu sehen ist, ihre Hauptantwort (etwa Flüssigkeit ≈ 1,228 37) in einer Zeile unten auf dem Bildschirm. Ein Tippen führt zur Karte. Sie erscheint nicht, solange die Karte zu sehen ist, bevor es eine Antwort gibt, oder bei einem Fehler.
@@ -913,6 +933,7 @@ Die Formeln:
 :step: Tippe auf den Graphen, um die Koordinaten eines Punktes zu sehen.
 :step: Die Art jeder Linie wird an ihrer Form erkannt; oben lässt sie sich auch wählen: [[!y = f(x)]], [[Parametric]], [[Polar (graph)]], [[Implicit]] (eine andere Art als im Feld setzt ein Beispiel dafür ein).
 :example: Parameter `x = cos(t), y = sin(2t)` (mit einem Bereich von t), polar `r = 1 + cos(θ)` (ein Bereich von θ, zuerst 0 bis 2π; t geht statt θ), implizit `x^2 + y^2 = 1`, `x^3 + y^3 = 3x y` (eine Gleichung mit x und y)
+:tip: Stimmt etwas an einem Ausdruck nicht, steht der Hinweis über dem Bild. Konnte nichts gezeichnet werden, wird das vorige Bild blass; korrigiere den Ausdruck und zeichne neu.
 :tip: Parameter- und Polarkurven nehmen Winkel im Bogenmaß. Eine implizite Kurve verbindet die Punkte eines Gitters, an denen linke Seite − rechte Seite das Vorzeichen wechselt, mit einem feineren Gitter, wo sie verwickelt ist; Verschieben oder Zoomen zeichnet sie für den neuen Ausschnitt neu.
 :tip: Eine Parameter- oder Polarkurve hat Knöpfe für ihre [[Length]] und [[Area]] (polar, oder eine geschlossene Parameterkurve). Die Polarfläche ist ½∫r² dθ über den Bereich von θ (zweimal Umlaufenes zählt doppelt); eine Parameterkurve, die sich selbst schneidet, hat keine Fläche. [[Calculus ▾]] und [[Area and length ▾]] sind für Kurven y = f(x) (ohne eine solche sagt ein Druck, warum). Parameter- und Polarkurven lassen sich mit [[!⟳ 3D]] oder [[Make a solid ▾]] um eine Achse zu einem Körper drehen ([Einen Körper bilden](#solid)). Parameter- und Polarkurven werden zuerst mit gleichem Maßstab auf beiden Achsen gezeichnet ([[!1:1]] schaltet das um, die Wahl bleibt für diese Kurven); nur implizite Kurven werden immer so gezeichnet, und [[!1:1]] wird nicht angezeigt.
 :tip: Buchstaben wie a und b in den Formeln bekommen Schieberegler unter dem Graphen (höchstens 6). Beim Bewegen wird der Graph sofort neu gezeichnet. Den Wert antippen, um eine Zahl einzugeben; ▶ bewegt ihn hin und her. ⋯ ändert den Bereich (zuerst −5 bis 5) und den Schritt (0,1).
@@ -1116,7 +1137,8 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :tip: Eine im Verlauf behaltene Zeile zeigt das Zeichen des Werkzeugs, die Eingabe und das Ergebnis; ein Tippen öffnet das Werkzeug wieder mit derselben Eingabe.
 :tip: Ein Tippen auf einen Teil des Ergebnisses hebt dasselbe im Bild und in den Tabellen hervor, und umgekehrt. ▶ spielt einen Lauf ab, alle halbe Sekunde einen Schritt.
 :tip: [[Logic and set symbols (IT tools)]] in den Einstellungen wählt die Zeichen der Prüfungen (A・B, A＋B, Ā) oder die der Mathematik (∧, ∨, ¬).
-:mistake: Das Ergebnis eines IT-Werkzeugs ist Text (eine Menge, eine Tabelle, ein Wort): #12 einer solchen Zeile kann nicht in einem Ausdruck stehen. Kopiere stattdessen die benötigte Zahl.
+:tip: Ist das Ergebnis eine einzelne Zahl, etwa eine Datenmenge, eine Zeit, eine Wahrscheinlichkeit oder eine Entropie, dann behalte es im Verlauf und verwende sein #12 in einem Ausdruck. Einheiten wie MB oder s bleiben erhalten.
+:mistake: #12 geht nicht bei Zeilen, deren Ergebnis Text, eine Tabelle, eine IP-Adresse oder mehr als eine Zahl ist. Kopiere stattdessen die benötigte Zahl.
 
 ## it-index | IT-Mathematik: die Übersicht
 :what: [[IT math: the index]] ordnet die Werkzeuge nach Gebieten (Zahlen, Logik, Algorithmen, Netze, Management, KI …), jedes mit seinen Werkzeugen, den Karten seiner Mathematik (unter Lernen) und seinen Übungsaufgaben.
@@ -1473,7 +1495,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 | [[Retro]] | Braunes Gehäuse und eine Anzeige wie bei einem alten Rechner, die Ziffern in Festbreitenschrift; dunkel |
 | [[Carbon]] | Kohlefasermuster und eine blau leuchtende Anzeige; dunkel |
 :tip: Solange ein Design verwendet wird, gelten seine Farben statt [[Light or dark]] und [[Color theme]]. Mit [[Standard]] gelten diese beiden Einstellungen wieder wie eingestellt.
-:tip: Mit einem Design zeigt kleine Schrift über den Tasten, was langes Drücken tut („a/b“ über ÷, „y z t“ über x, „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen). Sie fehlt auf Bildschirmen unter 720 dp Höhe, bei einem quer gehaltenen Handy ohne genug Höhe und wenn große Schrift die oberste Tastenreihe ausblendet. Die kleine Schrift ist keine eigene Tippfläche: Tippe auf die Taste.
+:tip: Mit einem Design zeigt kleine Schrift über den Tasten, was langes Drücken tut („a/b“ über ÷, „y z t“ über x, „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen). Sie fehlt auf Bildschirmen unter 720 dp Höhe, bei einem quer gehaltenen Handy ohne genug Höhe und wenn große Schrift die oberste Tastenreihe ausblendet. Die kleine Schrift ist keine eigene Tippfläche: Tippe auf die Taste. Zum Ausblenden schalte in [[Settings]] [[Small letters above the keys]] aus; langes Drücken tut weiterhin dasselbe.
 :tip: Die Leisten oben und unten am Bildschirm nehmen die Farben des Designs an, ebenso die Graphen, die 3D-Ansicht, die Werkzeuge, die Rechennotizen und Lernen. In jedem Design hat die Schrift einen Kontrast von 4,5:1 oder mehr zu ihrem Hintergrund.
 :tip: Ab dem dritten Öffnen erscheint einmal nach einer gelungenen Rechnung die Karte „Du kannst ein Design wählen“. [[Take a look]] öffnet diese Einstellung.
 

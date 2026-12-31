@@ -72,7 +72,7 @@
   // ((1.19.0) the small letters above the keys: with a theme, and only where the screen is high enough: not with large text
   // (the compact keys of 1.12.0), not on a phone turned sideways, and not below 720 dp high (320 × 640: the history keeps its room))
   function applyKeyHints() {
-    const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
+    const on = S.key_hints !== false && !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
       && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
     document.documentElement.classList.toggle('key-hints', on);
     syncKeyHints(on);
@@ -348,7 +348,8 @@
       if (draft && typeof draft === 'string' && !exprEl.value) {
         exprEl.value = draft;
         const at = store.kept('qalc.draftat', draft.length), n = Number.isSafeInteger(at) && at >= 0 && at < draft.length ? at : draft.length; // (IP-4: where it was: at the end, 8 typed on went to another place than was looked at)
-        exprEl.setSelectionRange(n, n);
+        const to = store.kept('qalc.draftto', n); // ((2.5.0, ChatGPT's review of 12-30, R11) what was selected is selected: the last number, and 9 typed on it, came back as 9 before it)
+        exprEl.setSelectionRange(n, Number.isSafeInteger(to) && to > n && to <= draft.length ? to : n);
           QC.steps.begin();
       }
     });

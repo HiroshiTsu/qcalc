@@ -220,7 +220,7 @@
         const rows = W.list.map((x) => { const p = x.w / W.total; return [x.k, (W.counts ? x.w + ' → ' : '') + showN(p, 6).replace(/^≈ /, ''), p ? showN(-Math.log2(p), 6) : '—', p ? showN(-p * Math.log2(p), 6) : '0']; });
         const notes = [];
         if (!W.counts && Math.abs(W.total - 1) > 1e-6) notes.push(TF('t.the-probabilities-add-up-to.2dbd78', 'The probabilities add up to {0}: each divided by it', '確率の合計が {0} なので、合計で割りました', showN(W.total, 6)));
-        return { ans: (he ? show(he.v, he.approx) : showN(h, 10)) + ' ' + T('t.bit.026e99', 'bit', 'ビット'), sub: T('t.entropy-bits-a-symbol.05cf4d', '(entropy, bits per symbol)', '（エントロピー、1 記号あたり）'), note: notes.join(' '),
+        return { val: H.valueFor(he || h, 'bit'), ans: (he ? show(he.v, he.approx) : showN(h, 10)) + ' ' + T('t.bit.026e99', 'bit', 'ビット'), sub: T('t.entropy-bits-a-symbol.05cf4d', '(entropy, bits per symbol)', '（エントロピー、1 記号あたり）'), note: notes.join(' '),
           steps: [TF('t.h-p-log-1-p.24b4fd', 'H = Σ p·log₂(1/p) = {0}', 'H = Σ p・log₂(1/p) = {0}', W.list.filter((x) => x.w > 0).slice(0, 8).map((x) => showN(x.w / W.total, 4).replace(/^≈ /, '') + '·log₂(' + showN(W.total / x.w, 4).replace(/^≈ /, '') + ')').join(' + ') + (W.list.length > 8 ? ' + …' : '')),
             TF('t.the-largest-for-symbols-log.cb7341', 'The largest for {0} symbols: log₂ {0} = {1} bit (all equally likely)', '{0} 種類の最大値：log₂ {0} = {1} ビット（すべて同じ確率のとき）', n, showN(hmax, 6)),
             TF('t.redundancy-1-h-hmax.d87af9', 'Redundancy 1 − H/Hmax = {0}', '冗長度 1 − H/Hmax = {0}', n > 1 ? showN(1 - h / hmax, 4) : '0')],
@@ -252,7 +252,7 @@
           enc = a.map((c) => h.codes[c]).join('');
         }
         const ratio = L / fixed;
-        return { ans: TF('t.bits-a-symbol-on-average.6e48ef', '{0} bits per symbol on average', '平均 {0} ビット／記号', showN(L, 6)), sub: TF('t.fixed-length-bits.c060ab', '(fixed length {0} bits: {1}%)', '（固定長 {0} ビットの {1}%）', fixed, showN(ratio * 100, 4).replace(/^≈ /, '')),
+        return { val: H.valueFor(L, 'bit'), ans: TF('t.bits-a-symbol-on-average.6e48ef', '{0} bits per symbol on average', '平均 {0} ビット／記号', showN(L, 6)), sub: TF('t.fixed-length-bits.c060ab', '(fixed length {0} bits: {1}%)', '（固定長 {0} ビットの {1}%）', fixed, showN(ratio * 100, 4).replace(/^≈ /, '')),
           note: TF('t.entropy-average-length.2295b1', 'Entropy {0} ≤ average length {1} < entropy + 1', 'エントロピー {0} ≤ 平均符号長 {1} < エントロピー + 1', showN(Hn, 6), showN(L, 6)),
           steps, blocks: [table([T('t.symbol.3f84ef', 'Symbol', '記号'), W.counts ? T('t.count.66e129', 'Count', '回数') : 'p', T('t.code.adac69', 'Code', '符号'), T('t.length.3bade3', 'Length', '長さ')], rows), block(T('t.huffman-tree.9be19f', 'Huffman tree', 'ハフマン木'), huffTree(h.root, W.total, W.counts)),
             enc ? block(T('t.the-message-encoded.39a44a', 'The message encoded', '符号化した文'), mono(enc), el('div', { class: 'it-note', text: TF('t.bits-fixed-length-bits.c89916', '{0} bits (fixed length: {1} bits; compression {2}%)', '{0} ビット（固定長なら {1} ビット、圧縮率 {2}%）', enc.length, Array.from(String(v.msg).trim()).length * fixed, showN(enc.length / (Array.from(String(v.msg).trim()).length * fixed) * 100, 4).replace(/^≈ /, '')) })) : ''],

@@ -1,7 +1,7 @@
 // QCalc 2.2.0, D-054 S2 (feature/symbols-d054, QCalc実装2, 12-20): the input of symbols.
 //   SK01 the tab ≦∈α (named for screen readers) opens the page of symbols at Relations (nothing pinned or used yet): ◀, the field's name
 //        ▾, ▶, ⌫ and = ≠ < > ≤ ≥ ≔; 24 keys in all (the blank cells keep it 5 rows, as high as the page 123); ≤ types ≤
-//   SK02 ▶ goes to the next field (Numbers); the name ▾ opens the 17 fields (each 48 dp or more, inside the screen); Calculus: ∫ Σ ∏ lim
+//   SK02 ▶ goes to the next field (Numbers); the name ▾ opens the search of 2.5.1 and the 17 fields (each 48 dp or more, inside the screen); Calculus: ∫ Σ ∏ lim
 //        d/dx ∂; ∫ opens the form of the integral (as the key ∫ of the page Calculus)
 //   SK03 My symbols: the symbols used, the newest first (∫, ≤); ≥ touched and held is pinned (said), then first in My symbols; touched and
 //        held again, unpinned
@@ -96,8 +96,8 @@ async function open(browser, o) {
   const k2 = await H.keys();
   await H.tapKey('∫');
   const form = await page.evaluate(() => document.body.classList.contains('cform-open'));
-  check('SK02', '▶ Numbers; 17 fields, 48 dp, on the screen; Calculus ∫ ∑ ∏ lim d/dx ∂; ∫ opens the form of the integral',
-    k2a[1] === 'Numbers ▾' && pop.n === 17 && pop.minH >= 47.5 && pop.left >= 0 && pop.right <= pop.w && ['∫', '∑', '∏', 'lim', 'd/dx', '∂'].every((x) => k2.includes(x)) && form, { k2a: k2a.slice(0, 4), pop, k2, form });
+  check('SK02', '▶ Numbers; the search and 17 fields, 48 dp, on the screen; Calculus ∫ ∑ ∏ lim d/dx ∂; ∫ opens the form of the integral',
+    k2a[1] === 'Numbers ▾' && pop.n === 18 && pop.minH >= 47.5 && pop.left >= 0 && pop.right <= pop.w && ['∫', '∑', '∏', 'lim', 'd/dx', '∂'].every((x) => k2.includes(x)) && form, { k2a: k2a.slice(0, 4), pop, k2, form });
   await H.ctx.close();
   // SK03 (a new page: ≤ then ∫ used, then My symbols)
   H = await open(browser);

@@ -1,5 +1,6 @@
 // (2.3.0, NG-664) ⌫ in the textbook input at the end of an expression that came as a whole: Undo after AC, the history.
-//   TK01 taken away key by key: () in one press, 5×() in three   TK02 what is typed after ⌫ goes on there: 2^34 ⌫ 56 + 1 is 2^356+1, 1/3 ⌫ 56 + 1 is 1/56+1   TK-- no page errors
+//   TK01 taken away key by key: () in one press, 5×() in three   TK02 what is typed after ⌫ goes on there: 2^34 ⌫ 56 + 1 is 2^356+1, 1/3 ⌫ 56 + 1 is 1/56+1
+//   TK03 (2.5.0) deeper than MathLive takes (128): 300 brackets stay in the field, and the next keys go behind them (they took their place)   TK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-textbookback230.js
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -21,8 +22,13 @@ const BASE = ARGS.base(8877);
     for (const k of '⌫56+1') await tap(k);
     const v = await val(); if (v.replace(/\s/g, '') !== want) two.push([t, v, want]);
   }
+  const sines = 'sin('.repeat(300) + '1' + ')'.repeat(300);
+  await tap('AC'); await p.evaluate((t) => { const x = document.getElementById('expr'); x.value = t; x.setSelectionRange(t.length, t.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, sines); await sleep(400);
+  for (const k of '+7') await tap(k);
+  const deep = await val(); await tap('AC'); for (const k of '2+3') await tap(k); const after = await val();
   C.check('TK01', 'Undo, then ⌫', !one.length, one);
   C.check('TK02', '⌫, then the next keys', !two.length, two);
+  C.check('TK03', '300 levels deep, then the next keys', deep.replace(/\s/g, '') === sines + '+7' && after.replace(/\s/g, '') === '2+3', [deep.length, deep.slice(-12), after]);
   C.check('TK--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.log('FAIL the test ran', String(e && e.stack || e).slice(0, 900)); process.exit(1); });

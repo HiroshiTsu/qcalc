@@ -401,7 +401,15 @@ return now.includes(id)?now.filter((x)=>x!==id):idsOf([id].concat(now),PINS_MAX)
 function pinDropped(list,id){const now=idsOf(list,PINS_MAX),after=pinned(now,id);
 return now.find((x)=>x!==id&&!after.includes(x))||null}
 function candidates(typed,lang,max){return findSymbols(typed,lang,max*4).filter(keyable).slice(0,max).map((s)=>keyOf(s,lang))}
-return Object.freeze({LANGS,FIELDS,STAGES,SYMBOLS,BARE,POWER,ownWord,barsOf,givenNames,own,twinOf,withTwins,useDefined,ownBody,ownAs,ownValue,useKept,inLine,keptValue,ownFunction,ENGINE_GREEK,GREEK_FN,hasZeroPow,stopSymbol,textIn,symbolById,nameIndex,findSymbols,typedReplace,KEY_FIELDS,fieldName,keyOf,keysOf,used,pinned,pinDropped,candidates})})();
+const WORDS={less:'未満 より小さい 미만 未滿 fewer below',greater:'より大きい 超 초과 大於 more than above',le:'以下 이하 以下 at most up to höchstens como máximo au plus al massimo no máximo paling banyak',ge:'以上 이상 以上 at least mindestens al menos au moins almeno pelo menos paling sedikit',times:'掛ける かけ算 掛け算 multiply',divide:'割る 割り算',plus:'足す 足し算 add',minus:'引く 引き算 subtract',cbrt:'三乗根 立方根','fourth-root':'四乗根',squared:'二乗 平方 square',cubed:'三乗 立方',mod:'余り あまり 割り切れる remainder rest resto reste sisa 나머지 餘數',combination:'組み合わせ',permutation:'並べ方',angle:'角度',degree:'角度',neq:'不等号 異なる different',equals:'イコール',floor:'切り下げ round down',ceil:'切上げ round up',norm:'ベクトルの長さ length',dot:'ベクトルの内積',cross:'ベクトルの外積',infinity:'無限',};
+function searchedKeys(typed,lang,max){const q=fold(typed),out=new Map();
+if(!q)return[];
+for(const k of candidates(typed,lang,max))out.set(k.id,k);
+const inside=nameIndex(lang).filter((k)=>k.key.includes(q)&&keyable(k.sym)&&!out.has(k.sym.id)).sort((a,b)=>a.rank-b.rank||a.key.length-b.key.length);
+for(const s of Array.from(q).length>1?SYMBOLS:[])if(fold(WORDS[s.id]||'').includes(q)&&!out.has(s.id)&&out.size<max)out.set(s.id,keyOf(s,lang));
+for(const k of inside)if(!out.has(k.sym.id)&&out.size<max)out.set(k.sym.id,keyOf(k.sym,lang));
+return Array.from(out.values())}
+return Object.freeze({LANGS,FIELDS,STAGES,SYMBOLS,BARE,POWER,ownWord,barsOf,givenNames,own,twinOf,withTwins,useDefined,ownBody,ownAs,ownValue,useKept,inLine,keptValue,ownFunction,ENGINE_GREEK,GREEK_FN,hasZeroPow,stopSymbol,textIn,symbolById,nameIndex,findSymbols,typedReplace,KEY_FIELDS,fieldName,keyOf,keysOf,used,pinned,pinDropped,candidates,searchedKeys})})();
 // ---- core/src/forms.ts
 core.forms=(function(){var CALL_NAMES=core.functions.CALL_NAMES,CALL_START=core.functions.CALL_START,OTHER_NAMES=core.functions.OTHER_NAMES,POWERED_NAMES=core.functions.POWERED_NAMES,oneOf=core.functions.oneOf;
 var BARE=core.symbols.BARE,POWER=core.symbols.POWER,ownBody=core.symbols.ownBody,barsOf=core.symbols.barsOf;
@@ -476,12 +484,12 @@ const unitMeant=(w,after)=>{if(w==='U'&&/^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test
 return Object.freeze({kiloOf,unitOf,MADE,EITHER,longScale,eitherScale,meantBy,unitMeant})})();
 // ---- core/src/vars.ts
 core.vars=(function(){var scan=core.lex.scan;
-var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets;
-var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,twinOf=core.symbols.twinOf;
+var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets,isTypedName=core.names.isTypedName,nameWords=core.names.nameWords;
+var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,ownFunction=core.symbols.ownFunction,twinOf=core.symbols.twinOf;
 var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
 var anyCase=core.unitcase.anyCase,isCode=core.unitcase.isCode,isLined=core.unitcase.isLined;
 var unitOf=core.spellings.unitOf;
-var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
+var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,REST_NAMES=core.functions.REST_NAMES,SPELT=core.functions.SPELT,isBare=core.functions.isBare,isOther=core.functions.isOther;
 const NAMES=[...BARE_NAMES,...OTHER_NAMES].sort((a,b)=>b.length-a.length),INFIX=new Set(INFIX_NAMES);
 const UNITS=new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'+' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'+' second_radiation').split(' '));
 const PREFIXED=/^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/;
@@ -599,10 +607,11 @@ const isValueName=(w)=>VALUES.test(w);
 const isEngineWord=(w)=>isEngineUnit(w)||isConstant(w)||isValueName(w);
 const everyOwn=(w)=>Array.from(w).every(given);
 const READ_OTHERWISE=/^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/,OTHERWISE=/(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
+const apart=(l)=>{const many=l==='foot'?'feet':l==='inch'?'inches':l+'s';return l.length>2&&given(l)&&!given(many)&&isEngineUnit(many)?many:l};
 function unitsKept(s){if(!s.includes(AS)&&!OTHERWISE.test(s)&&!Array.from(givenNames()).some((n)=>taken(n)||isEngineUnit(n)))return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);
 if(k.k==='name'&&w.endsWith(AS))return given(w.slice(0,-AS.length))?w.slice(0,-AS.length):w;
-return k.k!=='name'||s[k.a-1]==='\\'||!(given(w)||everyOwn(w)||READ_OTHERWISE.test(w))?w:longOf(w)}).join('')}
+return k.k!=='name'||s[k.a-1]==='\\'||!(given(w)||everyOwn(w)||READ_OTHERWISE.test(w))?w:apart(longOf(w))}).join('')}
 const unitTaken=(s)=>scan(s).some((k)=>k.k==='name'&&given(s.slice(k.a,k.b)));
 const constantsKept=(s)=>scan(s).reduceRight((t,k)=>{const w=s.slice(k.a,k.b);return(w==='G'||w==='c')&&given(w)&&s[k.a-1]!=='{'?t.slice(0,k.a)+(w==='G'?'newtonian_constant':'speed_of_light')+t.slice(k.b):t},s);
 function unitsBeside(s){let on=false,out='',from=0;
@@ -612,7 +621,12 @@ const ownTyped=(s)=>(s.includes(AS)?s.replace(/(?<![\p{L}_])([\p{L}_][\p{L}\p{N}
 function definitionRead(s,names){if(!names.size)return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a-1]==='\\'?w:w.endsWith(AS)?w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]?LONG_NAME[w]:w}).join('')}
 const functionOfX=(t)=>t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu,' × x × ');
-return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX})})();
+function functionLine(s){const h=headOf(s),l=h&&h.sign==='='&&h.args!==null?argsOf(h.args):[];
+if(!h||!l.length||!l.every((v,i)=>isTypedName(v)&&l.indexOf(v)===i&&!isBuiltIn(v)))return null;
+if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||!l.some((v)=>uses(h.body,v))||nameWords(h.body).includes(h.name))return null;
+return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known:ownFunction(h.name)}}
+const isBuiltIn=(w)=>/^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w)||/^(?:lim|choose)$/i.test(w)||isConstant(w)||SPELT.has(w.toLowerCase())||(Array.from(w).length>1?[w,w.toLowerCase()]:[w]).some((x)=>isFunction(x)||CALL_NAMES.includes(x)||REST_NAMES.includes(x));
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine})})();
 // ---- core/src/gate.ts
 core.gate=(function(){var isBare=core.functions.isBare;
 var hasKey=core.vars.hasKey;
@@ -2232,7 +2246,7 @@ function readWith(s,all){const n=parse(s+' where '+all.map((v)=>v.n+' = '+v.to).
 if(n.k!=='where'||n.by.length!==all.length)return null;
 const t=all.reduce((x,v)=>x&&valued(x,v.n,{k:'ref',text:v.to,a:0,b:0}),n.x),w=t&&forEngine(t);
 return typeof w==='string'?w:null}
-function slidersPut(s,by){const all=Object.keys(by).filter((v)=>s.includes(v)).map((n,i)=>({n,to:'#'+(9000001+i)})),c=parse(s),w=all.length?readWith(c.k!=='other'&&c.k!=='refused'&&c.cut?s.slice(0,c.b):s,all):null;
+function slidersPut(s,by){const all=Object.keys(by).filter((v)=>s.includes(v)).map((n,i)=>({n,to:'#'+(9000001+i)})),c=parse(s),end=c.k!=='other'&&c.k!=='refused'&&c.cut?c.b:s.length,w=all.length&&/^[\s+\-−×*÷/·]*$/.test(s.slice(end))?readWith(s.slice(0,end),all):null;
 const of=new Map(all.map((v)=>[v.to,by[v.n]]));
 return w===null?s:w.replace(/#9\d{6}(?!\d)/g,(k)=>(of.has(k)?'('+of.get(k)+')':k))}
 function namesPut(s,names,typed){const all=names.map((n,i)=>({n,to:'#'+(9000001+i)})).filter((v)=>s.includes(v.n));
@@ -2293,7 +2307,7 @@ const PARTED=/^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|min|
 const parted=(to)=>{const m=PARTED.exec(to);return m?'('+(m[1]||m[2]||m[3])+')':to};
 const REL={'=':' = ','≠':' != ','≤':' <= ','≥':' >= ','<':' < ','>':' > ','∈':' ∈ ','∉':' ∉ '};
 function write1(n,w){switch(n.k){case'num':return number(n.text);case'text':case'date':case'ref':return n.text;case'name':{const sq=n.as==='word'? /^([kMGTmμµ]?(?:Wh|Ah|VA|VAh))([23])$/.exec(n.name):null,alike=n.as==='word'&&/^(?:qts?|quarts?|pints?)$/.test(n.name)?unitOf(n.name):'';if(sq&&!own(n.name))return'('+sentAs(sq[1],true)+'^'+sq[2]+')';if(alike&&!own(n.name))return sentAs(alike,true);return n.as==='unknown'?(n.quoted?'"'+n.name+'"':/^[xyz]$/.test(n.name)&&!own(n.name)?n.name:/[₀-₉]$/.test(n.name)||(n.name.length>1&&!/^.(?:_|$)/u.test(n.name))?'"'+n.name+'"':'\\'+n.name):n.name==='π'&&n.as!=='own'?'pi':n.as==='own'?engineName(n.name):n.name==='inf'?'∞':sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name)?longOf(n.name):n.name,true)}case'group':return'('+write1(n.x,w)+')';case'call':return call(n,w);case'pow':return n.base.k==='name'&&n.base.as==='word'&&!isPair(n.base.name)&&isPairWord(n.base.name)?sentAs(n.base.name).replace(/[^*]+$/,(u)=>'('+u+'^'+raised(n.exp,w)+')'):(n.base.k!=='name'||n.base.as!=='word'?tight(n.base,w):isPair(n.base.name)?'('+sentAs(n.base.name)+')':tight(n.base,w))+'^'+raised(n.exp,w);case'prod':return factors(n.side?n.x.map((f,i)=>{const v=f.v,u=v.k==='name'&&v.as==='word'&&(n.x[i+1]||f).v.k==='group'?unitOf(v.name):'';return u&&v.k==='name'&&!own(v.name)?{...f,v:{...v,name:u}}:f}):n.x,n.side,w);case'neg':{const l=leveled(n.x);return l?write1(l,w):'-'+as(n.x,w)}case'time':{const[h,m,s]=n.text.split(':');return'('+h+'+('+m+'/60)'+(s?'+('+s+'/3600)':'')+')'}case'hole':return'';case'sum':{let s=noDay(as(n.x[0].v,w),0,'−',n.x,w),only=isPercent(n.x[0].v),i=0,whole=true;if(n.x[0].sign==='−')s='-'+s;for(const t of n.x.slice(1)){i++;const pc=isPercent(t.v),sign=t.sign==='−'?'-':'+';s=pc&&!only?'('+s+')*(1'+sign+as(t.v,w)+')':(whole?s:'('+s+')')+sign+noDay(as(t.v,w),i,'−',n.x,w);whole=!pc||only;only=only&&pc}return s}case'post':{if(n.x.k==='hole')other('no value');if(/^!/.test(n.op))return factorial(n.op,n.x,w);const x=as(n.x,w);const p=(w.hundred?{'%':'100','‰':'1000','‱':'10000'}:{'%':'(10^2)','‰':'(10^3)','‱':'(10^4)'})[n.op];if(p){w.said.percent=true;return x+'/'+p}return x+'*'+(n.op==='°'?'deg':n.op==='′'?'ft':n.op==='″'?'in':n.op)}case'rel':if(w.top===n&&w.gives===undefined&&gives(n)&&n.l.k==='name')return write1(n,{...w,gives:n.l.name});if(n.asks&&w.top===n&&n.l.k==='name')return'('+rel(n.l,w)+REL[n.op]+rel(n.r,w)+')';return(n.op==='='&&w.top===n&&n.l.k==='name'&&n.l.b-n.l.a===1?engineName(n.l.name):n.op==='='&&w.top===n&&n.l.k==='name'&&(n.l.as==='word'||n.l.as==='own')&&engineName(n.l.name)!==n.l.name?engineName(n.l.name):rel(n.l,w))+REL[n.op]+rel(n.r,w);case'logic':if(n.x.some((x)=>x.k==='hole'))other('no value');return n.x.map((x)=>as(x,w)).join(' '+n.op+' ');case'bits':return as(n.l,w)+' '+n.op+' '+as(n.r,w);case'range':if(spreads(n).length>2)w.said.added=true;{const l=n.l.k==='group'?n.l.x:n.l;if(n.op==='±%'&&l.k==='post'&&l.op==='%'&&l.x.k==='num'&&n.r.k==='num')w.said.points=l.x.text+'|'+n.r.text;}return n.op==='…'?'colon('+write1(n.l,w)+', '+write1(n.r,w)+')':n.op!=='±'?'uncertainty('+write1(n.l,w)+', '+as(n.r,w)+{'±%':'/100)','±‰':'/1000)','±‱':'/10000)'}[n.op]:spreads(n).map((x)=>as(x,w)).reduceRight((r,x)=>x+'±'+(r.includes('±')?'('+r+')':r));case'not':if(n.x.k==='hole')other('no value');return n.op+'('+write1(n.x,w)+')';case'list':{const v=n.x.map((x)=>(x.k==='rel'&&x.op==='='&&x.l.k==='name'&&(x.l.as==='own'||(x.l.as==='word'&&!'xyz'.includes(x.l.name)))?x.r:x));return n.open&&v.every(single)?'['+v.map((x)=>write1(x,w)).join(', ')+']':'('+n.x.map((x)=>write1(x,w)).join(', ')+')'}case'matrix':{const one=n.rows.length===1&&n.rows[0].length===1?n.rows[0][0]:null,t=one&&(one.k==='neg'?one.x:one);if(one&&t&&t.k==='time'&&!w.beside)return'[colon('+(one===t?'':'-')+t.text.split(':').join(', ')+')]';const at=Object.assign({},w,{beside:!one&&n.rows.every((r)=>r.every((x)=>x.k==='matrix'))});return'['+n.rows.map((r)=>r.map((x)=>{const t=write1(x,x.k==='matrix'?at:Object.assign({},w,{beside:false}));
-return r.length<2&&/^(?:logic|bits|to)$/.test(x.k)?'('+t+')':t}).join(', ')).join('; ')+']'}case'to':if(/\/\s*\d+\s*\p{L}/u.test(n.to)){const t=parse(n.to);if(t.k!=='refused'&&t.k!=='other')return write1({...n,to:as(t,w)},w);}if(/^[%‰]$/.test(n.to)&&ofUnknown(n.x))return write1(n.x,w);const v=n.x.k==='rel'&&gives(n.x)?n.x.r:n.x,turn=HERTZ.test(n.to)||ROTATING.test(n.to),long=/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to)&&hasTime(v);if(n.x.k==='where'&&(turn||long)&&whereGives(n.x.by).length===n.x.by.length)return write1({...n,x:bare(filled(n.x,w))},w);if(turn)return(v===n.x?as(counted(v,n.to),w):write1({...n.x,r:counted(v,n.to)},w))+' to '+n.to;if(/^expand(?: |$)/.test(n.to))return'expand '+(n.x.k==='where'?write1(n.x,w):as(n.x,w))+n.to.slice(6);return(n.x.k==='where'||gives(n.x)?write1(n.x,w):as(n.x,w))+(long&&!hasUnit(v)?'*h':'')+' to '+sentAs(parted(n.to));case'where':{if(n.x.k==='to')return write1({...n.x,x:{...n,x:n.x.x}},w);const by=whereGives(n.by),given=by.map((y)=>y.l);if(given.length===n.by.length&&given.some((l)=>openIntegral(n.x,l.name)))return write1(filled(n,w),w);const names=given.filter((l)=>l.as==='word'||l.as==='unknown').map((l)=>l.name).sort((p,q)=>q.length-p.length),f=(x)=>names.reduce(free,x);if(gives(n.x)&&!given.some((l)=>l.name===n.x.l.name))return write1(n.x.l,w)+' = '+as(f(n.x.r),{...w,keep:w.keep.concat(given.map((l)=>l.name))})+'/.('+n.by.map((x)=>write1(f(x),w)).join(' and ')+')';return as(f(n.x),{...w,keep:w.keep.concat(given.map((l)=>l.name))})+' where '+n.by.map((x)=>write1(f(x),w)).join(' and ')}case'define':return define(n,w);}}
+return r.length<2&&/^(?:logic|bits|to)$/.test(x.k)?'('+t+')':t}).join(', ')).join('; ')+']'}case'to':if(/\/\s*\d+\s*\p{L}/u.test(n.to)){const t=parse(n.to);if(t.k!=='refused'&&t.k!=='other')return write1({...n,to:as(t,w)},w);}if(w.top===n&&n.x.k==='rel'&&n.x.op==='='&&!n.x.asks&&n.x.l.k==='name'&&/^[xyz]$/.test(n.x.l.name)&&!unknownIn(n.x.r)){const r={...n,x:n.x.r};return engineName(n.x.l.name)+' := '+write1(r,{...w,top:r})}if(/^[%‰]$/.test(n.to)&&ofUnknown(n.x))return write1(n.x,w);const v=n.x.k==='rel'&&gives(n.x)?n.x.r:n.x,turn=HERTZ.test(n.to)||ROTATING.test(n.to),long=/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to)&&hasTime(v);if(n.x.k==='where'&&(turn||long)&&whereGives(n.x.by).length===n.x.by.length)return write1({...n,x:bare(filled(n.x,w))},w);if(turn)return(v===n.x?as(counted(v,n.to),w):write1({...n.x,r:counted(v,n.to)},w))+' to '+n.to;if(/^expand(?: |$)/.test(n.to))return'expand '+(n.x.k==='where'?write1(n.x,w):as(n.x,w))+n.to.slice(6);return(n.x.k==='where'||gives(n.x)?write1(n.x,w):as(n.x,w))+(long&&!hasUnit(v)?'*h':'')+' to '+sentAs(parted(n.to));case'where':{if(n.x.k==='to')return write1({...n.x,x:{...n,x:n.x.x}},w);const by=whereGives(n.by),given=by.map((y)=>y.l);if(given.length===n.by.length&&given.some((l)=>openIntegral(n.x,l.name)))return write1(filled(n,w),w);const names=given.filter((l)=>l.as==='word'||l.as==='unknown').map((l)=>l.name).sort((p,q)=>q.length-p.length),f=(x)=>names.reduce(free,x);if(gives(n.x)&&!given.some((l)=>l.name===n.x.l.name))return write1(n.x.l,w)+' = '+as(f(n.x.r),{...w,keep:w.keep.concat(given.map((l)=>l.name))})+'/.('+n.by.map((x)=>write1(f(x),w)).join(' and ')+')';return as(f(n.x),{...w,keep:w.keep.concat(given.map((l)=>l.name))})+' where '+n.by.map((x)=>write1(f(x),w)).join(' and ')}case'define':return define(n,w);}}
 const rel=(n,w)=>(n.k==='name'||n.k==='num'?write1(n,w):as(n,w));
 function forEngine(n,said,inFunction=false){try{n=inFunction?n:perKelvin(oneAngle(n));return write1(n,{top:n,deep:0,keep:inFunction?['x','y','z']:[],define:inFunction,spent:{n:0},said:said||{read:[],variable:[],large:false,infinite:false}})}catch(e){return{other:unread(e).why}}}
 function letters(n,except='',calls=false){const out=[];
@@ -2312,6 +2326,130 @@ parts(x).forEach((y)=>look(y,not,told,false))};
 look(n,except,!calls,false);
 return out}
 return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,forEngine,letters})})();
+// ---- core/src/typed.ts
+core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
+var forEngine=core.write.forEngine,ordered=core.write.ordered;
+var INFIX_NAMES=core.functions.INFIX_NAMES,isBare=core.functions.isBare,isPowered=core.functions.isPowered;
+var KEY_FIELDS=core.symbols.KEY_FIELDS,keysOf=core.symbols.keysOf,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
+var LETTERS=core.vars.LETTERS,LIMITS=core.vars.LIMITS,isEngineUnit=core.vars.isEngineUnit,lettersBefore=core.vars.lettersBefore;
+const OPEN='\uE000';
+const word=(c)=>/[\p{L}\p{N}_.]/u.test(c);
+const isPlain=(n)=>n.k==='num'||n.k==='ref'||n.k==='time';
+function binds(n){switch(n.k){case'num':return/[eE][+\-−]/.test(n.text)&&!/^0x/i.test(n.text)?5:9;case'pow':return 8;case'post':return/^!/.test(n.op)?8:7;case'range':return n.op==='…'||isPlain(n.l)?7:5.5;case'prod':return n.side?6:5;case'neg':return 4;case'sum':return 3;case'rel':return 2;case'logic':case'bits':case'not':return 1;case'to':case'where':case'define':return 0;default:return 9;}}
+function writer(how){const bound=[];
+return write;
+function write(n){const at=(least)=>(x)=>(binds(x)<least||x.plus?'('+write(x)+')':write(x));
+const row=(l)=>l.map(write).join(', ');
+const beside=(a,b)=>{const l=a[a.length-1],f=b[0];
+return a+(/[\d.]/.test(f)?(/[\d.]/.test(l)?' × ':word(l)?' ':''):f==='('&&word(l)&&!/^[\d.]+$/.test(a)?' ':/(?:^|[^\p{L}\p{N}_.])[1-9]\d*(?:\.\d+)?$/u.test(a)&&/^(?![eE])\p{L}(?!\p{L}|\d)/u.test(b)?'':/0[xX][\dA-Fa-f]*$/.test(a)?' × ':word(l)&&(word(f)||f==='\\')?' ':'')+b};
+switch(n.k){case'num':return n.text;case'text':case'ref':case'time':return n.text;case'date':return n.text.replace(/"/g,'');case'hole':return n.open?OPEN:'□';case'name':return((n.as==='unknown'&&(how.mark||!/^[xyz]$/.test(n.name)))||bound.includes(n.name)?'\\':'')+n.name;case'group':if(n.x.k==='sum'&&n.x.x.length>1&&n.x.x.slice(1).every((t)=>t.v.k==='post'&&(t.v.op==='arcmin'||t.v.op==='arcsec'||(t.v.op==='″'&&binds(n.x)===3))))return n.x.x.map((t)=>(t.v.k==='post'?write(t.v.x)+(t.v.bare?'':{arcmin:'′',arcsec:'″'}[t.v.op]||t.v.op):write(t.v))).join('');return'('+write(n.x)+')';case'list':return n.open?row(n.x):'('+row(n.x)+')';case'matrix':return'['+n.rows.map(row).join('; ')+']';case'pow':if(n.exp.k==='name'&&n.exp.as==='word'&&n.exp.name.length>1&&!isUnitName(n.exp))return at(9)(n.base)+'^('+write(n.exp)+')';return at(9)(n.base)+'^'+at(n.exp.k==='neg'&&binds(n.exp.x)===9?4:9)(n.exp);case'post':return at(n.op[0]==='!'&&n.x.k!=='post'?9:n.x.k==='post'?7:8)(n.x)+(n.bare?'':n.op==='arcmin'?'′':n.op==='arcsec'?'″':n.op);case'range':if(n.op==='…')return at(9)(n.l)+'…'+at(9)(n.r);{const per=(x)=>x.k==='prod'&&!x.side&&x.x.slice(1).every((q)=>q.op==='/'&&isUnitName(q.v))&&binds(x.x[0].v)>=(x.x[0].v.k==='neg'?4:6);const again=n.l.k==='range'&&n.l.op!=='…';const tight=isPlain(n.l),l=again||per(n.l)?write(n.l):at(6)(n.l),r=!tight&&per(n.l)&&per(n.r)?write(n.r):at(tight?8:6)(n.r);const end=n.l.k==='prod'?n.l.x[n.l.x.length-1].v:n.l;return(!tight&&!again&&/\d$/.test(l)&&end.k!=='pow'?'('+l+')':l)+' ± '+r+n.op.slice(1)}case'neg':return'-'+at(5)(n.x);case'prod':{const f=(q,i)=>(n.side&&i+1<n.x.length&&q.v.k==='post'&&q.v.op==='%'?'('+write(q.v)+')':at(q.op==='×'&&!n.side?(q.v.k==='range'&&i+1===n.x.length?5.5:6):7)(q.v));const one=n.x[0].v,rest=one.k==='prod'&&!one.side&&one.x.some((q)=>/^(?:mod|rem)$/.test(q.op));let s=n.side?f(n.x[0],0):at(rest?7:5)(one);for(const[i,q]of n.x.entries()){if(!i)continue;if(n.side){const t=f(q,i),pc=q.v.k==='post'&&/^[%‰‱]$/.test(q.v.op)&&q.v.x.k==='num'&&n.x[i-1].v.b!==q.v.a;const near=q.v.k==='post'&&/^[%‰‱]$/.test(q.v.op)&&!pc&&n.x[i-1].v.b===q.v.a&&n.x[i-1].v.k==='pow'&&beside(s,t)!==s+t;s=near?'('+s+')'+t:(pc&&!/[\d.]$/.test(s))||ofUnit(q.v)||besideOne(n.x[i-1].v,q.v)?s+' '+t:beside(s,t);continue}const op=q.typed==='%'?' % ':q.op==='/'?'/':q.op==='×'?(ofUnit(q.v)?'·':'×'):' '+q.op+' ';s+=op+f(q,i)}return s}case'sum':return n.x.map((t)=>(t.v.plus&&t.v.k==='post'&&/^[%‰‱]$/.test(t.v.op)?{sign:t.sign,v:{...t.v,plus:undefined}}:t)).map((t,i)=>(i?(t.sign==='−'?'-':'+'):t.sign==='−'?'-':'')+(t.v.k==='neg'&&t.v.x.k==='post'&&t.v.x.op==='%'?write(t.v):at(i?5:4)(t.v))).join('');case'rel':{const l=at(3)(n.l);return l+(n.op==='='&&l.endsWith('!')?' = ':n.asks?'==':n.op)+at(3)(n.r)}case'logic':return n.x.map((x,i)=>{const q=n.x[i-1];return i&&n.op==='and'&&x.k==='rel'&&q.k==='rel'&&(q.r===x.l||(q.r.a===x.l.a&&x.l.b>x.l.a))?x.op+at(3)(x.r):(i?' '+n.op+' ':'')+at(2)(x)}).join('');case'bits':return at(3)(n.l)+' '+n.op+' '+at(3)(n.r);case'not':return(n.op==='~'||/^(?:rel|logic|not)$/.test(n.x.k==='group'?n.x.x.k:n.x.k)?'¬(':'not (')+write(n.x.k==='group'?n.x.x:n.x)+')';case'to':return write(n.x)+' to '+n.to;case'where':return write(n.x)+' where '+n.by.map(write).join(' and ');case'define':return n.head+' '+write(n.x);case'call':{const at0=LIMITS[n.name],args=n.sure&&how.second&&at0&&n.args.length>=at0+2?[n.args[0],n.args[1+at0]].concat(n.args.slice(1,1+at0),n.args.slice(2+at0)):n.sure&&how.short&&n.name==='integrate'&&n.args[n.args.length-1].name==='x'?n.args.slice(0,-1):n.args;if(n.name==='transpose'&&args[0].k==='matrix')return write(args[0])+'^T';if(n.name==='sqrt'||n.name==='cbrt'||n.name==='root4')return{sqrt:'√',cbrt:'∛',root4:'∜'}[n.name]+'('+row(args)+')';if(n.base!==undefined&&isBare(n.name))return'log('+row(args)+', '+n.base+')';if(n.name==='diff'&&n.bare&&n.args[1]&&n.args[1].k==='name'){const o=n.args[2]?'^'+write(n.args[2]):'';return'd'+o+'/d'+n.args[1].name+o+' '+write(n.args[0])}const v=n.name==='diff'?n.args[1]:n.sure&&at0?n.args[at0+1]||n.args[1]:undefined;if(v&&v.k==='name'&&/^[^xyzn]$/u.test(v.name)){const w=args.map((x)=>{if(x!==v&&x!==n.args[0])return write(x);bound.push(v.name);const s=write(x);bound.pop();return s});return n.name+'('+w.join(', ')+')'}return(n.inverse&&isPowered(n.name)?'arc':'')+n.name+'('+row(args)+')'}}}}
+const ofUnit=(n)=>(n.k==='pow'?ofUnit(n.base):n.k==='name'&&!!n.unit);
+const besideOne=(l,n)=>(n.k==='pow'?besideOne(l,n.base):l.k==='num'&&/^\d+$/.test(l.text)&&properFraction(n)!=='');
+function meaning(n){const M=meaning,all=(l)=>l.map(M).join(', ');
+const bare=(x)=>(x.k==='group'?bare(x.x):x);
+const plain=(x)=>{const y=bare(x);return y.k!=='prod'||y.x.every((q)=>(!q.op||q.op==='×')&&plain(q.v))};
+switch(n.k){case'group':return M(n.x);case'num':return n.text.replace(/^\./,'0.');case'name':return n.name==='pi'?'π':n.name;case'text':case'ref':case'date':case'time':return n.text;case'hole':return'□';case'prod':{const out=[],go=(x,op)=>{const y=bare(x),z=y.k==='neg'?bare(y.x):y;
+if(y.k==='neg'&&z.k==='prod'&&(op==='×'?plain(z):!op&&z.x.every((q)=>!/^(?:mod|rem)$/.test(q.op))))z.x.forEach((q,i)=>go(i?q.v:{...y,x:q.v},i?q.op:op));else if(y.k==='prod'&&(op===''||(op==='×'&&plain(y))))y.x.forEach((q,i)=>go(q.v,i?q.op:op));else
+out.push({op,v:y});};n.x.forEach((q)=>go(q.v,q.op));const f=out[0].v;if(f.k==='neg'&&out.every((q)=>!q.op||q.op==='×'||q.op==='/'))return'−'+M({...n,side:false,x:[{op:'',v:f.x},...out.slice(1)]});return'('+out.map((q)=>q.op+' '+M(q.v)).join(' ')+')'}case'sum':{const out=[],go=(x,sign)=>{const y=bare(x);if(y.k==='sum'&&!out.length&&sign==='+')y.x.forEach((t)=>go(t.v,t.sign));else
+out.push(sign+M(y));};n.x.forEach((t)=>go(t.v,t.sign));return'('+out.join(' ')+')'}case'neg':return'−'+M(n.x);case'pow':return'('+M(n.base)+' ^ '+M(n.exp)+')';case'post':return'('+M(n.x)+n.op+')';case'range':case'rel':case'bits':return'('+M(n.l)+' '+n.op+' '+M(n.r)+')';case'logic':return'('+n.x.map(M).join(' '+n.op+' ')+')';case'not':return n.op+M(n.x);case'list':return'('+all(n.x)+')';case'matrix':return'['+n.rows.map(all).join('; ')+']';case'to':return M(n.x)+' to '+n.to;case'where':return M(n.x)+' where '+all(n.by);case'define':return n.head.replace(/\s+/g,'')+M(n.x);case'call':{if(/^.$/u.test(n.name))return M({k:'prod',side:true,x:[{op:'',v:{k:'name',name:n.name,as:'word',a:n.a,b:n.b}},{op:'×',v:n.args.length===1?n.args[0]:{k:'list',x:n.args,a:n.a,b:n.b}}],a:n.a,b:n.b});if(/^(?:mod|rem)$/.test(n.name)&&n.args.length===2)return M({k:'prod',side:false,x:[{op:'',v:n.args[0]},{op:n.name,v:n.args[1]}],a:n.a,b:n.b});const a=ordered(n.name,n.args,n.sure).map(M),f=((n.inverse?'arc':'')+n.name).replace(/^a(?:rc?)?(.+)$/,(s,b)=>(isPowered(b)?'arc'+b:s));if(n.base!==undefined||f==='log10'||f==='log2')return'log('+a[0]+', '+(n.base||f.slice(3))+')';if(f==='integrate')return f+'('+[a[0],a[1]===undefined||a[1]==='undefined'||a.length===2?'':a[1]+', '+a[2],(a.length===2?a[1]:a[3])||'x'].join('; ')+')';if(a.length<({sum:4,product:4,limit:3,diff:2}[f]||0))a.push('x');if(f==='diff'&&a[2]==='1'&&a.length===3)a.pop();return f+'('+a.join(', ')+')'}}}
+function sameText(a,b){const x=parse(a,true),y=parse(b,true);
+return x.k!=='other'&&x.k!=='refused'&&y.k!=='other'&&y.k!=='refused'&&meaning(x)===meaning(y)}
+const nameAt=(s,end)=>{let i=end;while(i>0){const c=/[\uDC00-\uDFFF]/.test(s[i-1])&&i>1?2:1;if(!/^[\p{L}\p{N}_]$/u.test(s.slice(i-c,i)))break;i-=c}while(i<end&&/^\p{N}/u.test(s.slice(i,i+2)))i+= /[\uD800-\uDBFF]/.test(s[i])?2:1;return i};
+const KEYS=KEY_FIELDS.flatMap((f)=>keysOf(f,{pins:[],recent:[]},'en')).map((k)=>k.ins),KEY_NAMES=new Set(KEYS.filter((t)=>t.includes('(')).map((t)=>t.slice(0,t.indexOf('('))));
+const KEY_WORD=new RegExp('(?:^|[^\\p{L}_\\\\]|[xyzπ])('+KEYS.filter((t)=>/^\p{L}{2,}$/u.test(t)).concat('ans').join('|')+')$','u');
+function factors(w){if(ownFunction(w)||KEY_NAMES.has(w))return 0;
+for(let i=1;i<w.length;i++)if(ownFunction(w.slice(i))||(KEY_NAMES.has(w.slice(i))&&/^(?:[xyzπei]+|[xyzπ]*ans)$/.test(w.slice(0,i))))return i;
+const m=/^[xyzπ]*ans(?=.)/.exec(w);
+if(m&&lettersBefore(w.slice(m[0].length),'(')===0)return m[0].length;
+return lettersBefore(w,'(')}
+function erased(s,p){const r=takenBack(s,p)||(/\p{L}$/u.test(s.slice(Math.max(0,p-2),p))?[p-(/[\uDC00-\uDFFF]/.test(s[p-1])?2:1),p]:null);
+if(!r)return null;
+const w=r[0]>1&&s[r[0]-1]===' '&&/^[\p{L}√∛∜]/u.test(s.slice(r[0],r[0]+2))?s.slice(nameAt(s,r[0]-1),r[0]-1):'';
+return w&&!INFIX_NAMES.includes(w)?[r[0]-1,r[1]]:r}
+const PAIRS={'|':'|','‖':'‖','⌊':'⌋','⌈':'⌉','[':']','{':'}','(':')'};
+function takenBack(s,p){const near=s.slice(Math.max(0,p-12),p),z=s.slice(p,p+200),c=s[p-1]||'';
+const sign=/(?: (?:[^\s\p{L}\p{N}()]{1,2}|to|mod) |[,;] |⁻¹)$/u.exec(near),word=sign?sign[0]:(KEY_WORD.exec(near)||['',''])[1];
+if(word)return[p-word.length,p];
+const pow=/^□?\^\(□?\)/.exec(z);
+if(pow&&!/[\p{L}\p{N}_)\]!°%]$/u.test(near))return[p,p+pow[0].length];
+if(c!=='(')return PAIRS[c]!==undefined&&z[0]===PAIRS[c]?[p-1,p+1]:null;
+const root=/[√∛∜]/.test(s[p-2]||''),a=root?p-2:nameAt(s,p-1),w=s.slice(a,p-1),of=root?0:factors(w),name=w.slice(of);
+if(!root&&(!w||(/^(?:.|pi|[xyzπei]+|[xyzπ]*ans\d?)$/u.test(w)&&!KEY_NAMES.has(w))||own(w))&&!ownFunction(w)){const over=/^□?\)\/\(□?\)/.exec(z);if(over)return[p-1,p+over[0].length];if(/\)\/\($/.test(near)&&/^□?\)/.test(z))return[p-2,p+(z[0]==='□'?2:1)];return z[0]===')'?[p-1,p+1]:null}
+const rest=/^(?:□\s*)?(?:[,;]\s*(?:□\s*)?)*\)/.exec(z)||(name==='log'? /^□?[,;] 2\)/:name==='diff'? /^□?[,;] [xy](?:[,;] \d)?\)/:/^(?!)/).exec(z);
+return rest?[a+of,p+rest[0].length]:null}
+function factorsFirst(w){const m=/^(?:ans|[πxyz])+(?=\p{L}{2,}$)/u.exec(w);
+return m?m[0].length:0}
+function keyBeside(before,text){if(!/^\\?\p{L}/u.test(text))return text;
+if(/^[a-f]$/i.test(text)&&/(?<![\p{L}\p{N}_])0x[\da-f]*$/iu.test(before))return text;
+const a=nameAt(before,before.length),w=before.slice(before[a-1]==='\\'?a-1:a);
+if(!w||w.length>40||text.length>200)return text;
+const t=text.replace(/□/g,'1').replace(/\(\)/g,'(1)');
+return sameText(w+t,w+' '+t)?text:' '+text}
+function closesThere(v,s,e,text){if(s===null||s!==e||text.length!==1||!')]}'.includes(text)||v[s]!==text)return false;
+const open='([{'[')]}'.indexOf(text)];
+let n=0,quote='';
+for(let i=0;i<v.length;i++){const c=v[i];if(i===s&&quote)return false;if(quote){if(c===quote)quote='';}else if(c==='"')quote=c;else if(c===open)n++;else if(c===text)n--;}
+return n<=0}
+function typedText(n){const first=writer({short:true})(n),full=forEngine(n),want=meaning(n);
+const holes=/[□\uE000]/.test(first),done=(s)=>s.replace(/ ?\uE000/g,'').trim();
+const same=(s)=>{const back=parse(s.replace(/\uE000/g,'□'),holes);
+if(back.k==='other'||back.k==='refused')return false;
+return back.k==='define'&&n.k==='rel'&&n.op==='='?s.startsWith(back.head)&&meaning(back.x)===meaning(n.r):meaning(back)===want};
+const told=parse(first);
+if(!holes&&told.k==='refused'&&told.why==='bars')return first;
+for(const s of[first,...[{},{second:true},{mark:true},{second:true,mark:true}].map((h)=>writer(h)(n)),first.replace(/(\d)-(?=\d)/g,'$1 − ').replace(/(\d)\/(?=\d)/g,'$1 / '),typeof full==='string'?full:first])if(same(s))return done(s);
+if(holes)return done(first);
+return/^(?:other|refused)$/.test(parse(first).k)?first:other('no text that is read as this')}
+const afterValue=(t)=>/[\p{L})\]²³!%]\s*$/u.test(t);
+function fractionTop(before,comma=false){const a=topFrom(before,comma);
+if(a<0)return null;
+const x=before.slice(a).trimEnd();
+let n=0,one=x[0]==='(';
+for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
+return{from:a,text:one?x:'('+x+')'}}
+const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
+const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
+const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
+function openAt(s,comma){let n=0,one=true,row=true;
+for(let i=s.length-1;i>=0;i--){const c=s[i];if(c===')'||c===']')n++;else if((c==='('||c==='[')&&n--===0)return c==='('?c:one?c:',';else if(n===0&&row&&c===(comma?';':','))one=false;else if(n===0&&c===';')row=false;}
+return''}
+function numberFrom(s,end,comma){const point=comma?',':'.',open=openAt(s.slice(0,end),comma),row=open==='[';
+const groups=(e)=>{let a=digitsBack(s,e),three=true,few=true;
+for(let g=gapBack(s,a);a<e&&g<a;g=gapBack(s,a)){const b=digitsBack(s,g),narrow=/^[\u2009\u202f]+$/.test(s.slice(g,a));if(b===g||(row&&!narrow)||s[b-1]==='#')break;if(/[\p{L}_]/u.test(s[b-1]||''))return[a,false,false];const n=digitsEnd(s,a)-a;if(!narrow&&n!==3)three=false;if(!narrow&&n>3)few=false;a=b}
+return[a,three,few]};
+const[a,three,few]=groups(end),dot=s[a-1]===point&&s[a-2]!==point;
+if(!dot&&a<end&&!three)return-1;
+if(dot&&!few)return-1;
+const whole=dot||(a===end&&s[end-1]===point)?(dot?a-1:end-1):end;
+let[from,ok]=whole===end?[a,true]:groups(whole);
+if(!ok)return-1;
+if(from===whole)return dot&&a<end?whole:-1;
+const sep=comma?'.':open?'':',';
+for(let len=digitsEnd(s,from)-from;len===3&&sep&&s[from-1]===sep;){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
+return from}
+function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
+const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
+return a<0?'':s.slice(a)}
+const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS.unit.includes(w));
+function lastNumber(text,comma=false){let s=text.trimEnd();
+for(let k=0;k<9;k++){const end=s.length,e=/[²³]/.test(s[end-1]||'')?end-1:end;let a=e;while(a>0&&/\p{L}/u.test(s[a-1]))a--;if(a<e){if(s[a-1]==='°')a--;if(own(s.slice(a))||!unitAtEnd(s.slice(a,e)))break;}else if(e===end&&/[%°]/.test(s[end-1]||''))a=end-1;else
+break;s=s.slice(0,a).trimEnd();if(/[/·⋅*]/.test(s[s.length-1]||''))s=s.slice(0,-1).trimEnd();}
+const m=numberAtEnd(s,comma),a=s.length-m.length;
+if(!m||/[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.]/u.test(s[a-1]||''))return null;
+return s[a-1]===','&&(comma||!openAt(s.slice(0,a),comma))?null:[a,s.length]}
+function topFrom(before,comma){const s=before.trimEnd(),end=s.length;
+const one=(e)=>{let p=e;
+while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
+if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
+const m=numberAtEnd(s.slice(0,p),comma);
+if(!m)return-1;
+const a=p-m.length,b=s[a-1]||'';
+if(b==='#')return a-1;
+return/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b)? -1:a};
+let a=one(end);
+for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}
+return a>1&&/[+\-−]/.test(s[a-1])&&s[a-2]==='^'? -1:a}
+return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue,fractionTop,lastNumber})})();
 // ---- core/src/asks.ts
 core.asks=(function(){var own=core.symbols.own;
 var outsideTexts=core.lex.outsideTexts;
@@ -2323,6 +2461,7 @@ var unitOf=core.spellings.unitOf;
 var decIs=core.numbers.decIs,parseDec=core.numbers.parseDec;
 var hasOwnSpread=core.engine.hasOwnSpread,pmRight=core.engine.pmRight,withoutGiven=core.engine.withoutGiven;
 var inWord=core.vars.inWord;
+var sameText=core.typed.sameText;
 var has=core.names.has,defines=core.names.defines,isName=core.names.isName,nameWords=core.names.nameWords;
 const lead=(n)=>{const x=bare(n);return x.k==='prod'?lead(x.x[0].v):x.k==='sum'&&x.x[0].sign==='+'?lead(x.x[0].v):x.k==='pow'?lead(x.base):x.k==='post'||x.k==='to'||x.k==='where'?lead(x.x):x.k==='rel'?lead(x.l):x};
 let of=null,kept=null;
@@ -2398,6 +2537,33 @@ if(p>=q)return false;
 q/=gcd(p,q);
 for(const d of[2n,5n])while(q%d===0n)q/=d;
 return q!==1n}
+function decimalOnly(typed,shown){const m=/^((?:= )?[^=≈"]*=) ([^=≈"]*\d\)?\s*\/\s*\(?\d[^=≈"]*) = ([^=≈"√π]+)$/.exec(shown);
+if(!m||/\/\s*\(?\d| or /.test(m[3]))return shown;
+const a=asked(typed);
+return/[%‰‱]|\d[eEᴇ][−-]\d|(?<![\p{L}\p{N}_])per(?:cent|mille)(?![\p{L}\p{N}_])/u.test(outsideTexts(typed))||(!!a&&a.decimal)?m[1]+' '+m[3]:shown}
+const AFTER_ROOT=/[\p{L}\p{N}_.,(^!%‰‱°′″'"√∛²³¹⁰⁴-⁹⁻]/u;
+function laidOut(t){if(/^\d[\d.]*(?: ?[+*×÷] ?\d[\d.]*)+$/.test(t))return t.replace(/ ?([+*×÷]) ?/g,(_x,o)=>(o==='*'?' × ':' '+o+' '));
+const all=t.length>600||!/[+−*×÷=<>≤≥≠√∛-]|[sc]b?q?rt/.test(t)?null:asked(t);
+if(!all)return t;
+const s=laid(t,all.tree,false);
+if(s===t||!/[\p{L}\p{Sc}°%'"]/u.test(t)||sameText(t,s))return s;
+const u=laid(t,all.tree,true);
+return sameText(t,u)?u:t}
+function laid(t,tree,asTyped){const puts=[];
+const sign=(a,b,tight,keep)=>{const m=/^\s*([+−*×÷-]|[=<>≤≥≠]|:=|<=|>=|!=)\s*$/.exec(t.slice(a,b));
+if(m){const s=m[1]==='-'?'−':m[1]==='*'?'×':m[1];puts.push({a,b,by:keep?m[0].replace(m[1],s):tight?s:' '+s+' '})}};
+(function look(n,tight){if(n.k==='sum'||n.k==='prod')for(let i=1;i<n.x.length;i++)sign(n.x[i-1].v.b,n.x[i].v.a,tight,asTyped&&n.k==='prod');
+if(n.k==='rel')sign(n.l.b,n.r.a,tight,false);
+if(n.k==='define'){const m=/\s*:=\s*$/.exec(t.slice(n.a,n.x.a));if(m)sign(n.a+m.index,n.x.a,tight,false);}
+const lone=n.k==='neg'?n.x.a:n.k==='sum'?n.x[0].v.a:n.a;
+if(t.slice(n.a,lone).trim()==='-')puts.push({a:n.a,b:lone,by:'−'});
+const x=n.k==='call'?n.args[0]:null;
+if(x&&(x.k==='num'||(x.k==='name'&&!x.quoted))&&/^(?:sqrt|cbrt|√|∛)\s*\(\s*$/.test(t.slice(n.a,x.a))&&/^\s*\)$/.test(t.slice(x.b,n.b))&&!AFTER_ROOT.test(t.charAt(n.b))&&!/^\s*[\d±]/.test(t.slice(n.b)))puts.push({a:n.a,b:x.a,by:/^[s√]/.test(t.slice(n.a))?'√':'∛'},{a:x.b,b:n.b,by:''});
+if(n.k==='pow'){look(n.base,tight);look(n.exp,true)}else
+parts(n).forEach((p)=>look(p,tight));})(tree,false);
+let out='',at=0;
+for(const p of puts.sort((x,y)=>x.a-y.a)){if(p.a<at)return t;out+=t.slice(at,p.a)+p.by;at=p.b}
+return out+t.slice(at)}
 const uses=(t,v)=>{const a=asked(t);return!!a&&a.names.has(v)};
 const bitwise=(t)=>{const a=asked(t);return!!a&&within(a.tree,(x)=>x.k==='bits'||(x.k==='logic'&&/^(?:[&|]|xor)$/.test(x.op))||(x.k==='not'&&x.op==='~')||(x.k==='call'&&/^(?:shift|xor|bit)/.test(x.name)))};
 function lettersAt(t){const s=asked(t),out=[],seen=new Set();
@@ -2503,7 +2669,7 @@ return letters.length?[{kind:'greek',part:letters.join(', ')}].concat(out):out}
 function namesFirst(typed,made,names){const l=nameWords(typed),m=nameWords(made);
 for(const n of names){const k=l.filter((w)=>w===n).length;if(k&&m.filter((w)=>w===n).length<k)return parse(typed).k==='refused';}
 return true}
-return Object.freeze({asked,oneLimit,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,uses,bitwise,lettersAt,unsolved,solvedFor,solutions,solveSaid,otherOrders,angled,unitWord,notices,readings,namesFirst})})();
+return Object.freeze({asked,oneLimit,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,decimalOnly,laidOut,uses,bitwise,lettersAt,unsolved,solvedFor,solutions,solveSaid,otherOrders,angled,unitWord,notices,readings,namesFirst})})();
 // ---- core/src/async.ts
 core.async=(function(){const LANES=Object.freeze({field:'the input field: each change of its text',preview:'the live answer (= makes it old too)',programmer:'the programmer\'s bits',suggest:'the suggestions under the field',formCard:'a form of a calculus or matrix card',valueTable:'the table of values',details:'the details sheet of a line',wholeAnswer:'the sheet of the whole answer',wholeEdit:'the live answer of that sheet',steps:'the steps of a line',olderLines:'the older history lines',histFilter:'the lines found by the search of the history, once before the next picture (2.4.0, H-3)',plot:'the samples of the 2D graph',implicit:'the implicit lines of the 2D graph',graphZeros:'the zeros and extrema of the 2D graph',graphTangent:'the tangent of the 2D graph',areaRange:'the area tool\'s range',areaLength:'the area tool\'s length',revolution:'the solids of revolution',plot3d:'the samples of the 3D graph',volume:'the volume of a 3D graph',shapes:'the shapes and tanks',profile:'the solid from a profile',stl:'the STL file',measured:'the volume from measured values',definitions:'the user\'s definitions',selection:'the bar of the selected lines',memory:'the memory keys',everyday:'the everyday calculations',notes:'the lines of the notes',notesTable:'the table of the notes',distribution:'the distributions',convert:'the unit converter',cad:'a CAD file read in parts',cadLoad:'the CAD file shown (the newest asked for)',itPreview:'the preview of the IT tools',physics:'the physics formulas',practice:'the practice problems',cardExample:'the example of a tool card'});
 function latest(lane){if(!Object.prototype.hasOwnProperty.call(LANES,lane))throw new TypeError('QalcCore.async.latest: "'+String(lane)+'" is not a lane of LANES');
@@ -2584,82 +2750,6 @@ if(all.has(c.kind))throw new RangeError('codec '+c.kind+' is registered already'
 all.set(c.kind,c);
 return c},get(kind){return all.get(kind)||null},kinds(){return Array.from(all.keys()).sort()}})}
 return Object.freeze({saveChecked,restoreSafely,registry})})();
-// ---- core/src/typed.ts
-core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
-var forEngine=core.write.forEngine,ordered=core.write.ordered;
-var INFIX_NAMES=core.functions.INFIX_NAMES,isBare=core.functions.isBare,isPowered=core.functions.isPowered;
-var KEY_FIELDS=core.symbols.KEY_FIELDS,keysOf=core.symbols.keysOf,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
-var LIMITS=core.vars.LIMITS,lettersBefore=core.vars.lettersBefore;
-const OPEN='\uE000';
-const word=(c)=>/[\p{L}\p{N}_.]/u.test(c);
-const isPlain=(n)=>n.k==='num'||n.k==='ref'||n.k==='time';
-function binds(n){switch(n.k){case'num':return/[eE][+\-−]/.test(n.text)&&!/^0x/i.test(n.text)?5:9;case'pow':return 8;case'post':return/^!/.test(n.op)?8:7;case'range':return n.op==='…'||isPlain(n.l)?7:5.5;case'prod':return n.side?6:5;case'neg':return 4;case'sum':return 3;case'rel':return 2;case'logic':case'bits':case'not':return 1;case'to':case'where':case'define':return 0;default:return 9;}}
-function writer(how){const bound=[];
-return write;
-function write(n){const at=(least)=>(x)=>(binds(x)<least||x.plus?'('+write(x)+')':write(x));
-const row=(l)=>l.map(write).join(', ');
-const beside=(a,b)=>{const l=a[a.length-1],f=b[0];
-return a+(/[\d.]/.test(f)?(/[\d.]/.test(l)?' × ':word(l)?' ':''):f==='('&&word(l)&&!/^[\d.]+$/.test(a)?' ':/(?:^|[^\p{L}\p{N}_.])[1-9]\d*(?:\.\d+)?$/u.test(a)&&/^(?![eE])\p{L}(?!\p{L}|\d)/u.test(b)?'':/0[xX][\dA-Fa-f]*$/.test(a)?' × ':word(l)&&(word(f)||f==='\\')?' ':'')+b};
-switch(n.k){case'num':return n.text;case'text':case'ref':case'time':return n.text;case'date':return n.text.replace(/"/g,'');case'hole':return n.open?OPEN:'□';case'name':return((n.as==='unknown'&&(how.mark||!/^[xyz]$/.test(n.name)))||bound.includes(n.name)?'\\':'')+n.name;case'group':if(n.x.k==='sum'&&n.x.x.length>1&&n.x.x.slice(1).every((t)=>t.v.k==='post'&&(t.v.op==='arcmin'||t.v.op==='arcsec'||(t.v.op==='″'&&binds(n.x)===3))))return n.x.x.map((t)=>(t.v.k==='post'?write(t.v.x)+(t.v.bare?'':{arcmin:'′',arcsec:'″'}[t.v.op]||t.v.op):write(t.v))).join('');return'('+write(n.x)+')';case'list':return n.open?row(n.x):'('+row(n.x)+')';case'matrix':return'['+n.rows.map(row).join('; ')+']';case'pow':if(n.exp.k==='name'&&n.exp.as==='word'&&n.exp.name.length>1&&!isUnitName(n.exp))return at(9)(n.base)+'^('+write(n.exp)+')';return at(9)(n.base)+'^'+at(n.exp.k==='neg'&&binds(n.exp.x)===9?4:9)(n.exp);case'post':return at(n.op[0]==='!'&&n.x.k!=='post'?9:n.x.k==='post'?7:8)(n.x)+(n.bare?'':n.op==='arcmin'?'′':n.op==='arcsec'?'″':n.op);case'range':if(n.op==='…')return at(9)(n.l)+'…'+at(9)(n.r);{const per=(x)=>x.k==='prod'&&!x.side&&x.x.slice(1).every((q)=>q.op==='/'&&isUnitName(q.v))&&binds(x.x[0].v)>=(x.x[0].v.k==='neg'?4:6);const again=n.l.k==='range'&&n.l.op!=='…';const tight=isPlain(n.l),l=again||per(n.l)?write(n.l):at(6)(n.l),r=!tight&&per(n.l)&&per(n.r)?write(n.r):at(tight?8:6)(n.r);const end=n.l.k==='prod'?n.l.x[n.l.x.length-1].v:n.l;return(!tight&&!again&&/\d$/.test(l)&&end.k!=='pow'?'('+l+')':l)+' ± '+r+n.op.slice(1)}case'neg':return'-'+at(5)(n.x);case'prod':{const f=(q,i)=>(n.side&&i+1<n.x.length&&q.v.k==='post'&&q.v.op==='%'?'('+write(q.v)+')':at(q.op==='×'&&!n.side?(q.v.k==='range'&&i+1===n.x.length?5.5:6):7)(q.v));const one=n.x[0].v,rest=one.k==='prod'&&!one.side&&one.x.some((q)=>/^(?:mod|rem)$/.test(q.op));let s=n.side?f(n.x[0],0):at(rest?7:5)(one);for(const[i,q]of n.x.entries()){if(!i)continue;if(n.side){const t=f(q,i),pc=q.v.k==='post'&&/^[%‰‱]$/.test(q.v.op)&&q.v.x.k==='num'&&n.x[i-1].v.b!==q.v.a;const near=q.v.k==='post'&&/^[%‰‱]$/.test(q.v.op)&&!pc&&n.x[i-1].v.b===q.v.a&&n.x[i-1].v.k==='pow'&&beside(s,t)!==s+t;s=near?'('+s+')'+t:(pc&&!/[\d.]$/.test(s))||ofUnit(q.v)||besideOne(n.x[i-1].v,q.v)?s+' '+t:beside(s,t);continue}const op=q.typed==='%'?' % ':q.op==='/'?'/':q.op==='×'?(ofUnit(q.v)?'·':'×'):' '+q.op+' ';s+=op+f(q,i)}return s}case'sum':return n.x.map((t)=>(t.v.plus&&t.v.k==='post'&&/^[%‰‱]$/.test(t.v.op)?{sign:t.sign,v:{...t.v,plus:undefined}}:t)).map((t,i)=>(i?(t.sign==='−'?'-':'+'):t.sign==='−'?'-':'')+(t.v.k==='neg'&&t.v.x.k==='post'&&t.v.x.op==='%'?write(t.v):at(i?5:4)(t.v))).join('');case'rel':{const l=at(3)(n.l);return l+(n.op==='='&&l.endsWith('!')?' = ':n.asks?'==':n.op)+at(3)(n.r)}case'logic':return n.x.map((x,i)=>{const q=n.x[i-1];return i&&n.op==='and'&&x.k==='rel'&&q.k==='rel'&&(q.r===x.l||(q.r.a===x.l.a&&x.l.b>x.l.a))?x.op+at(3)(x.r):(i?' '+n.op+' ':'')+at(2)(x)}).join('');case'bits':return at(3)(n.l)+' '+n.op+' '+at(3)(n.r);case'not':return(n.op==='~'||/^(?:rel|logic|not)$/.test(n.x.k==='group'?n.x.x.k:n.x.k)?'¬(':'not (')+write(n.x.k==='group'?n.x.x:n.x)+')';case'to':return write(n.x)+' to '+n.to;case'where':return write(n.x)+' where '+n.by.map(write).join(' and ');case'define':return n.head+' '+write(n.x);case'call':{const at0=LIMITS[n.name],args=n.sure&&how.second&&at0&&n.args.length>=at0+2?[n.args[0],n.args[1+at0]].concat(n.args.slice(1,1+at0),n.args.slice(2+at0)):n.sure&&how.short&&n.name==='integrate'&&n.args[n.args.length-1].name==='x'?n.args.slice(0,-1):n.args;if(n.name==='transpose'&&args[0].k==='matrix')return write(args[0])+'^T';if(n.name==='sqrt'||n.name==='cbrt'||n.name==='root4')return{sqrt:'√',cbrt:'∛',root4:'∜'}[n.name]+'('+row(args)+')';if(n.base!==undefined&&isBare(n.name))return'log('+row(args)+', '+n.base+')';if(n.name==='diff'&&n.bare&&n.args[1]&&n.args[1].k==='name'){const o=n.args[2]?'^'+write(n.args[2]):'';return'd'+o+'/d'+n.args[1].name+o+' '+write(n.args[0])}const v=n.name==='diff'?n.args[1]:n.sure&&at0?n.args[at0+1]||n.args[1]:undefined;if(v&&v.k==='name'&&/^[^xyzn]$/u.test(v.name)){const w=args.map((x)=>{if(x!==v&&x!==n.args[0])return write(x);bound.push(v.name);const s=write(x);bound.pop();return s});return n.name+'('+w.join(', ')+')'}return(n.inverse&&isPowered(n.name)?'arc':'')+n.name+'('+row(args)+')'}}}}
-const ofUnit=(n)=>(n.k==='pow'?ofUnit(n.base):n.k==='name'&&!!n.unit);
-const besideOne=(l,n)=>(n.k==='pow'?besideOne(l,n.base):l.k==='num'&&/^\d+$/.test(l.text)&&properFraction(n)!=='');
-function meaning(n){const M=meaning,all=(l)=>l.map(M).join(', ');
-const bare=(x)=>(x.k==='group'?bare(x.x):x);
-const plain=(x)=>{const y=bare(x);return y.k!=='prod'||y.x.every((q)=>(!q.op||q.op==='×')&&plain(q.v))};
-switch(n.k){case'group':return M(n.x);case'num':return n.text.replace(/^\./,'0.');case'name':return n.name==='pi'?'π':n.name;case'text':case'ref':case'date':case'time':return n.text;case'hole':return'□';case'prod':{const out=[],go=(x,op)=>{const y=bare(x),z=y.k==='neg'?bare(y.x):y;
-if(y.k==='neg'&&z.k==='prod'&&(op==='×'?plain(z):!op&&z.x.every((q)=>!/^(?:mod|rem)$/.test(q.op))))z.x.forEach((q,i)=>go(i?q.v:{...y,x:q.v},i?q.op:op));else if(y.k==='prod'&&(op===''||(op==='×'&&plain(y))))y.x.forEach((q,i)=>go(q.v,i?q.op:op));else
-out.push({op,v:y});};n.x.forEach((q)=>go(q.v,q.op));const f=out[0].v;if(f.k==='neg'&&out.every((q)=>!q.op||q.op==='×'||q.op==='/'))return'−'+M({...n,side:false,x:[{op:'',v:f.x},...out.slice(1)]});return'('+out.map((q)=>q.op+' '+M(q.v)).join(' ')+')'}case'sum':{const out=[],go=(x,sign)=>{const y=bare(x);if(y.k==='sum'&&!out.length&&sign==='+')y.x.forEach((t)=>go(t.v,t.sign));else
-out.push(sign+M(y));};n.x.forEach((t)=>go(t.v,t.sign));return'('+out.join(' ')+')'}case'neg':return'−'+M(n.x);case'pow':return'('+M(n.base)+' ^ '+M(n.exp)+')';case'post':return'('+M(n.x)+n.op+')';case'range':case'rel':case'bits':return'('+M(n.l)+' '+n.op+' '+M(n.r)+')';case'logic':return'('+n.x.map(M).join(' '+n.op+' ')+')';case'not':return n.op+M(n.x);case'list':return'('+all(n.x)+')';case'matrix':return'['+n.rows.map(all).join('; ')+']';case'to':return M(n.x)+' to '+n.to;case'where':return M(n.x)+' where '+all(n.by);case'define':return n.head+M(n.x);case'call':{if(/^.$/u.test(n.name))return M({k:'prod',side:true,x:[{op:'',v:{k:'name',name:n.name,as:'word',a:n.a,b:n.b}},{op:'×',v:n.args.length===1?n.args[0]:{k:'list',x:n.args,a:n.a,b:n.b}}],a:n.a,b:n.b});if(/^(?:mod|rem)$/.test(n.name)&&n.args.length===2)return M({k:'prod',side:false,x:[{op:'',v:n.args[0]},{op:n.name,v:n.args[1]}],a:n.a,b:n.b});const a=ordered(n.name,n.args,n.sure).map(M),f=((n.inverse?'arc':'')+n.name).replace(/^a(?:rc?)?(.+)$/,(s,b)=>(isPowered(b)?'arc'+b:s));if(n.base!==undefined||f==='log10'||f==='log2')return'log('+a[0]+', '+(n.base||f.slice(3))+')';if(f==='integrate')return f+'('+[a[0],a[1]===undefined||a[1]==='undefined'||a.length===2?'':a[1]+', '+a[2],(a.length===2?a[1]:a[3])||'x'].join('; ')+')';if(a.length<({sum:4,product:4,limit:3,diff:2}[f]||0))a.push('x');if(f==='diff'&&a[2]==='1'&&a.length===3)a.pop();return f+'('+a.join(', ')+')'}}}
-function sameText(a,b){const x=parse(a,true),y=parse(b,true);
-return x.k!=='other'&&x.k!=='refused'&&y.k!=='other'&&y.k!=='refused'&&meaning(x)===meaning(y)}
-const nameAt=(s,end)=>{let i=end;while(i>0){const c=/[\uDC00-\uDFFF]/.test(s[i-1])&&i>1?2:1;if(!/^[\p{L}\p{N}_]$/u.test(s.slice(i-c,i)))break;i-=c}while(i<end&&/^\p{N}/u.test(s.slice(i,i+2)))i+= /[\uD800-\uDBFF]/.test(s[i])?2:1;return i};
-const KEYS=KEY_FIELDS.flatMap((f)=>keysOf(f,{pins:[],recent:[]},'en')).map((k)=>k.ins),KEY_NAMES=new Set(KEYS.filter((t)=>t.includes('(')).map((t)=>t.slice(0,t.indexOf('('))));
-const KEY_WORD=new RegExp('(?:^|[^\\p{L}_\\\\]|[xyzπ])('+KEYS.filter((t)=>/^\p{L}{2,}$/u.test(t)).concat('ans').join('|')+')$','u');
-function factors(w){if(ownFunction(w)||KEY_NAMES.has(w))return 0;
-for(let i=1;i<w.length;i++)if(ownFunction(w.slice(i))||(KEY_NAMES.has(w.slice(i))&&/^(?:[xyzπei]+|[xyzπ]*ans)$/.test(w.slice(0,i))))return i;
-const m=/^[xyzπ]*ans(?=.)/.exec(w);
-if(m&&lettersBefore(w.slice(m[0].length),'(')===0)return m[0].length;
-return lettersBefore(w,'(')}
-function erased(s,p){const r=takenBack(s,p)||(/\p{L}$/u.test(s.slice(Math.max(0,p-2),p))?[p-(/[\uDC00-\uDFFF]/.test(s[p-1])?2:1),p]:null);
-if(!r)return null;
-const w=r[0]>1&&s[r[0]-1]===' '&&/^[\p{L}√∛∜]/u.test(s.slice(r[0],r[0]+2))?s.slice(nameAt(s,r[0]-1),r[0]-1):'';
-return w&&!INFIX_NAMES.includes(w)?[r[0]-1,r[1]]:r}
-const PAIRS={'|':'|','‖':'‖','⌊':'⌋','⌈':'⌉','[':']','{':'}','(':')'};
-function takenBack(s,p){const near=s.slice(Math.max(0,p-12),p),z=s.slice(p,p+200),c=s[p-1]||'';
-const sign=/(?: (?:[^\s\p{L}\p{N}()]{1,2}|to|mod) |[,;] |⁻¹)$/u.exec(near),word=sign?sign[0]:(KEY_WORD.exec(near)||['',''])[1];
-if(word)return[p-word.length,p];
-const pow=/^□?\^\(□?\)/.exec(z);
-if(pow&&!/[\p{L}\p{N}_)\]!°%]$/u.test(near))return[p,p+pow[0].length];
-if(c!=='(')return PAIRS[c]!==undefined&&z[0]===PAIRS[c]?[p-1,p+1]:null;
-const root=/[√∛∜]/.test(s[p-2]||''),a=root?p-2:nameAt(s,p-1),w=s.slice(a,p-1),of=root?0:factors(w),name=w.slice(of);
-if(!root&&(!w||(/^(?:.|pi|[xyzπei]+|[xyzπ]*ans\d?)$/u.test(w)&&!KEY_NAMES.has(w))||own(w))&&!ownFunction(w)){const over=/^□?\)\/\(□?\)/.exec(z);if(over)return[p-1,p+over[0].length];if(/\)\/\($/.test(near)&&/^□?\)/.test(z))return[p-2,p+(z[0]==='□'?2:1)];return z[0]===')'?[p-1,p+1]:null}
-const rest=/^(?:□\s*)?(?:[,;]\s*(?:□\s*)?)*\)/.exec(z)||(name==='log'? /^□?[,;] 2\)/:name==='diff'? /^□?[,;] [xy](?:[,;] \d)?\)/:/^(?!)/).exec(z);
-return rest?[a+of,p+rest[0].length]:null}
-function factorsFirst(w){const m=/^(?:ans|[πxyz])+(?=\p{L}{2,}$)/u.exec(w);
-return m?m[0].length:0}
-function keyBeside(before,text){if(!/^\\?\p{L}/u.test(text))return text;
-if(/^[a-f]$/i.test(text)&&/(?<![\p{L}\p{N}_])0x[\da-f]*$/iu.test(before))return text;
-const a=nameAt(before,before.length),w=before.slice(before[a-1]==='\\'?a-1:a);
-if(!w||w.length>40||text.length>200)return text;
-const t=text.replace(/□/g,'1').replace(/\(\)/g,'(1)');
-return sameText(w+t,w+' '+t)?text:' '+text}
-function closesThere(v,s,e,text){if(s===null||s!==e||text.length!==1||!')]}'.includes(text)||v[s]!==text)return false;
-const open='([{'[')]}'.indexOf(text)];
-let n=0,quote='';
-for(let i=0;i<v.length;i++){const c=v[i];if(i===s&&quote)return false;if(quote){if(c===quote)quote='';}else if(c==='"')quote=c;else if(c===open)n++;else if(c===text)n--;}
-return n<=0}
-function typedText(n){const first=writer({short:true})(n),full=forEngine(n),want=meaning(n);
-const holes=/[□\uE000]/.test(first),done=(s)=>s.replace(/ ?\uE000/g,'').trim();
-const same=(s)=>{const back=parse(s.replace(/\uE000/g,'□'),holes);
-if(back.k==='other'||back.k==='refused')return false;
-return back.k==='define'&&n.k==='rel'&&n.op==='='?s.startsWith(back.head)&&meaning(back.x)===meaning(n.r):meaning(back)===want};
-const told=parse(first);
-if(!holes&&told.k==='refused'&&told.why==='bars')return first;
-for(const s of[first,...[{},{second:true},{mark:true},{second:true,mark:true}].map((h)=>writer(h)(n)),first.replace(/(\d)-(?=\d)/g,'$1 − ').replace(/(\d)\/(?=\d)/g,'$1 / '),typeof full==='string'?full:first])if(same(s))return done(s);
-if(holes)return done(first);
-return/^(?:other|refused)$/.test(parse(first).k)?first:other('no text that is read as this')}
-const afterValue=(t)=>/[\p{L})\]²³!%]\s*$/u.test(t);
-return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue})})();
 // ---- core/src/find.ts
 core.find=(function(){var refsIn=core.lex.refsIn;
 const SIGNS={'×':'*','·':'*','⋅':'*','∗':'*','÷':'/','⁄':'/','∕':'/','−':'-','–':'-'};
@@ -2900,7 +2990,7 @@ const CELL_WORDS=COMMENT+'|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.]
 const CELL=new RegExp(CELL_WORDS,'u');
 const cellWord=(text)=>CELL.test(text);
 const TOOL_WORDS='^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
-const PAGE_KEYS=Object.freeze({'qalc.history':k('data','history',{rows:ROW}),'qalc.histno':k('count','history'),'qalc.draft':k('expr','history'),'qalc.draftat':k('count','history',{file:false}),'qalc.memory':k('data','history'),'qalc.ansnos':k('data','history'),'qalc.histimport':k('count','history',{file:false}),'qalc.widths':k('data','history'),'qalc.notes':k('table','notes',{fields:Object.freeze(['memos.*.lines.*','memos.*.table.rows.*.*','memos.*.table.cols.*.f']),words:Object.freeze({'memos.*.lines.*':COMMENT,'memos.*.table.rows.*.*':CELL_WORDS})}),'qalc.practice.redo':k('data','study'),'qalc.physics.own':t('study','*.eq'),'qalc.tool.physics':t('study','vals.*.*','own.eq','own.vals.*'),'qalc.tool.practice':k('data','study'),'qalc.learn':k('data','study'),'qalc.symlearned':k('data','study'),'qalc.settings':k('data','settings'),'qalc.touched':k('data','settings'),'qalc.lang':k('text','settings'),'qalc.wordslang':k('text',null),'qalc.langsys':k('text','settings',{file:false}),'qalc.conv.recent':k('data','settings'),'qalc.units.recent':k('data','settings'),'qalc.tools.recent':k('data','settings'),'qalc.lists.tab':k('text','settings'),'qalc.area.mode':k('text','settings'),'qalc.vol.signed':k('flag','settings'),'qalc.tablecopy':k('text','settings'),'qalc.tbopen':k('flag','settings'),'qalc.keymode':k('text','settings'),'qalc.symfield':k('text','settings'),'qalc.sympins':k('data','settings'),'qalc.fieldkeys':k('text','settings'),'qalc.fieldpage':k('text','settings'),'qalc.fieldwords':k('text','settings'),'qalc.symrecent':k('data','settings'),'qalc.symreplace':k('flag','settings'),'qalc.prog':k('data','settings'),'qalc.plot.mode':k('text','settings'),'qalc.plot.equal':k('flag','settings'),'qalc.plot.sliders':k('data','settings'),'qalc.plot3d.res':k('text','settings'),'qalc.plot3d.rims':k('data','settings'),'qalc.plot3d.see':k('data','settings'),'qalc.plot3d.sliders':k('data','settings'),'qalc.digits.*':k('data','settings'),'qalc.tool.fmt0':k('text','settings'),'qalc.plot.exprs':k('expr','settings'),'qalc.plot.min':k('expr','settings'),'qalc.plot.max':k('expr','settings'),'qalc.plot.param.min':k('expr','settings'),'qalc.plot.param.max':k('expr','settings'),'qalc.plot.polar.min':k('expr','settings'),'qalc.plot.polar.max':k('expr','settings'),'qalc.plot3d.exprs':k('expr','settings'),'qalc.plot3d.xmin':k('expr','settings'),'qalc.plot3d.xmax':k('expr','settings'),'qalc.plot3d.ymin':k('expr','settings'),'qalc.plot3d.ymax':k('expr','settings'),'qalc.area':t('settings','a','b'),'qalc.conv':t('settings','va','vb'),'qalc.plot.equalFor':t('settings','exprs'),'qalc.plot3d.equal':t('settings','exprs'),'qalc.tool.vtable':t('settings','a','b','step'),'qalc.stl':t('settings','mm'),'qalc.rev':t('settings','k','sk','own'),'qalc.vol.custom':t('settings','vals.*.*'),'qalc.shapes':t('settings','v.*.*','amt.*','dv','step'),'qalc.profile':t('settings','shrink','rows.*.*','inner.*.*','dv'),'qalc.sections':t('settings','rows.*.*','a','b','grid.*.*'),'qalc.forms':t('settings','*.vals.*'),'qalc.stats':k('table','settings',{own:'fmt'}),'qalc.tool.*':k('table','settings',{own:'f'}),'qalc.it.setvars':k('data','defs'),'qalc.it.code':k('text','settings'),'qalc.it.stepsopen':k('flag','settings'),'qalc.it.*':k('table','settings',{fields:Object.freeze(['*','v.*.*']),words:Object.freeze({'*':TOOL_WORDS,'v.*.*':TOOL_WORDS})}),'qalc.ar':t('settings','mat.own'),'qalc.ansFromPage':k('flag',null),'qalc.defaults115':k('flag',null),'qalc.hedittip':k('flag',null),'qalc.moved112':k('flag',null),'qalc.natural122':k('flag',null),'qalc.plot.ok':k('flag',null),'qalc.plot3d.ok':k('flag',null),'qalc.rev3dfree':k('flag',null),'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),'qalc.first231':k('flag',null),'qalc.first232':k('flag',null),'qalc.langinit':k('count',null),'qalc.rates.try':k('count',null),'qalc.backup.last':k('count',null),'qalc.backup.saving':k('count',null),'qalc.trycadon':k('count',null),'qalc.news':k('text',null),'qalc.mark122':k('text',null),'qalc.backuptip':k('text',null),'qalc.skintip':k('text',null),'qalc.try3d':k('text',null),'qalc.trycad':k('text',null),'qalc.review':k('data',null),'qalc.rpn':k('data',null),'qalc.resetundo':k('data',null),'qalc.resetstep':k('data',null),'qalc.now':k('data',null),'qalc.nfcache':k('data',null),'qalc.near':k('data',null),'qalc.defs.typed':k('data',null),'qalc.dev.*':k('text',null),'qalc.tempfuncs':k('data',null)});
+const PAGE_KEYS=Object.freeze({'qalc.history':k('data','history',{rows:ROW}),'qalc.histno':k('count','history'),'qalc.draft':k('expr','history'),'qalc.draftat':k('count','history',{file:false}),'qalc.draftto':k('count','history',{file:false}),'qalc.memory':k('data','history'),'qalc.ansnos':k('data','history'),'qalc.histimport':k('count','history',{file:false}),'qalc.widths':k('data','history'),'qalc.notes':k('table','notes',{fields:Object.freeze(['memos.*.lines.*','memos.*.table.rows.*.*','memos.*.table.cols.*.f']),words:Object.freeze({'memos.*.lines.*':COMMENT,'memos.*.table.rows.*.*':CELL_WORDS})}),'qalc.practice.redo':k('data','study'),'qalc.physics.own':t('study','*.eq'),'qalc.tool.physics':t('study','vals.*.*','own.eq','own.vals.*'),'qalc.tool.practice':k('data','study'),'qalc.learn':k('data','study'),'qalc.symlearned':k('data','study'),'qalc.settings':k('data','settings'),'qalc.touched':k('data','settings'),'qalc.lang':k('text','settings'),'qalc.wordslang':k('text',null),'qalc.langsys':k('text','settings',{file:false}),'qalc.conv.recent':k('data','settings'),'qalc.units.recent':k('data','settings'),'qalc.tools.recent':k('data','settings'),'qalc.lists.tab':k('text','settings'),'qalc.area.mode':k('text','settings'),'qalc.vol.signed':k('flag','settings'),'qalc.tablecopy':k('text','settings'),'qalc.tbopen':k('flag','settings'),'qalc.keymode':k('text','settings'),'qalc.symfield':k('text','settings'),'qalc.sympins':k('data','settings'),'qalc.fieldkeys':k('text','settings'),'qalc.fieldpage':k('text','settings'),'qalc.fieldwords':k('text','settings'),'qalc.fieldnum':k('text','settings'),'qalc.symrecent':k('data','settings'),'qalc.symreplace':k('flag','settings'),'qalc.prog':k('data','settings'),'qalc.plot.mode':k('text','settings'),'qalc.plot.equal':k('flag','settings'),'qalc.plot.sliders':k('data','settings'),'qalc.plot3d.res':k('text','settings'),'qalc.plot3d.rims':k('data','settings'),'qalc.plot3d.see':k('data','settings'),'qalc.plot3d.sliders':k('data','settings'),'qalc.digits.*':k('data','settings'),'qalc.tool.fmt0':k('text','settings'),'qalc.plot.exprs':k('expr','settings'),'qalc.plot.min':k('expr','settings'),'qalc.plot.max':k('expr','settings'),'qalc.plot.param.min':k('expr','settings'),'qalc.plot.param.max':k('expr','settings'),'qalc.plot.polar.min':k('expr','settings'),'qalc.plot.polar.max':k('expr','settings'),'qalc.plot3d.exprs':k('expr','settings'),'qalc.plot3d.xmin':k('expr','settings'),'qalc.plot3d.xmax':k('expr','settings'),'qalc.plot3d.ymin':k('expr','settings'),'qalc.plot3d.ymax':k('expr','settings'),'qalc.area':t('settings','a','b'),'qalc.conv':t('settings','va','vb'),'qalc.plot.equalFor':t('settings','exprs'),'qalc.plot3d.equal':t('settings','exprs'),'qalc.tool.vtable':t('settings','a','b','step'),'qalc.stl':t('settings','mm'),'qalc.rev':t('settings','k','sk','own'),'qalc.vol.custom':t('settings','vals.*.*'),'qalc.shapes':t('settings','v.*.*','amt.*','dv','step'),'qalc.profile':t('settings','shrink','rows.*.*','inner.*.*','dv'),'qalc.sections':t('settings','rows.*.*','a','b','grid.*.*'),'qalc.forms':t('settings','*.vals.*'),'qalc.stats':k('table','settings',{own:'fmt'}),'qalc.tool.*':k('table','settings',{own:'f'}),'qalc.it.setvars':k('data','defs'),'qalc.it.code':k('text','settings'),'qalc.it.stepsopen':k('flag','settings'),'qalc.it.*':k('table','settings',{fields:Object.freeze(['*','v.*.*']),words:Object.freeze({'*':TOOL_WORDS,'v.*.*':TOOL_WORDS})}),'qalc.ar':t('settings','mat.own'),'qalc.ansFromPage':k('flag',null),'qalc.defaults115':k('flag',null),'qalc.hedittip':k('flag',null),'qalc.moved112':k('flag',null),'qalc.natural122':k('flag',null),'qalc.plot.ok':k('flag',null),'qalc.plot3d.ok':k('flag',null),'qalc.rev3dfree':k('flag',null),'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),'qalc.first231':k('flag',null),'qalc.first232':k('flag',null),'qalc.langinit':k('count',null),'qalc.rates.try':k('count',null),'qalc.backup.last':k('count',null),'qalc.backup.saving':k('count',null),'qalc.trycadon':k('count',null),'qalc.news':k('text',null),'qalc.mark122':k('text',null),'qalc.backuptip':k('text',null),'qalc.skintip':k('text',null),'qalc.try3d':k('text',null),'qalc.trycad':k('text',null),'qalc.review':k('data',null),'qalc.rpn':k('data',null),'qalc.resetundo':k('data',null),'qalc.resetstep':k('data',null),'qalc.now':k('data',null),'qalc.nfcache':k('data',null),'qalc.near':k('data',null),'qalc.defs.typed':k('data',null),'qalc.dev.*':k('text',null),'qalc.tempfuncs':k('data',null)});
 return Object.freeze({registry,cellWord,PAGE_KEYS})})();
 // ---- core/src/real.ts
 core.real=(function(){const NONE=Object.freeze({none:true});

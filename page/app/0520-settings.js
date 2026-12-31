@@ -43,6 +43,10 @@
         tr('t.fractions-powers-roots.074945', 'Fractions, powers, roots, integrals and the like: the expression above the input field, and results', '分数・べき乗・根号・積分などを、入力欄の上の式と結果に使います')],
       // ((1.19.0) the themes: tiles, the recommended first (QCalc Pro; Standard free))
       ['skin', tr('t.theme.a797e3', 'Theme', 'テーマ'), 'skin', tr('t.the-look-of-the-whole.67a561', 'The look of the whole calculator: the keys, their places and the calculations stay the same', '電卓全体の見た目です。キーの並びと計算は変わりません')],
+      // ((2.5.0, D-242, K-9) the small letters above the keys with a theme: applyKeyHints, 0580)
+      ['key_hints', tr('t.small-letters-above-the-keys.422d10', 'Small letters above the keys', 'キーの上の小さい文字'), 'bool',
+        tr('t.what-touching-and-holding-a.f31f65', 'What touching and holding a key does: Learn, a/b (a fraction), y z t (letters). Shown only with a theme, on a screen that is high enough. When this is off, holding a key still does the same',
+          'キーの長押しで何ができるか（学ぶ・a/b は分数・y z t は文字）を表示します。出るのは、テーマを使っていて、画面の高さが足りるときだけです。オフにしても、長押しの働きは変わりません')],
       ['appearance', tr('t.light-or-dark.a17b3a', 'Light or dark', 'ライト／ダーク'), [['system', tr('t.same-as-the-phone.95fc49', 'Same as the phone', '端末の設定と同じ')], ['light', tr('t.light.a36ef8', 'Light', 'ライト')], ['dark', tr('t.dark.ae1ef0', 'Dark', 'ダーク')]],
         tr('t.with-a-theme-other-than.61ea96', 'With a theme other than Standard, the colors of the theme are used', '標準以外のテーマを選んでいる間は、テーマの色を使います')],
       // (1.16.2, Z2) the history and the input field apart, each also with two fingers ("Custom (120%)" then)
@@ -87,7 +91,7 @@
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('t.more-than-a-screen-above-the.d0682c', 'When you scroll more than a screen above the newest answer with a finger, the keys fold away (as with ⌄). They come back at the end of the history, or with a tap on the field, ⌃ or an answer put into the field. Not in landscape or with two columns',
-          '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
+          '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、「キーを出す」、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
         tr('t.on-the-page-functions-after.3b7aeb', 'On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
@@ -122,6 +126,31 @@
     precision: { min: 2, max: maxPrecision, limit: MAX_PRECISION, def: DEFAULTS.precision },
     time_limit: { min: MIN_TIME_LIMIT, max: () => MAX_TIME_LIMIT, limit: MAX_TIME_LIMIT, def: DEFAULT_TIME_LIMIT }
   };
+  /** ((2.5.1, D-250, the owner on 12-30: "if the settings could be searched") a box at the top of the settings: only the rows with every word typed stay, by their name, what is said under it, their choices and the title over them; those of "More settings" too @param {HTMLElement} body @param {HTMLDetailsElement} adv */
+  function settingsSearch(body, adv) {
+    const box = /** @type {HTMLInputElement} */ (el('input', { class: 'search settings-search', type: 'search', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: tr('t.search-the-settings.b88602', 'Search the settings', '設定を検索'), 'aria-label': tr('t.search-the-settings.b88602', 'Search the settings', '設定を検索') }));
+    const none = el('div', { class: 'form-hint', role: 'status' }); let open = adv.open, was = false;
+    const filter = () => {
+      const words = toolNorm(box.value).split(' ').filter(Boolean), on = words.length > 0; let found = 0;
+      if (on && !was) open = adv.open;
+      for (const part of [body, adv]) {
+        let title = null, hits = 0;
+        for (const x of Array.from(part.children)) {
+          if (x === box || x === none || x === adv || x.tagName === 'SUMMARY') continue;
+          if (x.classList.contains('section-title')) { title = x; x.classList.toggle('s-off', on); continue; }
+          const text = on ? toolNorm((title ? title.textContent + ' ' : '') + Array.from(x.querySelectorAll('div, option, button, p, span')).concat([x]).filter((n) => !n.children.length).map((n) => n.textContent).join(' ')) : '', yes = words.every((w) => text.includes(w));
+          x.classList.toggle('s-off', !yes);
+          if (yes) { hits++; if (title) title.classList.remove('s-off'); }
+        }
+        found += hits;
+        if (part === adv) { adv.classList.toggle('s-off', on && !hits); adv.open = on ? true : was ? open : adv.open; }
+      }
+      was = on; none.textContent = on && !found ? tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') : '';
+    };
+    box.addEventListener('input', filter);
+    body.prepend(box, none);
+    return () => { if (box.value) { box.value = ''; filter(); } };
+  }
   function openSettings() {
     const p = panel('settings', tr('t.settings.c7f73b', 'Settings', '設定'), (p) => {
       const adv = el('details', { class: 'adv-settings' }, el('summary', { text: tr('t.more-settings.bd657c', 'More settings', '詳しい設定') }));
@@ -253,7 +282,7 @@
             p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); }; // num-ok: count
             p.precisionBack();
           }
-          part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
+          part.append(el(input._box ? 'div' : 'label', { 'data-key': key, class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
             el('div', { class: 'lbl' }, name, sub ? el('div', { class: 's', text: sub }) : null), back ? el('div', { class: 'precision-box' }, input, back) : input._box || input));
           // ((2.3.0, NG-631) the name of a setting is its label alone; what it does is its description, read after it (until then the
           // name was both, up to 170 characters before the value was said)
@@ -280,7 +309,7 @@
         '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
       adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
       adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
-      p.body.append(adv);
+      p.body.append(adv); p.searchAnew = settingsSearch(p.body, adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
       const digitsList = el('div', { class: 'digits-list' });
@@ -328,6 +357,7 @@
           if (p.skinMark) p.skinMark(); // ((1.19.0) the theme chosen, also after QCalc Pro was bought)
         } }));
     });
+    p.searchAnew(); // (opened again: every setting, not the word of last time)
     return p;
   }
   function settingsChanged() {

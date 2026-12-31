@@ -783,7 +783,7 @@
         } else if (P.n > 2) steps.push(T('t.the-simplex-table-is-shown.754e1c', 'The simplex table is shown for max with ≤ and right sides ≥ 0; here the corners were all checked', 'シンプレックス表は max・≤・右辺 ≥ 0 のときに示します。ここではすべての頂点を調べました'));
         if (sol.unbounded) return { ans: T('t.unbounded.6f890c', 'Unbounded', '有界でない'), sub: TF('t.z-grows-without-limit.6fea71', '(z grows without limit: {0})', '（z は限りなく{0}）', P.sense === 'max' ? T('t.large.5296d5', 'large', '大きくなる') : T('t.small.89f622', 'small', '小さくなる')), steps, blocks, answer: T('t.unbounded.6f890c', 'Unbounded', '有界でない') };
         const tie = sol.ties.length > 1 ? TF('t.the-same-best-value-at.8fa602', 'The same best value at {0} corners (and on the edge between)', '最適値が {0} つの頂点（とその間の辺）で同じ', sol.ties.length) : '';
-        return { ans: (P.sense === 'max' ? 'max' : 'min') + ' z = ' + rs(sol.best.z), sub: '(' + nm(sol.best.x) + ')', note: [TF('t.checked-at-all-corners.087556', 'Checked at all {0} corners', '{0} 個の頂点すべてで確かめました', sol.vs.length), tie].filter(Boolean).join(' · '), steps, blocks,
+        return { val: H.valueFor(sol.best.z), ans: (P.sense === 'max' ? 'max' : 'min') + ' z = ' + rs(sol.best.z), sub: '(' + nm(sol.best.x) + ')', note: [TF('t.checked-at-all-corners.087556', 'Checked at all {0} corners', '{0} 個の頂点すべてで確かめました', sol.vs.length), tie].filter(Boolean).join(' · '), steps, blocks,
           answer: v.obj + ': z = ' + rs(sol.best.z) + ' at ' + nm(sol.best.x) };
       } },
     { k: 'game', label: T('t.zero-sum-games.508b12', 'Zero-sum games', 'ゲーム理論'),
@@ -807,7 +807,7 @@
         if (cmp(mm, Mm) === 0) {
           const sp = []; M.forEach((r, i) => r.forEach((x, j) => { if (cmp(x, mins[i]) === 0 && cmp(x, maxs[j]) === 0) sp.push('(' + (i + 1) + ', ' + (j + 1) + ')'); }));
           steps.push(TF('t.maximin-minimax-a-saddle.9a753e', 'maximin = minimax: a saddle point at {0}', 'マクシミン = ミニマックス：鞍点 {0}', sp.join(' ')));
-          return { ans: TF('t.value-of-the-game.fd0585', 'Value of the game = {0}', 'ゲームの値 = {0}', rs(mm)), sub: TF('t.saddle-point-pure-strategies.06b4aa', '(saddle point {0}: pure strategies)', '（鞍点 {0}：純粋戦略）', sp.join(' ')), steps, blocks: [table(head, rows)], answer: 'v = ' + rs(mm) + ' (saddle ' + sp.join(' ') + ')' };
+          return { val: H.valueFor(mm), ans: TF('t.value-of-the-game.fd0585', 'Value of the game = {0}', 'ゲームの値 = {0}', rs(mm)), sub: TF('t.saddle-point-pure-strategies.06b4aa', '(saddle point {0}: pure strategies)', '（鞍点 {0}：純粋戦略）', sp.join(' ')), steps, blocks: [table(head, rows)], answer: 'v = ' + rs(mm) + ' (saddle ' + sp.join(' ') + ')' };
         }
         const g = gameMixed(M);
         if (!g) return null;
@@ -816,7 +816,7 @@
           steps.push(TF('t.2-2-p-d-c-a-d-b-c.c0b73a', '2 × 2: p = (d − c) ÷ (a + d − b − c) = ({0} − {1}) ÷ {2} = {3}', '2 × 2：p = (d − c) ÷ (a + d − b − c) = ({0} − {1}) ÷ {2} = {3}', rs(d), pn(c), pn(den), rs(div(sub(d, c), den))),
             TF('t.v-ad-bc-a-d-b-c.818d4e', 'v = (ad − bc) ÷ (a + d − b − c) = {0}', 'v = (ad − bc) ÷ (a + d − b − c) = {0}', rs(div(sub(mul(a, d), mul(b, c)), den))));
         }
-        return { ans: TF('t.value-of-the-game.fd0585', 'Value of the game = {0}', 'ゲームの値 = {0}', rs(g.v)), sub: TF('t.rows-columns.bc4f6d', '(rows {0}; columns {1})', '（行 {0}、列 {1}）', g.p.map(rs).join(' : '), g.q.map(rs).join(' : ')),
+        return { val: H.valueFor(g.v), ans: TF('t.value-of-the-game.fd0585', 'Value of the game = {0}', 'ゲームの値 = {0}', rs(g.v)), sub: TF('t.rows-columns.bc4f6d', '(rows {0}; columns {1})', '（行 {0}、列 {1}）', g.p.map(rs).join(' : '), g.q.map(rs).join(' : ')),
           note: T('t.no-saddle-point-mixed.6c1917', 'No saddle point: mixed strategies (each move with these probabilities)', '鞍点なし：混合戦略（各手をこの確率で選ぶ）'), steps, blocks: [table(head, rows)], answer: 'v = ' + rs(g.v) + '; p = (' + g.p.map(rs).join(', ') + '), q = (' + g.q.map(rs).join(', ') + ')' };
       } },
     { k: 'game2', label: T('t.two-player-games-non-zero.139c48', 'Two-player games (non-zero-sum)', '2 人ゲーム（非ゼロ和）'),
@@ -874,7 +874,7 @@
         const steps = [];
         treeEval(root, steps);
         const choice = root.kind === 'd' ? root.best.name : '';
-        return { ans: (choice ? choice + ': ' : '') + rs(root.ev), sub: T('t.expected-value.117bb7', '(expected value)', '（期待値）'), steps, stepsTitle: T('t.from-the-ends-back.b9f245', 'From the ends back', '末端から順に'), blocks: [treeDraw(root)], answer: (choice ? choice + ' ' : '') + rs(root.ev) };
+        return { val: H.valueFor(root.ev), ans: (choice ? choice + ': ' : '') + rs(root.ev), sub: T('t.expected-value.117bb7', '(expected value)', '（期待値）'), steps, stepsTitle: T('t.from-the-ends-back.b9f245', 'From the ends back', '末端から順に'), blocks: [treeDraw(root)], answer: (choice ? choice + ' ' : '') + rs(root.ev) };
       } },
     { k: 'eoq', label: T('t.order-quantity-order-point.40ec51', 'Order quantity, order point', '経済的発注量・発注点'),
       fields: [['D', T('t.demand-a-year.e8a98a', 'Annual demand', '年間の需要量'), '12000', {}], ['S', T('t.cost-of-an-order.1dd0fb', 'Cost per order', '1 回の発注費'), '5000', {}], ['H', T('t.holding-cost-a-unit-a-year.73f53d', 'Annual holding cost per unit', '1 個あたりの年間保管費'), '120', {}],
@@ -900,7 +900,7 @@
         }
         const pts = [], pa = [], pb = [];
         for (let k = 1; k <= 60; k++) { const q = Qv * 3 * k / 60; pts.push([q, num(D) * num(Sc) / q + num(Hc) * q / 2]); pa.push([q, num(D) * num(Sc) / q]); pb.push([q, num(Hc) * q / 2]); }
-        return { ans: 'EOQ = ' + show(qE.v, qE.approx), sub: TF('t.yearly-cost.db5d97', '(annual cost {0})', '（年間費用 {0}）', S(cost)), note, steps,
+        return { val: H.valueFor(qE), ans: 'EOQ = ' + show(qE.v, qE.approx), sub: TF('t.yearly-cost.db5d97', '(annual cost {0})', '（年間費用 {0}）', S(cost)), note, steps,
           blocks: [chart([{ pts, c: 2, label: T('t.total.5a537e', 'total', '合計') }, { pts: pa, c: 4, label: T('t.ordering.428ac4', 'ordering', '発注費') }, { pts: pb, c: 6, label: T('t.holding.329bb6', 'holding', '保管費') }, { pts: [[Qv, cost]], marks: true, noline: true, c: 6 }], { y0: 0, y1: cost * 2.5, x0: 0, xl: 'Q', aria: T('t.costs-against-the-order-size.1367bb', 'Costs against the order size', '発注量と費用') })],
           answer: 'EOQ ' + eqv(show(qE.v, qE.approx)) + (note ? '; ' + note : '') };
       } },
@@ -944,7 +944,7 @@
         rows.push([T('t.total.b25928', 'Total', '合計'), '', '', '', rs(te), S(sdT)]);
         const teT = 'te = ' + rs(te) + (rDecStr(te) === null ? ' ≈ ' + S(num(te), 6).replace(/^≈ /, '') : '');
         const lrows = rows.map((r, i) => lkRow(i < L.length ? 't' + i : 'te', r));
-        return { ans: el('span', { 'data-lk': 'te', tabindex: '0', text: teT }), sub: '(σ = ' + S(sdT) + ')', note, steps, blocks: [threeDraw(L, te, sdT, dueN, ctx), table([T('t.task.7bb0dd', 'Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], lrows)],
+        return { val: H.valueFor(te), ans: el('span', { 'data-lk': 'te', tabindex: '0', text: teT }), sub: '(σ = ' + S(sdT) + ')', note, steps, blocks: [threeDraw(L, te, sdT, dueN, ctx), table([T('t.task.7bb0dd', 'Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], lrows)],
           answer: 'te = ' + rs(te) + ', σ = ' + S(sdT) + (note ? '; ' + note : ''), table: { head: [T('t.task.7bb0dd', 'Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], rows, title: T('t.three-point-estimate.b36e91', 'Three-point estimate', '三点見積り') } };
       } },
     { k: 'evm', label: 'EVM',
@@ -1008,7 +1008,7 @@
         }
         if (opt(v.prod)) { const pr = rIn(v.prod, T('t.productivity.e14046', 'Productivity', '生産性'), { pos: true }); note = TF('t.effort-person-months.b542ea', 'Effort {0} ÷ {1} = {2} person-months', '工数 {0} ÷ {1} = {2} 人月', rs(fp), rs(pr), rsD(div(fp, pr))); steps.push(note); }
         const head = [T('t.type.3deb74', 'Type', '種類'), T('t.low.a12494', 'Low', '低'), TC('grade', 't.average.15f86c', 'Average', '中'), T('t.high.b1a595', 'High', '高'), T('t.subtotal.97f735', 'Subtotal', '小計')];
-        return { ans: el('span', { 'data-lk': 'fpA', tabindex: '0', text: 'FP = ' + rs(fp) }), sub: '(UFP = ' + ufp + ')', note, steps, blocks: [fpDraw(subT, ufp, vafR, fp), table(head, rows.map((r, i) => lkRow(lks[i], r)))],
+        return { val: H.valueFor(fp), ans: el('span', { 'data-lk': 'fpA', tabindex: '0', text: 'FP = ' + rs(fp) }), sub: '(UFP = ' + ufp + ')', note, steps, blocks: [fpDraw(subT, ufp, vafR, fp), table(head, rows.map((r, i) => lkRow(lks[i], r)))],
           answer: 'FP = ' + rs(fp) + ' (UFP ' + ufp + ')', table: { head, rows, title: T('t.function-points.d4679a', 'Function points', 'ファンクションポイント') } };
       } },
     { k: 'cocomo', label: 'COCOMO',
@@ -1030,7 +1030,7 @@
           rows.push({ cells: [{ org: T('t.organic.82f86e', 'Organic', '組織型'), semi: T('t.semi-detached.5722ea', 'Semi-detached', '半組込み型'), emb: T('t.embedded.0fd17b', 'Embedded', '組込み型') }[key], S(r.E, 5), S(r.T, 4), S(r.E / r.T, 3)], cls: key === v.mode ? 'it-ok' : '' });
         }
         const r = mine;
-        return { ans: TF('t.effort-person-months.b004a3', 'Effort {0} person-months', '工数 {0} 人月', S(r.E, 5)), sub: TF('t.time-months-people.5d4ba2', '(time {0} months, {1} people)', '（期間 {0} か月、{1} 人）', S(r.T, 4), S(r.E / r.T, 3)), note: TF('t.productivity-lines-a-person.f7697e', 'Productivity {0} lines per person-month', '生産性 {0} 行/人月', S(k * 1000 / r.E, 4)),
+        return { val: H.valueFor(r.E), ans: TF('t.effort-person-months.b004a3', 'Effort {0} person-months', '工数 {0} 人月', S(r.E, 5)), sub: TF('t.time-months-people.5d4ba2', '(time {0} months, {1} people)', '（期間 {0} か月、{1} 人）', S(r.T, 4), S(r.E / r.T, 3)), note: TF('t.productivity-lines-a-person.f7697e', 'Productivity {0} lines per person-month', '生産性 {0} 行/人月', S(k * 1000 / r.E, 4)),
           steps: [TF('t.e.9d50ed', 'E = {0} × {1}^{2}{3} = {4}', 'E = {0} × {1}^{2}{3} = {4}', r.a, S(k), r.b, eaf !== 1 ? ' × ' + S(eaf) : '', show(r.Ev.v, true)), TF('t.t-2-5.1ab420', 'T = 2.5 × {0}^{1} = {2}', 'T = 2.5 × {0}^{1} = {2}', S(r.E, 6), r.d, show(r.Tv.v, true))],
           blocks: [table([T('t.kind.e00ac2', 'Kind', '種類'), T('t.person-months.448ea6', 'Person-months', '人月'), T('t.months.200dcd', 'Months', 'か月'), T('t.people.b37554', 'People', '人')], rows)], answer: 'COCOMO ' + S(k) + ' KLOC: E ≈ ' + S(r.E, 5) + ' PM, T ≈ ' + S(r.T, 4) + ' months' };
       } },
@@ -1062,7 +1062,7 @@
         if (opt(v.tp)) { const tp = rIn(v.tp, T('t.target-profit.4cee8f', 'Target profit', '目標利益')); const need = div(add(F, tp), ratio); notes.push(TF('t.sales-for-a-profit-of.ffed51', 'Sales for a profit of {0}: {1}', '利益 {0} に必要な売上高：{1}', rs(tp), rsD(need))); steps.push(TF('t.x.666243', '({0} + {1}) ÷ {2} = {3}', '({0} + {1}) ÷ {2} = {3}', rs(F), rs(tp), rsD(ratio), rsD(need))); }
         const xmax = Math.max(num(bepS) * 1.8, S0 ? num(S0) * 1.2 : 0), vr = num(v0) / num(s0);
         const blocks = [chart([{ pts: [[0, 0], [xmax, xmax]], c: 2, label: T('t.sales.59248c', 'sales', '売上高') }, { pts: [[0, num(F)], [xmax, num(F) + vr * xmax]], c: 6, label: T('t.total-cost.b62e84', 'total cost', '総費用') }, { pts: [[0, num(F)], [xmax, num(F)]], c: 5 }, { pts: [[num(bepS), num(bepS)]], marks: true, noline: true, c: 4 }], { x0: 0, y0: 0, xl: T('t.sales.59248c', 'sales', '売上高'), aria: T('t.break-even-chart.16e12a', 'Break-even chart', '損益分岐図') })];
-        return { ans: T('t.break-even-sales.efbcc4', 'Break-even sales', '損益分岐点売上高') + ' = ' + rsD(bepS), sub: bepQ ? TF('t.units.86663b', '({0} units)', '（{0} 個）', rsD(bepQ)) : '(' + T('t.cm-ratio.5c82ea', 'CM ratio', '限界利益率') + ' ' + pc(num(ratio), 5) + ')', note: notes.join(' · '), steps, blocks,
+        return { val: H.valueFor(bepS), ans: T('t.break-even-sales.efbcc4', 'Break-even sales', '損益分岐点売上高') + ' = ' + rsD(bepS), sub: bepQ ? TF('t.units.86663b', '({0} units)', '（{0} 個）', rsD(bepQ)) : '(' + T('t.cm-ratio.5c82ea', 'CM ratio', '限界利益率') + ' ' + pc(num(ratio), 5) + ')', note: notes.join(' · '), steps, blocks,
           answer: T('t.break-even-sales.efbcc4', 'Break-even sales', '損益分岐点売上高') + ' ' + eqv(rsD(bepS)) + (bepQ ? ' (' + rsD(bepQ) + ')' : '') };
       } },
     { k: 'dep', label: T('t.depreciation.599edd', 'Depreciation', '減価償却'),
@@ -1093,7 +1093,7 @@
         const oth = v.m === 'db' ? T('t.straight-line.92fc94', 'Straight-line', '定額法') : T('t.declining-balance.b51567', 'Declining balance', '定率法') + ' (' + rs(rate) + ')';
         const note = TF('t.for-comparison-in-the-chart.596d61', 'For comparison in the chart: {0}, year 1: {1}', '図の比較：{0}、1 年目 {1}', oth, rsD(other[0].d));
         const head = [T('t.year.879e32', 'Year', '年'), T('t.book-value-at-the-start.b959ee', 'Book value at the start', '期首帳簿価額'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.book-value-at-the-end.b9e26d', 'Book value at the end', '期末帳簿価額')];
-        return { ans: el('span', { 'data-lk': 'y1', tabindex: '0', text: TF('t.year-1.97c14c', 'Year 1: {0}', '1 年目：{0}', rows[0][2]) }), sub: v.m === 'db' ? TF('t.rate.04f1a9', '(rate {0})', '（償却率 {0}）', rs(rate)) : TF('t.each-year-years.f015d4', '(each year, {0} years)', '（毎年、{0} 年）', n), steps, note,
+        return { val: H.valueFor(mine[0].d), ans: el('span', { 'data-lk': 'y1', tabindex: '0', text: TF('t.year-1.97c14c', 'Year 1: {0}', '1 年目：{0}', rows[0][2]) }), sub: v.m === 'db' ? TF('t.rate.04f1a9', '(rate {0})', '（償却率 {0}）', rs(rate)) : TF('t.each-year-years.f015d4', '(each year, {0} years)', '（毎年、{0} 年）', n), steps, note,
           blocks: [depDraw(c, n, sal, S1, S2, v.m === 'db' ? 'db' : 'sl'), table(head, rows.map((r, i) => lkRow('y' + (i + 1), r)))],
           answer: (v.m === 'sl' ? T('t.straight-line.92fc94', 'Straight-line', '定額法') : T('t.declining-balance.b51567', 'Declining balance', '定率法')) + ': ' + rows.map((r) => r[2]).join(LJ()), table: { head: [T('t.year.879e32', 'Year', '年'), TC('year', 't.start.952f37', 'Start', '期首'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.end.a2bb9d', 'End', '期末')], rows, title: T('t.depreciation.599edd', 'Depreciation', '減価償却') } };
       } },
@@ -1126,7 +1126,7 @@
           pay !== null ? TF('t.payback-years-discounted.a46913', 'Payback {0} years (discounted {1})', '回収期間 {0} 年（割引 {1}）', S(pay, 4), payD !== null ? S(payD, 4) : T('t.never.85777c', 'never', 'なし')) : T('t.not-paid-back.234413', 'Not paid back', '回収できない')];
         const top = Math.max(0.3, (roots.length ? Math.max(...roots) : 0.1) * 2), pts = [];
         for (let k = 0; k <= 60; k++) { const x = top * k / 60; pts.push([x * 100, F(x)]); }
-        return { ans: 'NPV = ' + (npvE ? show(npvE.v, npvE.approx) : rsD(npv)), sub: '(r = ' + pc(num(r), 5) + '; ' + (npv.n > 0n ? T('t.positive-worth-it.6f6c90', 'positive: worth it', '正：投資する価値あり') : npv.n < 0n ? T('t.negative.cb4729', 'negative', '負') : '0') + ')', note: notes.join(' · '),
+        return { val: H.valueFor(npvE || npv), ans: 'NPV = ' + (npvE ? show(npvE.v, npvE.approx) : rsD(npv)), sub: '(r = ' + pc(num(r), 5) + '; ' + (npv.n > 0n ? T('t.positive-worth-it.6f6c90', 'positive: worth it', '正：投資する価値あり') : npv.n < 0n ? T('t.negative.cb4729', 'negative', '負') : '0') + ')', note: notes.join(' · '),
           steps: [TF('t.npv.e58934', 'NPV = {0} = {1}', 'NPV = {0} = {1}', cf.slice(0, 6).map((c, t) => (t ? (c.n < 0n ? ' − ' : ' + ') + rs(c.n < 0n ? neg(c) : c) + '/' + rs(f) + (t > 1 ? '^' + t : '') : rs(c))).join('') + (cf.length > 6 ? ' + …' : ''), rsD(npv))],
           blocks: [chart([{ pts, c: 2 }].concat(roots.filter((x) => x <= top).map((x) => ({ pts: [[x * 100, 0]], marks: true, noline: true, c: 6 }))), { xl: T('t.rate.a4a291', 'rate %', '割引率 %'), yl: 'NPV', aria: T('t.npv-against-the-rate.124613', 'NPV against the rate', '割引率と NPV') }),
             table([T('t.year.879e32', 'Year', '年'), 'CF', T('t.discount-factor.406e31', 'Discount factor', '現価係数'), T('t.present-value.499337', 'Present value', '現在価値'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.cumulative-pv.8acd2d', 'Cumulative PV', '累積現在価値')], rows)],
@@ -1154,7 +1154,7 @@
         if (!rows.length) return null;
         const roe = q(net, eq);
         const steps = roe !== null && q(net, sales) !== null ? [TF('t.roe.27f32f', 'ROE = {0} × {1} × {2} = {3}', 'ROE = {0} × {1} × {2} = {3}', pc(q(net, sales), 4), S(q(sales, ta), 4), S(q(ta, eq), 4), pc(roe, 5))] : [];
-        return { ans: roe !== null ? 'ROE = ' + pc(roe, 5) : rows[0][0] + ' = ' + rows[0][2], sub: q(eq, ta) !== null ? '(' + T('t.equity-ratio.30f240', 'equity ratio', '自己資本比率') + ' ' + pc(q(eq, ta), 5) + ')' : '', steps,
+        return { val: H.valueFor(roe !== null ? roe : null), ans: roe !== null ? 'ROE = ' + pc(roe, 5) : rows[0][0] + ' = ' + rows[0][2], sub: q(eq, ta) !== null ? '(' + T('t.equity-ratio.30f240', 'equity ratio', '自己資本比率') + ' ' + pc(q(eq, ta), 5) + ')' : '', steps,
           note: T('t.marks-current-ratio-200-or.9f6c1c', 'Marks: current ratio ◎ 200% or more, ○ 100% or more; fixed ratio ○ 100% or less (common rules of thumb)', '目安：流動比率 ◎ 200% 以上・○ 100% 以上、固定比率 ○ 100% 以下（よく使われる目安）'),
           blocks: [table([T('t.ratio.794f65', 'Ratio', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値'), ''], rows)], answer: rows.map((r) => r[0] + ' ' + r[2]).join(LJ()), table: { head: [T('t.ratio.794f65', 'Ratio', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.slice(0, 3)), title: T('t.financial-ratios.ef9907', 'Financial ratios', '財務指標') } };
       } }

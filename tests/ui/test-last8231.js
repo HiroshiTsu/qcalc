@@ -24,7 +24,7 @@ const BASE = ARGS.base(8877), C = counter('LE'), only = ARGS.langs('');
     C.check('LE01', at + ': the keys and the boxes', s.msg > 20 && s.n > 20 && !s.hid.length, s);
     C.check('LE02', at + ': "Update now"', s.now === true, s);
     if (big) C.check('LE03', at + ': a value longer than its box says so', s.cut && s.dots === 'ellipsis', s);
-    if (!big && w === 320) C.check('LE04', at + ': the whole notice', s.whole, s);
+    if (!big && w === 320) C.check('LE04', at + ': the notice, whole or reached by scrolling (2.5.0, D-240: the band with "Hide" above the keys has 36 px of it)', s.whole || s.now, s);
     await H.ctx.close();
   }
   for (const w of [320, 340, 360, 375, 393, 412]) {

@@ -337,7 +337,7 @@
     }
     const rel = d === 0 ? T('t.perpendicular-a-b-0.4b51e3', 'perpendicular: a · b = 0', '垂直：a・b = 0') : area === 0 ? T('t.parallel-a-b-0.29dc1e', 'parallel: a × b = 0', '平行：a × b = 0') : '';
     const ansT = 'a · b = ' + SN(d) + (cosT !== null ? LJ() + 'θ ' + (SA(th, 6).startsWith('≈') ? '≈ ' : '= ') + SN(th, 6) + '°' : '');
-    return { ans: el('span', { 'data-lk': 'dot', tabindex: '0', text: ansT }), sub: rel ? '(' + rel + ')' : '', steps, note: checked(okE),
+    return { val: H.valueFor(d), ans: el('span', { 'data-lk': 'dot', tabindex: '0', text: ansT }), sub: rel ? '(' + rel + ')' : '', steps, note: checked(okE),
       blocks: [el('div', { class: 'it-tw' }, D.s), table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)], answer: 'a ' + vN(a) + ', b ' + vN(b) + ': ' + ansT,
       table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.cells), title: T('t.vectors.c4d8fa', 'Vectors', 'ベクトル') } };
   }
@@ -429,7 +429,7 @@
         svg('circle', { cx: f1(pP[0]), cy: f1(pP[1]), r: 4, class: 'it-gx-dp' }), D.lab(pP[0] + 6, pP[1] - 6, 'P'));
     }
     const ansT = 'd = ' + exS(dist, eDist);
-    return { ans: el('span', { 'data-lk': 'd', tabindex: '0', text: ansT }), sub: '(H ' + vS(Hf) + (side ? LJ() + side : '') + ')', steps, note: checked(okE),
+    return { val: H.valueFor(eDist || dist), ans: el('span', { 'data-lk': 'd', tabindex: '0', text: ansT }), sub: '(H ' + vS(Hf) + (side ? LJ() + side : '') + ')', steps, note: checked(okE),
       blocks: [el('div', { class: 'it-tw' }, D.s), table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)], answer: 'P ' + vN(P) + ' — ' + (useEq ? eqText(a, b, c) : 'A ' + vN(Aa) + ' B ' + vN(Bb)) + ': ' + ansT,
       table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.cells), title: T('t.point-and-line.5f499c', 'Point and line', '点と直線') } };
   }

@@ -25,7 +25,10 @@ const tap = async (page, sel, i, doc) => {
       b.click();
       return true;
     }, [sel, i || 0, !!doc], { timeout: 20000, polling: 50 });
-  } catch (e) { throw new Error('nothing to tap: ' + sel); }
+  } catch (e) { // (with what was in the way: until 2.5.1 the reason was lost)
+    const seen = await page.evaluate((sel) => [document.querySelectorAll(sel).length, Array.from(document.querySelectorAll('.panel.open')).map((x) => x.dataset.panel || x.className).join(','), (document.querySelector('#sheet.open') || { textContent: '' }).textContent.slice(0, 60)].join(' | '), sel).catch((x) => String(x.message).split('\n')[0]);
+    throw new Error('nothing to tap: ' + sel + ' (' + String((e && e.message) || e).split('\n')[0].slice(0, 80) + '; there: ' + seen + ')');
+  }
 };
 const tool = async (page, id) => {
   await page.waitForFunction((id) => {
@@ -33,7 +36,7 @@ const tool = async (page, id) => {
     if (row) { row.click(); return true; }
     if (!document.querySelector('.panel.open')) window.qalcOpen('tools');
     return false;
-  }, id, { timeout: 20000, polling: 50 }).catch(() => { throw new Error('no tool ' + id); });
+  }, id, { timeout: 20000, polling: 50 }).catch((e) => { throw new Error('no tool ' + id + ': ' + String((e && e.message) || e).split('\n')[0].slice(0, 120)); });
 };
 const still = async (page) => {
   let was = '', n = 0;
@@ -55,7 +58,7 @@ const type = async (page, v) => { await go(page, (v) => { const x = document.get
 // (= pressed again when nothing came of it in 4 s: while the engine works on something else, or is starting, it is not taken)
 const equals = async (page) => {
   for (let i = 0; i < 8; i++) {
-    await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.classList.contains('eq') && (k.firstChild ? k.firstChild.textContent : '').trim() === '=').click());
     if (await page.waitForFunction(() => document.querySelector('.entry.kept') || document.querySelector('#sheet.open') || (document.getElementById('msg').textContent || '').trim() || !document.getElementById('expr').value.trim(), null, { timeout: 4000 }).then(() => true, () => false)) break;
   }
   await sleep(800); await settle(page);

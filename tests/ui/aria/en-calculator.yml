@@ -5,14 +5,14 @@
   - 'button "Angle unit: RAD · Precision: 15 significant digits"': RAD ・15 dig ▾
   - button "History"
 - main "History":
-  - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
+  - text: 1/3 + 1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
   - 'button "#1: put it into the expression (this line by its number)"': "#1"
   - 'button "#1: Menu of this result"': ⋯
   - 'button "#1: view in full"': ⤢
-  - text: x²=4 x = 2 or x = −2
+  - text: x² = 4 x = 2 or x = −2
   - 'button "#2: put it into the expression (this line by its number)"': "#2"
   - 'button "#2: Menu of this result"': ⋯
-  - text: 2+5 = 7
+  - text: 2 + 5 = 7
   - 'button "#3: put it into the expression (this line by its number)"': "#3"
   - 'button "#3: Menu of this result"': ⋯
 - status: 2+5, = 7
@@ -20,7 +20,7 @@
 - button "View in full": ⤢
 - textbox "Enter an expression": 2+3×4
 - text: = 14
-- button "x (touch and hold for y, z, t and other letters)": x
+- button "x (touch and hold for f(x) =, y, z, t and other letters)": x
 - button "Comma": ","
 - button "Fraction (touch and hold for = of an equation)": □ □
 - button "Convert units or number bases (to)": →
@@ -34,7 +34,7 @@
   - tab "Calculus keys (derivatives, integrals, limits)": Calculus
   - tab "Matrix and vector keys": Matrix
   - 'tab "Symbol keys by field: relations, sets, logic, calculus, Greek letters and more"': ≦∈α
-- button "Hide the keys" [expanded]: ⌄
+- button "Hide the keys" [expanded]
 - group "Digit and arithmetic keys":
   - button "Left parenthesis": (
   - button "Right parenthesis": )
@@ -60,5 +60,5 @@
   - button "Decimal point": .
   - button "Times ten to the power": ×10ⁿ
   - button "Plus": +
-  - button "Calculate": =
+  - button "Calculate (touch and hold for = of an equation)": =
 - status

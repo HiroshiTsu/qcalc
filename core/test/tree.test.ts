@@ -163,8 +163,12 @@ test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () =>
 });
 test('TR54 the letter of a slider is put in where the tree has it: the k of 2kx, not 1000 (NG-147)', () => {
   const at = (t: string, by: Record<string, string>): unknown => sent(slidersPut(t, by));
-  assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' }), at('2kx+', { k: '5' })],
-    ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*(2)*x)', 'sum(\\k*x, 1, 3, \\k)', '5*km*x', '2*(5)*x']);
+  assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' })],
+    ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*(2)*x)', 'sum(\\k*x, 1, 3, \\k)', '5*km*x']);
+  // (2.5.0, T-2: a line that lacks an exponent or what is in brackets stays as typed, so that the graph says what is missing, as it does without a slider; a sin( was drawn as a, a x^ as a x)
+  assert.deepEqual(['k sin(', 'k x^', 'k x*('].map((t) => slidersPut(t, { k: '5' })), ['k sin(', 'k x^', 'k x*(']);
+  // (and one that ends in + − × ÷ is drawn without it, as in every version)
+  assert.deepEqual(['2kx+', '2kx −', 'k x^2×', 'kx/'].map((t) => slidersPut(t, { k: '5' })), ['2*(5)*x', '2*(5)*x', '(5)*(x^2)', '(5)*x']);
 });
 test('TR53 a percentage right after a power stays right after it when it is written back (NG-840)', () => {
   for (const [t, w] of Object.entries({ '3-erf^x(2)60%': '3-(erf(2)^x)60%', '3-erf^2(2)60%': '3-(erf(2)^2)60%', '100-x^y 10%': '100-x^y 10%' })) { assert.equal(typedText(parse(t) as Tree), w); assert.equal(sent(w), sent(t)); }
@@ -495,9 +499,9 @@ test('TR59 °C and °F below the line are kelvin and rankine beside a K, a "to" 
 test('TR60 BTU and btu are Btu, after "to" too (NG-380)', () => {
   all({ '12000 BTU/h to kW': '((12000*Btu)/h) to kW', '1 btu to J': '(1*Btu) to J', '3517 W to BTU/h': '(3517*W) to Btu/h', '3 kBTU': '3*kBtu' });
 });
-test('TR61 a value given with "to" or "where" is given to its name: not in brackets, where the engine only compares (NG-167); x = 5 km to m is solved, x == and (v = 5) are asked', () => {
+test('TR61 a value given with "to" or "where" is given to its name: not in brackets, where the engine only compares (NG-167); x = 5 km to m gives x its value too (2.5.0), x == and (v = 5) are asked', () => {
   all({ 'd = 5 km to m': 'd = (5*km) to m', 'v = 36 km/h to m/s': 'v = ((36*km)/h) to m/s', 'v = 2x where x = 3': 'v = (2*x)/.(x = 3)', 'v = 2x + y where x = 3 and y = 2 m': 'v = ((2*x)+y)/.(x = 3 and y = (2*m))', 'v = x to m where x = 3 km': 'v = x/.(x = (3*km)) to m' });
-  all({ 'x = 5 km to m': '(x = (5*km)) to m', 'd == 5 km to m': '(d = (5*km)) to m', '(d = 5 km) to m': '(d = (5*km)) to m', '5 km = 5000 m to m': '((5*km) = (5000*m)) to m', 'x + 2 = 5 where x = 3': '((x+2) = 5) where x = 3', 'v = 2x where x = 3 and v = 6': '(\\v = (2*x)) where x = 3 and \\v = 6' });
+  all({ 'x = 5 km to m': 'x := (5*km) to m', 'd == 5 km to m': '(d = (5*km)) to m', '(d = 5 km) to m': '(d = (5*km)) to m', '5 km = 5000 m to m': '((5*km) = (5000*m)) to m', 'x + 2 = 5 where x = 3': '((x+2) = 5) where x = 3', 'v = 2x where x = 3 and v = 6': '(\\v = (2*x)) where x = 3 and \\v = 6' });
 });
 test('TR63 m°C is a thousandth of a degree, after a slash a metre times °C: in a value, after "to" and in an answer used again (NG-175)', () => {
   all({ '50 m°C': '50*0.001*°C', '50 m°C + 1 K': '(50*0.001*°C)+(1*K)', '10000 m°C/W': '(10000*0.001*°C)/W', '5 µ°C': '5*0.000001*°C', '(5 m°C)/W': '(5*0.001*°C)/W', '5 K to m°C': '(5*K) to m°C', '10 K/W to m°C/W': '((10*K)/W) to m°C/W' });

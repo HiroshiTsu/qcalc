@@ -28,6 +28,19 @@ QCalc est une calculatrice où vous saisissez un calcul comme sur papier et obte
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-5 | Nouveautés de la 2.5
+Avec QCalc 2.5, vous pouvez masquer les touches sur tous les écrans et gagner de la place. Les fractions, les fonctions et les longs nombres se saisissent aussi plus vite.
+- **Moins de saisie (2.5.1)** : un appui long sur x donne f(x) = et, quand f est définie, f( ). À côté, 🔍 affiche tous les symboles avec leur nom ; tapez un mot, comme racine ou au moins, pour en trouver un. Un appui long sur la touche bleue = écrit le = d'une équation. Au-dessus du clavier du téléphone (⌨) se trouvent maintenant ^ ( ) = √ π ÷ ×. Touchez le numéro d'une ligne, comme #12, pour utiliser sa valeur dans une expression ; cela marche aussi avec les résultats des outils. Le champ en haut des [[Settings]] permet de chercher un réglage.
+- **Masquer les touches** : sur tous les écrans, ⌄, à droite au-dessus des touches, les masque, et [[Show the keys]], en bas à droite, les ramène. Votre saisie en cours reste telle quelle ([Les pages de touches](#key-pages)).
+- **Le nombre d’avant devient le numérateur** : tapez 12, puis faites un appui long sur ÷ : 12 se place au numérateur d’une fraction, et vous continuez avec le dénominateur ([Affichage naturel (fractions, racines et puissances dans des cases)](#natural)).
+- **Définir une fonction avec =** : tapez `f(x) = x^2 + 1` pour définir la fonction f. Ensuite, f(3) donne 10. Vos variables et vos fonctions viennent en premier dans les suggestions, avec leurs valeurs ([Vos variables et fonctions](#variables)).
+- **Résultats décimaux** : si l’expression contient des décimales ou un % et que le résultat est un décimal exact, seul le décimal s’affiche. `1980 + 8%` est 2138,4. La fraction se trouve dans [[Details]] ([Lire le résultat : exact, approché, fractions](#results)).
+- **Dernier nombre** : quand l’expression se termine par un nombre d’au moins trois chiffres, comme `250 + 12345`, [[Last number]] apparaît au-dessus du champ de saisie. Touchez-le pour sélectionner ce nombre, et ce que vous tapez le remplace ([Effacer et annuler](#undo)).
+- **Un historique plus lisible** : les expressions s’affichent avec de l’espace autour des signes, comme 1/3 + 1/4 ou √2 × 3. [[Use the sum]] met dans le champ de saisie la somme des lignes choisies ([Additionner des lignes](#select-sum)).
+- **Messages sur le graphique** : si une expression du graphique contient une erreur, le message s’affiche sur le dessin ([Graphique 2D](#graph-2d)).
+- **Outils** : le bouton % apparaît sous la case où vous écrivez. Cherchez « IMC » ou « électricité » pour obtenir une expression de départ ([Trouver un outil](#find-tools)). Si le résultat d’un outil d’informatique est un nombre, gardez-le dans l’historique et utilisez-le avec #12 ([Utiliser les outils d’informatique](#it-start)).
+- **Petites lettres au-dessus des touches** : avec un thème, « Leçon » ou « a/b » s’affichent en petit au-dessus de certaines touches. [[Small letters above the keys]], dans [[Settings]], permet de les retirer ([Thèmes : l'apparence de toute la calculatrice](#themes)).
+
 ## new-2-4 | Nouveautés de la 2.4
 Avec QCalc 2.4, corriger une saisie ou une ligne de l’historique demande moins de gestes. L’historique s’ouvre en plein écran, et vous retrouvez une ligne par son jour ou par un mot.
 - **Modifier une ligne** : touchez une expression de l’historique, modifiez-la et appuyez sur [[Replace]] : l’expression et son résultat sont mis à jour sur place. [[!Nouvelle ligne]] garde aussi l’ancienne ligne, et [[Cancel]] ne change rien ([Modifier une ligne de l’historique](#edit-line)).
@@ -293,7 +306,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: `6÷2 (1+2)` → `= 9`, avec « 6÷2 (1+2) : de gauche à droite, (a÷b) × c, à cause de l’espace après la division » dessous
 
 ## results | Lire le résultat : exact, approché, fractions
-:what: Un résultat qui commence par « = » est exact ; un résultat qui commence par « ≈ » est approché. Les résultats avec des fractions ou √ affichent aussi la valeur décimale, sur la ligne suivante.
+:what: Un résultat qui commence par « = » est exact ; un résultat qui commence par « ≈ » est approché. Les résultats avec des fractions ou √ affichent aussi la valeur décimale, sur la ligne suivante. Un calcul tapé avec un nombre décimal ou % dont la valeur décimale se termine n’affiche que celle-ci (`1980 + 8%` donne 2138,4).
 - `1/3 + 1/4` → `= 7/12`, dessous `≈ 0,583 333 333 333 333` (la fraction reste, avec sa valeur décimale)
 - `sqrt(8)` → `= 2√2`, dessous `≈ 2,828 427 124 746 19`
 - `30!` → `= 265 252 859 812 191 058 636 308 480 000 000` (les entiers en entier jusqu’à 60 chiffres)
@@ -318,6 +331,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Si vous êtes allé trop loin, appuyez sur ↷.
 :step: AC vide le champ et [[Undo]] apparaît au-dessus : appuyez dessus et le calcul revient.
 :tip: Avec un clavier, Ctrl+Z et Ctrl+Y font de même. Après [[!=]], les étapes repartent de zéro.
+:tip: Quand l’expression se termine par un nombre d’au moins trois chiffres, comme `250 + 12345`, [[Last number]] apparaît au-dessus du champ de saisie. Touchez-le pour sélectionner le nombre, sans son signe ni son unité, et ce que vous tapez le remplace.
 :tip: Une ligne effacée de l'historique se récupère aussi pendant quelques secondes avec [[Undo]] en bas de l'écran.
 
 ## number-format | Format des nombres : le séparateur décimal
@@ -400,7 +414,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité. Les longueurs en km, m et miles sont d’abord converties dans l’unité de la première ligne choisie ; si les unités ne se convertissent pas (m et kg), la raison s’affiche. [[Text size]] pour les lignes choisies s'y trouve aussi. Chaque ligne envoie sa valeur, pas le résultat arrondi : un nombre décimal avec tous ses chiffres, une fraction ou une racine (1/7, √2) avec 20 chiffres, ou avec la précision réglée si elle est plus grande.
 :tip: [[Copy as a table]] est gratuit. Enregistrer tout l'historique dans un fichier CSV ([Exporter l'historique](#export)) est une fonctionnalité de QCalc Pro.
 :mistake: Des lignes d'unités différentes (m et kg) ne s'additionnent pas ; la raison s'affiche.
-:step: Dans le ⋯ de la barre, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
+:step: [[Use the sum]], à côté de la somme (s’il n’y a pas la place, dans le ⋯ de la barre : [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
 
 ## export | Exporter et lire l'historique (CSV)
 :pro:
@@ -445,8 +459,9 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | [[Matrix]] | Matrice ▦, déterminant det, transposée, inverse |
 | ≦∈α | Signes par domaine : relations, ensembles, logique, analyse, lettres grecques et plus ; d'abord « Mes symboles » ([Touches de symboles et dictionnaire](#symbol-keys)) |
 :tip: Si vous ne connaissez pas le nom d'une fonction, cherchez-le dans [[Lists: functions, units, constants]] ([Listes](#lists)).
-:tip: Pour voir plus d’historique, repliez les touches avec ⌄ à droite des onglets, ou glissez vers le bas sur la rangée d’onglets. ⌃, un glissement vers le haut ou un toucher dans le champ de saisie les fait revenir (elles sont de retour à la prochaine ouverture).
-:tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec ⌃ ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
+:tip: Pour voir plus de l’historique ou d’un outil, masquez les touches avec [[Hide]] ⌄, à droite au-dessus des touches (sur la calculatrice scientifique, au bout des onglets), ou glissez vers le bas à cet endroit. [[Show the keys]] en bas à droite, un glissement vers le haut ou un toucher dans le champ les fait revenir, et la saisie reste telle quelle. Cela marche de la même façon dans les outils et les notes de calcul. Chaque écran reste ainsi jusqu’à la prochaine ouverture de QCalc.
+:tip: Dans un champ pour un nombre, [[Calculator keys]], à gauche au-dessus du clavier, passe aux grandes touches et [[Phone keyboard]] revient au clavier. Le choix est conservé.
+:tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec [[Show the keys]] ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
 :tip: Sur un écran de 840 dp de large ou plus où, avec deux pages, chaque touche garde 48 dp ou plus (une tablette, un pliable ouvert, une fenêtre large d’un Chromebook), « 123 » et une page de fonctions s’affichent côte à côte. Les onglets ne changent que le côté des fonctions.
 :tip: Après une touche de [[Functions]] qui ouvre une parenthèse (sin, ln, ∛…), la page 123 revient toute seule. Pour l’éviter, désactivez [[Go back to 123 after a function key (sin, ln …)]] dans [[Settings]] → [[Input]]. En mode paysage et avec deux pages côte à côte, rien ne change.
 :tip: Une sixième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
@@ -470,9 +485,9 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Touchez le champ de la formule. Les touches 123, [[Functions]], [[Calculus]] et ≦∈α apparaissent en bas.
 :step: ^ et =, à gauche, sont toujours visibles. Viennent ensuite les lettres de cette formule (x et y, t, θ, z). ⏎ passe à la formule suivante.
 :step: La touche en bas à droite porte le nom de ce que fait l’écran : [[Draw]] dans les graphiques.
-:step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. 123 revient aux touches de la calculatrice.
+:step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. [[Calculator keys]] revient aux touches de la calculatrice.
 :shot: fieldkeys | Les touches pour une formule (graphique 2D)
-:tip: Dans les champs où l’on écrit aussi des mots, comme les notes de calcul, le clavier du téléphone vient d’abord, avec la rangée pour les formules au-dessus. 123 passe aux touches de la calculatrice.
+:tip: Dans les champs où l’on écrit aussi des mots, comme les notes de calcul, le clavier du téléphone vient d’abord, avec la rangée pour les formules au-dessus. [[Calculator keys]] passe aux touches de la calculatrice.
 :tip: La fois suivante, les dernières touches utilisées reviennent. ⌄ ou retour ne ferme que les touches.
 
 ## boxes | Cases □ (les formulaires)
@@ -491,6 +506,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: [[!=]] calcule.
 :example: touche de fraction, 2, ▶, 3, ▶, +, touche de fraction, 1, ▶, 6, ▶ → en haut 2/3 + 1/6 ; [[!=]] → `= 5/6`
 :tip: √ et xʸ créent aussi des cases. xʸ après un nombre, une lettre ou « ) » crée la case de l'exposant ; sans rien avant, aussi une case pour la base. Si une partie de l'expression est sélectionnée, cette partie entre parenthèses devient la base. ∛, eˣ et |x| de la page des fonctions créent des cases, et ÷ maintenu crée une fraction.
+:tip: Tapez un nombre, puis faites un appui long sur ÷ : le nombre devient le numérateur d’une fraction et le curseur passe au dénominateur. Après une parenthèse, c’est la dernière parenthèse qui passe au numérateur. ▶ va à la case suivante, et un seul appui sur ↶ annule le tout. C’est pareil sur une ligne et avec la saisie comme dans un manuel.
 :tip: La case où est le curseur (un numérateur, un dénominateur, un exposant, ce qui est sous une racine) est encadrée en pointillés. ◀ ▶ vont à la place suivante de l'expression du haut (les parenthèses et la « / » d'une fraction sont franchies d'un coup). Toucher l'expression du haut y met aussi le curseur.
 :tip: ⌫ ne casse ni fraction ni puissance : au début d'une case, il va à la place d'avant, et une fraction ou une puissance dont toutes les cases sont vides s'efface en entier.
 :tip: Avec l'affichage naturel, a=b de la rangée du haut devient la touche de fraction (□/□) ; les autres touches (x , → ans ⌨ ◀ ▶) restent à leur place. Le = d'une équation est sur la page de touches ≦∈α (et sur le clavier du téléphone, ⌨) ; quand l'affichage naturel est désactivé, la touche a=b revient.
@@ -540,6 +556,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Saisissez `round(` : « round(valeur; [décimales]) » s'affiche, la valeur en gras.
 :step: Après le séparateur, l'argument suivant (les décimales) est en gras. Un argument entre [ ] peut être omis.
 :step: ✕ à droite ferme l'aide de cette fonction. [[Show the arguments of a function while typing]] dans [[Settings]] désactive l'aide.
+:step: Vos variables et vos fonctions viennent en premier, avec leurs valeurs : après `price := 1250`, taper pr affiche price avec « = 1250 ».
 :example: `round(3,14159; 2)` → 3,14 (comme dans l'exemple de l'aide)
 :tip: Environ 60 fonctions ont une aide : trigonométrie, logarithmes, racines, arrondis, restes, plus grand commun diviseur, sommes, dérivées, intégrales, limites, équations, séries de Taylor, matrices, statistiques et lois. L'aide ne fait que lire le champ de saisie : elle ne change jamais l'expression.
 
@@ -576,6 +593,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Touchez un nom pour le mettre dans le champ de saisie (une fonction, avec le curseur entre ses parenthèses).
 :step: ⋯ à droite : [[Change the value]] ([[Change the expression]] pour une fonction), [[Rename]] ou [[Delete]]. Tout s’annule juste après avec [[Undo]].
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Maintenant `k + 1` vaut 4.
+:tip: Avec =, comme dans `f(x) = x^2 + 1`, on définit aussi une fonction, exactement comme avec `:=`. [[Undo]], qui apparaît juste après, annule la définition. Si f est déjà définie, QCalc demande si la ligne est [[An equation to solve]] ou une nouvelle définition. Une fonction intégrée, comme dans `sin(x) = 1`, est toujours résolue comme une équation.
 :tip: Ce que définit `:=` ou `=` porte la marque « temporaire » et disparaît à la fermeture de l’app. Ce que vous enregistrez avec [[Save variable]] dans les champs du bas reste. Changer la valeur ou le nom n’y change rien.
 :tip: Les noms des notes de calcul (`loyer = 850 EUR`) ne valent que dans leur note et ne sont pas des variables de la calculatrice. Ils sont listés en bas, note par note ; un appui ouvre la note à cette ligne.
 :tip: Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles : après `v₀ := 20`, `v₀ × 3` → `= 60`. Ils fonctionnent aussi dans les [Notes de calcul](#notes).
@@ -588,7 +606,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Pour les mettre à jour tout de suite, appuyez sur [[Update exchange rates now]] dans [[Settings]].
 :step: L'heure de la dernière mise à jour est sur la même ligne.
 :tip: La conversion propose plus de 140 devises. On les trouve aussi par le pays (Pérou → sol, Allemagne → euro).
-:mistake: Sans internet, ils ne se mettent pas à jour ; les derniers téléchargés sont utilisés.
+:mistake: Sans internet, ils ne se mettent pas à jour ; les derniers téléchargés sont utilisés. S’ils datent d’une semaine ou plus, la ligne de l’historique porte une marque comme « ⚠ Taux d’il y a 92 jours » ; touchez-la pour lire tout l’avis.
 
 Les prix du bitcoin (BTC) et de l'or (XAU), de l'argent (XAG), du platine (XPT) et du palladium (XPD) sont aussi mis à jour avec les taux de change.
 
@@ -604,10 +622,12 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :legend: 1 « ? » : ouvre ce manuel à l'outil ; 2 Exemples : un toucher les remplit ; 3 Cases : saisissez les nombres (un nombre gris est un exemple) ; 4 Résultats : les boutons sous le principal le gardent dans l'historique ou le copient, et un toucher sur l'un d'eux met le calcul dans le champ, garde le résultat dans l'historique ou le copie ; 5 Une ligne d'avertissement (outils d'argent ou de sécurité) ; 6 Une ligne d'explication
 :step: Ouvrez [[Tools]] depuis ☰.
 :step: Saisissez en haut ce que vous voulez faire, comme « prêt », « cuve » ou « moyenne ».
+:step: Quand aucun outil n’existe pour un calcul, des mots comme « IMC », « électricité » ou « vitesse moyenne » affichent une expression de départ. Touchez-la pour la mettre dans le champ de saisie, puis remplacez les nombres par les vôtres.
 :step: Ou touchez un groupe dans la rangée sous le champ : la liste va à ce groupe.
 :step: Touchez l'outil.
 :step: Touchez un exemple ou saisissez les nombres. Le résultat s'affiche aussitôt.
 :shot: tools | L'écran des outils : la recherche et les groupes
+:tip: Le bouton % d’une case s’affiche pendant que vous y écrivez.
 :tip: Les outils utilisés récemment viennent en premier. [[Open QCalc quickly]] tout en bas ajoute le widget ou la vignette.
 :tip: [[Keep in the history]] sous la réponse principale en fait une ligne de l'historique ; [[Copy]] la copie sans séparateurs de milliers.
 :tip: Dans un outil avec une carte de résultats (formes, cuves, conversions, statistiques…), tant que la carte n'est pas visible, sa réponse principale (comme Liquide ≈ 1,228 37) s'affiche sur une ligne en bas de l'écran. Un toucher mène à la carte. Elle ne s'affiche pas quand la carte est visible, avant qu'il y ait une réponse, ni en cas d'erreur.
@@ -913,6 +933,7 @@ Les formules :
 :step: Touchez le graphique pour lire les coordonnées d'un point.
 :step: Le type de chaque ligne est reconnu à sa forme ; en haut on le choisit aussi : [[!y = f(x)]], [[Parametric]], [[Polar (graph)]], [[Implicit]] (un autre type que celui de la zone y met un exemple).
 :example: paramétrique `x = cos(t), y = sin(2t)` (avec une plage de t), polaire `r = 1 + cos(θ)` (une plage de θ, de 0 à 2π au départ ; t marche à la place de θ), implicite `x^2 + y^2 = 1`, `x^3 + y^3 = 3x y` (une équation avec x et y)
+:tip: Si une expression contient une erreur, le message s’affiche sur le dessin. Si rien n’a pu être tracé, le dessin précédent pâlit ; corrigez l’expression et tracez de nouveau.
 :tip: Les courbes paramétriques et polaires prennent les angles en radians. Une courbe implicite relie les points d’une grille où membre de gauche − membre de droite change de signe, avec une grille plus fine là où elle est compliquée ; déplacer ou zoomer la redessine pour la nouvelle vue.
 :tip: Une courbe paramétrique ou polaire a des boutons pour sa [[Length]] et son [[Area]] (polaire, ou paramétrique fermée). L’aire polaire est ½∫r² dθ sur l’intervalle de θ (ce qui est parcouru deux fois compte deux fois) ; une paramétrique qui se coupe elle-même n’a pas d’aire. [[Calculus ▾]] et [[Area and length ▾]] sont pour les courbes y = f(x) (sans aucune, un appui dit pourquoi). Les courbes paramétriques et polaires peuvent tourner autour d’un axe pour former un solide avec [[!⟳ 3D]] ou [[Make a solid ▾]] ([Créer un solide](#solid)). Les courbes paramétriques et polaires sont d’abord tracées avec la même échelle sur les deux axes ([[!1:1]] change cela, et le choix est gardé pour elles) ; avec seulement des courbes implicites, le tracé l’est toujours et [[!1:1]] n’apparaît pas.
 :tip: Les lettres comme a et b des formules ont des curseurs sous le graphique (6 au plus). En bougeant un curseur, le graphique est redessiné aussitôt. Touchez la valeur pour saisir un nombre ; ▶ la fait varier dans les deux sens. ⋯ change la plage (−5 à 5 au début) et le pas (0,1).
@@ -1116,7 +1137,8 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :tip: Une ligne gardée dans l’historique montre la marque de l’outil, la saisie et la réponse ; la toucher rouvre l’outil avec la même saisie.
 :tip: Toucher une partie de la réponse met en évidence la même chose dans le dessin et les tableaux, et inversement. ▶ déroule une exécution, un pas toutes les demi-secondes.
 :tip: [[Logic and set symbols (IT tools)]] dans les réglages choisit les signes des examens (A・B, A＋B, Ā) ou ceux des mathématiques (∧, ∨, ¬).
-:mistake: La réponse d’un outil d’informatique est du texte (un ensemble, un tableau, un mot) : le #12 d’une telle ligne ne peut pas servir dans une expression. Copiez plutôt le nombre voulu.
+:tip: Quand le résultat est un seul nombre, par exemple une quantité de données, une durée, une probabilité ou une entropie, gardez-le dans l’historique et utilisez son #12 dans une expression. Les unités, comme MB ou s, sont conservées.
+:mistake: #12 ne peut pas servir pour une ligne dont le résultat est du texte, un tableau, une adresse IP ou plusieurs nombres. Copiez plutôt le nombre voulu.
 
 ## it-index | Mathématiques de l’informatique : l’index
 :what: [[IT math: the index]] regroupe les outils par domaine (nombres, logique, algorithmes, réseaux, gestion, IA…), chacun avec ses outils, les fiches de ses mathématiques (dans Apprendre) et ses exercices.
@@ -1473,7 +1495,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 | [[Retro]] | Boîtier brun et écran comme celui d'une ancienne calculatrice, les chiffres en police à chasse fixe ; sombre |
 | [[Carbon]] | Tissage de fibre de carbone et écran qui brille en bleu ; sombre |
 :tip: Tant qu'un thème est utilisé, ses couleurs remplacent [[Light or dark]] et [[Color theme]]. Avec [[Standard]] de nouveau, ces deux réglages s'appliquent tels quels.
-:tip: Avec un thème, de petites lettres au-dessus des touches disent ce que fait un appui long (« a/b » au-dessus de ÷, « y z t » au-dessus de x, « Leçon » au-dessus des touches qui ouvrent leur fiche d'Apprendre). Elles ne s'affichent pas sur les écrans de moins de 720 dp de haut, sur un téléphone à l'horizontale pas assez haut, ni quand un grand texte masque la rangée du haut des touches. Les petites lettres ne sont pas un endroit à toucher : touchez la touche.
+:tip: Avec un thème, de petites lettres au-dessus des touches disent ce que fait un appui long (« a/b » au-dessus de ÷, « y z t » au-dessus de x, « Leçon » au-dessus des touches qui ouvrent leur fiche d'Apprendre). Elles ne s'affichent pas sur les écrans de moins de 720 dp de haut, sur un téléphone à l'horizontale pas assez haut, ni quand un grand texte masque la rangée du haut des touches. Les petites lettres ne sont pas un endroit à toucher : touchez la touche. Pour les masquer, désactivez [[Small letters above the keys]] dans [[Settings]] ; un appui long fait toujours la même chose.
 :tip: Les barres du haut et du bas de l'écran prennent les couleurs du thème, comme les graphiques, la vue 3D, les outils, les notes de calcul et Apprendre. Dans chaque thème, le texte a un contraste de 4,5:1 ou plus avec ce qui est derrière.
 :tip: À partir de la troisième ouverture de QCalc, une carte « Vous pouvez choisir un thème » s'affiche une fois, après un calcul réussi. [[Take a look]] ouvre ce réglage.
 

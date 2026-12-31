@@ -333,7 +333,7 @@ tests/ui/test-boxtap230.js	5
 tests/ui/test-cad200.js	6
 tests/ui/test-cad3d200.js	6
 tests/ui/test-cadfix200.js	9
-tests/ui/test-cadload221.js	4
+tests/ui/test-cadload221.js	5
 tests/ui/test-cadm200.js	8
 tests/ui/test-cadmesh231.js	6
 tests/ui/test-cadpro200.js	6
@@ -450,6 +450,7 @@ tests/ui/test-histexport220.js	6
 tests/ui/test-histfind240.js	15
 tests/ui/test-histgrip230.js	11
 tests/ui/test-histlow240.js	9
+tests/ui/test-hist250.js	11
 tests/ui/test-histnames240.js	61
 tests/ui/test-histreview220.js	8
 tests/ui/test-histshade.js	1
@@ -493,6 +494,11 @@ tests/ui/test-keptapprox210.js	8
 tests/ui/test-keptgate231.js	13
 tests/ui/test-keptunit231.js	4
 tests/ui/test-keptvalues230.js	9
+tests/ui/test-input250.js	12
+tests/ui/test-keyhints250.js	7
+tests/ui/test-keys251.js	8
+tests/ui/test-keyshide250.js	2
+tests/ui/test-keyshide250.js --part 1/4	10
 tests/ui/test-known230.js	9
 tests/ui/test-la200.js	9
 tests/ui/test-lang122.js	30
@@ -526,7 +532,7 @@ tests/ui/test-manual200.js	23
 tests/ui/test-manual232.js	6
 tests/ui/test-margin210.js	4
 tests/ui/test-mathdisplay210.js	13
-tests/ui/test-mathlive210.js	18
+tests/ui/test-mathlive210.js	19
 tests/ui/test-measure200.js	7
 tests/ui/test-mem-refs221.js	3
 tests/ui/test-memkeys221.js	10
@@ -693,7 +699,7 @@ tests/ui/test-taxregion.js	16
 tests/ui/test-tech210.js	10
 tests/ui/test-testd200.js	6
 tests/ui/test-textbook222.js	6
-tests/ui/test-textbookback230.js	3
+tests/ui/test-textbookback230.js	4
 tests/ui/test-textdot232.js	4
 tests/ui/test-toolcsv210.js	6
 tests/ui/test-toolexamples221.js	1
@@ -752,3 +758,7 @@ tests/ui/test-widehist240.js	14
 tests/ui/test-wordsfile232.js	6
 tests/ui/test-wordslang231.js	9
 tests/ui/test-wordssaid221.js	7
+tests/ui/test-toolunits250.js	5
+tests/ui/test-typedforms250.js	5
+tests/ui/test-graphsays250.js	6
+tests/ui/test-itvalue250.js	6

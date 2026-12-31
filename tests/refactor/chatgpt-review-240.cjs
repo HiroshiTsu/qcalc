@@ -314,7 +314,7 @@ function speed(vm) {
     {n,baseline,measured},'同桁の対照の50倍または150ms以内。性能のめやすで、端末仕様ではない');
 }
 async function main(){
-  const v=read('version.properties'),newer=/^VERSION_NAME=2\.4\.0$/m.test(v);
+  const v=read('version.properties'),newer=/^VERSION_NAME=2\.(?:[4-9]|\d\d)\.\d+$/m.test(v);
   console.log(root,v.match(/^VERSION_.+$/gm).join(' '));
   const vm=prepare();
   if(newer){

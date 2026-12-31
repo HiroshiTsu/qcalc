@@ -24,7 +24,7 @@ const BASE = ARGS.base(8787);
   const line = await p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a.length ? a[a.length - 1].result : null; });
   await field('greek'); const greek = await eqs();
   const names = rel.map((x) => x.name);
-  C.check('IA01', 'the page of symbols: = works out, the = of the relations types', rel.length === 2 && rel.filter((x) => x.eq).length === 1 && names[0] !== names[1] && rel.find((x) => x.eq).name === 'Calculate' && /=/.test(typed) && line === '42' && h1 === h0 && last && Math.max(...last.map(Math.abs)) <= 2 && !greek.length, { rel, typed, line, h0, h1, last, greek });
+  C.check('IA01', 'the page of symbols: = works out, the = of the relations types', rel.length === 2 && rel.filter((x) => x.eq).length === 1 && names[0] !== names[1] && rel.find((x) => x.eq).name.startsWith('Calculate') && /=/.test(typed) && line === '42' && h1 === h0 && last && Math.max(...last.map(Math.abs)) <= 2 && !greek.length, { rel, typed, line, h0, h1, last, greek });
   await p.evaluate(() => document.getElementById('tab-num').click());
   await H.tool('algo');
   const many = await p.evaluate(async () => {

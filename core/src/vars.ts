@@ -3,12 +3,12 @@
 // wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
 // tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
 import { scan } from './lex.ts';
-import { argsOf, headOf, inBrackets } from './names.ts';
-import { givenNames, own, ownAs, twinOf } from './symbols.ts';
+import { argsOf, headOf, inBrackets, isTypedName, nameWords } from './names.ts';
+import { givenNames, own, ownAs, ownFunction, twinOf } from './symbols.ts';
 import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
 import { anyCase, isCode, isLined } from './unitcase.ts';
 import { unitOf } from './spellings.ts';
-import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
+import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, REST_NAMES, SPELT, isBare, isOther } from './functions.ts';
 
 /** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
 export type Place = { readonly a: number; readonly b: number; readonly unknown: boolean; readonly word: boolean };
@@ -289,12 +289,14 @@ const everyOwn = (w: string): boolean => Array.from(w).every(given);
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
 // (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader; qm is a quectometre, and a square metre to a German: 1/c × 1 C D × 3 was C²·m², U-22)
 const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
+// (the long name given too, byte := 5 or m := 3 and meter := 2: the engine has it with an s as well, 10584000 bytes; until 2.5.0 #n of 10584000 byte was 10584000 × 5, ChatGPT 12-30)
+const apart = (l: string): string => { const many = l === 'foot' ? 'feet' : l === 'inch' ? 'inches' : l + 's'; return l.length > 2 && given(l) && !given(many) && isEngineUnit(many) ? many : l; };
 export function unitsKept(s: string): string {
   if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {
     const w = s.slice(k.a, k.b);
     if (k.k === 'name' && w.endsWith(AS)) return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w; // (gone since: said, not read as the unit)
-    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w) || READ_OTHERWISE.test(w)) ? w : longOf(w);
+    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w) || READ_OTHERWISE.test(w)) ? w : apart(longOf(w));
   }).join('');
 }
 /** Is there a name of the user's in a unit that unitsKept could not write another way (mi := 11, and miles per hour)? */
@@ -320,3 +322,16 @@ export function definitionRead(s: string, names: ReadonlySet<string>): string {
 }
 /** ((2.3.1, MG-3) t as a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts (phrases.ts). */
 export const functionOfX = (t: string): string => t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu, ' × x × ');
+/**
+ * f(x) = x² + 1 as a line that defines f, as it is written in a textbook: the same with := for = (text), and whether f is a function of the user's already (known: it may be an equation then). null
+ * for what stays an equation: a function there is (sin(x) = 1), a variable of the user's (a(x) = 6 is a × x), x, y, z, e, i, π and ans, what is in the brackets not a letter or a name each once, a
+ * right side without one of them (f(x) = 4), with f itself, with another = < > or a "where". (2.5.0)
+ */
+export function functionLine(s: string): { readonly text: string; readonly name: string; readonly known: boolean } | null {
+  const h = headOf(s), l = h && h.sign === '=' && h.args !== null ? argsOf(h.args) : [];
+  if (!h || !l.length || !l.every((v, i) => isTypedName(v) && l.indexOf(v) === i && !isBuiltIn(v))) return null;
+  if (isBuiltIn(h.name) || /^[xyz]$/.test(h.name) || own(h.name) || /[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body) || !l.some((v) => uses(h.body, v)) || nameWords(h.body).includes(h.name)) return null;
+  return { text: h.head.slice(0, -1) + ':=' + h.body, name: h.name, known: ownFunction(h.name) };
+}
+// (as the reader takes the name: Cos(x) = x, SIN(x) = x and Γ(x) = x are equations, as cos(x) = x is, ChatGPT 12-30)
+const isBuiltIn = (w: string): boolean => /^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w) || /^(?:lim|choose)$/i.test(w) || isConstant(w) || SPELT.has(w.toLowerCase()) || (Array.from(w).length > 1 ? [w, w.toLowerCase()] : [w]).some((x) => isFunction(x) || CALL_NAMES.includes(x) || REST_NAMES.includes(x));

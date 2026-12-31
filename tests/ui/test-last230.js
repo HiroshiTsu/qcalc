@@ -17,7 +17,7 @@ const lib = require('./lib-review210.js'), C = lib.counter(), BASE = ARGS.base(8
   try {
     let H = await lib.open(b, BASE, C, { lang: 'en', numfmt: 'dot' });
     const a = await calc(H, ['d = 5 km to m', 'v = 36 km/h to m/s', '2 s × v', 'w = v0 + a t where v0 = 3 m/s, a = 2 m/s², t = 4 s', '1 s × w', 'x = 5 km to m', 'q = 2x where x = 3']);
-    C.check('LT01', 'a value given with "to" or "where" is the value of its name', a.join(' | ') === '5000 m | 10 m/s | 20 m | 11 m/s | 11 m | x = 5000 m | 6', a);
+    C.check('LT01', 'a value given with "to" or "where" is the value of its name', a.join(' | ') === '5000 m | 10 m/s | 20 m | 11 m/s | 11 m | 5000 m | 6', a);
     const h = await calc(H, ['(-4) to hex', '(-255) to hex', '(-0.5) to hex', '(-0.0) to hex']); await H.ctx.close();
     H = await lib.open(b, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: { base: 16, auto_rates: false } } });
     const s = await calc(H, ['2-3', '0-255']); await H.ctx.close();

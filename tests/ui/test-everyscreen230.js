@@ -18,7 +18,7 @@ const open = () => {
   const out = [], see = (e) => !!e && !e.hidden && e.getBoundingClientRect().height > 0;
   if (see(document.getElementById('varpop'))) out.push('letters');
   if (see(document.querySelector('.view3d-menu'))) out.push('views');
-  const pad = document.querySelector('.fieldpad'); if (see(pad)) out.push('keys of a box'); // (over the sheet that its box is in)
+  const pad = document.querySelector('.fieldpad:not(.fp-band)'); if (see(pad)) out.push('keys of a box'); // (over the sheet that its box is in)
   if (document.querySelector('#sheet').classList.contains('open')) out.push('sheet');
   if (document.querySelector('.panel.open .wv-ta')) out.push('expression typed');
   for (const p of Array.from(document.querySelectorAll('.panel.open')).reverse()) out.push('panel ' + p.className.replace(/\b(panel|open|has-pin|show|fp-\w*)\b/g, '').replace(/fp-/g, '').trim() + ' ' + (p.querySelector('.ptitle') || p).textContent.trim().slice(0, 24));
@@ -34,20 +34,21 @@ const open = () => {
   const browser = await chromium.launch(), bad = { back: [], read: [], taps: [] }, said = new Set(), tapped = new Set(), kinds = new Map(); let n = 0, taps = 0;
   const start = async () => { const H = await lib.open(browser, BASE, C, { w: 411, h: 891, lang: LANG, numfmt: 'dot' }); await H.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); for (const e of LINES) await H.calc(e); return H; };
   try {
-    let H = await start(), P = H.page;
+    let H = await start(), P = H.page, part2 = 'back', at2 = ''; // (what was going on, for a screen that breaks off: it is told under its own check, with the button)
     const tools = await P.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 600)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
     await home(P);
     const list = screens(tools).filter((s) => !ONLY || new RegExp(ONLY).test(s.id)).filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1); // part-ok: every part is run each time
     const go = async (s) => { await home(P); if (await s.run(H) === false) return false; await still(P); return true; };
     for (const s of list) {
       try {
-        if (!await go(s) || s.quiet) continue; n++;
+        part2 = 'back'; at2 = 'opened'; if (!await go(s) || s.quiet) continue; n++;
         if (PROGRESS) process.stderr.write(s.id + ' ' + taps + '\n');
         if (DO.includes('read')) {
-          const r = await P.evaluate(scan);
+          part2 = 'read'; at2 = 'read'; const r = await P.evaluate(scan);
           for (const [k, l] of [['name', r.noname], ['long name', r.long], ['only a sign', r.signs], ['opens', r.noexp], ['sheet', r.dialog], ['picture', r.img], ['group', r.group], ['table', r.table], ['order', r.order.filter((x) => !/#\d/.test(x))]]) for (const x of l) if (!said.has(k + x)) { said.add(k + x); bad.read.push([s.id, k, x]); }
         }
         if (DO.includes('back')) {
+          part2 = 'back'; at2 = 'back';
           const way = []; let was = await P.evaluate(open); way.push(was);
           for (let i = 0; i < 12; i++) {
             const yes = await P.evaluate(() => window.qalcBack()); await sleep(350); let now = await P.evaluate(open);
@@ -60,7 +61,7 @@ const open = () => {
           }
         }
         if (DO.includes('taps') && !/^(licenses|manual)$/.test(s.id)) {
-          await go(s);
+          part2 = 'taps'; at2 = 'opened again'; await go(s);
           const buttons = () => P.evaluate(() => {
             const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app');
             return Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).map((b, i) => [i, b]).filter(([, b]) => b.offsetParent && !b.disabled && !b.closest('#grid') && !b.hasAttribute('aria-expanded') && !(b.tagName === 'A' && /^http/.test(b.href))).map(([i, b]) => [i, b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0')), b.tagName + '.' + b.className.replace(/ (on|sel|active)\b/g, '')]);
@@ -72,12 +73,13 @@ const open = () => {
               const b = Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).filter((x) => x.offsetParent && sign(x) === want).pop(); if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (b.contains(t) || t.contains(b)) ? [x, y] : null; }, k);
             if (!at) return null; const lines = () => P.evaluate(() => [document.querySelectorAll('#history > .h-item').length, localStorage.length > 0 ? (localStorage.getItem('qalc.settings') || '').length : -1]);
             const l0 = await lines(), w0 = await P.evaluate(open);
-            const t0 = Date.now(); await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); } const gap = Date.now() - t0;
+            const t0 = Date.now(); let gap = 0; const press = async () => { await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); } gap = Date.now() - t0; };
+            if (/\breset-go\b/.test(k)) await lib.reloads(P, press); else await press(); // (Replace and Reset: the page starts again)
             await sleep(900); const l1 = await lines(); return { was: w0, now: await P.evaluate(open), lines: l1[0] - l0[0], gap };
           };
           const todo = (await buttons()).filter(([, k, cls]) => { const c = k.replace(/ (on|sel|active)\b/g, ''); if (tapped.has(c) || (kinds.get(cls) || 0) >= 5) return false; tapped.add(c); kinds.set(cls, (kinds.get(cls) || 0) + 1); return true; }); // (five of a kind)
           for (const [, k] of todo) {
-            const a = await one(k, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
+            at2 = k; const a = await one(k, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
             const again = async () => { await H.ctx.close(); H = await start(); P = H.page; }; // (the history deleted by it)
             if (a.lines < 0) await again();
             let b = await one(k, true); taps++; if (!b) continue; if (b.lines < 0) await again();
@@ -87,7 +89,7 @@ const open = () => {
             if (await P.evaluate(() => /"base":(?!10\b)/.test(localStorage.getItem('qalc.settings') || ''))) await again(); // (a tap on 2 or 16: the screens after it are in base 10, as a table of values needs)
           }
         }
-      } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }
+      } catch (e) { bad[part2].push([s.id, 'ERR at ' + at2, String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }
     }
     if (opt('json', '')) require('fs').writeFileSync(opt('json'), JSON.stringify(bad, null, 1));
     for (const [k, l] of Object.entries(bad)) for (const x of l.slice(0, SHOW)) console.log('  ' + k + '  ' + JSON.stringify(x));
@@ -99,7 +101,8 @@ const open = () => {
     const H = await lib.open(browser, BASE, C, { w: 411, h: 891, lang: LANG, numfmt: 'dot' }), P = H.page; let asked = 0;
     P.on('request', (r) => { const b = r.postData() || ''; if (/__dev\/send/.test(r.url()) && /"catalog"/.test(b) && /"units"/.test(b)) asked++; });
     await P.evaluate(() => { const x = document.getElementById('expr'); x.value = '5 km to m'; x.setSelectionRange(9, 9); x.dispatchEvent(new Event('input', { bubbles: true })); window.qalcOpen('convert'); });
-    await sleep(4000); await P.evaluate(() => { window.qalcBack(); const x = document.getElementById('expr'); x.value = '5 km to mi'; x.setSelectionRange(10, 10); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(1500);
+    await sleep(4000); await P.evaluate(() => { window.qalcBack(); const x = document.getElementById('expr'); x.value = '5 km to mi'; x.setSelectionRange(10, 10); x.dispatchEvent(new Event('input', { bubbles: true })); });
+    await P.waitForFunction(() => document.querySelector('#suggest button, .suggest button, .sug button'), null, { timeout: 20000 }).catch(() => null); // (none: said below)
     const names = await P.evaluate(() => document.querySelectorAll('#suggest button, .suggest button, .sug button').length); C.check('ES04', 'the units asked for by two parts at once are read once, and offered', asked === 1 && names > 0, [asked, names]); await H.ctx.close();
   } catch (e) { C.check('ES04', String((e && e.message) || e).slice(0, 300), false); }
   C.check('ES--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

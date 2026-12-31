@@ -15,6 +15,7 @@
 const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
+const { reloads } = require('./lib-review210.js');
 const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -71,20 +72,18 @@ async function open(browser, seed) {
     const fc = page.waitForEvent('filechooser', { timeout: 20000 });
     await page.evaluate(() => document.querySelector('.panel.open .backup-in-row').click());
     await (await fc).setFiles(f); await sleep(1200);
-    await page.evaluate(() => { const b = document.querySelector('#sheet.open .backup-go'); if (b) b.click(); });
-    await sleep(3000); await ready(); await sleep(1500);
+    await reloads(page, () => page.evaluate(() => document.querySelector('#sheet.open .backup-go').click())); await sleep(1500);
   };
   H.reset = async () => {
     await H.settings();
     await page.evaluate(() => document.querySelector('.panel.open .reset-all-row').click()); await sleep(600);
     await page.evaluate(() => { for (const i of document.querySelectorAll('#sheet .reset-row input')) if (i.dataset.part !== 'history') i.click(); }); await sleep(200);
-    await page.evaluate(() => document.querySelector('#sheet .reset-go').click());
-    await sleep(3000); await ready(); await sleep(1500);
+    await reloads(page, () => page.evaluate(() => document.querySelector('#sheet .reset-go').click())); await sleep(1500);
   };
   H.undo = async () => {
-    const ok = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /Undo/.test(x.textContent)); if (b) { b.click(); return true; } return false; });
-    await sleep(3000); await ready(); await sleep(1500);
-    return ok;
+    const has = () => page.evaluate(() => Array.from(document.querySelectorAll('#toast button')).some((x) => /Undo/.test(x.textContent))); if (!await has()) return false;
+    await reloads(page, () => page.evaluate(() => Array.from(document.querySelectorAll('#toast button')).find((x) => /Undo/.test(x.textContent)).click())); await sleep(1500);
+    return true;
   };
   return H;
 }

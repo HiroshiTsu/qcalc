@@ -21,7 +21,7 @@ test('WH1 each value that where gives is one value: what it is converted to, and
     ['x where x = log 8, 2', 'x where x = (log 8, 2)'], ['x + y where x = log 8, 2 and y = 3', 'x + y where x = (log 8, 2) and y = 3'], ['x + y where x = max 3, 5, y = 1', 'x + y where x = (max 3, 5), y = 1'], ['x + y where x = 5 and y = 3', 'x + y where x = 5 and y = 3']] as const) assert.equal(sides(t), want, t);
 });
 test('EQ1 x = 1/8 to % is x = 12.5%; what is no percentage of anything is not made one', () => {
-  assert.equal(sent('x = 1/8 to %'), '(x = (1/8)) to %'); assert.equal(sent('x² = 4 to %'), '(x^2) = 4'); assert.equal(sent('x > 1/8 to %'), 'x > (1/8)');
+  assert.equal(sent('x = 1/8 to %'), 'x := (1/8) to %'); assert.equal(sent('x² = 4 to %'), '(x^2) = 4'); assert.equal(sent('x > 1/8 to %'), 'x > (1/8)');
   assert.equal(onceEach('(x = (1/8)) to %'), '(1/8) to %');
   assert.deepEqual(shown({ result: '(25/2)% = 12.5%', approx: false }, 'x = (1 / 8)', '(x = (1/8)) to %'), { result: 'x = (25/2)% = 12.5%', parsed: 'x = (1 / 8)', approx: false, comparison: true });
   assert.equal(shown({ result: '(12.0±1.0)%', approx: true }, '', '(x = (0.12±0.01)) to %').result, 'x ≈ (12.0±1.0)%');

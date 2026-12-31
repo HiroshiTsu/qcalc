@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { typedText } from '../src/typed.ts';
+import { unitsKept } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'refused' || n.k === 'other') return n.k; const e = forEngine(n); return typeof e === 'string' ? e : 'other'; };
@@ -120,3 +121,9 @@ test('GV13 letters of the user\'s own spelled as a unit: their product, but the 
 test('GV14 a name and a letter of it, both given (NG-557)', () => all([
   ['kx^2 + x where x = 4, kx = 5', '(("kx"^2)+x) where x = 4 and "kx" = 5'], ['at where t = 3 and at = 5', '"at" where \\t = 3 and "at" = 5'], ['f(x, kx) := kx + x', 'f(x, "kx") := "kx"+x'], ['f(m, mg) := mg/m', 'f(\\m, "mg") := "mg"/\\m'], ['pV where p = 1, V = 2, pV = 7', '"pV" where \\p = 1 and \\V = 2 and "pV" = 7'], ['pV = 2 where p = 1 and V = 2', '((\\p*\\V) = 2) where \\p = 1 and \\V = 2'], ['f(kx, x) := 2kx x', 'f("kx", x) := 2*"kx"*x']
 ]));
+test('a unit of an answer whose long name is the user\'s too keeps apart from it (ChatGPT 12-30: byte := 5, and #n of 10584000 byte was × 5)', () => {
+  useDefined(() => ['byte', 'bit', 'm', 'meter', 's', 'ft', 'foot', 'g', 'gram', 'grams']);
+  for (const [t, want] of [['10584000 byte', '10584000 bytes'], ['3 bit', '3 bits'], ['5 m', '5 meters'], ['2 s', '2 second'], ['6 ft', '6 feet'], ['4 kB', '4 kB'], ['1 g', '1 gram']] as const) assert.equal(unitsKept(t), want, t); // (g, gram and grams all given: nothing left to write it with)
+  useDefined(null);
+  assert.equal(unitsKept('10584000 byte'), '10584000 byte');
+});

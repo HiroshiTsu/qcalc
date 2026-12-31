@@ -38,7 +38,7 @@
   // ((1.18.2) the fling: the time until which the history moving by itself is the fling of the finger that lifted (each scroll of it
   // makes it longer), set only when the finger had moved the history (histDragged): the app's own scroll just after a tap is not one)
   let histFlingTill = 0, histDragged = false, histTouchY = null, histTouchLow = 0;
-  // ((1.18.2) the keys just brought back at the end of the history (autoFold): the history grows shorter by their room, and the scroll
+  // ((1.18.2) the keys just brought back at the end of the history (QC.fold.atEnd): the history grows shorter by their room, and the scroll
   // of the finger or of its fling, still going on in the browser, kept its place (the end of the history as it was, 337 px from the
   // new end on 360 × 740), over the app's move to the end. The history stays at its end until that scroll is over: histStickTill,
   // longer with each scroll of it; given up when the finger goes back (down by 16 px from where it was, histStickY), a new touch, or the wheel going back)
@@ -72,7 +72,7 @@
     // on the history counted: a quick fling back to the end, the finger lifted at once, left the keys folded at the end)
     const fling = !histTouching && performance.now() < histFlingTill;
     if (fling) histFlingTill = performance.now() + 400;
-    if (user && (histTouching || histWheel || fling)) autoFold(histEl.scrollTop > prevTop + 0.5);
+    if (user && (histTouching || histWheel || fling)) QC.fold.scrolled(histEl.scrollTop > prevTop + 0.5, histToEnd(), histEl.clientHeight);
   }, { passive: true });
   // ((next version, the owner's choice of 12-04 15:10, plan A) the thin shadow at the top of the history while it is scrolled down
   // (style.css .history.scrolled::before): a passive listener that only compares and sets the class when it changes; markHistScrolled
@@ -90,25 +90,18 @@
   // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
   // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
   // keys stay folded at the end of the history, as before.
-  let autoFolded = false, histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (autoFolded && keysFolded) foldKeys(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
+  let histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (QC.fold.by === 'scroll') QC.fold.set(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
   histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
-  function autoFold(down) {
-    const d = histToEnd();
-    // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
-    if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
-    if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
-    // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
-    // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
-    if (!down && d >= histEl.clientHeight) { foldKeys(true); autoFolded = true; }
-  }
-  // the keys folded by scrolling back brought back at the end of the history, which stays there (histStickTill)
-  function keysBackAtEnd() {
-    foldKeys(false);
-    histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600;
-    stickEnd();
-  }
+  // (QC.fold, qc-fold.js: the keys hidden and shown; here what it asks of the page)
+  QC.fold.io = {
+    pad: () => $('#keypad'), hist: histEl, vibrate, el, press: bindPress, screen: () => KM.now, atEnd: () => histPinned, pin: (on) => { histPinned = on; },
+    words: { hide: tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す'), short: tr('t.hide.34d8b6', 'Hide', '隠す'), show: tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') },
+    hiding: () => { closeVarPop(); if (exprEl.inputMode === 'text') toggleKeyboard(false); }, // (the phone's keyboard too)
+    mayScroll: () => !(S.fold_scroll === false || histEl.gripped || histEdit || histSel || QC.wide.on || histFiltered() || pinchBusy() || exprEl.inputMode === 'text' || window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches),
+    line: () => { const pinned = histPinned; return () => { if (histEdit && history.indexOf(histEdit.h) >= 0) revealHistLine(histEdit.h); else if (pinned) histEl.scrollTop = histEl.scrollHeight; }; },
+    stick: () => { histPinned = true; histStickY = histTouching ? histFingerY : null; histStickTill = performance.now() + 600; stickEnd(); } // (histStickTill: it stays at the end)
+  };
   histEl.addEventListener('touchstart', (e) => { histTouching = true; histDragged = false; histFlingTill = 0; histStickTill = 0; histTouchY = histTouchLow = histFingerY = e.touches && e.touches.length ? e.touches[0].clientY : null; }, { passive: true });
   // ((1.18.2) the finger moved on the history, more than a tap moves (16 px: beyond it the browser takes no tap): what goes on after it
   // lifts is its fling. The moves, not the scrolls: a quick flick can lift the finger before the first scroll of it comes.
@@ -122,7 +115,7 @@
     if (Math.abs(y - histTouchY) > 16) histDragged = true;
     histTouchLow = Math.max(histTouchLow, y);
     if (histStickTill && histStickY !== null && y - histStickY > 16) histStickTill = 0;
-    if (keysFolded && autoFolded && histTouchLow - y > 16 && histToEnd() < 2) keysBackAtEnd();
+    if (QC.fold.by === 'scroll' && histTouchLow - y > 16 && histToEnd() < 2) QC.fold.atEnd();
   }, { passive: true });
   // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
   // was still followed: a touch that did not scroll)
@@ -291,7 +284,7 @@
   const PLAIN_VARS = ['x', 'y', 'z', 'n'];
   const varText = (l) => (PLAIN_VARS.indexOf(l) >= 0 || l[0] === '\\' ? l : '\\' + l);
   const TOOLBAR = [
-    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y z t', title: tr('t.x-touch-and-hold-for-y-z-t.977378', 'x (touch and hold for y, z, t and other letters)', 'x（長押しで y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('t.equals-sign-for-equations.205cd5', 'Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('t.convert-units-or-number.57ed85', 'Convert units or number bases (to)', '単位・進数の変換') }],
+    ['x', { ins: 'x', long: () => openVarPop(), cls: 'has-more', hint: 'y f(x)', title: tr('t.x-touch-and-hold-for-f-x-y-z.3c7b2c', 'x (touch and hold for f(x) =, y, z, t and other letters)', 'x（長押しで f(x) = と、y・z・t などの文字）') }], [',', { ins: ', ' }], ['a=b', { ins: ' = ', title: tr('t.equals-sign-for-equations.205cd5', 'Equals sign (for equations)', '等号（方程式の = を入力）') }], ['→', { ins: ' to ', op: true, title: tr('t.convert-units-or-number.57ed85', 'Convert units or number bases (to)', '単位・進数の変換') }],
     ['ans', { ins: 'ans' }], ['⌨', { act: 'kbd', id: 'k-kbd' }], ['◀', { act: 'left', repeat: true }], ['▶', { act: 'right', repeat: true }]
   ];
   // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
@@ -332,14 +325,17 @@
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
     // arguments becomes ";"
-    if (commaMode && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
-    else if (commaMode && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
+    const comma = commaMode;
+    if (comma && label === '.') { label = ','; o = Object.assign({}, o, { ins: ',', title: tr('t.decimal-comma.2daba9', 'Decimal comma', '小数点（,）') }); }
+    else if (comma && label === ',' && inToolbar) { label = ';'; o = Object.assign({}, o, { ins: '; ', title: tr('t.separator-of-the-arguments.b72bb9', 'Separator of the arguments (;)', '引数の区切り（;）') }); }
     let cls = 'key';
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
     // ((1.22.0, 7) RPN: = is ENTER)
     if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに入れる（空欄なら X をもう一度入れる）') });
     if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
+    // ((2.5.1, D-249) the blue = held is the = of an equation, on every page of the keys and in every display; held longer than another key (0.65 s), so that one who presses slowly calculates. Not in Simple (plain), where nothing is solved, nor ENTER)
+    if (o.act === 'eq' && !o.plain && !(rpnKeys && !KM.field())) { cls += ' has-more'; o = Object.assign({}, o, { long: () => insert(' = ', 0, false), hint: 'a=b', wait: 650, title: tr('t.calculate-touch-and-hold-for.8a564d', 'Calculate (touch and hold for = of an equation)', '計算する（長押しで方程式の =）') }); }
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
     if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
     if (o.small) b.append(el('small', { text: o.label }));
@@ -364,7 +360,7 @@
         else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
-    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
+    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null), o.wait);
     // ((1.19.0) the small letters above the key with a theme (html.key-hints): what touching and holding it does, from the same
     // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD). Kept on the
     // key (data-hint); the letters themselves are put in only while a theme shows them (syncKeyHints), so that the keys of the
@@ -377,7 +373,7 @@
 
   // press handling: keep the caret in the expression field, support key repeat, or another action
   // when the key is touched and held (onLong)
-  function bindPress(b, run, repeat, onLong) {
+  function bindPress(b, run, repeat, onLong, wait) {
     let timer = null, rep = null, fired = false, viaPointer = false, over = null;
     const stop = () => { clearTimeout(timer); clearInterval(rep); timer = rep = null; b.classList.remove('pressed'); };
     b.addEventListener('pointerdown', (e) => {
@@ -387,7 +383,7 @@
       if (repeat) {
         timer = setTimeout(() => { fired = true; run(); rep = setInterval(run, 70); }, 420);
       } else if (onLong) {
-        timer = setTimeout(() => { fired = true; b.classList.remove('pressed'); vibrate(); onLong(b); }, 420);
+        timer = setTimeout(() => { fired = true; b.classList.remove('pressed'); vibrate(); onLong(b); }, wait || 420);
       }
     });
     b.addEventListener('pointerup', (e) => {
@@ -409,11 +405,12 @@
     const xKey = $('#toolbar .key');
     if (!xKey) return;
     varPopEl.textContent = ''; varPopEl.classList.remove('sym-fields'); // ((2.2.0, S2) the pop-up of the fields was there before
-    for (const l of VAR_LETTERS) {
-      const b = el('button', { class: 'key', text: l, 'aria-label': l });
-      bindPress(b, () => { vibrate(); closeVarPop(); insert(varText(l), 0, false); });
-      varPopEl.append(b);
-    }
+    const row = (list) => varPopEl.append(el('div', { class: 'vp-row' }, ...list.map(([text, name, put, back]) => { const b = el('button', { class: 'key', text, 'aria-label': name }); bindPress(b, () => { vibrate(); closeVarPop(); insert(put(), back, false); }); return b; })));
+    // ((2.5.1, D-248) a function defined and used without the phone's keyboard: the first letter that is free, and the user's functions of one letter, with the caret between their brackets)
+    const FN = ['f', 'g', 'h', 'p', 'q', 'F', 'G'], sy = QalcCore.symbols, mine = FN.filter((n) => sy.ownFunction(n)), next = FN.find((n) => !sy.ownFunction(n) && !sy.own(n)) || 'f';
+    row([[next + '(x) =', trf('t.define-the-function.2fb288', 'Define the function {0}', '関数 {0} を決める', next), () => next + '(x) = ', 0], ...mine.slice(0, 3).map((n) => [n + '( )', trf('t.put-in-the-function.262338', 'Put in the function {0}', '関数 {0} を入れる', n), () => n + '()', 1])]);
+    if (!EK.box) varPopEl.firstChild.append(symFindKey(false)); // (the keys of a field of a tool: not over its panel)
+    row(VAR_LETTERS.map((l) => [l, l, () => varText(l), 0]));
     varPopEl.hidden = false;
     placeVarPop(xKey);
   }
@@ -450,11 +447,30 @@
       // ((2.2.1, the owner's choice A) the last cell, where = is on the other pages: = works it out (blue, "Calculate"; the = of the relations types it). A field of 20 keys has no free cell
       ...Array.from({ length: Math.max(0, 20 - keys.length) }, (x, i) => (i === 19 - keys.length ? ['=', { act: 'eq', cls: 'eq', title: tr('t.calculate.8e5903', 'Calculate', '計算する') }] : ['', { run: () => {}, cls: 'sym-blank' }]))];
   }
+  // ((2.5.1, D-250, the owner on 12-30: "I sometimes struggle to find the right character") every symbol in one list by its field, each with its name, and a box to find it by a part of its name; a tap puts it
+  // into the expression. From the fields of the page ≦∈α and from x touched and held
+  const symFindKey = (/** @type {boolean} */ words) => { const t = tr('t.find-a-symbol.c2996a', 'Find a symbol', '記号を探す'), b = el('button', { class: 'key', text: words ? '🔍 ' + t : '🔍', 'aria-label': t }); bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); openSymFind(); }); return b; };
+  function openSymFind() {
+    panel('symfind', tr('t.find-a-symbol.c2996a', 'Find a symbol', '記号を探す'), (p) => {
+      const sy = QalcCore.symbols, lang = document.documentElement.lang, name = tr('t.name-of-a-symbol-such-as.cc9cc8', 'Name of a symbol, such as root', '記号の名前（ルート・角度・以上…）'), out = el('div', { class: 'symfind' }), none = el('div', { class: 'form-hint', role: 'status' });
+      const box = /** @type {HTMLInputElement} */ (el('input', { class: 'search', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: name, 'aria-label': name }));
+      const put = (/** @type {any} */ k) => { closePanel(); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); if (k.form) { openForm(k.form); return; } insert(toDisplay(k.ins), k.back, false); focusExpr(); };
+      const grid = (/** @type {any} */ keys) => el('div', { class: 'symfind-grid' }, ...keys.map((/** @type {any} */ k) => el('button', { class: 'symfind-key', type: 'button', 'aria-label': k.label + ' ' + k.title, onclick: () => { vibrate(); put(k); } }, el('b', { text: k.label }), el('small', { text: sy.textIn(sy.symbolById(k.id).name, lang) }))));
+      const show = () => {
+        const q = box.value.trim(), keys = q ? sy.searchedKeys(q, lang, 60) : []; out.textContent = ''; none.textContent = q && !keys.length ? tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') : '';
+        if (q) { out.append(grid(keys)); return; }
+        for (const f of sy.KEY_FIELDS) { const l = sy.keysOf(f, { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) }, lang); if (l.length) out.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: sy.fieldName(f, lang) }), grid(l)); }
+      };
+      box.addEventListener('input', show); p.body.append(box, none, out); p.anew = () => { box.value = ''; show(); p.body.scrollTop = 0; };
+    }).anew(); // (opened again: every sign, not the word of last time)
+  }
+  QC.signFind = openSymFind; // (for the card of what is new)
   // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
   function symFields(key, cur, go) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     varPopEl.textContent = '';
     varPopEl.classList.add('sym-fields');
+    if (!EK.box) varPopEl.append(symFindKey(true));
     for (const f of sy.KEY_FIELDS) {
       const b = el('button', { class: 'key' + (f === cur ? ' on' : ''), text: sy.fieldName(f, lang), 'aria-pressed': String(f === cur) });
       bindPress(b, () => { vibrate(); varPopEl.classList.remove('sym-fields'); closeVarPop(); go(f); });
@@ -471,11 +487,15 @@
   function buildKeypad() {
     rpnKeys = !!S.rpn && rpnAllowed();
     buildMemRow();
-    const tb = $('#toolbar');
+    const tb = $('#toolbar'), nat = !!S.natural;
     tb.textContent = '';
-    for (const d of (S.natural ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
-    tb.classList.toggle('natural', !!S.natural);
-    naturalRow = !!S.natural;
+    for (const d of (nat ? TOOLBAR_NAT : TOOLBAR)) tb.append(makeKey(d, true));
+    // ((2.5.1, D-250) above the phone's keyboard, the signs that it has on another page: ^ ( ) = √ π ÷ ×, the same keys as on the page 123 (style.css: body.kbd))
+    const signs = $('#kbdsigns') || tb.parentElement.appendChild(el('div', { id: 'kbdsigns', class: 'kbdsigns', role: 'group', 'aria-label': tr('t.symbols.22ad66', 'Symbols', '記号') })); // (the last of the keypad: the keys of the pages, hidden meanwhile, stay the first of their names)
+    signs.textContent = '';
+    for (const l of ['xʸ', '(', ')', 'a=b', '√', 'π', '÷', '×']) { const d = l === 'a=b' ? TOOLBAR.find((x) => x[0] === l) : PAGES.num.find((x) => x[0] === l); signs.append(makeKey([l, Object.assign({ cls: 'fn' }, d[1], l === 'xʸ' ? { label: '^' } : l === 'a=b' ? { label: '=' } : {})], true)); }
+    tb.classList.toggle('natural', nat);
+    naturalRow = nat;
     const tabs = $('#pages');
     tabs.textContent = '';
     for (const [id, label, name] of PAGE_TABS) {
@@ -495,14 +515,11 @@
       const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を表示'), hidden: true });
       bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
-      // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
-      const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
-      bindPress(f, () => { vibrate(); foldKeys(true); });
-      row.append(f);
-      const bar = el('button', { class: 'kb-bar', id: 'kb-bar', type: 'button', text: '⌃', hidden: true, 'aria-label': tr('t.show-the-keys.3cfd5a', 'Show the keys', 'キーを出す') });
-      bindPress(bar, () => { vibrate(); foldKeys(false); });
-      $('#keypad').insertBefore(bar, $('#keypad').firstChild);
-      bindKeySwipes();
+      // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (QC.fold); ⌃ on the thin bar brings them back
+      const f = QC.fold.button(() => QC.fold.set(true), 'kb-fold');
+      f.setAttribute('aria-controls', 'keypad'); row.append(QC.fold.grip(), f);
+      $('#keypad').insertBefore(QC.fold.bar(() => QC.fold.set(false), 'kb-bar'), $('#keypad').firstChild);
+      QC.fold.swipes($('#keypad'), '#toolbar, .pages-row, #kb-bar', () => QC.fold.on, (hide) => QC.fold.set(hide));
     }
     applyCompactKeys();
     kmBuild(); // ((2.3.0) the band of Simple, Functions and Convert, and the pages drawn (applyDualKeys))
@@ -548,64 +565,6 @@
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));
     t.classList.toggle('on', open);
-  }
-  // (1.16.2, V, the owner's wish of 11-24 21:28: more lines of the history in sight) The keys fold away, and the history
-  // takes their room: ⌄ at the end of the tabs, or a swipe down on the top of the keypad (the row of tabs and the top row of
-  // keys only: a swipe on the keys stays what it was, and not from the left and right edges, where Android has its back
-  // gesture). Folded, a thin bar with ⌃ stays under the field; ⌃, a swipe up on the bar (not from the bottom edge: the home
-  // gesture), or a tap on the input field or on the box of a line being edited brings the keys back. It works while a line
-  // is edited too. Not kept: the app opened again has its keys (a keypad that does not come back would look broken).
-  let keysFolded = false;
-  function foldKeys(on) {
-    const kp = $('#keypad');
-    if (!kp || keysFolded === !!on) return;
-    const pinned = histPinned, bar = $('#kb-bar'), f = $('#kb-fold'), had = document.activeElement;
-    keysFolded = !!on;
-    autoFolded = false; // ((1.17.1, C④) set again by autoFold when it folds them)
-    if (keysFolded) closeVarPop();
-    kp.classList.toggle('folded', keysFolded);
-    if (bar) bar.hidden = !keysFolded;
-    if (f) f.setAttribute('aria-expanded', String(!keysFolded));
-    // (the focus of a screen reader stays on the button that took the place of the one pressed)
-    if (keysFolded && had === f && bar) bar.focus({ preventScroll: true });
-    else if (!keysFolded && had === bar && f) f.focus({ preventScroll: true });
-    const keep = () => { if (histEdit && history.indexOf(histEdit.h) >= 0) revealHistLine(histEdit.h); else if (pinned) histEl.scrollTop = histEl.scrollHeight; };
-    keep(); requestAnimationFrame(keep);
-  }
-  function bindKeySwipes() {
-    const kp = $('#keypad');
-    if (!kp || kp._swipes) return;
-    kp._swipes = true;
-    let sw = null, noClick = 0;
-    const zone = (x) => !!(x && x.closest && (x.closest('#toolbar') || x.closest('.pages-row') || x.closest('#kb-bar')));
-    kp.addEventListener('pointerdown', (e) => {
-      sw = null;
-      if (!zone(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (e.clientX < 24 || e.clientX > window.innerWidth - 24) return; // (the back gesture of Android)
-      if (keysFolded && e.clientY > window.innerHeight - 32) return; // (the home gesture)
-      sw = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target, on: false };
-    }, true);
-    kp.addEventListener('pointermove', (e) => {
-      if (!sw || e.pointerId !== sw.id || sw.on) return;
-      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-      if (Math.abs(dy) > 24 && Math.abs(dy) > 1.5 * Math.abs(dx) && (keysFolded ? dy < 0 : dy > 0)) {
-        sw.on = true;
-        // (the key or tab under the finger is not pressed: its press and its repeat stop)
-        const b = sw.target.closest && sw.target.closest('button');
-        if (b) b.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: false }));
-      }
-    }, true);
-    kp.addEventListener('pointerup', (e) => {
-      if (!sw || e.pointerId !== sw.id) return;
-      const s = sw;
-      sw = null;
-      if (!s.on) return;
-      e.stopPropagation(); e.preventDefault();
-      noClick = performance.now() + 600;
-      if (Math.abs(e.clientY - s.y) > 40) { vibrate(); foldKeys(!keysFolded); }
-    }, true);
-    kp.addEventListener('pointercancel', (e) => { if (e.isTrusted && sw && e.pointerId === sw.id) sw = null; }, true);
-    kp.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function setPage(id) { kmLeave(true);
     if (dualKeys) { // ((1.17.1, C③) the functions side only; "123" is always in sight)
@@ -919,7 +878,7 @@
   function openProgKeys() {
     if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを表示しました（設定 › 詳しい設定）'), 3000); }
     while (panelStack.length) closePanel();
-    if (keysFolded) foldKeys(false);
+    QC.fold.set(false);
     setPage('prog');
   }
   // the answer to show: the result of the preview (r), or the line kept after =; written in another base than 10, it is asked again
@@ -1050,13 +1009,16 @@
       text = text.slice(0, text.length - back) + sel + text.slice(text.length - back);
       back = 0;
     }
-    text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
+    // ((2.5.0) a fraction after a number, or after brackets: that is its upper part, the caret in the lower one)
+    const top = text === FRACTION && s === e ? QalcCore.typed.fractionTop(v.slice(0, s), commaMode) : null, s0 = s;
+    if (top) { s = top.from; text = top.text + '/(□)'; }
+    else text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
     const pos = s + text.length - (back || 0);
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
-    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
+    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s: s0, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -1164,9 +1126,10 @@
     }
     ML.sync = true;
     try {
-      QC.textbook.set(ML.el, ok ? tex : '');
-      if (ok && tex) { try { ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true)); } catch (e) { ok = false; } }
-    } finally { ML.sync = false; }
+      QC.textbook.set(ML.el, ok ? tex : ''); // (more than 128 levels deep: MathLive throws, and the expression stays in the field; it was left out of the math-field, and the next key took its place)
+      if (ok && tex) ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true));
+    } catch (e) { ok = false; }
+    ML.sync = false;
     if (ML.plain && ok) ML.typed = t; ML.bad = ''; mlPlain(!ok);
     if (ok && tex) for (const c of t.includes('□') ? ['moveToMathfieldStart', 'moveToNextPlaceholder'] : ['moveToMathfieldEnd']) ML.el.executeCommand(c); ML.seen = ML.el.getValue('latex'); ML.drawn = ok && !t.includes('□') ? t : null; // (and in sight)
     mlWords();
@@ -1202,7 +1165,7 @@
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
-    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', over = text === FRACTION && ML.el.selectionIsCollapsed && /[\d)!}]\s*$/.test(ML.el.getValue(0, ML.el.position, 'latex')), tex = on ? null : over ? '\\frac{#@}{#?}' : QC.textbook.tex(text, back, mlDrawn, commaMode);
     if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
     if (tex === null) { const v = exprEl.value; mlText(on ? String(text) : from + (from ? String(text).trimStart() : QalcCore.typed.keyBeside(v, String(text).trimStart()))); if (on) ML.text = exprEl.value; put(); if (ML.plain && !from) insert.done = { f: exprEl, now: exprEl.value, at: exprEl.selectionStart, to: exprEl.selectionEnd, was: v, s: v.length, e: v.length }; return; /* (ans and the key mod: ans mod, not ansmod; and ⌫ takes the key back in one press on one line too: DK02) */ } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
@@ -1299,6 +1262,9 @@
         if (f === editTarget && (boxSelected(f) || (s === v.length && e === v.length)) && formMove(f, 'next')) break;
         CF.navSel = null;
         if (naturalMove(1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
+        // ((2.5.0) nothing but brackets and a sign up to the next box to fill in: that box, (12)/(□))
+        const box = /^[)\]\s/^×÷·,;(]*□/.exec(v.slice(e));
+        if (box) { f.setSelectionRange(e + box[0].length - 1, e + box[0].length); if (f === exprEl) { updateSuggest(false); updateNextBox(); } break; }
         let p = e;
         if (s === e && p < v.length) p += /[\uD800-\uDBFF]/.test(v[p]) && p + 1 < v.length ? 2 : 1;
         f.setSelectionRange(p, p);
@@ -1414,7 +1380,6 @@
     exprChanged(true);
   });
   exprEl.addEventListener('focus', () => { liveCellOff(false); updateToolbar(); }); // (1.16.2, E2: the caret in the field again)
-  exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
   // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
   // (no click then))
   exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)

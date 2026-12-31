@@ -1,3 +1,19 @@
+  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers, equations, comparisons, matrices or
+  // results that cannot be inserted. "+ C" of an indefinite integral is left out.
+  function functionOfX(h) {
+    if (h.cmp || h.cut) return null;
+    let t = insertText(h);
+    if (t === null || t.length > 2000 || /[[\]=<>≤≥≠]/.test(t) || / (?:or|and) /.test(t)) return null;
+    if (outerParens(t)) t = t.slice(1, -1);
+    t = t.replace(/\s*\+\s*C$/, '');
+    return hasX(t) ? t : null; // 3x and x³ count, x2 is another name
+  }
+  // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
+  function outerParens(t) {
+    if (t[0] !== '(' || t[t.length - 1] !== ')') return false;
+    for (let i = 0, d = 0; i < t.length; i++) if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1;
+    return false;
+  }
   // ------------------------------------------------- next steps and details (1.15.0)
   // The owner's design of 11-23 10:46. Under the newest answer, a row of buttons for what is often done next with it
   // (setting "Suggest the next steps", on at first): by the kind of the answer, at most 6, in a row that scrolls
@@ -415,7 +431,7 @@
     let mathOk = false;
     try { if (window.QMath) mathOk = QalcCore.symbols.inLine(h, () => QMath.render(m, normalizeExpr(disp), { richOnly: true })); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
-    const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
+    const exDiv = el('div', { class: 'wv-expr', text: seenExpr(expr, hh0 && hh0.tool) });
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
@@ -593,8 +609,9 @@
     const sh = $('#sheet');
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
-    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
+    const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(seenExpr(h.expr, h.tool), 160) }), el('div', { class: 'dt-res' }));
     showResult(head.lastChild, QC.seen.line(h), h.msgs);
+    for (const m of h.msgs || []) { const old = QC.give.oldRates(m, true); if (old) head.append(el('div', { class: 'h-msg warning' }, old)); } // (K-7)
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => detailGen.end(seq));
