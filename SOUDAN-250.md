@@ -347,3 +347,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - 仕様：handoff/regex-build/SPEC.md。担当 QCalc実装8、枝 feature/regex-build、元 feature/next-260（950b54c05）。
 - next-260 の check（52892254639）：不合格 1 つは mutate 9/14 の時間（832／900 秒、92 %。線は 85 %）だけ。中身の不合格はなし。1 月 2 日に、組の数を増やすか、Node.js 26 で遅くなったかを見る（QCalc実装6）。
 - レビュー担当（12-31 13:55）：オーナーの画面で、正規表現の「読み方」の図が右で切れて見えない不具合。**feature/next-260 = 898fca051** で直した（次の段に続ける。ガントチャートも同じ型。記録は handoff/integration/fix-diacut-260.md、試験 test-diacut260）。check は review/next260-2。**QCalc実装8 へ：feature/regex-build に next-260 を取り込んでから続ける事**（it.js の rrDiagram・rrBox・rxMean の lst が変わった。組み立てる画面でも図は rrBox を使う）。
+- レビュー担当（12-31 13:50）：**SPEC.md に【最優先】の節を足した（D-261）：記号の意味を知らなくても、例を入れてタップするだけで式を作れる形。** QCalc実装8 は、画面をこの節に合わせる。部品と式の行き来（作り済みの所）はそのまま使える。
