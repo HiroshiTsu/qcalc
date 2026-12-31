@@ -199,7 +199,9 @@ const SHOTS = {
     await home(page);
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.ptab, .pages button')).find((x) => /解析|Calculus|Analysis|Análisis|Analyse|해석|미적분|微積分|Kalkül|Cálculo|Calcul|Analisi|Kalkulus/.test(x.textContent)); if (b) b.click(); }); await sleep(500);
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '∫'); if (k) k.click(); }); await sleep(1200);
-    await page.keyboard.type('x^2'); await sleep(1500);
+    await page.keyboard.type('x^2'); await until(page, () => Array.from(document.querySelectorAll('.katex-html')).some((x) => x.getClientRects().length && /x3.*C/.test(x.textContent.replace(/[^\w]/g, ''))), 'the antiderivative'); await sleep(1200);
+    // ((2.5.1) the whole integral with both of its limits: once the answer came the form had scrolled to it in some languages, and not in others)
+    await page.evaluate(() => { for (let e = document.querySelector('input:focus, textarea:focus'); e; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && e.scrollTop) e.scrollTop = 0; }); await sleep(300);
   },
   // ((2.0.0, group 6) the photos of 2.0: the index of IT math, the login screen as a finite automaton (a work example), the STEP plate
   // in the CAD tool with the wall of its big hole measured, and AR measuring with a box measured (the result as the AR screen gives it)
