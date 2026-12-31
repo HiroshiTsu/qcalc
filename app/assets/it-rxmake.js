@@ -16,7 +16,8 @@
     const quoted = (t) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(t));
     const some = (l) => l.map(quoted).join(T('t.x.d3bc9a', ', ', '、'));
     // the words of a part here: a text is "always" that text
-    const plain = (s0, nums) => { const c = R.core(s0), s = c.s; if (s.k === 'fixed' && s.q.max === 1) return TF('t.always.1e4e9a', 'always {0}', 'いつも{0}', quoted(s.p.text)) + (c.may ? T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : ''); return c.out !== s ? TF('t.may-be-missing.767c71', '{0} (may be missing)', '{0}（なくてもよい）', words(s, nums)) : words(s, nums); };
+    const CAP = (s) => R.isCap(s.open);
+    const plain = (s0, nums) => { const c = R.core(s0), s = c.s; if (s.k === 'fixed' && s.q.max === 1 && !s.ci && !CAP(s)) return TF('t.always.1e4e9a', 'always {0}', 'いつも{0}', quoted(s.p.text)) + (c.may ? T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : ''); return c.out !== s ? TF('t.may-be-missing.767c71', '{0} (may be missing)', '{0}（なくてもよい）', words(s, nums)) : words(s, nums); };
 
     const wayBox = el('div', { class: 'it-ex rxm-ways', role: 'radiogroup', 'aria-label': T('t.how-do-you-want-to-make-it.6b493e', 'How do you want to make it?', 'どうやって作りますか？') }), inBox = el('div', { class: 'rxm-in' });
     const boxBox = el('div', { class: 'rxm-boxes' }), sayBox = el('div', { class: 'rxm-told', role: 'status' }), qBox = el('div', { class: 'rxm-q' }), askBox = el('div', { class: 'rxm-ask' });
@@ -29,7 +30,7 @@
       return el('div', { class: 'rxm-line' }, el('span', { class: 'rxm-lab', text: label }), el('div', { class: 'rxm-lr' }, inp, tap('btn', btn, go)));
     };
     // the list a new part goes into: the top one, or that of a group or of one of the forms ({ id, alt })
-    const listAt = (x, at) => { if (!at || at === 'top') return x.segs; const r = R.find(x.segs, at.id); if (!r) return null; const s = R.core(r.s).s; return s.alts ? s.alts[at.alt] : s.inner; };
+    const listAt = (x, at) => { if (!at || at === 'top' || at.top) return x.segs; const r = R.find(x.segs, at.id); if (!r) return null; const s = R.core(r.s).s; return s.alts ? s.alts[at.alt] : s.inner; };
     const parentOf = (segs, id, up) => { for (const s of segs) { if (s.id === id) return up || null; const ls = s.inner ? [s.inner] : s.alts || []; for (let j = 0; j < ls.length; j++) { const p = parentOf(ls[j], id, { id: s.id, alt: j }); if (p) return p; } } return undefined; };
     const m = () => ctx.model(), segsNow = () => (m() ? m().segs : []);
     const cond = () => { const x = m(); return x && x.segs.length ? R.condOf(R.write(x)) : null; };
@@ -109,9 +110,9 @@
     function row(l, p, real, col, nums) {
       const box = el('div', { class: 'rxm-row' }), cl = ctx.color();
       l.forEach((s, i) => {
-        const j = col >= 0 ? i : cl[s.id], t = p && p[i] ? p[i] : s.k === 'raw' ? '' : R.some(s) || '', cap = s.bad ? T('t.not-filled-in-yet.37df4a', 'not filled in yet', 'まだ入れていません') : plain(s, nums);
+        const j = col >= 0 ? i : cl[s.id], t = p && p[i] ? p[i] : s.k === 'raw' ? '' : (R.anew(), R.some(s)) || '', cap = s.bad ? T('t.not-filled-in-yet.37df4a', 'not filled in yet', 'まだ入れていません') : plain(s, nums);
         const b = tap('rxm-box' + (j === undefined ? '' : ' rr-chip rr-p' + j % 8) + (sel === s.id ? ' on' : '') + (mark.indexOf(s.id) >= 0 ? ' new' : ''), '', () => pick(s.id), { 'aria-label': (t ? quoted(t) + ', ' : '') + cap, 'aria-expanded': String(sel === s.id), 'data-id': String(s.id) });
-        b.append(el('span', { class: 'rxm-t' + (real ? '' : ' made'), text: t ? seen(t) : '…' }), el('span', { class: 'rxm-c', text: cap }));
+        b.append(el('span', { class: 'rxm-t' + (real ? '' : ' made'), text: t ? seen(t) : R.takesNothing(s) ? '◇' : '…' }), el('span', { class: 'rxm-c', text: cap }));
         box.append(b);
       });
       return box;
@@ -133,12 +134,19 @@
       const put = (n, keepQ) => one((h) => { const c2 = R.core(h.s), q = c2.s.q; if (keepQ) R.change(n, { q: { min: q.min, max: q.max, lazy: q.lazy } }); if (c2.out === c2.s) { n.id = h.s.id; h.list[h.i] = n; } else c2.out.inner[0] = n; });
       // (a change from a field: the boxes and the answer are drawn anew, the questions stay with the caret in them)
       const typed = (f, bad) => { why.textContent = bad || ''; ctx.edit((x) => { const s2 = R.core(R.find(x.segs, sel).s).s; if (bad) s2.bad = true; else f(s2); }, 'typed'); };
-      const units = { digit: 1, letter: 1, alnum: 1, ja: 1, any: 1, oneof: 1, notof: 1, space: 1, group: 1 };
-      if (s.k === 'raw' || s.k === 'group' || s.k === 'or') {
+      const units = { digit: 1, letter: 1, alnum: 1, ja: 1, any: 1, oneof: 1, notof: 1, space: 1, group: 1, prop: 1, set: 1, code: 1, nl: 1, date: 1, bref: 1, atom: 1, or: 1, words: 1, range: 1 };
+      const path = pathOf(segsNow(), sel);
+      if (path && path.length) box.append(el('div', { class: 'it-ex rxm-path', role: 'navigation', 'aria-label': T('t.where-this-box-is.8747e4', 'Where this box is', 'この箱のある所') }, tap('chip', T('t.the-whole.a589c0', 'The whole', '全体'), () => { sel = null; drawBoxes(); }), ...path.map((x) => tap('chip', '› ' + x.t, () => { sel = x.id; drawBoxes(); }))));
+      if (!ctx.BASIC[s.k] || s.k === 'group' || s.k === 'or') {
         box.append(el('div', { class: 'rxm-qt', text: words(s, R.numbers(m())) }));
-        if (s.k === 'raw') box.append(el('div', { class: 'it-note', text: T('t.this-box-is-kept-as-it-was.fe1274', 'This box is kept as it was written.', 'この箱は、書いてあったまま残します。') }));
-        const ls = s.k === 'group' ? [s.inner] : s.alts || [], nums = R.numbers(m());
-        ls.forEach((l, j) => { if (ls.length > 1) box.append(el('div', { class: 'rxm-form', text: TF('t.form.3b1473', 'Form {0}', '形 {0}', j + 1) })); if (l.length) box.append(row(l, null, true, 0, nums)); if (s.k !== 'raw') box.append(el('div', { class: 'it-ex' }, tap('chip rxm-inadd', '＋ ' + T('t.add-inside.39ad76', 'Add inside', 'この中に足す'), () => { adding = { id: hit.s.id, alt: j }; sel = null; drawBoxes(); }))); });
+        more1(s, box, one, typed, chips);
+        const ls = s.inner ? [s.inner] : s.alts || [], nums = R.numbers(m());
+        ls.forEach((l, j) => {
+          if (ls.length > 1) box.append(el('div', { class: 'rxm-form', text: TF('t.form.3b1473', 'Form {0}', '形 {0}', j + 1) }));
+          if (l.length) box.append(row(l, null, true, 0, nums));
+          box.append(el('div', { class: 'it-ex' }, tap('chip rxm-inadd', '＋ ' + T('t.add-inside.39ad76', 'Add inside', 'この中に足す'), () => { adding = { id: hit.s.id, alt: j }; sel = null; drawBoxes(); }),
+            ...(ls.length > 2 ? [tap('chip', T('t.take-this-form-out.73572a', 'Take this form out', 'この形を消す'), () => one((h) => { R.core(h.s).s.alts.splice(j, 1); }))] : []), ...(ls.length > 1 && j > 0 ? [tap('chip', T('t.try-this-form-first.77d641', 'Try this form first', 'この形を先に試す'), () => one((h) => { const a = R.core(h.s).s.alts; a.splice(j - 1, 0, a.splice(j, 1)[0]); }))] : [])));
+        });
         if (s.k === 'or') box.append(tap('chip', '＋ ' + T('t.add-a-form.981af2', 'Add a form', '形を足す'), () => { if (one((h) => { R.core(h.s).s.alts.push([]); })) { adding = { id: hit.s.id, alt: s.alts.length }; sel = null; drawBoxes(); } }));
       } else {
         const L = [], uniq = Array.from(new Set(seenT)), isD = /^[0-9]+$/.test(last || R.some(s) || ''), isA = /^[A-Za-z]+$/.test(last || R.some(s) || ''), isJ = Array.from(last).length > 0 && Array.from(last).every((x) => /[hkj]/.test(R.kindOf(x) || ''));
@@ -154,9 +162,9 @@
         L.push(['any', T('t.anything.8867c8', 'anything', '何でもよい')]);
         box.append(chips(T('t.what-goes-in-here.4a9cc1', 'What goes in here?', 'ここに入るのは？'), L, s.k, (k) => {
           if (k === s.k) return;
-          const cnt = units[k] && units[s.k];
+          const cnt = units[k] && units[s.k] && !/^(?:words|range)$/.test(k + s.k);
           const n0 = last ? len(last) : 1, n = k === 'fixed' ? R.make('fixed', { text: last || R.some(s) || '-' }) : k === 'words' ? R.make('words', { list: uniq.length ? uniq : ['jpg', 'png'] }) : k === 'oneof' ? R.make('oneof', { chars: R.toField(Array.from(last || '-').map((x) => [x.codePointAt(0), x.codePointAt(0)])) || '-' }) : k === 'range' ? rangeFor(uniq) : k === 'letter' || k === 'alnum' ? R.make(k, { how: /[a-z]/.test(uniq.join('')) ? (/[A-Z]/.test(uniq.join('')) ? 'both' : 'low') : /[A-Z]/.test(uniq.join('')) ? 'up' : 'both' }) : R.make(k, JSON.parse(JSON.stringify(START[k] || {})));
-          if (!cnt && units[k] && n0 > 1) R.change(n, { q: { min: Math.min(...uniq.map(len), n0), max: Math.max(...uniq.map(len), n0) } });
+          if (!cnt && units[k] && !/^(?:words|range)$/.test(k) && n0 > 1) R.change(n, { q: { min: Math.min(...uniq.map(len), n0), max: Math.max(...uniq.map(len), n0) } });
           put(n, cnt);
         }));
         if (s.k === 'fixed') box.append(field1(T('t.text.c3328c', 'Text', '文字'), s.p.text, (v) => typed((x) => R.change(x, { p: { text: v } }), v ? '' : T('t.type-the-text.415539', 'Type the text', '文字を入れてください'))));
@@ -171,7 +179,8 @@
         }
       }
       {
-        if (units[s.k]) {
+        // (words, a range: how many only when it is asked for)
+        if (units[s.k] && (!/^(?:words|range|or|date|bref)$/.test(s.k) || s.q.src && !c.may || nm === sel)) {
           const q = s.q, own = c.may && c.out === s, a = own ? 1 : q.min, on = q.max === Infinity ? 'inf' : nm === sel || a !== q.max ? 'nm' : 'n';
           const cs = seenT.map(len), lo = cs.length ? Math.min(...cs) : a, hi = cs.length ? Math.max(...cs) : a;
           const setQ = (min, max) => one((h) => { const x = R.core(h.s), may = x.may && x.out === x.s; if (may && !(min === 1 && max === 1)) { R.setMay(h.list, h.i, false); R.change(h.list[h.i], { q: { min, max } }); R.setMay(h.list, h.i, true); } else if (!may) R.change(x.s, { q: { min, max } }); });
@@ -184,12 +193,69 @@
           if (!own && on === 'nm') box.append(el('div', { class: 'rxm-ns' }, nField(T('t.at-least.2233bf', 'At least', '少なくとも'), v.a, (x) => { v.a = x; upd(); }), nField(T('t.at-most.b7ff6c', 'At most', '多くても'), v.b, (x) => { v.b = x; upd(); })));
         }
       }
-      if (s.k !== 'raw' && (c.may || c.out === s && (s.q.min === 1 && s.q.max === 1 || units[s.k]))) box.append(chips(T('t.may-it-be-missing.c712e7', 'May it be missing?', 'なくてもよい？'), [['no', T('t.no-always-there.ba7788', 'no, always there', 'いいえ、いつもある')], ['yes', T('t.yes.fb360f', 'yes', 'はい')]], c.may ? 'yes' : 'no', (k) => one((h) => { R.setMay(h.list, h.i, k === 'yes'); })));
-      const oth = R.others(hit.s, seenT), up = parentOf(segsNow(), sel);
+      if (s.k !== 'raw' && !R.takesNothing(s) && (c.may || c.out === s && (s.q.min === 1 && s.q.max === 1 || units[s.k]))) box.append(chips(T('t.may-it-be-missing.c712e7', 'May it be missing?', 'なくてもよい？'), [['no', T('t.no-always-there.ba7788', 'no, always there', 'いいえ、いつもある')], ['yes', T('t.yes.fb360f', 'yes', 'はい')]], c.may ? 'yes' : 'no', (k) => one((h) => { R.setMay(h.list, h.i, k === 'yes'); })));
+      box.append(deeper(hit, c, one));
+      const oth = ctx.BASIC[s.k] && s.k !== 'group' && s.k !== 'or' ? R.others(hit.s, seenT) : [], up = parentOf(segsNow(), sel);
       if (oth.length && !hit.s.bad) box.append(el('div', { class: 'rxm-also', text: TF('t.here-would-match-too.7951bc', 'Here {0} would match too.', 'ここには{0}も合います。', some(oth)) }));
-      box.append(why, el('div', { class: 'it-ex rxm-acts' }, ...(way === 'ask' ? [tap('chip', '＋ ' + T('t.next-part.3c6e0c', 'Next part', '次の部品'), () => { adding = up || 'top'; sel = null; drawBoxes(); })] : []), ...(up ? [tap('chip rxm-up', '← ' + T('t.back-to-the-group.bdd8e2', 'Back to the group', 'まとまりに戻る'), () => { sel = up.id; drawBoxes(); })] : []), tap('chip', way === 'ask' ? T('t.that-is-all.5f3b1f', 'That is all', 'これで終わり') : T('t.close.bbfa77', 'Close', '閉じる'), () => { sel = null; drawBoxes(); }), tap('chip', T('t.take-this-box-out.b4519f', 'Take this box out', 'この箱を消す'), () => { const id = sel; sel = null; ctx.edit((x) => { const r = R.find(x.segs, id); r.list.splice(r.i, 1); }); })));
+      box.append(why, el('div', { class: 'it-ex rxm-acts' }, ...(way === 'ask' ? [tap('chip', '＋ ' + T('t.next-part.3c6e0c', 'Next part', '次の部品'), () => { adding = up || 'top'; sel = null; drawBoxes(); })] : []), ...(up ? [tap('chip rxm-up', '← ' + T('t.back-to-the-group.bdd8e2', 'Back to the group', 'まとまりに戻る'), () => { sel = up.id; drawBoxes(); })] : []), tap('chip', way === 'ask' ? T('t.that-is-all.5f3b1f', 'That is all', 'これで終わり') : T('t.close.bbfa77', 'Close', '閉じる'), () => { sel = null; drawBoxes(); }), ...ops(hit, sel), tap('chip', T('t.take-this-box-out.b4519f', 'Take this box out', 'この箱を消す'), () => { const id = sel; sel = null; ctx.edit((x) => { const r = R.find(x.segs, id); r.list.splice(r.i, 1); }); })));
       qBox.append(box);
     }
+    // the way in: the boxes around this one
+    function pathOf(segs, id) { for (const s of segs) { if (s.id === id) return []; for (const l of s.inner ? [s.inner] : s.alts || []) { const p = pathOf(l, id); if (p) return [{ id: s.id, t: s.k === 'look' ? T('t.condition.2f4979', 'Condition', '条件') : s.k === 'or' ? T('t.forms.4bec95', 'Forms', '形') : T('t.group.171a06', 'Group', 'まとまり') }].concat(p); } } return null; }
+    // move, copy, put in between, join with the next, take the group apart
+    function ops(hit, id) {
+      const L = hit.list, i = hit.i, s = hit.s, go = (f) => ctx.edit((x) => { const r = R.find(x.segs, id); return f(r.list, r.i, r.s); });
+      const ins = (d) => { const p = parentOf(segsNow(), id) || 'top'; adding = Object.assign({}, p === 'top' ? { top: true } : p, { pos: i + d }); sel = null; drawBoxes(); };
+      const flat = s.k === 'group' && !CAP(s) && !s.p.flags && s.q.min === 1 && s.q.max === 1;
+      const l = [tap('chip', '←', () => go((a, k, x) => { a.splice(k, 1); a.splice(k - 1, 0, x); }), { 'aria-label': T('t.move-it-before.d40e96', 'Move it before', '前へ動かす'), disabled: i === 0 }), tap('chip', '→', () => go((a, k, x) => { a.splice(k, 1); a.splice(k + 1, 0, x); }), { 'aria-label': T('t.move-it-after.13a78c', 'Move it after', '後ろへ動かす'), disabled: i === L.length - 1 }),
+        tap('chip', T('t.put-one-before.13d39c', 'Put one before', 'この前に足す'), () => ins(0)), tap('chip', T('t.put-one-after.cca7a0', 'Put one after', 'この後ろに足す'), () => ins(1)), tap('chip', T('t.copy-this-box.a1b022', 'Copy this box', '写す'), () => go((a, k, x) => { const y = R.clone({ lead: '', trail: '', segs: [x] }).segs; R.renew(y); a.splice(k + 1, 0, y[0]); }))];
+      if (i < L.length - 1) l.push(tap('chip rxm-join', T('t.join-with-the-next.74b43e', 'Join with the next', '次の箱とまとめる'), () => go((a, k, x) => { const n = a.splice(k + 1, 1)[0]; if (x.k === 'group' && !CAP(x) && !x.p.flags && x.open && x.q.min === 1 && x.q.max === 1) x.inner.push(n); else { const g = R.make('group', { inner: [x, n] }); a[k] = g; sel = g.id; } })));
+      if (flat) l.push(tap('chip rxm-apart', T('t.take-the-group-apart.0b4e63', 'Take the group apart', 'まとまりをばらす'), () => { sel = null; go((a, k, x) => { a.splice(k, 1, ...x.inner); }); }));
+      else if (s.k !== 'group' && !R.takesNothing(s)) l.push(tap('chip rxm-wrap', T('t.make-it-a-group.f15ecd', 'Make it a group', 'まとまりにする'), () => go((a, k, x) => { const g = R.make('group', { inner: [x] }); a[k] = g; sel = g.id; })));
+      return [el('details', { class: 'it-fold rxm-ops' }, el('summary', { text: T('t.move-add-join.d784a3', 'Move, add, join', '動かす・足す・まとめる') }), el('div', { class: 'it-ex' }, ...l))];
+    }
+    // what is asked for less often: taken out and named, as short as can be, capital and small letters here
+    function deeper(hit, c, one) {
+      const s = c.s, l = [];
+      if (/^(?:group|words|range|or)$/.test(s.k) && s.open !== '' || s.k === 'words') {
+        const cap = CAP(s), f = s.p.flags ? s.open.slice(2, -1).split('-') : null;
+        if (!s.p.flags) {
+          l.push(chips(T('t.take-this-out-to-put-it.51ef31', 'Take this out (to put it elsewhere, or to ask for it again)?', 'ここを取り出す？（並べ替えたり、同じ物をもう一度求めたりできます）'), [['no', T('t.no.fd1286', 'no', 'いいえ')], ['yes', T('t.yes.fb360f', 'yes', 'はい')]], cap ? 'yes' : 'no', (k) => one((h) => { R.change(R.core(h.s).s, { open: k === 'yes' ? '(' : '(?:' }); })));
+          if (cap) { const e = el('div', { class: 'rxb-why', role: 'alert' }); l.push(field1(T('t.its-name-letters-not-needed.c51650', 'Its name (letters, not needed)', '名前（英字。なくてもよい）'), R.nameOf(s.open), (v) => { const x = v.trim(), ok = x === '' || /^[A-Za-z_]\w*$/.test(x); e.textContent = ok ? '' : T('t.a-name-is-letters-digits-and.c3eca3', 'A name is letters, digits and _, a letter first', '名前は英字・数字・_ で、英字から始めてください'); if (ok) ctx.edit((y) => { R.change(R.core(R.find(y.segs, sel).s).s, { open: x ? '(?<' + x + '>' : '(' }); }, 'typed'); }), e); } // regex-ok: the name of a group
+        }
+        if (s.k === 'group' && !cap) { const on = f ? f[0] : ''; l.push(chips(T('t.capital-and-small-letters-in.817812', 'Capital and small letters in here', 'この中の大文字と小文字'), [['no', T('t.as-written.ee13bb', 'as written', '書いたとおり')], ['i', T('t.the-same.f35b07', 'the same', '区別しない')]], /i/.test(on) ? 'i' : 'no', (k) => one((h) => { const x = R.core(h.s).s, o = on.replace('i', '') + (k === 'i' ? 'i' : ''); x.open = o || f && f[1] ? '(?' + o + (f && f[1] ? '-' + f[1] : '') + ':' : '(?:'; x.p.flags = x.open !== '(?:'; }))); }
+      }
+      if (s.q.src && s.q.min !== s.q.max) l.push(chips(T('t.when-more-than-one-length-is.515071', 'When more than one length is possible', 'いくつかの長さがあり得る時'), [['long', T('t.as-long-as-can-be.b52ddb', 'as long as can be', 'できるだけ長く')], ['lazy', T('t.as-short-as-can-be.7f8fba', 'as short as can be', 'できるだけ短く')], ['poss', T('t.long-and-never-given-back.d18c05', 'long, and never given back (faster)', '長く取って戻さない（速くするため）')]], s.q.poss ? 'poss' : s.q.lazy ? 'lazy' : 'long', (k) => one((h) => { R.change(R.core(h.s).s, { q: { lazy: k === 'lazy', poss: k === 'poss' } }); })));
+      if (/^(?:words|range|or|date|bref)$/.test(s.k) && !s.q.src) l.push(tap('chip', T('t.ask-for-it-more-than-once.8ecd9f', 'Ask for it more than once', '何回もくり返す'), () => { nm = sel; one((h) => { R.change(R.core(h.s).s, { q: { min: 1, max: 2 } }); }); }));
+      if (!l.length) return '';
+      const d = el('details', { class: 'it-fold rxm-deep' }, el('summary', { text: T('t.more-settings.bd657c', 'More settings', 'もっと細かい設定') }), ...l);
+      d.open = deepOpen; d.addEventListener('toggle', () => { deepOpen = d.open; });
+      return d;
+    }
+    let deepOpen = false;
+    // the questions of the kinds that are chosen under "More"
+    function more1(s, box, one, typed, chips) {
+      const p = s.p, set = (o) => one((h) => { R.change(R.core(h.s).s, { p: o }); });
+      if (s.k === 'place') box.append(chips(T('t.which-place.2d284f', 'Which place?', 'どの場所？'), PLACES(), p.w, (w) => one((h) => { h.list[h.i] = Object.assign(R.make('place', { w }), { id: h.s.id }); })));
+      if (s.k === 'look') box.append(chips(T('t.where.3764ad', 'Where?', 'どこを見る？'), [['b', T('t.just-before-here.929ff1', 'just before here', 'すぐ前')], ['a', T('t.from-here-on.82230c', 'from here on', 'ここから後ろ')]], p.behind ? 'b' : 'a', (k) => set({ behind: k === 'b' })), chips(T('t.it-must.38bd4f', 'It must …', '条件は？'), [['y', T('t.be-there.bf22bf', 'be there', 'ある所だけ')], ['n', T('t.not-be-there.30a457', 'not be there', 'ない所だけ')]], p.neg ? 'n' : 'y', (k) => set({ neg: k === 'n' })), el('div', { class: 'it-note', text: T('t.this-is-only-looked-at-it-is.4e2ed7', 'This is only looked at: it is not part of what is found.', 'ここは見て確かめるだけで、見つけた物には入りません。') }));
+      if (s.k === 'atom') box.append(el('div', { class: 'it-note', text: T('t.what-is-read-here-is-not.51d303', 'What is read here is not read again in a shorter way when what follows does not match. It makes the search faster; some strings no longer match.', '後ろが合わなくても、ここを短く読み直しません。速くなりますが、合わなくなる文字列があります。') }), tap('chip', T('t.read-again-as-usual.103782', 'Read again as usual', 'ふつうに読み直す'), () => one((h) => { h.list[h.i] = Object.assign(R.make('group', { inner: h.s.inner }, h.s.q), { id: h.s.id }); })));
+      if (s.k === 'bref') { const nums = R.numbers(m()), l = []; R.each(segsNow(), (x) => { if (CAP(x)) l.push([String(x.id), TF('t.no.cada8f', 'no. {0}: {1}', '{0} 番目：{1}', nums[x.id], words(x, nums))]); }); box.append(chips(T('t.the-same-as-which.738cfe', 'The same as which?', 'どれと同じ？'), l, String(p.key), (k) => one((h) => { const x = R.core(h.s).s; x.p = Object.assign({}, x.p, { key: k, name: '', g: 0 }); x.base = ''; }))); }
+      if (s.k === 'flags') for (const [f, t] of [['i', T('t.capital-and-small-letters.6cf98c', 'Capital and small letters are the same', '大文字と小文字を区別しない')], ['s', T('t.any-character-takes-a-new.4517da', '“Any character” takes a new line too', '「何でも」に改行も入れる')], ['m', T('t.start-and-end-are-those-of.778eea', 'Start and end are those of each line', '最初と最後を、行ごとに見る')]]) { const on = p.on.indexOf(f) >= 0; box.append(check(t, on, (v) => one((h) => { const x = h.s.p, o = x.on.replace(f, '') + (v ? f : ''), off = x.off.replace(f, '') + (v || !on ? '' : ''); if (!o && !off) h.list.splice(h.i, 1); else R.change(h.s, { p: { on: o, off } }); }))); }
+      if (s.k === 'note' || s.k === 'quote') box.append(field1(T('t.text.c3328c', 'Text', '文字'), p.text, (v) => typed((x) => R.change(x, { p: { text: v } }), v || s.k === 'note' ? '' : T('t.type-the-text.415539', 'Type the text', '文字を入れてください'))));
+      if (s.k === 'date') box.append(chips(T('t.in-which-order.76a716', 'In which order?', 'どの順？'), [['ymd', dateText('ymd', p.sep)], ['dmy', dateText('dmy', p.sep)], ['mdy', dateText('mdy', p.sep)], ['md', dateText('md', p.sep)], ['dm', dateText('dm', p.sep)]], p.order, (order) => set({ order })), chips(T('t.between-them.e83b55', 'Between them', '間の文字'), [['-', '-'], ['/', '/'], ['.', '.'], [' ', T('t.a-space.352988', 'a space', '空白')], ['', T('t.nothing.0feca7', 'nothing', '何もない')]], p.sep, (sep) => set({ sep })), chips(T('t.a-0-before-a-small-number.a6e351', 'A 0 before a small number?', '小さい数の前に 0 を付ける？'), [['pad', T('t.always-01.a84de0', 'always: 01', 'いつも付ける：01')], ['opt', T('t.either.fa98d8', 'either', 'どちらでも')]], p.zero, (zero) => set({ zero })), chips(T('t.february-29.7d5452', 'February 29', '2 月 29 日'), [['y', T('t.only-in-leap-years.6914fd', 'only in leap years', 'うるう年だけ')], ['n', T('t.in-any-year.af6c72', 'in any year', '毎年よい')]], p.leap ? 'y' : 'n', (k) => set({ leap: k === 'y' })));
+      if (s.k === 'prop') { const cur = R.propName(p.name), l = R.propList().map((x) => x.slice()); if (!l.some((x) => x[0] === cur)) l.push([cur, cur]); box.append(pickOne(T('t.which-characters.30ed25', 'Which characters?', 'どの文字？'), l, cur, (name) => set({ name })), check(T('t.all-but-these.c54ddb', 'all but these', 'これ以外'), p.neg, (v) => set({ neg: v }))); }
+      if (s.k === 'set') {
+        box.append(field1(T('t.characters.b6f59f', 'Characters', '文字'), p.chars, (v) => typed((x) => R.change(x, { p: { chars: v, codes: undefined } }), v || (p.cls || []).length ? '' : T('t.type-the-characters.cd9f5a', 'Type the characters', '文字を入れてください'))));
+        const on = p.cls || [], l = R.classList().concat(on.filter((c) => !R.classList().some((x) => x[0] === c)).map((c) => [c, R.classWords(c)]), R.propList().slice(0, 10).map((x) => ['\\p{' + x[0] + '}', x[1]]).filter((x) => on.indexOf(x[0]) < 0));
+        box.append(el('div', { class: 'rxm-qt', text: T('t.and-these-kinds.0a6200', 'And these kinds', 'それと、この種類') }), el('div', { class: 'it-ex' }, ...l.map(([c, t]) => { const y = on.indexOf(c) >= 0; return tap('chip' + (y ? ' on' : ''), t, () => { const n = y ? on.filter((x) => x !== c) : on.concat(c); if (n.length || p.chars) set({ cls: n }); }, { 'aria-pressed': String(y) }); })), check(T('t.all-but-these.c54ddb', 'all but these', 'これ以外'), p.neg, (v) => set({ neg: v })));
+      }
+      if (s.k === 'code') box.append(chips(T('t.which-character.f576f1', 'Which character?', 'どの文字？'), [['10', T('t.a-new-line.5edf57', 'a new line', '改行')], ['9', T('t.a-tab.88bc4c', 'a tab', 'タブ')], ['13', T('t.a-return-cr.37573f', 'a return (CR)', '復帰（CR）')], ['160', T('t.a-space-that-does-not-break.ea62e6', 'a space that does not break', '改行しない空白')], ['12288', T('t.a-full-width-space.e9916d', 'a full-width space', '全角の空白')]], String(p.cp), (k) => set({ cp: whole(k) })), field1(T('t.or-its-number-base-16-as.87e917', 'Or its number (base 16, as 3042)', '番号で（16 進。例：3042）'), p.cp.toString(16).toUpperCase(), (v) => { const x = v.trim().replace(/^U\+/i, ''), ok = /^[0-9A-Fa-f]{1,6}$/.test(x) && parseInt(x, 16) <= 0x10ffff && !(parseInt(x, 16) >= 0xd800 && parseInt(x, 16) <= 0xdfff); typed((y) => R.change(y, { p: { cp: parseInt(x, 16) } }), ok ? '' : T('t.type-a-number-of-base-16-up.3d9327', 'Type a number of base 16 up to 10FFFF', '10FFFF までの 16 進の数を入れてください')); })); // num-ok: index
+      if (s.k === 'nl') box.append(el('div', { class: 'it-note', text: T('t.the-new-line-of-any-system.70cb42', 'The new line of any system.', 'どのパソコンで作った改行にも合います。') }));
+    }
+    const dateText = (o, sep) => Array.from(o).map((c) => ({ y: '2026', m: '12', d: '31' }[c])).join(sep);
+    const PLACES = () => [['start', T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初')], ['end', T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後')], ['lstart', T('t.the-start-of-a-line.d4a67f', 'the start of a line', '行の最初')], ['lend', T('t.the-end-of-a-line.36b5d5', 'the end of a line', '行の最後')], ['wb', T('t.the-edge-of-a-word.ec6b2f', 'the edge of a word', '単語の切れ目')], ['nwb', T('t.not-the-edge-of-a-word.bf9711', 'not the edge of a word', '単語の切れ目でない所')], ['zend', T('t.the-end-a-last-new-line-may.0e3935', 'the end (a last new line may follow)', '文字列の最後（終わりの改行の前でも）')]];
+    const check = (t, on, f) => { const i = el('input', { type: 'checkbox' }); i.checked = !!on; i.addEventListener('change', () => f(i.checked)); return el('label', { class: 'rxm-chk' }, i, el('span', { text: t })); };
+    const pickOne = (label, l, v, f) => { const x = el('select', { class: 'it-in rxb-sel', 'aria-label': label }, ...l.map(([k, t]) => el('option', { value: k, text: t }))); x.value = v; x.addEventListener('change', () => f(x.value)); return el('label', { class: 'rxm-line' }, el('span', { class: 'rxm-lab', text: label }), x); };
     const field1 = (label, v, f, many) => { const i = el(many ? 'textarea' : 'input', { class: 'it-in' + (many ? ' it-multi' : ''), 'aria-label': label, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', rows: many ? '3' : undefined }); i.value = v; i.addEventListener('input', () => f(i.value)); return el('label', { class: 'rxm-line' }, el('span', { class: 'rxm-lab', text: label }), i); };
     function rangeFor(l) {
       const v = l.filter((x) => /^\d{1,5}$/.test(x)).map(Number), hi = v.length ? Math.max(...v) : 12, w = l.length && l.every((x) => x.length === l[0].length) ? l[0].length : 0; // num-ok: count
@@ -197,16 +263,29 @@
       return R.make('range', { lo: v.some((x) => x === 0) ? 0 : 1, hi: to, zero: w > 1 && String(to).length === w ? 'pad' : 'no' });
     }
     function kindsBox() {
-      if (adding !== 'top' && !R.find(segsNow(), adding.id)) adding = 'top';
+      if (adding !== 'top' && !adding.top && !R.find(segsNow(), adding.id)) adding = 'top';
       const here = adding, items = KINDS();
-      return el('div', { class: 'rxm-qb' }, el('div', { class: 'rxm-qt', text: adding !== 'top' ? T('t.what-goes-in-here-next.0972fd', 'What goes in here next?', 'この中に、次に何が入りますか？') : segsNow().length ? T('t.what-comes-next.37e6af', 'What comes next?', '次に何が入りますか？') : T('t.what-comes-first.9c859f', 'What comes first?', '最初に何が入りますか？') }), el('div', { class: 'it-ex rxm-kinds' }, ...items.map(([k, t]) => tap('chip', t, () => {
+      return el('div', { class: 'rxm-qb' }, el('div', { class: 'rxm-qt', text: adding !== 'top' && !adding.top ? T('t.what-goes-in-here-next.0972fd', 'What goes in here next?', 'この中に、次に何が入りますか？') : segsNow().length ? T('t.what-comes-next.37e6af', 'What comes next?', '次に何が入りますか？') : T('t.what-comes-first.9c859f', 'What comes first?', '最初に何が入りますか？') }), el('div', { class: 'it-ex rxm-kinds' }, ...items.map(([k, t]) => tap('chip', t, () => {
         const n = k === 'group' ? R.make('group', { inner: [] }) : k === 'or' ? R.make('or', { alts: [[], []] }) : R.make(k, JSON.parse(JSON.stringify(START[k] || {})), {});
         const at = adding;
         adding = k === 'group' || k === 'or' ? { id: n.id, alt: 0 } : null; way = 'ask'; sel = adding ? null : n.id; told = '';
-        if (!ctx.edit((x) => { listAt(x, at).push(n); })) { sel = null; adding = null; }
+        if (!ctx.edit((x) => { const l = listAt(x, at); if (l.length === 1 && l[0].k === 'none' && l[0].base === '') l.pop(); l.splice(at.pos === undefined ? l.length : at.pos, 0, n); })) { sel = null; adding = null; }
         drawBoxes(); drawWays();
-      }, { 'data-k': k })), ...(segsNow().length || here !== 'top' ? [] : [tap('chip', T('t.conditions-a-password.c25a13', 'Conditions (a password)', '条件（パスワードなど）'), () => start(R.condSrc({ min: 8, max: Infinity, d: true, l: true, u: true }), [], []), { 'data-k': 'cond' })])),
-      here !== 'top' ? tap('chip rxm-up', '← ' + T('t.back-to-the-group.bdd8e2', 'Back to the group', 'まとまりに戻る'), () => { sel = here.id; adding = null; drawBoxes(); }) : segsNow().length ? tap('chip', T('t.that-is-all.5f3b1f', 'That is all', 'これで終わり'), () => { adding = null; drawBoxes(); }) : '');
+      }, { 'data-k': k })), moreKinds(here), ...(segsNow().length || here !== 'top' ? [] : [tap('chip', T('t.conditions-a-password.c25a13', 'Conditions (a password)', '条件（パスワードなど）'), () => start(R.condSrc({ min: 8, max: Infinity, d: true, l: true, u: true }), [], []), { 'data-k': 'cond' })])),
+      here !== 'top' && !here.top ? tap('chip rxm-up', '← ' + T('t.back-to-the-group.bdd8e2', 'Back to the group', 'まとまりに戻る'), () => { sel = here.id; adding = null; drawBoxes(); }) : segsNow().length ? tap('chip', T('t.that-is-all.5f3b1f', 'That is all', 'これで終わり'), () => { adding = null; drawBoxes(); }) : '');
+    }
+    // the kinds asked for less often
+    let kindsOpen = false;
+    function moreKinds(at) {
+      const caps = []; R.each(segsNow(), (x) => { if (CAP(x)) caps.push(x); });
+      const add = (n) => { adding = n.inner && !n.inner.length ? { id: n.id, alt: 0 } : null; way = 'ask'; sel = adding ? null : n.id; told = ''; if (!ctx.edit((x) => { const l = listAt(x, at); l.splice(at.pos === undefined ? l.length : at.pos, 0, n); })) { sel = null; adding = null; } drawBoxes(); drawWays(); };
+      const l = [['look', T('t.something-just-before-or.826e14', 'Something just before or after', '前や後ろにある物を見る'), () => R.make('look', { behind: false, neg: false })], ['place', T('t.a-place-start-end-edge-of-a.cc8a86', 'A place (start, end, edge of a word)', '場所（最初・最後・単語の切れ目）'), () => R.make('place', { w: 'wb' })],
+        ...(caps.length ? [['bref', T('t.the-same-again.1a80e3', 'The same again', '前と同じ物をもう一度'), () => R.make('bref', { key: String(caps[caps.length - 1].id), g: 0, name: '' })]] : []), ['date', T('t.a-date-that-exists.24eb69', 'A date that exists', '本当にある日付'), () => R.make('date', { order: 'ymd', sep: '-', zero: 'pad', leap: true })], ['prop', T('t.a-kind-of-characters-capital.7d7d00', 'A kind of characters (capital, Greek …)', '文字の種類（大文字・ギリシャ文字など）'), () => R.make('prop', { name: 'L', neg: false })],
+        ['set', T('t.characters-and-kinds.bc5f57', 'Characters and kinds together', '文字と種類の組み合わせ'), () => R.make('set', { chars: '_', cls: ['\\d'], neg: false })], ['code', T('t.a-new-line-a-tab-a-character.8d51fb', 'A new line, a tab, a character by number', '改行・タブ・番号で決める文字'), () => R.make('code', { cp: 10 })], ['nl', T('t.a-new-line-of-any-kind.9ddedc', 'A new line of any kind', '改行 1 つ（どの種類でも）'), () => R.make('nl', {})], ['flags', T('t.capital-and-small-the-same.c1a988', 'Capital and small the same, line by line', '大文字小文字を区別しない・行ごと'), () => R.make('flags', { on: 'i', off: '' })],
+        ['atom', T('t.read-once-and-not-given-back.2950ec', 'Read once and not given back', 'いったん読んだら戻さない'), () => R.make('atom', {})], ['none', T('t.nothing.448194', 'Nothing', '何もない'), () => R.make('none', {})], ['note', T('t.a-note.85f920', 'A note', '覚え書き'), () => R.make('note', { text: T('t.note.c51048', 'note', 'メモ') })]];
+      const d = el('details', { class: 'it-fold rxm-mk' }, el('summary', { text: T('t.more-kinds.3570e7', 'More kinds', 'ほかの種類') }), el('div', { class: 'it-ex' }, ...l.map(([k, t, f]) => tap('chip', t, () => add(f()), { 'data-k': k }))));
+      d.open = kindsOpen; d.addEventListener('toggle', () => { kindsOpen = d.open; });
+      return d;
     }
     // the conditions of a whole text, to tick
     function condPanel(c) {
@@ -284,9 +363,9 @@
       useBox.append(el('div', { class: 'rxm-lr' }, pickL, tap('btn', T('t.copy-the-code.4413d7', 'Copy the code', 'コードをコピー'), () => { A.copyText(codes[+pickL.value][2]); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }))); // num-ok: index
     }
     const top = el('div', { class: 'it-rxb rxm' }, block(T('t.how-do-you-want-to-make-it.6b493e', 'How do you want to make it?', 'どうやって作りますか？'), wayBox, inBox),
-      el('section', { class: 'it-block' }, el('div', { class: 'rxb-ph' }, el('h3', { class: 'it-h', text: T('t.the-form-tap-a-box-to-change.e6fa99', 'The form (tap a box to change it)', '形（箱をタップすると変えられます）') }), ctx.undoBtn), boxBox, sayBox, qBox, askBox));
+      el('section', { class: 'it-block' }, el('div', { class: 'rxb-ph' }, el('h3', { class: 'it-h', text: T('t.the-form-tap-a-box-to-change.e6fa99', 'The form (tap a box to change it)', '形（箱をタップすると変えられます）') }), el('span', { class: 'rxm-ur' }, ctx.undoBtn, ctx.redoBtn)), boxBox, sayBox, qBox, askBox));
     return {
-      node: top, picBox, useBox,
+      node: top, picBox, useBox, pick: (id) => { sel = null; pick(id); },
       // (typed: from a field of the questions, which stay)
       draw: (typed) => { mark = typed ? mark : []; if (typed) { const old = Array.from(qBox.childNodes); drawBoxes(); qBox.textContent = ''; qBox.append(...old); } else { drawBoxes(); drawWays(); } askBox.textContent = ''; },
       update: (tree) => { drawAsk(); drawPic(tree); },

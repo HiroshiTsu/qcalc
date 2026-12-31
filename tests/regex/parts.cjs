@@ -10,8 +10,10 @@ const N = Number((process.argv.join(' ').match(/--n (\d+)/) || [])[1] || 10000);
 let failed = 0, done = 0;
 const check = (id, name, ok, more) => { done++; if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + id + ' ' + name + (ok ? '' : '  ' + JSON.stringify(more).slice(0, 900))); };
 const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const RAW = {};
 const js = (t) => { const src = C.rxSource(t, 'js', {}); return new RegExp('^(?:' + src + ')$', 'u'); };
-const whole = (t, x) => C.rxMatches(C.pikeCompile(t), x, true, 1).list.length > 0;
+const BTT = require('./load.cjs').bt;
+const whole = (t, x) => t.js ? BTT.tester(t)(x) : C.rxMatches(C.pikeCompile(t), x, true, 1).list.length > 0;
 const plain = (x) => JSON.stringify(R.canon(x));
 
 // ---- random expressions, with every writing the reader of the tool knows
@@ -40,14 +42,14 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
     let m; try { m = R.read(e); } catch (x) { bad.push([seed, e, String(x && x.stack).slice(0, 200)]); continue; }
     if (R.write(m) !== e || R.check(m).text !== e) { bad.push([seed, e, R.write(m)]); continue; }
     if (plain(R.read(e).segs) !== plain(m.segs)) bad.push([seed, e, 'second reading']);
-    R.each(m.segs, (s) => { kinds[s.k] = (kinds[s.k] || 0) + 1; });
+    R.each(m.segs, (s) => { kinds[s.k] = (kinds[s.k] || 0) + 1; if (s.k === 'raw' && Object.keys(RAW).length < 12) RAW[s.base + ' / ' + s.why] = e; });
     // RB02
     const c = R.clone(m);
-    R.each(c.segs, (s) => { if (s.k !== 'raw' && s.k !== 'group' && s.k !== 'or' && !(s.k === 'any' && s.p.nl) && !s.p.script) R.change(s, { p: {}, q: {} }); });
+    R.each(c.segs, (s) => { if (!/^(?:raw|group|or|look|atom|bref|note)$/.test(s.k) && !(s.k === 'any' && s.p.nl) && !s.p.script) R.change(s, { p: {}, q: {} }); });
     const w = R.write(c);
     try {
       const t2 = C.rxParse(w);
-      if (!t.js) { const j1 = js(t), j2 = js(t2); for (let k = 0; k < 12; k++) { const x = k ? str(r, 6) : R.shortest(t) || ''; const v = [whole(t, x), whole(t2, x), j1.test(x), j2.test(x)]; cmp++; if (v[0]) hits++; if (new Set(v).size > 1) { bad2.push([seed, e, w, x, v]); break; } } }
+      { const BT = require('./load.cjs').bt, whole = (tr, x) => (tr.js ? BT.tester(tr)(x) : C.rxMatches(C.pikeCompile(tr), x, true, 1).list.length > 0), J = (tr) => { try { return js(tr); } catch (x) { return null; } }, j1 = J(t), j2 = J(t2); if (j1 && j2) for (let k = 0; k < 12; k++) { const x = k ? str(r, 6) : R.shortest(t) || ''; const v = [whole(t, x), whole(t2, x), j1.test(x), j2.test(x)]; cmp++; if (v[0]) hits++; if (new Set(v).size > 1) { bad2.push([seed, e, w, x, v]); break; } } }
       if (plain(R.read(w).segs) !== plain(m.segs)) bad2.push([seed, e, w, 'other parts', plain(R.read(w).segs), plain(m.segs)]);
     } catch (x) { bad2.push([seed, e, w, String(x && (x.en || x.stack)).slice(0, 200)]); }
     // RB04
@@ -58,13 +60,14 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
       if (k.text !== undefined) {
         edits++;
         const pl = R.places(d);
-        for (const x of pl.l) if (x.s.id !== touched && was.has(x.s.id) && k.text.slice(x.a, x.b) !== was.get(x.s.id)) bad4.push([seed, e, how, k.text]);
+        for (const x of pl.l) if (!/\\1/.test(e) && x.s.id !== touched && was.has(x.s.id) && k.text.slice(x.a, x.b) !== was.get(x.s.id)) bad4.push([seed, e, how, k.text]);
         // (as it was read, but under another (?i) or as a ^ of the whole: those are read by what is before them)
         if (!/\(\?[i-]|[\^$]|\\A|\||[ε]/.test(e)) { const got = plain(R.read(k.text).segs), want = plain(L); if (got !== want) bad4.push([seed, e, how, k.text, got, want]); }
       }
     }
   }
   check('RB01', n + ' random expressions (of ' + tried + '): parts and back, the same characters; ' + JSON.stringify(kinds), !bad.length, bad.slice(0, 4));
+  check('RB01b', 'every part has a kind of its own (none kept only as written)', !kinds.raw, RAW);
   check('RB02', cmp + ' strings (' + hits + ' match) with each part written anew: the same, by the tool and by RegExp', !bad2.length && hits > cmp / 20, [bad2.length, bad2.slice(0, 4)]);
   check('RB04', edits + ' edits: the other parts keep their characters and their meaning', !bad4.length && edits > N / 20, [bad4.length, bad4.slice(0, 3)]);
 }
@@ -122,11 +125,11 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
   if (!(b.no[0].startsWith('13:') && b.yes[0].startsWith('12:'))) bad.push(b);
   if (!(c.all.some((x) => x[1] === 'most' && x[0] === 'abcd ' && x[2]) && c.all.some((x) => x[1] === 'case' && !x[2]))) bad.push(c);
   if (!(d.all.some((x) => x[0] === '01234' && x[2]) && d.all.some((x) => x[0] === '012345' && !x[2]) && d.all.some((x) => x[1] === 'wide' && !x[2]))) bad.push(d);
-  if (E('(a+)\\1').all.length) bad.push('a back reference');
+  if (!E('(a+)\\1').yes.length) bad.push('a back reference');
   if ([a, b, c, d].some((x) => x.yes.length > 3 || x.no.length > 3)) bad.push('more than 3');
   check('RB07', 'examples at the edges: 13 for 1–12, one digit less and more, full-width digits, a space after', !bad.length, bad);
   // a range of the last number + 1 is never said to match
-  let n = 0; const b2 = []; for (let seed = 1; seed < 1500; seed++) { const r = rng(seed * 3), e = gen(r, 3); let t; try { t = C.rxParse(e); } catch (x) { continue; } const m = R.read(e), cs = R.edges(m, t); n += cs.length; const s = cs.find((x) => x.why === 'short'); if (s && !t.js && !/\\[bB]|\^|\$|\\A/.test(e) && !whole(t, s.t)) b2.push([e, s.t]); }
+  let n = 0; const b2 = []; for (let seed = 1; seed < 1500; seed++) { const r = rng(seed * 3), e = gen(r, 3); let t; try { t = C.rxParse(e); } catch (x) { continue; } const m = R.read(e), cs = R.edges(m, t); n += cs.length; const s = cs.find((x) => x.why === 'short'); if (s && !/\(\?[<=!>]|[+*?}]\+/.test(e) && !/\\[bB]|\^|\$|\\A/.test(e) && !whole(t, s.t)) b2.push([e, s.t]); }
   check('RB07b', n + ' examples of random expressions: the shortest string matches', !b2.length, b2.slice(0, 4));
 }
 { // RB08
@@ -145,18 +148,40 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
 }
 { // RB09
   const S = (e, x, find) => { const r = R.stopAt(R.read(e), x, find); return r && [r.i, r.upto, r.rest]; };
-  const T = [['\\d{3}-\\d{4}', '123-456', [2, '123-', '456']], ['\\d{3}-\\d{4}', '12-3456', [0, '', '12-3456']], ['\\d{3}-\\d{4}', '123-45678', [3, '123-4567', '8']], ['0\\d{1,4}-', '0123456-', [2, '01234', '56-']], ['(a+)\\1', 'aa', null]];
+  const T = [['\\d{3}-\\d{4}', '123-456', [2, '123-', '456']], ['\\d{3}-\\d{4}', '12-3456', [0, '', '12-3456']], ['\\d{3}-\\d{4}', '123-45678', [3, '123-4567', '8']], ['0\\d{1,4}-', '0123456-', [2, '01234', '56-']], ['(a+)\\1', 'aab', [2, 'aa', 'b']]];
   const bad = T.filter(([e, x, want]) => JSON.stringify(S(e, x)) !== JSON.stringify(want)).map(([e, x]) => [e, x, S(e, x)]);
   const f = S('\\d{3}-\\d{4}', 'No 123-45 or 12-3', true); if (JSON.stringify(f) !== '[2,"123-","45 or 12-3"]') bad.push(f);
   check('RB09', 'where a string stops: the part, what was read, what is left', !bad.length, bad);
 }
 { // RB10: \1 keeps its group; an edit that would change it is not made
   const m = R.read('(["\'])(\\w+)\\1'), bad = [];
-  let c = R.clone(m); c.segs.unshift(R.make('range', { lo: 1, hi: 12, zero: 'no' }, {}, '(')); if (R.check(c).why !== 'ref') bad.push('a group before');
+  let c = R.clone(m); c.segs.unshift(R.make('range', { lo: 1, hi: 12, zero: 'no' }, {}, '(')); if (R.check(c).text !== '((?:1[0-2]|[1-9]))(["\'])(\\w+)\\2'.replace('((?:1[0-2]|[1-9]))', '(1[0-2]|[1-9])')) bad.push(['a group before', R.check(c)]);
   c = R.clone(m); c.segs.splice(1, 1); if (!R.check(c).text) bad.push('the second taken out');
   c = R.clone(m); c.segs.splice(0, 1); if (!R.check(c).why) bad.push('its group taken out');
   c = R.clone(R.read('(a)\\1b')); c.segs[2] = R.make('digit', {}); if (R.check(c).text !== '(a)\\1\\d') bad.push('digit');
   c = R.clone(R.read('(a)\\1b')); c.segs[2] = R.make('fixed', { text: '2' }); if (R.check(c).text !== '(a)\\1(?:)2') bad.push(R.check(c));
-  check('RB10', 'back references: the same group after an edit, or the edit is refused', !bad.length, bad);
+  check('RB10', 'back references: the number follows its group; an edit that takes the group away is refused', !bad.length, bad);
+}
+{ // RB11: every part made anew as the screen makes it (R.make, the \1 by the group chosen), from nothing: the same meaning
+  const bad = []; let n = 0, cmp = 0, hits = 0;
+  for (let seed = 1; n < N; seed++) {
+    const r = rng(seed), e = gen(r, 1 + Math.floor(r() * 4)); let t, m; try { t = C.rxParse(e); m = R.read(e); } catch (x) { continue; }
+    n++;
+    const to = {}, later = [];
+    const mk = (s) => { const inner = s.inner && s.inner.map(mk), alts = s.alts && s.alts.map((l) => l.map(mk)); if (s.k === 'raw') { bad.push([seed, e, 'raw', s.base]); return s; } const o = R.make(s.k, Object.assign({}, s.p, inner ? { inner } : null, alts ? { alts } : null), { min: s.q.min, max: s.q.max, lazy: s.q.lazy, poss: s.q.poss }, s.open || undefined); to[s.id] = o; if (s.k === 'bref') later.push([o, s]); return o; };
+    const segs = m.segs.map(mk); for (const [o, s] of later) { o.p = { key: String(to[s.p.key].id), g: 0, name: '' }; o.base = ''; }
+    const c = R.check({ lead: '', trail: '', segs });
+    if (!c.tree) { if (!(c.err && /Up to|browser/.test(c.err.en))) bad.push([seed, e, c.why, c.err && c.err.en, R.write({ lead: '', trail: '', segs })]); continue; }
+    const f = (tr) => (tr.js ? BTT.tester(tr) : (() => { const M = C.pikeCompile(tr); return (x) => C.rxMatches(M, x, true, 1).list.length > 0; })()), a = f(t), b = f(c.tree);
+    if (a && b) for (let k = 0; k < 10; k++) { const x = k ? str(r, 6) : R.shortest(t) || ''; const v = a(x); cmp++; if (v) hits++; if (v !== b(x)) { bad.push([seed, e, c.text, x, v]); break; } }
+  }
+  check('RB11', n + ' expressions made from nothing by the parts alone: ' + cmp + ' strings (' + hits + ' match), the same', !bad.length, [bad.length, bad.slice(0, 4)]);
+}
+{ // RB12: every node that the reader of the tool makes has a kind on the screen, with a question of its own
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'app', 'assets', 'it.js'), 'utf8'), a = src.indexOf('function rxParse('), b = src.indexOf('\n  }\n', a), body = src.slice(a, b);
+  const nodes = new Set([...body.matchAll(/\bt: '(\w+)'/g)].map((x) => x[1])); for (const x of body.matchAll(/anchor\([^,]*'(\w+)' : '(\w+)'|anchor\('(\w+)'|'(wb)' : '(nwb)'/g)) x.slice(1).filter(Boolean).forEach((y) => nodes.add(y));
+  const KIND = { set: ['digit', 'letter', 'alnum', 'space', 'fixed', 'oneof', 'notof', 'any', 'ja', 'prop', 'set', 'code'], eps: ['none'], empty: ['never'], bol: ['place'], eol: ['place'], wb: ['place'], nwb: ['place'], bref: ['bref'], look: ['look'], atom: ['atom'], grp: ['group', 'nl', 'words', 'range', 'date'], cat: ['group'], or: ['or', 'words'], star: ['count'], rep: ['count'] };
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'app', 'assets', 'it-rxmake.js'), 'utf8'), missing = [...nodes].filter((n) => !KIND[n]), noq = [].concat(...Object.values(KIND)).filter((k) => !/^(?:count|none|never|group)$/.test(k) && !new RegExp("s\\.k === '" + k + "'|\\['" + k + "',").test(ui));
+  check('RB12', 'the ' + nodes.size + ' nodes of the reader (' + [...nodes].join(' ') + ') each have a kind and its questions', nodes.size >= 13 && !missing.length && !noq.length, { missing, noq });
 }
 console.log((done - failed) + ' passed, ' + failed + ' failed'); process.exit(failed ? 1 : 0);

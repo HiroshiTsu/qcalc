@@ -45,17 +45,28 @@
     else { const g = R.make('group', { inner: [s] }, { min: 0, max: 1 }); g.id = s.id; s.id += 0.25; list[i] = g; }
   };
 
-  const testOf = (text) => { let M = null; try { const t = C.rxParse(text); if (!t.js) M = C.pikeCompile(t); } catch (e) { M = null; } return M ? (x) => C.rxMatches(M, x, true, 1).list.length > 0 : null; };
-  R.tester = testOf;
-  const plainRaw = (s) => s.k === 'raw' && /^(?:start|end|flags|note|glue)$/.test(s.why);
+  const BT = window.QIT._.rxbt;
+  // (what the automaton cannot hold: by the matcher that goes back, with its limit)
+// R.search: looked for in a text (set by the screen), else the whole text has this form
+  R.search = false;
+  const testOf = (text) => {
+    let M = null, find = R.search;
+    try { const t = C.rxParse(text); if (t.js || t.own) { const B = BT.compile(t, { js: !t.own }); return (x) => { try { return BT.matches(B, x, !find, 1, 100000).list.length > 0; } catch (e) { if (e.steps) return false; throw e; } }; } M = C.pikeCompile(t); } catch (e) { return null; }
+    return (x) => C.rxMatches(M, x, !find, 1).list.length > 0;
+  };
+  const whole = (text) => { const k = R.search; R.search = false; const f = testOf(text); R.search = k; return f; };
+  R.tester = testOf; R.testWhole = whole;
+  const plainRaw = (s) => R.takesNothing(s);
   // what each box takes of a string: a list of texts (null for a part that takes nothing of its own), or null when the string does not match
   R.pieces = function (segs, line) {
     let src = '', g = 1;
-    const at = [];
-    for (const s of segs) { if (plainRaw(s)) { src += s.base; at.push(0); } else { src += '(' + R.segSrc(s, true) + ')'; at.push(g); g += 1 + R.capCount(s); } }
+    const at = [], num = {};
+    // (the numbers of the groups with a bracket put around each box)
+    { let k = 1; for (const s of segs) { if (plainRaw(s)) { let j = 0; R.capIds(s).forEach((id) => { num[id] = k + j++; }); k += j; continue; } k++; if (s.k === 'bref') continue; R.capIds(s).forEach((id) => { num[id] = k++; }); } }
+    for (const s of segs) { if (plainRaw(s)) { src += R.segSrc(s, false); at.push(0); g += R.capCount(s); } else if (s.k === 'bref') { src += '(' + (s.p.name ? s.base : '\\' + num[s.p.key]) + ')' + s.q.src; at.push(g); g++; } else { src += '(' + R.segSrc(s, true) + ')'; at.push(g); g += 1 + R.capCount(s); } }
     let t; try { t = C.rxParse(src); } catch (e) { return null; }
-    if (t.js) return null;
-    const r = C.rxMatches(C.pikeCompile(t), line, true, 1);
+    let r;
+    if (t.js) { try { r = BT.matches(BT.compile(t, { js: !t.own }), line, true, 1, 100000); } catch (e) { return null; } } else r = C.rxMatches(C.pikeCompile(t), line, true, 1);
     if (!r.list.length) return null;
     const c = r.list[0].caps;
     return at.map((n) => (n ? (c[2 * n] < 0 ? '' : String.fromCodePoint(...r.cps.slice(c[2 * n], c[2 * n + 1]))) : null));
@@ -108,11 +119,11 @@
         case 'range': {
           const t = run((k) => k === 'd');
           if (!t || len(t) > 5 || s.q.src && !c.may) return false;
-          const f = testOf(R.segSrc(R.make('range', s.p)));
+          const f = whole(R.segSrc(R.make('range', s.p)));
           if (!f(t)) {
             const v = +t, w = String(Math.max(s.p.hi, v)).length; // num-ok: count
             R.change(s, { p: { lo: Math.min(s.p.lo, v), hi: Math.max(s.p.hi, v), zero: s.p.zero === 'no' && t.length > String(v).length || s.p.zero === 'pad' && t.length < w ? 'opt' : s.p.zero } });
-            if (!testOf(R.segSrc(R.make('range', s.p)))(t)) return false;
+            if (!whole(R.segSrc(R.make('range', s.p)))(t)) return false;
             mark(c.out);
           }
           p += len(t); return true;
@@ -140,7 +151,7 @@
       let r = step(i);
       if (r === null) {
         if (plainRaw(segs[i])) continue;
-        const f = testOf(R.segSrc(segs[i], true));
+        const f = whole(R.segSrc(segs[i], true));
         if (!f) return null;
         let e = ch.length; while (e >= p && !f(ch.slice(p, e).join(''))) e--;
         if (e < p) return null;
@@ -220,7 +231,7 @@
           if (a !== s.q.min || b !== s.q.max) { const n = R.make(s.k, s.p, { min: a, max: b }); tryIt((h) => put(h, R.make(s.k, Object.assign({}, s.p), { min: a, max: b })), { id: s0.id, how: 'to', seg: n }); }
         }
         if (s.k === 'letter' && s.p.how === 'both') for (const how of ['up', 'low']) tryIt((h) => put(h, R.make('letter', { how }, s.q)), { id: s0.id, how: 'to', seg: R.make('letter', { how }, s.q) });
-        if (s.k !== 'fixed' && s.k !== 'raw') {
+        if (!/^(?:fixed|raw|bref|place|look|flags|note|date|or|group|atom)$/.test(s.k)) {
           if (uniq.length === 1) tryIt((h) => put(h, R.make('fixed', { text: uniq[0] }, q)), { id: s0.id, how: 'always', c: uniq[0] });
           else if (uniq.length <= 6 && s.k !== 'words') tryIt((h) => put(h, R.make('words', { list: uniq }, q)), { id: s0.id, how: 'to', seg: R.make('words', { list: uniq }) });
         }
@@ -232,7 +243,7 @@
   R.others = function (s0, seen) {
     const c = R.core(s0), s = c.s, out = [];
     const put = (t) => { if (t && seen.indexOf(t) < 0 && out.indexOf(t) < 0) out.push(t); };
-    const f = testOf(R.segSrc(s, true));
+    const f = whole(R.segSrc(s, true));
     if (!f) return out;
     if (s.k === 'range') { const w = String(s.p.hi).length, z = (v) => (s.p.zero === 'pad' ? String(v).padStart(w, '0') : String(v)); for (const v of [s.p.lo, s.p.hi, Math.floor((s.p.lo + s.p.hi) / 2), s.p.lo + 1]) put(z(v)); } else if (s.k === 'words' || s.k === 'fixed') (s.p.list || []).forEach(put);
     else {
@@ -260,16 +271,23 @@
     let z = 7;
     const rnd = (k) => { z = (z * 1103515245 + 12345) % 2147483648; return Math.floor(z / 65536) % k; };
     const one = (s0) => {
+      const t = one1(s0); return R.keep(s0, t);
+    };
+    const one1 = (s0) => {
       const c = R.core(s0), s = c.s;
+      if (R.takesNothing(s) || s.k === 'bref') return R.some(s);
       if (s.k === 'raw') return R.some(s);
       if (s.k === 'range') { const v = s.p.lo + rnd(s.p.hi - s.p.lo + 1), w = String(s.p.hi).length; return s.q.src && !c.may ? R.some(s) : s.p.zero === 'pad' ? String(v).padStart(w, '0') : String(v); }
       if (s.k === 'words' && !(s.q.src && !c.may)) return s.p.list[rnd(s.p.list.length)];
       const lo = c.may && c.out === s ? 1 : s.q.min, hi = s.q.max === Infinity ? Math.max(lo, 1) + 3 : s.q.max, m = Math.min(12, lo + rnd(hi - lo + 1));
       let t = '';
-      for (let j = 0; j < m; j++) { const u = s.k === 'group' ? s.inner.map(one).join('') : s.k === 'or' ? s.alts[rnd(s.alts.length)].map(one).join('') : s.k === 'oneof' ? String.fromCodePoint(R.fromField(s.p.chars)[rnd(R.fromField(s.p.chars).length)][0]) : R.unit(s, s.k === 'fixed' ? 0 : rnd(9)); if (u === null) return ''; t += u; }
+      for (let j = 0; j < m; j++) { const u = s.k === 'group' || s.k === 'atom' ? s.inner.map(one).join('') : s.k === 'or' ? s.alts[rnd(s.alts.length)].map(one).join('') : s.k === 'oneof' ? String.fromCodePoint(R.fromField(s.p.chars)[rnd(R.fromField(s.p.chars).length)][0]) : s.k === 'any' ? 'aB3c-X7y k'[rnd(10)] : R.unit(s, s.k === 'fixed' ? 0 : rnd(9)); if (u === null) return ''; t += u; }
       return t;
     };
-    for (let k = 0; k < 40 && out.length < n; k++) { const l = boxes(segs)[k % boxes(segs).length], t = l.map(one).join(''); if (t && out.indexOf(t) < 0 && (!f || f(t))) out.push(t); }
+    for (let k = 0; k < 40 && out.length < n; k++) { const l = boxes(segs)[k % boxes(segs).length];
+      let t = (R.anew(), l.map(one).join(''));
+      // (looked for in a text: what must stand before and after is put there)
+      if (R.search) { const a = l[0], z = l[l.length - 1], side = (s, behind) => (s && s.k === 'look' && !s.p.neg && !!s.p.behind === behind ? s.inner.map(one).join('') : ''); t = side(a, true) + t + side(z, false); } if (t && out.indexOf(t) < 0 && (!f || f(t))) out.push(t); }
     return f ? out : [];
   };
 

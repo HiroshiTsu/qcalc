@@ -118,7 +118,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     const X = await start(), bad = []; await X.type('(?=.*a)x\\1(b)'.replace('\\1', '')); await X.build(); await X.tap('.rxb-addb >> nth=-1'); await X.chip('.rxb-kinds', 'Group');
     let s = await X.st(); if (!/not filled/.test(s.say)) bad.push(s.say);
     await X.tap('.rxb-part.on .rxb-addb'); await X.chip('.rxb-part.on .rxb-kinds', 'Digits'); s = await X.st(); if (s.src !== '(?=.*a)x(b)(?:\\d)') bad.push(s.src);
-    await X.tap('.rxb-list:not(.in) > .rxb-part >> nth=3 >> .rxb-head >> nth=0'); await X.pick('Take it out', 'yes'); await X.fill('Name (optional)', 'day'); s = await X.st(); if (s.src !== '(?=.*a)x(b)(?<day>\\d)' || !/kept as day/.test(s.say) || !/kept as \$1/.test(s.say)) bad.push([s.src, s.say]);
+    await X.tap('.rxb-list:not(.in) > .rxb-part >> nth=3 >> .rxb-head >> nth=0'); await X.pick('Take it out', 'yes'); await X.fill('Name (optional)', 'day'); s = await X.st(); if (s.src !== '(?=.*a)x(b)(?<day>\\d)' || !/kept as “day”/.test(s.say) || !/kept: no. 1/.test(s.say)) bad.push([s.src, s.say]);
     check('BU08', 'a group with a name; the look-ahead kept as written', !bad.length, bad); await X.close();
   }
   if (want('BU09') || want('BU10')) {

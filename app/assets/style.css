@@ -4290,3 +4290,7 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .rxm-pic [data-p] { cursor: pointer; }
 .rxm-use { margin-top: 10px; }
 .rxb-more > summary { overflow-wrap: anywhere; }
+.rxm-ur { display: flex; gap: 6px; }
+.rxm-ops > .it-ex, .rxm-mk > .it-ex { margin: 10px; }
+.rxm-ops, .rxm-mk, .rxm-deep { width: 100%; }
+.rxm-path { margin-bottom: 8px; }

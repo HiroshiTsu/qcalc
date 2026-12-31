@@ -157,6 +157,36 @@ const T = [
     check('MK04', 'no sign and no technical word outside the expression (ja, en)', !bad.length, bad);
     check('MK05', 'five screens: nothing cut, outside or too low to tap', !cut.length, cut);
   }
+  if (want('MK07')) {
+    // every kind of part: opened from the boxes, it has questions; its words have no sign; a change and Undo give the same characters back
+    const X = await start(), bad = [], E = ['(?<=¥)\\d+(?!円)', '(["\'])(.*?)\\1', '\\bcat\\b', '(?m)^#.*$', '(?i)ab(?-i)c', '(?i:ab)c', '\\p{Lu}\\P{L}\\p{Script=Greek}', '[\\w\\-\\u200b]', '[^\\S\\n]+', '\\t\\n\\x{3000}', '(?>a+)b', 'a++b*+', 'a{2}{3}', '\\R+', '(?#memo)a', 'ε|a', '\\Qa.b\\E+c', '(a|b\\d|)x', '(?<y>\\d{4})-\\k<y>', '((a)(b(c)))\\3', '^a|b$', '\\A\\S\\D\\W\\H\\z', '[[:alpha:]\\d]', '(?=.*\\d)(?!.*test).{8,}', '∅|a', 'a*?b+?c??', '(?:\\d{4}-(?:1[02]|0[13578])-(?:[12]\\d|3[01]|0[1-9])|\\d{4}-(?:11|0[469])-(?:[12]\\d|30|0[1-9])|\\d{4}-02-(?:1\\d|2\\d|0[1-9]))'];
+    let boxes = 0;
+    for (const e of E) {
+      await X.p.locator('.panel.open .it-look').nth(1).click(); await X.p.locator('.panel.open .it-multi').first().fill(e); await sleep(380); await X.p.locator('.panel.open .it-look').first().click(); await sleep(450);
+      const r = await X.p.evaluate(async (e) => {
+        const q = document.querySelector('.panel.open'), out = [], wait = (ms) => new Promise((z) => setTimeout(z, ms)), src = () => q.querySelector('.it-multi').value; let n = 0;
+        if (src() !== e) out.push(['read', src()]);
+        const seen = new Set();
+        const visit = async (id, depth) => {
+          if (seen.has(id) || depth > 6) return; seen.add(id); n++;
+          const b = q.querySelector('.rxm-boxes [data-id="' + id + '"]') || q.querySelector('.rxm-q [data-id="' + id + '"]'); if (!b) { out.push(['no box', id]); return; }
+          b.click(); await wait(15);
+          const p = q.querySelector('.rxm-q .rxm-qb'); if (!p) { out.push(['no questions', b.textContent]); return; }
+          const ask = p.querySelectorAll('.rxm-qs, .it-in, .rxm-chk, .rxm-row, .rxm-ops').length, t = [...p.querySelectorAll('.rxm-qt, .rxm-c')].map((x) => x.textContent).join(' ').replace(/「[^」]*」/g, '');
+          if (!ask) out.push(['nothing to ask', b.textContent]); if (/[\\\[\]{}|]|\(\?|undefined|null|NaN/.test(t)) out.push(['a sign', t.slice(0, 120)]);
+          const kids = [...p.querySelectorAll('.rxm-row > .rxm-box')].map((x) => x.dataset.id);
+          for (const k of kids) { await visit(k, depth + 1); const back = [...q.querySelectorAll('.rxm-path .chip')].pop(); if (back) { back.click(); await wait(10); } }
+          const top = q.querySelector('.rxm-path .chip'); if (!depth) { const c = [...q.querySelectorAll('.rxm-acts .chip')].find((x) => x.textContent === '閉じる'); if (c) c.click(); else if (top) top.click(); await wait(10); }
+        };
+        for (const id of [...q.querySelectorAll('.rxm-boxes > .rxm-row > .rxm-box')].map((x) => x.dataset.id)) await visit(id, 0);
+        // one box moved, joined, a copy: Undo gives the characters back
+        const f = q.querySelector('.rxm-boxes .rxm-box'); if (f) { f.click(); await wait(15); for (const s of ['写す', 'まとまりにする', '次の箱とまとめる', 'この前に足す']) { const c = [...q.querySelectorAll('.rxm-ops .chip')].find((x) => x.textContent === s); if (!c) continue; c.click(); await wait(20); const k = q.querySelector('.rxm-kinds [data-k="digit"]'); if (s === 'この前に足す' && k) { k.click(); await wait(20); } if (src() === e) out.push(['not changed', s]); q.querySelector('.rxb-undo').click(); await wait(20); if (src() !== e) out.push(['undo', s, src()]); const g = q.querySelector('.rxm-boxes .rxm-box'); if (!q.querySelector('.rxm-ops')) { g.click(); await wait(15); } } }
+        return { out, n };
+      }, e);
+      boxes += r.n; if (r.out.length) bad.push([e, r.out.slice(0, 3)]);
+    }
+    check('MK07', E.length + ' expressions, ' + boxes + ' boxes down to the innermost: each has its questions in plain words; an edit and Undo give the same characters', !bad.length, bad); await X.close();
+  }
   check('MK06', 'no error of the page', !C.errors.length, C.errors.slice(0, 5));
   await browser.close();
   console.log(C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);

@@ -6,6 +6,8 @@
  * A model: { lead, segs, trail } (lead, trail: the ends of lines that the tool leaves out). A part (seg):
  *   { id, k, base, p, q, ci, inner, open, node }
  *   k      digit letter alnum space fixed oneof notof words range any ja group or (alts: a list of parts a branch) — or raw: kept as it is written (what no kind says exactly)
+ *   (D-264) every writing that the tool reads has a kind: place (^ $ \\A \\b …), look and atom (with an inner list, as a group), bref (the group
+ *          meant: p.key), flags, note, prop, set (characters and classes together), code (one character by its number), none, never, nl, quote
  *   base   its characters without the count; q { min, max, lazy, src }: the count (src: as written)
  *   p      what the kind needs: { text } { chars } { list } { lo, hi, zero } { kinds, how }; open: how its bracket opens, "" for none
  *   inner  the parts of a group
@@ -55,6 +57,7 @@
     return out !== '' && csEq(R.fromField(out), rs) ? out : null;
   };
   const clsEsc = (c) => (c === 10 ? '\\n' : c === 9 ? '\\t' : /[\\\][^-]/.test(String.fromCodePoint(c)) ? '\\' + String.fromCodePoint(c) : String.fromCodePoint(c));
+  const hexOf = (c) => '\\x{' + c.toString(16) + '}';
   function clsSrc(field, neg) {
     const a = Array.from(field).map((c) => (CTL_OF[c] !== undefined ? CTL_OF[c] : one(c)));
     let out = '';
@@ -136,6 +139,23 @@
     return out;
   };
 
+  // ------------------------------------------------------------ dates that exist
+  // p: { order: 'ymd' 'dmy' 'mdy' 'md' 'dm', sep, zero: 'pad' 'opt', leap }: the days of each month; leap: February 29 in leap years alone
+  R.dateSrc = function (p) {
+    const z = p.zero === 'opt' ? '0?' : '0', S = escText(p.sep || ''), ymd = p.order.indexOf('y') >= 0;
+    const D = { 31: '(?:[12]\\d|3[01]|' + z + '[1-9])', 30: '(?:[12]\\d|30|' + z + '[1-9])', 28: '(?:1\\d|2[0-8]|' + z + '[1-9])', 29: '(?:1\\d|2\\d|' + z + '[1-9])', x: '29' };
+    const M31 = '(?:1[02]|' + z + '[13578])', M30 = '(?:11|' + z + '[469])', F = z + '2', Y = '\\d{4}', LY = '(?:\\d{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)';
+    const put = (y, m, d) => Array.from(p.order).map((c) => (c === 'y' ? y : c === 'm' ? m : d)).join(S);
+    const l = [put(Y, M31, D[31]), put(Y, M30, D[30])].concat(p.leap && ymd ? [put(Y, F, D[28]), put(LY, F, D.x)] : [put(Y, F, D[29])]);
+    return '(?:' + l.join('|') + ')';
+  };
+  let DATES = null;
+  function dateOf(base) {
+    if (!DATES) { DATES = new Map(); for (const order of ['ymd', 'dmy', 'mdy', 'md', 'dm']) for (const sep of ['-', '/', '.', '', ' ']) for (const zero of ['pad', 'opt']) for (const leap of [true, false]) { const p = { order, sep, zero, leap }; const k = R.dateSrc(p); if (!DATES.has(k)) DATES.set(k, p); } } // cache-ok: forms written once, which nothing changes
+    const p = base.length > 90 ? DATES.get(base) : null;
+    return p ? Object.assign({}, p) : null;
+  }
+
   // ------------------------------------------------------------ an expression → its parts
   const flat = (n, op, out) => { out = out || []; if (n.t === op) { flat(n.a, op, out); flat(n.b, op, out); } else out.push(n); return out; };
   const NOQ = () => ({ min: 1, max: 1, lazy: false, src: '' });
@@ -145,7 +165,29 @@
   const seg = (k, base, more) => Object.assign({ id: ++ids, k, base, p: {}, q: NOQ(), ci: false, open: '', node: null }, more);
   const OPEN = /^\((?:\?:|\?P?<[A-Za-z_]\w*>|\?'[A-Za-z_]\w*'|\?[ims]*(?:-[ims]*)?:)?/; // regex-ok: how a bracket of a regular expression opens
 
-  function setKind(n, src) {
+  // what is written in a [ ] that is no plain list of characters: { chars, cls, neg }, or null
+  const TOK = /^(?:\\[dDwWsShH]|\\[pP](?:\{[^}]*\}|[A-Za-z])|\[:\^?[a-z]+:\])/;
+  function mixedSet(n, src) {
+    if (!(src[0] === '[')) return TOK.test(src) && TOK.exec(src)[0] === src ? { chars: '', cls: [src], neg: false } : null;
+    let t = src.slice(1, -1), neg = false, rest = '';
+    if (t[0] === '^') { neg = true; t = t.slice(1); }
+    const cls = [];
+    while (t) { const m = TOK.exec(t); if (m) { cls.push(m[0]); t = t.slice(m[0].length); continue; } const l = /^(?:\\(?:[xuo]\{[^}]*\}|x..|u....|c.|0[0-7]{0,2}|[^])|[^])/u.exec(t)[0]; rest += l; t = t.slice(l.length); }
+    if (!cls.length) return null;
+    let chars = '';
+    if (rest) { try { chars = R.toField(rxParse('[' + rest + ']').s); } catch (e) { chars = null; } }
+    return chars === null ? null : { chars, cls, neg };
+  }
+  function setKind(n, src) { return setKind1(n, src) || (n.ch !== undefined ? { k: 'code', p: { cp: n.wr } } : allSets(n, src)); }
+  function allSets(n, src) {
+    if (n.prop && /^\\[pP]/.test(src)) return { k: 'prop', p: { name: n.prop.js, neg: n.prop.neg } };
+    const x = mixedSet(n, src);
+    if (x) return { k: 'set', p: x };
+    // (what no field can show: by the numbers of its characters)
+    const neg = has(n.s, MAXCP), rs = neg ? csNot(n.s) : n.s;
+    return { k: 'set', p: { chars: '', cls: [], codes: rs.map((y) => y.slice()), neg } };
+  }
+  function setKind1(n, src) {
     let s = n.s;
     if (n.ch !== undefined) {
       // (the case written)
@@ -155,7 +197,7 @@
     }
     if (n.kind === '.') return { k: 'any', p: { nl: csEq(n.s, CS.all) } };
     if (n.prop && !n.prop.neg) { const m = /^(?:Script|sc|Script_Extensions|scx)=(\w+)$/.exec(n.prop.js); return m && JA_PROP[m[1]] ? { k: 'ja', p: { kinds: [JA_PROP[m[1]]], script: true } } : null; }
-    if (n.kind === '\\p') return null;
+    if (n.kind === '\\p' || n.prop) return null;
     if (n.ci) { const t = rxParse(src); s = t.s; }
     if (csEq(s, SETS.digit)) return { k: 'digit', p: {} };
     for (const how of ['both', 'up', 'low']) { if (csEq(s, SETS[how])) return { k: 'letter', p: { how } }; if (csEq(s, SETS.digit.concat(SETS[how]))) return { k: 'alnum', p: { how } }; }
@@ -167,8 +209,12 @@
   // the characters between two parts: the flags, the comments and the ^ $ of the whole, each a part kept as written
   function gap(t, out) {
     while (t) {
-      const m = /^(?:\(\?#[^)]*\)|\(\?[a-z-]*\)|\\[AzZ]|\(\?:\)|[^])/u.exec(t)[0];
-      out.push(seg('raw', m, { why: m[1] === '?' ? (m[2] === '#' ? 'note' : m === '(?:)' ? 'glue' : 'flags') : m === '^' || m === '\\A' ? 'start' : m === '$' || m === '\\z' || m === '\\Z' ? 'end' : 'as' }));
+      const m = /^(?:\(\?#[^)]*\)|\(\?[a-z-]*\)|\\[AzZ]|[^])/u.exec(t)[0];
+      let x;
+      if (m[1] === '?' && m[2] === '#') out.push(seg('note', m, { p: { text: m.slice(3, -1) } }));
+      else if (m[1] === '?' && (x = /^\(\?([a-z]*)(?:-([a-z]*))?\)$/.exec(m))) out.push(seg('flags', m, { p: { on: x[1], off: x[2] || '' } }));
+      else if (/^(?:\^|\$|\\[AzZ])$/.test(m)) out.push(seg('place', m, { p: { w: m === '^' || m === '\\A' ? 'start' : m === '\\Z' ? 'zend' : 'end' } }));
+      else out.push(seg('raw', m, { why: 'as' }));
       t = t.slice(m.length);
     }
   }
@@ -178,7 +224,7 @@
     if (n.t === 'or') { out.push(orSeg(ch, n, a, b, '')); return out; }
     let pos = a;
     for (const it of flat(n, 'cat')) {
-      if (it.t === 'eps' && !(it.p1 - it.p0 === 1 && ch[it.p0] === 'ε')) continue;
+      if (it.t === 'eps' && !(it.p1 - it.p0 === 1 && ch[it.p0] === 'ε' || it.p1 - it.p0 === 2 && ch.slice(it.p0, it.p1).join('') === '\\E')) continue;
       if (it.p0 > pos) gap(at(pos, it.p0), out);
       const s = readOne(ch, it), last = out[out.length - 1];
       // (characters side by side: one text)
@@ -197,6 +243,7 @@
     // (each branch a list of parts; one that does not write back its characters is kept as it is)
     const alts = [];
     let pos = a;
+    if (!n.t || br.length < 2) return seg('raw', open ? open + src + ')' : src, { node: n, why: 'or' });
     for (const x of br) { const e = branchEnd(ch, pos, b); alts.push(e > pos ? readList(ch, x, pos, e) : []); pos = e + 1; }
     const o = seg('or', '', { alts, open: open || '', node: n });
     return pos === b + 1 && segSrc(o) === (open ? open + src + ')' : src) ? o : seg('raw', open ? open + src + ')' : src, { node: n, why: 'or' });
@@ -219,16 +266,33 @@
     const at = (x, y) => ch.slice(x, y).join(''), all = at(n.p0, n.p1);
     const raw = (why) => seg('raw', all, { node: n, why: why || n.t });
     let a = n, q = NOQ();
-    if (n.t === 'star' || n.t === 'rep') {
-      a = n.a;
-      if (a.t === 'star' || a.t === 'rep' || a.t === 'atom') return raw('count');
-      q = { min: n.t === 'star' ? 0 : n.min, max: n.t === 'star' ? Infinity : n.max, lazy: !!n.lazy, src: at(a.p1, n.p1) };
+    // (a++: a count never given back)
+    const poss = a.t === 'atom' && a.poss; if (poss) a = a.a;
+    if (a.t === 'star' || a.t === 'rep') {
+      const c = a;
+      a = c.a;
+      q = { min: c.t === 'star' ? 0 : c.min, max: c.t === 'star' ? Infinity : c.max, lazy: !!c.lazy, src: at(a.p1, n.p1) };
+      if (poss) q.poss = true;
+      // (a count of a count, a{2}{3}: a group without brackets)
+      if (a.t === 'star' || a.t === 'rep' || a.t === 'atom' && a.poss) return seg('group', '', { q, open: '', inner: [readOne(ch, a)], node: n, p: { bare: true } });
     }
     const base = at(a.p0, a.p1);
-    if (a.t === 'set') { const k = setKind(a, base); return k ? seg(k.k, base, { p: k.p, q, ci: !!a.ci, node: n, nodes: [a] }) : raw('set'); }
+    if (a.t === 'set') { const k = setKind(a, base); return seg(k.k, base, { p: k.p, q, ci: !!a.ci, node: n, nodes: [a] }); }
+    if (a.t === 'bol' || a.t === 'eol') return seg('place', base, { p: { w: a.m ? (a.t === 'bol' ? 'lstart' : 'lend') : base === '\\Z' ? 'zend' : a.t === 'bol' ? 'start' : 'end' }, q, node: n });
+    if (a.t === 'wb' || a.t === 'nwb') return seg('place', base, { p: { w: a.t }, q, node: n });
+    if (a.t === 'bref') return seg('bref', base, { p: { g: a.g, n: a.name === undefined ? a.n : null, name: a.name || '' }, q, ci: !!a.ci, node: n });
+    if (a.t === 'eps') return seg('none', base, { q, node: n });
+    if (a.t === 'empty') return seg('never', base, { q, node: n });
+    if (a.t === 'grp' && a.kind === '\\R') return seg('nl', base, { q, node: n });
+    if (a.t === 'look' || a.t === 'atom') {
+      const o = a.t === 'look' ? '(?' + (a.behind ? '<' : '') + (a.neg ? '!' : '=') : '(?>', x = a.p0 + o.length, l = at(x, a.p1 - 1) ? readList(ch, a.a, x, a.p1 - 1) : [seg('none', '')];
+      return seg(a.t, '', { p: a.t === 'look' ? { behind: !!a.behind, neg: !!a.neg } : {}, q, open: o, inner: l, node: n });
+    }
     if (a.t !== 'grp' || a.kind) return raw();
     const open = OPEN.exec(base)[0], x = a.p0 + Array.from(open).length, y = a.p1 - 1, src = at(x, y), flags = /^\(\?[ims-]+:$/.test(open);
-    if (!src || a.a.t === 'empty') return raw('group');
+    const date = open === '(?:' ? dateOf(base) : null;
+    if (date) return seg('date', base, { p: date, q, node: n });
+    if (!src) return seg('group', '', { p: { flags }, q, open, inner: [seg('none', '')], node: n });
     if (!flags) {
       const early = a.a.t === 'or' ? digitRange(a.a, src) : null;
       if (early && !flat(a.a, 'or').every((x) => flat(x, 'cat').every((y) => isLit2(ch, y)))) return seg('range', base, { p: early, q, open, node: n });
@@ -241,16 +305,37 @@
     if (a.a.t === 'or') { const w = orSeg(ch, a.a, x, y, open); return w.k === 'raw' ? raw('or') : Object.assign(w, { q, node: n, p: { flags } }); }
     return seg('group', '', { p: { flags }, q, open, inner: readList(ch, a.a, x, y), node: n });
   }
+  // \Q…\E at the top (a text as it is), the rest read around it; null when one is inside a bracket
+  function quoted(src) {
+    const out = [], marks = [];
+    // (each quoted text as one character of its own, put back after the reading)
+    let n = 0xf0000, ok = true;
+    const t = src.replace(/\\Q([^]*?)(?:\\E|$)|\\[^]|\\$/g, (all, q) => { if (q === undefined) { if (all === '\\E') ok = false; return all; } marks.push([all, q]); return String.fromCodePoint(n++); });
+    if (!ok) return null;
+    let m; try { m = R.read(t); } catch (e) { return null; }
+    const isM = (c) => c.codePointAt(0) >= 0xf0000 && c.codePointAt(0) < n;
+    const walk = (l) => { const o = []; for (const s of l) { if (s.inner) s.inner = walk(s.inner); if (s.alts) s.alts = s.alts.map(walk);
+      if (s.k === 'fixed' && Array.from(s.p.text).some(isM)) { if (s.open || Array.from(s.base).length !== Array.from(s.p.text).length && Array.from(s.base).filter(isM).length !== marks.length) { ok = false; } let b = '', x = ''; for (const c of Array.from(s.base)) { if (!isM(c)) { b += c; continue; } if (b) { const u = R.read(b).segs; o.push(...u); b = ''; } const y = marks[c.codePointAt(0) - 0xf0000]; o.push(seg('quote', y[0], { p: { text: y[1] } })); x = c; } if (b) o.push(...R.read(b).segs); void x; o[o.length - 1].q = s.q; continue; }
+      if (s.base && Array.from(s.base).some(isM)) ok = false;
+      o.push(s); } return o; };
+    out.push(...walk(m.segs));
+    return ok ? out : null;
+  }
   // the model of an expression; throws what the reader of the tool throws
   R.read = function (text) {
     text = String(text);
     const lead = /^[\r\n]*/.exec(text)[0], trail = lead.length === text.length ? '' : /[\r\n]*$/.exec(text)[0];
     const src = text.slice(lead.length, text.length - trail.length), tree = rxParse(src);
     // (\Q…\E is read from another text: the whole is kept)
-    if (tree.src !== src) return { lead, trail, tree, segs: [seg('raw', src, { node: tree, why: 'quote' })] };
+    if (tree.src !== src) {
+      const m = { lead, trail, tree, segs: quoted(src) || [seg('raw', src, { node: tree, why: 'quote' })] };
+      if (R.write(m) !== text) m.segs = [seg('raw', src, { node: tree, why: 'quote' })];
+      refsOf(m);
+      return m;
+    }
     const ch = Array.from(src);
     let segs;
-    if (tree.t === 'or' || flat(tree, 'cat').some((x) => x.t === 'or')) segs = tree.anchS || tree.anchE || tree.mixedAnch ? [seg('raw', src, { node: tree, why: 'or' })] : [orSeg(ch, tree, 0, ch.length, '')];
+    if (tree.t === 'or' || branchEnd(ch, 0, ch.length) < ch.length) segs = [orSeg(ch, tree, 0, ch.length, '')];
     else segs = readList(ch, tree, 0, ch.length);
     const m = { lead, trail, tree, segs };
     // (a part of a tree whose places do not follow each other is not taken apart: the characters come first)
@@ -263,7 +348,9 @@
   // (alone: nothing beside it. Branches or words written without brackets get them when something stands beside them, or a count)
   R.joinSegs = (l) => joinSegs(l);
   const segSrc = R.segSrc = (s, alone) => {
-    if (s.k === 'group') return s.open + joinSegs(s.inner) + ')' + s.q.src;
+    // (a count of a count, a{2}{3}, while there is one part with a count inside; else brackets)
+    if (s.inner && s.open === '') return s.inner.length === 1 && s.inner[0].q.src && s.q.src ? joinSegs(s.inner) + s.q.src : '(?:' + joinSegs(s.inner) + ')' + s.q.src;
+    if (s.inner) return s.open + joinSegs(s.inner) + ')' + s.q.src;
     if (s.k !== 'or' && s.k !== 'words') return s.base + s.q.src;
     const t = s.k === 'or' ? s.alts.map((l) => joinSegs(l, true)).join('|') : s.open ? s.base.slice(s.open.length, -1) : s.base;
     return (s.open || (alone === false || s.q.src ? '(?:' : '')) + t + (s.open || alone === false || s.q.src ? ')' : '') + s.q.src;
@@ -283,7 +370,7 @@
   };
   R.qSrc = function (q) {
     const s = q.min === 1 && q.max === 1 ? '' : q.min === 0 && q.max === 1 ? '?' : q.min === 1 && q.max === Infinity ? '+' : q.min === 0 && q.max === Infinity ? '*' : q.min === q.max ? '{' + q.min + '}' : '{' + q.min + ',' + (q.max === Infinity ? '' : q.max) + '}';
-    return s && q.lazy ? s + '?' : s;
+    return s && q.lazy ? s + '?' : s && q.poss ? s + '+' : s;
   };
   // the characters of a kind; null while something is missing (an empty text, a range the wrong way round)
   R.kindSrc = function (k, p, open, q) {
@@ -307,6 +394,20 @@
         for (let i = 1; i < o.length; i++) for (let j = i; j > 0 && o[j] !== o[j - 1] && o.slice(0, j).some((w) => o[j].startsWith(w) && o[j] !== w); j--) { const t = o[j]; o[j] = o[j - 1]; o[j - 1] = t; }
         return wrap(o.map(escText).join('|'));
       }
+      case 'place': return { start: p.inM ? '\\A' : '^', end: p.inM ? '\\z' : '$', zend: '\\Z', lstart: p.inM ? '^' : '(?m:^)', lend: p.inM ? '$' : '(?m:$)', wb: '\\b', nwb: '\\B' }[p.w];
+      case 'flags': return p.on || p.off ? '(?' + p.on + (p.off ? '-' + p.off : '') + ')' : null;
+      case 'note': return '(?#' + String(p.text).replace(/\)/g, '）') + ')';
+      case 'prop': return p.name ? (p.neg ? '\\P{' : '\\p{') + p.name + '}' : null;
+      case 'set': {
+        const rest = p.chars ? clsSrc(p.chars, false).slice(1, -1) : (p.codes || []).map(([a, b]) => hexOf(a) + (a === b ? '' : '-' + hexOf(b))).join('');
+        return !rest && !(p.cls || []).length ? null : !rest && p.cls.length === 1 && !p.neg && p.cls[0][0] === '\\' ? p.cls[0] : '[' + (p.neg ? '^' : '') + rest + p.cls.join('') + ']';
+      }
+      case 'code': return p.cp >= 0 && p.cp <= MAXCP && !(p.cp >= 0xd800 && p.cp <= 0xdfff) ? { 10: '\\n', 9: '\\t', 13: '\\r', 12: '\\f', 11: '\\v' }[p.cp] || hexOf(p.cp) : null;
+      case 'none': return 'ε';
+      case 'date': return R.dateSrc(p);
+      case 'never': return '∅';
+      case 'nl': return '\\R';
+      case 'quote': return p.text && p.text.indexOf('\\E') < 0 ? '\\Q' + p.text + '\\E' : null;
       case 'range': return rangeOk(p) ? wrap(R.rangeSrc(p.lo, p.hi, p.zero)) : null;
     }
     return inOpen('');
@@ -314,6 +415,9 @@
   R.make = function (k, p, q, open) {
     q = Object.assign(NOQ(), q); q.src = R.qSrc(q);
     if (k === 'group') return seg('group', '', { p: {}, q, open: open || '(?:', inner: p.inner || [] });
+    if (k === 'look') return seg('look', '', { p, q, open: '(?' + (p.behind ? '<' : '') + (p.neg ? '!' : '='), inner: p.inner || [] });
+    if (k === 'atom') return seg('atom', '', { p: {}, q, open: '(?>', inner: p.inner || [] });
+    if (k === 'bref') return seg('bref', '\\1', { p, q });
     if (k === 'or') return seg('or', '', { p: {}, q, open: open === undefined ? '(?:' : open, alts: p.alts || [[], []] });
     const base = R.kindSrc(k, p, open, q);
     return seg(k, base === null ? '' : base, { p, q, open: open || (k === 'words' || k === 'range' ? '(?:' : ''), bad: base === null });
@@ -321,15 +425,18 @@
   // an edit of one part: { p, q, open } of it; what is not named stays as written
   R.change = function (s, c) {
     if (c.q) { s.q = Object.assign({}, s.q, c.q); s.q.src = R.qSrc(s.q); }
-    if (c.open !== undefined) { const was = s.open; s.open = c.open; if (s.k !== 'group' && s.k !== 'or') s.base = c.open + (was ? s.base.slice(was.length) : s.base + ')'); }
-    if (c.p) { s.p = Object.assign({}, s.p, c.p); const b = R.kindSrc(s.k, s.p, s.open, s.q); s.bad = b === null; s.base = b === null ? '' : b; if (s.p.script) delete s.p.script; s.nodes = []; s.node = null; }
+    if (c.open !== undefined) { const was = s.open; s.open = c.open; if (!s.inner && s.k !== 'or') s.base = c.open + (was ? s.base.slice(was.length) : s.base + ')'); }
+    if (c.p && s.k === 'look') { s.p = Object.assign({}, s.p, c.p); s.open = '(?' + (s.p.behind ? '<' : '') + (s.p.neg ? '!' : '='); } else if (c.p && (s.inner || s.alts || s.k === 'bref')) s.p = Object.assign({}, s.p, c.p);
+    else if (c.p) { s.p = Object.assign({}, s.p, c.p); const b = R.kindSrc(s.k, s.p, s.open, s.q); s.bad = b === null; s.base = b === null ? '' : b; if (s.p.script) delete s.p.script; s.nodes = []; s.node = null; }
     // (a text of several characters with a count: in brackets, or the count is of its last character)
     else if (c.q && s.k === 'fixed' && s.q.src && !s.open && Array.from(s.p.text).length > 1) { s.base = '(?:' + s.base + ')'; s.open = '(?:'; }
     s.changed = true;
     return s;
   };
   R.clone = (m) => ({ lead: m.lead, trail: m.trail, refs: m.refs, segs: m.segs.map(copySeg) });
-  function copySeg(s) { return Object.assign({}, s, { p: Object.assign({}, s.p, s.p.list ? { list: s.p.list.slice() } : null, s.p.kinds ? { kinds: s.p.kinds.slice() } : null), q: Object.assign({}, s.q), inner: s.inner ? s.inner.map(copySeg) : undefined, alts: s.alts ? s.alts.map((l) => l.map(copySeg)) : undefined }); }
+  function copySeg(s) { return Object.assign({}, s, { p: Object.assign({}, s.p, s.p.list ? { list: s.p.list.slice() } : null, s.p.kinds ? { kinds: s.p.kinds.slice() } : null, s.p.cls ? { cls: s.p.cls.slice() } : null), q: Object.assign({}, s.q), inner: s.inner ? s.inner.map(copySeg) : undefined, alts: s.alts ? s.alts.map((l) => l.map(copySeg)) : undefined }); }
+  // new ids for a copy (what it refers to inside itself, too)
+  R.renew = (l) => { const to = {}; R.each(l, (s) => { to[s.id] = ++ids; }); R.each(l, (s) => { s.id = to[s.id]; if (s.p.key !== undefined && to[s.p.key] !== undefined) s.p.key = String(to[s.p.key]); if (R.nameOf(s.open)) s.open = '('; }); };
   const lists = (s) => (s.inner ? [s.inner] : s.alts || []);
   R.each = function (segs, f) { for (const s of segs) { f(s); for (const l of lists(s)) R.each(l, f); } };
   R.find = function (segs, id) { for (let i = 0; i < segs.length; i++) { if (segs[i].id === id) return { list: segs, i, s: segs[i] }; for (const l of lists(segs[i])) { const r = R.find(l, id); if (r) return r; } } return null; };
@@ -338,6 +445,7 @@
   const isCap = (open) => open === '(' || /^\(\?(?:P?<[A-Za-z_]|')/.test(open); // regex-ok: how a bracket of a regular expression opens
   R.isCap = isCap;
   R.nameOf = (open) => { const m = /^\(\?(?:P?<|')([A-Za-z_]\w*)[>']$/.exec(open); return m ? m[1] : ''; }; // regex-ok: how a bracket of a regular expression opens
+  R.capIds = (s) => capKeys([s], []);
   R.capCount = (s) => capKeys([s], []).length;
   function capKeys(segs, out) {
     for (const s of segs) {
@@ -347,21 +455,31 @@
     }
     return out;
   }
+  // (\1 is kept as "that group": its number follows when a group is put before it)
+  function refsOf(m) { const keys = capKeys(m.segs, []); R.each(m.segs, (s) => { if (s.k === 'bref' && s.p.key === undefined) s.p.key = keys[s.p.g - 1]; }); }
   const brefs = (n, out) => { if (!n) return out; if (n.t === 'bref') out.push(n); brefs(n.a, out); brefs(n.b, out); return out; };
-  function refsOf(m) { const keys = capKeys(m.segs, []); R.each(m.segs, (s) => { s.refs = s.k === 'raw' && s.node ? brefs(s.node, []).map((b) => ({ key: keys[b.g - 1], n: b.name === undefined ? b.n : null })) : []; }); }
   R.numbers = (m) => { const o = {}; capKeys(m.segs, []).forEach((k, j) => { o[k] = j + 1; }); return o; };
   // after an edit: { text, tree } or { err, why }: why 'part' (a part not filled in yet), 'ref' (\1 would mean another group), 'read' (err)
   R.check = function (m) {
     let empty = null;
-    R.each(m.segs, (s) => { if (!empty && (s.bad || s.k === 'group' && !s.inner.length || s.k === 'or' && (s.alts.length < 2 || s.alts.filter((l) => !l.length).length > 1))) empty = s; });
+    R.each(m.segs, (s) => { if (!empty && (s.bad || s.inner && !s.inner.length || s.k === 'or' && (s.alts.length < 2 || s.alts.filter((l) => !l.length).length > 1))) empty = s; });
     if (empty) return { why: 'part', s: empty };
     if (!m.segs.length) return { why: 'none' };
+    const keys = capKeys(m.segs, []);
+    let lost = null;
+    R.each(m.segs, (s) => {
+      if (s.k !== 'bref') return;
+      const n = keys.indexOf(String(s.p.key)) + 1, t = n ? R.find(m.segs, +s.p.key) : null, name = t ? R.nameOf(t.s.open) : ''; // num-ok: index
+      if (!n) { lost = lost || s; return; }
+      if (s.p.name && s.p.name !== name) { s.p.name = name; s.p.n = null; s.base = name ? '\\k<' + name + '>' : '\\' + n; s.p.g = n; } else if (!s.p.name && s.p.g !== n || s.base === '') { s.base = '\\' + n; s.p.n = n; s.p.g = n; }
+    });
+    if (lost) return { why: 'ref', s: lost };
     const text = R.write(m);
     let tree;
     try { tree = rxParse(text); } catch (e) { return { why: 'read', err: e }; }
-    const keys = capKeys(m.segs, []), now = brefs(tree, []);
+    const now = brefs(tree, []);
     let k = 0, ref = null;
-    R.each(m.segs, (s) => { for (const r of s.refs || []) { const b = now[k++]; if (!ref && (!b || keys[b.g - 1] !== r.key)) ref = s; } });
+    R.each(m.segs, (s) => { if (s.k === 'bref') { const b = now[k++]; if (!ref && (!b || keys[b.g - 1] !== String(s.p.key))) ref = s; } });
     return ref ? { why: 'ref', s: ref } : { text, tree };
   };
   // after an edit: the parts as they are now read (what is under a (?i), a ^ that is now the start), with their old ids; texts side by side
@@ -372,7 +490,7 @@
       const out = [];
       let i = 0;
       for (const s of nw) {
-        if (s.k === 'raw' && s.why === 'glue' && !(old[i] && old[i].base === s.base)) continue;
+        if (s.k === 'group' && segSrc(s) === '(?:)' && !(old[i] && segSrc(old[i]) === '(?:)')) continue;
         const o = old[i];
         if (!o) return null;
         if (s.k === 'fixed' && !s.q.src && !s.open && o.k === 'fixed') {
@@ -394,6 +512,8 @@
     };
     const l = fit(m.segs, now.segs);
     if (l) now.segs = l;
+    // (the ids are the old ones now: each \1 is told its group again)
+    R.each(now.segs, (x) => { if (x.k === 'bref') x.p.key = undefined; });
     refsOf(now);
     return now;
   };
@@ -402,9 +522,19 @@
     const out = [];
     for (const s of segs) {
       let k = s.k, p = {};
-      const q = [s.q.min, s.q.max === Infinity ? -1 : s.q.max, s.q.lazy && s.q.src !== ''];
-      if (k === 'raw') { if (s.base === '(?:)') continue; p = s.base; }
-      else if (k === 'group') { p = R.canon(s.inner); if (!isCap(s.open) && p.length === 1 && p[0].k === 'fixed' && !p[0].cap && p[0].q[0] === 1 && p[0].q[1] === 1) { k = 'fixed'; p = p[0].p; } }
+      const q = [s.q.min, s.q.max === Infinity ? -1 : s.q.max, s.q.lazy && s.q.src !== ''].concat(s.q.poss ? ['poss'] : []);
+      if (k === 'raw') p = s.base;
+      else if (k === 'none') { if (s.base === '' || s.base === '(?:)') continue; }
+      else if (k === 'look' || k === 'atom') p = [s.p.behind, s.p.neg, R.canon(s.inner)];
+      else if (k === 'bref') p = 'ref';
+      else if (k === 'place') p = s.p.w;
+      else if (k === 'flags') p = [s.p.on, s.p.off];
+      else if (k === 'prop') p = [s.p.name, s.p.neg];
+      else if (k === 'set') p = JSON.stringify(rxParse(R.kindSrc('set', s.p)).s);
+      else if (k === 'code') p = s.p.cp;
+      else if (k === 'date') p = [s.p.order, s.p.sep, s.p.zero, s.p.leap];
+      else if (k === 'note' || k === 'quote') p = s.p.text;
+      else if (k === 'group') { p = R.canon(s.inner); if (!p.length && !isCap(s.open) && !s.q.src) continue; if (!isCap(s.open) && p.length === 1 && p[0].k === 'fixed' && !p[0].cap && p[0].q[0] === 1 && p[0].q[1] === 1) { k = 'fixed'; p = p[0].p; } }
       else if (k === 'or') { p = s.alts.map(R.canon); if (p.every((l) => l.length === 1 && l[0].k === 'fixed' && !l[0].cap && l[0].q[0] === 1 && l[0].q[1] === 1)) { k = 'words'; p = R.kindSrc('words', { list: p.map((l) => l[0].p) }, s.open || '(?:'); } }
       else if (k === 'words') p = R.kindSrc('words', s.p, s.open || '(?:');
       else if (k === 'fixed') p = s.p.text;
@@ -486,8 +616,13 @@
   R.shortest = shortest;
   const PICK = Array.from('1a A-_.,あア漢').map(one);
   function pickChar(s) { for (const c of PICK) if (has(s, c)) return c; for (const [a, b] of s) for (let c = a; c <= Math.min(b, a + 200); c++) if (shown(c)) return c; return s[0][0]; }
-  // the i-th unit of a part (one of its count)
+  // the i-th unit of a part (one of its count). KEPT: what the groups that are kept took in this string, for "the same again"
+  let KEPT = {};
+  R.anew = () => { KEPT = {}; };
+  const TAKES_NOTHING = { place: 1, look: 1, flags: 1, note: 1, none: 1 };
+  R.takesNothing = (s) => !!TAKES_NOTHING[s.k];
   function unit(s, i) {
+    if (TAKES_NOTHING[s.k]) return '';
     const cyc = (t) => Array.from(t)[i % Array.from(t).length];
     switch (s.k) {
       case 'digit': return cyc('1234567890');
@@ -499,33 +634,42 @@
       case 'fixed': return s.p.text;
       case 'words': return s.p.list[0];
       case 'range': return numText(s.p.lo, s.p);
+      case 'never': return null;
+      case 'nl': return '\n';
+      case 'quote': return s.p.text;
+      case 'code': return String.fromCodePoint(s.p.cp);
+      case 'date': return Array.from(s.p.order).map((c) => (c === 'y' ? '2026' : c === 'm' ? '12' : ['31', '24', '15'][i % 3])).join(s.p.sep);
+      case 'bref': return KEPT[s.p.key] === undefined ? '' : KEPT[s.p.key];
+      case 'prop': case 'set': { const n = rxParse(R.kindSrc(s.k, s.p)); return String.fromCodePoint(pickChar(n.s)); }
       case 'oneof': case 'notof': { const f = R.fromField(s.p.chars); return String.fromCodePoint(pickChar(s.k === 'notof' ? csNot(f) : f)); }
       case 'or': { let t = null; for (const l of s.alts) { let u = ''; for (const x of l) { const v = some(x); u = u === null || v === null ? null : u + v; } if (u !== null && (t === null || u.length > t.length)) t = u; } return t; }
-      case 'group': { let t = ''; for (const x of s.inner) { const u = some(x); if (u === null) return null; t += u; } return t; }
+      case 'group': case 'atom': { let t = ''; for (const x of s.inner) { const u = some(x); if (u === null) return null; t += u; } return t; }
     }
     return s.node ? shortest(s.node) : '';
   }
   function times(s, n) { let t = ''; for (let i = 0; i < n; i++) { const u = unit(s, i); if (u === null) return null; t += u; } return t; }
   R.some = (s) => some(s); R.unit = (s, i) => unit(s, i); R.kindOf = (c) => kindOf(c);
-  const some = (s) => (s.k === 'raw' ? unit(s, 0) : times(s, s.q.min || (s.q.max > 0 ? 1 : 0)));
+  const some = (s) => { const t = s.k === 'raw' ? unit(s, 0) : times(s, s.q.min || (s.q.max > 0 ? 1 : 0)); if (isCap(s.open)) KEPT[s.id] = s.q.min > 1 ? unit(s, s.q.min - 1) : t; return t; };
+  R.keep = (s, t) => { if (isCap(s.open)) KEPT[s.id] = t; return t; };
   const WIDE = (t) => t.replace(/[0-9]/g, (c) => String.fromCodePoint(one(c) + 0xfee0));
   const SWAP = (t) => t.replace(/[a-z]+|[A-Z]+/g, (w) => (/[a-z]/.test(w) ? w.toUpperCase() : w.toLowerCase()));
   // candidates of examples: [{ t, why, s }] (s: the part changed). Nothing is said of whether they match: the matcher tells
   R.edges = function (m, tree) {
+    R.anew();
     const segs = m.segs, out = [], pieces = segs.map(some);
     const put = (t, why, s, n) => { if (t !== null && t !== '' && t.length <= 200 && !out.some((x) => x.t === t)) out.push({ t, why, s, n }); };
     if (pieces.every((x) => x !== null)) {
       const base = pieces.join(''), at = (i, t) => (t === null ? null : pieces.slice(0, i).join('') + t + pieces.slice(i + 1).join(''));
-      put(shortest(tree), 'short');
+      if (!tree.js) put(shortest(tree), 'short'); else put(base, 'short');
       segs.forEach((s, i) => {
-        if (s.k !== 'range' || s.q.src) return;
+        if (s.k !== 'range' || s.q.src || isCap(s.open) && tree.js) return;
         put(at(i, numText(s.p.hi, s.p)), 'last', s, s.p.hi); put(at(i, numText(s.p.hi + 1, s.p)), 'over', s, s.p.hi + 1);
         if (s.p.lo > 0) put(at(i, numText(s.p.lo - 1, s.p)), 'under', s, s.p.lo - 1);
       });
-      const max = segs.map((s, i) => (s.k !== 'raw' && s.q.max !== Infinity && s.q.max <= 60 ? times(s, s.q.max) : s.k !== 'raw' && s.q.max === Infinity ? times(s, Math.max(3, s.q.min + 2)) : pieces[i]));
+      const max = segs.map((s, i) => (s.k !== 'raw' && s.k !== 'bref' && !TAKES_NOTHING[s.k] && s.q.max !== Infinity && s.q.max <= 60 ? times(s, s.q.max) : s.k !== 'raw' && s.k !== 'bref' && s.q.max === Infinity ? times(s, Math.max(3, s.q.min + 2)) : pieces[i]));
       if (max.every((x) => x !== null)) put(max.join(''), 'most');
       segs.forEach((s, i) => {
-        if (s.k === 'raw' || s.k === 'fixed' && !s.q.src || s.k === 'range' && !s.q.src || s.k === 'words' && !s.q.src) return;
+        if (s.k === 'raw' || TAKES_NOTHING[s.k] || s.k === 'fixed' && !s.q.src || s.k === 'range' && !s.q.src || s.k === 'words' && !s.q.src) return;
         if (s.q.min >= 1) put(at(i, times(s, s.q.min - 1)), 'less', s, s.q.min - 1);
         if (s.q.max !== Infinity && s.q.max < 60) put(at(i, times(s, s.q.max + 1)), 'more', s, s.q.max + 1);
       });
@@ -558,18 +702,19 @@
     for (let k = 0; k < segs.length; k++) {
       src = joinSegs(segs.slice(0, k + 1));
       let t; try { t = rxParse(src); } catch (e) { return null; }
-      if (t.js) return null;
-      Ms.push(C.pikeCompile(t));
+      let f = null;
+      if (t.js) { f = window.QIT._.rxbt && window.QIT._.rxbt.tester(t, { js: true }); if (!f) return null; } else { const M = C.pikeCompile(t); f = (x) => C.rxMatches(M, x, true, 1).list.length > 0; }
+      Ms.push(f);
     }
     let best = { i: 0, from: 0, to: 0 };
     for (let from = 0; from <= (find ? cps.length : 0); from++) {
       for (let k = segs.length - 1; k >= best.i; k--) {
         let to = -1;
-        for (let e = cps.length; e >= from && to < 0; e--) if (C.rxMatches(Ms[k], cps.slice(from, e).join(''), true, 1).list.length) to = e;
+        for (let e = cps.length; e >= from && to < 0; e--) if (Ms[k](cps.slice(from, e).join(''))) to = e;
         if (to >= 0) { if (k + 1 > best.i || to - from > best.to - best.from) best = { i: k + 1, from, to }; break; }
       }
     }
-    // (^ and the flags take nothing: the part to name is the next that does)
+    // (looks are held against what follows them: a string that stops at one is said to stop there)
     return { i: best.i, upto: cps.slice(best.from, best.to).join(''), rest: cps.slice(best.to).join('') };
   };
 

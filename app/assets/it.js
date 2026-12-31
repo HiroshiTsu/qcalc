@@ -3224,7 +3224,7 @@
         case 'or': t = go(n.a, 'or') + '|' + go(n.b, 'or'); break;
         case 'cat': { const A = go(n.a, 'cat'), B = go(n.b, 'cat'); t = A + (/\\\d+$/.test(A) && /^\d/.test(B) ? (lang === 'posix' ? '()' : '(?:)') : '') + B; break; }
         case 'star': case 'rep': {
-          const a = go(n.a, 'star'), atomic = n.a.t === 'set' || n.a.t === 'sym' || n.a.t === 'grp' || n.a.t === 'eps' || n.a.t === 'empty' || n.a.t === 'bref' || (n.a.t === 'atom' && !n.a.poss);
+          const a = go(n.a, 'star'), atomic = n.a.t === 'set' || n.a.t === 'sym' || n.a.t === 'grp' || n.a.t === 'eps' || n.a.t === 'empty' || n.a.t === 'bref' || (n.a.t === 'atom' && !n.a.poss && lang !== 'js'); // ((2.6.0) (?>a+)? was (?=(a+))\1? for JavaScript: the count was of the \1 alone)
           const q = n.t === 'star' ? '*' : n.min === 1 && n.max === Infinity ? '+' : n.min === 0 && n.max === 1 ? '?' : '{' + n.min + (n.max === n.min ? '' : ',' + (n.max === Infinity ? '' : n.max)) + '}';
           return (atomic ? a : par + a + ')') + q + (n.lazy && lang !== 'posix' ? '?' : '');
         }
@@ -3546,11 +3546,11 @@
         const make = () => {
           if (bld) { putBuild(g, b); return; }
           const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
-          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
+          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, setRepl: (t) => { inR.value = t; run(); }, repl: () => inR.value, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
           buildBox.append(bld.node); outs.push(...bld.outs);
           putBuild();
         };
-        ['it-rxb.js', 'it-rxex.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).then(make).catch((e) => { msg.textContent = errText(e); });
+        ['it-rxbt.js', 'it-rxb.js', 'it-rxex.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).then(make).catch((e) => { msg.textContent = errText(e); });
       }
       let rxGen = 0;
       const outs = [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut];
