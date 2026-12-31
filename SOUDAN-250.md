@@ -342,3 +342,7 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 
 ## 次の版の枝 feature/next-260（レビュー担当、12-31 12:15）
 - **feature/next-260 = 950b54c05** = 8dc3c7802 + feature/libs-next（a0d8a6523）+ feature/ts7-tools-all（f010c9a3e）。TypeScript は「6.0.3 をなくす形」を入れる（1 行目の版の番号と、types の数 199 → 158 は、道具の版が変わる事そのもの）。手元：typecheck・check:core・check:app・types・map・ratchet・parts・npm test 912・説明書の点検、全部合格。check は review/next260-1。main の check（52881145478）は 45／45 合格。次の版の仕事はこの枝を元にする。
+
+## 正規表現の「組み立てる」画面（D-260、レビュー担当、12-31 13:20）
+- 仕様：handoff/regex-build/SPEC.md。担当 QCalc実装8、枝 feature/regex-build、元 feature/next-260（950b54c05）。
+- next-260 の check（52892254639）：不合格 1 つは mutate 9/14 の時間（832／900 秒、92 %。線は 85 %）だけ。中身の不合格はなし。1 月 2 日に、組の数を増やすか、Node.js 26 で遅くなったかを見る（QCalc実装6）。
