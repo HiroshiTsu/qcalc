@@ -6,7 +6,7 @@
 // (api.test.ts). A conversion added later without a mark fails here, in npm test and the CI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
+import ts, { type Node } from '../tools/ts.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -18,9 +18,9 @@ test('no Number conversion in the core but on a line marked num-ok: count or ind
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
     const text = readFileSync(dir + f, 'utf8'), lines = text.split('\n');
     const sf = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-    const at = (n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
-    const bad = (n: ts.Node, what: string): void => { const l = at(n); if (!MARK.test(lines[l])) found.push(f + ':' + (l + 1) + ' ' + what); };
-    (function walk(n: ts.Node): void {
+    const at = (n: Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+    const bad = (n: Node, what: string): void => { const l = at(n); if (!MARK.test(lines[l])) found.push(f + ':' + (l + 1) + ' ' + what); };
+    (function walk(n: Node): void {
       if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && /legacy/.test(n.moduleSpecifier.text)) found.push(f + ': imports ' + n.moduleSpecifier.text);
       if (ts.isCallExpression(n)) {
         const e = n.expression;

@@ -5,14 +5,13 @@
 // an action named by a text) and in no test (tests/ hook a function by name). Those whose name is in a text or another file are listed
 // apart ("to check by hand"). Nothing is deleted here: the list waits for the owner's approval.
 // Usage: node core/tools/unused.mjs        write handoff/refactor/unused-functions.md
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from './ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
-const ts = createRequire(join(repo, 'package.json'))('typescript');
 // (start() of app.js: const start = (function start() {…}), compiled while it is read, item 46; before 2.3.2 a declaration)
 const startFn = (s) => { if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start') return s; if (!ts.isVariableStatement(s)) return null; let i = s.declarationList.declarations[0].initializer; while (i && ts.isParenthesizedExpression(i)) i = i.expression; return i && ts.isFunctionExpression(i) && i.name && i.name.text === 'start' ? i : null; };
 const text = readFileSync(join(repo, 'app', 'assets', 'app.js'), 'utf8');

@@ -11,14 +11,13 @@
 // Usage: node core/tools/parts.mjs            write parts.md and check against the limits (exit 1 when a count went up)
 //        node core/tools/parts.mjs --update   the counts of now as the limits (only when none went up)
 //        node core/tools/parts.mjs --check    check only (CI): exit 1 when a count went up or parts.md is not what app.js gives now
-import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from './ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = process.env.QCALC_REPO || join(here, '..', '..');
-const ts = createRequire(join(here, '..', '..', 'package.json'))('typescript');
 const LIMITS = join(here, 'parts-limits.json'), DOC = join(repo, 'handoff', 'refactor', 'parts.md');
 const args = process.argv.slice(2);
 
@@ -33,8 +32,7 @@ for (const f of parts) {
 }
 const partOf = (l) => (ranges.find((r) => l >= r[1] && l <= r[2]) || ['?'])[0];
 const file = join(repo, 'app', 'assets', 'app.js');
-const program = ts.createProgram([file], { allowJs: true, noEmit: true, target: ts.ScriptTarget.ES2020 });
-const checker = program.getTypeChecker(), sf = program.getSourceFile(file);
+const { sf, symbolOf } = ts.scriptNames(readFileSync(file, 'utf8'));
 const lineOf = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
 let start = null;
 (function find(n) { if ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && n.name && n.name.text === 'start') start = n; else ts.forEachChild(n, find); })(sf);
@@ -46,7 +44,7 @@ const top = new Map(), decls = [];
 let lets = 0;
 for (const st of start.body.statements) {
   const p = partOf(lineOf(st));
-  const add = (id, node, kind) => { const s = checker.getSymbolAtLocation(id); if (s) { const d = { s, name: id.text, part: p, node, kind }; top.set(s, d); decls.push(d); } };
+  const add = (id, node, kind) => { const s = symbolOf(id); if (s) { const d = { s, name: id.text, part: p, node, kind }; top.set(s, d); decls.push(d); } };
   if (ts.isFunctionDeclaration(st) && st.name) add(st.name, st, 'function');
   else if (ts.isClassDeclaration(st) && st.name) add(st.name, st, 'class');
   else if (ts.isVariableStatement(st)) {
@@ -62,10 +60,10 @@ const takes = new Map(ranges.map(([f]) => [f, new Map()])), takenBy = new Map(ra
 const uses = new Map(decls.map((d) => [d.s, new Set()]));
 (function walk(n, owner) {
   let own = owner;
-  const d0 = top.get(n.name && ts.isIdentifier(n.name) ? checker.getSymbolAtLocation(n.name) : undefined);
+  const d0 = top.get(n.name && ts.isIdentifier(n.name) ? symbolOf(n.name) : undefined);
   if (d0 && d0.node === n) own = d0;
   if (ts.isIdentifier(n)) {
-    const s = checker.getSymbolAtLocation(n), d = s && top.get(s);
+    const s = symbolOf(n), d = s && top.get(s);
     if (d) {
       if (own && d !== own) uses.get(own.s).add(d);
       const p = partOf(lineOf(n));

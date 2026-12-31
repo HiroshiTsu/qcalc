@@ -16,7 +16,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const ts = require('typescript');
+const ts = require('../../core/tools/ts.mjs').default;
 const { treeOf } = require('../lib/tree.cjs');
 const tree = treeOf(), root = tree.at('app/assets');
 const files = tree.list('page/app', '.js').map((f) => [f, tree.read('page/app', f)]), page = files.map((f) => f[1]).join('');

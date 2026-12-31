@@ -17,7 +17,7 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const ts = require(path.resolve('node_modules/typescript'));
+const ts = require('../../core/tools/ts.mjs').default;
 
 const app = fs.readFileSync('app/assets/app.js', 'utf8');
 const box = {window: {}};

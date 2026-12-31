@@ -12,12 +12,11 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import { split } from './split-start.mjs';
+import ts from './ts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = process.env.QCALC_REPO || join(here, '..', '..');
-const ts = createRequire(join(here, '..', '..', 'package.json'))('typescript');
 const DIR = join(repo, 'page', 'app'), OUT = join(repo, 'app', 'assets', 'app.js');
 const MAX_LINES = 1500;
 const fail = (m) => { console.error('build-app: ' + m); process.exit(1); };

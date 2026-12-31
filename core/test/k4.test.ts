@@ -7,7 +7,7 @@ import { linear } from './linear.ts';
 import { scope, settingsKey, SAMPLES } from '../src/fresh.ts';
 import { registry, PAGE_KEYS, cellWord } from '../src/persist.ts';
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import ts from '../tools/ts.mjs';
 import { snapshot } from '../src/settings.ts';
 import type { SettingsSnapshot } from '../src/settings.ts';
 
@@ -334,7 +334,7 @@ test('K8 the fields of a line of the history are registered with their kinds: th
   assert.ok(rows);
   const sf = ts.createSourceFile('history.ts', readFileSync(new URL('../src/history.ts', import.meta.url), 'utf8'), ts.ScriptTarget.ES2022, true);
   const typed: string[] = [];
-  sf.forEachChild((n) => { if (ts.isTypeAliasDeclaration(n) && n.name.text === 'HistoryRow' && ts.isTypeLiteralNode(n.type)) for (const m of n.type.members) if (m.name) typed.push(m.name.getText(sf)); });
+  sf.forEachChild((n) => { if (ts.isTypeAliasDeclaration(n) && n.name.text === 'HistoryRow' && ts.isTypeLiteralNode(n.type)) for (const m of n.type.members) if (ts.isPropertySignatureDeclaration(m)) typed.push(m.name.getText(sf)); });
   assert.ok(typed.length >= 30, String(typed.length));
   assert.deepEqual(typed.filter((f) => !rows[f]), []); // (and ENTRY_KEYS of the page: tests/refactor/k4-fresh-persist.cjs, K8)
   assert.equal(rows.expr, 'engine');

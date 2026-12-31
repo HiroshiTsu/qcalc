@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import ts from './ts.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), CALLS = new Set(['append', 'prepend', 'before', 'after', 'replaceWith', 'replaceChildren']);
 const bare = (n) => { while (ts.isParenthesizedExpression(n)) n = n.expression; return n; };
 const nothing = (n) => { n = bare(n); return n.kind === ts.SyntaxKind.NullKeyword || n.kind === ts.SyntaxKind.FalseKeyword || (ts.isIdentifier(n) && n.text === 'undefined') || ts.isVoidExpression(n); };
