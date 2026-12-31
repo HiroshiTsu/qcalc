@@ -22,6 +22,17 @@
     return out;
   };
 
+  // letters and digits mixed (A1B2C3): one box of both instead of many; null when they are not
+  R.mixed = function (line) {
+    let any = false;
+    const out = [];
+    for (const t of line.split(/([0-9A-Za-z]+)/)) {
+      if (!t) continue;
+      if (/^[0-9A-Za-z]+$/.test(t) && (t.match(/[0-9]+|[A-Za-z]+/g) || []).length > 2) { any = true; out.push(R.make('alnum', { how: howOf(t.replace(/[0-9]/g, '')) }, { min: len(t), max: len(t) })); } else out.push(...R.fromOne(t));
+    }
+    return any ? out : null;
+  };
+
   // a box that may be missing as a whole: (?: … )? around it is not a box of its own
   R.core = (s) => (s.k === 'group' && s.open === '(?:' && s.q.min === 0 && s.q.max === 1 && s.inner.length === 1 && !(s.inner[0].q.min === 1 && s.inner[0].q.max === 1) ? { s: s.inner[0], may: true, out: s } : { s, may: s.q.min === 0 && s.q.max === 1, out: s });
   // whether a box may be missing, set: the count stays ("2 to 4, or none")
@@ -197,9 +208,12 @@
         const q = c.may && c.out === s ? { min: 0, max: 1 } : {};
         if (s.k === 'digit') {
           const first = all[0][0];
-          if (all.every((x) => x[0] === first) && s.q.max > 1 && !c.may) tryIt((h) => { const r = R.make('digit', {}, { min: Math.max(0, s.q.min - 1), max: s.q.max === Infinity ? Infinity : s.q.max - 1 }), f = R.make('fixed', { text: first }); f.id = s.id; h.list.splice(h.i, 1, f, r); }, { id: s0.id, how: 'first', c: first });
+          const begin = () => { if (all.every((x) => x[0] === first) && s.q.max > 1 && !c.may) tryIt((h) => { const r = R.make('digit', {}, { min: Math.max(0, s.q.min - 1), max: s.q.max === Infinity ? Infinity : s.q.max - 1 }), f = R.make('fixed', { text: first }); f.id = s.id; h.list.splice(h.i, 1, f, r); }, { id: s0.id, how: 'first', c: first }); };
+          // (a 0 at the start says most; another digit there, less than a range)
+          if (first === '0') begin();
           const v = all.map(Number); // num-ok: count
           for (const [lo, hi] of RANGES) { const w = String(hi).length; if (v.every((x) => x >= lo && x <= hi)) for (const zero of all.every((x) => x.length === w) && (all.some((x) => x[0] === '0') || s.q.min === w) ? ['pad'] : all.some((x) => x.length > 1 && x[0] === '0') ? ['opt'] : ['no']) { const n = R.make('range', { lo, hi, zero }, q); tryIt((h) => put(h, R.make('range', { lo, hi, zero }, q)), { id: s0.id, how: 'to', seg: n }); } }
+          if (first !== '0') begin();
         }
         if ((s.k === 'digit' || s.k === 'letter' || s.k === 'alnum' || s.k === 'ja') && s.q.min !== undefined) {
           const ls = all.map(len), a = Math.min(...ls), b = Math.max(...ls);
@@ -238,4 +252,133 @@
     for (const [k, s] of HAS) c[k] = text.indexOf(s) >= 0;
     return (c.d || c.l || c.u || c.s) && R.condSrc(c) === text ? c : null;
   };
+
+  // ------------------------------------------------------------ strings of QCalc's own, when there is no example
+  // (the same each time: a box asked about does not change its string at each drawing)
+  R.invent = function (segs, n) {
+    const f = testOf(R.joinSegs(segs)), out = [];
+    let z = 7;
+    const rnd = (k) => { z = (z * 1103515245 + 12345) % 2147483648; return Math.floor(z / 65536) % k; };
+    const one = (s0) => {
+      const c = R.core(s0), s = c.s;
+      if (s.k === 'raw') return R.some(s);
+      if (s.k === 'range') { const v = s.p.lo + rnd(s.p.hi - s.p.lo + 1), w = String(s.p.hi).length; return s.q.src && !c.may ? R.some(s) : s.p.zero === 'pad' ? String(v).padStart(w, '0') : String(v); }
+      if (s.k === 'words' && !(s.q.src && !c.may)) return s.p.list[rnd(s.p.list.length)];
+      const lo = c.may && c.out === s ? 1 : s.q.min, hi = s.q.max === Infinity ? Math.max(lo, 1) + 3 : s.q.max, m = Math.min(12, lo + rnd(hi - lo + 1));
+      let t = '';
+      for (let j = 0; j < m; j++) { const u = s.k === 'group' ? s.inner.map(one).join('') : s.k === 'or' ? s.alts[rnd(s.alts.length)].map(one).join('') : s.k === 'oneof' ? String.fromCodePoint(R.fromField(s.p.chars)[rnd(R.fromField(s.p.chars).length)][0]) : R.unit(s, s.k === 'fixed' ? 0 : rnd(9)); if (u === null) return ''; t += u; }
+      return t;
+    };
+    for (let k = 0; k < 40 && out.length < n; k++) { const l = boxes(segs)[k % boxes(segs).length], t = l.map(one).join(''); if (t && out.indexOf(t) < 0 && (!f || f(t))) out.push(t); }
+    return f ? out : [];
+  };
+
+  // ------------------------------------------------------------ written in words: "3 digits, a hyphen, 4 digits"
+  // { segs } or { at, part }: what is not understood, where. Nothing is guessed. Japanese and English; the sentences the page writes are read too
+  const SIGNS = [['-', 'ハイフン|マイナス|hyphens?|dash(?:es)?'], ['/', 'スラッシュ|slash(?:es)?'], ['.', 'ピリオド|ドット|点|dots?|periods?|points?'], [',', 'カンマ|コンマ|commas?'], [':', 'コロン|colons?'], ['@', 'アットマーク|アット|at signs?'], ['_', 'アンダーバー|アンダースコア|underscores?'], ['#', 'シャープ|番号記号|hash(?: sign)?'], ['%', 'パーセント|percent signs?'], ['+', 'プラス|plus(?: signs?)?'], ['¥', '円記号|yen signs?'], ['$', 'ドル記号|dollar signs?'], ['(', '開きかっこ|opening brackets?'], [')', '閉じかっこ|closing brackets?']];
+  const CLASS = [['alnum', { how: 'up' }, '英字の大文字か数字|大文字か数字|大文字と数字|capital letters? or (?:a )?digits?'], ['alnum', { how: 'low' }, '英字の小文字か数字|小文字か数字|小文字と数字|small letters? or (?:a )?digits?'], ['alnum', { how: 'both' }, '英数字|英字か数字|英字と数字|letters? (?:or|and) (?:a )?digits?'], ['digit', {}, '数字|digits?|numerals?'], ['letter', { how: 'up' }, '英字の大文字|英大文字|大文字|capital letters?|capitals?|upper ?case letters?'], ['letter', { how: 'low' }, '英字の小文字|英小文字|小文字|small letters?|lower ?case letters?'],
+    ['letter', { how: 'both' }, '英字|アルファベット|letters?(?: \\(A–Z, a–z\\))?'], ['space', {}, '空白|スペース|spaces?'], ['ja', { kinds: ['hira'] }, 'ひらがな|平仮名|(?:characters? of )?hiragana'], ['ja', { kinds: ['kata'] }, 'カタカナ|片仮名|(?:characters? of )?katakana'], ['ja', { kinds: ['kanji'] }, '漢字|(?:characters? of )?kanji'], ['any', {}, '何でもよい文字|何でも|(?:any )?characters?(?: of any kind)?|anything']];
+  const JN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, EN = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const N = '(\\d{1,4}|[一二三四五六七八九十]|(?:one|two|three|four|five|six|seven|eight|nine|ten|an?)(?![a-z]))', UN = '(?:個|つ|こ|桁|けた|ケタ|文字|字|回|times)?';
+  const val = (t) => (JN[t] !== undefined ? JN[t] : EN[t.toLowerCase()] !== undefined ? EN[t.toLowerCase()] : +t); // num-ok: count
+  R.fromWords = function (text0) {
+    const text = String(text0).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/　/g, ' ');
+    let p = 0;
+    const eat = (re) => { const m = new RegExp('(?:' + re + ')', 'iuy'); m.lastIndex = p; const r = m.exec(text); if (r) p = m.lastIndex; return r; };
+    const sp = () => eat('\\s*');
+    const quoted = () => { const m = eat('「([^」]+)」|『([^』]+)』|“([^”]+)”|"([^"]+)"|‘([^’]+)’|\'([^\']+)\''); return m ? m.slice(1).find((x) => x !== undefined).replace(/␣/g, ' ') : null; };
+    // a count: { min, max }, or null. (before: "3 digits"; after: 「数字 3 個」)
+    const count = () => {
+      const at = p; sp(); eat('を|が|の'); sp();
+      let m;
+      if ((m = eat('(?:from )?' + N + '\\s*' + UN + '\\s*(?:〜|～|~|-|–|から|to|or)\\s*' + N + '\\s*' + UN))) return { min: val(m[1]), max: val(m[2]) };
+      if ((m = eat('(?:at least )' + N))) return { min: val(m[1]), max: Infinity };
+      if ((m = eat(N + '\\s*' + UN + '\\s*(?:以上|or more(?: times)?)'))) return { min: val(m[1]), max: Infinity };
+      if ((m = eat('(?:up to )' + N + '|' + N + '\\s*' + UN + '\\s*(?:以下|まで)'))) return { min: 1, max: val(m[1] || m[2]) };
+      if (eat('何個でも|いくつでも|any number of')) return { min: 1, max: Infinity };
+      if ((m = eat(N + '\\s*' + UN))) return { min: val(m[1]), max: val(m[1]) };
+      p = at; return null;
+    };
+    const FAIL = {};
+    const phrase = () => {
+      sp();
+      const st = p;
+      let s = null, may = false, m;
+      const opt = () => { if (eat('\\s*(?:（なくてもよい）|\\(なくてもよい\\)|なくてもよい|なくてもいい|\\(may be missing\\)|\\(optional\\)|if any)')) may = true; };
+      if (eat('(?:an? )?(?:optional|なくてもよい)\\s*(?:の\\s*)?')) may = true;
+      // ( … ) a group
+      if (eat('（|\\((?!A–Z)')) {
+        const inner = list(true);
+        if (!eat('\\s*(?:）|\\))')) { p = st; throw FAIL; }
+        s = inner.length === 1 && inner[0].q.src === '' ? inner[0] : R.make('group', { inner });
+        const c = count(); if (c) { if (s.k !== 'group') s = R.make('group', { inner }); R.change(s, { q: c }); }
+      } else if ((m = eat('(?:a number |numbers? )?(?:from |between )?(\\d{1,5})\\s*(?:〜|～|~|-|–|から|to|and)\\s*(\\d{1,5})\\s*(?:まで)?\\s*(?:の数|の範囲)|(?:a number |numbers? )(?:from |between )?(\\d{1,5})\\s*(?:to|and|-|–)\\s*(\\d{1,5})'))) {
+        const lo = val(m[1] || m[3]), hi = val(m[2] || m[4]); // num-ok: count
+        let zero = 'no';
+        if (eat('\\s*(?:（いつも \\d けた(?:：\\d+)?）|\\(always \\d digits(?:: \\d+)?\\)|（?\\d\\s*(?:けた|桁)）?|,? ?with \\d digits)')) zero = 'pad'; else if (eat('\\s*(?:（前に 0 を付けてもよい(?:：\\d+)?）|\\(a 0 may come first(?:: \\d+)?\\))')) zero = 'opt';
+        if (lo >= hi || hi > 99999) { p = st; throw FAIL; }
+        s = R.make('range', { lo, hi, zero });
+      } else {
+        const c0at = p; let c = /^[^、]{0,60}のどれか/.test(text.slice(p)) ? null : count(); sp(); if (c) eat('of\\s+');
+        const q = quoted();
+        if (q !== null) {
+          const l = [q];
+          for (;;) { const at = p; if (!eat('\\s*(?:か|または|or)\\s*')) break; const x = quoted(); if (x === null) { p = at; break; } l.push(x); }
+          eat('\\s*(?:のどれか(?:の文字)?|のどちらか)');
+          s = l.length > 1 ? R.make('words', { list: l }) : R.make('fixed', { text: q });
+        } else {
+          eat('いつも|always');
+          for (const [ch, re] of SIGNS) if (!s && eat('(?:' + re + ')')) s = R.make('fixed', { text: ch });
+          if (!s && (m = eat('characters?, each one of ([^、]+?)(?=, then |\\)|$)|(?:one of the characters |one of )([^、,]+)|((?:(?:英字|数字|\\S(?:–\\S)?) ?)+?)\\s*のどれか(?:の文字| 1 文字)?'))) {
+            const f = (m[1] || m[2] || m[3]).trim().split(/\s+/).map((x) => (/^(?:英字|letters)$/.test(x) ? 'A-Za-z' : /^(?:数字|digits)$/.test(x) ? '0-9' : x.replace(/␣/g, ' ').replace(/^(.)–(.)$/u, '$1-$2'))); f.sort((a, b) => (a === '-') - (b === '-'));
+            if (!/[ぁ-ん一-鿿]{2}/.test(f.join('')) && f.every((x) => Array.from(x).length === 1 || x === 'A-Za-z' || /^.-.$/u.test(x))) s = R.make('oneof', { chars: f.join('') });
+          }
+          for (const [k, pr, re] of CLASS) if (!s && eat('(?:' + re + ')(?![a-z])')) s = R.make(k, JSON.parse(JSON.stringify(pr)));
+          if (!s) { p = c0at; throw FAIL; }
+        }
+        if (!c) { c = count(); }
+        if (c) { if (c.max < c.min || c.max === 0) { p = st; throw FAIL; } R.change(s, { q: c }); }
+      }
+      opt();
+      // 「0〜255 の数」を 4 回、間に「.」
+      let r;
+      if ((r = eat('\\s*(?:を|が)?\\s*(\\d{1,3})\\s*回\\s*[、,]?\\s*(?:その)?間に\\s*|,? (\\d{1,3}) times,? (?:with|separated by) '))) {
+        const n = val(r[1] || r[2]); let t = quoted(); // num-ok: count
+        if (t === null) for (const [ch, re] of SIGNS) if (t === null && eat('(?:an? )?(?:' + re + ')')) t = ch;
+        if (t === null || n < 2) throw FAIL;
+        eat('(?:を)?(?:はさむ|入れる)?(?: between)?');
+        const a = R.clone({ lead: '', trail: '', segs: [s] }).segs[0]; a.id += 0.5;
+        return [R.make('group', { inner: [s, R.make('fixed', { text: t })] }, { min: n - 1, max: n - 1 }), a];
+      }
+      if (may) { const l = [s]; R.setMay(l, 0, true); return l; }
+      return [s];
+    };
+    function list(inside) {
+      const out = [];
+      for (;;) {
+        out.push(...phrase());
+        const at = p;
+        if (inside && /^\s*[）)]/.test(text.slice(p))) return out;
+        if (!eat('\\s*(?:[、,。.]\\s*(?:次に|その次に|その後に?|続けて|最後に|and then|then|and|followed by)?|\\s(?:次に|then|and|followed by)\\b|次に|と(?=\\s*[「数英大小空ひカ漢何0-9]))\\s*')) { if (/^\s*$/.test(text.slice(p))) return out; p = at; throw FAIL; }
+        if (/^\s*$/.test(text.slice(p))) return out;
+      }
+    }
+    // conditions on the whole: 「8 文字以上、数字を含む、大文字を含む」
+    const cond = condWords(text);
+    if (cond) return { cond };
+    if (!text.trim()) return { none: true };
+    eat('\\s*(?:The whole text is: |文字列全体が：)?');
+    try { const segs = list(false); return { segs }; } catch (e) { if (e !== FAIL) throw e; const at = p + /^\s*/.exec(text.slice(p))[0].length, part = /^.[^、,。]*/u.exec(text.slice(at)); return { at, part: part ? part[0].trim() : '' }; }
+  };
+  function condWords(t) {
+    const l = t.split(/\s*[、,。]\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean), c = { min: null, max: Infinity };
+    let any = false;
+    for (const x of l) {
+      let m;
+      if ((m = /^(\d{1,3})\s*(?:文字|字)以上$|^(?:at least )(\d{1,3}) characters?$|^(\d{1,3}) or more characters?$/i.exec(x))) c.min = +(m[1] || m[2] || m[3]); // num-ok: count
+      else if ((m = /^(\d{1,3})\s*(?:〜|～|から|to)\s*(\d{1,3})\s*(?:文字|字|characters?)$/i.exec(x))) { c.min = +m[1]; c.max = +m[2]; } // num-ok: count
+      else if ((m = /^(数字|大文字|英大文字|小文字|英小文字|記号)を(?:\s*1\s*(?:つ|個|文字)以上)?(?:必ず)?\s*(?:含む|入れる)$|^(?:with |has |contains )?(?:at least )?(?:an?|one) (digit|capital letter|small letter|sign|symbol)$/i.exec(x))) { any = true; const w = (m[1] || m[2]).toLowerCase(); c[/数字|digit/.test(w) ? 'd' : /大文字|capital/.test(w) ? 'u' : /小文字|small/.test(w) ? 'l' : 's'] = true; } else return null;
+    }
+    return any && c.min ? c : null;
+  }
 })();

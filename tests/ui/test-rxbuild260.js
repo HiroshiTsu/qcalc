@@ -20,7 +20,9 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     const X = { H, p, taps: 0 };
     X.tap = async (sel) => { await p.locator('.panel.open ' + sel).first().click(); X.taps++; await sleep(60); };
     X.chip = async (box, text) => { await p.locator('.panel.open ' + box + ' button', { hasText: new RegExp('^' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click(); X.taps++; await sleep(60); };
-    X.build = async () => { await X.tap('.it-look >> nth=0'); await p.waitForSelector('.panel.open .rxb-parts'); await sleep(500); };
+    X.build = async () => { await X.tap('.it-look >> nth=0'); await p.waitForSelector('.panel.open .rxb-parts', { state: 'attached' }); await sleep(400); await p.evaluate(() => { document.querySelector('.panel.open .rxb-more').open = true; }); await sleep(100); };
+    X.sample = async (name) => { await X.tap('.rxm-way[data-k="smp"]'); await X.chip('.rxb-samples', name); };
+    X.empty = async () => { await X.tap('.it-look >> nth=1'); await X.type(''); await X.build(); X.taps -= 2; };
     X.fill = async (label, v, nth) => { await p.locator('.panel.open .rxb-ed .it-in[aria-label="' + label + '"]').nth(nth || 0).fill(v); await sleep(40); };
     X.pick = async (label, v) => { await p.locator('.panel.open .rxb-ed select[aria-label="' + label + '"]').first().selectOption(v); X.taps += 2; await sleep(60); };
     X.st = async () => { await sleep(500); return p.evaluate(() => { const q = document.querySelector('.panel.open'), t = (s) => { const e = q.querySelector(s); return e ? e.textContent : null; }, all = (s) => [...q.querySelectorAll(s)].map((e) => e.textContent);
@@ -43,8 +45,8 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
   }
   if (want('BU02')) {
     const X = await start(); await X.build(); X.taps = 1;
-    await X.chip('.rxb-samples', 'Start empty');
-    const add = async (k) => { if (!await X.p.locator('.panel.open .rxb-kinds').count()) await X.tap('.rxb-addb >> nth=-1'); await X.chip('.rxb-kinds', k); };
+    await X.empty();
+    const add = async (k) => { if (!await X.p.locator('.panel.open .rxb-kinds').count()) await X.tap('.rxb-addb >> nth=-1'); await X.chip('.rxb-detail .rxb-kinds', k); };
     let typed = 0;
     await add('Fixed text'); await X.fill('Text', '0'); X.taps++; typed++;
     await add('Digits'); await X.pick('How many', 'nm'); await X.fill('m (at most)', '4'); X.taps++; typed++;
@@ -109,7 +111,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     await X.chip('.rxb-warn', 'Correct it'); s = await X.st(); if (s.src !== '[A-Za-z]+\\d*' || s.warns.length) bad.push([s.src, s.warns]);
     await X.chip('.rxb-ph', '↶ Undo'); s = await X.st(); if (s.src !== '[A-z]+\\d*') bad.push(s.src);
     await X.close();
-    const Y = await start(); await Y.build(); await Y.chip('.rxb-samples', 'Phone number'); s = await Y.st(); if (s.warns.length) bad.push(s.warns);
+    const Y = await start(); await Y.build(); await Y.sample('Phone number'); s = await Y.st(); if (s.warns.length) bad.push(s.warns);
     check('BU07', 'a warning put right, and taken back; none for a sample', !bad.length, bad); await Y.close();
   }
   if (want('BU08')) {
@@ -124,11 +126,12 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     for (const [k, lang] of ['en', 'ja', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id'].entries()) {
       for (const o of [{ w: 360, h: 800 }, [{ w: 360, h: 640, big: true }, { w: 800, h: 360, dark: true }, { w: 360, h: 640, dark: true }][k % 3]]) {
         const X = await start(Object.assign({ lang }, o)); await X.build();
+        await X.tap('.rxm-way[data-k="smp"]');
         const n = await X.p.locator('.panel.open .rxb-samples .it-ex-b').count();
         if (o.h === 800) for (let j = 0; j < n; j++) { await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(j).click(); const s = await X.st(); const ng = await X.p.locator('.panel.open .rxb-line.ng').count(); if (ng || !s.lines.length || s.warns.length || s.msg) bad.push([lang, j, s.src, s.sum, s.lines.filter((x) => /^✗/.test(x)), s.warns, s.msg]); }
         // every kind open, a warning and the examples: nothing outside, no word cut, what is tapped 48 px high with its room
-        const look = async (what) => { const r = await X.p.evaluate(() => { const q = document.querySelector('.panel.open .panel-body'), W = document.documentElement.clientWidth, out = []; for (const e of q.querySelectorAll('.it-rxb *, .it-look')) { if (e.closest('details:not([open])') || !e.getClientRects().length) continue; const b = e.getBoundingClientRect(); if (b.right > W + 1 || b.left < -1) out.push(['outside', e.className, e.textContent.slice(0, 40), Math.round(b.right)]); if (e.scrollWidth > e.clientWidth + (e.classList.contains('chip') || e.querySelector('.chip') ? 8 : 2) && e.clientWidth && getComputedStyle(e).display !== 'inline' && !/^(?:TEXTAREA|INPUT|SELECT)$/.test(e.tagName)) out.push(['cut', e.className, e.textContent.slice(0, 40), e.scrollWidth, e.clientWidth]); if (e.tagName === 'BUTTON') { const a = getComputedStyle(e, '::after'), h = b.height + (a.content !== 'none' && a.position === 'absolute' ? Math.max(0, -parseFloat(a.top) || 0) + Math.max(0, -parseFloat(a.bottom) || 0) : 0); if (h < 47) out.push(['low', e.className, e.textContent.slice(0, 30), h]); } } if (q.scrollWidth > q.clientWidth + 1) out.push(['wide', q.scrollWidth]); return out.slice(0, 4); }); if (r.length) cut.push([lang, o, what, r]); };
-        await X.p.locator('.panel.open .rxb-new').click(); await sleep(100); await look('new');
+        const look = async (what) => { const r = await X.p.evaluate(() => { const q = document.querySelector('.panel.open .panel-body'), W = document.documentElement.clientWidth, out = []; for (const e of q.querySelectorAll('.rxb-more, .rxb-more *, .it-look')) { if (e.closest('details:not([open])') || !e.getClientRects().length) continue; const b = e.getBoundingClientRect(); if (b.right > W + 1 || b.left < -1) out.push(['outside', e.className, e.textContent.slice(0, 40), Math.round(b.right)]); if (e.scrollWidth > e.clientWidth + (e.classList.contains('chip') || e.querySelector('.chip') ? 8 : 2) && e.clientWidth && getComputedStyle(e).display !== 'inline' && !/^(?:TEXTAREA|INPUT|SELECT)$/.test(e.tagName)) out.push(['cut', e.className, e.textContent.slice(0, 40), e.scrollWidth, e.clientWidth]); if (e.tagName === 'BUTTON') { const a = getComputedStyle(e, '::after'), h = b.height + (a.content !== 'none' && a.position === 'absolute' ? Math.max(0, -parseFloat(a.top) || 0) + Math.max(0, -parseFloat(a.bottom) || 0) : 0); if (h < 47) out.push(['low', e.className, e.textContent.slice(0, 30), h]); } } if (q.scrollWidth > q.clientWidth + 1) out.push(['wide', q.scrollWidth]); return out.slice(0, 4); }); if (r.length) cut.push([lang, o, what, r]); };
+        await X.empty(); await look('new');
         for (let j = 0; j < 12; j++) { const add = X.p.locator('.panel.open .rxb-kinds > button'); if (!await add.count()) { await X.p.locator('.panel.open .rxb-addb').last().click(); await sleep(80); } await X.p.locator('.panel.open .rxb-kinds > button').nth(j).click(); await sleep(420); await look('kind ' + j); }
         await X.tap('.it-look >> nth=1'); await X.type('(?=x)[A-z]+.\\d{3}-(?:\\d+)+'); await X.build(); await X.ex('x1', 'xy.123-4'); await look('warn');
         await X.close();
@@ -138,7 +141,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     check('BU10', '10 languages, small, wide, 200 %, dark: nothing cut, outside or too low to tap', !cut.length, cut);
   }
   if (want('BU11')) {
-    const X = await start(), bad = []; await X.build(); await X.chip('.rxb-samples', 'Time'); await sleep(500);
+    const X = await start(), bad = []; await X.build(); await X.sample('Time'); await sleep(500);
     await X.p.locator('.panel.open .it-rxb .it-abtn').nth(1).click(); await sleep(600);
     await X.p.evaluate(() => { document.querySelector('.panel.open [aria-label="Back"]').click(); }); await sleep(400);
     await X.p.evaluate(() => window.QalcLearn.it('regex')); await sleep(900); const s = await X.st();

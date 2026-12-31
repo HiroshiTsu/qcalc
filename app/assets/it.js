@@ -3532,12 +3532,13 @@
       // ((2.6.0, D-260) the screen "Build": the parts and the examples (it-rxb.js, it-rxbui.js, read when it is first chosen); the same expression,
       // the same matching and all that is below for both. rxText: an expression that the parts wrote, read as one whatever its characters)
       let bld = null, build = false, rxText = null;
-      const buildBox = el('div'), testBox = el('div'), typeRow = el('div'), typeTests = el('div'), typeRow2 = el('div');
+      const buildBox = el('div'), kindAt = el('div'), lowAt = el('div'), low = el('div'), typeRow = el('div'), typeTests = el('div'), typeRow2 = el('div');
       const lookRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-write-it.341711', 'How to write it', '書き方') });
+      const moreFold = fold(T('t.other-tools-replace-compare.125778', 'Other tools (replace, compare, automata)', 'ほかの道具（置き換え・比べる・図など）'), false);
       const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, T('t.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
-      const putBuild = (g, b) => { build = true; looks(); for (const x of [typeRow, typeTests, typeRow2]) x.hidden = true; buildBox.hidden = testBox.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
+      const putBuild = (g, b) => { build = true; looks(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = true; buildBox.hidden = false; bld.kindSlot.append(kindRow); moreFold.append(low); moreFold.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
       function setBuild(on, g, b) {
-        if (!on) { build = false; looks(); for (const x of [typeRow, typeTests, typeRow2]) x.hidden = false; buildBox.hidden = testBox.hidden = true; run(); return; }
+        if (!on) { build = false; looks(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = false; buildBox.hidden = true; kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true; run(); return; }
         if (bld) { putBuild(g, b); return; }
         // (the strings tried so far: those that match now should, the others should not)
         const now = () => { try { const t = rxParse(inA.value); if (t.js) return null; const M = pikeCompile(t), l = inT.value.split('\n').filter((x) => x !== ''), y = l.map((x) => rxMatches(M, x, !find, 1).list.length > 0); return [l.filter((x, j) => y[j]).join('\n'), l.filter((x, j) => !y[j]).join('\n')]; } catch (e) { return null; } };
@@ -3545,11 +3546,11 @@
         const make = () => {
           if (bld) { putBuild(g, b); return; }
           const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
-          bld = window.QIT._.rxb.mount({ find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
-          buildBox.append(bld.node); testBox.append(bld.tests); outs.push(...bld.outs);
+          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
+          buildBox.append(bld.node); outs.push(...bld.outs);
           putBuild();
         };
-        loadExt('it-rxb.js').then(() => loadExt('it-rxbui.js')).then(make).catch((e) => { msg.textContent = errText(e); });
+        ['it-rxb.js', 'it-rxex.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).then(make).catch((e) => { msg.textContent = errText(e); });
       }
       let rxGen = 0;
       const outs = [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut];
@@ -3688,11 +3689,13 @@
       kinds(); chips();
       p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
       if (sv.rx !== undefined && sv.rx === inA.value) rxText = sv.rx;
-      looks(); buildBox.hidden = testBox.hidden = true;
+      looks(); buildBox.hidden = true;
       typeRow.append(exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs);
       typeTests.append(block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut)); typeRow2.append(hint);
-      p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, buildBox, kindRow, msg, testBox, readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
-        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), typeRow2));
+      low.append(readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
+        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), typeRow2);
+      kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true;
+      p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, kindAt, msg, buildBox, lowAt, moreFold));
       p.run = run;
       if (sv.build) setBuild(true);
     });

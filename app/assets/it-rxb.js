@@ -352,7 +352,7 @@
   // after an edit: { text, tree } or { err, why }: why 'part' (a part not filled in yet), 'ref' (\1 would mean another group), 'read' (err)
   R.check = function (m) {
     let empty = null;
-    R.each(m.segs, (s) => { if (!empty && (s.bad || s.k === 'group' && !s.inner.length || s.k === 'or' && s.alts.length < 2)) empty = s; });
+    R.each(m.segs, (s) => { if (!empty && (s.bad || s.k === 'group' && !s.inner.length || s.k === 'or' && (s.alts.length < 2 || s.alts.filter((l) => !l.length).length > 1))) empty = s; });
     if (empty) return { why: 'part', s: empty };
     if (!m.segs.length) return { why: 'none' };
     const text = R.write(m);

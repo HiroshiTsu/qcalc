@@ -19,7 +19,9 @@
   const maybe = (q) => q.min === 0 && q.max === 1;
   const single = (q) => maybe(q) || q.min === 1 && q.max === 1;
   const jaNames = (l) => andList(l.map((x) => (x === 'hira' ? T('t.hiragana.b5f4fa', 'hiragana', 'ひらがな') : x === 'kata' ? T('t.katakana.2a2106', 'katakana', 'カタカナ') : T('t.kanji.1577bb', 'kanji', '漢字'))));
-  const chars = (f) => { const a = Array.from(f), out = []; for (let i = 0; i < a.length; i++) { if (a[i + 1] === '-' && i + 2 < a.length && R.fromField(a.slice(i, i + 3).join('')).length === 1 && /[\p{L}\p{N}]/u.test(a[i])) { out.push(a[i] + '–' + a[i + 2]); i += 2; } else out.push(seen(a[i])); } return out.join(' '); }; // regex-ok: one character of a field
+  const charsOf = (f) => { const a = Array.from(f), out = []; for (let i = 0; i < a.length; i++) { if (a[i + 1] === '-' && i + 2 < a.length && R.fromField(a.slice(i, i + 3).join('')).length === 1 && /[\p{L}\p{N}]/u.test(a[i])) { out.push(a[i] + '–' + a[i + 2]); i += 2; } else out.push(seen(a[i])); } return out.join(' '); }; // regex-ok: one character of a field
+  // (letters and digits by their names: A–Z a–z 0–9 _ . is "letters digits _ .")
+  const chars = (f) => { let g = f; const out = [], cut = (l, w) => { if (l.every((x) => g.indexOf(x) >= 0)) { for (const x of l) g = g.replace(x, ''); out.push(w); } }; cut(['A-Z', 'a-z'], T('t.letters.bef21e', 'letters', '英字')); cut(['0-9'], T('t.digits.1cc8d4', 'digits', '数字')); return out.concat(g ? [charsOf(g)] : []).join(' '); };
   function rangeWords(p) {
     const t = TF('t.a-number-from-to.520e3b', 'a number from {0} to {1}', '{0}〜{1} の数', p.lo, p.hi), w = String(p.hi).length;
     if (p.zero === 'no' || String(p.lo).length === w) return t;
@@ -46,6 +48,8 @@
   }
   // the words of a part kept as written
   function rawWords(s) {
+    const has = { '(?=.*\\d)': () => T('t.somewhere-a-digit.5b0315', 'somewhere a digit', 'どこかに数字が 1 つ以上'), '(?=.*[a-z])': () => T('t.somewhere-a-small-letter.0c8f18', 'somewhere a small letter', 'どこかに小文字が 1 つ以上'), '(?=.*[A-Z])': () => T('t.somewhere-a-capital-letter.eaff36', 'somewhere a capital letter', 'どこかに大文字が 1 つ以上'), '(?=.*[!-/:-@\\[-`{-~])': () => T('t.somewhere-a-sign.3a341a', 'somewhere a sign', 'どこかに記号が 1 つ以上') };
+    if (has[s.base]) return has[s.base]();
     if (s.why === 'start') return T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初');
     if (s.why === 'end') return T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後');
     if (s.why === 'note') return T('t.a-comment-it-matches-nothing.866ff7', 'a comment (it matches nothing)', '注釈（何にも合わせない）');
@@ -67,10 +71,10 @@
   const lettersIn = (s) => s.k === 'letter' || s.k === 'alnum' || /[\p{Ll}\p{Lu}]/u.test(s.p.text || s.p.chars || (s.p.list || []).join(''));
   function words(s, nums) {
     if (s.k === 'raw') return rawWords(s);
-    const q = s.q, byTimes = s.k === 'fixed' || s.k === 'words' || s.k === 'range' || s.k === 'group';
+    const q = s.q, byTimes = s.k === 'fixed' || s.k === 'words' || s.k === 'range' || s.k === 'group' || s.k === 'or';
     let t;
-    if (s.k === 'group') { t = s.inner.length ? s.inner.map((x) => words(x, nums)).join(T('t.then.b4df91', ', then ', '、次に')) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
-    if (byTimes && !single(q)) t = s.k === 'words' ? TF('t.x.9aa5bb', '({0}) {1}', '（{0}）を {1}', t, tms(q)) : TF('t.x.b245f5', '{0} {1}', '{0}を {1}', t, tms(q));
+    if (s.k === 'or') { t = s.alts.map((l) => (l.length ? l.map((x) => words(x, nums)).join(T('t.then.b4df91', ', then ', '、次に')) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(T('t.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? s.inner.map((x) => words(x, nums)).join(T('t.then.b4df91', ', then ', '、次に')) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
+    if (byTimes && !single(q)) t = s.k === 'words' || s.k === 'or' ? TF('t.x.9aa5bb', '({0}) {1}', '（{0}）を {1}', t, tms(q)) : TF('t.x.b245f5', '{0} {1}', '{0}を {1}', t, tms(q));
     if (maybe(q)) t = TF('t.may-be-missing.767c71', '{0} (may be missing)', '{0}（なくてもよい）', t);
     if (q.lazy && q.src) t += T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）');
     if (s.ci && lettersIn(s) || s.p.flags && /i/.test(s.open.split('-')[0])) t += T('t.ignoring-case.f92100', ' (ignoring case)', '（大文字・小文字を区別しない）');
@@ -84,8 +88,8 @@
 
   // ------------------------------------------------------------ the kinds, the counts, the samples
   const KINDS = () => [['fixed', T('t.fixed-text.ab18dc', 'Fixed text', '決まった文字')], ['digit', T('t.digits.2260ce', 'Digits', '数字')], ['letter', T('t.letters.6a37a6', 'Letters', '英字')], ['alnum', T('t.letters-and-digits.8478fe', 'Letters and digits', '英数字')], ['oneof', T('t.one-of-these-characters.a0c7e7', 'One of these characters', 'どれか 1 文字')], ['notof', T('t.any-but-these.db6838', 'Any but these', 'これ以外の 1 文字')], ['words', T('t.one-of-these-words.bcb630', 'One of these words', 'どれかの言葉')], ['range', T('t.range-of-numbers.caef81', 'Range of numbers', '数の範囲')],
-    ['space', T('t.spaces.9b584b', 'Spaces', '空白')], ['any', T('t.any-character.a1d2a7', 'Any character', '何でも 1 文字')], ['ja', T('t.japanese-characters.7f59c7', 'Japanese characters', '日本語')], ['group', T('t.group.171a06', 'Group', 'まとまり')]];
-  const START = { fixed: { text: '-' }, letter: { how: 'both' }, alnum: { how: 'both' }, oneof: { chars: '-/' }, notof: { chars: ',' }, words: { list: ['jpg', 'png'] }, range: { lo: 1, hi: 12, zero: 'no' }, ja: { kinds: ['hira', 'kata', 'kanji'] }, group: {} };
+    ['space', T('t.spaces.9b584b', 'Spaces', '空白')], ['any', T('t.any-character.a1d2a7', 'Any character', '何でも 1 文字')], ['ja', T('t.japanese-characters.7f59c7', 'Japanese characters', '日本語')], ['group', T('t.group.171a06', 'Group', 'まとまり')], ['or', T('t.one-of-some-forms.b122a5', 'One of some forms', 'どれかの形')]];
+  const START = { fixed: { text: '-' }, letter: { how: 'both' }, alnum: { how: 'both' }, oneof: { chars: '-/' }, notof: { chars: ',' }, words: { list: ['jpg', 'png'] }, range: { lo: 1, hi: 12, zero: 'no' }, ja: { kinds: ['hira', 'kata', 'kanji'] }, group: {}, or: {} };
   const COUNTS = () => [['1', T('t.one.fe05bc', 'one', '1 個'), { min: 1, max: 1 }], ['?', T('t.one-or-none.579ff2', 'one or none', 'なくてもよい'), { min: 0, max: 1 }], ['+', T('t.one-or-more.62a968', 'one or more', '1 個以上'), { min: 1, max: Infinity }], ['*', T('t.none-or-more.448823', 'none or more', '0 個以上'), { min: 0, max: Infinity }], ['n', T('t.exactly-n.653972', 'exactly n', 'ちょうど n 個'), null], ['nm', T('t.from-n-to-m.0928d6', 'from n to m', 'n 個から m 個'), null]];
   const countOf = (q) => (q.min === 1 && q.max === 1 ? '1' : maybe(q) ? '?' : q.min === 1 && q.max === Infinity ? '+' : q.min === 0 && q.max === Infinity ? '*' : q.min === q.max ? 'n' : 'nm');
   // the samples, those of the place by the language of the page: [name, expression, good, bad, note]
@@ -135,13 +139,13 @@
       }
       undo.push(was); if (undo.length > KEEP) undo.shift();
       if (!keepNote) note = '';
-      put(next, c);
+      put(next, c, keepNote);
       return true;
     }
-    function put(next, c) {
+    function put(next, c, how) {
       msgBox.textContent = '';
       if (c.text !== undefined) { m = R.settle(next, c.text); dirty = false; } else { m = next; dirty = true; }
-      draw();
+      draw(how);
       if (dirty) api.hold(); else api.set(R.write(m));
     }
     function back() {
@@ -151,23 +155,31 @@
       put(w.m, R.check(w.m));
     }
     // an expression from elsewhere (typed, a sample, a correction)
-    function load(text, from) {
+    function load(text, from, typed) {
       let n; try { n = R.read(text); } catch (e) { m = null; msgBox.textContent = errText(e); draw(); return false; }
       msgBox.textContent = '';
       if (from === 'edit' && m) { undo.push(snap()); if (undo.length > KEEP) undo.shift(); }
       m = n; open = null; dirty = false;
-      draw();
+      draw(typed ? 'typed' : undefined);
       return true;
     }
 
+    // ---- the screen of boxes and questions (it-rxmake.js), on the same model
+    const put1 = (inp, l) => { inp.value = l.filter((x) => x !== '').join('\n'); };
+    const whole = (t) => { const x = String(t).normalize('NFKC').trim(); return /^\d{1,6}$/.test(x) ? parseInt(x, 10) : null; }; // num-ok: count
+    const easy = R.easy({ tap, seen, words, KINDS, START, samples, whole, undoBtn, panel: api.panel, model: () => m, color: () => color(), find: () => api.find(), setFind: (v) => api.setFind(v), dirty: () => dirty, edit: (f, how) => edit(f, how), back,
+      good: () => linesOf(inG), bad: () => linesOf(inN), setGood: (l) => put1(inG, l), setBad: (l) => put1(inN, l), rerun: () => api.rerun(),
+      put: (e, typed) => { if (load(e, 'edit', typed)) api.set(e); }, replace: (segs) => edit((x) => { x.segs = segs; }) });
+
     // ---- drawing
     const color = () => { const o = {}; let j = 0; for (const s of m.segs) if (!(s.k === 'raw' && /^(?:start|end|flags|note|glue)$/.test(s.why))) o[s.id] = j++; return o; };
-    function draw() {
+    function draw(how) {
+      easy.draw(how === 'typed');
       exprBox.textContent = ''; sayBox.textContent = ''; partBox.textContent = ''; noteBox.textContent = note;
       undoBtn.disabled = !undo.length;
       if (!m) return;
       const col = color(), cls = (s) => (col[s.id] === undefined ? '' : ' rr-p' + col[s.id] % 8);
-      if (!m.segs.length) { sayBox.textContent = T('t.add-the-first-part-below-or.d5ae10', 'Add the first part below, or start from a sample.', '下で最初の部品を足すか、見本から始めてください。'); }
+      if (!m.segs.length) { sayBox.textContent = T('t.the-expression-will-be-shown.b7ee57', 'The expression will be shown here.', 'ここに式が出ます。'); }
       const nums = R.numbers(m);
       m.segs.forEach((s) => {
         const src = s.bad || s.k === 'group' && !s.inner.length ? '…' : R.segSrc(s);
@@ -192,8 +204,6 @@
     }
     const pick = (label, items, value, f) => { const s = el('select', { class: 'it-in rxb-sel', 'aria-label': label }, ...items.map(([k, t]) => el('option', { value: k, text: t }))); s.value = value; s.addEventListener('change', () => f(s.value)); return el('label', { class: 'it-field' }, el('span', { class: 'it-lbl', text: label }), s); };
     const chg = (id, f) => edit((x) => { const r = R.find(x.segs, id); return f(r.s, r); });
-    // a whole number of a field: null when it is not one (said by the field)
-    const whole = (t) => { const x = String(t).normalize('NFKC').trim(); return /^\d{1,6}$/.test(x) ? parseInt(x, 10) : null; }; // num-ok: count
     // a field of a part: written at each key without drawing the parts anew (the caret stays)
     function text(label, value, f, o) {
       const [row, inp] = field(label, value, o);
@@ -214,7 +224,7 @@
       const box = el('div', { class: 'rxb-ed' }), id = s.id, p = s.p;
       if (s.k === 'raw') box.append(el('code', { class: 'rxb-raw', text: seen(s.base) }), el('div', { class: 'it-note', text: T('t.this-part-is-kept-as-it-is.9d0ede', 'This part is kept as it is written. To change it, choose “Type”.', 'この部品は、書いてある文字のまま残します。変えるときは「文字で打つ」を選んでください。') }));
       else {
-        box.append(pick(T('t.kind.e00ac2', 'Kind', '種類'), KINDS().filter(([k]) => k !== 'group' || depth < 2 || s.k === 'group'), s.k, (k) => chg(id, (x, r) => { const n = R.make(k, k === 'group' ? { inner: [Object.assign(x, { q: { min: 1, max: 1, lazy: false, src: '' }, id: x.id + 0.5 })] } : JSON.parse(JSON.stringify(START[k] || {})), { min: s.q.min, max: s.q.max }, k === 'group' ? '(?:' : R.isCap(s.open) && (k === 'words' || k === 'range') ? s.open : undefined); n.id = id; r.list[r.i] = n; })));
+        box.append(pick(T('t.kind.e00ac2', 'Kind', '種類'), KINDS(), s.k, (k) => chg(id, (x, r) => { const n = R.make(k, k === 'or' ? { alts: [[Object.assign(x, { q: { min: 1, max: 1, lazy: false, src: '' }, id: x.id + 0.5 })], [R.make('fixed', { text: '-' })]] } : k === 'group' ? { inner: [Object.assign(x, { q: { min: 1, max: 1, lazy: false, src: '' }, id: x.id + 0.5 })] } : JSON.parse(JSON.stringify(START[k] || {})), { min: s.q.min, max: s.q.max }, k === 'group' || k === 'or' ? '(?:' : R.isCap(s.open) && (k === 'words' || k === 'range') ? s.open : undefined); n.id = id; r.list[r.i] = n; })));
         const how = [['both', T('t.capital-and-small.130b91', 'capital and small', '大文字と小文字')], ['up', T('t.capital-only.befb50', 'capital only', '大文字だけ')], ['low', T('t.small-only.783998', 'small only', '小文字だけ')]];
         const why = el('div', { class: 'rxb-why', role: 'alert' });
         const lack = (t) => { why.textContent = t; };
@@ -253,6 +263,7 @@
           if (cap) box.append(text(T('t.name-optional.9c9f03', 'Name (optional)', '名前（なくてもよい）'), R.nameOf(s.open), (v, inp) => { const x = v.trim(), ok = x === '' || /^[A-Za-z_]\w*$/.test(x); lack(ok ? '' : T('t.a-name-is-letters-digits-and.c3eca3', 'A name is letters, digits and _, a letter first', '名前は英字・数字・_ で、英字から始めてください')); if (ok) quiet(id, (y) => R.change(y, { open: x ? '(?<' + x + '>' : '(' }), inp); }, { ph: 'year' })); // regex-ok: the name of a group
         }
         if (s.k === 'group') box.append(list(s.inner, () => '', nums, depth + 1), adder(id));
+        if (s.k === 'or') { s.alts.forEach((l, j) => box.append(el('div', { class: 'rxb-eh', text: TF('t.form.3b1473', 'Form {0}', '形 {0}', j + 1) }), list(l, () => '', nums, depth + 1), adder(id, j), s.alts.length > 2 ? tap('chip', T('t.take-this-form-out.73572a', 'Take this form out', 'この形を消す'), () => chg(id, (x) => { x.alts.splice(j, 1); })) : '')); box.append(tap('btn rxb-addb', '＋ ' + T('t.add-a-form.981af2', 'Add a form', '形を足す'), () => chg(id, (x) => { x.alts.push([R.make('fixed', { text: '-' })]); }))); }
         box.append(why);
       }
       const say = (t) => { const e = partBox.querySelector('[data-id="' + id + '"] > .rxb-head'); if (e) e.focus({ preventScroll: true }); A.toast(t, 900); };
@@ -260,20 +271,19 @@
       return box;
     }
     let adding = null;
-    function adder(into) {
-      const box = el('div', { class: 'rxb-add' }), key = into === null ? 'top' : into;
+    function adder(into, alt) {
+      const box = el('div', { class: 'rxb-add' }), key = into === null ? 'top' : into + (alt === undefined ? '' : ':' + alt);
       const btn = tap('btn rxb-addb', '＋ ' + (into === null ? T('t.add-a-part.e63824', 'Add a part', '部品を足す') : T('t.add-a-part-to-this-group.1df7a6', 'Add a part to this group', 'このまとまりに部品を足す')), () => { adding = adding === key ? null : key; draw(); }, { 'aria-expanded': String(adding === key) });
       box.append(btn);
-      if (adding === key) box.append(el('div', { class: 'it-ex rxb-kinds', role: 'group', 'aria-label': T('t.kind.e00ac2', 'Kind', '種類') }, ...KINDS().filter(([k]) => k !== 'group' || into === null || R.find(m.segs, into) && m.segs.some((s) => s.id === into)).map(([k, t]) => tap('chip', t, () => {
-        const n = R.make(k, k === 'group' ? { inner: [] } : JSON.parse(JSON.stringify(START[k] || {})), {});
+      if (adding === key) box.append(el('div', { class: 'it-ex rxb-kinds', role: 'group', 'aria-label': T('t.kind.e00ac2', 'Kind', '種類') }, ...KINDS().map(([k, t]) => tap('chip', t, () => {
+        const n = R.make(k, k === 'group' ? { inner: [] } : k === 'or' ? { alts: [[R.make('fixed', { text: 'a' })], [R.make('fixed', { text: 'b' })]] } : JSON.parse(JSON.stringify(START[k] || {})), {});
         adding = null; open = n.id;
-        if (edit((x) => { (into === null ? x.segs : R.find(x.segs, into).s.inner).push(n); })) show(n.id);
+        if (edit((x) => { (into === null ? x.segs : alt === undefined ? R.find(x.segs, into).s.inner : R.find(x.segs, into).s.alts[alt]).push(n); })) show(n.id);
       }))));
       return box;
     }
 
     // ---- the samples, the examples
-    const sampleRow = el('div', { class: 'it-ex rxb-samples' }, el('span', { class: 'it-ex-l', text: T('t.samples.da3a52', 'Samples:', '見本：') }), tap('chip rxb-new', T('t.start-empty.25336e', 'Start empty', '空から作る'), () => { if (m) { undo.push(snap()); } m = { lead: '', trail: '', segs: [], refs: [] }; open = null; dirty = false; note = ''; adding = 'top'; msgBox.textContent = ''; draw(); api.hold(); }), ...samples().map(([label, e, good, bad, nt]) => tap('chip it-ex-b', label, () => { inG.value = good; inN.value = bad; madeBox.textContent = ''; api.setFind(false); if (load(e, 'edit')) { note = nt || ''; draw(); api.set(e); } })));
     const make = () => {
       madeBox.textContent = '';
       const f = R.fromExamples(linesOf(inG));
@@ -311,6 +321,7 @@
       for (const o of outs) o.textContent = '';
       if (!m || !m.segs.length || dirty) return;
       sayBox.textContent = sentence(m, find);
+      easy.update(tree);
       const good = linesOf(inG), bad = linesOf(inN), all = good.concat(bad), cands = R.edges(m, tree);
       let ok, okE;
       try { const r = matchAll(tree, all.concat(cands.map((c) => c.t)), find), v = Array.isArray(r) ? r : await r; ok = v.slice(0, all.length); okE = v.slice(all.length); } catch (e) { if (live() && !(e && e.stale)) sumBox.textContent = errText(e); return; }
@@ -373,11 +384,13 @@
     }
     const fromEx = tap('btn rxb-from', T('t.make-the-parts-from-these.4d1840', 'Make the parts from these examples', 'この例から部品を作る'), make);
     for (const i of [inG, inN]) i.addEventListener('input', () => { madeBox.textContent = ''; api.rerun(); });
-    const node = el('div', { class: 'it-rxb' }, sampleRow,
-      block(T('t.expression.97b695', 'Expression', 'できた式'), exprBox, sayBox, noteBox, msgBox, warnBox),
-      el('section', { class: 'it-block' }, el('div', { class: 'rxb-ph' }, el('h3', { class: 'it-h', text: T('t.parts-from-the-start.e4b01d', 'Parts, from the start', '部品（上から順）') }), undoBtn), partBox));
-    const tests = el('div', { class: 'it-rxb' }, block(T('t.check-with-examples.689d6b', 'Check with examples', '例で確かめる'), rG, rN, sumBox, listBox, fromEx, madeBox, barBox), block(T('t.examples-at-the-edges.9e42ad', 'Examples at the edges', '境目の例'), edgeBox), lowBox);
-    return { node, tests, outs, load, update, good: () => inG.value, bad: () => inN.value, lines: () => linesOf(inG).concat(linesOf(inN)), holding: () => dirty || !m || !m.segs.length, setLines: (g, b) => { inG.value = g; inN.value = b; }, clear: () => { m = { lead: '', trail: '', segs: [], refs: [] }; undo = []; open = null; draw(); } };
+    const detail = fold(T('t.work-on-the-parts-one-by-one.865d47', 'Work on the parts one by one', '細かく作る'), false, el('div', { class: 'rxb-detail' }, warnBox, el('h3', { class: 'it-h', text: T('t.parts-from-the-start.e4b01d', 'Parts, from the start', '部品（上から順）') }), partBox,
+      block(T('t.check-with-examples.689d6b', 'Check with examples', '例で確かめる'), rG, rN, sumBox, listBox, fromEx, madeBox, barBox), block(T('t.examples-at-the-edges.9e42ad', 'Examples at the edges', '境目の例'), edgeBox), lowBox));
+    detail.classList.add('rxb-more');
+    const kindSlot = el('div');
+    const node = el('div', { class: 'it-rxb' }, easy.node,
+      block(T('t.the-expression-copy-it-and.ff392a', 'The expression (copy it and use it)', 'できた式（コピーして使えます）'), exprBox, sayBox, kindSlot, easy.useBox, noteBox, msgBox), easy.picBox, detail);
+    return { node, kindSlot, outs, load, update, good: () => inG.value, bad: () => inN.value, lines: () => linesOf(inG).concat(linesOf(inN)), holding: () => dirty || !m || !m.segs.length, setLines: (g, b) => { inG.value = g; inN.value = b; }, clear: () => { m = { lead: '', trail: '', segs: [], refs: [] }; undo = []; open = null; dirty = false; inG.value = inN.value = ''; easy.reset(); draw(); } };
   };
   R.words = words; R.sentence = sentence;
 })();

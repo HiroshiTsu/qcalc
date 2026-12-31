@@ -1,0 +1,163 @@
+// QCalc 2.6.0 (D-261, D-263, D-266): a regular expression made by one who knows none of its signs (it-rxmake.js)
+//   MK01 ten things (a phone number, a postal code, a date, a time, a product code, an IP address, an amount, an e-mail address, a member
+//        number, the conditions of a password), each in three ways — examples, one answer after another, words — with no sign typed: what
+//        matches and what does not is the decided list, the three expressions take the same strings, the taps counted
+//   MK02 an example more: the box widened and said; another form asked; a "no" gives a change that keeps the examples; what is not
+//        understood in words is said and nothing is made; no example: QCalc shows strings of its own, all of which match
+//   MK03 the boxes, the expression, the diagram and the table have the same parts in the same colours; a tap on the diagram or a row opens the box
+//   MK04 no sign and no technical word outside the expression, the column "Part", the diagram in signs and what was typed (ja, en)
+//   MK05 360×800, 360×640, 800×360, 200 %, dark, ja and en: nothing cut or outside, 48 px to tap
+const ARGS = require('../lib/testrun.cjs');
+const { chromium, sleep, counter, open } = require('./lib-it3.js');
+const BASE = ARGS.base(8860);
+const C = counter(), check = C.check;
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) => !ONLY.length || ONLY.includes(id);
+const T = [
+  { n: 'phone', ex: ['03-1234-5678', '090-1234-5678', '0120-12-3456'], no: ['3-1234-5678', '03-1234-567', '031234-5678', '03-1234-56789'], doubt: (t) => (t[0] === '0' ? 'ok' : 'first'),
+    ask: [['fixed', '0'], ['digit', [1, 3]], ['fixed', '-'], ['digit', [2, 4]], ['fixed', '-'], ['digit', [4, 4]]], say: '「0」、数字 1〜3 個、ハイフン、数字 2〜4 個、ハイフン、数字 4 個' },
+  { n: 'postal', ex: ['440-0001'], no: ['4400001', '44-0001', '440-00011'], known: false, ask: [['digit', [3, 3]], ['fixed', '-'], ['digit', [4, 4]]], say: '数字 3 個、ハイフン、数字 4 個' },
+  { n: 'date', ex: ['2026-12-31'], yes: ['2026-01-01'], no: ['2026-13-01', '2026-00-10', '2026-12-32', '2026-1-1'], doubt: (t) => (/-99-/.test(t) ? '1〜12' : /-99$/.test(t) ? '1〜31' : 'ok'),
+    ask: [['digit', [4, 4]], ['fixed', '-'], ['range', [1, 12, 'pad']], ['fixed', '-'], ['range', [1, 31, 'pad']]], say: '数字 4 個、ハイフン、1〜12 の数 2 桁、ハイフン、1〜31 の数 2 桁' },
+  { n: 'time', ex: ['09:30'], yes: ['23:59', '00:00'], no: ['24:00', '9:30', '12:60'], doubt: (t) => (/^99/.test(t) ? '0〜23' : /99$/.test(t) ? '0〜59' : 'ok'),
+    ask: [['range', [0, 23, 'pad']], ['fixed', ':'], ['range', [0, 59, 'pad']]], say: '0〜23 の数 2 桁、コロン、0〜59 の数 2 桁' },
+  { n: 'code', ex: ['AB-0123'], yes: ['XY-9999'], no: ['ab-0123', 'AB-123', 'ABC-0123'], ask: [['letter', [2, 2], 'up'], ['fixed', '-'], ['digit', [4, 4]]], say: '大文字 2 つ、ハイフン、数字 4 個' },
+  { n: 'ip', ex: ['192.168.0.1'], yes: ['8.8.8.8', '255.255.255.255'], no: ['256.1.1.1', '1.2.3', '1.2.3.4.5'], known: 'IP アドレス', ask: [['range', [0, 255, 'no']], ['fixed', '.'], ['range', [0, 255, 'no']], ['fixed', '.'], ['range', [0, 255, 'no']], ['fixed', '.'], ['range', [0, 255, 'no']]], say: '0〜255 の数を 4 回、間に「.」' },
+  { n: 'amount', ex: ['1,980円'], yes: ['500円', '12,345,678円'], no: ['19,80円', '1980', '1,98円'], known: '金額', ask: [['digit', [1, 3]], ['group', [['fixed', ','], ['digit', [3, 3]]], '*'], ['fixed', '円']], say: '数字 1〜3 個、（「,」、次に数字 3 個）を 0 回以上、「円」' },
+  { n: 'mail', ex: ['taro.yamada@example.com'], yes: ['name+tag@mail.example.org'], no: ['name@localhost', '@example.com', 'a b@example.com'], known: 'メールアドレス', ask: [['oneof', 'A-Za-z0-9_.+-', '+'], ['fixed', '@'], ['oneof', 'A-Za-z0-9_-', '+'], ['group', [['fixed', '.'], ['oneof', 'A-Za-z0-9_-', '+']], '+']], say: '0–9 A–Z _ a–z . + - のどれか 1 個以上、アットマーク、0–9 A–Z _ a–z - のどれか 1 個以上、（「.」、0–9 A–Z _ a–z - のどれか 1 個以上）を 1 回以上' },
+  { n: 'member', ex: ['A1B2C3', 'K9Z0'], yes: ['ABCD', '123456'], no: ['a1b2', 'A1', 'A1B2C3D'], ask: [['alnum', [4, 6], 'up']], say: '大文字か数字 4〜6 個', boxes: [['alnum', [4, 6], 'up']] },
+  { n: 'password', ex: null, yes: ['Abcdefg1', 'xY3 45678'], no: ['abcdefg1', 'Abc1', 'ABCDEFG1', 'Abcdefgh'], ask: 'cond', say: '8 文字以上、数字を含む、大文字を含む、小文字を含む' }
+];
+(async () => {
+  const browser = await chromium.launch();
+  const start = async (o) => {
+    const H = await open(browser, BASE, C, Object.assign({ w: 360, h: 800, pro: true, lang: 'ja' }, o)), p = H.page, X = { p, taps: 0 };
+    await p.evaluate(() => window.QalcLearn.it('regex')); await p.waitForSelector('.panel.open .it-look'); await sleep(300);
+    await p.locator('.panel.open .it-multi').first().fill(''); await sleep(350); await p.locator('.panel.open .it-look').first().click(); await p.waitForSelector('.panel.open .rxm-ways'); await sleep(450);
+    X.tap = async (sel) => { try { await p.locator('.panel.open ' + sel).first().click({ timeout: 6000 }); } catch (e) { await p.screenshot({ path: '/tmp/stuck.png' }); throw e; } X.taps++; await sleep(70); };
+    X.wait = () => sleep(420);
+    X.way = async (k) => { if (!await p.locator('.panel.open .rxm-way.on[data-k="' + k + '"]').count()) await X.tap('.rxm-way[data-k="' + k + '"]'); };
+    X.put = async (v) => { await p.locator('.panel.open .rxm-in .it-in').first().fill(v); X.taps++; await X.tap('.rxm-in .btn'); await X.wait(); };
+    X.asked = async () => p.evaluate(() => { const q = document.querySelector('.panel.open .rxm-ask .rxm-qt'); return q ? q.textContent : ''; });
+    X.src = () => p.evaluate(() => document.querySelector('.panel.open .it-multi').value);
+    X.close = () => H.ctx.close();
+    // one part by questions
+    X.part = async ([k, v, how], inside) => {
+      if (k === 'group') {
+        if (!await p.locator('.panel.open .rxm-kinds').count()) await X.tap('.rxm-next, .panel.open .rxm-first');
+        await X.tap('.rxm-kinds [data-k="group"]'); await sleep(200);
+        for (const a of v) await X.part(a, true);
+        await X.tap('.rxm-up'); await sleep(380); await X.tap('.rxm-q [data-k="inf"]'); if (how === '*') await X.tap('.rxm-q [data-k="yes"]');
+        await X.tap('.rxm-acts .chip:has-text("次の部品")'); await sleep(380);
+        return;
+      }
+      if (!await p.locator('.panel.open .rxm-kinds').count()) await X.tap('.rxm-next, .panel.open .rxm-first');
+      await X.tap('.rxm-kinds [data-k="' + k + '"]'); await sleep(200);
+      await X.shape(k, v, how);
+      await X.tap('.rxm-acts .chip:has-text("次の部品")'); await sleep(380); // (the keys of the page go away)
+    };
+    X.shape = async (k, v, how) => {
+      const f = async (label, t) => { await p.locator('.panel.open .rxm-q [aria-label="' + label + '"]').first().fill(String(t)); X.taps++; await sleep(60); };
+      if (k === 'fixed' && v !== '-') await f('文字', v);
+      if (k === 'oneof') { await f('文字', v); if (how === '+') await X.tap('.rxm-q [data-k="inf"]'); return; }
+      if (how) await X.tap('.rxm-q [data-k="' + how + '"]');
+      if (k === 'range') { if (v[0] !== 1) await f('始め', v[0]); if (v[1] !== 12) await f('終わり', v[1]); if (v[2] === 'pad') await X.tap('.rxm-q [data-k="pad"]'); }
+      if (/^(?:digit|letter|alnum)$/.test(k)) { if (v[0] === v[1]) await f('個数', v[0]); else { await X.tap('.rxm-q [data-k="nm"]'); await f('多くても', v[1]); await f('少なくとも', v[0]); } }
+      await sleep(60);
+    };
+    return X;
+  };
+  const judge = (src, t) => { const re = new RegExp('^(?:' + src + ')$', 'u'), bad = (t.ex || []).concat(t.yes || []).filter((x) => !re.test(x)).concat(t.no.filter((x) => re.test(x))); return bad; };
+  if (want('MK01')) {
+    const bad = [], taps = {}, X = await start();
+    const fresh = async () => { await X.p.evaluate(() => { document.querySelectorAll('.panel.open .it-look')[1].click(); const i = document.querySelector('.panel.open .it-multi'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(380); await X.p.evaluate(() => document.querySelectorAll('.panel.open .it-look')[0].click()); await sleep(420); X.taps = 0; };
+    for (const t of T.filter((x) => !process.env.T || process.env.T === x.n)) {
+      const src = {};
+      if (t.ex) {
+        await fresh(); await X.way('ex');
+        for (const [j, e] of t.ex.entries()) { await X.put(e); if (j === 0 && await X.p.locator('.panel.open .rxm-nokn').count()) { if (t.known) await X.p.locator('.panel.open .rxm-ask .chip', { hasText: new RegExp('^' + t.known + '$') }).click(); else await X.p.locator('.panel.open .rxm-nokn').click(); X.taps++; await X.wait(); } if (j === 0 && t.boxes) { await X.tap('.rxm-ask .chip:has-text("英字か数字")'); await X.wait(); } }
+        // the questions, answered as one who wants this would
+        for (let k = 0; k < 8; k++) {
+          const q = await X.asked(), m = /^「(.*)」も合いますが/.exec(q);
+          if (!m) break;
+          const a = t.doubt ? t.doubt(m[1]) : 'ok';
+          if (a === 'ok') { await X.tap('.rxm-ok'); await X.wait(); continue; }
+          await X.tap('.rxm-ng'); await X.wait();
+          const fix = X.p.locator('.panel.open .rxm-fix', { hasText: a === 'first' ? '1 文字目はいつも' : a + ' の数' }).first();
+          if (!await fix.count()) { bad.push([t.n, 'no change offered', m[1], await X.p.locator('.panel.open .rxm-ask').innerText()]); break; }
+          await fix.click(); X.taps++; await X.wait();
+        }
+        src.ex = await X.src(); taps[t.n + ' ex'] = X.taps;
+      }
+      await fresh();
+      if (t.ask === 'cond') { await X.way('ask'); if (!await X.p.locator('.panel.open .rxm-kinds').count()) await X.tap('.rxm-first'); await X.tap('.rxm-kinds [data-k="cond"]'); } else { await X.way('ask'); for (const a of t.ask) await X.part(a); await X.tap('.rxm-qb .chip:has-text("これで終わり")'); }
+      await X.wait(); src.ask = await X.src(); taps[t.n + ' ask'] = X.taps;
+      await fresh(); await X.way('say'); await X.put(t.say); await X.wait(); src.say = await X.src(); taps[t.n + ' say'] = X.taps;
+      for (const k of Object.keys(src)) { const b = src[k] ? judge(src[k], t) : ['nothing made']; if (b.length) bad.push([t.n, k, src[k], b]); }
+      const same = await X.p.evaluate((s) => { const c = window.QIT._.conv, v = Object.values(s), out = []; const P = v.map((x) => { try { return new RegExp('^(?:' + x + ')$', 'u'); } catch (e) { return null; } });
+        for (let j = 1; j < v.length; j++) { try { const a = c.rxParse(v[0]), b = c.rxParse(v[j]); if (a.js || b.js) { if (v[0] !== v[j]) out.push('js'); continue; } const Pa = c.partition(c.rxSets(a).concat(c.rxSets(b))); const D = (t) => { const N = c.rxToNFA(t, Pa, false); return N; }; const r = c.sameLang(D(a), D(b)); if (r !== null) out.push([v[0], v[j], r.w || r]); } catch (e) { out.push([v[0], v[j], String(e && (e.en || e.message))]); } } return out; }, src);
+      if (same.length) bad.push([t.n, 'not the same', same]);
+    }
+    await X.close();
+    console.log('taps ' + JSON.stringify(taps));
+    check('MK01', 'ten things in three ways, no sign typed: what matches is as decided, the three the same', !bad.length, bad);
+    if (taps['phone ex']) check('MK01b', 'a phone number from examples: ' + taps['phone ex'] + ' taps (three examples typed)', taps['phone ex'] <= 14, taps);
+  }
+  if (want('MK02')) {
+    const X = await start(), bad = [], told = () => X.p.evaluate(() => document.querySelector('.panel.open .rxm-told').textContent);
+    await X.put('12-34'); if (await X.p.locator('.rxm-nokn').count()) await X.tap('.rxm-nokn'); await X.put('123-45');
+    if (!/「123-45」も合うように変えました。1 つ目の箱：数字 2〜3 個/.test(await told())) bad.push(await told());
+    await X.put('12/34'); if (!/「-」か|- \/|\/ -/.test(await told()) || !new RegExp('^(?:' + await X.src() + ')$').test('12/34')) bad.push([await told(), await X.src()]);
+    await X.put('abc'); if (!/「abc」は形が違います/.test(await X.asked())) bad.push(await X.asked());
+    await X.tap('.rxm-ask .chip'); await X.wait(); if (!new RegExp('^(?:' + await X.src() + ')$').test('abc') || await X.p.locator('.rxm-form').count() !== 2) bad.push(await X.src());
+    await X.way('say'); const was = await X.src(); await X.put('数字 3 個、ほげほげ'); if (await X.src() !== was || !/「ほげほげ」/.test(await X.p.locator('.rxm-err').innerText())) bad.push(['said', await X.src()]);
+    await X.put('大文字 2 つ、次に数字 4〜6 個'); const src = await X.src(), made = await X.p.locator('.rxm-made').innerText(), l = [...made.matchAll(/「([^」]*)」/g)].map((m) => m[1]); if (l.length !== 3 || !l.every((x) => new RegExp('^(?:' + src + ')$').test(x))) bad.push([src, made]);
+    // (then an example, and a box more: the ways go together)
+    await X.way('ex'); await X.put('ABC-12'); await X.way('ask'); await X.tap('.rxm-next'); await X.tap('.rxm-kinds [data-k="space"]'); await X.wait(); if (!/\\s$/.test(await X.src())) bad.push(await X.src());
+    check('MK02', 'examples widen the boxes; another form asked; words not understood said; strings of its own without an example', !bad.length, bad);
+    await X.close();
+  }
+  if (want('MK03')) {
+    const X = await start(), bad = []; await X.way('say'); await X.put('大文字 2 つ、ハイフン、1〜12 の数、（「,」、次に数字 3 個）を 0 回以上'); await X.wait();
+    const r = await X.p.evaluate(() => { const q = document.querySelector('.panel.open'), c = (e) => (/rr-p(\d)/.exec(e.getAttribute('class')) || [])[1], all = (s) => [...q.querySelectorAll(s)].map((e) => c(e) + ':' + e.textContent); return { box: all('.rxm-box').map((x) => x[0]), exp: all('.rxb-src').map((x) => x[0]), row: all('.rxm-src').map((x) => x[0]), dia: [...q.querySelectorAll('.rxm-pic .rr-box')].map((e) => c(e)), cap: [...q.querySelectorAll('.rxm-boxes .rxm-c')].map((e) => e.textContent), mean: [...q.querySelectorAll('.rxm-mean')].map((e) => e.textContent), lab: [...q.querySelectorAll('.rxm-pic .rr-t')].map((e) => e.textContent) }; });
+    if (new Set([r.box, r.exp, r.row, r.dia].map((x) => x.join())).size !== 1 || r.box.length !== 4 || r.cap.join() !== r.mean.join()) bad.push(r);
+    await X.p.locator('.panel.open .rxm-pic .rr-box').nth(2).click(); await sleep(400); if (await X.p.locator('.rxm-q .rxm-nl .it-in').count() !== 2) bad.push('diagram tap');
+    await X.p.locator('.panel.open .rxm-mean').nth(0).click(); await sleep(300); if (!await X.p.locator('.rxm-q [data-k="up"].on').count()) bad.push('row tap');
+    await X.p.locator('.rxm-pic .chip', { hasText: '記号で' }).click(); await sleep(300); if (!(await X.p.locator('.rxm-pic .it-rr').innerHTML()).includes('[A-Z]')) bad.push('signs');
+    check('MK03', 'one colour a part in the boxes, the expression, the diagram and the table; a tap on each opens the questions', !bad.length, bad); await X.close();
+  }
+  if (want('MK04') || want('MK05')) {
+    const bad = [], cut = [];
+    for (const o of [{ lang: 'ja' }, { lang: 'en' }, { lang: 'ja', w: 360, h: 640, big: true }, { lang: 'en', w: 360, h: 640, big: true, dark: true }, { lang: 'en', w: 800, h: 360 }]) {
+      const X = await start(o);
+      const look = async (what) => {
+        const r = await X.p.evaluate(() => {
+          const q = document.querySelector('.panel.open .panel-body'), W = document.documentElement.clientWidth, out = [], words = [];
+          for (const e of q.querySelectorAll('.it-rxb, .it-rxb *, .it-look')) {
+            if (e.closest('details:not([open])') && e.tagName !== 'SUMMARY' || !e.getClientRects().length || e.closest('svg')) continue;
+            const b = e.getBoundingClientRect(), chip = e.classList.contains('chip') || e.querySelector('.chip');
+            if (b.right > W + 1 || b.left < -1) out.push(['outside', e.className, e.textContent.slice(0, 40)]);
+            if (e.scrollWidth > e.clientWidth + (chip ? 8 : 2) && e.clientWidth && getComputedStyle(e).display !== 'inline' && !/^(?:TEXTAREA|INPUT|SELECT)$/.test(e.tagName) && !e.closest('.it-dia') && !e.querySelector('.it-dia')) out.push(['cut', e.className, e.textContent.slice(0, 40), e.scrollWidth, e.clientWidth]);
+            if (e.tagName === 'BUTTON') { const a = getComputedStyle(e, '::after'), h = b.height + (a.content !== 'none' && a.position === 'absolute' ? Math.max(0, -parseFloat(a.top) || 0) + Math.max(0, -parseFloat(a.bottom) || 0) : 0); if (h < 47) out.push(['low', e.className, e.textContent.slice(0, 30), h]); }
+          }
+          if (q.scrollWidth > q.clientWidth + 1) out.push(['wide', q.scrollWidth, q.clientWidth]);
+          const w = document.createTreeWalker(q.querySelector('.it-rxb'), NodeFilter.SHOW_TEXT); let n;
+          while ((n = w.nextNode())) { const e = n.parentElement; if (!e.getClientRects().length || e.closest('.rxb-expr, .rxm-src, .rxm-goods, .rxm-t, select') || e.closest('details:not([open])') && e.tagName !== 'SUMMARY') continue; const t = n.textContent.replace(/「[^」]*」|“[^”]*”/g, '').replace(/(?:英字|数字|letters|digits)[^、,]*? \+ [^、,]*/g, ''); if (/[\\[\]{}^$|*]|\(\?|(?:^|\s)[+?](?:\s|$)|正規|量指定|先読|後読|エスケープ|メタ文字|文字クラス|クラス|キャプチャ|オートマトン|regex|quantifier|look-?ahead|look-?behind|escape|metachar|character class|capture/i.test(t)) words.push(t); }
+          return { out: out.slice(0, 4), words };
+        });
+        if (r.out.length) cut.push([o, what, r.out]); if (r.words.length) bad.push([o.lang, what, r.words.slice(0, 5)]);
+      };
+      await look('empty'); for (const k of ['ask', 'say', 'smp', 'ex']) { await X.way(k); await sleep(100); await look(k); }
+      const n = await X.p.evaluate(() => 9); void n;
+      await X.way('smp'); for (let j = 0; j < 9; j++) { await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(j).click(); await X.wait(); await look('sample ' + j); const b = X.p.locator('.panel.open .rxm-boxes > .rxm-row > .rxm-box'); if (await b.count()) { await b.first().click(); await sleep(150); await look('sample ' + j + ' box'); } }
+      await X.p.locator('.panel.open .rxm-boxes [data-k="d"]').click(); await X.wait(); await look('conditions');
+      await X.way('ex'); await X.put('ID-07'); if (await X.p.locator('.rxm-nokn').count()) { await look('known'); await X.tap('.rxm-nokn'); } await X.wait(); await look('asked'); if (await X.p.locator('.rxm-ng').count()) { await X.tap('.rxm-ng'); await X.wait(); await look('no'); }
+      for (const k of ['words', 'oneof', 'any', 'alnum', 'range', 'digit']) { await X.p.locator('.panel.open .rxm-boxes .rxm-box').last().click(); await sleep(150); if (!await X.p.locator('.panel.open .rxm-q [data-k="' + k + '"]').count()) { await X.p.locator('.panel.open .rxm-boxes .rxm-box').last().click(); await sleep(150); } const c = X.p.locator('.panel.open .rxm-q [data-k="' + k + '"]'); if (await c.count()) { await c.first().click(); await sleep(200); await look('kind ' + k); } }
+      await X.close();
+    }
+    check('MK04', 'no sign and no technical word outside the expression (ja, en)', !bad.length, bad);
+    check('MK05', 'five screens: nothing cut, outside or too low to tap', !cut.length, cut);
+  }
+  check('MK06', 'no error of the page', !C.errors.length, C.errors.slice(0, 5));
+  await browser.close();
+  console.log(C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
+})().catch((e) => { console.log('FAIL', e); process.exit(1); });
