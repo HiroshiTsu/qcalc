@@ -11,7 +11,7 @@
 | compileSdk | 37 → 37.2 | 設定を読む所まで。**ビルドは未確認** |
 | Build-Tools | 36.0.0（書いていなかったので自動）→ 37.0.0 | 同じく**ビルドは未確認** |
 | bundletool の番号（build-aab.sh の BundleConfig） | 1.17.2 → 1.18.3 | 1.18.3 の中の決まりの表（VersionGuardedFeature）は 1.17.2 が最後なので、動きは変わらない。build-aab.sh は流していない |
-| Node.js（GitHub の試験） | 22.23.5 → 26.15.1 | GitHub で流している途中 |
+| Node.js（GitHub の試験） | 22.23.5 → 26.15.1 | GitHub の check の速い仕事 6 つ（check・guard・merged・changed・reading 2）が、Node 26 で合格（52882075870、9b4855564）。遅い仕事と全体試験は、まとめた後に流れる |
 
 JDK 27 は最新の安定版（27.0.1.1）。jdk27.sh は Ubuntu の更新の置き場から取るので、直す所は無い。
 
@@ -53,6 +53,6 @@ JDK 27 は最新の安定版（27.0.1.1）。jdk27.sh は Ubuntu の更新の置
 
 ## 流した試験
 
-npm test 907、check:core、check:app、check:map、check:types（199）、ratchet（shared 602）、parts（2444）、scope、tests-run、by-hand は合格。typecheck は TypeScript 6.0.3 で合格（7 はこの場に無い）。
+npm test 907、check:core、check:app、check:map、check:types（199）、ratchet（shared 602）、parts（2444）、scope、tests-run、by-hand は合格。typecheck は、手元では TypeScript 6.0.3、GitHub では npm ci で入る 7.1.2 で合格。
 
-流していない：全体試験、AAB 作り、実機。
+流していない：check の遅い仕事（mutate・invariants・walk・ui・shape）、全体試験、AAB 作り、実機。
