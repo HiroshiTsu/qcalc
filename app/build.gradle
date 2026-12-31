@@ -26,8 +26,11 @@ if (keystoreFile.exists()) {
 android {
     namespace = 'io.github.hiroshitsu.qcalc'
     // (1.18.3) 37: androidx.core 1.19 (the newest) is compiled only by apps that compile against API 37 or later. Only what the code
-    // is compiled against: the app still targets 36 (targetSdk) and runs from 24 (minSdk)
+    // is compiled against: the app still targets 36 (targetSdk) and runs from 24 (minSdk). (D-256) 37.2, the newest that the Android Gradle
+    // plugin 9.5.3 is made for, and Build-Tools 37.0.0 (left out, the plugin takes 36.0.0)
     compileSdk = 37
+    compileSdkMinor = 2
+    buildToolsVersion = '37.0.0'
 
     defaultConfig {
         applicationId = 'io.github.hiroshitsu.qcalc'

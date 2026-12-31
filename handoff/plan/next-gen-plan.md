@@ -112,7 +112,7 @@
 | CAD | DXF・SVG・STL・OBJ・PLY は自前の JavaScript（cad.js、cadp.js）。STEP・IGES は occt-import-js（WebAssembly、約 7.6 MB）。どれも三角形メッシュにしてから測る | 第1版の「Open CASCADE」は WASM 経由だけ。B-rep の正確な形は持っていない |
 | AR | ARCore 1.57.0 のネイティブ画面（ArMeasureActivity、GLSurfaceView、OpenGL ES 2.0） | WebView ではない |
 | 保存 | StateStore.java（一時ファイルから置き換える原子的な書き込み、400 万文字・12 MB の上限）と localStorage | 追記 |
-| Android | minSdk 24（Android 7.0）、targetSdk 36、compileSdk 37、arm64-v8a のみ | 追記 |
+| Android | minSdk 24（Android 7.0）、targetSdk 36、compileSdk 37.2、arm64-v8a のみ | 追記 |
 | その他のライブラリ | Play Billing 9.1.0、In-App Review 2.0.2 | 追記 |
 | 試験 | tests/phase1〜4、tests/ui、tests/ar、全体試験（約 3,000 項目） | 追記 |
 

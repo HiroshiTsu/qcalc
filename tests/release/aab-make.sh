@@ -25,5 +25,5 @@ for n in 1 2; do
 done
 sha256sum "$OUT/new.aab" "$OUT/debug.apk"; stat -c '%s %n' "$OUT/new.aab" "$OUT/debug.apk"
 cd "$WORK/src1"
-python3 tests/release/aab-check.py "$OUT/new.aab" . --old "$OLD" --apk "$OUT/debug.apk" --bundletool "$BT" --aapt2 "$ANDROID_HOME/build-tools/36.0.0/aapt2"
+python3 tests/release/aab-check.py "$OUT/new.aab" . --old "$OLD" --apk "$OUT/debug.apk" --bundletool "$BT" --aapt2 "$ANDROID_HOME/build-tools/37.0.0/aapt2"
 python3 tests/phase2/apk.py "$OUT/debug.apk" .
