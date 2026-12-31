@@ -1,0 +1,188 @@
+occt-import-js, commit 41e470890ae0f9dc69ac50ffd5fc73e03576f4eb (0.0.24): built with Open CASCADE 8.0.2 in the folder occt.
+GNU LGPL v2.1, as occt-import-js.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5e1568d..7343e56 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -6,15 +6,22 @@ set (CMAKE_CONFIGURATION_TYPES Debug;Release;RelWithDebInfo;MinSizeRel)
+ add_definitions (-DUNICODE -D_UNICODE)
+ 
+ project (OcctImportJS)
+-set (CMAKE_CXX_STANDARD 11)
++set (CMAKE_CXX_STANDARD 17)
++set (CMAKE_CXX_STANDARD_REQUIRED ON)
+ 
+ # OcctImportJS
+ 
++# The version of Open CASCADE in the folder "occt". From 8.0 on, its packages are not in occt/src/<package>
++# but in occt/src/<module>/<toolkit>/<package>.
+ set (OcctSourceFolders)
+ set (OcctIncludeDirs)
+ function (AddOcctModule module)
+-	list (APPEND OcctSourceFolders occt/src/${module}/*.c*)
+-	list (APPEND OcctIncludeDirs occt/src/${module})
++	file (GLOB moduleFolder LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/occt/src/*/*/${module})
++	if (NOT moduleFolder)
++		message (FATAL_ERROR "Package ${module} is not in occt/src")
++	endif ()
++	list (APPEND OcctSourceFolders ${moduleFolder}/*.cxx ${moduleFolder}/*.cpp ${moduleFolder}/*.c)
++	list (APPEND OcctIncludeDirs ${moduleFolder})
+ 	set (OcctSourceFolders ${OcctSourceFolders} PARENT_SCOPE)
+ 	set (OcctIncludeDirs ${OcctIncludeDirs} PARENT_SCOPE)
+ endfunction ()
+@@ -38,7 +45,6 @@ AddOcctModule (BinMDataStd)
+ AddOcctModule (BinMDataXtd)
+ AddOcctModule (BinMDF)
+ AddOcctModule (BinMDocStd)
+-AddOcctModule (BinMDocXtd)
+ AddOcctModule (BinMNaming)
+ AddOcctModule (BinMFunction)
+ AddOcctModule (BinMXCAFDoc)
+@@ -107,17 +113,14 @@ AddOcctModule (Geom2d)
+ AddOcctModule (Geom2dAdaptor)
+ AddOcctModule (Geom2dAPI)
+ AddOcctModule (Geom2dConvert)
+-AddOcctModule (Geom2dEvaluator)
+ AddOcctModule (Geom2dGcc)
+ AddOcctModule (Geom2dHatch)
+ AddOcctModule (Geom2dInt)
+-AddOcctModule (Geom2dLProp)
+ AddOcctModule (Geom2dToIGES)
+ AddOcctModule (GeomAbs)
+ AddOcctModule (GeomAdaptor)
+ AddOcctModule (GeomAPI)
+ AddOcctModule (GeomConvert)
+-AddOcctModule (GeomEvaluator)
+ AddOcctModule (GeomFill)
+ AddOcctModule (GeomInt)
+ AddOcctModule (GeomLib)
+@@ -176,11 +179,9 @@ AddOcctModule (IntTools)
+ AddOcctModule (IntWalk)
+ AddOcctModule (Law)
+ AddOcctModule (LDOM)
+-AddOcctModule (LDOMParser)
+ AddOcctModule (LibCtl)
+ AddOcctModule (LocalAnalysis)
+ AddOcctModule (LProp)
+-AddOcctModule (LProp3d)
+ AddOcctModule (MAT)
+ AddOcctModule (MAT2d)
+ AddOcctModule (math)
+@@ -254,9 +255,6 @@ AddOcctModule (StepToTopoDS)
+ AddOcctModule (StepVisual)
+ AddOcctModule (Storage)
+ AddOcctModule (Sweep)
+-AddOcctModule (TColGeom)
+-AddOcctModule (TColGeom2d)
+-AddOcctModule (TColgp)
+ AddOcctModule (TCollection)
+ AddOcctModule (TColStd)
+ AddOcctModule (TDataStd)
+@@ -296,6 +294,44 @@ AddOcctModule (XCAFView)
+ AddOcctModule (XSAlgo)
+ AddOcctModule (XSControl)
+ 
++# (packages that are new in 8.0, or that its packages above now need)
++AddOcctModule (AppStd)
++AddOcctModule (AppStdL)
++AddOcctModule (BRepGraph)
++AddOcctModule (BRepGraphInc)
++AddOcctModule (BRepPreviewAPI)
++AddOcctModule (BRepProj)
++AddOcctModule (DEIGES)
++AddOcctModule (DESTEP)
++AddOcctModule (ExtremaPC)
++AddOcctModule (FairCurve)
++AddOcctModule (Geom2dEval)
++AddOcctModule (Geom2dGridEval)
++AddOcctModule (Geom2dHash)
++AddOcctModule (GeomBndLib)
++AddOcctModule (GeomEval)
++AddOcctModule (GeomGridEval)
++AddOcctModule (GeomHash)
++AddOcctModule (HLRAppli)
++AddOcctModule (MathInteg)
++AddOcctModule (MathLin)
++AddOcctModule (MathOpt)
++AddOcctModule (MathPoly)
++AddOcctModule (MathRoot)
++AddOcctModule (MathSys)
++AddOcctModule (MathUtils)
++AddOcctModule (NLPlate)
++AddOcctModule (ShapeProcessAPI)
++AddOcctModule (StepAP209)
++AddOcctModule (StepTidy)
++AddOcctModule (TopOpeBRep)
++AddOcctModule (XCAFApp)
++
++# (a header that Open CASCADE makes while it is built)
++include (occt/adm/cmake/version.cmake)
++configure_file (occt/adm/templates/Standard_Version.hxx.in ${CMAKE_CURRENT_BINARY_DIR}/occt-include/Standard_Version.hxx @ONLY)
++list (APPEND OcctIncludeDirs ${CMAKE_CURRENT_BINARY_DIR}/occt-include)
++
+ file (GLOB OcctSourceFiles ${OcctSourceFolders})
+ 
+ set (OcctImportJSSourcesFolder occt-import-js/src)
+@@ -304,6 +340,8 @@ file (GLOB
+ 	${OcctImportJSSourcesFolder}/*.hpp
+ 	${OcctImportJSSourcesFolder}/*.cpp
+ )
++# (Standard_Real, Standard_Integer ...: old names, still there in 8.0)
++set_source_files_properties (${OcctImportJSSourceFiles} PROPERTIES COMPILE_OPTIONS -Wno-deprecated-declarations)
+ source_group ("Sources" FILES ${OcctImportJSSourceFiles})
+ source_group ("OCCT" FILES ${OcctSourceFiles})
+ 
+@@ -311,12 +349,21 @@ if (${EMSCRIPTEN})
+ 	add_executable (OcctImportJS ${OcctImportJSSourceFiles} ${OcctSourceFiles})
+ 	target_compile_options (OcctImportJS PUBLIC "$<$<CONFIG:Debug>:-gsource-map>")
+ 	target_compile_options (OcctImportJS PUBLIC "$<$<CONFIG:Release>:-Oz>")
++	# (the parts that calculate are made for speed: with -Oz the many small functions of 8.0 are called one by one)
++	set (OcctFastFiles ${OcctSourceFiles})
++	list (FILTER OcctFastFiles INCLUDE REGEX "/(TKernel|TKMath|TKG2d|TKG3d|TKGeomBase|TKMesh)/")
++	set_source_files_properties (${OcctFastFiles} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:-O2>")
+ 	target_compile_options (OcctImportJS PUBLIC -fexceptions)
+ 	target_compile_options (OcctImportJS PUBLIC -fwasm-exceptions)
+ 
+ 	target_link_options (OcctImportJS PUBLIC -sMODULARIZE=1)
+ 	target_link_options (OcctImportJS PUBLIC -sEXPORT_NAME='occtimportjs')
+-	target_link_options (OcctImportJS PUBLIC -sSTACK_SIZE=10MB)
++	# (the size of the stack had another name before 3.1.25, and the memory at the start held the stack as well)
++	if (EMSCRIPTEN_VERSION VERSION_LESS 3.1.25)
++		target_link_options (OcctImportJS PUBLIC -sTOTAL_STACK=10MB -sINITIAL_MEMORY=32MB)
++	else ()
++		target_link_options (OcctImportJS PUBLIC -sSTACK_SIZE=10MB)
++	endif ()
+ 	target_link_options (OcctImportJS PUBLIC -sALLOW_MEMORY_GROWTH=1 --no-heap-copy)
+ 	target_link_options (OcctImportJS PUBLIC -fwasm-exceptions)
+ 	
+@@ -329,6 +376,8 @@ else ()
+ endif ()
+ 
+ target_compile_options (OcctImportJS PUBLIC -DOCCT_NO_PLUGINS)
++# (the messages of its checks name the source files: without the folder of this computer, so the result is the same everywhere)
++target_compile_options (OcctImportJS PUBLIC -ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=)
+ target_include_directories (OcctImportJS PUBLIC	${OcctIncludeDirs})
+ set_target_properties(OcctImportJS PROPERTIES OUTPUT_NAME occt-import-js)
+ set_target_properties (OcctImportJS PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}")
+diff --git a/occt-import-js/src/importer-xcaf.cpp b/occt-import-js/src/importer-xcaf.cpp
+index 820f3a7..254dde9 100644
+--- a/occt-import-js/src/importer-xcaf.cpp
++++ b/occt-import-js/src/importer-xcaf.cpp
+@@ -5,6 +5,7 @@
+ #include <TopoDS.hxx>
+ #include <TopoDS_Face.hxx>
+ #include <TDF_ChildIterator.hxx>
++#include <NCollection_Sequence.hxx>
+ #include <TDocStd_Document.hxx>
+ #include <TDataStd_Name.hxx>
+ #include <Quantity_Color.hxx>
+@@ -382,7 +383,7 @@ Importer::Result ImporterXcaf::LoadFile (const std::vector<std::uint8_t>& fileCo
+     shapeTool = XCAFDoc_DocumentTool::ShapeTool (mainLabel);
+     colorTool = XCAFDoc_DocumentTool::ColorTool (mainLabel);
+ 
+-    TDF_LabelSequence labels;
++    NCollection_Sequence<TDF_Label> labels;
+     shapeTool->GetFreeShapes (labels);
+     if (labels.IsEmpty ()) {
+         return Importer::Result::ImportFailed;
