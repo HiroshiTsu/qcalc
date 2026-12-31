@@ -59,7 +59,7 @@ The manual of this version, in ten languages: [on the web](https://hiroshitsu.gi
 
 ## Design documents
 
-The design document set (19th edition, for 2.0.0) is in [design/](design/), in English and in Japanese with the same content (PDF, A4). Start with the overview.
+The design document set (20th edition, for 2.5.1) is in [design/](design/), in English and in Japanese with the same content (PDF, A4). Start with the overview.
 
 | Document | English | Japanese |
 | --- | --- | --- |
