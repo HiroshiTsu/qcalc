@@ -69,7 +69,7 @@ const CASES = [];
   check('CO06', T.length + ' expressions on 100,000 characters: ' + Math.round(worst) + ' ms at most; those of the square on 10,000: ' + Math.round(slow) + ' ms', !bad.length, bad.slice(0, 6));
 }
 if (process.argv.includes('--real')) { // JavaScript, Python, Java and grep -P themselves
-  const L = CASES.filter(([, f]) => !f).map((x) => x[0]), T = all(['a', 'b', '-', 'A'], 5), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rx')), src = L.map((e) => { const t = C.rxParse(e); return { js: js(e).source, fl: js(e).flags, py: C.rxSource(t, 'py'), java: C.rxSource(t, 'java') }; });
+  const L = CASES.filter(([, f]) => !f).map((x) => x[0]), T = all(['a', 'b', '-', 'A'], 5), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rx')), src = L.map((e) => { const t = C.rxParse(e); return { js: js(e).source, fl: js(e).flags, py: C.rxSource(t, 'py'), java: C.rxSource(t, 'java'), pcre: C.rxLang(t, 'pcre').body }; });
   fs.writeFileSync(path.join(dir, 'in.json'), JSON.stringify({ src, T })); fs.writeFileSync(path.join(dir, 't.txt'), T.join('\n') + '\n');
   const want = src.map((x) => T.map((s) => (new RegExp(x.js, x.fl).test(s) ? 1 : 0)).join('')), bad = [];
   fs.writeFileSync(path.join(dir, 'a.py'), "import re,json,sys\nd=json.load(open(sys.argv[1]))\nfor x in d['src']:\n r=re.compile(x['py'],re.ASCII)\n print(''.join('1' if r.fullmatch(s) else '0' for s in d['T']))\n");

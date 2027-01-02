@@ -180,8 +180,27 @@ const str = (r, n) => { let s = ''; for (let k = Math.floor(r() * n); k > 0; k--
 { // RB12: every node that the reader of the tool makes has a kind on the screen, with a question of its own
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'app', 'assets', 'it.js'), 'utf8'), a = src.indexOf('function rxParse('), b = src.indexOf('\n  }\n', a), body = src.slice(a, b);
   const nodes = new Set([...body.matchAll(/\bt: '(\w+)'/g)].map((x) => x[1])); for (const x of body.matchAll(/anchor\([^,]*'(\w+)' : '(\w+)'|anchor\('(\w+)'|'(wb)' : '(nwb)'/g)) x.slice(1).filter(Boolean).forEach((y) => nodes.add(y));
-  const KIND = { set: ['digit', 'letter', 'alnum', 'space', 'fixed', 'oneof', 'notof', 'any', 'ja', 'prop', 'set', 'code'], eps: ['none'], empty: ['never'], bol: ['place'], eol: ['place'], wb: ['place'], nwb: ['place'], bref: ['bref'], look: ['look'], atom: ['atom'], grp: ['group', 'nl', 'words', 'range', 'date'], cat: ['group'], or: ['or', 'words'], star: ['count'], rep: ['count'] };
+  const KIND = { set: ['digit', 'letter', 'alnum', 'space', 'fixed', 'oneof', 'notof', 'any', 'ja', 'prop', 'set', 'code'], eps: ['none'], empty: ['never'], bol: ['place'], eol: ['place'], wb: ['place'], nwb: ['place'], bref: ['bref'], look: ['look'], atom: ['atom'], grp: ['group', 'nl', 'words', 'range', 'date'], call: ['call'], cond: ['cond'], define: ['define'], keep: ['keep'], gc: ['gc'], gpos: ['gpos'], verb: ['verb'], cat: ['group'], or: ['or', 'words'], star: ['count'], rep: ['count'] };
   const ui = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'app', 'assets', 'it-rxmake.js'), 'utf8'), missing = [...nodes].filter((n) => !KIND[n]), noq = [].concat(...Object.values(KIND)).filter((k) => !/^(?:count|none|never|group)$/.test(k) && !new RegExp("s\\.k === '" + k + "'|\\['" + k + "',").test(ui));
   check('RB12', 'the ' + nodes.size + ' nodes of the reader (' + [...nodes].join(' ') + ') each have a kind and its questions', nodes.size >= 13 && !missing.length && !noq.length, { missing, noq });
+}
+{ // RB13 (D-265): what only PCRE has: read as boxes, none only as written, written back the same; made anew by the boxes alone: the same matches
+  const { X, maker } = require('./owngen.cjs'), BT = BTT, make = maker(7), bad = []; let n = 0, cmp = 0, hits = 0, inv = 0;
+  const list = X.map((x) => x[0]); while (list.length < 2500) list.push(make());
+  const r = rng(5);
+  for (const e of list) {
+    let t, m; try { t = C.rxParse(e); m = R.read(e); } catch (x) { continue; }
+    if (!t.own && !/\[.*(?:&&|--)/.test(e)) continue;
+    n++; let raw = 0; R.each(m.segs, (s) => { if (s.k === 'raw') raw++; });
+    if (raw || R.write(m) !== e || R.check(R.clone(m)).text !== e) { bad.push([e, raw, R.write(m), R.check(R.clone(m)).why]); continue; }
+    const to = {}, later = [];
+    const mk = (s) => { const inner = s.inner && s.inner.map(mk), alts = s.alts && s.alts.map((l) => l.map(mk)); const o = R.make(s.k, Object.assign({}, s.p, inner ? { inner } : null, alts ? { alts } : null, s.open === '(?|' ? { reset: true } : null), { min: s.q.min, max: s.q.max, lazy: s.q.lazy, poss: s.q.poss }, s.open || undefined); to[s.id] = o; if (R.refers(s)) later.push([o, s]); return o; };
+    const segs = m.segs.map(mk); for (const [o, s] of later) { o.p = Object.assign({}, o.p, { key: String(to[s.p.key].id), g: 0, name: '' }); if (s.k !== 'cond') o.base = ''; }
+    const c = R.check({ lead: '', trail: '', segs }); if (!c.tree) { bad.push([e, c.why, c.err && c.err.en, R.write({ lead: '', trail: '', segs })]); continue; }
+    const f = BT.tester(t), g = BT.tester(c.tree); if (!f || !g) continue;
+    for (let k = 0; k < 12; k++) { let x = ''; for (let j = Math.floor(r() * 6); j > 0; j--) x += 'abc'[Math.floor(r() * 3)]; const v = f(x); cmp++; if (v) hits++; if (v !== g(x)) { bad.push([e, c.text, x, v]); break; } }
+    if (R.invent(m.segs, 1).length) inv++;
+  }
+  check('RB13', n + ' expressions of PCRE alone (D-265): as boxes, back the same, made anew: ' + cmp + ' strings (' + hits + ' match) the same; a string of its own for ' + inv, !bad.length, [bad.length, bad.slice(0, 5)]);
 }
 console.log((done - failed) + ' passed, ' + failed + ' failed'); process.exit(failed ? 1 : 0);

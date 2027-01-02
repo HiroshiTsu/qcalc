@@ -15,7 +15,7 @@
   // the program: an instruction is [op, …]; it goes on to the next, or where it says
   BT.compile = function (tree, o) {
     o = o || {};
-    const P = [], G = tree.groups || 0, at = [], calls = [];
+    const P = [], G = tree.groups || 0, at = [], calls = [], inside = []; // (inside: the groups open there)
     const put = (...x) => { if (P.length >= MOST) throw Object.assign(new Error('large'), { large: true }); P.push(x); return P.length - 1; };
     // the groups in a node (forgotten at each round, as JavaScript does)
     const caps = (n, out) => { if (!n) return out; if (n.t === 'grp' && n.cap) out.push(n.cap); caps(n.a, out); caps(n.b, out); if (n.c && n.c.a) caps(n.c, out); return out; };
@@ -29,7 +29,7 @@
         case 'grp': {
           if (!n.cap) { node(n.a); return; }
           const over = at[n.cap] === undefined; if (over) at[n.cap] = P.length;
-          put('save', 2 * n.cap); node(n.a); put('save', 2 * n.cap + 1); put('ret', n.cap); return;
+          put('save', 2 * n.cap); inside.push(n.cap); node(n.a); inside.pop(); put('save', 2 * n.cap + 1); put('ret', n.cap); return;
         }
         case 'star': rep(n.a, 0, Infinity, n.lazy); return;
         case 'rep': rep(n.a, n.min, n.max, n.lazy); return;
@@ -50,7 +50,7 @@
         case 'keep': put('keep'); return;
         case 'gc': put('gc'); return;
         case 'gpos': put('gpos'); return;
-        case 'verb': put('verb', n.v); return;
+        case 'verb': put('verb', n.v, inside.slice()); return;
       }
       throw new Error('no ' + n.t);
     };
@@ -91,7 +91,9 @@
     const P = M.P, n = cps.length, count = { k: limit || 200000 };
     const ctx = { start: from, last: o && o.last !== undefined ? o.last : from };
     // one attempt from a place; caps: positions (an unset one: −1), marks and rets: linked lists; end: where it must end (a look behind)
-    const go = (pc0, pos0, caps0, end, frames, top) => {
+    let depth = 0;
+    const go = (pc0, pos0, caps0, end, frames, top) => { if (++depth > 1500) throw Object.assign(new Error('deep'), { steps: true }); const r = run1(pc0, pos0, caps0, end, frames, top); depth--; return r; };
+    const run1 = (pc0, pos0, caps0, end, frames, top) => {
       const stack = []; // [pc, pos, caps, marks, rets, keep]
       let pc = pc0, pos = pos0, caps = caps0, marks = null, rets = frames, keep = -1;
       const back = () => { const b = stack.pop(); if (!b) return false; [pc, pos, caps, marks, rets, keep] = b; return true; };
@@ -140,6 +142,9 @@
           case 'gc': if (pos < n) { pos = graphemeEnd(cps, pos); pc++; } else ok = false; break;
           case 'gpos': if (pos === ctx.last) pc++; else ok = false; break;
           case 'verb':
+            // (the groups open there end there; in a form called, only the call ends)
+            if (I[1] === 'ACCEPT' && rets) { caps = rets.caps; pc = rets.pc; rets = rets.up; break; }
+            if (I[1] === 'ACCEPT' && I[2].length) { caps = caps.slice(); for (const c of I[2]) caps[2 * c + 1] = pos; }
             if (I[1] === 'ACCEPT') { if (top) return { s: keep >= 0 ? keep : pos0, e: pos, caps }; return { e: pos, caps }; }
             if (I[1] === 'FAIL') { ok = false; break; }
             // (going back past it: no other way from here, and the next search begins here (SKIP) or as always (PRUNE), or not at all (COMMIT))
@@ -176,6 +181,6 @@
     return { list: out, cps };
   };
   // whether the whole of a text matches: a function for many texts; null when the expression is too large
-  BT.tester = function (tree, o) { let M; try { M = BT.compile(tree, o || { js: true }); } catch (e) { return null; } return (x) => { try { return !!BT.run(M, Array.from(String(x)).map((c) => c.codePointAt(0)), 0, true, 100000); } catch (e) { if (e.steps) return false; throw e; } }; };
+  BT.tester = function (tree, o) { let M; try { M = BT.compile(tree, o || { js: !tree.own }); } catch (e) { return null; } return (x) => { try { return !!BT.run(M, Array.from(String(x)).map((c) => c.codePointAt(0)), 0, true, 100000); } catch (e) { if (e.steps) return false; throw e; } }; };
   void CS;
 })();
