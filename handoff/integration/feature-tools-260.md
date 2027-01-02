@@ -30,7 +30,7 @@ money-tools の 50 件（avgcost.buys、理由の印 T1-260）：株価だけの
 - 新しい test-noteline260 7（直す前の版では落ちる）、test-tools260 12（新しい欄とボタンの試験なので、直す前の版では流していない）。
 - 合格：notepaste210、notememos210、memoundo221、notenames210、notecolumn、notecsv210、notesd035210、namewalk221、loan210、moneytables210、toolkeep221、toolfields221、pastegate231、review5-top210、review5tools210、i4-fresh、toolunits250、tools240、toollines231、priceexact210。toolnumlines210、intfields210、similar5-231 は 1 度落ち、印（data-k）を元の欄に戻して合格。unithist210 は並べて流した時に時間切れ、1 本だけで合格。
 - **落ちた（直す前の版でも同じ結果）**：moneykept231（rc=1）、giaceverywhere210（rc=2、Giac が無い）。
-- @REST@
+- 合格：toolgarbage221、noteforms、uiaudit221（道具・メモなどの 126 画面 × 360×740 英語・320×640 ドイツ語、0 件）。toolexamples221 は 400 秒で時間切れ（落ちた項目は無いが、最後までは流れていない。直す前の版とは比べていない）。
 
 ## checklist-new-feature.md の答え
 
