@@ -613,9 +613,9 @@
     });
   };
   // ((2.6.0, L05) no answer because of a unit where only a number can be: 2^kWh2, sin(5 kg), which was an answer (= sin(5 kg)). last: the answer, in which such a function is left as it was
-  Bridge.unitWhy = (expr, last) => {
+  Bridge.unitWhy = (expr, last) => { if (!QalcCore.unitwhy) return ''; // (qalc-tex.js not read: said without its reason)
     const said = (x) => { const h = Bridge.rowNamed(x), v = h ? QalcCore.answer.lastForm(String(h.result)) : definedVars.values.get(x); return v && String(v).length < 300 ? String(v) : ''; }, of = (x) => { const v = said(x); return v ? QalcCore.tree.parse(v) : null; }; // (of ans, #n and a name)
-    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.measures.unitForNumber(n, of); if (!u || (u.of && u.of !== 'exp' && !QalcCore.answer.hasCall(last))) return '';
+    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.unitwhy.unitForNumber(n, of); if (!u || (u.of && u.of !== 'exp' && !QalcCore.answer.hasCall(last))) return '';
     const word = t.slice(u.a, u.b).replace(/^\((.*)\)$/, '$1').trim(), v = said(word), at = clip(toDisplay(v ? word + ' = ' + v : word), 24);
     return u.of ? trf('t.could-not-calculate-needs-a.a92a18', 'Could not calculate: {0} needs a plain number, and {1} has a unit', '計算できませんでした（{0} には数だけを入れます。{1} には単位が付いています）', u.of, at)
       : trf('t.could-not-calculate-the.722e6b', 'Could not calculate: the exponent has a unit ({0}). An exponent is a plain number', '計算できませんでした（指数に単位が付いています：{0}。指数は単位の無い数にしてください）', at);

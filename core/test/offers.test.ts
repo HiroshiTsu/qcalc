@@ -57,10 +57,13 @@ test('OF05 a power and the page of functions', () => {
   assert.equal(ids('', { functions: true }), 'functions: log2 ncr npr mod- gcd lcm round floor ceil');
 });
 test('OF06 the number that was tapped, all of it', () => {
-  const at = (t: string): string => { const c = t.indexOf('|'), s = t.replace('|', ''), r = numberAround(s, c); return r ? s.slice(r[0], r[1]) : ''; };
+  const at = (t: string, comma = false): string => { const c = t.indexOf('|'), s = t.replace('|', ''), r = numberAround(s, c, comma); return r ? s.slice(r[0], r[1]) : ''; };
   assert.equal(at('12|34+5678'), '1234'); assert.equal(at('1234|+5678'), '1234'); assert.equal(at('1234+|5678'), '5678'); assert.equal(at('3.1|4×2'), '3.14'); assert.equal(at('1,2|34.5'), '1,234.5'); assert.equal(at('log(8|, 2)'), '8');
-  for (const no of ['x|2', '#1|2', 'x|', '1|:30', '(1|,2)', '+|', '1:3|0']) assert.equal(at(no), '', no);
-  assert.ok(numberAround('1'.repeat(200000), 5)![1] === 200000);
+  for (const no of ['x|2', '#1|2', 'x|', '1|:30', '+|', '1:3|0', '5|km', '0x1|F']) assert.equal(at(no), '', no);
+  // (2.6.0, the review of the 2nd of January: one value of two, a number in groups, a decimal comma; (1|,2) gave none until then, and is the 1 of two values as in max(1, 2))
+  for (const [t, want] of [['max(9|00,500)', '900'], ['max(900,50|0)', '500'], ['[90|0,500]', '900'], ['(1|,2)', '1'], ['1 2|34 567 + 2', '1 234 567'], ['1.2|E5', '1.2E5'], ['|.5 + 1', '.5']] as const) assert.equal(at(t), want, t);
+  for (const [t, want] of [['12|,5+3', '12,5'], ['1.2|34,56', '1.234,56'], ['max(1,|5; 2)', '1,5']] as const) assert.equal(at(t, true), want, t);
+  assert.ok(numberAround('1'.repeat(200000), 5, false)![1] === 200000);
 });
 test('OF07 a share, which may be looked at in per cent', () => {
   for (const yes of ['3200÷4800', '(1250−980)÷980', '120/150', '1 ÷ (2+3)']) assert.ok(isShare(yes), yes);

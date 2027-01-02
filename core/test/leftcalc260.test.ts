@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { meantBefore, neverChanges, unitsKept } from '../src/vars.ts';
 import { ofRow, plainAnswer } from '../src/value.ts';
 import { inShare } from '../src/answer.ts';
-import { unitForNumber } from '../src/measures.ts';
+import { unitForNumber } from '../src/unitwhy.ts';
 import { forEngine } from '../src/write.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -40,6 +40,18 @@ test('LC-5 (L05) a unit where only a number can be, and where it stands', () => 
   const values: Record<string, string> = { w: '5 kg', r: '3', v: '30°', ans: '2 m', '#2': '[1 m  2 m]' }, of = (t: string): string => { const u = unitForNumber(parse(t) as Tree, (n) => (values[n] ? parse(values[n]!) : null)); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
   withNames(['w', 'r', 'v'], () => { for (const [t, want] of [['2^w', '|w'], ['e^w', '|w'], ['x^w', '|w'], ['2^(w)', '|(w)'], ['sin(w)', 'sin|w'], ['2^ans', '|ans'], ['ans!', '!|ans'], ['2^r', ''], ['w^r', ''], ['sin(v)', ''], ['2^(w/w)', ''], ['2^#2', '']]) assert.equal(of(t!), want, t); });
 });
+// (2.6.0, the review of the 2nd of January: q(t) := sin(t), N(t) := 100 × 2^(−t/5), ∫ e^(−t) dt and d/dt sin 2t were all refused, t being the tonne; 2.5.1 works them out)
+test('LC-10 the variable of a function, a sum, an integral or a derivative is no unit; a unit put in its place is one', () => {
+  const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
+  for (const t of ['q(t) := sin(t)', 'q(t):=sin(2 t)', 'N(t) := 100 × 2^(−t/5)', 'a(h) := 2^(h/2)', 'u(t) := e^(−t/2 s)', 's(m, s) := 2^m × ln(s)', 'integrate(e^(−t), t, 0, 1)', 'integrate(e^(−t), 0, 1, t)', 'sum(2^m, m, 1, 3)', 'diff(e^(2t), t)', 'diff(sin(2 t))', 'lim(2^h, h, 0)', 'solve(2^(t/2) = 8, t)',
+    '2^t where t = 3', '2^(t/2) where t = 3', 'e^(−t/T) where t = 3 and T = 2', '2^x where x = 3 m/1 m']) assert.equal(at(t), '', t);
+  for (const [t, want] of [['sin(t)', 'sin|t'], ['2^(t/2)', '|(t/2)'], ['q(t) := 2^(t m)', ''], ['q(x) := 2^(3 m) x', '|(3 m)'], ['2^x where x = 3 m', '|x'], ['sin(x) where x = 2 kg', 'sin|x'], ['diff(2^(3 m) × t, t)', '|(3 m)']] as const) assert.equal(at(t), want, t);
+  const bodies: Record<string, { sig: string; expr: string }> = { g: { sig: 'g(x)', expr: '2^x' }, h2: { sig: 'h2(x)', expr: 'g(x) + 1' }, s1: { sig: 's1(t)', expr: 'sin(t)' }, r3: { sig: 'r3(a, b)', expr: 'a^b' }, q2: { sig: 'q2(x)', expr: 'x!' } };
+  useDefined(() => Object.keys(bodies), (n) => n in bodies, (n) => (bodies[n] || null) as never, () => null);
+  try {
+    for (const [t, want] of [['g(3 m)', '|g(3 m)'], ['g(4)', ''], ['g(3 m/1 m)', ''], ['1 + h2(2 s)', '|h2(2 s)'], ['h2(5)', ''], ['s1(5 kg)', 'sin|s1(5 kg)'], ['s1(30°)', ''], ['s1(2)', ''], ['r3(3 m, 2)', ''], ['r3(3 m, 2 m)', '|r3(3 m, 2 m)'], ['q2(5 m)', '!|q2(5 m)']] as const) assert.equal(at(t), want, t);
+  } finally { useDefined(null); }
+});
 test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {
   for (const [names, want] of [[['m'], '5 meter'], [['m', 'meter'], '5 meters'], [['m', 'meter', 'meters'], '5 metre'], [['m', 'meter', 'meters', 'metre', 'metres'], '5 (kilometer/1000)'],
     [['m', 'meter', 'meters', 'metre', 'metres', 'kilometer'], '5 (megameter/1000000)']] as const) withNames(names, () => assert.equal(unitsKept('5 m'), want, names.join()));
@@ -47,5 +59,5 @@ test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {
   withNames(['h', 'hour', 'hours'], () => assert.equal(unitsKept('2 h'), '2 hr'));
 });
 test('LC-9 an angle in an exponent is a number: e^(i 30°)', () => {
-  for (const [t, want] of [['e^(i 30°)', 'e^(i*((30*deg)/rad))'], ['e^(30°)', 'e^((30*deg)/rad)'], ['e^(-3 i 30° + 2)', 'e^((-(3*i*((30*deg)/rad)))+2)'], ['x^2', 'x^2'], ['sin(30°)^2', 'sin(30*deg)^2'], ['2^(50%)', '2^(50/(10^2))']]) assert.equal(engine(t!), want, t);
+  for (const [t, want] of [['e^(i 30°)', 'e^(i*((30*deg)/rad))'], ['e^(30°)', 'e^((30*deg)/rad)'], ['e^(i 30°15′)', 'e^(i*(((30*deg)/rad)+((15*arcmin)/rad)))'], ['e^(i 100 gon)', 'e^(i*100*(gon/rad))'], ['2^(3 rev)', '2^(3*(rev/rad))'], ['e^(-3 i 30° + 2)', 'e^((-(3*i*((30*deg)/rad)))+2)'], ['x^2', 'x^2'], ['sin(30°)^2', 'sin(30*deg)^2'], ['2^(50%)', '2^(50/(10^2))']]) assert.equal(engine(t!), want, t);
 });

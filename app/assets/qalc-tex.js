@@ -444,4 +444,28 @@ function apart(line,made,tex=true){const mark=differs(marksOf(line),marksOf(made
 return a!==null&&b!==null?(a===b?'':mark||made):mark}
 const stopAt=(name,made,look)=>gate(name,made,()=>{const w=look();return w?{what:w.length>40?w.slice(0,39)+'…':w}:null});
 const ofTeX=(latex,made,comma)=>stopAt('textbook',made,()=>apart(lineOfTeX(latex,comma),made));
-return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,stopAt,ofTeX})})()})();
+return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,stopAt,ofTeX})})();
+// ---- core/src/unitwhy.ts
+core.unitwhy=(function(){var BARE_NAMES=core.functions.BARE_NAMES;
+var OF=core.measures.OF,measureOf=core.measures.measureOf;
+var argsOf=core.names.argsOf;
+var parts=core.tree.parts;
+var bodyTree=core.write.bodyTree,filled=core.write.filled,free=core.write.free,putIn=core.write.putIn,variables=core.write.variables;
+const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
+const bared=(x)=>(x.k==='group'?bared(x.x):x);
+const number=(x)=>{const c=bared(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'};
+const plain=(x)=>/^(?:A?|null)$/.test(String(measureOf(x)));
+function here(n,value){const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&!plain(v)};
+const has=(x)=>!plain(x)||known(x)||(x.k==='group'?has(x.x):x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1)));
+if(n.k==='pow')return has(n.exp)&&(number(n.base)||bared(n.exp).k!=='name'||known(bared(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:null;
+if(n.k==='post')return/^!+$/.test(n.op)&&has(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:null;
+const x=n.k==='call'&&NUMBERS_ONLY.has(n.name)?n.args.find(has):undefined;
+return x&&n.k==='call'?{a:x.a,b:x.b,of:n.name}:null}
+function under(n){if(n.k==='define')return[argsOf((/\(([^()]*)\)/.exec(n.head)||['',null])[1]).filter(Boolean).reduce((x,v)=>free(x,v,true),n.x)];
+return n.k==='call'?variables(n.name,n.args,undefined,n.sure):n.k==='where'?[filled(n,{keep:[]})]:parts(n)}
+function unitForNumber(n,value=()=>null,deep=0){const at=here(n,value),b=at||deep>6?null:bodyTree(n);
+if(at)return at;
+if(b&&n.k==='call'&&b.params.length===n.args.length){const u=unitForNumber(putIn(b.params.reduce((x,v)=>free(x,v,true),b.t),b.params,n.args,[]),value,deep+1);if(u)return{a:n.a,b:n.b,of:u.of};}
+for(const x of under(n)){const u=unitForNumber(x,value,deep);if(u)return u;}
+return null}
+return Object.freeze({unitForNumber})})()})();

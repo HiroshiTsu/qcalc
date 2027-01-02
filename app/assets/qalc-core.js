@@ -766,24 +766,17 @@ if(/[∫∂]|d\/d/.test(s))for(const m of s.matchAll(/(?<![\p{L}\p{N}_])[d∂](\
 return{all,dec,names,set,letters,here:(c)=>all.includes(c)||given.includes(c)||told.has(c),ofLetters:(w)=>Array.from(w).some((c)=>(told.has(c)||letters().has(c))&&inWord(w,c,'').length>0),unitAt:(a)=>(values||(values=unitsOfValues(s,all))).has(a)}}
 return Object.freeze({scopeOf})})();
 // ---- core/src/measures.ts
-core.measures=(function(){var BARE_NAMES=core.functions.BARE_NAMES;
-var mixed=core.mixed.mixed;
+core.measures=(function(){var mixed=core.mixed.mixed;
 var FIXED=core.units.FIXED,MONEY=core.units.MONEY;
 const TABLE={L:'m km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au pt mil thou ch chain+',L2:'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin',L3:'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp tablespoon+ teaspoon+ pint+ quart+ liq_pt liq_qt cc bbl fl_oz floz',M:'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+',T:'s second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr','L T-1':'mph kph knot+','T-1':'Hz kHz MHz GHz',K:'°C °F °R K celsius fahrenheit kelvin+',D:'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB','L-2':'mpg','L M T-2':'N kN lbf kgf newton+ kilonewton+','L2 M T-2':'J kJ MJ cal kcal cal_th kcal_th cal_IT kcal_IT Wh kWh MWh Btu eV joule+ kilojoule+ megajoule+ calorie+ kilocalorie+','L2 M T-3':'W kW MW hp PS watt+ kilowatt+ megawatt+ horsepower','L-1 M T-2':'Pa hPa kPa MPa bar mbar atm psi mmHg Torr pascal+ kilopascal+ hectopascal+ megapascal+ atmosphere+',$:'€ $ £ ¥ ₩ ₹',A:'deg degree+ rad radian+ arcmin arcsec gon'};
 const USUAL={L:['m','km'],L2:['m^2','ha'],L3:['L','mL'],M:['kg','g'],T:['min','h'],'L T-1':['km/h','m/s'],'T-1':['Hz','kHz'],K:['°C','°F'],D:['MB','GB'],'L M T-2':['N','kgf'],'L2 M T-2':['kJ','kcal'],'L2 M T-3':['W','kW'],'L-1 M T-2':['hPa','atm'],$:['USD','EUR']};
-const OF=new Map(Object.entries(TABLE).flatMap(([m,names])=>names.split(' ').flatMap((n)=>(n.endsWith('+')?[[n.slice(0,-1),m],[n.slice(0,-1)+'s',m]]:[[n,m]]))));
+const OF=Object.freeze(new Map(Object.entries(TABLE).flatMap(([m,names])=>names.split(' ').flatMap((n)=>(n.endsWith('+')?[[n.slice(0,-1),m],[n.slice(0,-1)+'s',m]]:[[n,m]])))));
 const times=(into,by,k)=>{for(const[d,p]of by)into.set(d,(into.get(d)||0)+p*k);return into};
 const of=(m)=>new Map(m.split(' ').filter(Boolean).map((d)=>{const q=/^(\D)(.*)$/.exec(d);return[q[1],Number(q[2]||1)]}));
 function powers(n){switch(n.k){case'num':return new Map();case'group':case'neg':return powers(n.x);case'post':return n.op==='′'||n.op==='″'?new Map([['L',1]]):n.op==='°'?new Map([['A',1]]):null;case'name':{const m=n.as==='word'?OF.get(n.name)||(/^[a-zµμ]+[23]$/.test(n.name)&&OF.get(n.name.slice(0,-1))==='L'?'L'+n.name.slice(-1):FIXED.has(n.name)||MONEY.has(n.name)?'$':''):'';return m?of(m):null}case'pow':{const b=powers(n.base),e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return b&&/^-?\d$/.test(t)?times(new Map(),b,Number(t)):null}case'prod':{const all=new Map();for(const f of n.side?mixed(n.x):n.x){const p=powers(f.v);if(!p)return null;times(all,p,f.op==='/'? -1:1)}return all}case'sum':{const l=n.x.map((t)=>measureOf(t.v)),m=l[0];return m!==null&&l.every((x)=>x===m)?of(m):null}default:return null;}}
 function measureOf(n){if(n.k==='time')return'T';
 const p=powers(n);
 return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d+(e===1?'':e)).sort().join(' ')}
-const inside=(n)=>(n.k==='call'?n.args:n.k==='pow'?[n.base,n.exp]:n.k==='prod'?n.x.map((q)=>q.v):n.k==='sum'?n.x.map((q)=>q.v):n.k==='rel'?[n.l,n.r]:n.k==='neg'||n.k==='post'||n.k==='group'||n.k==='to'||n.k==='define'?[n.x]:[]);
-const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
-function unitForNumber(n,value=()=>null){const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&!/^(?:A?|null)$/.test(String(measureOf(v)))};
-const has=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)))||known(x)||(x.k==='group'?has(x.x):x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1))),core=(x)=>(x.k==='group'?core(x.x):x),number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'};
-const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&has(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(has))||null:null;
-return here||inside(n).reduce((f,x)=>f||unitForNumber(x,value),null)}
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure?USUAL[measure]:undefined;return u?(u[0]===to?u[1]:u[0]):''};
 function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m?Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
@@ -811,7 +804,7 @@ if(B!=='T')return'';
 const x=A==='D'&&/^s(?:econds?)?$/.test(b)&&came(/^ms$/)?{B:'kB',kB:'MB',MB:'GB',GB:'TB'}[Array.from(c.keys())[0]]:'';
 if(x&&/^[kMGT]?B$/.test(a))return x+'/s';
 return(A==='D'&&came(/^[mµμn]s$/))||(/^k?cal(?:_|$)/.test(a)&&!came(/^k?cal/))||((A==='M'||A==='L3'||A==='L2'||(A==='L'&&(p===2||p===3)))&&!/^s(?:econds?)?$/.test(b)&&came(/^[mµμn]?s$/))?a+(p===1?'':'^'+p)+per:''}
-return Object.freeze({measureOf,unitForNumber,isUnits,usualFor,radiansOver,rateUnit})})();
+return Object.freeze({OF,measureOf,isUnits,usualFor,radiansOver,rateUnit})})();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan,letterX=core.lex.letterX;
 var ENGINE_GREEK=core.symbols.ENGINE_GREEK,GREEK_FN=core.symbols.GREEK_FN,barsOf=core.symbols.barsOf,givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction,ownValue=core.symbols.ownValue,keptValue=core.symbols.keptValue,withTwins=core.symbols.withTwins;
@@ -2162,7 +2155,7 @@ if(n.k==='num')return n;
 parts(n).forEach((x)=>down(x,false,false));
 return n}
 const together=(u)=>{const l=Array.from(u);return l.length>1&&!l.every((x)=>/^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x))&&!(l.length===2&&l.some((x)=>/^m?mol$/.test(x))&&l.some((x)=>/^[mk]?[JWNV]$|^[kM]?Pa$/.test(x)))};
-const isAngle=(n)=>(n.k==='post'&&n.op==='°')||(n.k==='name'&&n.as==='word'&&/^(?:deg|degrees?|rad|radians?)$/.test(n.name)),turns=(n)=>isAngle(n)||(n.k==='group'||n.k==='neg'?turns(n.x):(n.k==='prod'||n.k==='sum')&&n.x.some((q)=>turns(q.v)));
+const isAngle=(n)=>(n.k==='post'&&/^(?:°|arcmin|arcsec)$/.test(n.op))||(n.k==='name'&&n.as==='word'&&/^(?:deg|degrees?|m?rad|radians?|arc(?:min|sec)(?:utes?|onds?)?|gon|gra|gradians?|turns?|rev)$/.test(n.name)),turns=(n)=>isAngle(n)||(n.k==='group'||n.k==='neg'?turns(n.x):(n.k==='prod'||n.k==='sum')&&n.x.some((q)=>turns(q.v)));
 function plainAngle(n){if(!turns(n))return n;
 const{a,b}=n;
 if(isAngle(n))return{k:'group',x:{k:'prod',side:false,x:[{op:'',v:n},{op:'/',v:{k:'name',name:'rad',as:'word',a,b}}],a,b},a,b};
@@ -2363,7 +2356,7 @@ if(x.k==='call'){const before=lettersBefore(x.name,'('),name=before?x.name.slice
 parts(x).forEach((y)=>look(y,not,told,false))};
 look(n,except,!calls,false);
 return out}
-return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,forEngine,letters})})();
+return Object.freeze({bare,hasZero,free,ordered,variables,putIn,bodyTree,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,filled,forEngine,letters})})();
 // ---- core/src/digits.ts
 core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.functions.outsideTextCalls,SPELT=core.functions.SPELT;
 var outsideTexts=core.lex.outsideTexts;
@@ -3220,7 +3213,8 @@ const CALLS=Object.freeze({send:answer,giacSend:answer,updateRates:answer,cancel
 function said(name){return!(Object.prototype.hasOwnProperty.call(CALLS,name)&&CALLS[name].how==='quiet')}
 return Object.freeze({CALLS,said})})();
 // ---- core/src/offers.ts
-core.offers=(function(){var LANGS=core.symbols.LANGS;
+core.offers=(function(){var around=core.digits.numberAround;
+var LANGS=core.symbols.LANGS;
 const MANY={en:['thousand','million','billion'],ja:['万','億','割'],ko:['만','억'],'zh-TW':['萬','億'],de:['Tausend','Millionen'],es:['mil','millones'],fr:['mille','millions'],it:['mila','milioni'],'pt-BR':['mil','milhões'],id:['ribu','juta']};
 const UNIT_PAD=Object.freeze([['length',['m','km','cm','mm','ft','in','yd','mi','nmi','µm','nm','au']],['mass',['kg','g','mg','t','lb','oz','µg','ct']],['time',['h','min','s','ms','d','week','month','year']],['area',['m²','km²','cm²','mm²','ha','ft²','in²','acre']],['volume',['L','mL','m³','cm³','dL','gal','cup','tbsp','tsp','fl_oz']],['speed',['km/h','m/s','mph','knot']],['data',['GB','MB','kB','TB','GiB','MiB','bit','byte','Mbit/s','Gbit/s','MB/s','kbit/s']],['electric',['W','kW','V','A','mA','Ω','kΩ','F','µF','Hz','kHz','MHz','GHz','kWh','J','kJ']],]);
 const GROUP=new Map(UNIT_PAD.flatMap(([g,l])=>l.map((u)=>[u,g])));
@@ -3250,11 +3244,8 @@ const u=unitAtEnd(tail),number=NUMBER.test(tail),used=unitsIn(before);
 if(u&&!/\bto\b|→/.test(all)){const into=INTO[u]||[],rest=UNIT_PAD.find(([g])=>g===GROUP.get(u))[1].filter((x)=>x!==u&&!into.includes(x)).slice(0,4);return{set:'unit',list:[act('units','',true),...[...into,...rest].map((x)=>put('to '+x,'→ '+x,' to '+x,true))]}}
 if(number||u){const near=[...(used[0]?[...(WITH[used[0]]||[]),...used]:[]),...t.recent].filter((x,i,l)=>GROUP.has(x)&&l.indexOf(x)===i).slice(0,4);return{set:'number',list:[act('units','',number),...MANY[lang].map((w)=>put('many '+w,w,lang==='ja'||lang==='ko'||lang==='zh-TW'?w:' '+w,number&&!/[.,]$/.test(tail))),put('deg','°','°',number),...near.map((x)=>put('unit '+x,x,' '+x+' ',number)),...(t.wide?functionsFor(tail):[])]}}
 return t.wide?{set:'functions',list:functionsFor(tail)}:{set:'',list:[]}}
-function numberAround(text,c){let a=c,b=c;
-while(a>0&&/[\d.,]/.test(text[a-1]))a--;
-while(b<text.length&&/[\d.,]/.test(text[b]))b++;
-while(b>a&&/[.,]/.test(text[b-1]))b--;
-return b>a&&/\d/.test(text.slice(a,b))&&!/[\p{L}_#:\\]/u.test(text[a-1]||'')&&!/[:\p{L}_]/u.test(text[b]==='E'?'':text[b]||'')&&!/,(?!\d{3}(?:\D|$))/.test(text.slice(a,b))?[a,b]:null}
+function numberAround(text,c,comma){const r=around(text,c,comma);
+return r&&/\d/.test(text.slice(r[0],r[1]))&&!/[:\p{L}_]/u.test(text[r[1]]||'')?r:null}
 function isShare(expr){let n=0,cut='';
 for(const c of expr){if(c==='(')n++;if(!n)cut+=c;if(c===')'&&--n===0)cut+='P';}
 return!/[%=<>\p{L}#]/u.test(expr)&&/^\s*(?:[\d.,]+|P)\s*[÷/]\s*(?:[\d.,]+|P)\s*$/.test(cut)}
