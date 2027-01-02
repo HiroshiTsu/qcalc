@@ -3461,7 +3461,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-auto { max-width: 420px; }
 .it-auto .it-a-e { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
 .it-auto .it-a-head { fill: var(--text); }
-.it-auto .it-a-t { fill: var(--accent); font: 600 13px sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.it-auto .it-a-t { fill: var(--accent); font: 600 13px sans-serif; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .it-auto .it-a-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
 .it-auto .it-a-c2 { fill: none; stroke: var(--text); stroke-width: 1.2; }
 .it-auto .it-a-n { fill: var(--text); font: 13px sans-serif; pointer-events: none; }
@@ -3488,7 +3488,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-thm.it-bad-t { color: var(--danger); }
 /* (2.0.0, the review of 12-06, 8) the answer column of a truth table stays in sight at the right while the table scrolls */
 .it-truth th.it-final, .it-truth td.it-final { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .45); border-left: 2px solid var(--accent); }
-.it-truth th.it-final { min-width: 6em; max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; } /* ((2.0.0, 12-08) min-width: with overflow-wrap anywhere alone, a long formula in the head of the last column was set one character a line, as narrow as its 0 and 1 */
+.it-truth :is(th, td).it-final { min-width: var(--side-fix, 6em); }
+.it-truth th.it-final { max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; } /* ((2.0.0, 12-08) min-width: with overflow-wrap anywhere alone, a long formula in the head of the last column was set one character a line, as narrow as its 0 and 1 */
 .it-truth tr.on td.it-final { background: var(--accent-soft); }
 /* (2.0.0, the review of 12-06) the check of a specification: the empty cells of a table, the list of what to look at */
 .it-tbl td.it-miss { color: var(--danger); background: rgba(220, 38, 38, .12); font-weight: 600; }
@@ -3501,7 +3502,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-auto .it-a-head.on { fill: var(--accent); }
 .it-auto .it-a-t.on { fill: var(--accent); font-weight: 700; }
 .it-auto .it-a-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
-.it-log { margin-top: 6px; max-height: 15em; overflow-y: auto; }
+.it-log { margin-top: 6px; max-height: 24em; overflow-y: auto; }
+.it-log.cut-t { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px); mask-image: linear-gradient(to bottom, transparent, #000 22px); }
 .it-play[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 /* (2.0.0, the review of 12-06, 1) regular expressions: the railroad diagram, the parts in colours, the strings tried */
 :is(.it-kindc, .it-look, .rxm .chip, .rxm-pic .chip).on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -3538,7 +3540,11 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-rxempty { color: var(--muted); font-style: italic; }
 /* (2.0.0, the review of 12-06, 3) the answer used: Copy, Keep in the history, To the notes; a line of a tool in the history */
 .it-abar { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
-.it-abtn { font-size: 13px; }
+.it-abtn, .it-amoreb { font-size: 13px; }
+.it-amore { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; } .it-amore[hidden] { display: none; }
+.it-ans-cut { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.it-fix { margin-top: 8px; }
+.it-note, .it-def, .it-ans, .form-hint { overflow-wrap: break-word; }
 .h-item.h-tool .h-tool-ico { display: inline-block; min-width: 1.4em; text-align: center; color: var(--accent); font-weight: 700; }
 .h-item.h-tool .h-tool-ans { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92em; }
 /* (2.0.0, the review of 12-06, 4) sets and logic in the input field: the band of signs, the small pictures in the history */
@@ -3581,7 +3587,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-graph .it-g-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
 .it-graph .it-g-head { fill: var(--text); }
 .it-graph .it-g-head.on { fill: var(--accent); }
-.it-graph .it-g-w { fill: var(--muted); font: 600 12px sans-serif; pointer-events: none; }
+.it-graph .it-g-w { fill: var(--text); font: 600 12px sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .it-graph .it-g-w.on { fill: var(--accent); }
 .it-graph .it-g-v { cursor: grab; touch-action: none; }
 .it-graph .it-g-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.8; }
@@ -4312,6 +4318,16 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
+/* ((2.6.0, fix/screens-it-260, no. 04) a box that goes sideways says so: the line over it (page/app/0145-sideways-mark.js); its soft edge is that of the long answers */
+.side-line { display: flex; justify-content: space-between; gap: 8px; margin: 4px 2px 3px; font-size: 12.5px; line-height: 1.35; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.side-line[hidden] { display: none; }
+.cut-r.side-at-r { --fade-r: 0px; } .cut-l.side-at-l { --fade-l: 0px; } /* (a column kept in sight has a shadow of its own) */
+:where(.side-key > table > * > tr) > :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background-color: var(--bg); box-shadow: inset -1px 0 0 var(--line); }
+:where(.side-key > table > thead > tr) > th:first-child { z-index: 2; background-color: var(--surface-2); }
+.side-tight > .tool-tbl :is(th, td) { padding-left: 4px; padding-right: 4px; }
+.it-td-names { margin: 2px 0 10px; padding: 0 0 0 2em; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5em, 100%), 1fr)); gap: 2px 1.6em; font-size: 13px; line-height: 1.5; }
+.it-td-names li { overflow-wrap: anywhere; cursor: pointer; } .it-td-names li.ng { color: var(--danger, #b91c1c); } .it-td-names li.lk-on { color: var(--pick); font-weight: 700; }
+.it-fold + :is(.it-tw, .tbl-wrap, .side-line) { margin-top: 10px; }
 
 /* (2.6.0, D-276) the row over the field (qc-offers.js) and its page of units. The row is the first thing in the place of the expression: the history gives it its room, no key and no field moves */
 .offers { display: flex; gap: 6px; margin: -6px -14px 6px; padding: 5px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--line); }

@@ -1271,6 +1271,7 @@
     b.classList.toggle('cut-l', more && b.scrollLeft > 2);
     b.classList.toggle('cut-r', more && b.scrollLeft < b.scrollWidth - b.clientWidth - 2);
   }
+  QC.give.fade = edgeFade;
   const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box, .entry.kept #expr';
   // ((1.16.3, F1) with "after N characters" and "never": also the expressions, the answers, the result under the field and the
   // boxes to type in)

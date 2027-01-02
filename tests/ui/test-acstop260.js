@@ -93,8 +93,7 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     return [then[0] === LINE && then[1].includes(SAID) && then[2] === SAID && later.includes(SAID) && more === 0 && !end.includes(SAID) && !/Calculating/.test(end), { f: then[0], toast: then[2], in: then[1].includes(SAID), later: later.includes(SAID), more, ok, end: end.slice(0, 200) }];
   });
   await part('8', 'a graph, with no keys in sight', async () => {
-    const H = await page({}); await graph(H); const n = H.page.locator('.panel.open [data-stop]').filter({ visible: true }).first();
-    const words = await n.textContent(); await n.click(); const ms = await until(async () => (await panel(H)).includes(SAID), 3000);
+    const H = await page({}); await graph(H); const n = H.page.locator('.panel.open [data-stop]').filter({ visible: true }).first(), words = await n.textContent(); await n.click(); const ms = await until(async () => (await panel(H)).includes(SAID), 3000); // text-ok: the words of the button, compared, not looked for
     await sleep(1500); const later = await panel(H); await H.ctx.close();
     return [/^Calculating… \d+ s \(tap here to stop\)$/.test(words) && ms >= 0 && ms <= 500 && later.includes(SAID), { words, ms, later: later.slice(0, 200) }];
   });

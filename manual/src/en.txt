@@ -1162,7 +1162,8 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Open [[Tools]] from ☰ and choose a tool under IT and computing (or search: "subnet", "Huffman", "state").
 :step: Tap an example under "Try:" to see it work, then type your own values.
 :step: A tool with several calculations has chips at the top (the modes): choose one. A tool with seven calculations or more has one choice at the top instead: tap it for the list.
-:step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again; a table also has [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
+:step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again. When the answer has a table, all but [[Copy]] open with [[Save or export]], together with [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
+:tip: A table or a picture wider than the screen says “→ 8 more columns” or “→ more on the right” at its top right. Move it sideways to see the rest.
 :tip: A line kept in the history shows the tool's mark, what you typed and the answer; a tap on it opens the tool again with the same input.
 :tip: A tap on a part of the answer lights the same thing in the diagram and the tables, and the other way round. ▶ Play goes through a run one step every half second.
 :tip: [[Logic and set symbols (IT tools)]] in the settings chooses the signs of the exams (A・B, A＋B, Ā) or those of mathematics (∧, ∨, ¬).
@@ -1231,12 +1232,12 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 ### regex-build | Building a regular expression without knowing its signs
 :what: Give examples of what you want to find and answer a few questions: QCalc makes the regular expression, with a sentence that says what it means, a diagram, the meaning of each part and the code for your program.
 :step: Open [[Regular expressions]] and choose [[Build]] ([[Type]] is the screen where the expression is written).
-:step: In [[Give an example]], type what you want to find just as it is and press [[Enter this]]. With more examples, the boxes widen until all of them match. You can also start with [[Answer one by one]] (choose the parts from the first), [[Choose a sample]] (postal code, date …) or [[Write in words]] ("3 digits, a hyphen, 4 digits").
+:step: In [[Type one example]], type what you want to find just as it is and press [[Enter this]]. With more examples, the boxes widen until all of them match. You can also start with [[One by one]] (choose the parts from the first), [[From a sample]] (postal code, date …) or [[In words]] ("3 digits, a hyphen, 4 digits").
 :step: When QCalc asks whether another string may match too, answer [[Yes]] or [[No, it must not]]. After [[No, it must not]] you choose how the expression should change.
 :step: Tap a colored box to change it by questions: what goes in, how many, whether it may be missing. [[Undo]] goes back.
 :step: [[Add a condition]] adds what must or must not stand just before or after, what the text must or must not contain, the same thing again, a repeat, and more.
-:step: Choose [[All of it has this form]] to check a whole string, or [[Look for it in a text]] to find it inside a text. [[Copy]] copies the expression; for a program, choose the language and tap [[Copy the code]].
-:example: Type AB-0123: the boxes are "2 capital letters", always "-" and "4 digits", and the expression is `[A-Z]{2}-\d{4}`. To "Is it this?" answer [[Product code]]. Add the example ABC-0123: the first box becomes "2 to 3 capital letters" and the expression `[A-Z]{2,3}-\d{4}`.
+:step: Choose [[All of it has this form]] to check a whole string, or [[Look for it in a text]] to find it inside a text. [[Copy]] copies the expression; for a program, choose the language and tap [[Copy the code]]. Type something under [[Try a text (this does not change the form)]] to see whether it matches, and why not.
+:example: Type AB-0123: the boxes are "2 capital letters", always "-" and "4 digits", and the expression is `^[A-Z]{2}-\d{4}$`. To "Is it this?" answer [[Product code]]. Add the example ABC-0123: the first box becomes "2 to 3 capital letters" and the expression `^[A-Z]{2,3}-\d{4}$`.
 :tip: [[Work on the parts one by one]] has room for many examples that should match and that should not, all checked at once. It also shows examples that are easy to get wrong, such as the shortest string or a number one past the range.
 :tip: [[Keep this with a name]] keeps what you made; you can add it to another form later or compare the two. An expression written in [[Type]] turns into boxes when you choose [[Build]].
 :mistake: The sample "Date" checks only the ranges of the month and the day, so February 30 matches too. To leave out dates that do not exist, choose [[Only dates that exist]] under [[Add a condition]].

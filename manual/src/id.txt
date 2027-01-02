@@ -1163,7 +1163,8 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[Tools]] dari ☰ dan pilih alat di bawah TI dan komputasi (atau cari: “subnet”, “Huffman”, “keadaan”).
 :step: Ketuk contoh di bawah “Coba:” untuk melihat cara kerjanya, lalu ketik nilai Anda sendiri.
 :step: Alat yang punya beberapa perhitungan memiliki tombol di atas (mode): pilih salah satu. Alat yang punya tujuh perhitungan atau lebih memakai satu kotak pilihan di atas: ketuk untuk melihat daftarnya.
-:step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi; tabel juga punya [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
+:step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi. Jika jawabannya punya tabel, semua selain [[Copy]] terbuka lewat [[Save or export]], bersama [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
+:tip: Tabel atau gambar yang lebih lebar dari layar menunjukkan “→ 8 kolom lagi” atau “→ masih ada di kanan” di kanan atas. Geser ke samping untuk melihat sisanya.
 :tip: Baris yang disimpan di riwayat menampilkan tanda alatnya, yang Anda ketik, dan jawabannya; ketukan padanya membuka alat itu lagi dengan masukan yang sama.
 :tip: Ketukan pada bagian jawaban menyorot hal yang sama di diagram dan tabel, dan sebaliknya. ▶ menjalankan proses satu langkah setiap setengah detik.
 :tip: [[Logic and set symbols (IT tools)]] di setelan memilih simbol ujian (A・B, A＋B, Ā) atau simbol matematika (∧, ∨, ¬).
@@ -1232,12 +1233,12 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 ### regex-build | Menyusun ekspresi reguler tanpa mengenal tandanya
 :what: Beri contoh teks yang ingin ditemukan dan jawab beberapa pertanyaan: QCalc membuat ekspresi regulernya, lengkap dengan kalimat yang menjelaskan artinya, diagram, arti tiap bagian, dan kode untuk program.
 :step: Buka [[Regular expressions]] lalu pilih [[Build]] (di [[Type (write)]], ekspresinya ditulis sendiri).
-:step: Di [[Give an example]], ketik apa yang ingin ditemukan persis seperti adanya, lalu ketuk [[Enter this]]. Jika contohnya ditambah, kotaknya melonggar sampai semuanya cocok. Bisa juga dimulai dengan [[Answer one by one]] (memilih bagian satu per satu) atau [[Choose a sample]] (kode pos, tanggal …).
+:step: Di [[Type one example]], ketik apa yang ingin ditemukan persis seperti adanya, lalu ketuk [[Enter this]]. Jika contohnya ditambah, kotaknya melonggar sampai semuanya cocok. Bisa juga dimulai dengan [[One by one]] (memilih bagian satu per satu) atau [[From a sample]] (kode pos, tanggal …).
 :step: Jika QCalc bertanya apakah teks lain juga boleh cocok, jawab [[Yes]] atau [[No, it must not]]. Setelah [[No, it must not]], pilih bagaimana ekspresinya diubah.
 :step: Ketuk kotak berwarna untuk mengubahnya lewat pertanyaan: apa isinya, berapa banyak, boleh tidak ada atau tidak. [[Undo]] mengembalikan perubahan terakhir.
 :step: [[Add a condition]] menentukan apa yang harus atau tidak boleh ada tepat sebelum atau sesudahnya, apa yang harus dimuat teks, apa yang berulang, dan lainnya.
-:step: Pilih [[All of it has this form]] untuk memeriksa seluruh teks, atau [[Look for it in a text]] untuk mencari di dalam teks. [[Copy]] menyalin ekspresinya; untuk program, pilih bahasanya lalu ketuk [[Copy the code]].
-:example: Ketik AB-0123: kotaknya menjadi “2 huruf besar”, selalu “-”, dan “4 digit”, dan ekspresinya `[A-Z]{2}-\d{4}`. Untuk pertanyaan “Apakah ini?”, pilih [[Product code]]. Tambahkan contoh ABC-0123: kotak pertama menjadi “2 sampai 3 huruf besar” dan ekspresinya `[A-Z]{2,3}-\d{4}`.
+:step: Pilih [[All of it has this form]] untuk memeriksa seluruh teks, atau [[Look for it in a text]] untuk mencari di dalam teks. [[Copy]] menyalin ekspresinya; untuk program, pilih bahasanya lalu ketuk [[Copy the code]]. Di [[Try a text (this does not change the form)]] terlihat apakah sebuah teks cocok dan, jika tidak, sebabnya.
+:example: Ketik AB-0123: kotaknya menjadi “2 huruf besar”, selalu “-”, dan “4 digit”, dan ekspresinya `^[A-Z]{2}-\d{4}$`. Untuk pertanyaan “Apakah ini?”, pilih [[Product code]]. Tambahkan contoh ABC-0123: kotak pertama menjadi “2 sampai 3 huruf besar” dan ekspresinya `^[A-Z]{2,3}-\d{4}$`.
 :tip: [[Work on the parts one by one]] menampung banyak contoh yang harus cocok dan yang tidak boleh cocok, dan semuanya langsung diperiksa. Di sana juga ada contoh yang mudah keliru, seperti teks terpendek atau angka tepat di atas rentang.
 :tip: [[Keep this with a name]] menyimpan hasil susunan; nanti bisa ditambahkan ke bentuk lain atau dibandingkan. Ekspresi yang diketik sendiri berubah menjadi kotak begitu [[Build]] dipilih.
 :mistake: Contoh jadi “Tanggal” hanya memeriksa rentang bulan dan hari, jadi 30 Februari juga cocok. Untuk membuang tanggal yang tidak ada, pilih [[Only dates that exist]] di [[Add a condition]].

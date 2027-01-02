@@ -1163,7 +1163,8 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Abre [[Tools]] desde ☰ y elige una herramienta en [[IT and computing]] (o busca: «subred», «Huffman», «estado»).
 :step: Toca un ejemplo para verlo funcionar y luego escribe tus propios valores.
 :step: Una herramienta con varios cálculos tiene chips arriba (los modos): elige uno. Una herramienta con siete cálculos o más tiene arriba una sola casilla de selección: tócala para ver la lista.
-:step: Bajo la respuesta, [[Copy]], [[Keep in the history]] y [[To the notes]] la vuelven a usar; una tabla también tiene [[Copy as a table]], [[Into the notes as a table]] y [[Save as CSV]] (las dos últimas son funciones de QCalc Pro).
+:step: Bajo la respuesta, [[Copy]], [[Keep in the history]] y [[To the notes]] la vuelven a usar. Si la respuesta tiene una tabla, todo menos [[Copy]] se abre con [[Save or export]], junto con [[Copy as a table]], [[Into the notes as a table]] y [[Save as CSV]] (las dos últimas son funciones de QCalc Pro).
+:tip: Una tabla o un dibujo más ancho que la pantalla indica arriba a la derecha «→ 8 columnas más» o «→ sigue a la derecha». Se mueve de lado para ver el resto.
 :tip: Una línea guardada en el historial muestra la marca de la herramienta, lo escrito y la respuesta; al tocarla se abre la herramienta con la misma entrada.
 :tip: Tocar una parte de la respuesta resalta lo mismo en el dibujo y las tablas, y al revés. ▶ recorre una ejecución, un paso cada medio segundo.
 :tip: [[Logic and set symbols (IT tools)]] en los ajustes elige los signos de los exámenes (A・B, A＋B, Ā) o los de las matemáticas (∧, ∨, ¬).
@@ -1232,12 +1233,12 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 ### regex-build | Construir una expresión regular sin conocer sus signos
 :what: Da ejemplos de lo que quieres encontrar y responde unas preguntas: QCalc crea la expresión regular, con una frase que dice qué significa, un diagrama, el significado de cada parte y el código para tu programa.
 :step: Abre [[Regular expressions]] y elige [[Build]] (en [[Type (write)]] escribes tú la expresión).
-:step: En [[Give an example]], escribe tal cual lo que quieres encontrar y toca [[Enter this]]. Con más ejemplos, las cajas se amplían hasta que coinciden todos. También puedes empezar con [[Answer one by one]] (eliges las partes en orden) o con [[Choose a sample]] (código postal, fecha…).
+:step: En [[Type one example]], escribe tal cual lo que quieres encontrar y toca [[Enter this]]. Con más ejemplos, las cajas se amplían hasta que coinciden todos. También puedes empezar con [[One by one]] (eliges las partes en orden) o con [[From a sample]] (código postal, fecha…).
 :step: Cuando QCalc pregunta si otro texto también puede coincidir, responde [[Yes]] o [[No, it must not]]. Con [[No, it must not]] eliges cómo debe cambiar la expresión.
 :step: Toca una caja de color para cambiarla con preguntas: qué va dentro, cuántos, si puede faltar. [[Undo]] vuelve atrás.
 :step: Con [[Add a condition]] indicas qué debe o no debe haber justo antes o después, qué debe contener el texto, qué se repite y más.
-:step: Elige [[All of it has this form]] para comprobar un texto entero o [[Look for it in a text]] para buscar dentro de un texto. [[Copy]] copia la expresión; para un programa, elige el lenguaje y toca [[Copy the code]].
-:example: Escribe AB-0123: las cajas son «2 letras mayúsculas», siempre «-» y «4 dígitos», y la expresión es `[A-Z]{2}-\d{4}`. A la pregunta «¿Es esto?» responde [[Product code]]. Añade el ejemplo ABC-0123: la primera caja pasa a «de 2 a 3 letras mayúsculas» y la expresión a `[A-Z]{2,3}-\d{4}`.
+:step: Elige [[All of it has this form]] para comprobar un texto entero o [[Look for it in a text]] para buscar dentro de un texto. [[Copy]] copia la expresión; para un programa, elige el lenguaje y toca [[Copy the code]]. En [[Try a text (this does not change the form)]] ves si un texto coincide y, si no, por qué.
+:example: Escribe AB-0123: las cajas son «2 letras mayúsculas», siempre «-» y «4 dígitos», y la expresión es `^[A-Z]{2}-\d{4}$`. A la pregunta «¿Es esto?» responde [[Product code]]. Añade el ejemplo ABC-0123: la primera caja pasa a «de 2 a 3 letras mayúsculas» y la expresión a `^[A-Z]{2,3}-\d{4}$`.
 :tip: En [[Work on the parts one by one]] caben muchos ejemplos que deben coincidir y que no, y todos se comprueban al momento. También muestra ejemplos en los que es fácil equivocarse, como el texto más corto o un número justo por encima del rango.
 :tip: [[Keep this with a name]] guarda lo que has hecho; después puedes añadirlo a otra forma o comparar las dos. Una expresión escrita por ti se convierte en cajas al elegir [[Build]].
 :mistake: El modelo «Fecha» solo comprueba los rangos del mes y del día, así que también coincide el 30 de febrero. Para dejar fuera las fechas que no existen, elige [[Only dates that exist]] en [[Add a condition]].
