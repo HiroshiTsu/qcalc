@@ -4,7 +4,7 @@
 import { isUnitName, parse, other, properFraction, type Factor, type Tree } from './tree.ts';
 import { forEngine, ordered } from './write.ts';
 import { INFIX_NAMES, isBare, isPowered } from './functions.ts';
-import { numberAtEnd, openAt } from './digits.ts';
+import { basedAtEnd, numberAtEnd, openAt } from './digits.ts';
 import { KEY_FIELDS, keysOf, own, ownFunction } from './symbols.ts';
 import { LETTERS, LIMITS, isEngineUnit, lettersBefore } from './vars.ts';
 
@@ -271,7 +271,7 @@ export function typedText(n: Tree): string {
 export const afterValue = (t: string): boolean => /[\p{L})\]²³!%]\s*$/u.test(t);
 /**
  * The value that a fraction made after it (÷ held, a/b) takes as its upper part (where it begins, and its text in brackets), or null: the number, or the brackets with the function or the root before them, with its power, and
- * ² ³ ! after it. It is the value that ÷ typed there divides: 6 × 12 the 12, 2^3 all of it, #12 the line. Not a name (x, km), a % (of what is before it) or the digits of a name (x2, 0xF). (2.5.0)
+ * ² ³ ! after it. It is the value that ÷ typed there divides: 6 × 12 the 12, 2^3 all of it, #12 the line, 0xF 12 all of it. Not a name (x, km), a % (of what is before it) or the digits of a name (x2). (2.5.0)
  */
 export function fractionTop(before: string, comma = false): { readonly from: number; readonly text: string } | null {
   const a = topFrom(before, comma);
@@ -302,7 +302,7 @@ export function lastNumber(text: string, comma = false): readonly [number, numbe
     s = s.slice(0, a).trimEnd();
     if (/[/·⋅*]/.test(s[s.length - 1] || '')) s = s.slice(0, -1).trimEnd();
   }
-  const a = numberAtEnd(s, comma);
+  const a = basedAtEnd(s, comma) >= 0 ? -1 : numberAtEnd(s, comma);
   if (a < 0 || /[#.]/.test(s[a - 1] || '')) return null;
   return s[a - 1] === ',' && (comma || !openAt(s.slice(0, a), comma)) ? null : [a, s.length]; // (max(900,500: the 500; 1234,567 is no number)
 }
@@ -319,7 +319,7 @@ function topFrom(before: string, comma: boolean): number {
       const at = nameAt(s, a), w = at + factors(s.slice(at, a)), name = s.slice(w, a);
       return !name ? a : ownFunction(name) || (!own(name) && name.length > 1) ? w : a;
     }
-    const a = numberAtEnd(s.slice(0, p), comma);
+    const b = basedAtEnd(s.slice(0, p), comma), a = b >= 0 ? b : numberAtEnd(s.slice(0, p), comma); // (0xF 12 is 0xF12: all of it, L10)
     return s[a - 1] === '#' ? a - 1 : a;
   };
   let a = one(end);

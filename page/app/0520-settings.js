@@ -6,6 +6,8 @@
   // color themes (QCalc Pro): the colors of the keys and the highlights (style.css)
   const THEMES = [['blue', tr('t.blue.7d44bc', 'Blue', 'ブルー')], ['green', tr('t.green.933bf2', 'Green', 'グリーン')], ['teal', tr('t.teal.df0ad3', 'Teal', 'ティール')],
     ['purple', tr('t.purple.32576f', 'Purple', 'パープル')], ['rose', tr('t.rose.51ad0e', 'Rose', 'ローズ')], ['orange', tr('t.orange.09fb6a', 'Orange', 'オレンジ')], ['graphite', tr('t.graphite.220c98', 'Graphite', 'グラファイト')]];
+  // ((2.6.0, L74) the colors of the wallpaper: offered where the phone gives them, Android 12 and later)
+  try { if (S.theme === 'wall' || JSON.parse(window.QalcNative.appInfo()).wall) THEMES.push(['wall', tr('t.wallpaper-colors.1d2af8', 'Wallpaper colors', '壁紙の色')]); } catch (e) { /* quiet-ok: a browser has none */ }
   const SETTINGS = [
     [tr('t.language.89b86a', 'Language', '言語'), [
       ['lang', LANG_TITLE, [['auto', langAutoLabel()]].concat(LANG_NAMES), langAutoNote()]
@@ -54,10 +56,10 @@
       ['text_size', tr('t.text-size-input-field-and.162768', 'Text size: input field and result', '文字の大きさ：入力欄・結果'), 'textsize', tr('t.also-with-two-fingers-on-the.51c27c', 'Also with two fingers on the input field', '入力欄の上で 2 本指でも変えられます')],
       // (1.16.3, F1) the wrapping of the history, the input field and "View whole"
       ['wrap', tr('t.wrap.c3447e', 'Wrap', '折り返し'), 'wrap', tr('t.after-a-number-of-characters.040986', '"After a number of characters": as many digits wide; it can be longer than the screen, and what goes past the right edge scrolls sideways. A matrix is not wrapped: it gets smaller or scrolls sideways',
-        '「文字数で折り返す」は、数字の幅でその文字数のところで折り返します。右端より長くできます。はみ出た分は横にスクロールします。行列は折り返さず、小さくするか横にスクロールします')],
+        '「文字数で折り返す」は、数字の幅でその文字数のところで折り返します。画面の幅より長くすることもできます。はみ出た分は横にスクロールします。行列は折り返さず、小さくするか横にスクロールします')],
       // ((1.22.0, 4) the mark of the pictures shared: on at first, for everyone)
       ['share_mark', tr('t.a-small-qcalc-in-the-corner.4fc551', 'A small "QCalc" in the corner of the pictures you share', '共有する画像の隅に小さく「QCalc」を入れる'), 'bool',
-        tr('t.graphs-tables-and-answers.a389bf', 'Graphs, tables and answers shared or saved as pictures. No address or link is put in them', 'グラフ・表・答えを画像で共有・保存するときです。URL やリンクは入れません')],
+        tr('t.graphs-tables-and-answers.a389bf', 'Graphs, tables and answers shared or saved as pictures. No address or link is put in them', 'グラフ・表・答えを画像で共有・保存するときに入ります。URL やリンクは入れません')],
       // ((2.0.0) the signs of logic and sets in the tools of IT and computing
       // ((2.1.0, feature/ar-filament, D-026) the drawing of the AR screen, and its frames per second (under "More settings")
       ['ar_filament', tr('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く'), 'bool',
@@ -66,7 +68,7 @@
         tr('t.in-the-label-in-the-corner.e37e77', 'In the label in the corner of the AR screen: the frames drawn per second, the camera frames per second (in brackets) and the time of one frame', 'AR の画面の隅のラベルに、1 秒あたりの描画回数・カメラの映像のコマ数（かっこの中）・1 コマの時間を表示します')],
       // ((2.1.0, feature/filament-viewer, D-027) the realistic view: Vulkan or OpenGL ES, and its frames per second (under "More settings")
       ['real_vulkan', tr('t.realistic-view-draw-with.4fdc37', 'Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く'), 'bool',
-        tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
+        tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan に対応していない端末では、いつも OpenGL ES で描きます')],
       ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を表示'), 'bool',
         tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the frames drawn per second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
       ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Logic and set symbols (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
@@ -97,7 +99,7 @@
         tr('t.over-the-field-units-and.36d136', 'Over the field: units and large numbers after a number, x² and = beside an x, nCr and mod on the Functions page', '入力欄の上に出します：数の後に単位や大きな数、x の後に x² や ＝、「関数」のページで nCr や mod など')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
-        tr('t.on-the-page-functions-after.3b7aeb', 'On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
+        tr('t.on-the-functions-and.dcb7b3', 'On the Functions and Calculus pages, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」と「解析」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
       ['auto_ans', tr('t.an-operator-in-an-empty.5845c7', 'An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('t.vibrate-when-a-key-is.386a5c', 'Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を表示'), 'bool'],

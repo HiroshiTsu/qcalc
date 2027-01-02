@@ -1,7 +1,7 @@
 #!/bin/bash
 # The unsigned AAB of the store (billing in), made twice from one commit in two fresh folders, compared, and checked.
 #   bash tests/release/aab-make.sh COMMIT OUT_DIR [VERSION_CODE]      (needs: jdk27.sh run before into $JD, Gradle, the Android SDK)
-#   JD=/dev/shm/jd GRADLE=… ANDROID_HOME=… BUNDLETOOL=… OLD_AAB=… WORK=/dev/shm/aab
+#   SYMBOLS=… (engine-symbols.sh) JD=/dev/shm/jd GRADLE=… ANDROID_HOME=… BUNDLETOOL=… OLD_AAB=… WORK=/dev/shm/aab
 # Nothing is signed here, and no key is read: the owner signs on his own PC.
 set -euo pipefail
 C=$(git rev-parse --verify "$1^{commit}"); OUT=$2; R=$(git rev-parse --show-toplevel); mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
@@ -23,6 +23,8 @@ for n in 1 2; do
     gzip -9nc "$S/app/build/outputs/mapping/release/mapping.txt" > "$OUT/mapping.txt.gz"
   else cmp "$S/app/build/outputs/bundle/release/app-release.aab" "$OUT/new.aab" && echo "the two are the same, byte for byte"; fi
 done
+# ((2.6.0, L71) SYMBOLS=…/arm64-v8a/libqalcengine.so, what engine-symbols.sh makes: the names of the engine's functions for Google Play; no phone is given them)
+if [ -n "${SYMBOLS:-}" ]; then python3 "$R/tests/release/aab-symbols.py" "$OUT/new.aab" "$OUT/new-symbols.aab" $SYMBOLS; mv "$OUT/new-symbols.aab" "$OUT/new.aab"; fi
 sha256sum "$OUT/new.aab" "$OUT/debug.apk"; stat -c '%s %n' "$OUT/new.aab" "$OUT/debug.apk"
 cd "$WORK/src1"
 python3 tests/release/aab-check.py "$OUT/new.aab" . --old "$OLD" --apk "$OUT/debug.apk" --bundletool "$BT" --aapt2 "$ANDROID_HOME/build-tools/37.0.0/aapt2"

@@ -54,7 +54,7 @@
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
-    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行には角度の単位が記録されていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
     return '';
   }
   function startHistEdit(h) {
@@ -1237,6 +1237,7 @@
       p = { node: el('section', { class: 'panel', 'data-panel': id, role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
+      QC.give.sideways(body); // ((2.6.0) what goes sideways says so)
       build(p);
       pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
@@ -1385,7 +1386,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open'); QC.now.touch();
+    p.node.classList.remove('open'); QC.now.touch(); QC.ui.leave();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);

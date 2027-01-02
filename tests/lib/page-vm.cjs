@@ -28,7 +28,7 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   for (const [k, v] of Object.entries(more || {})) values.set(k, JSON.stringify(v));
   const none = () => {};
   const nodes = new Map();
-  const fake = () => ({ parentNode: { append: none, insertBefore: none }, style: { setProperty: none, removeProperty: none }, classList: { add: none, remove: none, toggle: none, contains: () => false }, dataset: {}, value: '', textContent: '', children: [], listeners: {}, addEventListener(k, f) { (this.listeners[k] = this.listeners[k] || []).push(f); }, removeEventListener: none, insertBefore: none, prepend: none, replaceChildren: none, after: none, before: none, append: none, remove: none, appendChild: none, setAttribute: none, removeAttribute: none, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 400, height: 40 }), setSelectionRange: none, focus: none, blur: none, closest: (s) => (s === '.entry' ? find('.entry') : null) }); // (the section of the field: its keys are heard there, fix/entry-low-230)
+  const fake = () => ({ parentNode: { append: none, insertBefore: none }, style: { setProperty: none, removeProperty: none }, classList: { add: none, remove: none, toggle: none, contains: () => false }, dataset: {}, value: '', textContent: '', children: [], listeners: {}, addEventListener(k, f) { (this.listeners[k] = this.listeners[k] || []).push(f); }, removeEventListener: none, insertBefore: none, prepend: none, replaceChildren: none, after: none, before: none, append: none, remove: none, appendChild: none, insertRow: () => fake(), insertCell: () => fake(), setAttribute: none, removeAttribute: none, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 400, height: 40 }), setSelectionRange: none, focus: none, blur: none, closest: (s) => (s === '.entry' ? find('.entry') : null) }); // (the section of the field: its keys are heard there, fix/entry-low-230)
   const find = (k) => { if (!nodes.has(k)) nodes.set(k, fake()); return nodes.get(k); };
   const s = { MutationObserver: class { observe() {} }, console: Object.assign({}, console, { log: none, info: none, debug: none }), URL, URLSearchParams, Intl, TextEncoder, TextDecoder, Blob, performance,
     location: { search: '', reload: none }, navigator: { language: lang, languages: [lang] }, setTimeout: none, clearTimeout: none, setInterval: none, clearInterval: none, requestAnimationFrame: none, cancelAnimationFrame: none,
@@ -46,6 +46,7 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   const run = (f, code) => vm.runInContext(code === undefined ? read(f) : code, ctx, { filename: f });
   if (!['ja', 'en'].includes(lang)) run('i18n-' + lang + '.js');
   if (fs.existsSync(path.join(root, 'words-' + lang + '.js'))) run('words-' + lang + '.js'); // (2.3.1, D-195: there already, or the page waits for it, and nothing here loads a script)
+  if (fs.existsSync(path.join(root, 'catalog-' + lang + '.js'))) run('catalog-' + lang + '.js'); // ((2.6.0) the same: loadCatalog waited for it for ever, and the notes of an expression with it)
   const scripts = vmScripts(root);
   for (const f of scripts.slice(0, -1)) run(f);
   if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');

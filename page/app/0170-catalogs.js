@@ -20,8 +20,9 @@
   // ((2.6.0, SCREENS 32, L35) what the functions do in the language of the page, and in Japanese the constants and categories the engine names in English: catalog-de.js …, read with the first
   // list (not at the start); without it the English stays)
   const ownLists = QalcCore.async.once(() => new Promise((res, rej) => {
-    const sc = document.createElement('script'), f = 'catalog-' + LANG + '.js'; sc.src = f;
-    sc.onload = () => { const q = (window.QCATALOG || {})[LANG]; if (!q) { rej(new Error(f)); return; } Object.assign(CATEGORY_JA, q.categories); res(q); };
+    const f = 'catalog-' + LANG + '.js', put = () => { const q = (window.QCATALOG || {})[LANG]; if (!q) { rej(new Error(f)); return; } Object.assign(CATEGORY_JA, q.categories); res(q); };
+    if ((window.QCATALOG || {})[LANG]) { put(); return; } // (there already)
+    const sc = document.createElement('script'); sc.src = f; sc.onload = put;
     sc.onerror = () => { sc.remove(); rej(new Error(f)); }; document.head.append(sc);
   }));
   async function readCatalog(kind) {
@@ -44,6 +45,7 @@
       it.typed = (kind === 'units' && own(TYPED_AS, it.name)) || it.abbr || it.name; // (what is typed for a unit of the list)
       it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
+      it._enName = it.title || ''; // (the engine's: under the description of an opened row and on its card)
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
@@ -402,8 +404,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
-    // ((fix/screens-words-260, 32) in Japanese the name in Japanese alone: with the English beside it a row was three lines of two languages. The search still finds the English)
-    const own1 = it._own || '', en = JA && own1 || it._en || it.title || it.name;
+    // ((2.6.0, SCREENS 32) the name in the language of the page alone: with the English beside it a row was three lines of two languages (D-122 had both). The search still finds the English, and an opened row and the card say it)
+    const own1 = it._own || '', en = own1 || it._en || it.title || it.name;
     // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
     // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
     const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
@@ -436,6 +438,7 @@
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
+    if (own1 && it._enName && it._enName !== own1) row.append(el('div', { class: 'e', lang: 'en', text: it._enName }));
     row.addEventListener('click', () => row.classList.toggle('expanded'));
     return row;
   }
@@ -608,6 +611,29 @@
       return as === 'unit' ? trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, name)
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
+  };
+  // ((2.6.0, L05) no answer because of a unit where only a number can be: 2^kWh2, sin(5 kg), which was an answer (= sin(5 kg)). last: the answer, in which such a function is left as it was
+  Bridge.unitWhy = (expr, last) => {
+    const said = (x) => { const h = Bridge.rowNamed(x), v = h ? QalcCore.answer.lastForm(String(h.result)) : definedVars.values.get(x); return v && String(v).length < 300 ? String(v) : ''; }, of = (x) => { const v = said(x); return v ? QalcCore.tree.parse(v) : null; }; // (of ans, #n and a name)
+    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.measures.unitForNumber(n, of); if (!u || (u.of && u.of !== 'exp' && !QalcCore.answer.hasCall(last))) return '';
+    const word = t.slice(u.a, u.b).replace(/^\((.*)\)$/, '$1').trim(), v = said(word), at = clip(toDisplay(v ? word + ' = ' + v : word), 24);
+    return u.of ? trf('t.could-not-calculate-needs-a.a92a18', 'Could not calculate: {0} needs a plain number, and {1} has a unit', '計算できませんでした（{0} には数だけを入れます。{1} には単位が付いています）', u.of, at)
+      : trf('t.could-not-calculate-the.722e6b', 'Could not calculate: the exponent has a unit ({0}). An exponent is a plain number', '計算できませんでした（指数に単位が付いています：{0}。指数は単位の無い数にしてください）', at);
+  };
+  // ((2.6.0, L02) a variable that takes the name of something people know, c := 5: what the name is no more, and until when; said once, when it is first given a value. Of x = 5 nothing is said: x is an unknown of
+  // the engine, no one's unit (until then: "A global unit or variable was deactivated …")
+  Bridge.hides = async (r, expr) => {
+    const d = /^save\(/.test(String(r.parsed)) ? QalcCore.names.defines(Bridge.typedOf(String(expr || ''))) : null; if (!d || d.args !== null) return '';
+    const as = QalcCore.vars.meantBefore(d.name), other = !as && Array.from(d.name).length > 1 && QalcCore.vars.isEngineWord(d.name); // (other: phi, tau; named where the page has their names)
+    const quiet = () => { r.messages = (r.messages || []).filter((m) => !QalcCore.answer.isNote(m, 'taken')); };
+    if (!other) quiet();
+    if (!(as || other) || definedVars.has(d.name)) return '';
+    const v = clip(toDisplay(QalcCore.answer.firstForm(String(r.result || ''))), 24), small = (t) => (LANG === 'en' && !/\./.test(t) ? t.toLowerCase() : t);
+    try { if (!sugData) await loadSugData(); } catch (e) { }
+    if (as === 'unit') { const it = sugData && lookupUnit(own({ l: 'L' }, d.name) || d.name); return trf('t.is-until-you-delete-it-not.fdcfca', '{0} is {1} until you delete it, not the unit {2}', '{0} は、削除するまで単位の「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it) || it.name) : d.name); }
+    const it = other && (JA || LANG === 'en') ? (catalogs.variables || []).find((x) => x.name === d.name && unitNote(x).toLowerCase() !== d.name.toLowerCase()) : null;
+    if (other) { if (!it) return ''; quiet(); }
+    return trf('t.is-until-you-delete-it-not.b02047', '{0} is {1} until you delete it, not {2}', '{0} は、削除するまで「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it)) : d.name === 'c' ? tr('t.the-speed-of-light.ae581f', 'the speed of light', '光の速さ') : tr('t.the-gravitational-constant.97093c', 'the gravitational constant', '万有引力定数'));
   };
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr, typed) => {

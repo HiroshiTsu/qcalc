@@ -5,6 +5,7 @@
 //   LW05 (L35) what the functions do, in the nine other languages: none is left in English, and a word of the English still finds it   LW06 (L36) no material and no weight below 0
 // Usage: node tests/ui/test-left260.js http://127.0.0.1:8787/ [LW02 …]
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787), ONLY = ARGS.words(/^LW\d+$/), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -21,7 +22,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     return p;
   };
   const part = async (ids, f) => { if (ONLY.length && !ids.some((x) => ONLY.includes(x))) return; try { await f(); } catch (e) { check(ids[0], 'done to the end', false, String(e && e.stack || e)); } };
-  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await p.locator('#expr').press('Enter'); await sleep(500); } };
+  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await enter(p); } };
   const line = async (p, n, key) => {
     const m = p.locator('#history .h-item').filter({ has: p.locator('.h-no', { hasText: new RegExp('^#' + n + '$') }) }).first().locator('.h-more');
     await m.scrollIntoViewIfNeeded(); await sleep(150); await m.evaluate((b) => b.click()); await p.waitForSelector('#sheet.open'); await sleep(350); await p.locator('#sheet.open button[data-key="' + key + '"]').evaluate((b) => b.click()); await sleep(450);
@@ -78,13 +79,16 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     for (const lang of ['ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
       const p = await open({ lang }); await lists(p); const now = await all(p), left = names.filter((k) => k in now && (!now[k] || now[k] === en[k]));
       await p.locator('.panel.open .search').fill('annuity'); await sleep(700); const f = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item .n')).map((x) => x.textContent.split('(')[0]));
+      // ((2.6.0, the owner's answer of 01-02) the English name is not beside the name any more, in any of the nine; the row opened has it, and the search above finds it)
+      const row = await p.evaluate(async () => { const r = Array.from(document.querySelectorAll('.panel.open .item')).find((x) => x.querySelector('.n').textContent.startsWith('ipmt')); if (!r) return null; const shown = (x) => !!x && x.offsetHeight > 0, was = shown(r.querySelector('.e')); (r.querySelector('.n')).click(); await new Promise((g) => setTimeout(g, 300)); const e = document.querySelector('.panel.open .item.expanded .e'); return { was, e: shown(e) ? e.textContent : '', lang: e && e.lang }; });
+      if (!row || row.was || !/[a-z]{4}/i.test(row.e) || row.lang !== 'en') bad.push([lang, 'the English name', row]);
       if (left.length || Object.values(now).filter(Boolean).length < 200 || !f.includes('ipmt')) bad.push([lang, left.slice(0, 8), Object.values(now).filter(Boolean).length, f]); await p.context().close();
     }
     check('LW05', 'what the functions do, in nine languages', names.length >= 200 && !bad.length, [names.length, bad]);
   });
   await part(['LW06'], async () => {
     const p = await open({ lang: 'ja' }); await tool(p, 'profile');
-    const set = async (rows) => { await p.evaluate((rows) => { const t = document.querySelectorAll('.panel.open .pf-table'); rows.forEach((v, i) => { const x = t[1].querySelectorAll('input')[i]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); }, rows); await sleep(1800); return [await shown(p, '.geo-out .geo-name'), await shown(p, '.geo-out .geo-val'), (await shown(p, '.geo-msg')).join()]; };
+    const set = async (rows) => { await p.evaluate((rows) => { const t = document.querySelectorAll('.panel.open .pf-table'); rows.forEach((v, i) => { const x = t[1].querySelectorAll('input')[i]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); }, rows); await sleep(600); /* (until it has said something, and that stays: the first one waits for the engine) */ await p.waitForFunction(() => { const t = Array.from(document.querySelectorAll('.panel.open .geo-out, .panel.open .geo-msg')).map((x) => x.textContent).join('|'), was = window.__said; window.__said = t; return t.replace(/\|/g, '').trim() && !/…/.test(t) && t === was; }, null, { polling: 500, timeout: 60000 }).catch(() => {}); return [await shown(p, '.geo-out .geo-name'), await shown(p, '.geo-out .geo-val'), (await shown(p, '.geo-msg')).join()]; };
     const a = await set(['0', '900', '1', '900']), b = await set(['0', '5', '60', '5']);
     check('LW06', 'the inner larger than the outer: no value below 0', /外側より大きい/.test(a[2]) && a[0].length >= 3 && !a[1].some((x) => /−/.test(x)) && !a[0].some((x) => /^(材料|重さ)/.test(x)) && b[0].some((x) => /^材料/.test(x)) && b[0].some((x) => /^重さ/.test(x)), [a, b]);
     await p.context().close();

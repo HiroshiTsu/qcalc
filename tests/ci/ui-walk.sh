@@ -61,6 +61,8 @@ run screens232 node tests/ui/test-screens232.js
 run first232 node tests/ui/test-first232.js
 # ((2.6.0, D-276) the row over the field and the ways of typing)
 ui typing260
+# ((2.6.0, L73, L74) the blue = under a finger, the colors of the wallpaper)
+ui pressed260
 run manual232 node tests/ui/test-manual232.js
 # ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
 ui similar5-231
@@ -78,16 +80,25 @@ ui keys251
 # ((2.6.0, D-274) the keys of each kind of box; every box of the IT tools typed again with them, and each kind at the smallest sizes)
 ui boxkeys260
 ui screens260
+ui screenstools260
+ui left5-260
 ui fieldkinds260 --part 1/4
 run fieldkinds260-2 node tests/ui/test-fieldkinds260.js "$BASE" --part 2/4
 run fieldkinds260-3 node tests/ui/test-fieldkinds260.js "$BASE" --part 3/4
 run fieldkinds260-4 node tests/ui/test-fieldkinds260.js "$BASE" --part 4/4
+run fieldkinds260-f1 node tests/ui/test-fieldkinds260.js "$BASE" --fields --part 1/2
+run fieldkinds260-f2 node tests/ui/test-fieldkinds260.js "$BASE" --fields --part 2/2
 ui itfields260 --part 1/2
 run itfields260-2 node tests/ui/test-itfields260.js "$BASE" --part 2/2
 run itfields260-s1 node tests/ui/test-itfields260.js "$BASE" --sizes --part 1/5
 run itfields260-s5 node tests/ui/test-itfields260.js "$BASE" --sizes --part 5/5
+run itfields260-de1 node tests/ui/test-itfields260.js "$BASE" --in de --part 1/2
+run itfields260-de2 node tests/ui/test-itfields260.js "$BASE" --in de --part 2/2
 ui input250
 ui define260
+ui acstop260
+ui left260
+ui leftcalc260
 ui keyshide250 --part 1/4
 run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/4
 run keyshide250-3 node tests/ui/test-keyshide250.js "$BASE" --part 3/4

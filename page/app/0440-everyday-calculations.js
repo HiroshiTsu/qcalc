@@ -316,6 +316,7 @@
         // (the keys of what goes into the box: qc-kinds.js)
         inp.dataset.bk = f.bk || kindOfRead(f);
         if (f.more1) inp.dataset.bkMore = f.more1;
+        if (f.only1) inp.dataset.bkOnly = f.only1; // (in place of the signs of the kind)
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
         inp.addEventListener('focus', () => { inp.select(); showUnits(p.body, row, inp); }); // (F, task 3: a value is replaced by typing, as in the shapes)
@@ -338,7 +339,7 @@
         if (f.pick) row.append(tapButton({ class: 'area-chip tool-pick', 'data-pick': f.k, 'aria-haspopup': 'dialog', text: '🔍 ' + f.pick.name }, () => f.pick.open(inp.value, put)));
         row._f = f;
         // ((2.6.0, T1) f.pairs: the lines of the box as rows of two boxes, over it; the box itself, for several lines at once, behind a name)
-        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign }) : row;
+        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign, tableIn }) : row;
       };
       const swapBoxes = (a, b) => {
         const t = inputs[a].value;

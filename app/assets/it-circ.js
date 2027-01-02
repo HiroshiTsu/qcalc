@@ -183,7 +183,7 @@
         return false;
       }
       case 'pred': {
-        if (!f.args.length) throw SetErr('t.not-known-write-a-comparison.824d69', 'Not known: {0} (write a comparison, or even(x), odd(x), prime(x))', '知らない述語：{0}（比較か even(x)・odd(x)・prime(x) で書いてください）', f.name);
+        if (!f.args.length) throw SetErr('t.not-known-write-a-comparison.824d69', 'Not known: {0} (write a comparison, or even(x), odd(x), prime(x))', '使えない述語です：{0}（比較か even(x)・odd(x)・prime(x) で書いてください）', f.name);
         const x = numEval(f.args[0], env);
         if (REAL.isNone(x)) return REAL.NONE;
         return f.name === 'even' ? Number.isInteger(x) && x % 2 === 0 : f.name === 'odd' ? Number.isInteger(x) && Math.abs(x % 2) === 1 : isPrime(x);
@@ -567,7 +567,7 @@
           answer: 'Y = ' + L().logShow(tree) + ' (' + lay.gates.length + ' ' + T('t.gates.742998', 'gates', 'ゲート') + ')', table: { head, rows: rows.map((r) => r.map(String)), title: L().logShow(tree) } };
       } },
     { k: 'adder', label: T('t.adders.c41f09', 'Adders', '加算器'),
-      fields: [['a', 'A', '1011', { ph: '1011 (0b) / 11', keys: 'bits' }], ['b', 'B', '0110', { ph: '0110', keys: 'bits' }], ['base', T('t.written-in.1d73e9', 'Written in', '入力の形'), '2', { pick: [['2', T('t.binary.66639f', 'Binary', '2 進数')], ['10', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進数')]] }]],
+      fields: [['a', 'A', '1011', { ph: '1011 (0b) / 11', keys: 'base', baseIn: 'base' }], ['b', 'B', '0110', { ph: '0110', keys: 'base', baseIn: 'base' }], ['base', T('t.written-in.1d73e9', 'Written in', '入力の形'), '2', { pick: [['2', T('t.binary.66639f', 'Binary', '2 進数')], ['10', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進数')]] }]],
       ex: [['1 + 1', { a: '1', b: '1', base: '2' }], ['1011 + 0110', { a: '1011', b: '0110', base: '2' }], ['1111 + 0001', { a: '1111', b: '0001', base: '2' }], ['200 + 100', { a: '200', b: '100', base: '10' }]],
       hint: T('t.half-adder-s-a-b-c-a-b-full.abfae2', 'Half adder: S = A ⊕ B, C = A·B. Full adder: S = A ⊕ B ⊕ Cin, Cout = A·B + Cin·(A ⊕ B). n full adders in a row add n bits (a ripple-carry adder); a carry out of the top bit is an overflow of n bits (unsigned).',
         '半加算器：S = A ⊕ B、C = A・B。全加算器：S = A ⊕ B ⊕ Cin、Cout = A・B ＋ Cin・(A ⊕ B)。全加算器を n 個つなぐと n ビットの加算（リプルキャリー加算器）。最上位からの桁上がりは、n ビット（符号なし）のあふれです。'),

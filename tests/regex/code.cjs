@@ -18,4 +18,4 @@ for (const [e, r, s] of X) {
 }
 fs.writeFileSync(path.join(dir, 'M.java'), 'public class M { public static void main(String[] a) { ' + java.map(([, k, , c]) => k === 'rep' ? 'System.out.print(' + c + ' + "\\u0001");' : 'System.out.print(String.join("\\n", ' + c + ') + "\\u0001");').join('\n') + ' } }');
 const out = run('java', ['M.java']).split('\u0001'); java.forEach(([e, k, w], j) => { n++; if (out[j] !== w) bad.push(['Java', k, e, out[j], w]); });
-console.log((bad.length ? 'FAIL' : 'ok  ') + ' CD01 ' + X.length + ' expressions, ' + n + ' programs of Replace and Split: as the page says ' + JSON.stringify(bad).slice(0, 1500)); process.exit(bad.length ? 1 : 0);
+console.log((bad.length ? 'FAIL' : 'PASS') + ' CD01 ' + X.length + ' expressions, ' + n + ' programs of Replace and Split: as the page says ' + JSON.stringify(bad).slice(0, 1500)); process.exit(bad.length ? 1 : 0);

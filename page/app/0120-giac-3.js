@@ -466,7 +466,7 @@
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
     if (madeFunction(line)) return { op: QalcCore.result.noOperand('text'), approx: null };
-    const R = QalcCore.result, bx = QalcCore.value.forUnit(bigGet(line), line);
+    const R = QalcCore.result, bx = QalcCore.value.forUnit(QalcCore.vars.unitsKept(bigGet(line)), line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
@@ -568,7 +568,7 @@
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
     if (r.result && !r.comparison && QalcCore.engine.pmLost(String(r.result)) && !/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(String(shownExpr || ''))) {
       const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
-      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと言える桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
+      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと確かめられる桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
     }
     const right = typeof r.result === 'string' ? settlePM(QalcCore.value.moneySpread(r.result)) : r.result; // (with every digit that is right, a 0 too)
     // (an amount by a rate as money is shown; a typed one, €12345.678 × 1.2345678, with every digit)
@@ -662,7 +662,7 @@
       if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
       return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
         ? tr('t.could-not-calculate-exactly.84072e', 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
-        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、正しいと言える桁が残りませんでした）', P) }] };
+        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、正しいと確かめられる桁が残りませんでした）', P) }] };
     }
     const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
@@ -919,7 +919,7 @@
       // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
       // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
       const literal = ungrouped(String(h.result));
-      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9.+−*/×÷^()\s-]+$/.test(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25)
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = QalcCore.vars.neverChanges(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25; (2.6.0, L01) a unit and 1E100000 too)
       if (!canFreeze && !plain) { never(); return; }
       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
       if (!came(r)) return;
@@ -967,7 +967,7 @@
   function insertResult(h, asRef) {
     if (QC.turn.at(() => insertResult(h, asRef), '#' + (h.n || '?'))) return;
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
-    if (QC.fold.by === 'scroll') QC.fold.set(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
+    if (QC.fold.goes) QC.fold.set(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
     if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);
@@ -1271,6 +1271,7 @@
     b.classList.toggle('cut-l', more && b.scrollLeft > 2);
     b.classList.toggle('cut-r', more && b.scrollLeft < b.scrollWidth - b.clientWidth - 2);
   }
+  QC.give.fade = edgeFade;
   const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box, .entry.kept #expr';
   // ((1.16.3, F1) with "after N characters" and "never": also the expressions, the answers, the result under the field and the
   // boxes to type in)

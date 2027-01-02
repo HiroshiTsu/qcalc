@@ -5,6 +5,7 @@
 //   AL7 hours (3) is 3 h                                                                         AL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-all3-232.js
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877);
+const { enter } = require('./lib-enter.js');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), { startLines } = require('./lib-histline.js');
 const C = counter('AL'), norm = (t) => String(t).replace(/[\u202f\u2009]/g, '').replace(/\s+/g, ' ').trim();
 (async () => {
@@ -41,7 +42,7 @@ const C = counter('AL'), norm = (t) => String(t).replace(/[\u202f\u2009]/g, '').
     const said = [];
     for (const lang of ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
       const g = (await open(b, BASE, C, { lang, w: 320, h: 640, settings: { angle: 'rad', natural: false } })).page;
-      const type = async (t) => { await g.evaluate((t) => { const e = document.getElementById('expr'); e.focus(); e.value = t; e.setSelectionRange(t.length, t.length); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); await sleep(300); await g.keyboard.press('Enter'); await sleep(1600); return g.evaluate(() => { const m = document.getElementById('msg'); return [m.textContent.trim(), m.scrollWidth <= m.clientWidth + 1]; }); };
+      const type = async (t) => { await g.evaluate((t) => { const e = document.getElementById('expr'); e.focus(); e.value = t; e.setSelectionRange(t.length, t.length); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); await sleep(300); await enter(g, { press: () => g.keyboard.press('Enter'), after: 800 }); return g.evaluate(() => { const m = document.getElementById('msg'); return [m.textContent.trim(), m.scrollWidth <= m.clientWidth + 1]; }); };
       said.push([lang, await type('√(0±0.1)'), await type('90°±1')]); await g.context().close();
     }
     C.check('AL4', 'an error with no width says so, and 90°±1 is asked, in each language, in 320 px', said.length === 10 && said.every(([, a, c]) => a[0].includes('±') && a[1] && c[0].includes('90° ± 1°') && c[0].includes('90° ± 1%') && c[1]) && new Set(said.map((x) => x[1][0])).size === 10, said);

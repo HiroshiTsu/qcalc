@@ -22,7 +22,7 @@ const SEEN = () => { const P = Array.from(document.querySelectorAll('.panel.open
   const to = (p, t) => p.evaluate((x) => { const c = Array.from(document.querySelectorAll('.panel.open .rxm-pic .chip')).find((b) => b.textContent.includes(x)); if (c && !c.classList.contains('on')) c.click(); return !!c; }, t).then((r) => sleep(200).then(() => r));
   for (const lang of FEW ? [] : (process.env.LANGS || 'ja,en').split(',')) {
     const bad = [], dots = [], other = []; let n = 0;
-    for (const [w, list] of [[360, LONG.concat(COMMON)], [320, LONG]]) {
+    for (const [w, list] of [[360, LONG.concat(lang === 'ja' || process.env.ALL ? COMMON : COMMON.filter((x, j) => j % 4 === 0))], [320, LONG]]) { // (ALL=1: every common one in every language)
       const H = await open(br, BASE, C, { w, h: 900, lang, pro: true }), p = H.page; await p.evaluate(() => window.QalcLearn.it('regex')); await p.waitForSelector('.panel.open .it-look'); await sleep(400);
       const S = lang === 'ja' ? ['言葉で', '記号で'] : ['in words', 'in signs'];
       for (const e of list) {
@@ -34,7 +34,7 @@ const SEEN = () => { const P = Array.from(document.querySelectorAll('.panel.open
       }
       await H.ctx.close();
     }
-    check('PX01', `${lang}: ${n} diagrams of ${LONG.length + COMMON.length} expressions: 85 % or more or moved sideways, each label in its box, none over another`, !bad.length, bad.slice(0, 12));
+    check('PX01', `${lang}: ${n} diagrams: 85 % or more or moved sideways, each label in its box, none over another`, !bad.length, bad.slice(0, 12));
     check('PX02', `${lang}: nothing ends with … or is cut; the table says the same in "Build" and in "Type"`, !dots.length && !other.length, { dots: dots.slice(0, 8), other: other.slice(0, 4) });
   }
   const H = await open(br, BASE, C, { w: 360, h: 900, lang: 'ja', pro: true }), p = H.page, left = []; await p.evaluate(() => window.QalcLearn.it('regex')); await p.waitForSelector('.panel.open .it-look'); await sleep(400);

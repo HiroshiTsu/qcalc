@@ -11,10 +11,12 @@ Usage, from the root of the repository:
   python3 tests/ci/plan.py --groups 8 --out plan.json            the whole plan (JSON)
   python3 tests/ci/plan.py --groups 8 --matrix                     the line matrix=… for $GITHUB_OUTPUT
   python3 tests/ci/plan.py --groups 8 --group ui-3 --names-out n   the names of the jobs of one group, one a line
+  python3 tests/ci/plan.py --learn LOG …                           write timings.tsv anew from the logs of a whole run (gh api repos/…/actions/jobs/ID/logs)
 """
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -32,6 +34,23 @@ def timings():
             name, sec = line.rstrip('\n').split('\t')
             t[name] = int(sec)
     return t
+
+
+def learn(logs):
+    """(2.6.0, L62: 203 of 529 jobs had no seconds and counted 120, test-staleshape222 with its 3,933 among them: one runner took 72 minutes, others 27)"""
+    p = os.path.join(HERE, 'timings.tsv')
+    got = {}
+    for f in logs:
+        with open(f, encoding='utf-8', errors='replace') as h:
+            for m in re.finditer(r'(?:^|Z )((?:UI|EN|SA|RC|SG|AU|P\d)-[\w.-]+) +\d+ +\d+ \S.* (\d+)s\s*$', h.read(), re.M):
+                got[m.group(1)] = int(m.group(2))
+    was, now = timings(), {j['name'] for j in jobs()}
+    rows = {n: got.get(n, was.get(n)) for n in now}
+    with open(p, encoding='utf-8') as h:
+        head = [x for x in h if x.startswith('#') or x.startswith('job\t')]
+    with open(p, 'w', encoding='utf-8') as h:
+        h.writelines(head + ['%s\t%d\n' % (n, s) for n, s in sorted(rows.items()) if s is not None])
+    print('%d jobs: %d from the logs, %d as they were, %d not known (%d s each): %s' % (len(now), sum(n in got for n in now), sum(n not in got and s is not None for n, s in rows.items()), sum(s is None for s in rows.values()), DEFAULT_SECONDS, ' '.join(sorted(n for n, s in rows.items() if s is None))))
 
 
 def jobs():
@@ -87,7 +106,11 @@ def main():
     a.add_argument('--group', default='')
     a.add_argument('--names-out', default='')
     a.add_argument('--just', default='', help='these groups alone (engine,ui-1): after a mend of the tests, the app being the same')
+    a.add_argument('--learn', nargs='+', default=[], metavar='LOG', help='the seconds of each job, from the logs of a whole run')
     o = a.parse_args()
+    if o.learn:
+        learn(o.learn)
+        return 0
     if not 1 <= o.groups <= 40:
         raise SystemExit('--groups: 1 to 40')
     p = plan(o.groups)

@@ -20,5 +20,5 @@ for (let seed = 1; done < N && bad.length < 6; seed++) {
     if (JSON.stringify(want) !== JSON.stringify(got)) { bad.push([seed, e, s, want, got]); break; }
   }
 }
-console.log((bad.length ? 'FAIL ' : 'ok   ') + 'BT01 ' + done + ' expressions, ' + cmp + ' strings (' + hits + ' with a match, ' + slow + ' stopped by the limit): the places and the groups of RegExp ' + JSON.stringify(bad).slice(0, 1200));
+console.log((bad.length ? 'FAIL ' : 'PASS ') + 'BT01 ' + done + ' expressions, ' + cmp + ' strings (' + hits + ' with a match, ' + slow + ' stopped by the limit): the places and the groups of RegExp ' + JSON.stringify(bad).slice(0, 1200));
 process.exit(bad.length ? 1 : 0);

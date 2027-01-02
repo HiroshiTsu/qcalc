@@ -125,6 +125,11 @@ const phone = () => {
   return w;
 };
 const soon = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r('waits'), 20))]), tick = () => new Promise((r) => setTimeout(r, 5));
+test('NC13 what waits behind the list of the functions, read the first time, is being worked out too: AC stops it (it emptied the box), and the list comes', async () => {
+  const w = phone(), list = w.B.send('catalog', { kind: 'functions' }); w.t += 1000; const one = w.B.send('calc', { expr: 'slow', preview: true }); assert.ok(w.B.work().ms < 10);
+  w.t += 500; assert.equal(w.B.work().ms, 500); w.B.stop(true); assert.equal((await soon(one)).code, 'cancelled'); assert.equal(w.kills, 0, 'not for the list'); assert.equal(w.B.work(), null);
+  w.answer({ result: 'the list' }); assert.equal((await soon(list)).result, 'the list'); w.t += 130; await new Promise((r) => setTimeout(r, 140)); assert.equal(w.kills, 1); w.answer();
+});
 test('NC09 a stop: a tool is answered at once, its late answer goes to nobody, and what waits behind it is not worked out', async () => {
   const w = phone(), one = w.B.send('calc', { expr: 'slow', preview: true }), two = w.B.send('plot', { exprs: ['x'] }), defs = w.B.send('user_defs');
   w.t += 600; assert.deepEqual({ cmd: w.B.work().cmd, asks: w.B.work().asks, ms: w.B.work().ms }, { cmd: 'calc', asks: true, ms: 600 });

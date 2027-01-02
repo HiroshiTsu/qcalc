@@ -2,6 +2,7 @@
 //   ans…: refused as the words they are, and no variable "ansto" is made
 // Usage: node tests/ui/test-goeson230.js http://127.0.0.1:8787/
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
 const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -12,7 +13,7 @@ const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; conso
     await p.locator('#expr').fill(''); await p.locator('#expr').pressSequentially(first); await p.locator('#expr').press('Enter');
     await p.waitForFunction(() => document.querySelector('.entry.kept') && /^[=≈]/.test(document.getElementById('preview').textContent.trim()), null, { timeout: 20000 }); await sleep(400);
     await p.locator('#expr').focus(); await p.keyboard.insertText(piece); await sleep(400);
-    const field = await p.locator('#expr').inputValue(); await p.locator('#expr').press('Enter'); await sleep(1800);
+    const field = await p.locator('#expr').inputValue(); await enter(p, { after: 900 });
     return [field, await p.evaluate(() => (document.querySelector('.entry.kept') ? document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim() : ''))];
   };
   const a = [await go('5 km', 'to m'), await go('17', 'mod 5'), await go('6', '×2')];

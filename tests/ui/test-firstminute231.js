@@ -28,8 +28,8 @@ const line = (p) => p.evaluate(() => { const g = document.querySelector('.first-
     C.check('FM01', 'sin 3 0 ) + 1 without a tab', s30.expr === 'sin(30)+1', s30);
     for (const k of ['x²', 'x⁻¹', 'n!', 'e', 'i', '°']) { await T.put('5'); await T.keys(['fn', k]); stay.push([k, (await T.now()).page]); }
     await T.put('30', 0, 2); await T.keys(['fn', 'sin']); const sel = await T.now();
-    await T.put(''); await T.keys(['calc', 'sin']); const calc = (await T.now()).page; await T.put(''); await T.keys(['num', '√']); const num = (await T.now()).page;
-    C.check('FM02', 'the others stay', stay.every((x) => x[1] === 'fn') && calc === 'calc' && num === 'num' && sel.page === (sel.expr[sel.at - 1] === '(' ? 'num' : 'fn'), { stay, sel, calc, num });
+    await T.put(''); await T.keys(['calc', 'sin']); const calc = (await T.now()).page; await T.put(''); await T.keys(['calc', 'xʸ']); const calcUp = (await T.now()).page; await T.put(''); await T.keys(['num', '√']); const num = (await T.now()).page;
+    C.check('FM02', 'the others stay', stay.every((x) => x[1] === 'fn') && calc === 'num' && calcUp === 'calc' && num === 'num' && sel.page === (sel.expr[sel.at - 1] === '(' ? 'num' : 'fn'), { stay, sel, calc, calcUp, num });
     await H.ctx.close();
     for (const [name, o] of [['turned off', { store: { settings: { key_back: false } } }], ['landscape', { w: 780, h: 360 }], ['two pages', { w: 1280, h: 900 }]]) {
       const H2 = await open(browser, BASE, C, Object.assign({ lang: 'en' }, o)), T2 = tools(H2.page); await T2.keys(['fn', 'sin']); const s = await T2.now();

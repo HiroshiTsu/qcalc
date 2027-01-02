@@ -1210,7 +1210,7 @@ window.QCALC_LATER = (function later(_$) {
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
     if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値を計算できません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
+    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}の値を計算できません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
     const none = P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr);
     P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, none, 6, false)].concat(curveNotes, P.letterNotes || []).filter(Boolean).join(' ');
     Bridge.graphSays(P, err || none.length || curveNotes.length || (P.refused && P.refused.length) ? P.msg.textContent : '');
@@ -6395,7 +6395,7 @@ window.QCALC_LATER = (function later(_$) {
     if (err) return localMessage(err.text);
     const notes = [], vars = three ? tr('t.x-and-y.9c7489', 'x and y', 'x と y') : 'x';
     if (exprs.more > 0) notes.push(trf('t.up-to-functions-are-drawn.af846b', 'Up to {0} functions are drawn: {1} more left out', '描けるのは {0} つまでです（残りの {1} つは描いていません）', max, exprs.more));
-    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}は値を計算できません。式と範囲を確認してください（変数は {1}）',
+    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}の値を計算できません。式と範囲を確認してください（変数は {1}）',
       JA ? empty.map((e) => '「' + clip(e, 18) + '」').join('、') : empty.map((e) => '"' + clip(e, 18) + '"').join(', '), vars));
     // (a letter that has a value of its own is no longer the variable of the tools below the graph)
     const dv = (three ? ['x', 'y'] : ['x']).find((l) => definedVars.has(l));
@@ -6895,7 +6895,7 @@ window.QCALC_LATER = (function later(_$) {
       m.style.right = Math.max(4, Math.min(W - x + 6, W - m.offsetWidth - 4)) + 'px'; // num-ok: draw
       m.style.top = Math.max(4, Math.min((br.top - wr.top) / z, H - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph) num-ok: draw
     };
-    place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
+    place(); QC.ui.onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
     b.setAttribute('aria-expanded', 'true');
   }
@@ -12340,7 +12340,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let inputs = {}, rows = [];
       // 1.12.0 (F, task 3): a size not typed yet is its example, shown in gray in the field (the placeholder),
       // and the results use it: nothing to delete before typing, and still a result at once
-      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); return v; };
+      const values = () => { const v = {}; for (const [n, , kind] of cur().p) { const t = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); v[n] = kind === 'deg' && /°/.test(t) ? '((' + t + ') / (1°))' : t; } return v; }; // (L77: 35°41′22″ in a box of degrees: how many of them)
       // the height of the liquid for the amount typed (tanks): the sizes as numbers in one unit, the
       // amount in that unit cubed, and the height found by halving the range (the amount grows with the height)
       const tankHeight = async (sh, v, base, seq) => {
@@ -12381,9 +12381,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         wRow.expr = ''; wRow.shown = ''; wRow.copy = '';
         const d = G.dens === 'own' ? normalizeExpr.typed(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
         const row = rows.find((r) => r.def[3] === 3 && r.vol);
-        if (!G.dens) { showWeight('mat', tr('t.choose-a-material-just-below.983c3e', 'Choose a material just below', 'すぐ下で材料を選ぶと出ます')); return; }
+        if (!G.dens) { showWeight('mat', tr('t.choose-a-material-just-below.983c3e', 'Choose a material just below', 'すぐ下で材料を選ぶと表示されます')); return; }
         if (!d) { showWeight('own', tr('t.type-the-density-just-below.8db8c3', 'Type the density just below', 'すぐ下の欄に密度を入れると表示されます')); return; }
-        if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると出ます')); return; }
+        if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると表示されます')); return; }
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
         const r = await Bridge.calcSure({ expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
@@ -12534,7 +12534,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { 'data-bk': 'cval', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
+          inputs[n] = el('input', { 'data-bk': 'cval', 'data-bk-only': kind === 'a2' ? 'cm² m² mm²' : kind === 'deg' ? '° ′ ″ e' : kind ? 'e' : 'mm cm m in \' "', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
@@ -14157,6 +14157,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the keys of what goes into the box: qc-kinds.js)
         inp.dataset.bk = f.bk || kindOfRead(f);
         if (f.more1) inp.dataset.bkMore = f.more1;
+        if (f.only1) inp.dataset.bkOnly = f.only1; // (in place of the signs of the kind)
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
         inp.addEventListener('focus', () => { inp.select(); showUnits(p.body, row, inp); }); // (F, task 3: a value is replaced by typing, as in the shapes)
@@ -14179,7 +14180,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (f.pick) row.append(tapButton({ class: 'area-chip tool-pick', 'data-pick': f.k, 'aria-haspopup': 'dialog', text: '🔍 ' + f.pick.name }, () => f.pick.open(inp.value, put)));
         row._f = f;
         // ((2.6.0, T1) f.pairs: the lines of the box as rows of two boxes, over it; the box itself, for several lines at once, behind a name)
-        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign }) : row;
+        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign, tableIn }) : row;
       };
       const swapBoxes = (a, b) => {
         const t = inputs[a].value;
@@ -15052,8 +15053,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.6.0, T1, D-272) the buys as rows of two boxes, a price and the shares: in one box the "," of 1,250 and the space between the two numbers were hard to tell apart. The lines stay what
   // is read, kept and sent (the box of several lines, ta, now behind a name: several lines typed or pasted at once); a row writes its own line only, the others stay as they were typed.
   // A price alone is written without its groups ("1,250" alone is a price of 1 and 250 shares in a line)
-  // (io, given by the frame of the tools: its button, and a number in the form of the page)
-  /** @param {any} row @param {any} ta @param {{ button: any, dec: any }} io */
+  // (io, given by the frame of the tools: its button, a number in the form of the page, the one door of pasted tables)
+  /** @param {any} row @param {any} ta @param {{ button: any, dec: any, tableIn: any }} io */
   function buyPairs(row, ta, io) {
     const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs' })), body = el('div', { class: 'buy-rows' });
     wrap._f = row._f;
@@ -15071,6 +15072,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return /^\s*×/.test(line) ? ['', q.join(' ')] : q.length === 2 ? q : q.length === 1 ? [q[0], ''] : [line, ''];
     };
     const write = () => { ta.value = seen = L.map((x) => x.line).filter(Boolean).join('\n'); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+    // ((E9) what is pasted, through the one door of tables (tableIn): 1.234,5 where the decimal sign is "." was a price of 1.234; what reads in two ways is asked. null: nothing goes in
+    const table = async (/** @type {string} */ t) => {
+      // ("1000 100; 900 200", or a line for each: two numbers with a space are a price and the shares. Not where every line could be one number, 1 250: asked)
+      const parts = t.split(/[;\n]/).map((l) => l.trim()).filter(Boolean), two = !t.includes('\t') && parts.every((l) => /^\S*\d\S*\s+\S*\d\S*$/.test(l)) && parts.some((l) => !/^\d{1,3}\s+\d{3}$/.test(l));
+      const lines = io.tableIn.rowsOf(two ? parts.map((l) => l.replace(/\s+/, '\t')).join('\n') : t);
+      if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift(); // (the headings)
+      const T = await io.tableIn.lines(lines, true);
+      if (T) io.tableIn.tell(T);
+      return T && T.rows.filter((r) => r.some((c) => c));
+    };
+    const lineOfRow = (/** @type {string[]} */ r) => (r.length > 2 ? r.join(' ').trim() : lineOf(r[0] || '', r[1] || ''));
+    // (the box of several lines: the same door, and the lines go in where the cursor is)
+    ta.addEventListener('paste', async (e) => { // await-ok(1): as above
+      const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
+      if (!io.tableIn.fits(t)) return;
+      e.preventDefault();
+      const a = ta.selectionStart, z = ta.selectionEnd, was = ta.value, rows = await table(t);
+      if (!rows || ta.value !== was || !ta.isConnected) return;
+      ta.setRangeText(rows.map(lineOfRow).join('\n'), a, z, 'end'); ta.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    });
     // the numbers of the rows (those of the lines), the button at the end of each, and an empty row after the last
     const paint = () => {
       let no = 0;
@@ -15098,13 +15119,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the price and the shares in one box, "1000 100": each goes to its own when the box is left)
         b.addEventListener('change', () => { const q = pairOf(x.p.value.trim()); if (!x.n.value.trim() && !boxDec(x.p.value, FP.money) && q[1] && buyLine(x.p.value.trim())) { x.p.value = q[0]; x.n.value = q[1]; typed(); } });
         // (several lines, or cells of a table: each line a row)
-        b.addEventListener('paste', (e) => {
-          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text'), lines = t.split(/\r?\n|;/).map((s) => s.replace(/\t+/g, ' ').trim()).filter(Boolean);
-          if (!/[\n\t;]/.test(t.trim())) return;
+        b.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet of tableIn
+          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
+          if (!io.tableIn.fits(t)) return;
           e.preventDefault();
-          const k = L.indexOf(x), rest = L.map((y) => y.line);
-          rest.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...lines);
-          fill(rest.filter(Boolean)); write();
+          const rows = await table(t);
+          if (!rows || !L.includes(x) || !b.isConnected) return;
+          const k = L.indexOf(x), keep = L.map((y) => y.line);
+          if (rows.every((r) => r.length < 2)) { // (one number, or one column: into this column, from this row on)
+            rows.forEach((r, n) => { const q = pairOf(keep[k + n] || ''); q[b === x.p ? 0 : 1] = r[0] || ''; keep[k + n] = lineOf(q[0], q[1]); });
+          } else keep.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...rows.map(lineOfRow));
+          fill(keep.filter(Boolean)); write();
         });
       }
       x.row = el('div', { class: 'buy-row' }, x.no, x.p, x.n, el('span', { class: 'buy-end' }, x.lot, x.del));
@@ -15450,7 +15475,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const e = `${AE} × ${RE}% × ${dE} / ${B}`;
         const rows = [{ name: v.kind === 'lend' ? tr('t.lending-fee.3492be', 'Lending fee', '貸株料') : tr('t.interest.3a1201', 'Interest', '金利'), small: trf('t.days-rounded-down.b35c95', '{0} days, rounded down', '{0} 日分（切り捨て）', groupedNum(decText(dD))), value: moneyD('carry', costD), expr: floorMoneyE(e) },
           { name: tr('t.a-day.4286c1 (rate)', 'A day', '1 日あたり'), value: fmtDigitsDec('carry', { n: decMul(aD, decPct(rateD)), d: { m: BigInt(B), e: 0 } }, priceAuto()) + unitWord(), expr: `${AE} × ${RE}% / ${B}` }];
-        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'Per share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'how much further the price must fall to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'how much further the price must rise to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
+        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'Per share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'how much further the price must fall to break even', '損益ゼロまでに必要な値下がり') : tr('t.the-price-must-rise-this.0cfc8d', 'how much further the price must rise to break even', '損益ゼロまでに必要な値上がり'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
         return { rows };
       }
     });
@@ -15623,6 +15648,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const s = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[：]/g, ':');
     let m = s.match(/^(\d{1,3}):(\d{1,2})$/);
     if (m && +m[2] < 60) return +m[1] * 60 + +m[2];
+    // (2.6.0, D-278: 5pm, 5:30 pm, 9 a.m.; 12am is midnight)
+    const ap = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i.exec(s);
+    if (ap) return +ap[1] >= 1 && +ap[1] <= 12 && +(ap[2] || 0) < 60 ? (+ap[1] % 12 + (/p/i.test(ap[3]) ? 12 : 0)) * 60 + +(ap[2] || 0) : NaN; // num-ok: count (hours and minutes of two figures)
     // (1.16.0, T3: 17時半, 午後5時, 午前9時30分 as times)
     const pm = /^午後/.test(s) ? 12 * 60 : 0;
     const s2 = s.replace(/^午[前後]\s*/, '');
@@ -15655,10 +15683,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('t.worked-9-00-17-30-break-1-00.2304a8', 'Worked 9:00–17:30, break 1:00', '9:00〜17:30・休憩 1:00'), { mode: 'work', t1: '9:00', t2: '17:30', brk: '1:00', wage: '' }], [tr('t.1-45-2-30.588add', '1:45 + 2:30', '1:45 ＋ 2:30'), { mode: 'add', t1: '1:45', t2: '2:30', op: 'plus' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['work', tr('t.hours-worked.dfa740', 'Hours worked', '勤務時間')], ['add', tr('t.h-mm-h-mm.19aadc', 'h:mm ± h:mm', '時:分の足し引き')]], def: 'work' },
-        { k: 't1', label: tr('t.start-first.7b0e14', 'Start / first', '始め・1 つめ'), def: '9:00', ph: '9:00', kind: 'time' },
+        { k: 't1', only1: LANG === 'ja' ? '午前 午後 時 分 半' : 'am pm h min', label: tr('t.start-first.7b0e14', 'Start / first', '始め・1 つめ'), def: '9:00', ph: '9:00', kind: 'time' },
         { k: 'op', label: tr('t.operation.430d32', 'Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
-        { k: 't2', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
-        { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work', chips: () => [['0:00', tr('t.no-break.829055', 'No break', 'なし')], ['0:45', trf('t.min.e802d4', '{0} min', '{0}分', 45)], ['1:00', trf('t.min.e802d4', '{0} min', '{0}分', 60)]] },
+        { k: 't2', only1: LANG === 'ja' ? '午前 午後 時 分 半' : 'am pm h min', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
+        { k: 'brk', only1: LANG === 'ja' ? '分 時間 h m' : 'min h m', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work', chips: () => [['0:00', tr('t.no-break.829055', 'No break', 'なし')], ['0:45', trf('t.min.e802d4', '{0} min', '{0}分', 45)], ['1:00', trf('t.min.e802d4', '{0} min', '{0}分', 60)]] },
         { k: 'wage', read: FP.money, label: tr('t.pay-an-hour.7febb8', 'Hourly pay', '時給'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('t.times-as-9-00-or-1-45-also.807e01', 'Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),
@@ -17579,13 +17607,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
           const body = headGuess ? cells.slice(1) : cells;
           const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));
-          if (wide > 2) toast(tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
-          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
+          const only = wide > 2 ? tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います') : ''; // (SCREENS 14: beside the button that pastes, or with what was pasted; on its own "Pasted 3 rows" came over it at once)
+          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', only, rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
           if (!vals || !vals.length) return;
           const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
           vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
           if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
-          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : ''));
+          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : '') + (only ? ' · ' + only : ''));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -17740,7 +17768,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // JavaScript: the line, the curves, r and R² worked out with those numbers would be wrong ("every x is the same" for 9007199254740993
         // and …992), so "—" and why; the means worked out in decimals (statOneDec)
         if (tx.length === xs.length && ty.length === ys.length && (clashed(tx, xs) || clashed(ty, ys))) {
-          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算が使う 15〜17 桁より後でしか違わないため、区別できません。直線・r・R² は出しません（—）');
+          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算で使う 15〜17 桁では同じになるため、区別できません。直線・r・R² は出しません（—）');
           row(outs, tr('t.regression-line.85336d', 'Regression line', '回帰直線'), '', '—', '');
           row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), 'r', '—', '');
           row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), 'R²', '—', '');
@@ -17949,6 +17977,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
             else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
           }
+          if (o.only) lines.push(o.only);
           sum.textContent = lines.join('\n');
           go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Import {0} rows', '{0} 行を読み込む', groupedInt(use.length));
           go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
@@ -18879,7 +18908,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openCAD(arg) {
     if (!cadOk()) return Promise.resolve(null);
-    return loadCAD().then((Q) => Q.open(cadApi(), arg)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadCAD().then((Q) => (here() ? Q.open(cadApi(), arg) : null)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // a CAD file chosen: in the browser (and the test page) the browser's picker; the bytes go to cad.js
   let cadPicker = null;
@@ -18960,7 +18989,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       arDrawn: (d) => { if (d === 'filament' || d === 'gles') arDrawnLast = d; } };
   }
   function openAR() {
-    return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadAR().then((Q) => (here() ? Q.open(arApi()) : null)).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // ((2.1.0, feature/tech-status) the list "Technologies in use" (tech.js, read when it is opened, with the texts of the tools)
   // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
@@ -18994,7 +19023,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       now: () => fmtTime(clock.now() / 1000) };
   }
   function openTech() {
-    return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return toolTexts().then(loadTech).then((Q) => (here() ? Q.open(techApi()) : null)).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
   }
   // ((2.2.1, M4-7) what was put in, kept with its number format as the tool keeps it, read in that of now (a line of 2.2.0: as it was)
   function openToolLine(h) { openIT(h.tool, { state: store.saved.decode('qalc.it.' + h.tool, h.state, store.form()) }); }
@@ -19045,7 +19074,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }));
   }
   function openIT(id, arg) {
-    return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadIT().then((IT) => (here() ? IT.open(id, arg, Object.assign(itApi(), { here })) : null)) /* ((L70) not when the user has gone back meanwhile) */.catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   function useTool(t) {
     const gate = t[7] || t[0];
@@ -19529,7 +19558,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (k === f) continue;
           if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
           const label = sym + '　' + PVn[nk];
-          const inp = el('input', { 'data-bk': 'cunit', 'data-bk-more': unit && unit !== '°' ? unitShow(unit).replace(/\s/g, '␣') : 'e', type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          const inp = el('input', { 'data-bk': 'cunit', 'data-bk-more': QC.kinds.units(unit) || (unit && unit !== '°' ? unitShow(unit).replace(/\s/g, '␣') : 'e'), type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
           inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
@@ -20354,11 +20383,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { id: 'solids', lv: 'jh', t: tr('t.volumes-of-solids.5218f2', 'Volumes of solids', '立体の体積'), one: tr('t.a-prism-is-base-height-a.dfc5ee', 'A prism is base × height; a cone or pyramid is a third of that.', '柱体は 底面積 × 高さ、錐体はその 1/3 です。'), life: tr('t.a-cup-8-cm-wide-and-10-cm.2e577c', 'A cup 8 cm wide and 10 cm high holds π × 4² × 10 ≈ 503 mL.', '直径 8 cm、高さ 10 cm のコップは π × 4² × 10 ≈ 503 mL。'), f: tr('t.cylinder-r-h-cone-r-h-sphere.4062dc', 'cylinder πr²h, cone ⅓πr²h, sphere ⁴⁄₃πr³', '円柱 πr²h、円錐 ⅓πr²h、球 ⁴⁄₃πr³'), ex: ['pi × 4^2 × 10', '1/3 × pi × 3^2 × 4', '4/3 × pi × 2^3'], err: tr('t.forgetting-the-of-a-cone-or.534b1e', 'Forgetting the ⅓ of a cone, or using the diameter as r.', '錐体の ⅓ を忘れる、直径を r に使う。'), rel: ['flat', 'pi', 'tanks'], tool: 'solids' },
     { id: 'sin', lv: 'hs', t: tr('t.sine-sin.14379e', 'Sine (sin)', 'サイン（sin）'), one: tr('t.in-a-right-triangle-the-side.7635ca', 'In a right triangle, the side opposite the angle divided by the longest side; on a circle, the height.', '直角三角形で 向かいの辺 ÷ 斜辺。円の上では点の高さです。'), life: tr('t.a-ramp-4-m-long-at-5-it.b40a8f', 'A ramp 4 m long at 5°: it rises 4 × sin 5° ≈ 0.35 m.', '長さ 4 m、5° のスロープは 4 × sin 5° ≈ 0.35 m 上がる。'), f: 'sin θ = a / c,   sin²θ + cos²θ = 1', ex: ['sin(30°)', '4 × sin(5°)', 'sin(pi/6 rad)'], err: tr('t.degrees-and-radians-sin-30.89d35b', 'Degrees and radians: sin(30) in radians is −0.988, not 0.5; write 30°.', '度とラジアン：ラジアンの sin(30) は 0.5 ではなく −0.988。30° と書きます。'), rel: ['cos', 'tan', 'rad'], g: ['sin(x)', -7, 7] },
     { id: 'cos', lv: 'hs', t: tr('t.cosine-cos.f0d78b', 'Cosine (cos)', 'コサイン（cos）'), one: tr('t.the-side-next-to-the-angle.8209c4', 'The side next to the angle divided by the longest side; on a circle, the distance across.', '隣の辺 ÷ 斜辺。円の上では点の横の位置です。'), life: tr('t.a-ladder-5-m-long-at-70.eccc06', 'A ladder 5 m long at 70° stands cos 70° × 5 ≈ 1.7 m from the wall.', '長さ 5 m のはしごを 70° に立てると、壁から 5 × cos 70° ≈ 1.7 m。'), f: 'cos θ = b / c,   c² = a² + b² − 2ab cos C', ex: ['cos(60°)', '5 × cos(70°)', 'cos(0°)'], err: tr('t.cos-60-is-1-2-and-sin-60-is.6e566a', 'cos 60° is 1/2 and sin 60° is √3/2: not the other way round.', 'cos 60° は 1/2、sin 60° は √3/2（逆にしない）。'), rel: ['sin', 'tan', 'pythag'], g: ['cos(x)', -7, 7] },
-    { id: 'tan', lv: 'hs', t: tr('t.tangent-tan.671732', 'Tangent (tan)', 'タンジェント（tan）'), one: tr('t.the-opposite-side-divided-by.21466f', 'The opposite side divided by the side next to the angle: the steepness of a slope.', '向かいの辺 ÷ 隣の辺。坂の傾きの大きさです。'), life: tr('t.you-stand-20-m-from-a-tree.1424b3', 'You stand 20 m from a tree and look up at 35°: it is 20 × tan 35° ≈ 14 m tall.', '木から 20 m 離れて 35° 見上げると、高さは 20 × tan 35° ≈ 14 m。'), f: 'tan θ = sin θ / cos θ', ex: ['tan(45°)', '20 × tan(35°)', 'tan(60°)'], err: tr('t.tan-90-has-no-value-the.dbbf23', 'tan 90° has no value: the slope is straight up.', 'tan 90° は値がない（真上を向いている）。'), rel: ['sin', 'cos', 'asin'], g: ['tan(x)', -4.5, 4.5] },
+    { id: 'tan', lv: 'hs', t: tr('t.tangent-tan.671732', 'Tangent (tan)', 'タンジェント（tan）'), one: tr('t.the-opposite-side-divided-by.21466f', 'The opposite side divided by the side next to the angle: the steepness of a slope.', '向かいの辺 ÷ 隣の辺。坂の傾きの大きさです。'), life: tr('t.you-stand-20-m-from-a-tree.1424b3', 'You stand 20 m from a tree and look up at 35°: it is 20 × tan 35° ≈ 14 m tall.', '木から 20 m 離れて 35° 見上げると、高さは 20 × tan 35° ≈ 14 m。'), f: 'tan θ = sin θ / cos θ', ex: ['tan(45°)', '20 × tan(35°)', 'tan(60°)'], err: tr('t.tan-90-has-no-value-the.dbbf23', 'tan 90° has no value: the slope is straight up.', 'tan 90° の値は定義されない（真上を向いている）。'), rel: ['sin', 'cos', 'asin'], g: ['tan(x)', -4.5, 4.5] },
     { id: 'asin', lv: 'hs', t: tr('t.inverse-trigonometric.386d3c', 'Inverse trigonometric functions', '逆三角関数'), one: tr('t.they-give-the-angle-back.4868b2', 'They give the angle back: asin(0.5) is 30°.', '値から角度を求めます：asin(0.5) は 30°。'), life: tr('t.a-road-rises-1-m-every-10-m.47799b', 'A road rises 1 m every 10 m: its angle is atan(0.1) ≈ 5.7°.', '10 m 進んで 1 m 上がる道の角度は atan(0.1) ≈ 5.7°。'), f: 'θ = asin(a / c) = atan(a / b)', ex: ['asin(0.5) to deg', 'atan(0.1) to deg', 'acos(0.5) to deg'], err: tr('t.asin-only-takes-values-from.6da5e9', 'asin only takes values from −1 to 1; sin⁻¹ means asin, not 1/sin.', 'asin は −1 〜 1 だけ。sin⁻¹ は asin のことで 1/sin ではない。'), rel: ['sin', 'tan', 'rad'], g: ['atan(x)', -6, 6] },
     { id: 'rad', lv: 'hs', t: tr('t.degrees-and-radians.55d7ce', 'Degrees and radians', '度とラジアン'), one: tr('t.a-full-turn-is-360-or-2.731527', 'A full turn is 360° or 2π radians; a radian is the angle of an arc as long as the radius.', '1 回転は 360°、つまり 2π ラジアン。半径と同じ長さの弧の角が 1 ラジアン。'), life: tr('t.calculus-derivatives-of-sin.48acbb', 'Calculus (derivatives of sin and cos) uses radians: the setting RAD.', '微分・積分（sin や cos の微分）はラジアンで考えます：設定の RAD。'), f: '180° = π rad,   x° = x × π / 180 rad', ex: ['30° to rad', 'pi rad to deg', '1 rad to deg'], err: tr('t.leaving-the-setting-in.c10ebc', 'Leaving the setting in degrees for calculus: diff(sin(x)) gets a factor π/180.', '度のまま微分する：diff(sin(x)) に π/180 が付く。'), rel: ['sin', 'pi', 'diff'] },
     { id: 'log', lv: 'hs', t: tr('t.logarithm-log.00a53b', 'Logarithm (log₁₀)', '常用対数（log₁₀）'), one: tr('t.log-x-asks-10-to-which-power.f6e8a3', 'log₁₀ x asks: 10 to which power is x? It counts the digits.', 'log₁₀ x は「10 を何乗すると x か」。桁数を数えます。'), life: tr('t.earthquakes-and-sound-10.98a999', 'Earthquakes and sound: 10 times stronger is +1 magnitude, +10 dB.', '地震や音：10 倍強いとマグニチュード +1、+10 dB。'), f: '10ˣ = y  ⇔  x = log₁₀ y,   log(ab) = log a + log b', ex: ['log10(1000)', 'log10(2)', 'log10(2^30)'], err: tr('t.log-a-b-is-not-log-a-log-b.5f4e6d', 'log(a + b) is not log a + log b; only a product splits into a sum.', 'log(a + b) は log a + log b ではない。和になるのは積のとき。'), rel: ['ln', 'pow', 'sci'], g: ['log10(x)', 0.05, 10] },
-    { id: 'ln', lv: 'hs', t: tr('t.natural-logarithm-ln-and-e.49315f', 'Natural logarithm (ln) and e', '自然対数（ln）と e'), one: tr('t.ln-x-asks-e-2-71828-to-which.43c9cf', 'ln x asks: e (2.71828…) to which power is x?', 'ln x は「e（2.71828…）を何乗すると x か」。'), life: tr('t.money-doubles-at-7-a-year-in.58c3d4', 'Money doubles at 7% a year in ln 2 / ln 1.07 ≈ 10.2 years.', '年 7% で増えるお金が 2 倍になるのは ln 2 / ln 1.07 ≈ 10.2 年。'), f: 'eˣ = y  ⇔  x = ln y,   (ln x)′ = 1 / x', ex: ['ln(e^2)', 'ln(2) / ln(1.07)', 'e'], err: tr('t.ln-of-0-or-of-a-negative.52d788', 'ln of 0 or of a negative number has no real value.', '0 や負の数の ln は実数の値がない。'), rel: ['log', 'exp', 'savings'], g: ['ln(x)', 0.05, 10] },
+    { id: 'ln', lv: 'hs', t: tr('t.natural-logarithm-ln-and-e.49315f', 'Natural logarithm (ln) and e', '自然対数（ln）と e'), one: tr('t.ln-x-asks-e-2-71828-to-which.43c9cf', 'ln x asks: e (2.71828…) to which power is x?', 'ln x は「e（2.71828…）を何乗すると x か」。'), life: tr('t.money-doubles-at-7-a-year-in.58c3d4', 'Money doubles at 7% a year in ln 2 / ln 1.07 ≈ 10.2 years.', '年 7% で増えるお金が 2 倍になるのは ln 2 / ln 1.07 ≈ 10.2 年。'), f: 'eˣ = y  ⇔  x = ln y,   (ln x)′ = 1 / x', ex: ['ln(e^2)', 'ln(2) / ln(1.07)', 'e'], err: tr('t.ln-of-0-or-of-a-negative.52d788', 'ln of 0 or of a negative number has no real value.', '0 や負の数の ln は、実数では定義されない。'), rel: ['log', 'exp', 'savings'], g: ['ln(x)', 0.05, 10] },
     { id: 'exp', lv: 'hs', t: tr('t.exponential-function-e.af3341', 'Exponential function (eˣ)', '指数関数（eˣ）'), one: tr('t.growth-that-is-proportional.ff45b5', 'Growth that is proportional to what is there: it doubles again and again.', '今ある量に比例して増える変化。倍々で増えます。'), life: tr('t.bacteria-doubling-every-hour.c6e6c0', 'Bacteria doubling every hour: 100 become 100 × 2¹⁰ = 102400 in 10 hours.', '1 時間で 2 倍になる細菌：100 個が 10 時間で 100 × 2¹⁰ = 102400 個。'), f: '(eˣ)′ = eˣ,   eᵃ × eᵇ = eᵃ⁺ᵇ', ex: ['exp(1)', '100 × 2^10', 'exp(ln(5))'], err: tr('t.e-a-b-is-e-e-not-e-e.4e0499', 'e^(a + b) is eᵃ × eᵇ, not eᵃ + eᵇ.', 'e^(a + b) は eᵃ + eᵇ ではなく eᵃ × eᵇ。'), rel: ['ln', 'pow', 'dsolve'], g: ['exp(x)', -3, 2.5] },
     { id: 'fact', lv: 'hs', t: tr('t.factorial-n.0e0fba', 'Factorial (n!)', '階乗（n!）'), one: tr('t.n-n-n-1-1-the-number-of-ways.ee159c', 'n! = n × (n − 1) × … × 1: the number of ways to line up n things.', 'n! = n × (n − 1) × … × 1。n 個を並べる並べ方の数です。'), life: tr('t.5-runners-can-finish-in-5.b12b9a', '5 runners can finish in 5! = 120 orders.', '5 人のゴールの順番は 5! = 120 通り。'), f: 'n! = n × (n − 1)!,   0! = 1', ex: ['5!', '10!', '0!'], err: tr('t.0-is-1-not-0-there-is-one.d09f74', '0! is 1, not 0 (there is one way to line up nothing).', '0! は 0 ではなく 1（何も並べない並べ方が 1 通り）。'), rel: ['comb', 'prod'] },
     { id: 'comb', lv: 'hs', t: tr('t.permutations-and.59ca4b', 'Permutations and combinations', '順列と組合せ'), one: tr('t.npr-counts-ordered-choices.1f18a1', 'nPr counts ordered choices of r from n; nCr counts choices where the order does not matter.', 'nPr は n 個から r 個を並べる数、nCr は選ぶだけの数です。'), life: tr('t.a-lottery-of-6-numbers-from.b4506c', 'A lottery of 6 numbers from 43: 43C6 = 6096454 tickets to cover them all.', '43 個から 6 個選ぶくじ：43C6 = 6096454 通り。'), f: 'nPr = n! / (n − r)!,   nCr = n! / (r! (n − r)!)', ex: ['perm(5, 2)', 'comb(5, 2)', 'comb(43, 6)'], err: tr('t.using-npr-when-the-order.a02b8c', 'Using nPr when the order does not matter: choosing 2 of 5 is 10, not 20.', '順番が関係ないのに nPr を使う：5 人から 2 人選ぶのは 20 ではなく 10。'), rel: ['fact', 'stats'] },
@@ -20698,6 +20727,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
+        it._own && it._enName && it._enName !== it._own ? el('div', { class: 'lc-en', lang: 'en', text: it._enName }) : null,
         cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));

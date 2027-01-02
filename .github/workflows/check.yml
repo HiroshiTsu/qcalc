@@ -108,6 +108,12 @@ jobs:
       - name: Every message the engine can give has its translation in every language (2.2.2, NG-149; taken from the source of the library, the patches and the bridge)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/reading/engine-messages.cjs
+      - name: 2.6.0, the tool of regular expressions - its matcher beside RegExp, the parts read and written, the conditions, the dates, what is copied, the words (tests/regex)
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/regex/bt.cjs && node tests/ci/counted.mjs tests/regex/code.cjs && node tests/ci/counted.mjs tests/regex/cond.cjs && node tests/ci/counted.mjs tests/regex/dates.cjs && node tests/ci/counted.mjs tests/regex/own.cjs && node tests/ci/counted.mjs tests/regex/parts.cjs && node tests/ci/counted.mjs tests/regex/paste.cjs && node tests/ci/counted.mjs tests/regex/says.cjs && node tests/ci/counted.mjs tests/regex/spaced.cjs
+      - name: 2.6.0, no space that may break before a French sign of two parts
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs --test tests/refactor/french-spaces-260.cjs
       - name: No regular expression of the page whose time grows with the square of a run of digits
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/perf/regex-scan.cjs .
@@ -309,6 +315,9 @@ jobs:
       - name: The kinds of boxes, one table
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/box-kinds.cjs
+      - name: Why the keys are hidden, one table
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/refactor/fold-why-260.cjs
       - name: A key or a part of a line kept by the page that is new, changed or gone has a test from what an older version kept (T7; QCalc実装3)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs --test tests/refactor/old-kept-221.cjs
@@ -549,6 +558,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: I1 to I4 (tests/ci/invariants.sh)
         run: bash tests/ci/invariants.sh "$RUNNER_TEMP/invariants"
@@ -582,6 +592,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
         run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
@@ -617,6 +628,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
       # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
@@ -939,6 +951,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: The page used at random (tests/ci/ui-walk.sh)
         run: bash tests/ci/ui-walk.sh "$RUNNER_TEMP/ui-walk"
@@ -990,6 +1003,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: The measures of the screens (tests/ci/ui-audit.sh)
         run: bash tests/ci/ui-audit.sh "$RUNNER_TEMP/ui-audit"
@@ -1037,6 +1051,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: Every screen on another size, as opened there (tests/ci/ui-shape.sh)
         run: bash tests/ci/ui-shape.sh "$RUNNER_TEMP/ui-shape"

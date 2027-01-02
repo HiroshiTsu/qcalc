@@ -1,1 +1,2 @@
 # Versions kept back on purpose (D-153: an update that makes things worse is not taken, and why is written). Read by newest.mjs. Tab between: the name in its table, the newest version looked at, why.
+Open CASCADE (in occt-import-js)	8.0.2	8.0.2 loses the conical face of a countersink (spike/occt-8, D-267): wait for 8.0.3

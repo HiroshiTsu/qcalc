@@ -29,16 +29,16 @@
   }
   // WebGPU: whether the WebView has it and a GPU adapter is given (QCalc does not use it yet)
   async function webgpu() {
-    if (!navigator.gpu) return { state: NO, why: T('t.this-webview-has-no-webgpu.dd749b', 'This WebView has no WebGPU', 'この WebView には WebGPU がありません') };
+    if (!navigator.gpu) return { state: NO, why: T('t.this-webview-has-no-webgpu.dd749b', 'This WebView does not support WebGPU', 'この WebView は WebGPU に対応していません') };
     try {
       const ad = await Promise.race([navigator.gpu.requestAdapter(), new Promise((r) => setTimeout(() => r('late'), 3000))]);
-      if (ad === 'late') return { state: NO, why: T('t.no-answer-from-the-gpu.6b6159', 'No answer from the GPU within 3 seconds', 'GPU から 3 秒以内に返事がありません') };
-      if (!ad) return { state: NO, why: T('t.webgpu-is-there-but-no-gpu.594e5e', 'WebGPU is there, but no GPU adapter was found', 'WebGPU はありますが、GPU のアダプタが得られません') };
+      if (ad === 'late') return { state: NO, why: T('t.no-answer-from-the-gpu.6b6159', 'No answer from the GPU within 3 seconds', 'GPU から 3 秒以内に応答がありません') };
+      if (!ad) return { state: NO, why: T('t.webgpu-is-there-but-no-gpu.594e5e', 'WebGPU is supported, but no GPU adapter was found', 'WebGPU には対応していますが、GPU のアダプタを取得できません') };
       const info = ad.info || {};
       const what = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ');
       return { state: OK, why: T('t.not-used-by-qcalc-yet.e880ba', 'Not used by QCalc yet', 'QCalc ではまだ使っていません'), detail: what };
     } catch (e) {
-      return { state: NO, why: T('t.the-gpu-adapter-could-not-be.6a9b86', 'Could not get a GPU adapter', 'GPU のアダプタを得られませんでした') };
+      return { state: NO, why: T('t.the-gpu-adapter-could-not-be.6a9b86', 'Could not get a GPU adapter', 'GPU のアダプタを取得できませんでした') };
     }
   }
 
@@ -62,18 +62,18 @@
         : T('t.used-when-the-engine-cannot.4ccaf8', 'Used when the engine cannot work out an integral, a limit, a sum or an equation, and for eigenvalues, Laplace transforms and partial fractions', '計算エンジンが積分・極限・和・方程式を求められない時と、固有値・ラプラス変換・部分分数に使います') });
     // the display of formulas
     out.push({ id: 'katex', name: T('t.formula-display.94bc88', 'Formula display', '数式の表示'), version: 'KaTeX ' + (V['KaTeX'] || ''),
-      state: A.mathView() ? USE : OK, why: A.mathView() ? T('t.formulas-in-the-history-and.327c4a', 'Formulas in the history and above the field', '履歴と入力欄の上の数式') : TF('t.turned-off-in-settings.2c9201', 'Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('t.math-notation-for.633e78', 'Math notation for expressions and results', '式と結果を数式の形で表示')) });
+      state: A.mathView() ? USE : OK, why: A.mathView() ? T('t.formulas-in-the-history-and.327c4a', 'Formulas in the history and above the field', '履歴と入力欄の上の数式') : TF('t.turned-off-in-settings.2c9201', 'Turned off in Settings ("{0}")', '設定（「{0}」）でオフになっています', T('t.math-notation-for.633e78', 'Math notation for expressions and results', '式と結果を数式の形で表示')) });
     // ((2.1.0, feature/mathlive) the textbook input: MathLive's math-field, with the setting
     const L2 = A.mathLive ? A.mathLive() : null;
     if (L2) out.push({ id: 'mathlive', name: T('t.textbook-input.38b348', 'Textbook input', '教科書入力'), version: 'MathLive ' + (V['MathLive'] || ''),
       state: L2.error ? NO : L2.on && L2.ready ? USE : OK,
       why: L2.error ? L2.error : L2.on ? T('t.fractions-powers-and-roots.13899b', 'Fractions, powers and roots are typed as in a textbook, above the field', '入力欄の上で、分数・べき乗・根号を教科書の形で入力します')
-        : TF('t.turned-off-in-settings.2c9201', 'Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('t.textbook-input-mathlive.e9593f', 'Textbook input (MathLive): fractions, powers and roots typed as in a textbook', '教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力')) });
+        : TF('t.turned-off-in-settings.2c9201', 'Turned off in Settings ("{0}")', '設定（「{0}」）でオフになっています', T('t.textbook-input-mathlive.e9593f', 'Textbook input (MathLive): fractions, powers and roots typed as in a textbook', '教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力')) });
     // ((2.1.0, feature/math-display) the formulas too wide for their line, drawn again in lines by MathJax 4 (loaded the first time one is drawn)
     const M = A.mathJax ? A.mathJax() : null;
     if (M) out.push({ id: 'mathjax', name: T('t.long-formulas.8f807d', 'Long formulas', '長い数式の表示'), version: 'MathJax ' + (V['MathJax'] || ''),
       state: M.error || !A.mathView() ? NO : M.used ? USE : OK,
-      why: M.error ? M.error : !A.mathView() ? TF('t.turned-off-in-settings.2c9201', 'Turned off in Settings ("{0}")', '設定（「{0}」）で切ってあります', T('t.math-notation-for.633e78', 'Math notation for expressions and results', '式と結果を数式の形で表示'))
+      why: M.error ? M.error : !A.mathView() ? TF('t.turned-off-in-settings.2c9201', 'Turned off in Settings ("{0}")', '設定（「{0}」）でオフになっています', T('t.math-notation-for.633e78', 'Math notation for expressions and results', '式と結果を数式の形で表示'))
         : M.used ? TF('t.formulas-of-this-session.93a005', '{0} formulas of this session were too wide and drawn in lines with it', 'このセッションで幅に入らなかった {0} 個の数式を、これで行に分けて描きました', M.used)
           : M.edge ? T('t.draws-in-lines-an-answer-in.08c562', 'Draws in lines an answer in math notation that is too wide for its line; loaded the first time', '数式の答えが幅に入らない時に、行に分けて描きます（初めての時に読み込みます）')
             : TF('t.used-only-with-the-setting.4447b0', 'Used only with the setting "{0}": {1}', '設定「{0}」が「{1}」の時だけ使います', T('t.wrap.c3447e', 'Wrap', '折り返し'), T('t.at-the-right-edge.933d0e', 'At the right edge', '右端で折り返す')) });
@@ -83,7 +83,7 @@
       const b = glBackend(G.renderer);
       const by = [b.angle ? 'ANGLE' : '', b.api, b.cpu ? T('t.on-the-processor.8819c8', 'on the CPU', 'CPU で描画') : ''].filter(Boolean).join(' · ');
       out.push({ id: 'webgl2', name: T('t.3d-drawing.be8b47', '3D drawing', '3D の描画'), version: 'WebGL 2' + (by ? ' · ' + by : ''), state: G.used === 'gl' ? USE : OK,
-        why: G.used === 'gl' ? T('t.the-last-3d-view-was-drawn.7b3086', 'The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : !G.wanted ? TF('t.turned-off-with-the-test.620230', 'Turned off with the test switch "{0}"', '試験用の切り替え「{0}」で切ってあります', T('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く')) : T('t.used-when-a-3d-view-is.057b5a', 'Used when a 3D view is opened', '3D を表示するときに使います'),
+        why: G.used === 'gl' ? T('t.the-last-3d-view-was-drawn.7b3086', 'The last 3D view was drawn with it', '最後の 3D 表示はこれで描きました') : !G.wanted ? TF('t.turned-off-with-the-test.620230', 'Turned off with the test switch "{0}"', '試験用の切り替え「{0}」でオフになっています', T('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く')) : T('t.used-when-a-3d-view-is.057b5a', 'Used when a 3D view is opened', '3D を表示するときに使います'),
         detail: G.renderer || '' });
     } else {
       out.push({ id: 'webgl2', name: T('t.3d-drawing.be8b47', '3D drawing', '3D の描画'), version: 'WebGL 2', state: NO,
@@ -103,8 +103,8 @@
         const L = RV.last, why = [];
         why.push(L ? TF('t.the-last-realistic-view-was.68011a', 'The last realistic view was drawn with {0}', '最後のリアル表示は {0} で描きました', fil + ' · ' + (L.backend === 'vulkan' ? 'Vulkan' : 'OpenGL ES'))
           : T('t.used-when-realistic-view-is.c652a0', 'Used when "Realistic view" is tapped under a model of the 3D view', '3D の表示のモデルの下の「リアル表示」で使います'));
-        if (!RV.vulkan) why.push(TF('t.vulkan-turned-off-in.80955a', 'Vulkan turned off in Settings ("{0}")', '設定（「{0}」）で Vulkan を切ってあります', T('t.realistic-view-draw-with.4fdc37', 'Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く')));
-        else if (!vk11) why.push(T('t.this-phone-has-no-vulkan-1-1.2c91b9', 'This phone has no Vulkan 1.1 or later: drawn with OpenGL ES', 'この端末には Vulkan 1.1 以上がないので、OpenGL ES で描きます'));
+        if (!RV.vulkan) why.push(TF('t.vulkan-turned-off-in.80955a', 'Vulkan turned off in Settings ("{0}")', '設定（「{0}」）で Vulkan がオフになっています', T('t.realistic-view-draw-with.4fdc37', 'Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く')));
+        else if (!vk11) why.push(T('t.this-phone-has-no-vulkan-1-1.2c91b9', 'This phone does not support Vulkan 1.1 or later: drawn with OpenGL ES', 'この端末は Vulkan 1.1 以上に対応していないので、OpenGL ES で描きます'));
         if (L && L.vulkanWhy === 'failed') why.push(T('t.vulkan-could-not-be-started.2ac1ba', 'Vulkan could not be started, so it was drawn with OpenGL ES', 'Vulkan を始められなかったので、OpenGL ES で描きました'));
         out.push({ id: 'real', name, version: fil + ' · gltfio · ' + api, state: L ? USE : OK, why: why.join(T('t.x.94c67d', '. ', '。')) });
       }
@@ -131,14 +131,14 @@
     };
     const a = AR_WHY[ar] || AR_WHY.error;
     const arWhy = [a[1]];
-    if (TI.filament === true && !AD.filament) arWhy.push(TF('t.filament-turned-off-in.c20237', 'Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament を切ってあります', T('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く')));
+    if (TI.filament === true && !AD.filament) arWhy.push(TF('t.filament-turned-off-in.c20237', 'Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament がオフになっています', T('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く')));
     if (AD.drawn) arWhy.push(TF('t.the-last-ar-screen-was-drawn.b671f7', 'The last AR screen was drawn with {0}', '最後の AR の画面は {0} で描きました', AD.drawn === 'filament' ? filName : 'OpenGL ES 2.0'));
     out.push({ id: 'ar', name: T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), version: arv, state: a[0], why: arWhy.join(T('t.x.94c67d', '. ', '。')) });
     // STEP and IGES files: occt-import-js (Open CASCADE), WebAssembly
     const occt = 'occt-import-js ' + (V['occt-import-js'] || '') + ' · Open CASCADE ' + String(V['Open CASCADE Technology'] || '').split(' ')[0];
     out.push({ id: 'occt', name: T('t.step-and-iges-files.edf642', 'STEP and IGES files', 'STEP・IGES ファイル'), version: occt.trim(),
       state: typeof WebAssembly !== 'object' ? NO : A.occtLoaded() ? USE : OK,
-      why: typeof WebAssembly !== 'object' ? T('t.this-webview-has-no.09fa66', 'This WebView has no WebAssembly', 'この WebView には WebAssembly がありません') : A.occtLoaded() ? T('t.loaded-for-a-file-opened-in.8abccc', 'Loaded for a file opened in the CAD tool', 'CAD の道具で開いたファイルのために読み込みました') : T('t.loaded-when-a-step-or-iges.068e15', 'Loaded when a STEP or IGES file is opened', 'STEP・IGES ファイルを開いたときに読み込みます') });
+      why: typeof WebAssembly !== 'object' ? T('t.this-webview-has-no.09fa66', 'This WebView does not support WebAssembly', 'この WebView は WebAssembly に対応していません') : A.occtLoaded() ? T('t.loaded-for-a-file-opened-in.8abccc', 'Loaded for a file opened in the CAD tool', 'CAD の道具で開いたファイルのために読み込みました') : T('t.loaded-when-a-step-or-iges.068e15', 'Loaded when a STEP or IGES file is opened', 'STEP・IGES ファイルを開いたときに読み込みます') });
     return out;
   }
   // the phone: Android, the model, the WebView, the graphics

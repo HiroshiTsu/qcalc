@@ -294,6 +294,7 @@ test('HV-2 a definition whose value lost its digits is not given to the engine',
 });
 test('HV-5 Stop stops the line being worked out too, which keeps its answer with the note', async () => {
   const q = setupHV([...two(), row(3, '#2+1', '4')]); q.edit(q.get()[0]); q.input('4'); q.choose('all');
+  q.Bridge.stop = () => { q.data.cancelled = (q.data.cancelled || 0) + 1; }; // ((2.6.0) the one place that ends the engine; with the engine: AS13 of tests/ui/test-acstop260.js)
   q.Bridge.send = async (c) => {
     if (c !== 'calc') return { ok: true };
     q.data.toast[2][1](); return { ok: false, error: 'cancelled' };
@@ -343,6 +344,6 @@ test('IH-6 an angle and a number are not given as a sum ("30° + 5"), and no ave
     const q = setupIH(rows); q.select();
     q.Bridge.send = async (c, p) => { if (c === 'calc') { q.calls.push(p.expr); return { ok: true, result: reply }; } return { ok: true }; };
     await q.updateSelected();
-    assert.equal(q.calls.length, sums ? 2 : 1, reply + ': ' + JSON.stringify(q.calls));
+    assert.equal(q.calls.filter((e) => / \/ \d+$/.test(e)).length, sums ? 1 : 0, reply + ': ' + JSON.stringify(q.calls)); // (the averages; 2.6.0, SCREENS 12: each part that can be added up is asked by itself)
   }
 });
