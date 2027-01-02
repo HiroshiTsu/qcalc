@@ -3767,7 +3767,7 @@
     "t.this-is-for-looking-in-a.cfb46d": "Das gilt für die Suche in einem Text: „In einem Text suchen“ wird mit ausgewählt.",
     "t.which-box-comes-again.8b3743": "Welches Kästchen kommt noch einmal?",
     "t.right-after-it.feb514": "direkt danach",
-    "t.between-them-empty-nothing.183e46": "Dazwischen (leer: nichts)",
+    "t.between-them-empty-nothing.183e46": "Trenner (leer: keiner)",
     "t.e-g-a-space.fe363f": "z. B. ein Leerzeichen",
     "t.choose-a-box.3896f0": "Wähle ein Kästchen",
     "t.to-the-next.9f0402": "Bis zum nächsten",
