@@ -488,10 +488,10 @@ html:not(.km-easy, .km-conv) body:not(.kbd) .fold-narrow .kb-fold > svg:first-ch
 .ptab-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ((2.2.0, fix/tabs-crowded) a name that would be cut: the tabs of words show the signs of their pages (0085 fitKeyTabs) */
 .ptab-s { display: none; }
-#pages.tabs-signs .ptab:has(.ptab-s) .ptab-t { display: none; }
-#pages.tabs-signs .ptab-s { display: block; white-space: nowrap; font-size: 15px; }
-#pages.tabs-tight { gap: 1px; grid-auto-columns: minmax(0, 1fr); } /* (six tabs at 320 px: the tabs share the room, little inside them) */
-.pages-row #pages.tabs-tight.tabs-signs .ptab { padding: 0 1px; }
+.pages.tabs-signs .ptab:has(.ptab-s) .ptab-t { display: none; }
+.pages.tabs-signs .ptab-s { display: block; white-space: nowrap; font-size: 15px; }
+#pages.tabs-tight, .fieldpad .pages.tabs-tight { gap: 1px; grid-auto-columns: minmax(0, 1fr); } /* (six tabs at 320 px: the tabs share the room, little inside them) */
+.pages-row .pages.tabs-tight.tabs-signs .ptab { padding: 0 1px; }
 #pages.tabs-tight .ptab#tab-sym .ptab-t { letter-spacing: -.5px; font-size: 11.5px; } /* ((2.2.1, UI-06) "≦∈α" whole at 320 px, not "≦…") */
 /* ((1.22.0, 6) with the fifth tab (Bits) a little less room inside the tabs: "Funktionen" lacked 1 px at 360 px and ended in "…") */
 .pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
@@ -518,7 +518,7 @@ html #keypad.folded .pages-row.pages-row { display: none; }
 html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC-8) whole at 360 px with the text at 200 % too: "Saisissez une expressi") */
 .grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr)); /* (2.6.0: as wide as each other, also with "Zeichnen" on the last one: 83 px and 59 for the figures) */
   gap: 6px;
 }
 .key {
@@ -601,7 +601,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
 .fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
-.fieldpad.fp-num .grid { grid-template-columns: repeat(4, 1fr); }
+.fieldpad.fp-num .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fieldpad .fp-more .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 6px; white-space: nowrap; } /* (D-274: cm, mm, kg/m³ with large letters) */
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
@@ -3357,7 +3357,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 
 /* ((1.22.0, 6) the programmer's page: six keys in a row, a little lower, and the band above them with the answer in 16, 10, 8 and
    2 and the chips of the base typed, the width and the sign) */
-.grid.prog-grid { grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.grid.prog-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .grid.prog-grid .key { height: 48px; }
 .grid.prog-grid .key.op { font-size: 22px; }
 .grid.prog-grid .key.sm { font-size: 13px; font-weight: 700; letter-spacing: .3px; }
@@ -4177,7 +4177,7 @@ body.typing-next #history .h-steps { display: none; }
 #sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 html:is(.km-easy, .km-conv) .toolbar { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
 html.km-conv .memrow { display: none; }
-.grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid.easy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }
 .easy-grid .key.fn { background: var(--key-num); }
 html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .easy-grid .khint { display: none; } /* (a calculator of QCalc Pro: no small letters over these keys, and no room for them) */
