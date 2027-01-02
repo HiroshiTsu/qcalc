@@ -133,7 +133,7 @@ components = [
      'license': 'MIT License', 'license_ja': 'MIT ライセンス',
      'copyright': 'Copyright (C) 1998-2012 Daniel Veillard. Copyright (C) The Libxml2 Contributors.',
      'url': 'https://gitlab.gnome.org/GNOME/libxml2', 'texts': ['libxml2']},
-    {'name': 'KaTeX', 'version': '0.19.6',
+    {'name': 'KaTeX', 'version': '0.19.8',
      'license': 'MIT License', 'license_ja': 'MIT ライセンス',
      'copyright': 'Copyright (c) 2013-2020 Khan Academy and other contributors',
      'url': 'https://katex.org/', 'texts': ['katex']},

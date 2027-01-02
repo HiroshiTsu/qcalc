@@ -391,18 +391,22 @@
     return n.ev;
   }
   function treeDraw(root) {
-    const rowH = 30, leaves = [];
-    let maxD = 0;
-    const lay = (n, d) => { n.d = d; maxD = Math.max(maxD, d); if (!n.kids.length) { n.y = leaves.length * rowH + 20; leaves.push(n); } else { n.kids.forEach((k) => lay(k, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } };
+    const leaves = [], fs = (x) => H.txtW(x, 11), said = (k) => (k.p ? ' ' + rs(k.p) : '') + (isZ(k.v) ? '' : ' (' + rs(k.v) + ')');
+    let maxD = 0, most = 1;
+    // ((REVIEW-2) the names in full, in as many lines as they need; until then one of more than 14 letters ended with …)
+    const walk = (n) => n.kids.forEach((k) => { k.lab = H.wrapT(k.name + said(k), 120, fs); most = Math.max(most, k.lab.length); walk(k); });
+    walk(root);
+    const rowH = 30 + 13 * (most - 1);
+    const lay = (n, d) => { n.d = d; maxD = Math.max(maxD, d); if (!n.kids.length) { n.y = leaves.length * rowH + 20 + 13 * (most - 1); leaves.push(n); } else { n.kids.forEach((k) => lay(k, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } };
     lay(root, 0);
-    const colW = 120, W = (maxD + 1) * colW + 40, Hh = leaves.length * rowH + 30;
+    const colW = Math.max(120, ...(function all(n) { return n.kids.reduce((a, k) => a.concat(k.lab.map(fs), all(k)), []); })(root).map((w) => Math.ceil(w) + 46)), W = (maxD + 1) * colW + 40, Hh = leaves.length * rowH + 30;
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-dtree', role: 'img', 'aria-label': T('t.decision-tree.14e5c3', 'Decision tree', 'デシジョンツリー') });
     const X = (d) => 16 + d * colW;
     const draw = (n, onBest) => {
       for (const k of n.kids) {
         const hot = onBest && (n.kind !== 'd' || n.best === k);
         s.append(svg('path', { d: `M${X(n.d) + 8} ${n.y} L${X(n.d) + 30} ${k.y} L${X(k.d) - 8} ${k.y}`, class: 'it-dt-e' + (hot ? ' hot' : '') }));
-        s.append(svg('text', { x: X(n.d) + 32, y: k.y - 5, class: 'it-dt-l' }, H.clipT(k.name, 14) + (k.p ? ' ' + rs(k.p) : '') + (isZ(k.v) ? '' : ' (' + rs(k.v) + ')')));
+        k.lab.forEach((t, i) => s.append(svg('text', { x: X(n.d) + 32, y: k.y - 5 - 13 * (k.lab.length - 1 - i), class: 'it-dt-l' }, t)));
         draw(k, hot);
       }
       const x = X(n.d), y = n.y;
@@ -752,7 +756,7 @@
   const COCOMO = { org: [2.4, 1.05, 0.38], semi: [3.0, 1.12, 0.35], emb: [3.6, 1.20, 0.32] };
   const MODES = () => [
     { k: 'lp', label: T('t.linear-programming.9926c8', 'Linear programming', '線形計画法'),
-      fields: [['obj', T('t.objective-max-3x-2y-or-min.f6ce9b', 'Objective (max 3x + 2y, or min …)', '目的関数（max 3x + 2y、または min …）'), 'max 3x + 2y', {}], ['cons', T('t.constraints-one-a-line-x-y-0.d3d88f', 'Constraints, one per line (x, y ≥ 0 taken)', '制約（1 行に 1 つ、x, y ≥ 0 は前提）'), 'x + y <= 4\nx + 3y <= 6\n2x + y <= 7', { multi: true, rows: 4, signs: [['≤', '≤'], ['≥', '≥'], ['=', '=']] }]],
+      fields: [['obj', T('t.objective-max-3x-2y-or-min.f6ce9b', 'Objective (max 3x + 2y, or min …)', '目的関数（max 3x + 2y、または min …）'), 'max 3x + 2y', { keys: 'lp' }], ['cons', T('t.constraints-one-a-line-x-y-0.d3d88f', 'Constraints, one per line (x, y ≥ 0 taken)', '制約（1 行に 1 つ、x, y ≥ 0 は前提）'), 'x + y <= 4\nx + 3y <= 6\n2x + y <= 7', { multi: true, rows: 4, signs: [['≤', '≤'], ['≥', '≥'], ['=', '=']], keys: 'lp' }]],
       ex: [[T('t.production.df70fc', 'Production', '生産計画'), { obj: 'max 3x + 2y', cons: 'x + y <= 4\nx + 3y <= 6\n2x + y <= 7' }], [T('t.diet-min.80d49d', 'Diet (min)', '最小費用'), { obj: 'min 40x + 60y', cons: '2x + y >= 8\nx + 3y >= 9\nx + y >= 5' }],
         [T('t.three-products.ee776d', 'Three products', '3 製品'), { obj: 'max 5a + 4b + 3c', cons: '2a + 3b + c <= 5\n4a + b + 2c <= 11\n3a + 4b + 2c <= 8' }], [T('t.unbounded.6f890c', 'Unbounded', '有界でない'), { obj: 'max x + y', cons: 'x - y <= 2\n-x + y <= 3' }]],
       hint: T('t.the-best-value-of-a-linear.d8130b', 'The best value of a linear objective under linear constraints is at a corner of the feasible region. With 2 variables the region is drawn and every corner is listed; with more, the simplex table (max with ≤ and right sides ≥ 0) is shown step by step. Every answer is checked at all the corners.', '線形の制約のもとで線形の目的関数を最大・最小にする点は、実行可能領域の頂点にあります。変数が 2 つなら領域を図にしてすべての頂点を並べ、3 つ以上ならシンプレックス表（max、≤、右辺 ≥ 0）を 1 手ずつ示します。答えはすべての頂点で確かめます。'),
@@ -787,7 +791,7 @@
           answer: v.obj + ': z = ' + rs(sol.best.z) + ' at ' + nm(sol.best.x) };
       } },
     { k: 'game', label: T('t.zero-sum-games.508b12', 'Zero-sum games', 'ゲーム理論'),
-      fields: [['m', T('t.payoffs-to-the-row-player.f14940', 'Payoffs to the row player (rows: your moves)', '行のプレイヤーの利得（行：自分の手）'), '3 -1\n-2 4', { multi: true, rows: 3 }]],
+      fields: [['m', T('t.payoffs-to-the-row-player.f14940', 'Payoffs to the row player (rows: your moves)', '行のプレイヤーの利得（行：自分の手）'), '3 -1\n-2 4', { multi: true, rows: 3, keys: 'list' }]],
       ex: [[T('t.mixed-2-2.df7c31', 'Mixed 2 × 2', '混合戦略 2 × 2'), { m: '3 -1\n-2 4' }], [T('t.saddle-point.f2028e', 'Saddle point', '鞍点'), { m: '4 2 5\n3 1 2\n6 3 4' }], [T('t.rock-paper-scissors.2c3515', 'Rock-paper-scissors', 'じゃんけん'), { m: '0 -1 1\n1 0 -1\n-1 1 0' }], ['3 × 2', { m: '2 5\n6 1\n4 3' }]],
       hint: T('t.each-player-plays-safe-the.41fea7', 'Each player plays safe: the row player takes the best of the row minima (maximin), the column player the smallest of the column maxima (minimax). When they are equal there is a saddle point (a pure strategy). Otherwise the best mixed strategies and the value of the game come from linear programming.', '各プレイヤーは安全策を取ります：行のプレイヤーは各行の最小値の最大（マクシミン）、列のプレイヤーは各列の最大値の最小（ミニマックス）。両者が等しければ鞍点（純粋戦略）。そうでなければ、最適な混合戦略とゲームの値を線形計画法で求めます。'),
       input: (v) => H.oneLine(v.m),
@@ -820,8 +824,8 @@
           note: T('t.no-saddle-point-mixed.6c1917', 'No saddle point: mixed strategies (each move with these probabilities)', '鞍点なし：混合戦略（各手をこの確率で選ぶ）'), steps, blocks: [table(head, rows)], answer: 'v = ' + rs(g.v) + '; p = (' + g.p.map(rs).join(', ') + '), q = (' + g.q.map(rs).join(', ') + ')' };
       } },
     { k: 'game2', label: T('t.two-player-games-non-zero.139c48', 'Two-player games (non-zero-sum)', '2 人ゲーム（非ゼロ和）'),
-      fields: [['m', T('t.payoffs-row-column-in-each.9ff6ce', 'Payoffs “row, column” in each cell (rows: player 1’s moves)', '各マスに「行, 列」の利得（行：プレイヤー 1 の手）'), '-1,-1 -3,0\n0,-3 -2,-2', { multi: true, rows: 3 }],
-        ['rn', T('t.names-of-the-rows-optional.26e722', 'Names of the rows (optional)', '行の手の名前（なくてもよい）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), {}], ['cn', T('t.names-of-the-columns.70c4ce', 'Names of the columns (optional)', '列の手の名前（なくてもよい）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), {}]],
+      fields: [['m', T('t.payoffs-row-column-in-each.9ff6ce', 'Payoffs “row, column” in each cell (rows: player 1’s moves)', '各マスに「行, 列」の利得（行：プレイヤー 1 の手）'), '-1,-1 -3,0\n0,-3 -2,-2', { multi: true, rows: 3, keys: 'list' }],
+        ['rn', T('t.names-of-the-rows-optional.26e722', 'Names of the rows (optional)', '行の手の名前（なくてもよい）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), { keys: 'words' }], ['cn', T('t.names-of-the-columns.70c4ce', 'Names of the columns (optional)', '列の手の名前（なくてもよい）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), { keys: 'words' }]],
       ex: [[T('t.prisoner-s-dilemma.e9e24d', 'Prisoner’s dilemma', '囚人のジレンマ'), { m: '-1,-1 -3,0\n0,-3 -2,-2', rn: T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), cn: T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白') }],
         [T('t.two-equilibria-and-a-mix.4f24bb', 'Two equilibria and a mix', '均衡 2 つと混合'), { m: '3,2 0,0\n0,0 2,3', rn: 'A B', cn: 'A B' }], [T('t.no-pure-equilibrium.474787', 'No pure equilibrium', '純粋戦略の均衡なし'), { m: '1,-1 -1,1\n-1,1 1,-1', rn: T('t.heads-tails.eda906', 'Heads Tails', '表 裏'), cn: T('t.heads-tails.eda906', 'Heads Tails', '表 裏') }],
         ['3 × 3', { m: '4,3 2,1 3,2\n1,2 3,4 2,1\n2,1 1,2 4,4', rn: 'U M D', cn: 'L C R' }]],
@@ -830,8 +834,8 @@
       input: (v) => H.oneLine(v.m),
       compute: async (v) => (String(v.m || '').trim() ? game2(v) : null) },
     { k: 'decide', label: T('t.decisions-under-uncertainty.1491bd', 'Decisions under uncertainty', '不確実性下の意思決定'),
-      fields: [['m', T('t.payoffs-rows-choices-columns.7b3b4c', 'Payoffs (rows: choices, columns: states)', '利得（行：案、列：状態）'), '50 30 -10\n35 25 15\n20 20 20', { multi: true, rows: 3 }], ['names', T('t.names-of-the-choices.ed2623', 'Names of the choices', '案の名前'), T('t.big-small-none.0fb8f2', 'Big Small None', '大 小 なし'), {}],
-        ['p', T('t.probabilities-of-the-states.c4e05f', 'Probabilities of the states (optional)', '状態の確率（なくてもよい）'), '0.3 0.5 0.2', {}], ['a', T('t.hurwicz-optimism.388568', 'Hurwicz α (optimism)', 'ハーヴィッツの α（楽観度）'), '0.6', {}]],
+      fields: [['m', T('t.payoffs-rows-choices-columns.7b3b4c', 'Payoffs (rows: choices, columns: states)', '利得（行：案、列：状態）'), '50 30 -10\n35 25 15\n20 20 20', { multi: true, rows: 3, keys: 'list' }], ['names', T('t.names-of-the-choices.ed2623', 'Names of the choices', '案の名前'), T('t.big-small-none.0fb8f2', 'Big Small None', '大 小 なし'), { keys: 'words' }],
+        ['p', T('t.probabilities-of-the-states.c4e05f', 'Probabilities of the states (optional)', '状態の確率（なくてもよい）'), '0.3 0.5 0.2', { keys: 'list' }], ['a', T('t.hurwicz-optimism.388568', 'Hurwicz α (optimism)', 'ハーヴィッツの α（楽観度）'), '0.6', { keys: 'dec' }]],
       ex: [[T('t.store-size.b4e65b', 'Store size', '店の大きさ'), { m: '50 30 -10\n35 25 15\n20 20 20', names: T('t.big-small-none.0fb8f2', 'Big Small None', '大 小 なし'), p: '0.3 0.5 0.2', a: '0.6' }], [T('t.without-probabilities.a1afec', 'Without probabilities', '確率なし'), { m: '80 20 -40\n40 30 0\n10 10 10', names: 'A B C', p: '', a: '0.5' }]],
       hint: T('t.maximax-the-best-of-the-best.689537', 'Maximax: the best of the best cases. Maximin: the best of the worst cases. Laplace: the states equally likely. Hurwicz: α × best + (1 − α) × worst. Minimax regret: the regret is what is lost against the best choice for each state; take the smallest of the largest regrets. With probabilities: the expected value.', 'マクシマックス：最良の場合の最大。マクシミン：最悪の場合の最大。ラプラス：状態を同じ確率とみなす。ハーヴィッツ：α × 最良 + (1 − α) × 最悪。ミニマックスリグレット：状態ごとの最良の案との差（機会損失）の最大値を最小にする。確率があれば期待値。'),
       input: (v) => H.oneLine(v.m),
@@ -862,7 +866,7 @@
           blocks: [table(head, rows)], answer: res.map((r) => r.lab + ' → ' + r.best.map(nm).join(', ')).join('; ') };
       } },
     { k: 'tree', label: T('t.decision-tree.14e5c3', 'Decision tree', 'デシジョンツリー'),
-      fields: [['t', T('t.branches-name-value-chance.f9e77d', 'Branches: “name: value”, chance “name 0.6: value”; indent the branches below', '枝：「名前: 値」、確率の枝は「名前 0.6: 値」、下の枝は字下げ'), T('t.new-plant-500-boom-0-6-1200.fb84c0', 'New plant: -500\n  Boom 0.6: 1200\n  Slump 0.4: 300\nExtend: -200\n  Boom 0.6: 700\n  Slump 0.4: 400\nNothing: 0', '新工場: -500\n  好況 0.6: 1200\n  不況 0.4: 300\n増設: -200\n  好況 0.6: 700\n  不況 0.4: 400\n何もしない: 0'), { multi: true, rows: 7 }]],
+      fields: [['t', T('t.branches-name-value-chance.f9e77d', 'Branches: “name: value”, chance “name 0.6: value”; indent the branches below', '枝：「名前: 値」、確率の枝は「名前 0.6: 値」、下の枝は字下げ'), T('t.new-plant-500-boom-0-6-1200.fb84c0', 'New plant: -500\n  Boom 0.6: 1200\n  Slump 0.4: 300\nExtend: -200\n  Boom 0.6: 700\n  Slump 0.4: 400\nNothing: 0', '新工場: -500\n  好況 0.6: 1200\n  不況 0.4: 300\n増設: -200\n  好況 0.6: 700\n  不況 0.4: 400\n何もしない: 0'), { multi: true, rows: 7, keys: 'named' }]],
       ex: [[T('t.plant.612687', 'Plant', '工場'), { t: T('t.new-plant-500-boom-0-6-1200.fb84c0', 'New plant: -500\n  Boom 0.6: 1200\n  Slump 0.4: 300\nExtend: -200\n  Boom 0.6: 700\n  Slump 0.4: 400\nNothing: 0', '新工場: -500\n  好況 0.6: 1200\n  不況 0.4: 300\n増設: -200\n  好況 0.6: 700\n  不況 0.4: 400\n何もしない: 0') }],
         [T('t.two-steps.ec42e6', 'Two steps', '2 段階'), { t: T('t.test-50-good-0-7-launch-300.eb9016', 'Test: -50\n  Good 0.7:\n    Launch: -300\n      Hit 0.6: 900\n      Flop 0.4: 100\n    Stop: 0\n  Bad 0.3: 0\nLaunch now: -300\n  Hit 0.4: 900\n  Flop 0.6: 100', '試作: -50\n  良い 0.7:\n    発売: -300\n      ヒット 0.6: 900\n      不発 0.4: 100\n    中止: 0\n  悪い 0.3: 0\nすぐ発売: -300\n  ヒット 0.4: 900\n  不発 0.6: 100') }]],
       hint: T('t.worked-back-from-the-ends-a.c82f9d', 'Worked back from the ends: a chance node (circle) is the expected value Σ p × value, a decision node (square) takes its best branch. A value on a branch (a cost as −500) is added on the way.', '末端から戻って計算します：確率の節点（○）は期待値 Σ p × 値、意思決定の節点（□）は最もよい枝を選びます。枝の値（費用は −500 のように）は途中で足します。'),
@@ -877,8 +881,8 @@
         return { val: H.valueFor(root.ev), ans: (choice ? choice + ': ' : '') + rs(root.ev), sub: T('t.expected-value.117bb7', '(expected value)', '（期待値）'), steps, stepsTitle: T('t.from-the-ends-back.b9f245', 'From the ends back', '末端から順に'), blocks: [treeDraw(root)], answer: (choice ? choice + ' ' : '') + rs(root.ev) };
       } },
     { k: 'eoq', label: T('t.order-quantity-order-point.40ec51', 'Order quantity, order point', '経済的発注量・発注点'),
-      fields: [['D', T('t.demand-a-year.e8a98a', 'Annual demand', '年間の需要量'), '12000', {}], ['S', T('t.cost-of-an-order.1dd0fb', 'Cost per order', '1 回の発注費'), '5000', {}], ['H', T('t.holding-cost-a-unit-a-year.73f53d', 'Annual holding cost per unit', '1 個あたりの年間保管費'), '120', {}],
-        ['days', T('t.days-a-year-working.b222af', 'Working days per year', '年間の日数（稼働日）'), '240', {}], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', {}], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（なくてもよい）'), '8', {}], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95%', {}]],
+      fields: [['D', T('t.demand-a-year.e8a98a', 'Annual demand', '年間の需要量'), '12000', { keys: 'dec' }], ['S', T('t.cost-of-an-order.1dd0fb', 'Cost per order', '1 回の発注費'), '5000', { keys: 'dec' }], ['H', T('t.holding-cost-a-unit-a-year.73f53d', 'Annual holding cost per unit', '1 個あたりの年間保管費'), '120', { keys: 'dec' }],
+        ['days', T('t.days-a-year-working.b222af', 'Working days per year', '年間の日数（稼働日）'), '240', { keys: 'dec' }], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', { keys: 'dec' }], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（なくてもよい）'), '8', { keys: 'dec' }], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95%', { keys: 'percent' }]],
       ex: [[T('t.parts.e37428', 'Parts', '部品'), { D: '12000', S: '5000', H: '120', days: '240', L: '5', sd: '8', svc: '95%' }], [T('t.no-safety-stock.dec687', 'No safety stock', '安全在庫なし'), { D: '3600', S: '2000', H: '40', days: '360', L: '10', sd: '', svc: '' }]],
       hint: T('t.eoq-2ds-h-the-order-size.0cac3c', 'EOQ = √(2DS ÷ H): the order size where the annual ordering cost DS/Q equals the holding cost HQ/2, and their total is least. Order point = demand per day × lead time + safety stock; safety stock = k × σ × √(lead time), k from the service level (95%: 1.645).', '経済的発注量 EOQ = √(2DS ÷ H)：年間の発注費 DS/Q と保管費 HQ/2 が等しく、合計がいちばん小さくなる発注量。発注点 = 1 日の需要 × 調達期間 + 安全在庫、安全在庫 = k × σ × √調達期間（k はサービス率から、95% なら 1.645）。'),
       input: (v) => 'D ' + v.D + ', S ' + v.S + ', H ' + v.H,
@@ -905,7 +909,7 @@
           answer: 'EOQ ' + eqv(show(qE.v, qE.approx)) + (note ? '; ' + note : '') };
       } },
     { k: 'abc', label: T('t.abc-analysis.b8c1ef', 'ABC analysis', 'ABC 分析'),
-      fields: [['x', T('t.items-name-and-value-a-line.e2d778', 'Items: a name and a value per line', '品目：名前と値（1 行に 1 つ）'), 'P01 4200\nP02 2600\nP03 1500\nP04 700\nP05 450\nP06 300\nP07 150\nP08 100', { multi: true, rows: 6 }], ['cut', T('t.limits-of-a-and-b.48dab7', 'Limits of A and B (%)', 'A と B の境（%）'), '70 90', {}]],
+      fields: [['x', T('t.items-name-and-value-a-line.e2d778', 'Items: a name and a value per line', '品目：名前と値（1 行に 1 つ）'), 'P01 4200\nP02 2600\nP03 1500\nP04 700\nP05 450\nP06 300\nP07 150\nP08 100', { multi: true, rows: 6, keys: 'named' }], ['cut', T('t.limits-of-a-and-b.48dab7', 'Limits of A and B (%)', 'A と B の境（%）'), '70 90', { keys: 'list' }]],
       ex: [[T('t.eight-items.89b838', 'Eight items', '8 品目'), { x: 'P01 4200\nP02 2600\nP03 1500\nP04 700\nP05 450\nP06 300\nP07 150\nP08 100', cut: '70 90' }], [T('t.limits-80-95.33fd64', 'Limits 80/95', '境 80/95'), { x: 'Bolts 520\nNuts 80\nWashers 45\nScrews 300\nRivets 30\nPins 25', cut: '80 95' }]],
       hint: T('t.sorted-by-value-from-the.ceb57f', 'Sorted by value from the largest, with the cumulative share: A up to the first limit (the few that matter most), B up to the second, C the rest. The Pareto chart shows the bars and the cumulative line.', '値の大きい順に並べて累積比率を求め、最初の境までを A（重要な少数）、次の境までを B、残りを C とします。パレート図に棒と累積の線を描きます。'),
       input: (v) => H.oneLine(v.x).slice(0, 80),
@@ -927,7 +931,7 @@
           answer: 'ABC: ' + sum, table: { head: ['#', T('t.item.ecdda5', 'Item', '品目'), T('t.value.8dce17', 'Value', '値'), TC('part', 't.share.09ca55', 'Share', '構成比'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.class.41ff35', 'Class', '区分')], rows, title: 'ABC' } };
       } },
     { k: 'three', label: T('t.three-point-estimate.b36e91', 'Three-point estimate', '三点見積り'),
-      fields: [['x', T('t.tasks-name-optimistic-most.bef5f3', 'Tasks: name, optimistic, most likely, pessimistic', '作業：名前、楽観値、最頻値、悲観値'), 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', { multi: true, rows: 4 }], ['due', T('t.due-to-find-the-probability.7ed4eb', 'Deadline (to find the probability, optional)', '期限（確率を求める、なくてもよい）'), '26', {}]],
+      fields: [['x', T('t.tasks-name-optimistic-most.bef5f3', 'Tasks: name, optimistic, most likely, pessimistic', '作業：名前、楽観値、最頻値、悲観値'), 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', { multi: true, rows: 4, keys: 'named' }], ['due', T('t.due-to-find-the-probability.7ed4eb', 'Deadline (to find the probability, optional)', '期限（確率を求める、なくてもよい）'), '26', { keys: 'dec' }]],
       ex: [[T('t.three-tasks.7fbfe5', 'Three tasks', '3 作業'), { x: 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', due: '26' }], [T('t.one-task.5a055f', 'One task', '1 作業'), { x: 'Migration 2 4 12', due: '6' }]],
       hint: T('t.the-expected-time-pert-te-o.ffdd77', 'The expected time (PERT) te = (O + 4M + P) ÷ 6 and the standard deviation σ = (P − O) ÷ 6. Along a path the times add and the variances add: σ = √Σσ². The probability to finish by the due time: normal distribution of (due − Σte) ÷ σ. For the critical path of a network: the PERT tool.', '期待値（PERT）te = (O + 4M + P) ÷ 6、標準偏差 σ = (P − O) ÷ 6。経路に沿って時間を足し、分散も足します：σ = √Σσ²。期限までに終わる確率は (期限 − Σte) ÷ σ の正規分布から。ネットワークのクリティカルパスは PERT の道具へ。'),
       input: (v) => H.oneLine(v.x),
@@ -948,7 +952,7 @@
           answer: 'te = ' + rs(te) + ', σ = ' + S(sdT) + (note ? '; ' + note : ''), table: { head: [T('t.task.7bb0dd', 'Task', '作業'), 'O', 'M', 'P', 'te', 'σ'], rows, title: T('t.three-point-estimate.b36e91', 'Three-point estimate', '三点見積り') } };
       } },
     { k: 'evm', label: 'EVM',
-      fields: [['bac', T('t.budget-at-completion-bac.4e16c3', 'Budget at completion BAC', '完成時総予算 BAC'), '1000', {}], ['pv', T('t.planned-value-pv.5fdac4', 'Planned value PV', '計画価値 PV'), '400', {}], ['ev', T('t.earned-value-ev.9ebeb0', 'Earned value EV', '出来高 EV'), '350', {}], ['ac', T('t.actual-cost-ac.9d8ea1', 'Actual cost AC', '実コスト AC'), '420', {}]],
+      fields: [['bac', T('t.budget-at-completion-bac.4e16c3', 'Budget at completion BAC', '完成時総予算 BAC'), '1000', { keys: 'dec' }], ['pv', T('t.planned-value-pv.5fdac4', 'Planned value PV', '計画価値 PV'), '400', { keys: 'list' }], ['ev', T('t.earned-value-ev.9ebeb0', 'Earned value EV', '出来高 EV'), '350', { keys: 'list' }], ['ac', T('t.actual-cost-ac.9d8ea1', 'Actual cost AC', '実コスト AC'), '420', { keys: 'list' }]],
       ex: [[T('t.late-and-over.658af0', 'Behind, over budget', '遅れ・超過'), { bac: '1000', pv: '400', ev: '350', ac: '420' }], [T('t.ahead-and-under.6d4c47', 'Ahead, under budget', '先行・節約'), { bac: '2000', pv: '800', ev: '900', ac: '750' }],
         [T('t.monthly-reports.4c50fc', 'Monthly reports', '月ごとの報告'), { bac: '1200', pv: '100 250 450 700 950 1200', ev: '90 220 380', ac: '110 260 450' }]],
       hint: T('t.sv-ev-pv-negative-behind.ae88dd', 'SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.', 'SV = EV − PV（負なら遅れ）、CV = EV − AC（負なら超過）、SPI = EV ÷ PV、CPI = EV ÷ AC（1 未満なら悪い）。完成時総コスト見積り EAC = BAC ÷ CPI（同じ効率が続く場合）、ETC = EAC − AC、VAC = BAC − EAC、TCPI = (BAC − EV) ÷ (BAC − AC)（これから必要な効率）。PV・EV・AC は、期間ごとの累計の値を並べてもかまいません：PV は計画の終わりまで、EV と AC は今日まで。'),
@@ -976,8 +980,8 @@
           answer: 'SPI ' + rsD(spi) + ', CPI ' + rsD(cpi) + ', EAC ' + rsD(eac), table: { head: [T('t.measure.d4fd0a', 'Measure', '指標'), T('t.value.8dce17', 'Value', '値')], rows, title: 'EVM' } };
       } },
     { k: 'fp', label: T('t.function-points.d4679a', 'Function points', 'ファンクションポイント'),
-      fields: [['x', T('t.counts-a-line-type-low.f25736', 'Counts per line: type, low, average, high (EI EO EQ ILF EIF)', '1 行に種類と 低・中・高 の個数（EI EO EQ ILF EIF）'), 'EI 3 2 1\nEO 2 3 0\nEQ 4 1 0\nILF 2 1 0\nEIF 1 0 0', { multi: true, rows: 5 }],
-        ['tdi', T('t.total-degree-of-influence-0.683e10', 'Total degree of influence (0–70, or the 14 values; optional)', '影響度の合計（0〜70、または 14 個の値、なくてもよい）'), '42', {}], ['prod', T('t.fp-a-person-month-optional.9e8c4f', 'FP per person-month (optional)', '1 人月あたりの FP（なくてもよい）'), '10', {}]],
+      fields: [['x', T('t.counts-a-line-type-low.f25736', 'Counts per line: type, low, average, high (EI EO EQ ILF EIF)', '1 行に種類と 低・中・高 の個数（EI EO EQ ILF EIF）'), 'EI 3 2 1\nEO 2 3 0\nEQ 4 1 0\nILF 2 1 0\nEIF 1 0 0', { multi: true, rows: 5, keys: 'fpoints' }],
+        ['tdi', T('t.total-degree-of-influence-0.683e10', 'Total degree of influence (0–70, or the 14 values; optional)', '影響度の合計（0〜70、または 14 個の値、なくてもよい）'), '42', { keys: 'list' }], ['prod', T('t.fp-a-person-month-optional.9e8c4f', 'FP per person-month (optional)', '1 人月あたりの FP（なくてもよい）'), '10', { keys: 'dec' }]],
       ex: [[T('t.small-system.0021c1', 'Small system', '小さなシステム'), { x: 'EI 3 2 1\nEO 2 3 0\nEQ 4 1 0\nILF 2 1 0\nEIF 1 0 0', tdi: '42', prod: '10' }], [T('t.japanese-names.24ab32', 'Japanese names', '日本語の名前'), { x: '外部入力 5 0 0\n外部出力 3 0 0\n内部論理ファイル 2 0 0', tdi: '3 3 2 4 1 0 5 3 2 3 4 1 2 4', prod: '' }]],
       hint: T('t.unadjusted-fp-count-weight.f17a6d', 'Unadjusted FP = Σ count × weight (IFPUG: EI 3/4/6, EO 4/5/7, EQ 3/4/6, ILF 7/10/15, EIF 5/7/10 for low/average/high). The value adjustment factor VAF = 0.65 + 0.01 × the total degree of influence of the 14 characteristics (each 0–5); FP = UFP × VAF.', '未調整 FP = Σ 個数 × 重み（IFPUG：低・中・高で EI 3/4/6、EO 4/5/7、EQ 3/4/6、ILF 7/10/15、EIF 5/7/10）。調整係数 VAF = 0.65 + 0.01 × 14 の一般システム特性の影響度の合計（各 0〜5）、FP = UFP × VAF。'),
       input: (v) => H.oneLine(v.x),
@@ -1012,7 +1016,7 @@
           answer: 'FP = ' + rs(fp) + ' (UFP ' + ufp + ')', table: { head, rows, title: T('t.function-points.d4679a', 'Function points', 'ファンクションポイント') } };
       } },
     { k: 'cocomo', label: 'COCOMO',
-      fields: [['kloc', T('t.size-kloc-thousands-of-lines.f93cac', 'Size (KLOC, thousands of lines)', '規模（KLOC、千行）'), '32', {}], ['mode', T('t.kind-of-project.f22a3d', 'Kind of project', 'プロジェクトの種類'), 'org', { pick: [['org', T('t.organic.82f86e', 'Organic', '組織型')], ['semi', T('t.semi-detached.5722ea', 'Semi-detached', '半組込み型')], ['emb', T('t.embedded.0fd17b', 'Embedded', '組込み型')]] }], ['eaf', T('t.effort-multiplier-eaf-1.eebbbc', 'Effort multiplier EAF (1 = basic)', '工数乗数 EAF（1 = 基本）'), '1', {}]],
+      fields: [['kloc', T('t.size-kloc-thousands-of-lines.f93cac', 'Size (KLOC, thousands of lines)', '規模（KLOC、千行）'), '32', { keys: 'dec' }], ['mode', T('t.kind-of-project.f22a3d', 'Kind of project', 'プロジェクトの種類'), 'org', { pick: [['org', T('t.organic.82f86e', 'Organic', '組織型')], ['semi', T('t.semi-detached.5722ea', 'Semi-detached', '半組込み型')], ['emb', T('t.embedded.0fd17b', 'Embedded', '組込み型')]] }], ['eaf', T('t.effort-multiplier-eaf-1.eebbbc', 'Effort multiplier EAF (1 = basic)', '工数乗数 EAF（1 = 基本）'), '1', { keys: 'dec' }]],
       ex: [['32 KLOC', { kloc: '32', mode: 'org', eaf: '1' }], [T('t.embedded.0fd17b', 'Embedded', '組込み型'), { kloc: '50', mode: 'emb', eaf: '1.15' }]],
       hint: T('t.basic-cocomo-effort-e-a-kloc.05ef8b', 'Basic COCOMO: effort E = a × KLOC^b person-months (× EAF), time T = 2.5 × E^d months, people = E ÷ T. Organic a = 2.4, b = 1.05, d = 0.38; semi-detached 3.0, 1.12, 0.35; embedded 3.6, 1.20, 0.32. A rough estimate from the size.', '基本 COCOMO：工数 E = a × KLOC^b 人月（× EAF）、期間 T = 2.5 × E^d か月、要員 = E ÷ T。組織型 a = 2.4、b = 1.05、d = 0.38、半組込み型 3.0・1.12・0.35、組込み型 3.6・1.20・0.32。規模からの大まかな見積りです。'),
       input: (v) => v.kloc + ' KLOC, ' + v.mode,
@@ -1035,8 +1039,8 @@
           blocks: [table([T('t.kind.e00ac2', 'Kind', '種類'), T('t.person-months.448ea6', 'Person-months', '人月'), T('t.months.200dcd', 'Months', 'か月'), T('t.people.b37554', 'People', '人')], rows)], answer: 'COCOMO ' + S(k) + ' KLOC: E ≈ ' + S(r.E, 5) + ' PM, T ≈ ' + S(r.T, 4) + ' months' };
       } },
     { k: 'bep', label: T('t.break-even-point.2c8738', 'Break-even point', '損益分岐点'),
-      fields: [['by', T('t.given-as.a9e1ce', 'Given as', '与え方'), 'total', { pick: [['total', T('t.totals.65222d', 'Totals', '総額')], ['unit', T('t.a-unit.9cfd74', 'Per unit', '1 個あたり')]] }], ['s', T('t.sales-or-the-price-of-a-unit.306a2b', 'Sales (or the price per unit)', '売上高（または 1 個の価格）'), '5000', {}], ['v', T('t.variable-costs-or-of-a-unit.3657fa', 'Variable costs (or per unit)', '変動費（または 1 個の変動費）'), '3000', {}],
-        ['f', T('t.fixed-costs.39e43a', 'Fixed costs', '固定費'), '1500', {}], ['q', T('t.units-sold-for-a-unit.fcd22d', 'Units sold (when given per unit)', '販売数（1 個あたりのとき）'), '', {}], ['tp', T('t.target-profit-optional.9d170e', 'Target profit (optional)', '目標利益（なくてもよい）'), '800', {}]],
+      fields: [['by', T('t.given-as.a9e1ce', 'Given as', '与え方'), 'total', { pick: [['total', T('t.totals.65222d', 'Totals', '総額')], ['unit', T('t.a-unit.9cfd74', 'Per unit', '1 個あたり')]] }], ['s', T('t.sales-or-the-price-of-a-unit.306a2b', 'Sales (or the price per unit)', '売上高（または 1 個の価格）'), '5000', { keys: 'dec' }], ['v', T('t.variable-costs-or-of-a-unit.3657fa', 'Variable costs (or per unit)', '変動費（または 1 個の変動費）'), '3000', { keys: 'dec' }],
+        ['f', T('t.fixed-costs.39e43a', 'Fixed costs', '固定費'), '1500', { keys: 'dec' }], ['q', T('t.units-sold-for-a-unit.fcd22d', 'Units sold (when given per unit)', '販売数（1 個あたりのとき）'), '', { keys: 'dec' }], ['tp', T('t.target-profit-optional.9d170e', 'Target profit (optional)', '目標利益（なくてもよい）'), '800', { keys: 'dec' }]],
       ex: [[T('t.totals.65222d', 'Totals', '総額'), { by: 'total', s: '5000', v: '3000', f: '1500', q: '', tp: '800' }], [T('t.a-unit.9cfd74', 'Per unit', '1 個あたり'), { by: 'unit', s: '1200', v: '700', f: '400000', q: '1000', tp: '' }], [T('t.below-break-even.017668', 'Below break-even', '損益分岐点未満'), { by: 'total', s: '3000', v: '2100', f: '1200', q: '', tp: '' }]],
       hint: T('t.contribution-margin-sales.637ab7', 'Contribution margin = sales − variable costs; its ratio = CM ÷ sales. Break-even sales = fixed costs ÷ CM ratio (= F ÷ (1 − V/S)); in units F ÷ (price − variable cost per unit). Margin of safety = (sales − break-even) ÷ sales. Sales for a target profit = (F + profit) ÷ CM ratio.', '限界利益 = 売上高 − 変動費、限界利益率 = 限界利益 ÷ 売上高。損益分岐点売上高 = 固定費 ÷ 限界利益率（= F ÷ (1 − V/S)）、数量では F ÷ (価格 − 1 個の変動費)。安全余裕率 = (売上高 − 損益分岐点) ÷ 売上高。目標利益の売上高 = (F + 利益) ÷ 限界利益率。'),
       input: (v) => (v.by === 'unit' ? 'p ' + v.s + ', v ' + v.v + ', F ' + v.f + ', q ' + v.q : 'S ' + v.s + ', V ' + v.v + ', F ' + v.f),
@@ -1066,8 +1070,8 @@
           answer: T('t.break-even-sales.efbcc4', 'Break-even sales', '損益分岐点売上高') + ' ' + eqv(rsD(bepS)) + (bepQ ? ' (' + rsD(bepQ) + ')' : '') };
       } },
     { k: 'dep', label: T('t.depreciation.599edd', 'Depreciation', '減価償却'),
-      fields: [['c', T('t.cost.64ae43', 'Cost', '取得価額'), '1000000', {}], ['n', T('t.useful-life-years.b18fca', 'Useful life (years)', '耐用年数（年）'), '5', { mode: 'numeric' }], ['sal', T('t.salvage-value.1fcf38', 'Salvage value', '残存価額'), '0', {}],
-        ['m', T('t.method.883069', 'Method', '方法'), 'sl', { pick: [['sl', T('t.straight-line.92fc94', 'Straight-line', '定額法')], ['db', T('t.declining-balance.b51567', 'Declining balance', '定率法')]] }], ['r', T('t.rate-declining-empty-2-life.d2632d', 'Rate (declining; empty: 2 ÷ life)', '償却率（定率法、空なら 2 ÷ 耐用年数）'), '', {}]],
+      fields: [['c', T('t.cost.64ae43', 'Cost', '取得価額'), '1000000', { keys: 'dec' }], ['n', T('t.useful-life-years.b18fca', 'Useful life (years)', '耐用年数（年）'), '5', { mode: 'numeric', keys: 'count' }], ['sal', T('t.salvage-value.1fcf38', 'Salvage value', '残存価額'), '0', { keys: 'dec' }],
+        ['m', T('t.method.883069', 'Method', '方法'), 'sl', { pick: [['sl', T('t.straight-line.92fc94', 'Straight-line', '定額法')], ['db', T('t.declining-balance.b51567', 'Declining balance', '定率法')]] }], ['r', T('t.rate-declining-empty-2-life.d2632d', 'Rate (declining; empty: 2 ÷ life)', '償却率（定率法、空なら 2 ÷ 耐用年数）'), '', { keys: 'percent' }]],
       ex: [[T('t.straight-line.92fc94', 'Straight-line', '定額法'), { c: '1000000', n: '5', sal: '0', m: 'sl', r: '' }], [T('t.declining-0-4.1a8e56', 'Declining 0.4', '定率法 0.4'), { c: '1000000', n: '5', sal: '0', m: 'db', r: '0.4' }], [T('t.with-salvage.2beb2d', 'With salvage', '残存価額あり'), { c: '600000', n: '4', sal: '60000', m: 'sl', r: '' }]],
       hint: T('t.straight-line-cost-salvage.53c29c', 'Straight-line: (cost − salvage) ÷ life each year. Declining balance: the book value at the start of the year × the rate (here 2 ÷ life unless given), the last year down to the salvage value. The Japanese tax rules of the 200% method (the guaranteed rate, the revised rate, 1 yen kept) are not followed here.', '定額法：毎年 (取得価額 − 残存価額) ÷ 耐用年数。定率法：期首の帳簿価額 × 償却率（指定がなければ 2 ÷ 耐用年数）、最後の年は残存価額まで。日本の税法の 200% 定率法の決まり（保証率、改定償却率、1 円を残す）はここでは扱いません。'),
       input: (v) => v.c + ', ' + v.n + ' y, ' + v.m,
@@ -1098,7 +1102,7 @@
           answer: (v.m === 'sl' ? T('t.straight-line.92fc94', 'Straight-line', '定額法') : T('t.declining-balance.b51567', 'Declining balance', '定率法')) + ': ' + rows.map((r) => r[2]).join(LJ()), table: { head: [T('t.year.879e32', 'Year', '年'), TC('year', 't.start.952f37', 'Start', '期首'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.end.a2bb9d', 'End', '期末')], rows, title: T('t.depreciation.599edd', 'Depreciation', '減価償却') } };
       } },
     { k: 'npv', label: 'NPV, IRR',
-      fields: [['cf', T('t.cash-flows-from-year-0-the.1d6152', 'Cash flows from year 0 (the investment negative)', '0 年目からのキャッシュフロー（投資は負）'), '-1000 300 400 500 200', {}], ['r', T('t.discount-rate.8880e2', 'Discount rate', '割引率'), '8%', {}]],
+      fields: [['cf', T('t.cash-flows-from-year-0-the.1d6152', 'Cash flows from year 0 (the investment negative)', '0 年目からのキャッシュフロー（投資は負）'), '-1000 300 400 500 200', { keys: 'list' }], ['r', T('t.discount-rate.8880e2', 'Discount rate', '割引率'), '8%', { keys: 'percent' }]],
       ex: [[T('t.project.f6f4da', 'Project', '投資案'), { cf: '-1000 300 400 500 200', r: '8%' }], [T('t.even-flows.cefe5a', 'Even flows', '毎年同じ'), { cf: '-5000 1500 1500 1500 1500', r: '5%' }], [T('t.two-sign-changes.0d422e', 'Two sign changes', '符号が 2 回変わる'), { cf: '-100 230 -132', r: '10%' }]],
       hint: T('t.npv-cf-1-r-invest-when-it-is.85b558', 'NPV = Σ CFₜ ÷ (1 + r)ᵗ: invest when it is positive. IRR: the rate that makes NPV = 0 (found by bisection, checked by the engine’s newtonsolve). Payback period: the time until the cumulative cash flow reaches 0 (within the year in proportion); the discounted one uses the present values.', 'NPV（正味現在価値）= Σ CFₜ ÷ (1 + r)ᵗ：正なら投資する価値があります。IRR（内部収益率）：NPV = 0 になる割引率（二分法で求め、エンジンの newtonsolve で確かめます）。回収期間：累積キャッシュフローが 0 になるまでの期間（年の途中は比例）、割引回収期間は現在価値で。'),
       input: (v) => v.cf + ' @ ' + v.r,
@@ -1133,8 +1137,8 @@
           answer: 'NPV ' + eqv(npvE ? show(npvE.v, npvE.approx) : rsD(npv)) + ' @ ' + pc(num(r), 5) + ', IRR ' + irrT };
       } },
     { k: 'fin', label: T('t.financial-ratios.ef9907', 'Financial ratios', '財務指標'),
-      fields: [['sales', T('t.sales.d0edfb', 'Sales', '売上高'), '50000', {}], ['op', T('t.operating-profit.30fef8', 'Operating profit', '営業利益'), '4000', {}], ['net', T('t.net-income.84c5b8', 'Net income', '当期純利益'), '2400', {}], ['assets', T('t.total-assets.b82abd', 'Total assets', '総資産'), '40000', {}],
-        ['eq', T('t.equity.0786ff', 'Equity', '自己資本'), '16000', {}], ['ca', T('t.current-assets.ad531e', 'Current assets', '流動資産'), '18000', {}], ['cl', T('t.current-liabilities.db753a', 'Current liabilities', '流動負債'), '12000', {}], ['fa', T('t.fixed-assets.289a56', 'Fixed assets', '固定資産'), '22000', {}]],
+      fields: [['sales', T('t.sales.d0edfb', 'Sales', '売上高'), '50000', { keys: 'dec' }], ['op', T('t.operating-profit.30fef8', 'Operating profit', '営業利益'), '4000', { keys: 'dec' }], ['net', T('t.net-income.84c5b8', 'Net income', '当期純利益'), '2400', { keys: 'dec' }], ['assets', T('t.total-assets.b82abd', 'Total assets', '総資産'), '40000', { keys: 'dec' }],
+        ['eq', T('t.equity.0786ff', 'Equity', '自己資本'), '16000', { keys: 'dec' }], ['ca', T('t.current-assets.ad531e', 'Current assets', '流動資産'), '18000', { keys: 'dec' }], ['cl', T('t.current-liabilities.db753a', 'Current liabilities', '流動負債'), '12000', { keys: 'dec' }], ['fa', T('t.fixed-assets.289a56', 'Fixed assets', '固定資産'), '22000', { keys: 'dec' }]],
       ex: [[T('t.a-company.5c3a8e', 'A company', 'ある会社'), { sales: '50000', op: '4000', net: '2400', assets: '40000', eq: '16000', ca: '18000', cl: '12000', fa: '22000' }], [T('t.thin-equity.830401', 'Thin equity', '自己資本が薄い'), { sales: '30000', op: '900', net: '300', assets: '25000', eq: '3000', ca: '8000', cl: '10000', fa: '17000' }]],
       hint: T('t.profitability-operating.d2c436', 'Profitability: operating margin = operating profit ÷ sales, ROA = net income ÷ total assets, ROE = net income ÷ equity. Safety: equity ratio = equity ÷ total assets, current ratio = current assets ÷ current liabilities, fixed ratio = fixed assets ÷ equity. Efficiency: asset turnover = sales ÷ total assets. ROE = margin × turnover × assets ÷ equity.', '収益性：売上高営業利益率 = 営業利益 ÷ 売上高、ROA = 当期純利益 ÷ 総資産、ROE = 当期純利益 ÷ 自己資本。安全性：自己資本比率 = 自己資本 ÷ 総資産、流動比率 = 流動資産 ÷ 流動負債、固定比率 = 固定資産 ÷ 自己資本。効率性：総資産回転率 = 売上高 ÷ 総資産。ROE = 売上高純利益率 × 総資産回転率 × 総資産 ÷ 自己資本。'),
       input: (v) => 'S ' + v.sales + ', NI ' + v.net + ', TA ' + v.assets + ', E ' + v.eq,

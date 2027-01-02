@@ -77,7 +77,7 @@ async function open(browser, o) {
   // CV01
   const s1 = await H.state();
   const l2 = s1.lines[1] ? s1.lines[1].segs.map((x) => x.join(':')).join(' ') : '';
-  check('CV01', 'the phone number: ✓ ✓ ✓ ✗ ✗; 090-1234-5678 in the colours of its 6 parts; a railroad diagram; 6 meanings', s1.lines.map((l) => (l.ok ? '✓' : '✗')).join('') === '✓✓✓✗✗' && l2 === '0:0 1:90 2:- 3:1234 4:- 5:5678' && s1.rr >= 6 && s1.mean.length === 7 && s1.mean[2][1] === 'a digit (0–9), 1 to 4 times' && s1.rrN.indexOf('1 to 4') >= 0 && !s1.msg, { lines: s1.lines.map((l) => l.ok), l2, rr: s1.rr, mean: s1.mean, rrN: s1.rrN });
+  check('CV01', 'the phone number: ✓ ✓ ✓ ✗ ✗; 090-1234-5678 in the colours of its 6 parts; a railroad diagram; 6 meanings', s1.lines.map((l) => (l.ok ? '✓' : '✗')).join('') === '✓✓✓✗✗' && l2 === '0:0 1:90 2:- 3:1234 4:- 5:5678' && s1.rr >= 6 && s1.mean.length === 7 && s1.mean[2][1] === '1 to 4 digits' && s1.rrN.indexOf('1 to 4') >= 0 && !s1.msg, { lines: s1.lines.map((l) => l.ok), l2, rr: s1.rr, mean: s1.mean, rrN: s1.rrN });
   // CV02
   await H.fill({ a: '(a|b)*abb', t: 'aabb\nabab' });
   const n1 = await H.state(), d1 = await H.mode(1), m1 = await H.mode(2), x1 = await H.mode(3);
@@ -138,12 +138,12 @@ async function open(browser, o) {
       for (const pa of s.querySelectorAll('path.it-a-e[data-e]')) { const [a, b] = pa.getAttribute('data-e').split('→'); const L = pa.getTotalLength(); for (let i = 0; i <= 50; i++) { const P = pa.getPointAtLength(L * i / 50); for (const [n, x, y, hw, hh] of qs) if (n !== a && n !== b && inside(P, x, y, hw, hh)) { bad.push(a + '→' + b + ' over ' + n); break; } } }
       const start = s.querySelector('.it-a-start').getAttribute('d'), x0 = Math.min(...qs.map((q) => q[1] - q[3]));
       const zc = d.querySelector('.it-zoom'), sr = s.getBoundingClientRect(), dr = d.getBoundingClientRect();
-      return { n: qs.length, cw: d.clientWidth, sw: d.scrollWidth, svgIn: sr.left >= dr.left - 1 && sr.right <= dr.right + 1, zoom: !!zc && !zc.hidden, page: document.documentElement.scrollWidth, bad: Array.from(new Set(bad)), startLeft: Number(start.match(/L(-?[\d.]+)/)[1]) <= x0 + 0.5 };
+      return { n: qs.length, cw: d.clientWidth, sw: d.scrollWidth, svgIn: sr.left >= dr.left - 1 && sr.right <= dr.right + 1, zoom: !!zc && !zc.hidden, k: Math.round(s.getBoundingClientRect().width / s.viewBox.baseVal.width * 100), moves: getComputedStyle(d).overflowX === 'auto', page: document.documentElement.scrollWidth, bad: Array.from(new Set(bad)), startLeft: Number(start.match(/L(-?[\d.]+)/)[1]) <= x0 + 0.5 };
     }));
   }
   // (the review of 12-06 14:37: a diagram wider than the screen is fitted to its width, with + − ⤢ and two fingers to zoom, instead of
   //  being scrolled sideways as asked at 11:42)
-  check('CV07', 'NFA (fitted to the width of the screen, + − ⤢ shown), DFA and smallest DFA in layers from the left: the start arrow at the left, no arrow through a state, the page not wider', lay7[0].sw <= lay7[0].cw + 1 && lay7[0].svgIn && lay7[0].zoom && lay7.every((l) => l.bad.length === 0 && l.startLeft && l.page <= 360) && lay7[2].n === 4, lay7);
+  check('CV07', 'NFA (85 % or more, moved sideways when wider than the screen, + − ⤢ shown), DFA and smallest DFA in layers from the left: the start arrow at the left, no arrow through a state, the page not wider', lay7[0].k >= 85 && lay7[0].moves && lay7[0].zoom && lay7.every((l) => l.svgIn || l.moves) && lay7.every((l) => l.bad.length === 0 && l.startLeft && l.page <= 360) && lay7[2].n === 4, lay7);
   await V.mode(0);
   // CV08
   await V.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-ex-b'))[1].click(); }); await sleep(900);
@@ -173,7 +173,7 @@ async function open(browser, o) {
   await J.openTool();
   const j = await J.state();
   await J.ctx.close();
-  check('CV11', 'Japanese: 数字 1 文字（0〜9）を 1〜4 回; 1〜4 回 under the loop; the lines ✓ ✓ ✓ ✗ ✗', !!j.mean[2] && j.mean[2][1] === '数字 1 文字（0〜9）を 1〜4 回' && j.rrN.indexOf('1〜4 回') >= 0 && j.lines.map((l) => l.ok).join() === 'true,true,true,false,false', { mean: j.mean.slice(0, 4), rrN: j.rrN });
+  check('CV11', 'Japanese: 数字 1〜4 個 (the words of the screen "Build", 2.6.0); 1〜4 回 under the loop; the lines ✓ ✓ ✓ ✗ ✗', !!j.mean[2] && j.mean[2][1] === '数字 1〜4 個' && j.rrN.indexOf('1〜4 回') >= 0 && j.lines.map((l) => l.ok).join() === 'true,true,true,false,false', { mean: j.mean.slice(0, 4), rrN: j.rrN });
   check('CV--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(`${passed} passed, ${failed} failed`);
