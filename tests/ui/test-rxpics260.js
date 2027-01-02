@@ -15,12 +15,12 @@ const SEEN = () => { const P = Array.from(document.querySelectorAll('.panel.open
   for (const e of P.querySelectorAll('.it-rxb *, .it-rrbox *, .it-mean, table *')) { if (!vis(e) || e.closest('svg')) continue; const c = getComputedStyle(e); if ((c.textOverflow === 'ellipsis' || c.webkitLineClamp !== 'none' && c.webkitLineClamp) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) out.push(['cut by the style', e.className, e.textContent.slice(0, 30)]); }
   return out; };
 (async () => {
-  const br = await chromium.launch();
+  const br = await chromium.launch(), FEW = !!process.env.FEW; // (FEW=1: the empty state only)
   const COMMON = require('../regex/common.cjs').map(([, e]) => e);
   const type = async (p, e) => { await p.evaluate((x) => { const i = document.querySelector('.panel.open .it-multi'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, e); await sleep(420); };
   const look = (p, k) => p.evaluate((n) => document.querySelectorAll('.panel.open .it-look')[n].click(), k).then(() => sleep(350)); // (0: Build, 1: Type)
   const to = (p, t) => p.evaluate((x) => { const c = Array.from(document.querySelectorAll('.panel.open .rxm-pic .chip')).find((b) => b.textContent.includes(x)); if (c && !c.classList.contains('on')) c.click(); return !!c; }, t).then((r) => sleep(200).then(() => r));
-  for (const lang of (process.env.LANGS || 'ja,en').split(',')) {
+  for (const lang of FEW ? [] : (process.env.LANGS || 'ja,en').split(',')) {
     const bad = [], dots = [], other = []; let n = 0;
     for (const [w, list] of [[360, LONG.concat(COMMON)], [320, LONG]]) {
       const H = await open(br, BASE, C, { w, h: 900, lang, pro: true }), p = H.page; await p.evaluate(() => window.QalcLearn.it('regex')); await p.waitForSelector('.panel.open .it-look'); await sleep(400);
@@ -43,7 +43,7 @@ const SEEN = () => { const P = Array.from(document.querySelectorAll('.panel.open
   const E = LONG[1], tap = async (s) => { await p.locator('.panel.open ' + s).first().click({ timeout: 6000 }); await sleep(450); };
   await look(p, 1); await type(p, E); await full('typed'); await type(p, ''); await none('typed, cleared', '');
   await type(p, E); await look(p, 0); await full('built'); await look(p, 1); await type(p, ''); await look(p, 0); await none('cleared, then "Build"', '');
-  await look(p, 1); await type(p, ''); await look(p, 0); await tap('.rxm-way[data-k="ex"]'); await p.locator('.panel.open .rxm-in .it-in').first().fill('AB-0123'); await tap('.rxm-in .btn'); await full('from an example');
+  await look(p, 1); await type(p, ''); await look(p, 0); await p.locator('.panel.open .rxm-in .it-in').first().fill('AB-0123'); await tap('.rxm-in .btn'); await full('from an example');
   for (let j = 0; j < 20 && await p.evaluate(() => { const b = document.querySelector('.panel.open .rxb-undo'); return b && !b.disabled; }); j++) await tap('.rxb-undo'); await none('undone to nothing', '');
   for (const k of ['ask', 'say', 'smp']) { await tap('.rxm-way[data-k="' + k + '"]'); await none('the entrance ' + k); }
   await tap('.rxm-way[data-k="ex"]'); await p.locator('.panel.open .rxm-in .it-in').first().fill('AB'); await tap('.rxm-in .btn'); await full('from AB');

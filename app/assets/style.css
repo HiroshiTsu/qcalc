@@ -4358,6 +4358,9 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .it-rxpaste code { font: 15px ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; overflow-wrap: anywhere; min-width: 0; }
 .rxm-keepb { flex: 1 1 auto; min-width: 0; }
 .rxm-keepb .btn { min-height: 48px; white-space: normal; }
+.rxm-keepb .rxm-lr { flex-wrap: wrap; }
+.rxm-keepb .rxm-lr .it-in { flex: 1 1 10em; }
+.rxm-keepb:has(.it-in) { flex-basis: 100%; }
 .rxm-next { width: 100%; min-height: 56px; white-space: normal; margin-top: 10px; }
 .rxm-made { font-size: 14px; }
 .rxm-qb { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); }

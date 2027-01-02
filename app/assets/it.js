@@ -2413,8 +2413,38 @@
     }
     return out;
   }
+  // ((2.6.0) an expression written over lines, (?x): outside [ ] the spaces and what is after a # mean nothing (Python, PCRE, Java, Perl); the same
+  // without them. Nothing to take out: the text as it is)
+  function rxUnspace(src) {
+    if (!/\(\?\^?[a-zA-Z]*x/.test(src)) return src; // regex-ok: (?x) somewhere
+    const s = Array.from(src), stack = []; let out = '', x = false, gap = false, was = false;
+    // (\1 2 is not \12: (?:) between them)
+    const put = (t) => { if (gap && /\\\d+$/.test(out) && /^\d/.test(t)) out += '(?:)'; gap = false; out += t; };
+    for (let i = 0; i < s.length;) {
+      const c = s[i], rest = () => s.slice(i, i + 24).join('');
+      if (c === '\\') {
+        if (s[i + 1] === 'Q') { let j = i + 2; while (j < s.length && !(s[j] === '\\' && s[j + 1] === 'E')) j++; put(s.slice(i, j + 2).join('')); i = j + 2; continue; }
+        put(x && /[\s#]/.test(s[i + 1] || '') ? s[i + 1] : c + (s[i + 1] || '')); i += 2; continue;
+      }
+      if (c === '[') { let j = i + 1, d = 1; if (s[j] === '^') j++; for (; j < s.length && d; j++) { if (s[j] === '\\') j++; else if (s[j] === '[' && s[j + 1] === ':') { while (j < s.length && !(s[j] === ':' && s[j + 1] === ']')) j++; if (s[j + 1] === ']') j++; } else if (s[j] === '[') d++; else if (s[j] === ']') d--; } put(s.slice(i, j).join('')); i = j; continue; }
+      if (c === '(') {
+        const n = /^\(\?#/.test(rest()) ? s.indexOf(')', i) : -1; if (n > 0) { put(s.slice(i, n + 1).join('')); i = n + 1; continue; }
+        const m = /^\(\?(\^?)([a-zA-Z]*)(?:-([a-zA-Z]*))?([:)])/.exec(rest()); // regex-ok: the letters of (?ix-s: )
+        if (m && /x/.test(m[2] + (m[3] || ''))) {
+          const nx = m[2].includes('x') && !(m[3] || '').includes('x'), on = m[2].replace(/x/g, ''), off = (m[3] || '').replace(/x/g, ''), f = m[1] + on + (off ? '-' + off : ''); was = true;
+          if (m[4] === ':') { stack.push(x); put('(?' + f + ':'); } else if (f) put('(?' + f + ')');
+          x = nx; i += m[0].length; continue;
+        }
+        if (!(m && m[4] === ')')) stack.push(x);
+        else { put(m[0]); i += m[0].length; continue; }
+      } else if (c === ')') { if (stack.length) x = stack.pop(); }
+      else if (x && c === '#') { while (i < s.length && s[i] !== '\n') i++; gap = true; continue; } else if (x && /\s/.test(c)) { gap = true; i++; continue; }
+      put(c); i++;
+    }
+    return was ? out : src;
+  }
   function rxParse(src0) {
-    let src = String(src0).replace(/^[\r\n]+|[\r\n]+$/g, ''); // (a space is a character: only the ends of lines are left out)
+    let src = rxUnspace(String(src0)).replace(/^[\r\n]+|[\r\n]+$/g, ''); // (a space is a character: only the ends of lines are left out)
     if (/\\[QE]/.test(src)) src = rxUnquote(src);
     const s = Array.from(src);
     if (!s.length) throw SetErr('t.type-a-regular-expression.612b3b', 'Type a regular expression', '正規表現を入れてください');
@@ -3635,13 +3665,13 @@
     draw();
     return dia;
   }
-  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, rxLang, rxWhyNot, csAnd, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, csText,
+  window.QIT._.conv = { rxParse, rxUnspace, rxWidth, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, rxLang, rxWhyNot, csAnd, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, csText,
     rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP, rrBox };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
     const x = String(t).replace(/^[\r\n]+|[\r\n]+$/g, '');
     if (!x.trim()) throw SetErr('t.type-a-regular-expression-or.ea2729', 'Type a regular expression or an automaton', '正規表現かオートマトンを入れてください');
-    if (/\n/.test(x) || /^(start|accept|δ|delta)\b/i.test(x) || /^[\p{L}\p{N}_]+\s+\S+\s+[\p{L}\p{N}_]+$/u.test(x) && !/[[\\(){}*+?|.]/.test(x) || /^\S+\s*-\S*->\s*\S+$/.test(x)) return { kind: 'auto', A: autoParse(x) };
+    if (!/^\s*\(\?[a-zA-Z]*x/.test(x) && (/\n/.test(x) || /^(start|accept|δ|delta)\b/i.test(x) || /^[\p{L}\p{N}_]+\s+\S+\s+[\p{L}\p{N}_]+$/u.test(x) && !/[[\\(){}*+?|.]/.test(x) || /^\S+\s*-\S*->\s*\S+$/.test(x))) return { kind: 'auto', A: autoParse(x) };
     return { kind: 'rx', tree: rxParse(x) };
   }
   // two languages over the same classes of characters (an automaton's symbols are then characters)
@@ -3749,7 +3779,7 @@
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), rrBox(tree, parts, p),
-              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)) + (Array.from(t).length <= 8 ? ' rxm-nb' : ''), text: t }), w]), { cls: 'it-mean' })] : []),
+              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)) + (Array.from(t).length <= 7 ? ' rxm-nb' : ''), text: t }), w]), { cls: 'it-mean' })] : []),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);

@@ -132,7 +132,8 @@
     const other = otherWords(s, nums);
     const q = s.q, byTimes = other !== '' || s.k === 'fixed' || s.k === 'words' || s.k === 'range' || s.k === 'group' || s.k === 'or';
     let t;
-    if (other !== '') t = other; else if (s.k === 'or') { t = s.alts.map((l) => (l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(TC('words', 't.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? sideBySide(s.inner, nums) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
+    // (L51: "(nothing yet)" has its own brackets, not two pairs)
+    if (other !== '') t = other; else if (s.k === 'or') { t = s.alts.map((l) => (l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(TC('words', 't.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? TF('t.x.62c02d', '({0})', '（{0}）', sideBySide(s.inner, nums)) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
     if (byTimes && !single(q)) t = s.k === 'words' || s.k === 'or' ? TF('t.x.9aa5bb', '({0}) {1}', '（{0}）を {1}', t, tms(q)) : TF('t.x.b245f5', '{0} {1}', '{0}を {1}', t, tms(q));
     if (maybe(q)) t = TF('t.may-be-missing.767c71', '{0} (may be missing)', '{0}（なくてもよい）', t);
     if (q.poss) t += T('t.not-given-back-once-read.356d97', ' (not given back once read)', '（いったん読んだら戻さない）');
@@ -231,6 +232,7 @@
       msgBox.textContent = '';
       if (from === 'edit' && m) { redo = []; undo.push(snap()); if (undo.length > KEEP) undo.shift(); }
       m = n; open = null; dirty = false;
+      if (n.spaced) { delete n.spaced; note = T('t.the-spaces-and-the-notes-of.233f0b', 'The spaces and the notes (#) of (?x) were taken out: they mean nothing.', '(?x) の空白と # の後の説明は、意味がないので外しました。'); draw(typed ? 'typed' : undefined); api.set(R.write(n)); return true; }
       draw(typed ? 'typed' : undefined);
       return true;
     }
@@ -399,8 +401,8 @@
       const find = api.find();
       for (const o of outs) o.textContent = '';
       // (the one place where what is made of the expression is taken away: cleared, a field not filled in, another way in)
-      if (!m || !m.segs.length || dirty) { easy.blank(); tryIt(); return; }
-      tryIt();
+      if (!m || !m.segs.length || dirty) { easy.blank(); tryNow(); return; }
+      tryNow();
       sayBox.textContent = sentence(m, find); drawExpr();
       easy.update(tree);
       const good = linesOf(inG), bad = linesOf(inN), all = good.concat(bad), cands = R.edges(m, tree);
@@ -465,18 +467,19 @@
     }
     // what is tried: whether it matches and, if not, one reason; where it is found in a text
     // (by the matchers of the page, at once: the RegExp of the page does one job at a time, and this one would stop that of the examples)
+    const TRY = 10000; // (characters of a text tried: matched at once, while it is typed)
     function tryIt() {
-      const t = inT.value; tryOut.textContent = ''; tryOut.className = 'rxm-tried';
+      const t0 = Array.from(inT.value), t = t0.slice(0, TRY).join(''); tryOut.textContent = ''; tryOut.className = 'rxm-tried';
       if (t === '' || dirty || !m || !m.segs.length) return;
       let tree; try { tree = C.rxParse(R.write(m)); } catch (e) { return; }
-      const find = api.find(), BT = tree.js || tree.own ? window.QIT._.rxbt : null, M = BT ? BT.compile(tree) : C.pikeCompile(tree), run = (l, whole, lim) => l.map((x) => (BT ? BT.matches(M, x, whole, lim, 400000) : C.rxMatches(M, x, whole, lim)));
+      const find = api.find(), BT = tree.js || tree.own ? window.QIT._.rxbt : null, M = BT ? BT.compile(tree) : C.pikeCompile(tree), run = (l, whole, lim) => l.map((x) => (BT ? BT.matches(M, x, whole, lim, 6000000) : C.rxMatches(M, x, whole, lim)));
       try {
-        const r = run([t], !find, find ? 50 : 1)[0];
+        const r = run([t], !find, find ? 1000 : 1)[0];
         const cps = Array.from(t), cut = (a, b) => cps.slice(a, b).join(''), put = (ok, x) => { tryOut.className = 'rxm-tried ' + (ok ? 'ok' : 'ng'); tryOut.append(el('span', { class: 'it-rxmark', 'aria-hidden': 'true', text: ok ? '✓' : '✗' }), el('span', { text: x })); };
         if (r.list.length) {
           if (!find) { put(true, T('t.it-matches.18def6', 'It matches.', '合います。')); return; }
-          const line = el('div', { class: 'rxm-hits' }); let at = 0; for (const h of r.list) { if (h.e === h.s) continue; line.append(cut(at, h.s), el('mark', { text: cut(h.s, h.e) })); at = h.e; } line.append(cut(at));
-          put(true, r.list.length === 1 ? T('t.found-in-1-place.a007af', 'Found in 1 place.', '1 か所で見つかりました。') : TF('t.found-in-places.d95208', 'Found in {0} places.', '{0} か所で見つかりました。', r.list.length)); tryOut.append(line); return;
+          const line = el('div', { class: 'rxm-hits' }); let at = 0; for (const h of r.list.slice(0, 200)) { if (h.e === h.s) continue; line.append(cut(at, h.s), el('mark', { text: cut(h.s, h.e) })); at = h.e; } line.append(cut(at));
+          put(true, r.list.length >= 1000 ? TF('t.found-in-places-or-more.13b1a3', 'Found in {0} places or more.', '{0} か所以上で見つかりました。', 1000) : r.list.length === 1 ? T('t.found-in-1-place.a007af', 'Found in 1 place.', '1 か所で見つかりました。') : TF('t.found-in-places.d95208', 'Found in {0} places.', '{0} か所で見つかりました。', r.list.length)); tryOut.append(line); return;
         }
         put(false, (find ? T('t.not-found.171f98', 'Not found: ', '見つかりません：') : T('t.it-does-not-match.3f42b1', 'It does not match: ', '合いません：')) + whyNot(t, find, run));
       } catch (e) { tryOut.textContent = e.steps ? T('t.stopped-this-expression.625ec4', 'Stopped: this expression takes too long on these strings.', '時間がかかるので止めました。この式は、この文字列では手間がかかりすぎます。') : errText(e); }
@@ -493,7 +496,8 @@
       for (const j of [1, 2]) if (l[j] !== t && r[j].list.length) return TF('t.with-it-would-match-capital.cd9f3a', 'with {0} it would match (capital or small letters).', '{0}なら合います（大文字・小文字の違い）。', q(l[j]));
       return stopText(t, find);
     }
-    inT.addEventListener('input', () => { tryIt(); api.save(); });
+    const tryNow = () => { tryIt(); if (Array.from(inT.value).length > TRY) tryOut.append(el('div', { class: 'it-note', text: TF('t.only-the-first-characters.e05a8a', 'Only the first {0} characters are tried.', '始めの {0} 文字だけを試しています。', TRY) })); };
+    inT.addEventListener('input', () => { tryNow(); api.save(); });
     const fromEx = tap('btn rxb-from', T('t.make-the-parts-from-these.4d1840', 'Make the parts from these examples', 'この例から部品を作る'), make);
     for (const i of [inG, inN]) i.addEventListener('input', () => { madeBox.textContent = ''; api.rerun(); });
     const detail = fold(T('t.work-on-the-parts-one-by-one.865d47', 'Work on the parts one by one', '細かく作る'), false, el('div', { class: 'rxb-detail' }, warnBox, el('h3', { class: 'it-h', text: T('t.parts-from-the-start.e4b01d', 'Parts, from the start', '部品（上から順）') }), partBox,

@@ -9,6 +9,7 @@
   const C = window.QIT._.conv, CS = C.CS;
   const BT = window.QIT._.rxbt = {};
   const MOST = 40000; // (instructions)
+  const width = C.rxWidth; // (how long what is looked for behind can be: nothing further back is tried)
   const has = (rs, c) => { let lo = 0, hi = rs.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (c < rs[m][0]) hi = m - 1; else if (c > rs[m][1]) lo = m + 1; else return true; } return false; };
   const isLT = (c) => c === 10 || c === 13 || c === 0x2028 || c === 0x2029;
 
@@ -37,12 +38,12 @@
         case 'eol': put('eol', !!n.m, !!n.z); return;
         case 'wb': put('wb', n.ws, true); return;
         case 'nwb': put('wb', n.ws, false); return;
-        case 'look': { const s = put('look', n.behind, n.neg, 0); node(n.a); put('match'); P[s][3] = P.length; return; }
+        case 'look': { const s = put('look', n.behind, n.neg, 0, n.behind ? width(n.a) : null); node(n.a); put('match'); P[s][3] = P.length; return; }
         case 'atom': { const s = put('atom', 0); node(n.a); put('match'); P[s][1] = P.length; return; }
         case 'bref': put('bref', n.g, n.ci); return;
         case 'call': { const s = put('call', n.g, 0); calls.push(s); return; }
         case 'cond': {
-          const s = put('cond', n.c, 0, 0);
+          const s = put('cond', n.c.look && n.c.look.behind ? Object.assign({}, n.c, { w: width(n.c.look.a) }) : n.c, 0, 0);
           if (n.c.look) { P[s][3] = P.length; node(n.c.look.a); put('match'); }
           P[s][4] = P.length; node(n.a); const j = put('jmp', 0); P[s][2] = P.length; if (n.b) node(n.b); P[j][1] = P.length; return;
         }
@@ -116,7 +117,7 @@
           case 'wb': { const a = pos > 0 && has(I[1], cps[pos - 1]), b = pos < n && has(I[1], cps[pos]); if ((a !== b) === I[2]) pc++; else ok = false; break; }
           case 'look': {
             let r = null;
-            if (I[1]) { for (let q = pos; q >= 0 && !r; q--) r = go(pc + 1, q, caps, pos, null, false); } else r = go(pc + 1, pos, caps, -1, null, false);
+            if (I[1]) { for (let q = pos - I[4][0], lo = Math.max(0, pos - I[4][1]); q >= lo && !r; q--) r = go(pc + 1, q, caps, pos, null, false); } else r = go(pc + 1, pos, caps, -1, null, false);
             if (I[2] ? r : !r) ok = false; else { if (!I[2]) caps = r.caps; pc = I[3]; }
             break;
           }
@@ -134,7 +135,7 @@
           case 'ret': if (rets && rets.g === I[1]) { caps = rets.caps; pc = rets.pc; rets = rets.up; } else pc++; break;
           case 'cond': {
             let yes;
-            if (I[1].look) { const L = I[1].look; let r = null; if (L.behind) { for (let q = pos; q >= 0 && !r; q--) r = go(I[3], q, caps, pos, null, false); } else r = go(I[3], pos, caps, -1, null, false); yes = L.neg ? !r : !!r; if (r && !L.neg) caps = r.caps; } else if (I[1].rec) yes = !!rets && (I[1].g === undefined || rets.g === I[1].g); else yes = caps[2 * I[1].g + 1] >= 0;
+            if (I[1].look) { const L = I[1].look; let r = null; if (L.behind) { const w = I[1].w; for (let q = pos - w[0], lo = Math.max(0, pos - w[1]); q >= lo && !r; q--) r = go(I[3], q, caps, pos, null, false); } else r = go(I[3], pos, caps, -1, null, false); yes = L.neg ? !r : !!r; if (r && !L.neg) caps = r.caps; } else if (I[1].rec) yes = !!rets && (I[1].g === undefined || rets.g === I[1].g); else yes = caps[2 * I[1].g + 1] >= 0;
             pc = yes ? I[4] : I[2];
             break;
           }

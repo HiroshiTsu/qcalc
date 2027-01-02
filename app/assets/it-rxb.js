@@ -376,7 +376,9 @@
   }
   // the model of an expression; throws what the reader of the tool throws
   R.read = function (text) {
-    text = String(text);
+    const t0 = String(text), t1 = C.rxUnspace(t0);
+    if (t1 !== t0) { const m = R.read(t1); m.spaced = true; return m; } // ((?x): read and shown without its spaces and notes, which mean nothing)
+    text = t0;
     const lead = /^[\r\n]*/.exec(text)[0], trail = lead.length === text.length ? '' : /[\r\n]*$/.exec(text)[0];
     const src = text.slice(lead.length, text.length - trail.length), tree = rxParse(src);
     // (\Q…\E is read from another text: the whole is kept)

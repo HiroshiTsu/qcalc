@@ -46,21 +46,27 @@ const SAY = { '[A-Z]{2}-\\d{4}': { de: 'Der ganze Text ist: 2 Großbuchstaben, d
         if (SHOTS) { await p.evaluate(() => { const b = document.querySelector('.panel.open .panel-body'); b.scrollTop = 0; const e = ['.rxm-cd[open] .rxm-qb', '.rxm-cd[open] .rxm-cl', '.rxm-q .rxm-qb', '.rxm-kinds', '.rxm-ask .rxm-qb'].map((x) => b.querySelector(x)).find((x) => x && x.getClientRects().length); if (e && e.getBoundingClientRect().bottom > 740) b.scrollTop = e.getBoundingClientRect().top - 90; }); await p.screenshot({ path: SHOTS + '/' + lang + (o.big ? '-big' : '') + '-' + String(n++).padStart(2, '0') + '-' + what.replace(/\W+/g, '_') + '.png' }); }
       };
       const opened = (sel) => p.evaluate((sel) => { for (const d of document.querySelectorAll('.panel.open ' + sel)) d.open = true; }, sel);
-      const way = async (k) => { if (await q('.rxm-way[data-k="' + k + '"]').count() && !await q('.rxm-way.on[data-k="' + k + '"]').count()) await tap('.rxm-way[data-k="' + k + '"]'); };
-      const sample = async (j) => { await way('smp'); await q('.rxb-samples .it-ex-b').nth(j).click(); await sleep(420); };
+      const way = async (k) => { if (!await q('.rxm-ways[data-way="' + k + '"]').count() && await q('.rxm-way[data-k="' + k + '"]').count()) await tap('.rxm-way[data-k="' + k + '"]'); };
+      const sample = async (j) => { await way('smp'); try { await q('.rxb-samples .it-ex-b').nth(j).click({ timeout: 8000 }); } catch (e) { await p.screenshot({ path: '/tmp/stuck.png' }); console.log(C.errors); throw e; } await sleep(420); };
       const box = async (j) => { const b = q('.rxm-boxes > .rxm-row > .rxm-box'); if (await b.count()) { await (j < 0 ? b.last() : b.nth(j)).click(); await sleep(150); } };
       await look('empty'); for (const k of ['ask', 'say', 'smp', 'ex']) { await way(k); await sleep(100); await look('way ' + k); }
       await way('smp'); const many = await q('.rxb-samples .it-ex-b').count();
       for (let j = 0; j < many; j += o.big ? many - 1 : 1) { // (at 200 %: the first and the last, as the other screens below are the wider ones)
         await sample(j); await look('sample ' + j); await box(0); await look('sample ' + j + ' box'); }
       // the kinds, the plain ones and the others, each with its questions
-      await sample(0); await way('ask'); await tap('.rxm-next, .panel.open .rxm-first'); await look('kinds'); await opened('.rxm-kinds details'); await sleep(100); await look('more kinds');
+      await sample(0); await way('ask'); await tap('.rxm-next'); await look('kinds'); await opened('.rxm-kinds details'); await sleep(100); await look('more kinds');
       const ks = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .rxm-kinds [data-k]')).map((x) => x.dataset.k));
-      for (const k of o.big ? ks.filter((x) => /^(?:range|date|code|flags|place|set)$/.test(x)) : ks) { const kind = q('.rxm-kinds [data-k="' + k + '"]'); if (!await kind.count()) { await way('ask'); if (await q('.rxm-next, .panel.open .rxm-first').count()) await tap('.rxm-next, .panel.open .rxm-first'); } await opened('.rxm-kinds details'); if (!await kind.count()) continue; await kind.first().click({ timeout: 6000 }); await sleep(320); await opened('.rxm-q details'); await sleep(60); await look('kind ' + k); await sample(0); await way('ask'); if (await q('.rxm-next, .panel.open .rxm-first').count()) await tap('.rxm-next, .panel.open .rxm-first'); }
+      for (const k of o.big ? ks.filter((x) => /^(?:range|date|code|flags|place|set)$/.test(x)) : ks) { const kind = q('.rxm-kinds [data-k="' + k + '"]'); if (!await kind.count()) { await way('ask'); if (await q('.rxm-next').count()) await tap('.rxm-next'); } await opened('.rxm-kinds details'); if (!await kind.count()) continue; await kind.first().click({ timeout: 6000 }); await sleep(320); await opened('.rxm-q details'); await sleep(60); await look('kind ' + k); await sample(0); await way('ask'); if (await q('.rxm-next').count()) await tap('.rxm-next'); }
       // the conditions
-      await sample(2); await q('.rxm-cd > summary').click(); await sleep(100); await look('conditions');
-      const cs = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .rxm-cl [data-k]')).map((x) => x.dataset.k).filter((k) => !/^(?:ci|lines|word)$/.test(k)));
-      for (const k of cs) { for (let n = 0; n < 4 && !await q('.rxm-cl .on[data-k="' + k + '"]').count(); n++) { await q('.rxm-cl [data-k="' + k + '"]').click(); await sleep(120); } if (!await q('.rxm-cl .on[data-k="' + k + '"]').count()) cut.push(['not opened', k]); await look('condition ' + k); }
+      await sleep(500); await sample(2); await q('.rxm-cd > summary').click(); await sleep(100); await look('conditions');
+      // (in four, one open at a time: REVIEW-2)
+      for (const g of await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .rxm-cgb')).map((x) => x.dataset.g))) {
+        if (!await q('.rxm-cgb.on[data-g="' + g + '"]').count()) await q('.rxm-cgb[data-g="' + g + '"]').click(); await sleep(120); await look('conditions ' + g);
+        const cs = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .rxm-cl [data-k]')).map((x) => x.dataset.k).filter((k) => !/^(?:ci|lines|word)$/.test(k)));
+        for (const k of cs) { for (let n = 0; n < 4 && !await q('.rxm-cl .on[data-k="' + k + '"]').count(); n++) { await q('.rxm-cl [data-k="' + k + '"]').click(); await sleep(120); } if (!await q('.rxm-cl .on[data-k="' + k + '"]').count()) cut.push(['not opened', k]); await look('condition ' + k); }
+      }
+      // kept with a name; a text tried (L51: the name went outside at 200 %)
+      await tap('.rxm-keep'); await look('a name'); await q('.rxm-keepb .it-in').fill('ABC'); await tap('.rxm-keepgo'); await sleep(300); await look('kept'); await q('.rxm-try .it-in').fill('x'); await sleep(200); await look('tried');
       // what is asked; an example that should not match; the parts one by one
       await sample(0); await way('ex'); await q('.rxm-in .it-in').first().fill('ID-07'); await tap('.rxm-in .btn'); await sleep(450); await look('asked'); if (await q('.rxm-nokn').count()) { await tap('.rxm-nokn'); await sleep(400); await look('asked 2'); } if (await q('.rxm-ng').count()) { await tap('.rxm-ng'); await sleep(420); await look('a no'); }
       await opened('.it-rxb details'); await sleep(300); await look('parts, all open');

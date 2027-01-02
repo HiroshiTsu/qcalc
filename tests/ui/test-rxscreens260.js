@@ -6,6 +6,9 @@
 //   RS05 the examples of the person apart from those made by QCalc; forms by their names
 //   RS06 "Type", the whole string: the text to paste
 //   RS07 the expressions kept with a name go into the data file and come back on another phone
+//   RS08 (LEFT L51) "(nothing yet)" in one pair of brackets; the samples of a sign by the language; no two buttons of a list of the same name; the
+//        name to keep by at 200 % in ten languages
+//   RS09 a long text tried: its true count, and what is not tried is said; an expression written over lines (?x) without its spaces
 // Usage: node test-rxscreens260.js <url>
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
@@ -110,6 +113,28 @@ const BASE = ARGS.base(8787), C = counter(), check = C.check, ONLY = (process.en
     await q.evaluate(() => { const b = document.querySelector('.backup-go, [data-backup-go]'); if (b) b.click(); }); await sleep(2500);
     const now = await q.evaluate(keys).catch(async () => { await sleep(2500); return q.evaluate(keys); }); if (!was || now !== was) bad.push({ size: text.length, was, now, seen });
     check('RS07', 'kept with a name: into the data file, and back on another phone', !bad.length, bad); await X.close(); await Y.close();
+  }
+  if (want('RS08')) {
+    const bad = [], signs = {};
+    for (const lang of ['ja', 'en', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']) {
+      const X = await start({ lang, big: true, h: 780 }), p = X.p; await X.type(''); await X.tap('.rxm-way[data-k="ask"]');
+      const twice = () => p.evaluate(() => { const out = []; for (const b of document.querySelectorAll('.panel.open .it-ex')) { const k = Array.from(b.querySelectorAll(':scope > [data-k], :scope > details [data-k]')).map((x) => x.dataset.k); out.push(...k.filter((x, j) => x && k.indexOf(x) !== j)); } return out; });
+      let t = await twice(); if (t.length) bad.push([lang, 'twice', t]);
+      await X.tap('.rxm-kinds [data-k="between"]'); signs[lang] = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .rxm-cd .it-in')).slice(0, 2).map((i) => i.placeholder).join(''));
+      await X.type('[A-Z]{2}\\d{4}'); await X.tap('.rxm-keep'); const out = () => p.evaluate(() => { const W = document.documentElement.clientWidth; return Array.from(document.querySelectorAll('.panel.open .rxm-cprow, .panel.open .rxm-cprow *')).filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1); }).map((e) => e.className + ' ' + e.textContent.slice(0, 30)); });
+      let o = await out(); if (o.length) bad.push([lang, 'a name', o]); await p.locator('.panel.open .rxm-keepb .it-in').fill('A'); await X.tap('.rxm-keepgo'); o = await out(); if (o.length) bad.push([lang, 'kept', o]);
+      if (lang === 'ja' || lang === 'en') { await X.type(''); await X.tap('.rxm-way[data-k="ask"]'); await X.tap('.rxm-kinds [data-k="group"]'); const all = await p.evaluate(() => document.querySelector('.panel.open .it-rxb').textContent); if (/（（|\(\(/.test(all) || !/（まだ空）|\(nothing yet\)/.test(all)) bad.push([lang, 'brackets', (/.{20}(?:（（|\(\().{20}/.exec(all) || [''])[0]]); }
+      await X.close();
+    }
+    if (signs.ja !== '「」' || signs.en !== '“”') bad.push(signs);
+    check('RS08', 'one pair of brackets, signs of the language, no button twice, the name to keep by at 200 %', !bad.length, bad.slice(0, 8));
+  }
+  if (want('RS09')) {
+    const X = await start(), bad = []; await X.type('\\d+'); await X.find(true);
+    let r = await X.attempt('12 a '.repeat(300)); if (!r.ok || !/300 か所で/.test(r.t)) bad.push(['300', r.t.slice(0, 60)]); r = await X.attempt('1 '.repeat(8000)); if (!r.ok || !/1000 か所以上/.test(r.t) || !/始めの 10000 文字/.test(r.t)) bad.push(['long', r.t.slice(0, 60), r.t.slice(-40)]);
+    await X.type('(?<=¥)\\d+'); await X.find(true); r = await X.attempt('a'.repeat(9000) + '¥120'); if (!r.ok || r.marks.join() !== '120') bad.push(['look-behind, long', r.t.slice(0, 80)]);
+    await X.type('(?x) \\d{3}  # area\n - \\d{4}'); const v = await X.p.evaluate(() => [document.querySelector('.panel.open .it-multi').value, document.querySelector('.panel.open .rxb-note').textContent, document.querySelectorAll('.panel.open .rxm-box').length]); if (v[0] !== '\\d{3}-\\d{4}' || !/意味がないので外しました/.test(v[1]) || v[2] !== 3) bad.push(['(?x)', v]);
+    check('RS09', 'a long text tried, and an expression written over lines', !bad.length, bad); await X.close();
   }
   check('RS--', 'no page errors', !C.errors.length, C.errors);
   await br.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
