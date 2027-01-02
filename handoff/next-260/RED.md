@@ -14,8 +14,8 @@
 | E4 → 済み（01eab21b4） | 実装3 | tests/ui/test-acstop260.js の AS06 | 表を途中で止めた後の行が空（手元で 2 回とも） |
 | E5 | 実装4 | review7-stats-input（A10 の 4 つ）、history-review-220（IH-6）、k4-waits（W5・W6）、chatgpt-review-221（A10） | 合計の判定が、エンジンに 1 回でなく 3〜6 回聞く（行ごとにも聞く）。**単位の同じ行だけの時は 1 回で済ませる**のがよい。合わない時だけ、行ごとに |
 | E6 | 実装4 | codec-tools（backup の 5 つ） | バックアップの中身が前と違う（履歴の行に足した物か）。前の版で読めるかも確かめる |
-| E7 | 実装5 | price-split（406 の違い） | 「1 円未満は切り捨て」の言葉が増えた。理由を付けて承認（値が同じ事を数えてから） |
-| E8 | 実装5 | min-checks に test-fieldkinds260 の行 | |
+| E7 → 済み（9b4db9c9f） | 実装5 | price-split（406 の違い） | 「1 円未満は切り捨て」の言葉が増えた。理由を付けて承認（値が同じ事を数えてから） |
+| E8 → 済み（9b4db9c9f） | 実装5 | min-checks に test-fieldkinds260 の行 | |
 | E9 | 実装7 | paste-decimals-231 | 平均取得単価の新しい貼り付け（0445）が、1 つの入口（tableIn）を通っていない。ドイツ語の 1.234,5 などで数が変わらないか |
 | E10 | 実装 | undo-format-221（UF-02）、old-kept-221（qalc.units.typed）、k4-fresh-persist | 新しく保存する物の表と、古い版の物から始める試験 |
 | E11 | 実装8 | ratchet（訳されていない古い文 59 × 8 言語、it.js の caches 68 > 67、testTexts 6 > 5）、one-next8（「{0} boxes」「{0} forms」が 1 の時）、answer-names-221 の LA01（it-rxmake.js 528 の `.map(rowOf)`）、min-checks に test-drawings260・rxbuild260・rxmake260・rxpics260・rxscreens260 | |
