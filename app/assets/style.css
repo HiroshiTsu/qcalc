@@ -545,6 +545,10 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .key.on { background: var(--accent); color: var(--accent-text); }
 .key.pressed { filter: brightness(.88); transform: scale(.97); }
 :root.dark .key.pressed { filter: brightness(1.35); }
+/* ((2.6.0, L73) the blue =: it goes down and darker under the finger, at once, and comes back slowly enough to be seen after a short tap. With less motion asked for, the color alone) */
+.key.eq, .kb-eq { transition: transform .18s ease-out, filter .18s ease-out, box-shadow .18s ease-out; }
+:root:root :is(.key.eq, .kb-eq).pressed { transition: none; filter: brightness(.8); transform: translateY(2px) scale(.95); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .35); }
+@media (prefers-reduced-motion: reduce) { .key.eq, .kb-eq { transition: none; } :root:root :is(.key.eq, .kb-eq).pressed { transform: none; } }
 .key small { font-size: .75em; }
 /* typing with the phone keyboard: hide the on-screen keypad (the toolbar stays for switching back) */
 .kbd .grid, .kbd .pages { display: none; }
