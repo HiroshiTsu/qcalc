@@ -321,6 +321,7 @@
     'det': 'Determinant', 'Aᵀ': 'Transpose', 'A⁻¹': 'Inverse matrix', '▦': 'Open the matrix form', 'a/b': 'Fraction (boxes for the numerator and the denominator)'
   };
 
+  /* ((2.3.1, D-196) back to 123 after a key that opens a bracket: the digits come next) */ const backToDigits = () => !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches;
   function makeKey(def, inToolbar) {
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
@@ -357,7 +358,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && backToDigits() && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null), o.wait);
@@ -581,7 +582,7 @@
     renderPage();
     updateToolbar();
   }
-  function renderPage() { if (QC.offers) QC.offers.update();
+  function renderPage() { QC.offers.update();
     const fill = (g, pg) => {
       g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === (pg === 'easy' ? 'num' : pg)) || [])[2] || ''); // ((2.3.0, NG-637) the keys of Simple and Conversion are figures too)
       g.textContent = '';
@@ -941,14 +942,14 @@
     b.addEventListener('click', () => { if (QC.steps.step(b === undoEl)) vibrate(); });
   }
   // ((2.6.0, D-276) the row over the field, qc-offers.js: what it asks of the page, and what its buttons do that is more than a text put in)
-  const offersWords = () => { const say = (face, more) => ({ face, say: more || face, note: '' }), two = tr('t.square.82810c', 'Square', '2 乗'); return {
+  const offersWords = () => { const say = (face, more) => ({ face, say: more || face, note: '' }), two = KEY_NAMES['x²']; return {
     row: tr('t.buttons-for-what-is-being.9d7a83', 'Buttons for what is being typed', '打っている式に合わせたボタン'), back: tr('t.back-to-the-digits.712b87', 'Back to the digits', '数のキーに戻る'), other: tr('t.other-units.65a0e8', 'Other units', 'ほかの単位'),
     units: say(tr('t.unit.390b13', 'Unit…', '単位…'), tr('t.choose-a-unit.57dcff', 'Choose a unit', '単位を選ぶ')), solve: say(tr('t.solve.67b772', 'Solve', '解く')), graph: say(tr('t.graph.9a7405', 'Graph', 'グラフ')), factor: say(tr('t.factorize.e2f2cd', 'Factorize', '因数分解')), more: say(tr('t.one-more-equation.28db77', 'One more equation', 'もう 1 つの式')),
-    eq: { face: '=', say: tr('t.equals-sign-of-an-equation.4c47c3', 'Equals sign of an equation', '方程式の等号'), note: tr('t.equation.eba01c', 'equation', '方程式') }, p2: { say: two, note: two }, p3: { say: tr('t.cube.90ccc9', 'Cube', '3 乗'), note: tr('t.cube.90ccc9', 'Cube', '3 乗') }, 'p-1': { say: tr('t.reciprocal.2c5c4d', 'Reciprocal', '逆数'), note: tr('t.reciprocal.2c5c4d', 'Reciprocal', '逆数') }, 'p1/2': { say: tr('t.square-root.47a327', 'Square root', '平方根'), note: '' }, sq: { say: two, note: '' },
-    ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round.ec7b59', 'Round', '四捨五入'), note: JA ? '四捨五入' : '' },
+    eq: { face: '=', say: tr('t.equals-sign-of-an-equation.4c47c3', 'Equals sign of an equation', '方程式の等号'), note: tr('t.equation.eba01c', 'equation', '方程式') }, p2: { say: two, note: two }, p3: { say: tr('t.third-power.40059e', 'Third power', '3 乗'), note: tr('t.third-power.40059e', 'Third power', '3 乗') }, 'p-1': { say: KEY_NAMES['x⁻¹'], note: KEY_NAMES['x⁻¹'] }, 'p1/2': { say: KEY_NAMES['√'], note: '' }, sq: { say: two, note: '' },
+    ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round-to-a-whole-number.0c4c40', 'Round to a whole number', '四捨五入'), note: JA ? '四捨五入' : '' },
     groups: { length: tr('t.length.3bade3', 'Length', '長さ'), mass: tr('t.weight.69c0b8', 'Weight', '重さ'), time: tr('t.time.6c82e6', 'Time', '時間'), area: tr('t.area.2745de', 'Area', '面積'), volume: tr('t.volume.3b18e8', 'Volume', '体積'), speed: tr('t.speed.2d2cb0', 'Speed', '速さ'), data: tr('t.data.e5e429', 'Data', 'データ'), electric: tr('t.electricity.925cf7', 'Electricity', '電気') } }; };
   const POWER = { p2: ['2', '2'], p3: ['3', '3'], 'p-1': ['−1', '-1'], 'p1/2': ['1/2', '\\frac12'] };
-  if (QC.offers) QC.offers.io = { el, vibrate, press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (S.key_back !== false && !dualKeys) setPage('num'); },
+  QC.offers.io = { el, vibrate, press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (backToDigits()) setPage('num'); },
     recent: () => store.get('qalc.units.typed', []), keepRecent: (l) => store.persist('qalc.units.typed', l), sign: (u) => u.replace('_', ' '), unitName: (u) => QC.num.unitWord(u, document.documentElement.lang),
     // the text on both sides of the caret; null: no row now
     typed: () => {
@@ -960,14 +961,12 @@
     act: (id) => {
       const v = exprEl.value.trim(), now = (t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); targetChanged(); action('eq'); };
       if (POWER[id]) {
-        if (mlOn()) { ML.el.executeCommand(['insert', POWER[id][1]]); ML.el.executeCommand('moveAfterParent'); mlChanged(); return; }
-        const a = exprEl.value.slice(0, exprEl.selectionStart), rest = exprEl.value.slice(exprEl.selectionEnd), box = a.endsWith('('), t = box ? POWER[id][0] + ')' : /^\d$/.test(POWER[id][0]) ? POWER[id][0] : '(' + POWER[id][0] + ')';
+        if (mlOn()) { ML.el.executeCommand(['insert', POWER[id][1]]); ML.el.executeCommand('moveAfterParent'); mlChanged(); return; } const a = exprEl.value.slice(0, exprEl.selectionStart), rest = exprEl.value.slice(exprEl.selectionEnd), box = a.endsWith('('), t = box ? POWER[id][0] + ')' : /^\d$/.test(POWER[id][0]) ? POWER[id][0] : '(' + POWER[id][0] + ')';
         insert(t, 0); if (box && rest.startsWith(')')) { const p = exprEl.selectionStart; exprEl.value = exprEl.value.slice(0, p) + exprEl.value.slice(p + 1); exprEl.setSelectionRange(p, p); targetChanged(); }
       } else if (id === 'solve') now(/[=<>≤≥]/.test(v) ? v : v + ' = 0');
-      else if (id === 'factor') now(v + ' to factors');
-      else if (id === 'graph') plotBtnEl.click();
-      else if (id === 'more') { exprEl.value = ''; targetChanged(); openForm('solve', { eqs: [toInternal(v), ''] }); focusBox(CF.boxes.l1); }
-      else if (id === 'other units') pickUnit({ kind: 'Length', now: '' }, (it) => { insert(' ' + it.name, 0); focusExpr(); });
+      else if (id === 'factor') now(v + ' to factors'); else if (id === 'graph') $('#plotbtn').click();
+      else if (id === 'more') { exprEl.value = ''; targetChanged(); openForm('solve', { eqs: [v, ''] }); const box = document.querySelectorAll('.cf-eqs .cf-box')[2]; if (box instanceof HTMLElement) box.focus(); }
+      else if (id === 'other units') openCatalog('units');
     } };
   QC.steps.io = {
     undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
@@ -1010,13 +1009,13 @@
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
-  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
+  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, n = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c) ? 1 : QalcCore.typed.slotThere(f.value, s, f.selectionEnd, c); if (n) { const box = f.value[s + n] === '□'; f.setSelectionRange(s + n, s + n + (box ? 1 : 0)); insert.done = null; } return n > 0; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
     if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? (mlOn() && !editTarget ? QC.textbook.afterValue(ML.el, (tex) => toDisplay(Bridge.readTeX(tex, true)), QalcCore.typed.afterValue) : QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart))) : history.length))) { // num-ok: count
       const m = mlOn() && !editTarget ? ML.el : null, z = kept ? { v: '', s: 0, e: 0, tex: '', at: 0 } : { v: f.value, s: f.selectionStart, e: f.selectionEnd, tex: m ? m.getValue('latex') : '', at: m ? m.position : 0 }; insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); if (m) { if (ML.key) Object.assign(ML.key, { tex: z.tex, at: z.at }); } else if (insert.done) Object.assign(insert.done, { was: z.v, s: z.s, e: z.e }); return; } // (one key: ⌫ takes all of it back)
-    if (f === exprEl && QC.offers) QC.offers.after(f, text, isOp);
+    if (f === exprEl) QC.offers.after(f, text, isOp);
     { const at = kept && f === exprEl ? '' : mlOn() && f === exprEl && !editTarget ? (ML.el.position === ML.el.lastOffset ? f.value : '') : f.selectionStart === f.selectionEnd ? f.value.slice(0, f.selectionStart) : '', c = QalcCore.typed.chosenFrom(at, text); if (c) { text = c; back = 0; } } // (10 ₙCᵣ 3)
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { exprEl.gen.next(); } // ((A9))
@@ -1058,9 +1057,10 @@
   // make a box □ to fill in, as ÷ held makes a fraction (□)/(□): the field stays one line of text, and the notation above it shows
   // the boxes, the caret and the box it is in (updateMathView). xʸ after a number, a name or ")" makes its exponent; with nothing
   // before it, a box for the base too; with a part of the expression selected, that part in brackets is the base)
+  const naturalNow = () => !!S.natural && !boxed() && !mlOn();
   const OPERAND_END = /[\p{L}\p{N}_)\]²³¹⁰⁴⁵⁶⁷⁸⁹!%°′□π∞"]$/u;
   function naturalKey(label) {
-    if (!S.natural || boxed() || mlOn()) return null;
+    if (!naturalNow()) return null;
     switch (label) {
       case 'xʸ': {
         const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
@@ -1079,7 +1079,7 @@
   // ((1.20.0) ◀ ▶ in the natural display: from one place of the notation to the next (QMath.stops), a □ selected as a whole; the
   // brackets and "/" drawn as a fraction are stepped over at once ("(1)/(|2)" after "(1|)/(2)"). false: the arrows as before)
   function naturalMove(dir) {
-    if (!S.natural || boxed() || mlOn() || !window.QMath || !QMath.stops) return false;
+    if (!naturalNow() || !window.QMath || !QMath.stops) return false;
     const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
     if (s !== e && v.slice(s, e) !== '□') return false;
     const st = QMath.stops(v);
@@ -1124,7 +1124,7 @@
       entryEl.querySelector('.parsed-row').after(mf); // (in the page first: MathLive's options need a math-field that is mounted)
       mf.mathVirtualKeyboardPolicy = 'manual';
       mf.menuItems = [];
-      mf.addEventListener('input', () => { if (!ML.typed || ML.typed !== exprEl.value || mf.getValue('latex') !== ML.seen) mlChanged(); }); // (what was typed as a text stays as typed: MathLive says a word composed again, later; NG-663)
+      { let d = null; mf.addEventListener('pointerdown', (e) => { d = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; }, true); mf.addEventListener('pointerup', (e) => { const was = d; d = null; if (was && !kept && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 10) { QC.offers.tapMath(mf, e.clientX, e.clientY); updateNextBox(); } }); } mf.addEventListener('input', () => { if (!ML.typed || ML.typed !== exprEl.value || mf.getValue('latex') !== ML.seen) mlChanged(); }); // (what was typed as a text stays as typed: MathLive says a word composed again, later; NG-663)
       mlKeyboard(mf);
       // (a tap on the field under it puts the caret in the math-field)
       exprEl.addEventListener('focus', mlTakeFocus);
@@ -1195,7 +1195,7 @@
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
     if (text === '(' && !kept && !ML.el.selectionIsCollapsed && !/placeholder/.test(ML.el.getValue(ML.el.selection, 'latex'))) { text = '()'; back = 1; }
-    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
+    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); if (!kept) { QC.offers.afterMath(ML.el, text, isOp); if (QC.textbook.nextSlot(ML.el, text)) return; } let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
     const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', over = text === FRACTION && ML.el.selectionIsCollapsed && /[\d)!}]\s*$/.test(ML.el.getValue(0, ML.el.position, 'latex')), tex = on ? null : over ? '\\frac{#@}{#?}' : QC.textbook.tex(text, back, mlDrawn, commaMode);
@@ -1310,7 +1310,7 @@
   let kbdMinH = 0, kbdW = 0;
   function toggleKeyboard(force) {
     const text = force !== undefined ? force : exprEl.inputMode !== 'text';
-    exprEl.inputMode = text ? 'text' : 'none';
+    exprEl.inputMode = text ? 'text' : 'none'; QC.offers.update();
     for (const b of formBoxes()) b.inputMode = exprEl.inputMode; // the boxes of an open calculus form too
     if (histEdit && histEdit.cell) histEdit.cell.inputMode = exprEl.inputMode; // (1.16.2, E2: and the box of the line)
     document.body.classList.toggle('kbd', text);
@@ -1417,7 +1417,7 @@
   // (no click then))
   exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)
   // the caret was put somewhere else by touching the field
-  exprEl.addEventListener('click', () => { const p = exprEl.selectionStart, v = exprEl.value, n = QC.offers && !kept && !mlOn() && p < v.length ? QC.offers.chosen(v, p, p, exprEl.selectionEnd) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); updateSuggest(false); updateNextBox(); }); // ((2.6.0, D-276) the number that was tapped, all of it; not at the end of the line, where one goes on typing)
+  exprEl.addEventListener('click', (e) => { if (!kept && !mlOn()) QC.offers.tapLine(exprEl, e.clientX); updateSuggest(false); updateNextBox(); }); // ((2.6.0, D-276) the number that was tapped, all of it; not behind the end of the line, where one goes on typing)
 
   // (1.16.2, R2, the review of 11-24 21:43) a long expression gets smaller, down to 70 % of its size, before it takes more
   // lines (a matrix took three lines at 26 px and pushed the preview away); a shorter one gets its size back. box: the field

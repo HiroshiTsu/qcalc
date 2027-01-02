@@ -381,7 +381,7 @@
     if (!(i >= 0 && j <= v.length && i < j)) return;
     vibrate();
     if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
-    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j, on = e.clientX >= best.r.left - 3 && e.clientX <= best.r.right + 3, n = QC.offers && on ? QC.offers.chosen(v, p, exprEl.selectionStart, exprEl.selectionStart) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); else exprEl.setSelectionRange(p, p); } // ((2.6.0, D-276) a finger on a number: all of it)
+    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j, on = e.clientX >= best.r.left - 3 && e.clientX <= best.r.right + 3, n = on ? QC.offers.chosen(v, p, exprEl.selectionStart, exprEl.selectionStart) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); else exprEl.setSelectionRange(p, p); } // ((2.6.0, D-276) a finger on a number: all of it)
     focusExpr();
     updateMathView(); updateNextBox(); updateSuggest(false);
   });

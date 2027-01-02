@@ -2263,6 +2263,7 @@
     'det': 'Determinant', 'Aᵀ': 'Transpose', 'A⁻¹': 'Inverse matrix', '▦': 'Open the matrix form', 'a/b': 'Fraction (boxes for the numerator and the denominator)'
   };
 
+  /* ((2.3.1, D-196) back to 123 after a key that opens a bracket: the digits come next) */ const backToDigits = () => !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches;
   function makeKey(def, inToolbar) {
     let [label, o] = [def[0], def[1] || {}];
     // a decimal comma (setting "Number format", 1.12.0): the "." key types ",", and "," between
@@ -2299,7 +2300,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && backToDigits() && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null), o.wait);
@@ -2523,7 +2524,7 @@
     renderPage();
     updateToolbar();
   }
-  function renderPage() { if (QC.offers) QC.offers.update();
+  function renderPage() { QC.offers.update();
     const fill = (g, pg) => {
       g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === (pg === 'easy' ? 'num' : pg)) || [])[2] || ''); // ((2.3.0, NG-637) the keys of Simple and Conversion are figures too)
       g.textContent = '';
@@ -2883,14 +2884,14 @@
     b.addEventListener('click', () => { if (QC.steps.step(b === undoEl)) vibrate(); });
   }
   // ((2.6.0, D-276) the row over the field, qc-offers.js: what it asks of the page, and what its buttons do that is more than a text put in)
-  const offersWords = () => { const say = (face, more) => ({ face, say: more || face, note: '' }), two = tr('t.square.82810c', 'Square', '2 乗'); return {
+  const offersWords = () => { const say = (face, more) => ({ face, say: more || face, note: '' }), two = KEY_NAMES['x²']; return {
     row: tr('t.buttons-for-what-is-being.9d7a83', 'Buttons for what is being typed', '打っている式に合わせたボタン'), back: tr('t.back-to-the-digits.712b87', 'Back to the digits', '数のキーに戻る'), other: tr('t.other-units.65a0e8', 'Other units', 'ほかの単位'),
     units: say(tr('t.unit.390b13', 'Unit…', '単位…'), tr('t.choose-a-unit.57dcff', 'Choose a unit', '単位を選ぶ')), solve: say(tr('t.solve.67b772', 'Solve', '解く')), graph: say(tr('t.graph.9a7405', 'Graph', 'グラフ')), factor: say(tr('t.factorize.e2f2cd', 'Factorize', '因数分解')), more: say(tr('t.one-more-equation.28db77', 'One more equation', 'もう 1 つの式')),
-    eq: { face: '=', say: tr('t.equals-sign-of-an-equation.4c47c3', 'Equals sign of an equation', '方程式の等号'), note: tr('t.equation.eba01c', 'equation', '方程式') }, p2: { say: two, note: two }, p3: { say: tr('t.cube.90ccc9', 'Cube', '3 乗'), note: tr('t.cube.90ccc9', 'Cube', '3 乗') }, 'p-1': { say: tr('t.reciprocal.2c5c4d', 'Reciprocal', '逆数'), note: tr('t.reciprocal.2c5c4d', 'Reciprocal', '逆数') }, 'p1/2': { say: tr('t.square-root.47a327', 'Square root', '平方根'), note: '' }, sq: { say: two, note: '' },
-    ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round.ec7b59', 'Round', '四捨五入'), note: JA ? '四捨五入' : '' },
+    eq: { face: '=', say: tr('t.equals-sign-of-an-equation.4c47c3', 'Equals sign of an equation', '方程式の等号'), note: tr('t.equation.eba01c', 'equation', '方程式') }, p2: { say: two, note: two }, p3: { say: tr('t.third-power.40059e', 'Third power', '3 乗'), note: tr('t.third-power.40059e', 'Third power', '3 乗') }, 'p-1': { say: KEY_NAMES['x⁻¹'], note: KEY_NAMES['x⁻¹'] }, 'p1/2': { say: KEY_NAMES['√'], note: '' }, sq: { say: two, note: '' },
+    ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round-to-a-whole-number.0c4c40', 'Round to a whole number', '四捨五入'), note: JA ? '四捨五入' : '' },
     groups: { length: tr('t.length.3bade3', 'Length', '長さ'), mass: tr('t.weight.69c0b8', 'Weight', '重さ'), time: tr('t.time.6c82e6', 'Time', '時間'), area: tr('t.area.2745de', 'Area', '面積'), volume: tr('t.volume.3b18e8', 'Volume', '体積'), speed: tr('t.speed.2d2cb0', 'Speed', '速さ'), data: tr('t.data.e5e429', 'Data', 'データ'), electric: tr('t.electricity.925cf7', 'Electricity', '電気') } }; };
   const POWER = { p2: ['2', '2'], p3: ['3', '3'], 'p-1': ['−1', '-1'], 'p1/2': ['1/2', '\\frac12'] };
-  if (QC.offers) QC.offers.io = { el, vibrate, press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (S.key_back !== false && !dualKeys) setPage('num'); },
+  QC.offers.io = { el, vibrate, press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (backToDigits()) setPage('num'); },
     recent: () => store.get('qalc.units.typed', []), keepRecent: (l) => store.persist('qalc.units.typed', l), sign: (u) => u.replace('_', ' '), unitName: (u) => QC.num.unitWord(u, document.documentElement.lang),
     // the text on both sides of the caret; null: no row now
     typed: () => {
@@ -2902,14 +2903,12 @@
     act: (id) => {
       const v = exprEl.value.trim(), now = (t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); targetChanged(); action('eq'); };
       if (POWER[id]) {
-        if (mlOn()) { ML.el.executeCommand(['insert', POWER[id][1]]); ML.el.executeCommand('moveAfterParent'); mlChanged(); return; }
-        const a = exprEl.value.slice(0, exprEl.selectionStart), rest = exprEl.value.slice(exprEl.selectionEnd), box = a.endsWith('('), t = box ? POWER[id][0] + ')' : /^\d$/.test(POWER[id][0]) ? POWER[id][0] : '(' + POWER[id][0] + ')';
+        if (mlOn()) { ML.el.executeCommand(['insert', POWER[id][1]]); ML.el.executeCommand('moveAfterParent'); mlChanged(); return; } const a = exprEl.value.slice(0, exprEl.selectionStart), rest = exprEl.value.slice(exprEl.selectionEnd), box = a.endsWith('('), t = box ? POWER[id][0] + ')' : /^\d$/.test(POWER[id][0]) ? POWER[id][0] : '(' + POWER[id][0] + ')';
         insert(t, 0); if (box && rest.startsWith(')')) { const p = exprEl.selectionStart; exprEl.value = exprEl.value.slice(0, p) + exprEl.value.slice(p + 1); exprEl.setSelectionRange(p, p); targetChanged(); }
       } else if (id === 'solve') now(/[=<>≤≥]/.test(v) ? v : v + ' = 0');
-      else if (id === 'factor') now(v + ' to factors');
-      else if (id === 'graph') plotBtnEl.click();
-      else if (id === 'more') { exprEl.value = ''; targetChanged(); openForm('solve', { eqs: [toInternal(v), ''] }); focusBox(CF.boxes.l1); }
-      else if (id === 'other units') pickUnit({ kind: 'Length', now: '' }, (it) => { insert(' ' + it.name, 0); focusExpr(); });
+      else if (id === 'factor') now(v + ' to factors'); else if (id === 'graph') $('#plotbtn').click();
+      else if (id === 'more') { exprEl.value = ''; targetChanged(); openForm('solve', { eqs: [v, ''] }); const box = document.querySelectorAll('.cf-eqs .cf-box')[2]; if (box instanceof HTMLElement) box.focus(); }
+      else if (id === 'other units') openCatalog('units');
     } };
   QC.steps.io = {
     undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
@@ -2952,13 +2951,13 @@
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
-  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
+  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, n = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c) ? 1 : QalcCore.typed.slotThere(f.value, s, f.selectionEnd, c); if (n) { const box = f.value[s + n] === '□'; f.setSelectionRange(s + n, s + n + (box ? 1 : 0)); insert.done = null; } return n > 0; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
     if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? (mlOn() && !editTarget ? QC.textbook.afterValue(ML.el, (tex) => toDisplay(Bridge.readTeX(tex, true)), QalcCore.typed.afterValue) : QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart))) : history.length))) { // num-ok: count
       const m = mlOn() && !editTarget ? ML.el : null, z = kept ? { v: '', s: 0, e: 0, tex: '', at: 0 } : { v: f.value, s: f.selectionStart, e: f.selectionEnd, tex: m ? m.getValue('latex') : '', at: m ? m.position : 0 }; insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); if (m) { if (ML.key) Object.assign(ML.key, { tex: z.tex, at: z.at }); } else if (insert.done) Object.assign(insert.done, { was: z.v, s: z.s, e: z.e }); return; } // (one key: ⌫ takes all of it back)
-    if (f === exprEl && QC.offers) QC.offers.after(f, text, isOp);
+    if (f === exprEl) QC.offers.after(f, text, isOp);
     { const at = kept && f === exprEl ? '' : mlOn() && f === exprEl && !editTarget ? (ML.el.position === ML.el.lastOffset ? f.value : '') : f.selectionStart === f.selectionEnd ? f.value.slice(0, f.selectionStart) : '', c = QalcCore.typed.chosenFrom(at, text); if (c) { text = c; back = 0; } } // (10 ₙCᵣ 3)
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { exprEl.gen.next(); } // ((A9))
@@ -3000,9 +2999,10 @@
   // make a box □ to fill in, as ÷ held makes a fraction (□)/(□): the field stays one line of text, and the notation above it shows
   // the boxes, the caret and the box it is in (updateMathView). xʸ after a number, a name or ")" makes its exponent; with nothing
   // before it, a box for the base too; with a part of the expression selected, that part in brackets is the base)
+  const naturalNow = () => !!S.natural && !boxed() && !mlOn();
   const OPERAND_END = /[\p{L}\p{N}_)\]²³¹⁰⁴⁵⁶⁷⁸⁹!%°′□π∞"]$/u;
   function naturalKey(label) {
-    if (!S.natural || boxed() || mlOn()) return null;
+    if (!naturalNow()) return null;
     switch (label) {
       case 'xʸ': {
         const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
@@ -3021,7 +3021,7 @@
   // ((1.20.0) ◀ ▶ in the natural display: from one place of the notation to the next (QMath.stops), a □ selected as a whole; the
   // brackets and "/" drawn as a fraction are stepped over at once ("(1)/(|2)" after "(1|)/(2)"). false: the arrows as before)
   function naturalMove(dir) {
-    if (!S.natural || boxed() || mlOn() || !window.QMath || !QMath.stops) return false;
+    if (!naturalNow() || !window.QMath || !QMath.stops) return false;
     const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
     if (s !== e && v.slice(s, e) !== '□') return false;
     const st = QMath.stops(v);
@@ -3066,7 +3066,7 @@
       entryEl.querySelector('.parsed-row').after(mf); // (in the page first: MathLive's options need a math-field that is mounted)
       mf.mathVirtualKeyboardPolicy = 'manual';
       mf.menuItems = [];
-      mf.addEventListener('input', () => { if (!ML.typed || ML.typed !== exprEl.value || mf.getValue('latex') !== ML.seen) mlChanged(); }); // (what was typed as a text stays as typed: MathLive says a word composed again, later; NG-663)
+      { let d = null; mf.addEventListener('pointerdown', (e) => { d = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; }, true); mf.addEventListener('pointerup', (e) => { const was = d; d = null; if (was && !kept && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 10) { QC.offers.tapMath(mf, e.clientX, e.clientY); updateNextBox(); } }); } mf.addEventListener('input', () => { if (!ML.typed || ML.typed !== exprEl.value || mf.getValue('latex') !== ML.seen) mlChanged(); }); // (what was typed as a text stays as typed: MathLive says a word composed again, later; NG-663)
       mlKeyboard(mf);
       // (a tap on the field under it puts the caret in the math-field)
       exprEl.addEventListener('focus', mlTakeFocus);
@@ -3137,7 +3137,7 @@
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
     if (text === '(' && !kept && !ML.el.selectionIsCollapsed && !/placeholder/.test(ML.el.getValue(ML.el.selection, 'latex'))) { text = '()'; back = 1; }
-    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); let goesOn = false; // (the field changed just now: a line put in its place)
+    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); if (!kept) { QC.offers.afterMath(ML.el, text, isOp); if (QC.textbook.nextSlot(ML.el, text)) return; } let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
     const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', over = text === FRACTION && ML.el.selectionIsCollapsed && /[\d)!}]\s*$/.test(ML.el.getValue(0, ML.el.position, 'latex')), tex = on ? null : over ? '\\frac{#@}{#?}' : QC.textbook.tex(text, back, mlDrawn, commaMode);
@@ -3252,7 +3252,7 @@
   let kbdMinH = 0, kbdW = 0;
   function toggleKeyboard(force) {
     const text = force !== undefined ? force : exprEl.inputMode !== 'text';
-    exprEl.inputMode = text ? 'text' : 'none';
+    exprEl.inputMode = text ? 'text' : 'none'; QC.offers.update();
     for (const b of formBoxes()) b.inputMode = exprEl.inputMode; // the boxes of an open calculus form too
     if (histEdit && histEdit.cell) histEdit.cell.inputMode = exprEl.inputMode; // (1.16.2, E2: and the box of the line)
     document.body.classList.toggle('kbd', text);
@@ -3359,7 +3359,7 @@
   // (no click then))
   exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)
   // the caret was put somewhere else by touching the field
-  exprEl.addEventListener('click', () => { const p = exprEl.selectionStart, v = exprEl.value, n = QC.offers && !kept && !mlOn() && p < v.length ? QC.offers.chosen(v, p, p, exprEl.selectionEnd) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); updateSuggest(false); updateNextBox(); }); // ((2.6.0, D-276) the number that was tapped, all of it; not at the end of the line, where one goes on typing)
+  exprEl.addEventListener('click', (e) => { if (!kept && !mlOn()) QC.offers.tapLine(exprEl, e.clientX); updateSuggest(false); updateNextBox(); }); // ((2.6.0, D-276) the number that was tapped, all of it; not behind the end of the line, where one goes on typing)
 
   // (1.16.2, R2, the review of 11-24 21:43) a long expression gets smaller, down to 70 % of its size, before it takes more
   // lines (a matrix took three lines at 26 px and pushed the preview away); a shorter one gets its size back. box: the field
@@ -3989,7 +3989,7 @@
     if (!(i >= 0 && j <= v.length && i < j)) return;
     vibrate();
     if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
-    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j, on = e.clientX >= best.r.left - 3 && e.clientX <= best.r.right + 3, n = QC.offers && on ? QC.offers.chosen(v, p, exprEl.selectionStart, exprEl.selectionStart) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); else exprEl.setSelectionRange(p, p); } // ((2.6.0, D-276) a finger on a number: all of it)
+    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j, on = e.clientX >= best.r.left - 3 && e.clientX <= best.r.right + 3, n = on ? QC.offers.chosen(v, p, exprEl.selectionStart, exprEl.selectionStart) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); else exprEl.setSelectionRange(p, p); } // ((2.6.0, D-276) a finger on a number: all of it)
     focusExpr();
     updateMathView(); updateNextBox(); updateSuggest(false);
   });
@@ -8346,7 +8346,7 @@
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
   onScreen(0.5, lastNumRoom); // (turned: the words of the button first, then the display (1) moves to its caret in the room that is left; the other way round its end was cut, SS03)
-  function updateNextBox() { if (QC.offers) QC.offers.update(); const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumB.textContent !== n; if (other) lastNumB.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
+  function updateNextBox() { QC.offers.update(); const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumB.textContent !== n; if (other) lastNumB.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -9680,11 +9680,9 @@
     return [];
   }
   function percentStep(h) {
-    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10) return null; // num-ok: count
-    const num = plainNumber(h), t = num ? insertText(h) : ''; if (!t) return null;
-    const e = String(h.expr), cut = e.replace(/\([^()]*\)/g, '').replace(/\([^()]*\)/g, ''), d = QalcCore.numbers.parseDec(num);
-    if (!/^[^÷/]*[÷/][^÷/]*$/.test(cut) || /[%=<>\p{L}×*+−-]/u.test(cut) || !d || !QalcCore.numbers.decIs(d, '<', 10) || !QalcCore.numbers.decIs(d, '>', -10) || QalcCore.numbers.decIs(d, '=', 0)) return null;
-    return { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` };
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
+    return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }
   // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null
   const MONEY_SYM = { '¥': ['JPY', 'CNY'], $: ['USD', 'CAD', 'AUD', 'NZD', 'TWD', 'HKD', 'SGD', 'MXN'], '€': ['EUR'], '£': ['GBP'], '₩': ['KRW'], '₹': ['INR'] };
@@ -19164,10 +19162,10 @@
   // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
   /** @type {null | { ready: () => Promise<void>, there: Promise<void>, words: Promise<boolean>, done: boolean }} */
   // (made by core/tools/split-start.mjs: the names of app-2.js, and those it is given)
-  let openCard = (...a) => LATER.there.then(() => openCard(...a)), pickUnit = (...a) => LATER.there.then(() => pickUnit(...a)), openToolId = (...a) => LATER.there.then(() => openToolId(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openIT = (...a) => LATER.there.then(() => openIT(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
+  let openCard = (...a) => LATER.there.then(() => openCard(...a)), openToolId = (...a) => LATER.there.then(() => openToolId(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openIT = (...a) => LATER.there.then(() => openIT(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
   const LATER = laterScript('app-2.js', () => ({ $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, EK, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSelect, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode,
     get NF() { return NF; }, set NF(v) { NF = v; }, get PRO() { return PRO; }, set PRO(v) { PRO = v; }, get S() { return S; }, set S(v) { S = v; }, get casUsed() { return casUsed; }, set casUsed(v) { casUsed = v; }, get commaMode() { return commaMode; }, set commaMode(v) { commaMode = v; }, get committing() { return committing; }, set committing(v) { committing = v; }, get engineError() { return engineError; }, set engineError(v) { engineError = v; }, get engineName() { return engineName; }, set engineName(v) { engineName = v; }, get engineReady() { return engineReady; }, set engineReady(v) { engineReady = v; }, get histImport() { return histImport; }, set histImport(v) { histImport = v; }, get history() { return history; }, set history(v) { history = v; }, get kept() { return kept; }, set kept(v) { kept = v; }, get ratesTime() { return ratesTime; }, set ratesTime(v) { ratesTime = v; }, get sheetResolve() { return sheetResolve; }, set sheetResolve(v) { sheetResolve = v; }, get statsFmtTo() { return statsFmtTo; }, set statsFmtTo(v) { statsFmtTo = v; },
-    $take(o) { ({ openCard = openCard, pickUnit = pickUnit, openToolId = openToolId, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openIT = openIT, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
+    $take(o) { ({ openCard = openCard, openToolId = openToolId, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openIT = openIT, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
   function laterScript(file, names) {
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)

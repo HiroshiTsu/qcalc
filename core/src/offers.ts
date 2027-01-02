@@ -23,7 +23,7 @@ export const UNIT_PAD: readonly (readonly [string, readonly string[]])[] = Objec
   ['area', ['m²', 'km²', 'cm²', 'mm²', 'ha', 'ft²', 'in²', 'acre']],
   ['volume', ['L', 'mL', 'm³', 'cm³', 'dL', 'gal', 'cup', 'tbsp', 'tsp', 'fl_oz']],
   ['speed', ['km/h', 'm/s', 'mph', 'knot']],
-  ['data', ['GB', 'MB', 'KB', 'TB', 'GiB', 'MiB', 'bit', 'byte', 'Mbit/s', 'Gbit/s', 'MB/s', 'kbit/s']],
+  ['data', ['GB', 'MB', 'kB', 'TB', 'GiB', 'MiB', 'bit', 'byte', 'Mbit/s', 'Gbit/s', 'MB/s', 'kbit/s']],
   ['electric', ['W', 'kW', 'V', 'A', 'mA', 'Ω', 'kΩ', 'F', 'µF', 'Hz', 'kHz', 'MHz', 'GHz', 'kWh', 'J', 'kJ']],
 ]);
 const GROUP = new Map<string, string>(UNIT_PAD.flatMap(([g, l]) => l.map((u) => [u, g] as const)));
@@ -32,7 +32,7 @@ const WITH: { readonly [u: string]: readonly string[] } = { ft: ['in'], in: ['ft
 const INTO: { readonly [u: string]: readonly string[] } = {
   ft: ['cm', 'm'], in: ['cm', 'mm'], yd: ['m'], mi: ['km'], nmi: ['km'], m: ['ft', 'cm'], cm: ['in', 'm'], mm: ['in', 'cm'], km: ['mi', 'm'], lb: ['kg'], oz: ['g'], kg: ['lb', 'g'], g: ['oz', 'kg'], h: ['min', 's'], min: ['h', 's'], s: ['min', 'h'], d: ['h'],
   'ft²': ['m²'], 'm²': ['ft²'], ha: ['m²'], acre: ['m²', 'ha'], L: ['gal', 'mL'], mL: ['fl_oz', 'L'], gal: ['L'], cup: ['mL'], tbsp: ['mL'], tsp: ['mL'], fl_oz: ['mL'], 'km/h': ['m/s', 'mph'], 'm/s': ['km/h'], mph: ['km/h'], knot: ['km/h'],
-  GB: ['GiB', 'MB'], MB: ['MiB', 'GB'], GiB: ['GB'], MiB: ['MB'], TB: ['GB'], KB: ['MB'], 'Mbit/s': ['MB/s'], 'MB/s': ['Mbit/s'], 'Gbit/s': ['MB/s'], kWh: ['kJ'], kJ: ['kWh'], J: ['kWh']
+  GB: ['GiB', 'MB'], MB: ['MiB', 'GB'], GiB: ['GB'], MiB: ['MB'], TB: ['GB'], kB: ['MB'], 'Mbit/s': ['MB/s'], 'MB/s': ['Mbit/s'], 'Gbit/s': ['MB/s'], kWh: ['kJ'], kJ: ['kWh'], J: ['kWh']
 };
 const SIGNS = [...GROUP.keys()].sort((a, b) => b.length - a.length);
 // (a unit put in has a space after it: a 3 typed next to ft is ft³, and 5 ft 3 in was 141 L without a word)
@@ -52,7 +52,7 @@ function unitsIn(t: string): string[] {
   return out;
 }
 // a letter that stands for a value: x, y, z, or \t. Not one inside a word or a function (max, exp)
-const LETTER = /(?<![\p{L}\p{N}_\\"])(?:[xyz]|\\\p{L})(?![\p{L}_"])/u;
+const LETTER = /(?<![\p{L}_\\"#])(?:[xyz]|\\\p{L})(?![\p{L}\d_"])/u, HEX = /(?<![\d.])0x[\da-f]*/gi;
 const put = (id: string, face: string, ins: string, on: boolean, o: { back?: number; op?: boolean } = {}): Offer => ({ id, face, ins, on, ...o });
 const act = (id: string, face: string, on: boolean): Offer => ({ id, face, on });
 
@@ -67,7 +67,7 @@ export function offers(t: Typed): Offers {
       put('gcd', 'gcd', 'gcd(, )', true, { back: 3 }), put('lcm', 'lcm', 'lcm(, )', true, { back: 3 }), put('round', 'round', 'round()', true, { back: 1 }), put('floor', '⌊x⌋', 'floor()', true, { back: 1 }), put('ceil', '⌈x⌉', 'ceil()', true, { back: 1 })] };
   }
   const all = before + t.after;
-  if (LETTER.test(all) && !/["{]/.test(all)) {
+  if (LETTER.test(all.replace(HEX, '0')) && !/["{]/.test(all)) {
     const value = VALUE.test(tail), eq = /=/.test(all), whole = value && !t.after.trim();
     return { set: 'letters', list: [put('sq', 'x²', '^2', value, { op: true }), put('y', 'y', 'y', true), put('eq', '=', ' = ', value && !/=/.test(all)), put('le', '≤', '≤', value && !/[=<>≤≥]/.test(all)),
       act('solve', '', whole), act('graph', '', whole && !/[<>≤≥]/.test(all)), act('more', '', whole && eq), act('factor', '', whole && !/[=<>≤≥]/.test(all))] };
@@ -91,4 +91,10 @@ export function numberAround(text: string, c: number): readonly [number, number]
   while (b < text.length && /[\d.,]/.test(text[b]!)) b++;
   while (b > a && /[.,]/.test(text[b - 1]!)) b--;
   return b > a && /\d/.test(text.slice(a, b)) && !/[\p{L}_#:\\]/u.test(text[a - 1] || '') && !/[:\p{L}_]/u.test(text[b] === 'E' ? '' : text[b] || '') && !/,(?!\d{3}(?:\D|$))/.test(text.slice(a, b)) ? [a, b] : null;
+}
+/** Is the line one quotient of numbers, 3200 ÷ 4800 or (1250 − 980) ÷ 980, which may be looked at in per cent? */
+export function isShare(expr: string): boolean {
+  let n = 0, cut = '';
+  for (const c of expr) { if (c === '(') n++; if (!n) cut += c; if (c === ')' && --n === 0) cut += 'P'; }
+  return !/[%=<>\p{L}#]/u.test(expr) && /^\s*(?:[\d.,]+|P)\s*[÷/]\s*(?:[\d.,]+|P)\s*$/.test(cut);
 }

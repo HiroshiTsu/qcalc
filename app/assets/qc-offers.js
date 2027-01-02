@@ -74,7 +74,33 @@
   function closePad() { if (!pad) return false; pad.remove(); pad = null; return true; }
   // ---- a tap on a number of the expression chooses all of it, to be typed over; a second tap on it puts the caret there, as until now. An operator goes on after it: it does not take its place
   let tapped = '';
-  const chosen = (v, p, s, e) => { const r = s === e || v.slice(s, e) === '□' ? window.QalcCore.offers.numberAround(v, p) : null, again = tapped === v + '|' + (r || [s, e]).join(); tapped = r ? v + '|' + r.join() : ''; if (!r || again) { tapped = ''; return null; } return r; };
-  const after = (f, text, op) => { const s = f.selectionStart, e = f.selectionEnd; if (!tapped || s === e || tapped !== f.value + '|' + [s, e].join()) return; tapped = ''; if (op || /^\s*[-+−×÷*/^%!°)=<>≤≥,]/.test(text) || /^\s*(?:to|mod|nCr|nPr)\s/.test(text)) f.setSelectionRange(e, e); };
-  QC.offers = { chosen, after, set io(x) { io = x; if (QC.ui) QC.ui.onBack(closePad); }, update, again() { shown = ''; if (row) row.dataset.ids = ''; update(); }, get open() { return !!pad; } };
+  const goesOn = (text, op) => op || /^\s*[-+−×÷*/^%!°²³)=<>≤≥,]/.test(text) || /^\s*(?:to|mod|nCr|nPr)\s/.test(text) || /^ \S+ ?$/.test(text);
+  //   (a line that is one number: nothing to choose in it, and a tap on it is there to go on typing)
+  const chosen = (v, p, s, e) => { const a = s === e || v.slice(s, e) === '□' ? window.QalcCore.offers.numberAround(v, p) : null, r = a && a[1] - a[0] < v.trim().length ? a : null, again = tapped === v + '|' + (r || [s, e]).join(); tapped = r ? v + '|' + r.join() : ''; if (!r || again) { tapped = ''; return null; } return r; };
+  const after = (f, text, op) => { const s = f.selectionStart, e = f.selectionEnd; if (!tapped || s === e || tapped !== f.value + '|' + [s, e].join()) return; tapped = ''; if (goesOn(text, op)) f.setSelectionRange(e, e); };
+  // a tap on the line itself at x. On the digits: as above; behind its end: the caret there, as until now, to go on typing. (A browser leaves what is chosen chosen when a finger is on it: the second tap
+  // puts the caret itself, at the nearest place.)
+  let pen = null;
+  function tapLine(f, x) {
+    const v = f.value, c = getComputedStyle(f), l = f.getBoundingClientRect().left + parseFloat(c.paddingLeft) - f.scrollLeft; pen = pen || document.createElement('canvas').getContext('2d'); pen.font = c.font; // num-ok: draw
+    const w = (i) => pen.measureText(v.slice(0, i)).width, s = f.selectionStart, e = f.selectionEnd, short = v.length < 400 && w(v.length) < f.clientWidth - 8, on = short && x >= l - 3 && x <= l + w(v.length) + 3;
+    if (s !== e && tapped === v + '|' + [s, e].join()) { let k = e; if (short) { k = s; while (k < e && l + (w(k) + w(k + 1)) / 2 < x) k++; } tapped = ''; f.setSelectionRange(k, k); return; }
+    const r = s < v.length || on ? chosen(v, s, s, e) : null; if (r) f.setSelectionRange(r[0], r[1]);
+  }
+  // the textbook input: the same with the places of its caret
+  let inMath = '';
+  // (NG-1405: MathLive leaves every tap alone where the page lets no text be selected, as all of this one does, so a finger never moved the caret here. The place is asked of it and the caret put there)
+  function tapMath(mf, x, y) {
+    const at = mf.getOffsetFromPoint(x, y), n = mf.lastOffset; if (!(at >= 0)) return; mf.position = at;
+    const p = mf.position, digit = (i) => i > 0 && i <= n && /^(?:\d|\.|\{,\}|,)$/.test(mf.getValue(i - 1, i, 'latex')), was = inMath; inMath = '';
+    if (n > 400) return;
+    let a = p, b = p; while (digit(a)) a--; while (digit(b + 1)) b++;
+    const sep = (i) => /^(?:,|\{,\}|\.)$/.test(mf.getValue(i - 1, i, 'latex')); while (b > a && sep(b)) b--; while (b > a && sep(a + 1)) a++;
+    if (b <= a || a === 0 && b === n || /(?:^|[^{]),/.test(mf.getValue(a, b, 'latex'))) return; // (f(1,2): two values)
+    const box = (i) => { const q = mf.getElementInfo && mf.getElementInfo(i); return q && q.bounds; }, l = box(a + 1), r = box(b);
+    if (!l || !r || x < l.left - 3 || x > r.right + 3 || was === mf.getValue('latex') + '|' + a + ',' + b) return;
+    mf.selection = { ranges: [[a, b]] }; inMath = mf.getValue('latex') + '|' + a + ',' + b;
+  }
+  const afterMath = (mf, text, op) => { const r = mf.selection.ranges[0], k = inMath; inMath = ''; if (k && r[0] !== r[1] && k === mf.getValue('latex') + '|' + r.join() && goesOn(text, op)) mf.position = Math.max(r[0], r[1]); };
+  QC.offers = { chosen, after, tapLine, tapMath, afterMath, set io(x) { io = x; if (QC.ui) QC.ui.onBack(closePad); }, update, get open() { return !!pad; } };
 })();

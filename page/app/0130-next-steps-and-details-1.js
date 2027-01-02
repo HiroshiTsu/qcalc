@@ -84,11 +84,9 @@
     return [];
   }
   function percentStep(h) {
-    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10) return null; // num-ok: count
-    const num = plainNumber(h), t = num ? insertText(h) : ''; if (!t) return null;
-    const e = String(h.expr), cut = e.replace(/\([^()]*\)/g, '').replace(/\([^()]*\)/g, ''), d = QalcCore.numbers.parseDec(num);
-    if (!/^[^÷/]*[÷/][^÷/]*$/.test(cut) || /[%=<>\p{L}×*+−-]/u.test(cut) || !d || !QalcCore.numbers.decIs(d, '<', 10) || !QalcCore.numbers.decIs(d, '>', -10) || QalcCore.numbers.decIs(d, '=', 0)) return null;
-    return { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` };
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
+    return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }
   // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null
   const MONEY_SYM = { '¥': ['JPY', 'CNY'], $: ['USD', 'CAD', 'AUD', 'NZD', 'TWD', 'HKD', 'SGD', 'MXN'], '€': ['EUR'], '£': ['GBP'], '₩': ['KRW'], '₹': ['INR'] };

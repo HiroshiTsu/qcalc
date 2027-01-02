@@ -274,7 +274,7 @@
   QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn });
   // ((2.6.0) the name of a unit in the language, from the browser (Intl): foot, Fuß, フィート; '' for one it has no name for
   const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year',
-    ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', KB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };
+    ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', kB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };
   const unitWord = (u, lang) => { const id = Object.prototype.hasOwnProperty.call(UNIT_ID, u) ? UNIT_ID[u] : ''; if (!id) return ''; try { const p = new Intl.NumberFormat(lang, { style: 'unit', unit: id, unitDisplay: 'long' }).formatToParts(2).filter((x) => x.type === 'unit').map((x) => x.value).join(' ').trim(); return p === u ? '' : p; } catch (e) { return ''; } };
   QC.num = Object.freeze({ unitWord, decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
@@ -316,6 +316,7 @@
   QC.fold = { io: null, on: false, by: '', set() { }, scrolled() { }, atEnd() { }, screen() { }, swipes() { }, grip: () => document.createElement('span'), button: () => document.createElement('button'), bar: () => document.createElement('button') }; // (the keys hidden and shown: qc-fold.js puts its own here)
   QC.steps = { io: null, note() { }, step: () => false, key: () => false, begin() { }, before() { }, take: () => null, give() { }, each() { } }; // (↶ and ↷ of the field: qc-steps.js puts its own here)
   QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, edit() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
+  QC.offers = { io: /** @type {any} */ (null), open: false, update() { }, after: /** @type {(f: any, text: string, op?: boolean) => void} */ (() => { }), chosen: /** @type {(v: string, p: number, s: number, e: number) => readonly [number, number] | null} */ (() => null) }; // (the row over the field: qc-offers.js)
   QC.wide = { on: false, menu() { }, days() { }, open() { }, close: () => false, toggle() { }, start() { } }; // (the history over the whole screen: qc-wide.js)
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
@@ -468,6 +469,13 @@
   const ONE = { ' nCr ': '\\operatorname{nCr}', ' nPr ': '\\operatorname{nPr}', 'nCr ': '\\operatorname{nCr}', 'nPr ': '\\operatorname{nPr}', '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
     '≥': '\\ge ', '≠': '\\ne ', 'π': '\\pi ', '∞': '\\infty ', '!': '!', '%': '\\%', '°': '\\degree ', '(': '(', ')': ')', '[': '\\lbrack ', ']': '\\rbrack ',
     '^': '^{#0}', '²': '^{2}', '³': '^{3}', '→': '\\to ', ' to ': '\\to ', ' ': '' };
+  // ((2.6.0) a comma typed before the one of gcd(48, □): on to that empty place, as in the line; it was a third value)
+  function nextSlot(mf, text) {
+    if (!/^[,;]\s*$/.test(String(text)) || !mf.selectionIsCollapsed) return false;
+    const at = mf.position, before = at > 0 ? mf.getValue(at - 1, at, 'latex') : ''; let t = ''; for (let n = 1; n < 5 && !/placeholder/.test(t); n++) t = mf.getValue(at, Math.min(at + n, mf.lastOffset), 'latex');
+    if (!before || /placeholder/.test(before) || !/^(?:,|;|\{,\})(?:\\[,;: ]|\s)*\\placeholder/.test(t)) return false;
+    mf.executeCommand('moveToNextPlaceholder'); return true;
+  }
   function tex(text, back, mlDrawn, commaMode) {
     let t = String(text);
     if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
@@ -482,6 +490,7 @@
     if (!r) return null;
     let k = 0, x = r.tex.replace(/\{\\char"2C\}/g, '{,}');
     if (!t.includes('□')) x = x.replace(/^\s*\\square\s*/, '').replace(/\s*\\square\s*$/, ''); // (a sign by itself, · ± ‰ ‼: the notation has boxes at its sides, which are not typed: 5 and · was 5 □×□; NG-161)
+    if (t.length > 2 && t[0] === ' ' && t.endsWith(' ')) x += '\\,'; // ((2.6.0) a unit: what is typed after it stands by itself, 5 ft 3, not ft3, which is ft³)
     return x.replace(/\\square/g, () => (k++ ? '#?' : '#0'));
   }
   // brackets or a bar not closed yet: the next key goes inside them, which the math-field, that closes them, would not know
@@ -612,5 +621,5 @@
     if (one) try { return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one)); } catch (e) { return false; } // (2.5.0: the point alone cannot be read, and 90. ×10ⁿ 3 was 90.3)
     return /(?:\}|[\^_]\s*\w|\\sqrt\s*\w|\\[dt]?frac\s*\w\s*\w)$/.test(at > 0 ? mf.getValue(0, at, 'latex').trim() : '');
   }
-  QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set, afterValue };
+  QC.textbook = { back: takeBack, goesOn, nextSlot, tex, open, caret, put, focus, keyboard, math, set, afterValue };
 })();

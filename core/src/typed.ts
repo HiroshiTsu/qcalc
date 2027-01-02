@@ -227,6 +227,13 @@ export function keyBeside(before: string, text: string): string {
   const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');
   return sameText(w + t, w + ' ' + t) ? text : ' ' + text;
 }
+/** (2.6.0, D-276) Is the sign between two values, typed at s, there already, with an empty place after it: gcd(48|, )? It is gone past, to that place: 1 to n characters. 0: no. It was a second one, gcd(48, 36, ), and no answer. */
+export function slotThere(v: string, s: number | null, e: number | null, text: string): number {
+  const c = text.trim();
+  if (s === null || s !== e || (c !== ',' && c !== ';') || v[s] !== c || /(?:[(\[,;]|^)\s*$/.test(v.slice(0, s)) || (v.slice(0, s).split('"').length & 1) === 0) return 0;
+  const m = /^[,;]\s*(?=[)\],;□])/.exec(v.slice(s, s + 40));
+  return m ? m[0].length : 0;
+}
 /** Is a closing bracket typed at s (nothing selected: s = e) one that is there already? (2.3.1, D-195) A key as √ or sin puts its ")" after the caret; one typed there too was a second one, √(12)).
  *  Only when no bracket of the text waits for it: in (√(12) the ")" that is typed closes the first. In quotes it is a letter as any other. */
 export function closesThere(v: string, s: number | null, e: number | null, text: string): boolean {
