@@ -995,7 +995,7 @@
     "t.copy-the-answer.346e2c": "Copiar o resultado",
     "t.copy-what-was-put-in.b4a757": "Copiar o que foi digitado",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
-    "t.regular-expressions-test.e3b5db": "Expressões regulares: testar, ler e converter",
+    "t.regular-expressions.3172c4": "Expressões regulares",
     "t.a-digit.7d0468": "um dígito",
     "t.any-character.5959d2": "qualquer caractere",
     "t.a-count.aba0b4": "uma contagem",

@@ -1002,7 +1002,7 @@
     "t.copy-the-answer.346e2c": "Copia il risultato",
     "t.copy-what-was-put-in.b4a757": "Copia ciò che è stato inserito",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
-    "t.regular-expressions-test.e3b5db": "Espressioni regolari: provare, leggere e convertire",
+    "t.regular-expressions.3172c4": "Espressioni regolari",
     "t.a-digit.7d0468": "una cifra",
     "t.any-character.5959d2": "qualsiasi carattere",
     "t.a-count.aba0b4": "un numero di volte",

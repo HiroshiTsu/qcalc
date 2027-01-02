@@ -995,7 +995,7 @@
     "t.copy-the-answer.346e2c": "Salin hasil",
     "t.copy-what-was-put-in.b4a757": "Salin masukan",
     // (2.0.0, the review of 12-06, 1) regular expressions, part 2
-    "t.regular-expressions-test.e3b5db": "Ekspresi reguler: uji, baca, dan ubah",
+    "t.regular-expressions.3172c4": "Ekspresi reguler",
     "t.a-digit.7d0468": "digit",
     "t.any-character.5959d2": "karakter apa pun",
     "t.a-count.aba0b4": "hitungan",

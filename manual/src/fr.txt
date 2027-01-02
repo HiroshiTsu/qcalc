@@ -1200,12 +1200,26 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 
 ## regex | Expressions régulières
 :what: Teste une expression régulière sur des chaînes, la lit partie par partie, cherche et remplace, et la convertit en AFN (Thompson), en AFD (sous-ensembles), en AFD minimal et inversement.
-:step: Ouvrez [[Regular expressions: test, read and convert]] et écrivez l’expression comme l’écrivent les programmes : [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, assertions avant et arrière (?= ) (?! ) (?<= ) (?<! ), références arrière \1 \k<name>, (?> ) et a++. Les signes de l’examen | * + ? ( ) ε sont lus aussi.
+:step: Ouvrez [[Regular expressions]] et écrivez l’expression comme l’écrivent les programmes : [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, assertions avant et arrière (?= ) (?! ) (?<= ) (?<! ), références arrière \1 \k<name>, (?> ) et a++. Les signes de l’examen | * + ? ( ) ε sont lus aussi.
 :step: Choisissez « La chaîne entière » ou « Chercher dans la chaîne », et saisissez les chaînes à essayer, une par ligne.
 :step: Chaque ligne montre ✓ ou ✗ avec ses parties en couleurs ; « Comment elle se lit » explique chaque partie.
 :example: Exemple du travail « Numéro de téléphone » : `0\d{1,4}-\d{1,4}-\d{4}` correspond à 03-1234-5678, 090-1234-5678 et 0120-12-3456, pas à 03-1234-567 ni à 3-1234-5678 (3 lignes sur 5).
 :tip: Les assertions avant et arrière, les références arrière et (?> ) sont testées par le RegExp du navigateur (arrêt après 2 secondes) ; elles n’ont pas d’automate fini, et le schéma dit pourquoi il n’est pas dessiné. La même expression est écrite pour JavaScript, Python, Java et grep (grep -P s’il lui faut des assertions). Toucher une ligne la fait passer dans l’automate.
 :mistake: Ce qui n’est pas pris en charge est signalé (« … n’est pas pris en charge ») ; ce n’est jamais lu avec un autre sens. Un espace est un caractère à trouver.
+
+### regex-build | Construire une expression régulière sans en connaître les signes
+:what: Donnez des exemples de ce que vous voulez trouver et répondez à quelques questions : QCalc crée l’expression régulière, avec une phrase qui dit ce qu’elle signifie, un schéma, le sens de chaque partie et le code pour votre programme.
+:step: Ouvrez [[Regular expressions]] et choisissez [[Build]] (sous [[Type (write)]], vous écrivez vous-même l’expression).
+:step: Sous [[Give an example]], saisissez tel quel ce que vous voulez trouver et touchez [[Enter this]]. Avec d’autres exemples, les cases s’élargissent jusqu’à ce que tous correspondent. Vous pouvez aussi commencer par [[Answer one by one]] (vous choisissez les parties dans l’ordre) ou [[Choose a sample]] (code postal, date…).
+:step: Quand QCalc demande si un autre texte peut aussi correspondre, répondez [[Yes]] ou [[No, it must not]]. Avec [[No, it must not]], vous choisissez comment l’expression doit changer.
+:step: Touchez une case de couleur pour la modifier en répondant à des questions : ce qu’elle contient, combien, si elle peut manquer. [[Undo]] revient en arrière.
+:step: [[Add a condition]] indique ce qui doit ou ne doit pas se trouver juste avant ou après, ce que le texte doit contenir, ce qui se répète, et plus encore.
+:step: Choisissez [[All of it has this form]] pour vérifier un texte entier, ou [[Look for it in a text]] pour chercher à l’intérieur d’un texte. [[Copy]] copie l’expression ; pour un programme, choisissez le langage et touchez [[Copy the code]].
+:example: Saisissez AB-0123 : les cases sont « 2 majuscules », toujours « - » et « 4 chiffres », et l’expression est `[A-Z]{2}-\d{4}`. À la question « Est-ce ceci ? », répondez [[Product code]]. Ajoutez l’exemple ABC-0123 : la première case devient « de 2 à 3 majuscules » et l’expression `[A-Z]{2,3}-\d{4}`.
+:tip: [[Work on the parts one by one]] accepte de nombreux exemples qui doivent correspondre ou non, tous vérifiés aussitôt. On y voit aussi des exemples où il est facile de se tromper, comme le texte le plus court ou un nombre juste au-dessus de la plage.
+:tip: [[Keep this with a name]] enregistre ce que vous avez construit ; vous pourrez l’ajouter à une autre forme ou comparer les deux. Une expression écrite à la main devient des cases dès que vous choisissez [[Build]].
+:mistake: Le modèle « Date » ne vérifie que les plages du mois et du jour, le 30 février correspond donc aussi. Pour écarter les dates qui n’existent pas, choisissez [[Only dates that exist]] sous [[Add a condition]].
+:mistake: Le modèle « Adresse e-mail » ne vérifie que la forme, pas si le courrier arrive.
 
 ## machines | Machines séquentielles (Mealy, Moore)
 :what: Machines avec une sortie : Mealy (la sortie sur chaque flèche, entrée/sortie) et Moore (la sortie dans chaque état), avec la table d’états, les sorties d’une suite d’entrées et le code.

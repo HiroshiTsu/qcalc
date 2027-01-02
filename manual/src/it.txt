@@ -1200,12 +1200,26 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 
 ## regex | Espressioni regolari
 :what: Prova un'espressione regolare su delle stringhe, la legge parte per parte, trova e sostituisce, e la converte in un NFA (Thompson), un DFA (sottoinsiemi), il DFA più piccolo e di nuovo indietro.
-:step: Apri [[Regular expressions: test, read and convert]] e scrivi l'espressione come la scrivono i programmi: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), riferimenti all'indietro \1 \k<name>, (?> ) e a++. Si leggono anche i segni dell'esame | * + ? ( ) ε.
+:step: Apri [[Regular expressions]] e scrivi l'espressione come la scrivono i programmi: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), riferimenti all'indietro \1 \k<name>, (?> ) e a++. Si leggono anche i segni dell'esame | * + ? ( ) ε.
 :step: Scegli «La stringa intera» o «Cerca nella stringa», e scrivi le stringhe da provare, una per riga.
 :step: Ogni riga mostra ✓ o ✗ con le sue parti a colori; «Come si legge» spiega ogni parte.
 :example: Esempio di lavoro «Numero di telefono»: `0\d{1,4}-\d{1,4}-\d{4}` corrisponde a 03-1234-5678, 090-1234-5678 e 0120-12-3456, non a 03-1234-567 né a 3-1234-5678 (3 righe su 5).
 :tip: Lookaround, riferimenti all'indietro e (?> ) sono verificati dal RegExp del browser (fermato dopo 2 secondi); non hanno un automa finito, e il diagramma dice perché non è disegnato. La stessa espressione è scritta per JavaScript, Python, Java e grep (grep -P se servono i lookaround). Un tocco su una riga la fa girare sull'automa.
 :mistake: Ciò che non è supportato viene detto («… non è supportato»); non viene mai letto con un altro significato. Uno spazio è un carattere da far corrispondere.
+
+### regex-build | Costruire un'espressione regolare senza conoscerne i segni
+:what: Dai degli esempi di ciò che vuoi trovare e rispondi a qualche domanda: QCalc crea l'espressione regolare, con una frase che dice che cosa significa, un diagramma, il significato di ogni parte e il codice per il tuo programma.
+:step: Apri [[Regular expressions]] e scegli [[Build]] (in [[Type (write)]] l'espressione la scrivi tu).
+:step: In [[Give an example]] scrivi ciò che vuoi trovare, così com'è, e tocca [[Enter this]]. Con altri esempi le caselle si allargano finché corrispondono tutti. Puoi cominciare anche con [[Answer one by one]] (scegli le parti in ordine) o con [[Choose a sample]] (codice postale, data…).
+:step: Quando QCalc chiede se può corrispondere anche un altro testo, rispondi [[Yes]] o [[No, it must not]]. Con [[No, it must not]] scegli come deve cambiare l'espressione.
+:step: Tocca una casella colorata per cambiarla con delle domande: che cosa contiene, quanti, se può mancare. [[Undo]] torna indietro.
+:step: Con [[Add a condition]] indichi che cosa deve o non deve esserci subito prima o dopo, che cosa deve contenere il testo, che cosa si ripete e altro ancora.
+:step: Scegli [[All of it has this form]] per controllare un testo intero, oppure [[Look for it in a text]] per cercare dentro un testo. [[Copy]] copia l'espressione; per un programma scegli il linguaggio e tocca [[Copy the code]].
+:example: Scrivi AB-0123: le caselle sono «2 lettere maiuscole», sempre «-» e «4 cifre», e l'espressione è `[A-Z]{2}-\d{4}`. Alla domanda «È questo?» rispondi [[Product code]]. Aggiungi l'esempio ABC-0123: la prima casella diventa «da 2 a 3 lettere maiuscole» e l'espressione `[A-Z]{2,3}-\d{4}`.
+:tip: In [[Work on the parts one by one]] c'è posto per molti esempi che devono o non devono corrispondere, tutti controllati subito. Ci sono anche esempi su cui è facile sbagliare, come il testo più corto o un numero appena oltre l'intervallo.
+:tip: [[Keep this with a name]] salva ciò che hai costruito; poi puoi aggiungerlo a un'altra forma o confrontare le due. Un'espressione scritta da te diventa caselle quando scegli [[Build]].
+:mistake: Il modello «Data» controlla solo gli intervalli del mese e del giorno, quindi corrisponde anche il 30 febbraio. Per escludere le date che non esistono, scegli [[Only dates that exist]] in [[Add a condition]].
+:mistake: Il modello «Indirizzo e-mail» controlla solo la forma, non se la posta arriva.
 
 ## machines | Macchine sequenziali (Mealy, Moore)
 :what: Macchine con un'uscita: Mealy (l'uscita su ogni freccia, ingresso/uscita) e Moore (l'uscita in ogni stato), con la tabella degli stati, le uscite di una stringa d'ingresso e il codice.

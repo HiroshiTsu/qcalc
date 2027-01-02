@@ -1200,12 +1200,26 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 
 ## regex | Ekspresi reguler
 :what: Menguji ekspresi reguler pada string, membacanya bagian demi bagian, mencari dan mengganti, serta mengubahnya menjadi NFA (Thompson), DFA (subset), DFA terkecil, dan kembali lagi.
-:step: Buka [[Regular expressions: test, read and convert]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
+:step: Buka [[Regular expressions]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
 :step: Pilih “Seluruh string” atau “Cari di dalam string”, lalu ketik string yang akan diuji, satu per baris.
 :step: Setiap baris menampilkan ✓ atau ✗ dengan bagian-bagiannya berwarna; “Cara membacanya” menjelaskan setiap bagian.
 :example: Contoh kerja “Nomor telepon”: `0\d{1,4}-\d{1,4}-\d{4}` cocok dengan 03-1234-5678, 090-1234-5678, dan 0120-12-3456, tidak cocok dengan 03-1234-567 maupun 3-1234-5678 (3 dari 5 baris).
 :tip: Lookaround, rujukan balik, dan (?> ) dicocokkan dengan RegExp peramban (dihentikan setelah 2 detik); semuanya tidak punya automata hingga, dan diagram menyebutkan mengapa tidak digambar. Ekspresi yang sama ditulis untuk JavaScript, Python, Java, dan grep (grep -P bila memerlukan lookaround). Ketuk satu baris untuk menjalankannya di automata.
 :mistake: Fitur yang tidak didukung disebutkan (“… tidak didukung”); tidak pernah dibaca dengan arti lain. Spasi adalah karakter yang harus dicocokkan.
+
+### regex-build | Menyusun ekspresi reguler tanpa mengenal tandanya
+:what: Beri contoh teks yang ingin ditemukan dan jawab beberapa pertanyaan: QCalc membuat ekspresi regulernya, lengkap dengan kalimat yang menjelaskan artinya, diagram, arti tiap bagian, dan kode untuk program.
+:step: Buka [[Regular expressions]] lalu pilih [[Build]] (di [[Type (write)]], ekspresinya ditulis sendiri).
+:step: Di [[Give an example]], ketik apa yang ingin ditemukan persis seperti adanya, lalu ketuk [[Enter this]]. Jika contohnya ditambah, kotaknya melonggar sampai semuanya cocok. Bisa juga dimulai dengan [[Answer one by one]] (memilih bagian satu per satu) atau [[Choose a sample]] (kode pos, tanggal …).
+:step: Jika QCalc bertanya apakah teks lain juga boleh cocok, jawab [[Yes]] atau [[No, it must not]]. Setelah [[No, it must not]], pilih bagaimana ekspresinya diubah.
+:step: Ketuk kotak berwarna untuk mengubahnya lewat pertanyaan: apa isinya, berapa banyak, boleh tidak ada atau tidak. [[Undo]] mengembalikan perubahan terakhir.
+:step: [[Add a condition]] menentukan apa yang harus atau tidak boleh ada tepat sebelum atau sesudahnya, apa yang harus dimuat teks, apa yang berulang, dan lainnya.
+:step: Pilih [[All of it has this form]] untuk memeriksa seluruh teks, atau [[Look for it in a text]] untuk mencari di dalam teks. [[Copy]] menyalin ekspresinya; untuk program, pilih bahasanya lalu ketuk [[Copy the code]].
+:example: Ketik AB-0123: kotaknya menjadi “2 huruf besar”, selalu “-”, dan “4 digit”, dan ekspresinya `[A-Z]{2}-\d{4}`. Untuk pertanyaan “Apakah ini?”, pilih [[Product code]]. Tambahkan contoh ABC-0123: kotak pertama menjadi “2 sampai 3 huruf besar” dan ekspresinya `[A-Z]{2,3}-\d{4}`.
+:tip: [[Work on the parts one by one]] menampung banyak contoh yang harus cocok dan yang tidak boleh cocok, dan semuanya langsung diperiksa. Di sana juga ada contoh yang mudah keliru, seperti teks terpendek atau angka tepat di atas rentang.
+:tip: [[Keep this with a name]] menyimpan hasil susunan; nanti bisa ditambahkan ke bentuk lain atau dibandingkan. Ekspresi yang diketik sendiri berubah menjadi kotak begitu [[Build]] dipilih.
+:mistake: Contoh jadi “Tanggal” hanya memeriksa rentang bulan dan hari, jadi 30 Februari juga cocok. Untuk membuang tanggal yang tidak ada, pilih [[Only dates that exist]] di [[Add a condition]].
+:mistake: Contoh jadi “Alamat email” hanya memeriksa bentuknya, bukan apakah emailnya sampai.
 
 ## machines | Mesin sekuensial (Mealy, Moore)
 :what: Mesin dengan keluaran: Mealy (keluaran di setiap panah, masukan/keluaran) dan Moore (keluaran di setiap keadaan), dengan tabel keadaan, keluaran untuk string masukan, dan kode.

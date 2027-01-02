@@ -1200,12 +1200,26 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 
 ## regex | Reguläre Ausdrücke
 :what: Testet einen regulären Ausdruck an Zeichenketten, liest ihn Teil für Teil, sucht und ersetzt und wandelt ihn in einen NEA (Thompson), einen DEA (Teilmengen), den kleinsten DEA und zurück.
-:step: Öffne [[Regular expressions: test, read and convert]] und schreibe den Ausdruck wie in Programmen: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, Lookahead und Lookbehind (?= ) (?! ) (?<= ) (?<! ), Rückverweise \1 \k<name>, (?> ) und a++. Die Zeichen der Prüfung | * + ? ( ) ε werden auch gelesen.
+:step: Öffne [[Regular expressions]] und schreibe den Ausdruck wie in Programmen: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, Lookahead und Lookbehind (?= ) (?! ) (?<= ) (?<! ), Rückverweise \1 \k<name>, (?> ) und a++. Die Zeichen der Prüfung | * + ? ( ) ε werden auch gelesen.
 :step: Wähle „Die ganze Zeichenkette“ oder „In der Zeichenkette suchen“ und gib die zu testenden Zeichenketten ein, eine pro Zeile.
 :step: Jede Zeile zeigt ✓ oder ✗ mit ihren Teilen in Farben; „Wie er sich liest“ erklärt jeden Teil.
 :example: Beispiel aus der Arbeit „Telefonnummer“: `0\d{1,4}-\d{1,4}-\d{4}` passt auf 03-1234-5678, 090-1234-5678 und 0120-12-3456, nicht auf 03-1234-567 und 3-1234-5678 (3 von 5 Zeilen).
 :tip: Lookarounds, Rückverweise und (?> ) werden mit dem RegExp des Browsers geprüft (nach 2 Sekunden abgebrochen); sie haben keinen endlichen Automaten, und das Diagramm sagt, warum es nicht gezeichnet wird. Derselbe Ausdruck wird für JavaScript, Python, Java und grep geschrieben (grep -P, wenn er Lookarounds braucht). Ein Tippen auf eine Zeile lässt sie im Automaten laufen.
 :mistake: Was nicht unterstützt wird, wird gesagt („… wird nicht unterstützt“); es wird nie anders gelesen. Ein Leerzeichen ist ein zu findendes Zeichen.
+
+### regex-build | Einen regulären Ausdruck zusammenbauen, ohne die Zeichen zu kennen
+:what: Gib Beispiele für das ein, was du finden willst, und beantworte ein paar Fragen: QCalc erstellt den regulären Ausdruck, dazu einen Satz, der ihn erklärt, ein Diagramm, die Bedeutung jedes Teils und den Code für dein Programm.
+:step: Öffne [[Regular expressions]] und wähle [[Build]] (unter [[Type (write)]] schreibst du den Ausdruck selbst).
+:step: Gib unter [[Give an example]] genau das ein, was du finden willst, und tippe auf [[Enter this]]. Mit weiteren Beispielen werden die Kästchen so weit gefasst, dass alle passen. Du kannst auch mit [[Answer one by one]] beginnen (die Teile der Reihe nach wählen) oder mit [[Choose a sample]] (Postleitzahl, Datum …).
+:step: Wenn QCalc fragt, ob auch ein anderer Text passen darf, antworte mit [[Yes]] oder [[No, it must not]]. Bei [[No, it must not]] wählst du, wie der Ausdruck geändert werden soll.
+:step: Tippe auf ein farbiges Kästchen, um es mit Fragen zu ändern: was hineinkommt, wie viele es sind, ob es fehlen darf. Mit [[Undo]] nimmst du die letzte Änderung zurück.
+:step: Mit [[Add a condition]] legst du fest, was direkt davor oder danach stehen muss oder nicht stehen darf, was der Text enthalten muss, was sich wiederholt und mehr.
+:step: Wähle [[All of it has this form]], um einen ganzen Text zu prüfen, oder [[Look for it in a text]], um innerhalb eines Textes zu suchen. [[Copy]] kopiert den Ausdruck; für ein Programm wählst du die Sprache und tippst auf [[Copy the code]].
+:example: Gib AB-0123 ein: Die Kästchen sind „2 Großbuchstaben“, immer „-“ und „4 Ziffern“, der Ausdruck ist `[A-Z]{2}-\d{4}`. Auf die Frage „Ist es das?“ wählst du [[Product code]]. Mit dem weiteren Beispiel ABC-0123 wird das erste Kästchen zu „2 bis 3 Großbuchstaben“ und der Ausdruck zu `[A-Z]{2,3}-\d{4}`.
+:tip: Unter [[Work on the parts one by one]] ist Platz für viele Beispiele, die passen oder nicht passen sollen; alle werden sofort geprüft. Dort stehen auch Beispiele, bei denen man sich leicht irrt, etwa der kürzeste Text oder eine Zahl knapp über dem Bereich.
+:tip: [[Keep this with a name]] speichert, was du gebaut hast; später kannst du es an einen anderen Ausdruck anfügen oder beide vergleichen. Ein selbst geschriebener Ausdruck wird zu Kästchen, sobald du [[Build]] wählst.
+:mistake: Die Vorlage „Datum“ prüft nur die Bereiche von Monat und Tag, deshalb passt auch der 30. Februar. Damit nur vorhandene Tage passen, wähle [[Only dates that exist]] unter [[Add a condition]].
+:mistake: Die Vorlage „E-Mail-Adresse“ prüft nur die Form, nicht, ob Post dort ankommt.
 
 ## machines | Schaltwerke (Mealy, Moore)
 :what: Automaten mit Ausgabe: Mealy (die Ausgabe an jedem Pfeil, Eingabe/Ausgabe) und Moore (die Ausgabe in jedem Zustand), mit der Zustandstabelle, den Ausgaben einer Eingabefolge und Code.
