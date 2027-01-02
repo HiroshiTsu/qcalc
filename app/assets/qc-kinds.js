@@ -13,6 +13,7 @@
  *   plain  true: "." is a point in every number format (a date: 19.11.2026)
  *   whole  true: a key is the whole value (a currency), no digits
  *   abc1   true: the letters are shown first (a name)
+ *   apart  true: a word after the figure has a space before it (500 g)
  *   words  true: words in any language: the phone's keyboard only
  * The digits are always 7 8 9 / 4 5 6 / 1 2 3 / 0, with ⌫ at the right of 9, ◀ ▶ under it and "Next" in the corner: in the same place for every kind.
  * f: { ja: the page is in Japanese, lang, cur: the money of the country (JPY), dec and group: the signs of a number, many: a box of several lines }.
@@ -31,7 +32,7 @@
     pos: { num: true, im: 'decimal', keys: '' },
     percent: { num: true, im: 'decimal', low: '. %', keys: '' },
     // an amount with its unit (the unit price); two numbers in a line (price and shares)
-    amount: { num: true, im: 'text', keys: (f) => 'g kg mg mL L ' + (/^(?:ja|zh)/.test(f.lang) ? '個' : f.lang === 'ko' ? '개' : f.lang === 'de' ? 'Stück' : 'pcs') },
+    amount: { num: true, apart: true, im: 'text', keys: (f) => 'g kg mg mL L ' + (/^(?:ja|zh)/.test(f.lang) ? '個' : f.lang === 'ko' ? '개' : f.lang === 'de' ? 'Stück' : 'pcs') },
     pairs: { num: true, im: 'decimal', low: '␣ ⏎', keys: (f) => (f.ja ? '. 万' : '. ,') },
     // a value to convert: a number, or what is worked out (1/3, 2+3)
     conv: { num: true, im: 'text', low: '. −', keys: '/ × + ( ) ^' },
@@ -88,6 +89,7 @@
       if (/.␣./.test(t)) return t.replace(/␣/g, ' ');
       if (t === ',' && num && f) return f.group;
       if (t === '−' && num) return '-';
+      if (num && KINDS[box.dataset.bk].apart && /^[^\d\s.,−]/.test(t)) return ' ' + t;
       return TYPES[t] === undefined ? t : TYPES[t];
     },
     after: (t, box) => AFTER.test(t) && !(box && t === '00' && QC.kinds.has(box, 'plain'))

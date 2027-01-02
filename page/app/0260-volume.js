@@ -61,9 +61,10 @@
         const r = el('div', { class: 'cus-row' });
         for (const part of row) {
           if (typeof part === 'string') { r.append(el('span', { text: part })); continue; }
-          const [key, ph] = part, area = key === 'ineq';
-          const inp = el(area ? 'textarea' : 'input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': 'x y', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': kname + ' ' + ph, class: area ? 'cus-ineq' : 'cus-in cus-' + key });
-          if (area) inp.rows = 2;
+          const [key, ph] = part, area = key === 'ineq', curve = /^[gh]\d$/.test(key);
+          const inp = el(area ? 'textarea' : 'input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': area || curve ? 'x y' : '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': kname + ' ' + ph, class: area ? 'cus-ineq' : 'cus-in cus-' + key });
+          /* kinds */ inp.dataset.bk = area ? 'eq' : curve ? 'fx' : 'value';
+          if (area) { inp.rows = 2; inp.dataset.bkMore = AND_WORD(); }
           inp.value = v[key] || '';
           inp.addEventListener('input', () => { C.vals[C.kind][key] = inp.value; inp.removeAttribute('aria-invalid'); saveC(); });
           inp.addEventListener('change', () => volumeAuto());

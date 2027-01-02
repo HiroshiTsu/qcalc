@@ -232,7 +232,7 @@
     // the keys for a number: the digits, the sign, % (or the next line, in a box of several), and on to the next box
     function fpDigits() {
       const g = EK.nodes.grid, many = cur.tagName === 'TEXTAREA';
-      g.textContent = ''; g.classList.remove('fp-flow'); g.setAttribute('aria-label', p.tabs[0][2]);
+      g.textContent = ''; g.style.gridTemplateColumns = ''; g.classList.remove('fp-flow', 'bk-num'); g.setAttribute('aria-label', p.tabs[0][2]);
       const del = ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ac = ['AC', { act: 'clear', cls: 'ctl' }];
       for (const d of [['7'], ['8'], ['9'], del, ['4'], ['5'], ['6'], ac, ['1'], ['2'], ['3'], ['−', { ins: '-', cls: 'op' }], ['0'], ['.'],
         many ? ['⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') }] : ['%', { ins: '%' }], fpDo()]) g.append(makeKey(d, false));
@@ -243,6 +243,7 @@
       const saved = store.get('qalc.fieldpage', 'num'), cur = FP_PAGES.includes(saved) ? saved : 'num', g = EK.nodes.grid;
       for (const t of EK.nodes.tabs.children) { const on = t.dataset.page === cur; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); }
       g.textContent = '';
+      g.style.gridTemplateColumns = ''; g.classList.remove('bk-num'); // (those of a kind of box, when such a box was there before)
       g.classList.toggle('fp-flow', cur === 'sym'); // (a low, wide screen: ten keys in a row, the digits as a block; style.css)
       g.setAttribute('aria-label', p.tabs.find((t) => t[0] === cur)[2]);
       for (const d of fpDefs(cur)) g.append(makeKey(d, d === fpComma));
