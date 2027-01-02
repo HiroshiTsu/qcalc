@@ -355,9 +355,9 @@
       return { part: show(t), segs: [], rest: '', near: nearOf(t) };
     }
     // (「英数字、8 文字以上」: how many of them; 「ひらがな、カタカナ」: mixed, or in this order?)
-    const plain = (g) => !g.lost && !g.mods && g.head && g.head.k && !g.head.k.any && !g.head.k.not && g.head.min === null, size = got[got.length - 1], sized1 = !size.lost && !size.mods && size.head && size.head.k && size.head.k.any && size.head.min !== null;
-    if (got.length > 1 && (got.every(plain) || sized1 && got.slice(0, -1).every(plain))) {
-      const l = sized1 ? got.slice(0, -1) : got, k = join(l.map((g) => g.head.k));
+    const plain = (g) => !g.lost && !g.mods && g.head && g.head.k && !g.head.k.any && !g.head.k.not && g.head.min === null, front = got.length > 1 && got.slice(1).every(plain), size = got[front ? 0 : got.length - 1], sized1 = !size.lost && !size.mods && size.head && size.head.k && size.head.k.any && size.head.min !== null;
+    if (got.length > 1 && (got.every(plain) || sized1 && (front || got.slice(0, -1).every(plain)))) { // ("3 to 16 characters, letters, digits and underscores": the count in front of them too)
+      const l = sized1 ? front ? got.slice(1) : got.slice(0, -1) : got, k = join(l.map((g) => g.head.k));
       if (sized1) return { segs: [box(k, size.head.min, size.head.max)], find: false };
       return { part: show(t), segs: [], rest: '', two: true, near: [{ mix: true, segs: [box(k, 1, INF)] }, { mix: false, segs: [].concat(...l.map((g) => g.segs)) }] };
     }
@@ -441,6 +441,7 @@
     function item(x0) {
       const x = x0.trim(), y0 = art(x), h = held(x); if (h) return h;
       let m;
+      if ((m = /^(?:zero or more) (.+)$/i.exec(x))) { const c = classes(m[1]); if (c && !c.sign) return { k: c.k, min: 0, max: INF }; }
       if ((m = /^(?:words?|codes?|numbers?|strings?|names?|texts?|passwords?) of (.+ (?:letters?|digits?|characters?)(?: or more)?)$/i.exec(y0))) return item(m[1]);
       // ((a) class: "a digit" one, "digits" one or more)
       const c0 = classes(x); if (c0) return c0.sign ? c0 : ONE.test(x) || !c0.plural && !/^(?:any|only|all|just) /i.test(x) && c0.name ? { k: c0.k, min: 1, max: 1, soft: true } : { k: c0.k, min: null };
@@ -488,10 +489,13 @@
     };
     const thing = (x0) => {
       const x = x0.trim().replace(/^(?:at least )(?=an? |one )/i, '').replace(/^(?:with )/i, ''), h = held(art(x)); if (h) return h;
+      // ("after the word total", "the letter x": the word itself)
+      const own = /^(?:the )?(?:word|text|string|letter|character) ([^\s\ue000-\uf8ff]+)$/i.exec(x); if (own && !KINDE.test(own[1])) return { lit: own[1] };
       const c = classes(x); if (c) return c.sign ? { lit: c.lit } : { k: c.k, min: null };
       if (/^\d+$/.test(x)) return { lit: x };
       const keep = lost, y = item(x); if (y && !y.find) return y.soft ? { k: y.k, min: null } : y;
       const z = choice(x, (w) => held(art(w)) || litOf(item(w))); if (z) { lost = keep; return z; }
+      if (/^(?:an?|the|any|some|each|every) /i.test(x)) return miss(x); // ("starts with a vowel": a kind that is not known here, not the text "a vowel")
       const b = bareE(x) || (/^[^\s]+$/.test(x) && !KINDE.test(x) ? { lit: x } : null); if (b) { lost = keep; return b; }
       return miss(x);
     };

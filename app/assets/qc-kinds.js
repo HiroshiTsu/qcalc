@@ -164,7 +164,7 @@
       if (t === '␣' || t === '⏎') return TYPES[t];
       if (t === 'today') return f ? f.today() : t;
       if (/.␣./.test(t)) return t.replace(/␣/g, ' ');
-      if (t === '.' && f && !/^(?:ip|regex|code|labels|named|day|time)$/.test(box ? box.dataset.bk : '')) return f.dec;
+      if (t === '.' && f && !/^(?:ip|ip6|stamp|qformat|call|regex|code|labels|named|day|time)$/.test(box ? box.dataset.bk : '')) return f.dec;
       if (t === ',' && f && k.group) return f.group;
       if (t === ',' && f && (k.num || k.plain)) return f.dec === ',' && !k.plain ? ';' : ',';
       if (/^[−+]$/.test(t) && k.num && box.dataset.bk !== 'int') return t === '+' ? t : '-';
