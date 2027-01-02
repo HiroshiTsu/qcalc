@@ -82,7 +82,7 @@
   // puts the caret itself, at the nearest place.)
   let pen = null;
   function tapLine(f, x) {
-    const v = f.value, c = getComputedStyle(f), l = f.getBoundingClientRect().left + parseFloat(c.paddingLeft) - f.scrollLeft; pen = pen || document.createElement('canvas').getContext('2d'); pen.font = c.font; // num-ok: draw
+    const v = f.value, c = getComputedStyle(f), q = f.getBoundingClientRect(); pen = pen || document.createElement('canvas').getContext('2d'); pen.font = c.font; const l = /right|end/.test(c.textAlign) ? q.right - parseFloat(c.paddingRight) - pen.measureText(v.slice(0, 400)).width : q.left + parseFloat(c.paddingLeft) - f.scrollLeft; // num-ok: draw
     const w = (i) => pen.measureText(v.slice(0, i)).width, s = f.selectionStart, e = f.selectionEnd, short = v.length < 400 && w(v.length) < f.clientWidth - 8, on = short && x >= l - 3 && x <= l + w(v.length) + 3;
     if (s !== e && tapped === v + '|' + [s, e].join()) { let k = e; if (short) { k = s; while (k < e && l + (w(k) + w(k + 1)) / 2 < x) k++; } tapped = ''; f.setSelectionRange(k, k); return; }
     const r = s < v.length || on ? chosen(v, s, s, e) : null; if (r) f.setSelectionRange(r[0], r[1]);

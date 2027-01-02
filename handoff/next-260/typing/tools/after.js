@@ -13,7 +13,7 @@ const WAY = {
   const job = async () => { while (k < list.length) {
     const c = list[k++], way = WAY[c[0]] === undefined ? c[3] : WAY[c[0]], { ctx, p, D } = await L.open(b, process.env.BASE || 'http://127.0.0.1:8961/'); let e = '', g = {};
     try {
-      if (c[0] === '18') { await D.run('1234 + 5678'); await L.sleep(500); const [x, y] = await p.evaluate(() => { const e = document.getElementById('expr'), r = e.getBoundingClientRect(); return [r.left + parseFloat(getComputedStyle(e).paddingLeft) + 18, r.top + r.height / 2]; }); await p.touchscreen.tap(x, y); D.n++; await L.sleep(300); await D.run('1934 ='); } else await D.run(way);
+      if (c[0] === '18') { await D.run('1234 + 5678'); await L.sleep(500); const [x, y] = await p.evaluate(() => { const q = [...document.querySelectorAll('#mathview [data-qi]')].find((x) => x.textContent === '1234'), k = q && q.getBoundingClientRect(); if (k && k.left > 0) return [k.left + k.width / 2, k.top + k.height / 2]; const e = document.getElementById('expr'), r = e.getBoundingClientRect(); return [r.left + parseFloat(getComputedStyle(e).paddingLeft) + 18, r.top + r.height / 2]; }); await p.touchscreen.tap(x, y); D.n++; await L.sleep(300); await D.run('1934 ='); } else await D.run(way);
       g = await D.until(new RegExp(c[0] === '18' ? '7612' : c[4]), 9000);
     } catch (x) { e = x.message.slice(0, 120); }
     out[c[0]] = { n: await D.count(), ok: !!g.ok && !e, way: way || '1234 + 5678, a tap on 1234, 1934 =', was: way !== c[3] }; console.log(c[0].padStart(2), String(out[c[0]].n).padStart(3), out[c[0]].ok ? 'ok ' : 'BAD', c[2], '|', e || (g.last || g.expr || '').slice(0, 90)); await ctx.close();

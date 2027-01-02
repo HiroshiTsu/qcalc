@@ -44,7 +44,7 @@ T.push(['TY04', async (open) => {
   for (const l of ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
     const s = await open({ store: { lang: l, langinit: 1 } }), got = [], words = await s.p.evaluate((l) => QalcCore.offers.offers({ before: '5', after: '', functions: false, lang: l, recent: [] }).list.filter((x) => x.id.startsWith('many ')).map((x) => x.face), l);
     const size = { 万: 1e4, 億: 1e8, 割: 0.1, 만: 1e4, 억: 1e8, 萬: 1e4, billion: 1e9, thousand: 1e3, Tausend: 1e3, mil: 1e3, mille: 1e3, mila: 1e3, ribu: 1e3 };
-    for (const w of words) { await s.D.run('AC 5 ›' + w + ' × 2 ='); const want = Math.round((size[w] || 1e6) * 10), g = await s.D.until(/[=≈]\s?\d/, 12000), t = ((g.last || '') + ' ' + g.live).replace(/[\s\u00a0\u202f\u2009.,’']/g, ''); if (!t.includes('=' + want)) got.push([w, t, g.last.slice(0, 60)]); }
+    for (const w of words) { await s.D.run('AC 5 ›' + w + ' × 2 ='); const want = Math.round((size[w] || 1e6) * 10), text = (x) => ((x.last || '') + ' ' + x.live).replace(/[\s\u00a0\u202f\u2009.,’']/g, ''); let t = ''; for (let i = 0; i < 40 && !t.includes('=' + want); i++) { await sleep(300); t = text(await s.D.state()); } if (!t.includes('=' + want)) got.push([w, t]); }
     check('TY04', l + ': ' + words.join(', '), words.length > 1 && !got.length, got); await s.ctx.close();
   }
 }]);
