@@ -116,13 +116,17 @@
   }
   // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong.
   // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
-  function buyLine(line, nf) {
+  // ((2.6.0, T1) the parts of a line, the price and the shares (or what there is), for buyLine and for the two boxes of a row)
+  function buyParts(line, nf) {
     nf = nf || NF;
     const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').replace(/(?<=\d)\s+,\s*(?=\d)/g, ' ').trim(); // (1250円,100株: the comma between them)
-    let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
+    const parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
     // (2.4.0, Q-9) 1,250円, ¥1,250 and 1,250株 are one number, with nothing said of the other: they were 1 × 250 shares. 1000,100 without a sign is the price and the shares
     const one = s !== String(line).trim() && /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s);
-    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s) && !one) parts = s.split(/\s*,\s*/);
+    return parts.length === 1 && nf.dec !== ',' && /,/.test(s) && !one ? s.split(/\s*,\s*/) : parts;
+  }
+  function buyLine(line, nf) {
+    const parts = buyParts(line, nf);
     const pD = parts.length === 2 ? boxDec(parts[0], FP.money, nf) : null, nD = parts.length === 2 ? boxDec(parts[1], FP.shares, nf) : null;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     // ((2.2.0, D-060【３】) pE, nE: the price and the shares as typed, for the expressions)
@@ -132,10 +136,79 @@
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
       const r = buyLine(lines[i]);
-      if (!r) return { bad: i + 1 };
+      // (lacks: a line with the price or the shares alone, 'n' or 'p' the one that is not there)
+      if (!r) return { bad: i + 1, lacks: /^×/.test(lines[i]) ? 'p' : decIs(boxDec(lines[i], FP.money), '>', 0) ? 'n' : '' };
       out.push(r);
     }
     return { buys: out };
+  }
+  // ((2.6.0, T1, D-272) the buys as rows of two boxes, a price and the shares: in one box the "," of 1,250 and the space between the two numbers were hard to tell apart. The lines stay what
+  // is read, kept and sent (the box of several lines, ta, now behind a name: several lines typed or pasted at once); a row writes its own line only, the others stay as they were typed.
+  // A price alone is written without its groups ("1,250" alone is a price of 1 and 250 shares in a line)
+  // (io, given by the frame of the tools: its button, and a number in the form of the page)
+  /** @param {any} row @param {any} ta @param {{ button: any, dec: any }} io */
+  function buyPairs(row, ta, io) {
+    const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs', 'data-k': row.dataset.k })), body = el('div', { class: 'buy-rows' });
+    wrap._f = row._f; row.removeAttribute('data-k');
+    let seen = null, /** @type {any[]} */ L = [];
+    const plain = (d) => io.dec(decText(d)), same = (a, b) => !!a && !!b && decCmp(a, b) === 0;
+    const lineOf = (p, n) => {
+      const a = boxDec(p, FP.money), b = boxDec(n, FP.shares);
+      if (!p) return n ? '× ' + n : '';
+      if (!n) return a ? plain(a) : p;
+      const t = p + ' ' + n, r = buyLine(t);
+      return a && b && !(r && same(r.pD, a) && same(r.nD, b)) ? plain(a) + ' ' + plain(b) : t;
+    };
+    const pairOf = (line) => {
+      const q = buyParts(line);
+      return /^\s*×/.test(line) ? ['', q.join(' ')] : q.length === 2 ? q : q.length === 1 ? [q[0], ''] : [line, ''];
+    };
+    const write = () => { ta.value = seen = L.map((x) => x.line).filter(Boolean).join('\n'); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+    // the numbers of the rows (those of the lines), the button at the end of each, and an empty row after the last
+    const paint = () => {
+      let no = 0;
+      for (const x of L) {
+        const on = !!x.line, k = on ? ++no : no + 1;
+        x.no.textContent = String(k);
+        x.p.setAttribute('aria-label', trf('t.buy-price-per-share.3b33a1', 'Buy {0}: price per share', '{0} 行目の株価', k)); x.n.setAttribute('aria-label', trf('t.buy-number-of-shares.588f00', 'Buy {0}: number of shares', '{0} 行目の株数', k));
+        x.del.setAttribute('aria-label', trf('t.delete-buy.4edd4e', 'Delete buy {0}', '{0} 行目を消す', k)); x.lot.setAttribute('aria-label', trf('t.buy-100-shares.401bdc', 'Buy {0}: 100 shares', '{0} 行目の株数を 100 株にする', k));
+        x.lot.hidden = !(x.p.value.trim() && !x.n.value.trim()); x.del.hidden = !on || !x.lot.hidden;
+      }
+      if (!L.length || L[L.length - 1].line) { add(L.length, ''); paint(); }
+    };
+    const add = (at, line) => {
+      const [p0, n0] = line ? pairOf(line) : ['', ''], box = (v, ph) => /** @type {any} */ (el('input', { inputmode: 'decimal', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next', value: v, placeholder: ph }));
+      const x = { line, no: el('span', { class: 'buy-no', 'aria-hidden': 'true' }), p: box(p0, tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000')), n: box(n0, tr('t.e-g-100.f48d83', 'e.g. 100', '例：100')),
+        lot: io.button({ class: 'area-chip buy-lot', text: tr('t.100-shares.d46657', '100 shares', '100株') }, () => { x.n.value = '100'; typed(); next(x).p.focus({ preventScroll: true }); }),
+        del: io.button({ class: 'area-chip buy-del', text: '✕' }, () => { const k = L.indexOf(x); L.splice(k, 1); x.row.remove(); write(); paint(); L[Math.min(k, L.length - 1)].p.focus(); }), row: /** @type {any} */ (null) };
+      const typed = () => { x.line = lineOf(x.p.value.trim(), x.n.value.trim()); x.p.removeAttribute('aria-invalid'); x.n.removeAttribute('aria-invalid'); write(); paint(); };
+      const next = (y) => L[Math.min(L.indexOf(y) + 1, L.length - 1)];
+      for (const b of [x.p, x.n]) {
+        b.addEventListener('input', typed);
+        b.addEventListener('focus', () => b.select());
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); (b === x.p ? x.n : next(x).p).focus(); } });
+        // (the price and the shares in one box, "1000 100": each goes to its own when the box is left)
+        b.addEventListener('change', () => { const q = pairOf(x.p.value.trim()); if (!x.n.value.trim() && !boxDec(x.p.value, FP.money) && q[1] && buyLine(x.p.value.trim())) { x.p.value = q[0]; x.n.value = q[1]; typed(); } });
+        // (several lines, or cells of a table: each line a row)
+        b.addEventListener('paste', (e) => {
+          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text'), lines = t.split(/\r?\n|;/).map((s) => s.replace(/\t+/g, ' ').trim()).filter(Boolean);
+          if (!/[\n\t;]/.test(t.trim())) return;
+          e.preventDefault();
+          const k = L.indexOf(x), rest = L.map((y) => y.line);
+          rest.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...lines);
+          fill(rest.filter(Boolean)); write();
+        });
+      }
+      x.row = el('div', { class: 'buy-row' }, x.no, x.p, x.n, el('span', { class: 'buy-end' }, x.lot, x.del));
+      L.splice(at, 0, x); body.insertBefore(x.row, body.children[at] || null);
+    };
+    const fill = (lines) => { L = []; body.textContent = ''; for (const t of lines) add(L.length, t); paint(); };
+    // (the lines changed from outside the rows: the box of several lines, an example, another number format, the values kept)
+    wrap._sync = () => { if (ta.value === seen) return; seen = ta.value; fill(seen.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean)); };
+    ta._mark = (k, lacks) => { let no = 0; for (const x of L) { const on = !!x.line && ++no === k; for (const [b, w] of [[x.p, 'p'], [x.n, 'n']]) if (on && (!lacks || lacks === w)) b.setAttribute('aria-invalid', 'true'); else b.removeAttribute('aria-invalid'); } };
+    wrap.append(el('div', { class: 'buy-row buy-head', 'aria-hidden': 'true' }, el('span', {}), el('span', { text: tr('t.price-a-share.f746c7', 'Price (per share)', '株価') }), el('span', { text: tr('t.shares.d15dcb', 'Shares', '株数') }), el('span', {})), body,
+      el('details', { class: 'sec-more buy-many' }, el('summary', { text: tr('t.type-or-paste-several-at.917113', 'Type or paste several at once ▾', 'まとめて入れる・貼り付ける ▾') }), row));
+    return wrap;
   }
   // (2) the average cost of several buys, and the other way round: how many shares at which price make a target average
   function openAvgCostTool() {
@@ -145,7 +218,7 @@
         [tr('t.100-at-1200-average-1000-by.182589', '100 at 1200 → average 1000 by buying at 900', '1200 円 100 株 → 900 円で買って平均 1000 円'), { mode: 'target', n0: '100', a0: '1200', goal: '1000', find: 'n', p: '900', lot: '100' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['avg', tr('t.the-average-of-the-buys.fc0a99', 'The average of the buys', '買いの平均')], ['target', tr('t.how-to-reach-an-average.f9e78d', 'How to reach an average', '目標の平均にするには')]], def: 'avg' },
-        { k: 'buys', area: true, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
+        { k: 'buys', area: true, pairs: buyPairs, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
         { k: 'fees', read: FP.money, label: tr('t.fees-in-all.2fb959', 'Total fees', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
         { k: 'n0', read: FP.shares, label: tr('t.shares-held.d88627', 'Shares held', '持っている株数'), def: '', ph: tr('t.e-g-100.f48d83', 'e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
         { k: 'a0', read: FP.money, label: tr('t.their-average-cost.abd18f', 'Their average cost', '今の平均取得単価'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
@@ -161,7 +234,8 @@
         if (v.mode === 'avg') {
           if (!v.buys.trim()) return { msg: tr('t.enter-the-buys-a-price-and.51fd5f', 'Enter the buys: a price and a number of shares on each line', '買いを、1 行に株価と株数で入れてください') };
           const L = buyLines(v.buys), feesD = v.fees === '' ? D0 : boxDec(v.fees, FP.money);
-          if (L.bad) return { msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and a number of shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
+          if (L.bad && L.lacks) return { msg: L.lacks === 'n' ? trf('t.line-enter-the-number-of.d17f7d', 'Line {0}: enter the number of shares', '{0} 行目：株数を入れてください', L.bad) : trf('t.line-enter-the-price.e485eb', 'Line {0}: enter the price', '{0} 行目：株価を入れてください', L.bad), bad: 'buys', line: L.bad, lacks: L.lacks };
+          if (L.bad) return { line: L.bad, msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and a number of shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
           if (!decIs(feesD, '>=', 0)) return { msg: tr('t.the-fees-must-be-a-number.0ba671', 'The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
           const feesE = v.fees === '' ? '' : boxExpr(v.fees, FP.money), feesOn = feesD.m !== 0n;
           const e = `(${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}) / (${L.buys.map((q) => q.nE).join(' + ')})`;
@@ -676,7 +750,7 @@
         { k: 't1', label: tr('t.start-first.7b0e14', 'Start / first', '始め・1 つめ'), def: '9:00', ph: '9:00', kind: 'time' },
         { k: 'op', label: tr('t.operation.430d32', 'Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
         { k: 't2', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
-        { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work' },
+        { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work', chips: () => [['0:00', tr('t.no-break.829055', 'No break', 'なし')], ['0:45', trf('t.min.e802d4', '{0} min', '{0}分', 45)], ['1:00', trf('t.min.e802d4', '{0} min', '{0}分', 60)]] },
         { k: 'wage', read: FP.money, label: tr('t.pay-an-hour.7febb8', 'Hourly pay', '時給'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('t.times-as-9-00-or-1-45-also.807e01', 'Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),

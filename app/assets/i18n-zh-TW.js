@@ -2,6 +2,27 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
+    "t.100-shares.d46657": "100 股",
+    "t.buy-100-shares.401bdc": "第 {0} 行的股數設為 100 股",
+    "t.buy-number-of-shares.588f00": "第 {0} 行的股數",
+    "t.buy-price-per-share.3b33a1": "第 {0} 行的股價",
+    "t.compare-with-a-year-term.88ef75": "與 {0} 年比較",
+    "t.compare-with-another-term.879b71": "與其他期間比較",
+    "t.delete-buy.4edd4e": "刪除第 {0} 行",
+    "t.keep-this-year-term-to.e62e55": "固定 {0} 年來比較",
+    "t.kept.18e94c": "固定：{0}",
+    "t.line-enter-the-number-of.d17f7d": "第 {0} 行：請輸入股數",
+    "t.line-enter-the-price.e485eb": "第 {0} 行：請輸入股價",
+    "t.min.e802d4": "{0} 分",
+    "t.no-break.829055": "無",
+    "t.now.a139bc": "目前：{0}",
+    "t.stop-comparing.95fa7b": "停止比較",
+    "t.swap-a-and-b.168313": "交換 A 與 B",
+    "t.terms-compared.5d7aaf": "期間比較",
+    "t.the-differences-are-worked.037d3f": "差額以四捨五入前的值計算。",
+    "t.type-or-paste-several-at.917113": "一次輸入或貼上多筆 ▾",
+    "t.year-term.c027db": "{0} 年",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
     "t.leave-box.35f736": "離開此欄 ▶",

@@ -1,6 +1,27 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
+    "t.100-shares.d46657": "100 Aktien",
+    "t.buy-100-shares.401bdc": "Kauf {0}: 100 Aktien",
+    "t.buy-number-of-shares.588f00": "Kauf {0}: Anzahl der Aktien",
+    "t.buy-price-per-share.3b33a1": "Kauf {0}: Kurs je Aktie",
+    "t.compare-with-a-year-term.88ef75": "Mit {0} Jahren Laufzeit vergleichen",
+    "t.compare-with-another-term.879b71": "Mit einer anderen Laufzeit vergleichen",
+    "t.delete-buy.4edd4e": "Kauf {0} löschen",
+    "t.keep-this-year-term-to.e62e55": "{0} Jahre zum Vergleich festhalten",
+    "t.kept.18e94c": "Festgehalten: {0}",
+    "t.line-enter-the-number-of.d17f7d": "Zeile {0}: Anzahl der Aktien eingeben",
+    "t.line-enter-the-price.e485eb": "Zeile {0}: Kurs eingeben",
+    "t.min.e802d4": "{0} Min.",
+    "t.no-break.829055": "Keine",
+    "t.now.a139bc": "Jetzt: {0}",
+    "t.stop-comparing.95fa7b": "Vergleich beenden",
+    "t.swap-a-and-b.168313": "A und B tauschen",
+    "t.terms-compared.5d7aaf": "Laufzeiten im Vergleich",
+    "t.the-differences-are-worked.037d3f": "Die Differenzen werden vor dem Runden berechnet.",
+    "t.type-or-paste-several-at.917113": "Mehrere auf einmal eingeben oder einfügen ▾",
+    "t.year-term.c027db": "{0} Jahre",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
     "t.leave-box.35f736": "Feld verlassen ▶",

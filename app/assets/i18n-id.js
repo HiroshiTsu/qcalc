@@ -1,6 +1,27 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
+    "t.100-shares.d46657": "100 lembar",
+    "t.buy-100-shares.401bdc": "Pembelian {0}: 100 lembar",
+    "t.buy-number-of-shares.588f00": "Pembelian {0}: jumlah lembar saham",
+    "t.buy-price-per-share.3b33a1": "Pembelian {0}: harga per lembar",
+    "t.compare-with-a-year-term.88ef75": "Bandingkan dengan jangka {0} tahun",
+    "t.compare-with-another-term.879b71": "Bandingkan dengan jangka waktu lain",
+    "t.delete-buy.4edd4e": "Hapus pembelian {0}",
+    "t.keep-this-year-term-to.e62e55": "Simpan {0} tahun untuk dibandingkan",
+    "t.kept.18e94c": "Pembanding: {0}",
+    "t.line-enter-the-number-of.d17f7d": "Baris {0}: masukkan jumlah lembar saham",
+    "t.line-enter-the-price.e485eb": "Baris {0}: masukkan harga",
+    "t.min.e802d4": "{0} mnt",
+    "t.no-break.829055": "Tidak ada",
+    "t.now.a139bc": "Sekarang: {0}",
+    "t.stop-comparing.95fa7b": "Berhenti membandingkan",
+    "t.swap-a-and-b.168313": "Tukar A dan B",
+    "t.terms-compared.5d7aaf": "Perbandingan jangka waktu",
+    "t.the-differences-are-worked.037d3f": "Selisih dihitung sebelum pembulatan.",
+    "t.type-or-paste-several-at.917113": "Ketik atau tempel beberapa sekaligus ▾",
+    "t.year-term.c027db": "{0} tahun",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Ketik lalu tekan <b>=</b>, atau pilih di bawah",
     "t.leave-box.35f736": "Keluar kotak ▶",

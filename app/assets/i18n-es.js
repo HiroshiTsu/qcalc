@@ -13,6 +13,27 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
+    "t.100-shares.d46657": "100 acciones",
+    "t.buy-100-shares.401bdc": "Compra {0}: 100 acciones",
+    "t.buy-number-of-shares.588f00": "Compra {0}: número de acciones",
+    "t.buy-price-per-share.3b33a1": "Compra {0}: precio por acción",
+    "t.compare-with-a-year-term.88ef75": "Comparar con un plazo de {0} años",
+    "t.compare-with-another-term.879b71": "Comparar con otro plazo",
+    "t.delete-buy.4edd4e": "Borrar la compra {0}",
+    "t.keep-this-year-term-to.e62e55": "Fijar {0} años para comparar",
+    "t.kept.18e94c": "Fijado: {0}",
+    "t.line-enter-the-number-of.d17f7d": "Línea {0}: escribe el número de acciones",
+    "t.line-enter-the-price.e485eb": "Línea {0}: escribe el precio",
+    "t.min.e802d4": "{0} min",
+    "t.no-break.829055": "Sin pausa",
+    "t.now.a139bc": "Ahora: {0}",
+    "t.stop-comparing.95fa7b": "Dejar de comparar",
+    "t.swap-a-and-b.168313": "Intercambiar A y B",
+    "t.terms-compared.5d7aaf": "Comparación de plazos",
+    "t.the-differences-are-worked.037d3f": "Las diferencias se calculan antes de redondear.",
+    "t.type-or-paste-several-at.917113": "Escribir o pegar varias a la vez ▾",
+    "t.year-term.c027db": "{0} años",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Escribe y pulsa <b>=</b>, o elige abajo",
     "t.leave-box.35f736": "Salir de la casilla ▶",

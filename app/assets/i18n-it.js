@@ -1,6 +1,27 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
+    "t.100-shares.d46657": "100 azioni",
+    "t.buy-100-shares.401bdc": "Acquisto {0}: 100 azioni",
+    "t.buy-number-of-shares.588f00": "Acquisto {0}: numero di azioni",
+    "t.buy-price-per-share.3b33a1": "Acquisto {0}: prezzo per azione",
+    "t.compare-with-a-year-term.88ef75": "Confronta con una durata di {0} anni",
+    "t.compare-with-another-term.879b71": "Confronta con un’altra durata",
+    "t.delete-buy.4edd4e": "Elimina l’acquisto {0}",
+    "t.keep-this-year-term-to.e62e55": "Fissa {0} anni per il confronto",
+    "t.kept.18e94c": "Fissato: {0}",
+    "t.line-enter-the-number-of.d17f7d": "Riga {0}: inserisci il numero di azioni",
+    "t.line-enter-the-price.e485eb": "Riga {0}: inserisci il prezzo",
+    "t.min.e802d4": "{0} min",
+    "t.no-break.829055": "Nessuna",
+    "t.now.a139bc": "Adesso: {0}",
+    "t.stop-comparing.95fa7b": "Smetti di confrontare",
+    "t.swap-a-and-b.168313": "Scambia A e B",
+    "t.terms-compared.5d7aaf": "Confronto delle durate",
+    "t.the-differences-are-worked.037d3f": "Le differenze sono calcolate prima dell’arrotondamento.",
+    "t.type-or-paste-several-at.917113": "Scrivi o incolla più acquisti insieme ▾",
+    "t.year-term.c027db": "{0} anni",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Scrivi e tocca <b>=</b>, o scegli qui sotto",
     "t.leave-box.35f736": "Esci dalla casella ▶",
