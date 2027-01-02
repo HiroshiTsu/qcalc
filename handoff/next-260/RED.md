@@ -20,3 +20,19 @@
 | E10 → 済み（426320d70） | 実装 | undo-format-221（UF-02）、old-kept-221（qalc.units.typed）、k4-fresh-persist | 新しく保存する物の表と、古い版の物から始める試験 |
 | E11 | 実装8 | ratchet（訳されていない古い文 59 × 8 言語、it.js の caches 68 > 67、testTexts 6 > 5）、one-next8（「{0} boxes」「{0} forms」が 1 の時）、answer-names-221 の LA01（it-rxmake.js 528 の `.map(rowOf)`）、min-checks に test-drawings260・rxbuild260・rxmake260・rxpics260・rxscreens260 | **実装6（22:55）：ratchet（古い文 59 を外し、新しい文 63 を 8 言語に訳した。caches と testTexts も）と one-next8 は fix/screens-it-260 で直した。残りは answer-names-221 の LA01 と min-checks の 5 行だけ** |
 | E12 → 済み（fix/screens-it-260 = 6ab998451） | 実装8（実装6 の手が空いたら実装6） | manual/build.py --check：説明書の章 regex-build の言葉（Give an example、Answer one by one、Choose a sample）が、今の画面に無い。新しい文の 8 言語の訳 | |
+
+## GitHub の check で見つかった物（run 53306911540、3bbff84db、レビュー担当 01-02 23:50）。**ほかの仕事より先に**
+
+手元で流す時は、ジョブの記録（`gh api repos/HiroshiTsu/qcalc/actions/jobs/<番号>/logs`）の最後の方に、落ちた所がある。直したら、その試験を手元で通してから push。土台は feature/next-260 の先端。
+
+| 番号 | 担当 | 試験（ジョブ） | 中身 |
+|---|---|---|---|
+| E13 | 実装3 | tree-oracle --kind forms（165085138263） | **答えの間違い**：`2^((8° − 18′) / (1°))` が `256 × 3.47E−311^arcmin`（正しくは 207.936…）。分・秒の入った指数で、角度どうしの割り算が約分されない。3 つの例。2.5.1 でも起きるかを先に見る |
+| E14 | 実装3 | against-old の表（165085138328）、changed（35） | 前の版と違い、理由の無い物。`2cos(2 m)`・`ln(5 m) + 1`（単位の付いた数を断る）が多い。狙いどおりなら理由を書く |
+| E15 | 実装3 | define-same（2 つのジョブ）、leftover-231 | `vol = as code` と `2 × (2 回)` が、決めた物がある時とない時で分かれる。`set_ans (47 593.372 593)^(11:42:35)` の後の ans が 1 と出る（断っている事を言わない） |
+| E16 | 実装3 | invariants の letternotice221 LN03、walk の IN08 | IN08：`k = 5 m to cm` の後の `k × 2` が `10 m`。試験が古いのか、表示が変わったのか |
+| E17 | 実装 | walk 3：caretseen CS01・CS03 | 自然表示で、低い画面（320×568、360×560）：欄が見えない（65 px の所に 14〜18 px）。候補の列か、列の高さ |
+| E18 | 実装 | walk 11：modetap230 MT05・「cannot be touched: #chip-angle」（411×926）、walk 4：aria | 「計算中… 中止」の知らせは、レビュー担当が下に移した（上の帯の ⋯ と名前を隠していた）。MT05 はその後で見る。aria は記録で中身を見る |
+| E19 | 実装4 | shape 1〜3：SS01、ES01（line-details・line-details-row で「opened」を 20 秒待って終わる）、ES02（4・5・6）、ES03（5・5） | 行の「詳しく」が開かない、または名前が変わった。読み上げの名前、2 度押し |
+| E20 | 実装5 | walk 12：TU02（欄を押した時に動く：pnl・margin・edge、320 と 360 で 46〜152 px）、TU03（税のボタン） | 欄を押した時に、その欄が動かない事。キーの列が出る所と、上に出た候補の列 |
+| E21 | レビュー担当 | ui 1〜3、guard RG20、mutate の表、walk 10 | 直した：候補の列を 48 px に、「°」の名前、「元に戻す」が候補の列に重なる、分類の列の測り方、正規表現の 2 列 |
