@@ -2342,7 +2342,6 @@ core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.f
 var outsideTexts=core.lex.outsideTexts;
 const joins=(n,decimals)=>(decimals?n<=3:n===3);
 const regular=(before,n,decimals)=>joins(n,decimals)&&(decimals?before===3:before<=3);
-const DIGIT_AT=(s,i)=>s[i]>='0'&&s[i]<='9';
 const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
 const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
 const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
@@ -2369,7 +2368,7 @@ const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,
 return a<0||STUCK.test(s[a-1]||'')? -1:a}
 function numberAround(s,at,comma){const m=/^(?:[\d.,]|[ \u00a0\u2009\u202f](?=\d))*(?:[eEᴇ][+\-−]?\d+)?/.exec(s.slice(at));
 let end=at+(m?m[0].length:0);
-for(let k=0;k<12&&end>=at;k++){const a=numberAtEnd(s.slice(0,end),comma);if(a>=0&&a<=at&&s[a-1]!=='#')return[a,end];let e=end;while(e>at&&DIGIT_AT(s,e-1))e--;if(e===end)e--;else if(e>at&&!DIGIT_AT(s,e-1))e--;if(e>=end)break;end=e}
+for(let k=0;k<24&&end>=at;k++){const a=numberAtEnd(s.slice(0,end),comma);if(a>=0&&a<=at&&s[a-1]!=='#')return[a,end];const e=digitsBack(s,end);end=e<end?e:end-1}
 return null}
 function digitSpaces(raw,nf){let t=outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g,' '),'§');
 t=t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu,(w,f)=>(Array.from(f).some((c,k,l)=>(!k||/^(?:[xyzeiπ]|pi)+$/.test(l.slice(0,k).join('')))&&((n)=>isBare(n)||SPELT.has(n))(l.slice(k).join('')))?w+'§':w));

@@ -8,7 +8,6 @@ import type { NumberFormat } from './numbers.ts';
 const joins = (n: number, decimals: boolean): boolean => (decimals ? n <= 3 : n === 3);
 // ... and is it written as numbers are, 1 234 567.891 2: the first group of three at most, and no gap after decimals that are not three (before: the digits of the first group, or the decimals before the gap)
 const regular = (before: number, n: number, decimals: boolean): boolean => joins(n, decimals) && (decimals ? before === 3 : before <= 3);
-const DIGIT_AT = (s: string, i: number): boolean => s[i]! >= '0' && s[i]! <= '9';
 const digitsBack = (s: string, i: number): number => { while (i > 0 && s[i - 1]! >= '0' && s[i - 1]! <= '9') i--; return i; };
 const digitsEnd = (s: string, i: number): number => { while (s[i]! >= '0' && s[i]! <= '9') i++; return i; };
 const gapBack = (s: string, i: number): number => { while (i > 0 && ' \u00a0\u2009\u202f'.includes(s[i - 1]!)) i--; return i; };
@@ -68,19 +67,16 @@ export function numberAtEnd(s: string, comma: boolean): number {
   const from = d < s.length && 'eEᴇ'.includes(s[e - 1] || '?') ? numberFrom(s, e - 1, comma) : -1, a = from >= 0 ? from : numberFrom(s, s.length, comma);
   return a < 0 || STUCK.test(s[a - 1] || '') ? -1 : a;
 }
-/** The number that the place at is in, or beside, as [start, end); null: none (2.6.0, I2: one tap to its first or last figure). Its end is looked for in front of the place, a group or the decimals at a time. */
+/** The number that the place at is in, or beside, as [start, end); null: none (2.6.0, I2: one tap to its first or last figure). Its end is looked for in front of the place, a group or the decimals at a time, never between two digits (L61: in 12 3456, which is no number, 12 345 was taken, and in #0,100 the 1). */
 export function numberAround(s: string, at: number, comma: boolean): readonly [number, number] | null {
   const m = /^(?:[\d.,]|[ \u00a0\u2009\u202f](?=\d))*(?:[eEᴇ][+\-−]?\d+)?/.exec(s.slice(at));
   let end = at + (m ? m[0].length : 0);
-  for (let k = 0; k < 12 && end >= at; k++) {
+  for (let k = 0; k < 24 && end >= at; k++) { // (a dozen pieces, each its digits and the sign before them)
     const a = numberAtEnd(s.slice(0, end), comma);
     if (a >= 0 && a <= at && s[a - 1] !== '#') return [a, end];
-    // (the last piece is of another number, or of none: without it)
-    let e = end;
-    while (e > at && DIGIT_AT(s, e - 1)) e--;
-    if (e === end) e--; else if (e > at && !DIGIT_AT(s, e - 1)) e--;
-    if (e >= end) break;
-    end = e;
+    // (the last piece is of another number, or of none: without it, all its digits or the sign at its end)
+    const e = digitsBack(s, end);
+    end = e < end ? e : end - 1;
   }
   return null;
 }

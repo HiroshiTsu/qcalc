@@ -132,6 +132,18 @@ test('the number around a place', () => {
     assert.equal(x ? at(x) : numberAround('', 0, false), want, x);
   }
   assert.equal(at('1.2|34,5', true), '1.234,5');
+  // (L61: what is no number is taken apart at its spaces, never between two digits: 12 3456 had 12 345, #0,100 the 1)
+  for (const [x, want] of [['1|2 3400', '12'], ['1|2 3499', '12'], ['12 3|456', null], ['12 345|6', null], ['#0,1|00', null], ['#0,|100', null], ['0  |3459', null], ['|00 90 345 09 91 90 67800', '00'], ['1|.5', '1.5']] as const) assert.equal(at(x), want, x);
+  assert.equal(at('|9.00', true), '9');
+  // (a dozen pieces after the place at most)
+  assert.equal(at('|906789 2 9 9 23456 0 9 2 0 90 9345 00'), '906789'); assert.equal(at('|906789 2 9 9 23456 0 9 2 0 90 9345 00 12'), null);
   const long = '7'.repeat(200000);
   assert.deepEqual(numberAround('1+' + long, 100000, false), [2, 200002]);
+});
+// (L61: the mutants of digits.ts that were left)
+test('where the number at the end begins: none after a space, none when its groups are wrong, whatever stands before it', () => {
+  for (const [t, comma, want] of [['2 ', false, -1], ['1 .5', false, 2], ['_x9 2', false, -1], [';0 2', false, -1], ['(12 3456', false, -1], ['(0.12 3456', false, -1], ['(12 3456.5', false, -1], [',2 1002', true, -1], [' 2 2,00', true, -1], ['(12 345', false, 1]] as const) assert.equal(numberAtEnd(t, comma), want, t);
+});
+test('the numbers of a run, each written with its groups: one with two points ends the one before it', () => {
+  for (const [t, write] of [['9 1 234 5.6.7', '9 × 1 234 × 5.6.7'], ['9 1 234 567 8', '9 × 1 234 567 × 8'], ['12 3 1.25', '12 × 3 × 1.25']] as const) assert.equal(digitSpaces(t, NF[0])!.write, write, t);
 });
