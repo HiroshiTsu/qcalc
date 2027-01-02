@@ -4214,6 +4214,7 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .offer.pressed { background: var(--accent-soft, var(--surface-2)); }
 .offer:disabled { opacity: .45; }
 @media (max-height: 599px) { .offers { display: none; } }
+.entry.low-offers > .offers { display: none; } /* (the history would have less than a line, fitEntry) */
 .unitpad { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; background: var(--bg); overflow: hidden; }
 #keypad { position: relative; }
 .up-tabs { flex: 0 0 auto; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .up-tabs::-webkit-scrollbar { display: none; }

@@ -7,9 +7,9 @@ import type { Lang } from './symbols.ts';
 /** One button. id: what it is (its words: the page). face: what stands on it. ins: what it types, back: the caret so many places before its end; neither: the page does what id says. on: can it be used now. */
 export type Offer = { readonly id: string; readonly face: string; readonly ins?: string; readonly back?: number; readonly op?: boolean; readonly on: boolean };
 /** The set of the row: its name ('' none: the set of before stays, off), and its buttons. */
-export type Offers = { readonly set: '' | 'power' | 'functions' | 'letters' | 'unit' | 'number'; readonly list: readonly Offer[] };
-/** before, after: the text on both sides of the caret (what is selected in neither). functions: the page of functions is in front. recent: the units used last, by their signs. */
-export type Typed = { readonly before: string; readonly after: string; readonly functions: boolean; readonly lang: string; readonly recent: readonly string[] };
+export type Offers = { readonly set: '' | 'power' | 'functions' | 'sets' | 'letters' | 'unit' | 'number'; readonly list: readonly Offer[] };
+/** before, after: the text on both sides of the caret (what is selected in neither). functions: the page of functions is in front. recent: the units used last, by their signs. wide: both pages of keys are side by side. */
+export type Typed = { readonly before: string; readonly after: string; readonly functions: boolean; readonly lang: string; readonly recent: readonly string[]; readonly wide?: boolean };
 
 // the large numbers as they are said, in the languages (what the engine reads after a number, tests/ui/test-typing260.js TY05); and a tenth, which is how a reduction is said in Japanese
 const MANY: { readonly [L in Lang]: readonly string[] } = {
@@ -56,15 +56,22 @@ const LETTER = /(?<![\p{L}_\\"#])(?:[xyz]|\\\p{L})(?![\p{L}\d_"])/u, HEX = /(?<!
 const put = (id: string, face: string, ins: string, on: boolean, o: { back?: number; op?: boolean } = {}): Offer => ({ id, face, ins, on, ...o });
 const act = (id: string, face: string, on: boolean): Offer => ({ id, face, on });
 
+/** What the page of functions has in the row. */
+function functionsFor(tail: string): Offer[] {
+  const n = NUMBER.test(tail);
+  return [put('log2', 'log₂', 'lb()', true, { back: 1 }), put('ncr', 'nCr', 'comb(, )', true, { back: 3 }), put('npr', 'nPr', 'perm(, )', true, { back: 3 }), put('mod', 'mod', ' mod ', n || VALUE.test(tail)),
+      put('gcd', 'gcd', 'gcd(, )', true, { back: 3 }), put('lcm', 'lcm', 'lcm(, )', true, { back: 3 }), put('round', 'round', 'round()', true, { back: 1 }), put('floor', '⌊x⌋', 'floor()', true, { back: 1 }), put('ceil', '⌈x⌉', 'ceil()', true, { back: 1 })];
+}
 /** The row for what is typed. */
 export function offers(t: Typed): Offers {
   const before = t.before, tail = before.trimEnd(), lang: Lang = (LANGS as readonly string[]).includes(t.lang) ? t.lang as Lang : 'en';
   // xʸ just pressed: what most powers are, in one tap, and out of its box again
   if (/\^\(?$/.test(tail) && !/^\s*[^\s□)]/u.test(t.after)) return { set: 'power', list: [act('p2', '²', true), act('p3', '³', true), act('p-1', '⁻¹', true), act('p1/2', '¹⁄₂', true)] };
-  if (t.functions) {
-    const n = NUMBER.test(tail);
-    return { set: 'functions', list: [put('log2', 'log₂', 'lb()', true, { back: 1 }), put('ncr', 'nCr', 'comb(, )', true, { back: 3 }), put('npr', 'nPr', 'perm(, )', true, { back: 3 }), put('mod', 'mod', ' mod ', n || VALUE.test(tail)),
-      put('gcd', 'gcd', 'gcd(, )', true, { back: 3 }), put('lcm', 'lcm', 'lcm(, )', true, { back: 3 }), put('round', 'round', 'round()', true, { back: 1 }), put('floor', '⌊x⌋', 'floor()', true, { back: 1 }), put('ceil', '⌈x⌉', 'ceil()', true, { back: 1 })] };
+  if (t.functions) return { set: 'functions', list: functionsFor(tail) };
+  // sets, {1, 2, 3} ∪ {3, 4}: what goes between two of them, and the next one
+  if (/^[^"]*\{/.test(before) && before.split('{').length === before.split('}').length) {
+    const done = tail.endsWith('}');
+    return { set: 'sets', list: [put('union', '∪', ' ∪ ', done), put('inter', '∩', ' ∩ ', done), put('minus', '∖', ' ∖ ', done), put('braces', '{ }', '{}', !done && /[∪∩∖(]$/.test(tail), { back: 1 })] };
   }
   const all = before + t.after;
   if (LETTER.test(all.replace(HEX, '0')) && !/["{]/.test(all)) {
@@ -80,9 +87,9 @@ export function offers(t: Typed): Offers {
   if (number || u) {
     // (5 ft 3: in, then what was used in this expression, then what was used last)
     const near = [...(used[0] ? [...(WITH[used[0]] || []), ...used] : []), ...t.recent].filter((x, i, l) => GROUP.has(x) && l.indexOf(x) === i).slice(0, 4);
-    return { set: 'number', list: [act('units', '', number), ...MANY[lang].map((w) => put('many ' + w, w, lang === 'ja' || lang === 'ko' || lang === 'zh-TW' ? w : ' ' + w, number && !/[.,]$/.test(tail))), put('deg', '°', '°', number), ...near.map((x) => put('unit ' + x, x, ' ' + x + ' ', number))] };
+    return { set: 'number', list: [act('units', '', number), ...MANY[lang].map((w) => put('many ' + w, w, lang === 'ja' || lang === 'ko' || lang === 'zh-TW' ? w : ' ' + w, number && !/[.,]$/.test(tail))), put('deg', '°', '°', number), ...near.map((x) => put('unit ' + x, x, ' ' + x + ' ', number)), ...(t.wide ? functionsFor(tail) : [])] };
   }
-  return { set: '', list: [] };
+  return t.wide ? { set: 'functions', list: functionsFor(tail) } : { set: '', list: [] };
 }
 /** The number that the caret at c is in or beside, as [start, end): a tap on it chooses all of it, to be typed over. null: none there (a name, x2, #12, a date). */
 export function numberAround(text: string, c: number): readonly [number, number] | null {

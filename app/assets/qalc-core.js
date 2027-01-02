@@ -2951,15 +2951,18 @@ return out}
 const LETTER=/(?<![\p{L}_\\"#])(?:[xyz]|\\\p{L})(?![\p{L}\d_"])/u,HEX=/(?<![\d.])0x[\da-f]*/gi;
 const put=(id,face,ins,on,o={})=>({id,face,ins,on,...o});
 const act=(id,face,on)=>({id,face,on});
+function functionsFor(tail){const n=NUMBER.test(tail);
+return[put('log2','log₂','lb()',true,{back:1}),put('ncr','nCr','comb(, )',true,{back:3}),put('npr','nPr','perm(, )',true,{back:3}),put('mod','mod',' mod ',n||VALUE.test(tail)),put('gcd','gcd','gcd(, )',true,{back:3}),put('lcm','lcm','lcm(, )',true,{back:3}),put('round','round','round()',true,{back:1}),put('floor','⌊x⌋','floor()',true,{back:1}),put('ceil','⌈x⌉','ceil()',true,{back:1})]}
 function offers(t){const before=t.before,tail=before.trimEnd(),lang=LANGS.includes(t.lang)?t.lang:'en';
 if(/\^\(?$/.test(tail)&&!/^\s*[^\s□)]/u.test(t.after))return{set:'power',list:[act('p2','²',true),act('p3','³',true),act('p-1','⁻¹',true),act('p1/2','¹⁄₂',true)]};
-if(t.functions){const n=NUMBER.test(tail);return{set:'functions',list:[put('log2','log₂','lb()',true,{back:1}),put('ncr','nCr','comb(, )',true,{back:3}),put('npr','nPr','perm(, )',true,{back:3}),put('mod','mod',' mod ',n||VALUE.test(tail)),put('gcd','gcd','gcd(, )',true,{back:3}),put('lcm','lcm','lcm(, )',true,{back:3}),put('round','round','round()',true,{back:1}),put('floor','⌊x⌋','floor()',true,{back:1}),put('ceil','⌈x⌉','ceil()',true,{back:1})]}}
+if(t.functions)return{set:'functions',list:functionsFor(tail)};
+if(/^[^"]*\{/.test(before)&&before.split('{').length===before.split('}').length){const done=tail.endsWith('}');return{set:'sets',list:[put('union','∪',' ∪ ',done),put('inter','∩',' ∩ ',done),put('minus','∖',' ∖ ',done),put('braces','{ }','{}',!done&&/[∪∩∖(]$/.test(tail),{back:1})]}}
 const all=before+t.after;
 if(LETTER.test(all.replace(HEX,'0'))&&!/["{]/.test(all)){const value=VALUE.test(tail),eq=/=/.test(all),whole=value&&!t.after.trim();return{set:'letters',list:[put('sq','x²','^2',value,{op:true}),put('y','y','y',true),put('eq','=',' = ',value&&!/=/.test(all)),put('le','≤','≤',value&&!/[=<>≤≥]/.test(all)),act('solve','',whole),act('graph','',whole&&!/[<>≤≥]/.test(all)),act('more','',whole&&eq),act('factor','',whole&&!/[=<>≤≥]/.test(all))]}}
 const u=unitAtEnd(tail),number=NUMBER.test(tail),used=unitsIn(before);
 if(u&&!/\bto\b|→/.test(all)){const into=INTO[u]||[],rest=UNIT_PAD.find(([g])=>g===GROUP.get(u))[1].filter((x)=>x!==u&&!into.includes(x)).slice(0,4);return{set:'unit',list:[act('units','',true),...[...into,...rest].map((x)=>put('to '+x,'→ '+x,' to '+x,true))]}}
-if(number||u){const near=[...(used[0]?[...(WITH[used[0]]||[]),...used]:[]),...t.recent].filter((x,i,l)=>GROUP.has(x)&&l.indexOf(x)===i).slice(0,4);return{set:'number',list:[act('units','',number),...MANY[lang].map((w)=>put('many '+w,w,lang==='ja'||lang==='ko'||lang==='zh-TW'?w:' '+w,number&&!/[.,]$/.test(tail))),put('deg','°','°',number),...near.map((x)=>put('unit '+x,x,' '+x+' ',number))]}}
-return{set:'',list:[]}}
+if(number||u){const near=[...(used[0]?[...(WITH[used[0]]||[]),...used]:[]),...t.recent].filter((x,i,l)=>GROUP.has(x)&&l.indexOf(x)===i).slice(0,4);return{set:'number',list:[act('units','',number),...MANY[lang].map((w)=>put('many '+w,w,lang==='ja'||lang==='ko'||lang==='zh-TW'?w:' '+w,number&&!/[.,]$/.test(tail))),put('deg','°','°',number),...near.map((x)=>put('unit '+x,x,' '+x+' ',number)),...(t.wide?functionsFor(tail):[])]}}
+return t.wide?{set:'functions',list:functionsFor(tail)}:{set:'',list:[]}}
 function numberAround(text,c){let a=c,b=c;
 while(a>0&&/[\d.,]/.test(text[a-1]))a--;
 while(b<text.length&&/[\d.,]/.test(text[b]))b++;

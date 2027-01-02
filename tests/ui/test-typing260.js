@@ -48,14 +48,16 @@ T.push(['TY04', async (open) => {
   }
 }]);
 T.push(['TY05', async (open) => {
-  const places = {};
-  for (const on of [true, false]) {
-    const { ctx, p, D } = await open({ settings: { natural: true, angle: 'rad', offers: on } }), l = [];
-    for (const s of ['5', '+', '3', '×', '( 2', '#.key.ctl', 'x', '+ 7', 'AC', '√ 3', 'xʸ', '2', '▶', '@fn', '@num', 'AC', '9']) { await D.run(s); await sleep(450); l.push(await p.evaluate(() => JSON.stringify(['.key.eq', '#toolbar', '.entry .preview', '#mathview'].map((q) => { const x = [...document.querySelectorAll(q)].find((x) => x.offsetParent), r = x && x.getBoundingClientRect(); return r && r.height ? [q, Math.round(r.left), Math.round(r.top)] : q; })))); }
-    places[on] = l; if (on) check('TY05', 'the row is there', await p.evaluate(() => !!document.querySelector('#offers:not([hidden])')), ''); await ctx.close();
+  for (const [w, h, big, set] of [[360, 780, false, {}], [360, 780, false, { textbook: true }], [360, 780, true, {}], [360, 640, false, {}], [360, 640, true, {}], [320, 640, false, {}], [320, 640, false, { natural: false }]]) {
+    const places = {}, what = w + '×' + h + (big ? ' letters 200 %' : '') + ' ' + JSON.stringify(set); let seen = 0;
+    for (const on of [true, false]) {
+      const { ctx, p, D } = await open({ w, h, settings: Object.assign({ natural: true, angle: 'rad', offers: on }, set, big ? { text_size: 'custom', text_custom: 2, text_size_h: 'custom', text_custom_h: 2 } : {}) }), l = [];
+      for (const s of ['2 + 3 =', '5', '+', '3', '×', '( 2', '⌫', '+ 7', 'AC', '√ 3', 'xʸ', '2', '@fn', '@num', 'AC', '9']) { await D.run(s); let now = '', was = ' '; for (let i = 0; i < 20 && (now !== was || i < 2); i++) { await sleep(350); was = now; now = await p.evaluate(() => JSON.stringify(['.key.eq', '#toolbar', '.entry .preview', '#mathview', '#mlfield', '#expr'].map((q) => { const x = [...document.querySelectorAll(q)].find((x) => x.offsetParent), r = x && x.getBoundingClientRect(); return r && r.height > 2 ? [q, Math.round(r.left), Math.round(r.top)] : q; }))); if (await p.evaluate(() => /計算中/.test(document.querySelector('.entry').innerText))) now = String(i); } if (on) seen += await p.evaluate(() => +!!document.querySelector('#offers')?.offsetParent); l.push(now); }
+      places[on] = l; await ctx.close();
+    }
+    const moved = places.true.map((x, i) => [i, x, places.false[i]]).filter(([, a, b]) => a !== b);
+    check('TY05', what + ': the same places with the row (there after ' + seen + ' of ' + places.true.length + ') and without it', !moved.length && (seen > 5 || big || h < 700), moved.slice(0, 2));
   }
-  const moved = places.true.map((x, i) => [i, x, places.false[i]]).filter(([, a, b]) => a !== b);
-  check('TY05', 'the same places with the row and without it, after each of ' + places.true.length + ' keys', !moved.length, moved.slice(0, 2));
 }]);
 const WAYS = [
   ['5980 − 3割', '5980 − 3 ›割 =', /= 4186/, 8], ['5億 × 3 %', '5 ›億 × 3 % =', /15,000,000/, 6], ['100万 × 1.03^10', '100 ›万 × 1.03 xʸ 10 =', /1,343,916/, 13],
@@ -70,12 +72,12 @@ T.push(['TY06', async (open) => {
   for (const [what, way, re] of [['textbook: √(3² + 4²)', '√ 3 xʸ ›² + 4 xʸ ›² =', /= 5(?!\d)/], ['textbook: 5億 × 3 %', '5 ›億 × 3 % =', /15,000,000/], ['textbook: x² − 5x + 6 = 0', 'x ›x² − 5 x + 6 ›解く', /x = 3.*x = 2/], ['textbook: 5 ft 3 in', '5 ›単位… ›ft 3 ›in ›→_cm =', /160\.02/], ['textbook: log₂ 8', '@fn ›log₂ 8 =', /= 3/], ['textbook: gcd(48, 36)', '@fn ›gcd 48 , 36 =', /= 12/]]) { const s = await open({ settings: { natural: true, textbook: true, angle: 'rad' } }); await s.p.waitForSelector('math-field'); let g = {}, e = ''; try { await s.D.run(way); g = await s.D.until(re, 12000); } catch (x) { e = x.message.slice(0, 160); } check('TY06', what, !e && g.ok, [e, g.expr, (g.last || '').slice(0, 90)]); await s.ctx.close(); }
 }]);
 T.push(['TY07', async (open) => {
-  const { ctx, p, D } = await open({ settings: { natural: true, angle: 'rad' } }); const tapNum = async (t) => { const [x, y] = await p.evaluate((t) => {
-    const q = [...document.querySelectorAll('#mathview [data-qi]')].filter((x) => x.textContent.replace(/[^\d]/g, '') === t && (() => { const r = x.getBoundingClientRect(), on = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!on && !!on.closest('#mathview'); })())[0]; if (q) { const r = q.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }
+  const { ctx, p, D } = await open({ settings: { natural: true, angle: 'rad' } }); const tapNum = async (t, line) => { const [x, y] = await p.evaluate(([t, line]) => {
+    const q = line ? null : [...document.querySelectorAll('#mathview [data-qi]')].filter((x) => x.textContent.replace(/[^\d]/g, '') === t && (() => { const r = x.getBoundingClientRect(), on = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!on && !!on.closest('#mathview'); })())[0]; if (q) { const r = q.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }
     const e = document.getElementById('expr'), c = getComputedStyle(e), r = e.getBoundingClientRect(), g = document.createElement('canvas').getContext('2d'), w = (x) => g.measureText(x).width, i = e.value.indexOf(t); g.font = c.font; // (the line itself: no notation while it says no more than the line)
-    const from = /right|end/.test(c.textAlign) ? r.right - parseFloat(c.paddingRight) - w(e.value) : r.left + parseFloat(c.paddingLeft); return [from + w(e.value.slice(0, i)) + w(t) / 2, r.y + r.height / 2]; }, t); await p.touchscreen.tap(x, y); await sleep(350); }, sel = async () => { const s = await D.state(); return s.expr.slice(s.s, s.e) + '@' + s.s; };
+    const from = /right|end/.test(c.textAlign) ? r.right - parseFloat(c.paddingRight) - w(e.value) : r.left + parseFloat(c.paddingLeft); return [from + w(e.value.slice(0, i)) + w(t) / 2, r.y + r.height / 2]; }, [t, line]); await p.touchscreen.tap(x, y); await sleep(350); }, sel = async () => { const s = await D.state(); return s.expr.slice(s.s, s.e) + '@' + s.s; };
   await D.run('1234 + 5678'); await tapNum('1234'); const a = await sel(), lit = await p.evaluate(() => document.querySelectorAll('#mathview .q-sel').length); await D.run('1934'); const b = (await D.state()).expr;
-  await tapNum('5678'); await D.run('×'); const c = (await D.state()).expr; await D.run('⌫'); await sleep(600); await tapNum('5678'); await sleep(300); const d1 = await sel(); await tapNum('5678'); const d2 = await sel();
+  await tapNum('5678'); await D.run('×'); const c = (await D.state()).expr; await D.run('⌫'); await sleep(600); await tapNum('5678', true); await sleep(300); const d1 = await sel(); await tapNum('5678', true); await sleep(300); const d2 = await sel();
   check('TY07', 'chosen and seen, typed over', a === '1234@0' && b === '1934+5678', [a, lit, b]); check('TY07', 'an operator goes on after it', c === '1934+5678×', c); check('TY07', 'a second tap: the caret', d1 === '5678@5' && d2[0] === '@', [d1, d2]);
   await D.run('AC √ 1234 ▶ + 5678'); await tapNum('1234'); const n1 = await sel(), n2 = await p.evaluate(() => document.querySelectorAll('#mathview .q-sel').length); await D.run('99'); const n3 = (await D.state()).expr; check('TY07', 'in the notation, under a root: seen as chosen, typed over', n1.startsWith('1234@') && n2 > 0 && n3 === '√(99)+5678', [n1, n2, n3]); await ctx.close();
   const t = await open({ settings: { natural: true, textbook: true, angle: 'rad' } }); await t.p.waitForSelector('math-field');

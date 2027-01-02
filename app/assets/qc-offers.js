@@ -33,7 +33,7 @@
     if (!io) return;
     const t = io.typed(), none = !t || (!t.before && !t.after && !t.functions);
     if (none) { set = ''; list = []; hide(); return; }
-    const r = window.QalcCore.offers.offers({ before: t.before, after: t.after, functions: t.functions, lang: t.lang, recent: recent() });
+    const r = window.QalcCore.offers.offers({ before: t.before, after: t.after, functions: t.functions, wide: t.wide, lang: t.lang, recent: recent() });
     if (r.set) { set = r.set; list = r.list; } else if (set === 'functions' || set === 'power') { set = ''; list = []; } else list = list.map((o) => (o.on ? Object.assign({}, o, { on: false }) : o));
     if (!list.length) { hide(); return; }
     draw();

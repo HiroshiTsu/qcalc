@@ -37687,8 +37687,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const ENTRY_LEAST = 64, NAMES_LEAST = 48;
   // ((2.3.0, NG-654) on a low screen (320 × 568) the history had 21 px left while 1/2+3 was typed: less than a line. While it has less than HIST_LEAST, what the
   // place of the expression shows twice goes, one after the other: the expression in its second form (the field's text under the notation, or the notation
-  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time
-  const HIST_LEAST = 48, LOW_STEPS = ['low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
+  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time.
+  // ((2.6.0) the row over the field goes first: no screen shows less of what is typed for it)
+  const HIST_LEAST = 48, LOW_STEPS = ['low-offers', 'low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
   const row = entryBox && /** @type {HTMLElement} */ (entryBox.querySelector('.parsed-row'));
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;

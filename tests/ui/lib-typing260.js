@@ -20,7 +20,7 @@ function drive(p) {
     if (kind === 'key') { const all = [...document.querySelectorAll('.key')].filter(vis), main = (x) => ((x.firstChild ? x.firstChild.textContent : '') || '').trim(); l = all.filter((x) => main(x) === t || own(x) === t); if (!l.length) l = all.filter((x) => name(x) === t); }
     else if (kind === 'css') l = [...document.querySelectorAll(t)].filter(vis);
     else if (kind === 'offer') l = [...document.querySelectorAll('#offers button:not([disabled]), .unitpad button')].filter((x) => x.offsetParent && ((x.firstElementChild ? x.firstElementChild.textContent : own(x)).trim() === t || own(x) === t));
-    else { const q = [...document.querySelectorAll('.cur-name,.cur-row,button,[role=button],[role=radio],[role=tab],[role=option],label,summary,a,.h-item .h-res')].filter((x) => x.getBoundingClientRect().width && x.offsetParent && !x.closest('[inert]')); l = q.filter((x) => own(x) === t || name(x) === t); if (!l.length) l = q.filter((x) => own(x).includes(t) || name(x).includes(t)); l.sort((a, b) => own(a).length - own(b).length); }
+    else { const q = [...document.querySelectorAll('.cur-name,.cur-row,button,[role=button],[role=radio],[role=tab],[role=option],label,summary,a,.h-item .h-res,.tool-item,.row')].filter((x) => x.getBoundingClientRect().width && x.offsetParent && !x.closest('[inert]')); l = q.filter((x) => own(x) === t || name(x) === t); if (!l.length) l = q.filter((x) => own(x).includes(t) || name(x).includes(t)); l.sort((a, b) => own(a).length - own(b).length); }
     const x = l[0]; if (!x) return null; if (!vis(x)) x.scrollIntoView({ block: 'center' }); else if (kind === 'txt') { const r = x.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 60) x.scrollIntoView({ block: 'center' }); }
     let r = x.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth) { x.scrollIntoView({ inline: 'center', block: 'nearest' }); window.__swipe = (window.__swipe || 0) + 1; r = x.getBoundingClientRect(); }
     return [r.x + r.width / 2, r.y + r.height / 2];
@@ -42,6 +42,7 @@ function drive(p) {
     if (t[0] === '□') { const r = await p.evaluate((n) => { const r = [...document.querySelectorAll('.cf-box')].filter((x) => x.offsetParent)[n].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, +t.slice(1) - 1); await p.touchscreen.tap(r[0], r[1]); D.n++; return sleep(200); }
     if (/^記号の分野/.test(t)) return tap('css', '.sym-field', 400);
     if (/^[\d.]+$/.test(t)) { for (const c of t) await tap('key', c); return undefined; }
+    if (t === '=') { await tap('key', '='); return sleep(700); }
     return t === '⌫' ? tap('css', '.key.ctl') : tap('key', t.replace(/_/g, ' '));
   };
   D.run = async (s) => { for (const t of s.trim().split(/\s+/)) await D.step(t); };

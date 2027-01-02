@@ -45,11 +45,15 @@ test('OF04 a letter: always the same buttons at the same places', () => {
   assert.equal(ids('2\\t+1'), 'letters: sq y eq le solve graph more- factor');
   for (const no of ['max(1, 2)', 'exp(2)', '"x"', '{x, y}', '5 yd', '0xff', 'x2']) assert.notEqual(row(no).set, 'letters', no);
 });
+test('OF10 sets', () => {
+  assert.equal(ids('{1, 2, 3}'), 'sets: union inter minus braces-'); assert.equal(ids('{1, 2, 3} ∪ '), 'sets: union- inter- minus- braces'); assert.notEqual(row('{1, 2', { after: '}' }).set, 'sets');
+});
 test('OF05 a power and the page of functions', () => {
   assert.equal(ids('√(3^(', { after: '□))' }), 'power: p2 p3 p-1 p1/2');
   assert.equal(ids('3^'), 'power: p2 p3 p-1 p1/2');
   assert.notEqual(row('3^(', { after: '2)' }).set, 'power');
   assert.equal(ids('10', { functions: true }), 'functions: log2 ncr npr mod gcd lcm round floor ceil');
+  assert.equal(ids('10', { wide: true }), 'number: units 万 億 割 deg log2 ncr npr mod gcd lcm round floor ceil'); assert.equal(ids('10+', { wide: true }), 'functions: log2 ncr npr mod- gcd lcm round floor ceil');
   assert.equal(ids('', { functions: true }), 'functions: log2 ncr npr mod- gcd lcm round floor ceil');
 });
 test('OF06 the number that was tapped, all of it', () => {
