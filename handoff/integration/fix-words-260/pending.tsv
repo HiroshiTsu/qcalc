@@ -24,7 +24,6 @@ ja	app/assets/it-prac.js	なくてもよい	省略可	8
 ja	app/assets/it-prob.js	なくてもよい	省略可	1
 ja	app/assets/it-sys.js	なくてもよい	省略可	5
 ja	app/assets/it-test.js	なくてもよい	省略可	2
-ja	page/app/0445-everyday-calculations-2.js	なくても可	省略可	2
 ja	app/assets/tech.js	設定（「{0}」）で切ってあります	設定（「{0}」）でオフになっています	3
 ja	app/assets/tech.js	切り替え「{0}」で切ってあります	切り替え「{0}」でオフになっています	1
 ja	app/assets/tech.js	で Vulkan を切ってあります	で Vulkan がオフになっています	1
@@ -79,3 +78,6 @@ en	app/assets/ar.js	The camera is not allowed for QCalc. To	QCalc is not allowed
 ja	manual/src/ja.txt	「単位を付けると出ます」と出るので	「単位を付けると表示されます」と出るので	1
 ja	app/assets/it.js	音の最高周波数（なくてもよい）	音の最高周波数（省略可）	1
 ja	app/assets/it.js	休日（日付、なくてもよい）	休日（日付、省略可）	1
+ja	tests/ui/aria/ja-settings.yml	右端より長くできます。	画面の幅より長くすることもできます。	1
+ja	tests/ui/test-arfil210.js	で Filament を切ってあります	で Filament がオフになっています	1
+ja	tests/ui/test-intervalanswer210.js	正しいと言える桁が残りませんでした	正しいと確かめられる桁が残りませんでした	1
