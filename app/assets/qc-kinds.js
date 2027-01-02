@@ -54,7 +54,7 @@
     mask: { plain: true, num: true, hex: true, im: 'email', low: '_ −', keys: '0x 0b << >> ␣' },
     bits: { num: true, digits: '01', im: 'numeric', low: (f) => (f.many ? '␣ ⏎' : '␣'), keys: '' },
     hex: { plain: true, num: true, im: 'email', low: (f) => (f.many ? '␣ ⏎' : '␣ #'), keys: 'A B C D E F' },
-    color: { plain: true, num: true, abc: true, im: 'email', low: '# ,', keys: 'a b c d e f rgb() hsl() %' },
+    color: { plain: true, num: true, abc: true, im: 'email', low: '# ,', keys: 'a b c d e f rgb() hsl() % ␣' },
     bytes: { plain: true, num: true, abc: true, im: 'email', low: '␣ ⏎', keys: 'A B C D E F % +' },
     qformat: { plain: true, num: true, im: 'email', low: '.', keys: 'Q UQ' },
     perm: { plain: true, num: true, im: 'email', low: ', -', keys: 'r w x s t u g o a = +' },
@@ -67,7 +67,7 @@
     labels: { abc: true, im: 'text', keys: 'A B C D E F G H S T , . / _' },
     flags: { plain: true, abc: true, im: 'email', keys: 'R W X = 0x _ A B C D E F' },
     vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . / _' },
-    word: { abc: true, im: 'email', keys: 'a b c x y z A B C D S T ( ) -' },
+    word: { abc: true, im: 'email', keys: 'a b c x y z A B C D S T ( ) - +' },
     rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () /' },
     // the machines and the graphs, one rule or one edge in a line
     states: { abc: true, im: 'email', keys: 'a b c d q start accept ε , → : - / # _' },

@@ -12,7 +12,7 @@ const WAITS = new Set(['regex']), TOOLS = ['ruler', 'prob', 'ml', 'linalg', 'set
 const NAMES = new Set(['word', 'labels', 'graph', 'call', 'regex', 'states', 'mealy', 'pda', 'turing', 'code', 'vals', 'flags', 'bnf', 'rel', 'bytes', 'color', 'cond']);
 const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
 (async () => {
-  const b = await chromium.launch(), none = [], not = [], cut = [], far = [], out = []; let boxes = 0, typed = 0;
+  const b = await chromium.launch(), none = [], not = [], cut = [], far = [], other = [], out = []; let boxes = 0, typed = 0;
   const list = TOOLS.filter((t, i) => (!ONLY || t === ONLY) && (!part || i % Number(part[2]) === Number(part[1]) - 1));
   for (const id of list) {
     const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'en' }), p = H.page; await p.evaluate((id) => window.QalcLearn.it(id), id); await p.waitForSelector('.panel.open .it-in', { timeout: 30000 }); await sleep(900);
@@ -23,11 +23,13 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
       const ex = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-ex .chip')).filter((x) => x.offsetParent).length);
       for (let e = 0; e < Math.max(1, ex); e++) {
         if (ex) { await p.evaluate((e) => { if (document.activeElement) document.activeElement.blur(); Array.from(document.querySelectorAll('.panel.open .it-ex .chip')).filter((x) => x.offsetParent).slice(e, e + 1).forEach((x) => x.click()); }, e); await sleep(260); }
+        const ans = () => p.evaluate(() => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-ans, .it-msg')).filter((x) => x.offsetParent).map((x) => x.textContent).join(' / ')); let was = null, all = true;
+        for (let i = 0; i < 20; i++) { const t = await ans(); if (t === was) break; was = t; await sleep(350); }
         const l = await see();
         for (const [j, x] of l.entries()) {
           if (e === 0) { boxes++; if (!x.bk && !WAITS.has(id)) none.push([id, m, x.k, x.name]); }
           if (x.cut) cut.push([id, m, x.k, e]);
-          if (!x.own || !x.v.trim()) continue;
+          if (!x.own || !x.v.trim() || x.v.startsWith('__')) continue; // (__1000: the page's own sign for a long list)
           if (/^(?:states|mealy|turing|pda)$/.test(x.bk)) x.v = x.v.split('\n').filter((t) => !/^\s*#/.test(t)).join('\n'); // (what the person writes about it: words, with the phone's keyboard)
           if (x.any && /[^\x00-\x7f→−×≤≥ε]/.test(x.v)) continue; // (names in another language: ⌨)
           await K.mark(p, ':is(input.it-in, textarea.it-in)', j); const ok = await p.evaluate(() => { const f = document.querySelector('[data-kb]'); f.focus(); const g = document.querySelector('.fieldpad:not([hidden])'); return !!g && g.classList.contains('fp-bk'); }); await sleep(30);
@@ -37,15 +39,16 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
           const r = await K.fast(p, x.v); typed++;
           if (r.bad) not.push([id, m, x.k, x.bk, r.bad]); else if (K.same(r.v) !== K.same(x.v)) not.push([id, m, x.k, x.bk, x.v, r.v]);
           else { if (!NAMES.has(x.bk) && r.abc * 3 > r.v.length && r.abc > 3) far.push([id, m, x.k, x.bk, x.v.slice(0, 40), r.abc]); if (OUT && e === 0) out.push([id, m, x.k, x.bk, x.v.replace(/\n/g, '⏎'), r.taps, x.v.length].join('\t')); }
-          await p.evaluate((v) => { const f = document.querySelector('[data-kb]'); f.value = v; }, x.v);
+          if (r.bad) { all = false; await p.evaluate((v) => { const f = document.querySelector('[data-kb]'); f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); }, x.v); }
         }
+        if (all && l.length) { let now = ''; for (let i = 0; i < 25; i++) { now = await ans(); if (now === was) break; await sleep(160); } if (now !== was) other.push([id, m, e, '', was.slice(0, 200), now.slice(0, 200)]); }
       }
     }
     await H.ctx.close();
   }
-  if (OUT) { fs.writeFileSync(OUT, out.join('\n') + '\n'); fs.writeFileSync(OUT + '.json', JSON.stringify({ none, not, cut, far })); }
+  if (OUT) { fs.writeFileSync(OUT, out.join('\n') + '\n'); fs.writeFileSync(OUT + '.json', JSON.stringify({ none, not, cut, far, other })); }
   C.check('IF01', 'no box without a kind', !none.length && boxes > 0, { boxes, none: none.slice(0, 20) });
-  C.check('IF02', 'every example typed again with the keys that stand there', !not.length && typed > 0, { typed, count: not.length, not });
+  C.check('IF02', 'every example typed again with the keys that stand there', !not.length && !other.length && typed > 0, { typed, count: not.length, not, other });
   C.check('IF03', 'no last line cut', !cut.length, cut);
   C.check('IF04', 'the letters are on the keys of the kind', !far.length, far);
   C.check('IF--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));

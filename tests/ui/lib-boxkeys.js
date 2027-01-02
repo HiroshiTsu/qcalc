@@ -62,6 +62,7 @@ exports.fast = (page, text) => page.evaluate((text) => {
     if (!rest.trim()) return right.trim() ? { bad: 'left over ' + right } : { taps, abc, v: box.value };
     if (/ $/.test(left) || !left) rest = rest.replace(/^ +/, '');
     if (right && rest.replace(/^ +/, '')[0] === right[0] && /[)\]}>]/.test(right[0])) { K.go(box, 1); taps++; continue; }
+    if (rest[0] === ' ' && !here.has('␣') && (/^ +[-+*/=]/.test(rest) || /[-+*/=]$/.test(left))) rest = rest.replace(/^ +/, ''); // (no space on these keys, and none is needed there)
     const fits = signs.map(([t, x]) => { const y = /(?:[([{][)\]}]|<>)$/.test(x) ? x.slice(0, -1) : x, z = [y, y.replace(/^ +| +$/g, ''), t === '␣' ? ' ' : ''].find((q) => q && (rest.startsWith(q) || (x[0] === ' ' && rest.replace(/^ +/, '').startsWith(q) && q !== ' '))); return [t, z ? z.replace(/^ +| +$/g, '').length || 0.5 : 0]; }).filter((q) => q[1] > 0).sort((a, b) => b[1] - a[1]);
     const d = rest[0];
     if (fits.length && !(fits[0][1] < 1 && d !== ' ')) { K.type(box, fits[0][0]); taps++; continue; }
