@@ -44,14 +44,14 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
     const half = [await msg(p), await pairs(p), await rows(p)];
     await P(p, '.buy-lot:visible').first().tap(); await sleep(350);
     const one = [await rows(p), await pairs(p), await lines(p)];
-    check('TA01', '1,250 and "100 shares"', one[0]['Average cost'] === '1,250.00' && /^100\b/.test(one[0]['Total shares']) && one[1].join() === '1,250|100,|', one);
+    check('TA01', '1,250 and "100 shares"', one[0]['Average cost'] === '1,250.00' && /^100\b/.test(one[0]['Total shares']) && one[1].join(' / ') === '1,250|100 / |', one);
     await box(p, 2).fill('900'); await box(p, 3).fill('1.5'); await sleep(350); const bad = [await msg(p), await pairs(p)];
     check('TA02', 'what is half typed is asked for; a wrong one is marked', half[0][1] === true && /number of shares/.test(half[0][0]) && half[1].join() === '1,250|,|' && !Object.keys(half[2]).length && bad[0][1] === false && /^Line 2/.test(bad[0][0]) && /!/.test(bad[1][1]) && !/!/.test(bad[1][0]), { half, bad });
     await P(p, '.buy-del:visible').nth(1).tap(); await P(p, '.buy-del:visible').first().tap(); await sleep(300); const none = await pairs(p);
     await paste(p, 0, '1000\t100\n900\t200\n'); await sleep(350); const pasted = [await rows(p), await pairs(p)];
     await P(p, '.buy-del:visible').nth(1).tap(); await P(p, '.buy-del:visible').first().tap(); await box(p, 0).fill('1000 100'); await box(p, 1).focus(); await sleep(350); const two = await pairs(p);
     await P(p, '.buy-many summary').tap(); await P(p, '[data-k="buys"] textarea').fill('1000円 100株\n900 × 200'); await sleep(350); const many = [await rows(p), await pairs(p), await lines(p)];
-    check('TA03', 'a list pasted, two in one box, several lines', none.join() === '|' && pasted[0]['Average cost'] === '933.33' && pasted[1].join() === '1000|100,900|200,|' && two.join() === '1000|100,|' && many[0]['Average cost'] === '933.33' && many[1].join() === '1000|100,900|200,|', { none, pasted, two, many });
+    check('TA03', 'a list pasted, two in one box, several lines', none.join() === '|' && pasted[0]['Average cost'] === '933.33' && pasted[1].join() === '1000|100,900|200,|' && two.join(' / ') === '1000|100 / |' && many[0]['Average cost'] === '933.33' && many[1].join() === '1000|100,900|200,|', { none, pasted, two, many });
     await box(p, 2).fill('800'); await sleep(300); const own = await lines(p);
     await p.reload(); await sleep(1800); await tool(p, 'avgcost'); const again = [await lines(p), await pairs(p)];
     await P(p, '.buy-del:visible').first().tap(); await sleep(300);

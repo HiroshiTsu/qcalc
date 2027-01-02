@@ -93,9 +93,8 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
  // (refactor/pilot-price-split, 12-15) the core the page loads before app.js (index.html), when the tree has it
  if(fs.existsSync(path.join(root,'qalc-core.js')))run('qalc-core.js');
- // ((2.2.0, refactor/parts-qc) the page's own scripts under QC, after the core (index.html), when the tree has them
- if(fs.existsSync(path.join(root,'qc-num.js')))run('qc-num.js');
- if(fs.existsSync(path.join(root,'qc-one.js')))run('qc-one.js');
+ // ((2.2.0, refactor/parts-qc) the page's own scripts under QC, after the core. (2.6.0) All that index.html names, no list by hand: a new one was forgotten here
+ for(const f of require('../lib/page-scripts.cjs').sourceScripts(root))if(/^qc-/.test(f))run(f);
  if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
  if(fs.existsSync(path.join(root,'words-'+lang+'.js')))run('words-'+lang+'.js'); // (2.3.1, D-195: the page waits for it otherwise)
  const js=experiment(read('app.js'));
