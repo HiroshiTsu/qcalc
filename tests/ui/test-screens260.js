@@ -8,6 +8,7 @@
 //   SC09 (09) CAD: another unit chosen is said to be another reading of the numbers, for a drawing with and without units and for a mesh   SC10 (30) the ruler: "the blue line", ten languages
 // Usage: node tests/ui/test-screens260.js http://127.0.0.1:8787/ [SC07 …]
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787), ONLY = ARGS.words(/^SC\d+$/), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -24,7 +25,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     return p;
   };
   const part = async (ids, f) => { if (ONLY.length && !ids.some((x) => ONLY.includes(x))) return; try { await f(); } catch (e) { check(ids[0], 'done to the end', false, String(e && e.stack || e)); } };
-  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await p.locator('#expr').press('Enter'); await sleep(500); } };
+  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await enter(p); } };
   const line = async (p, n, key) => {
     const m = p.locator('#history .h-item').filter({ has: p.locator('.h-no', { hasText: new RegExp('^#' + n + '$') }) }).first().locator('.h-more');
     await m.scrollIntoViewIfNeeded(); await sleep(150); await m.evaluate((b) => b.click()); await p.waitForSelector('#sheet.open'); await sleep(350); await p.locator('#sheet.open button[data-key="' + key + '"]').evaluate((b) => b.click()); await sleep(450);

@@ -5,6 +5,7 @@
 //   LP09 "Variables 1" beside the empty field, the hint whole, in ten languages at 320 and 360   LP10 the simple keys and the converter, the notation, the textbook input, RPN: no page error, the keys in place   LP-- no page errors
 // Usage: node tests/ui/test-lineplace240.js http://127.0.0.1:8787/
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -18,7 +19,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     await p.goto(BASE + '?pro=all'); await p.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(500);
     return p;
   };
-  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await p.locator('#expr').press('Enter'); await sleep(480); } };
+  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await enter(p); } };
   const clear = async (p) => { await p.locator('#expr').fill(''); await sleep(400); };
   const KINDS = ['1980+10%', '5 km to mile', 'sqrt(2)*3', '2^300', '1/3+1/7+1/11+2/13+5/17+22/7', '[1,2;3,4]*2', 'rate := 7', '25*4', '3980-25%'];
   // each line: where the number and the ⋯ are from the corner of the line, and the text that is under the number (by the height of a capital letter)

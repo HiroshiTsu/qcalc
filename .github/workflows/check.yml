@@ -549,6 +549,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: I1 to I4 (tests/ci/invariants.sh)
         run: bash tests/ci/invariants.sh "$RUNNER_TEMP/invariants"
@@ -582,6 +583,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
         run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
@@ -617,6 +619,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
       # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
@@ -939,6 +942,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: The page used at random (tests/ci/ui-walk.sh)
         run: bash tests/ci/ui-walk.sh "$RUNNER_TEMP/ui-walk"
@@ -990,6 +994,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: The measures of the screens (tests/ci/ui-audit.sh)
         run: bash tests/ci/ui-audit.sh "$RUNNER_TEMP/ui-audit"
@@ -1037,6 +1042,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: Every screen on another size, as opened there (tests/ci/ui-shape.sh)
         run: bash tests/ci/ui-shape.sh "$RUNNER_TEMP/ui-shape"

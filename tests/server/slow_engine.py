@@ -13,6 +13,7 @@ import json, os, platform, shutil, subprocess, sys, threading, time
 
 NATIVE = platform.machine() in ('aarch64', 'arm64') and not os.environ.get('SLOW_QEMU')
 QEMU = None if NATIVE else (os.environ.get('SLOW_QEMU') or shutil.which('qemu-aarch64-static') or shutil.which('qemu-aarch64'))
+ALL = float(os.environ.get('SLOW_ALL', '0')) / 1000.0  # (2.6.0, L62: every reply later by so many ms, as on a busy computer: to find, by hand, the tests that wait a fixed time)
 SLOW = float(os.environ.get('SLOW_MS', '4000')) / 1000.0
 proc = subprocess.Popen(([QEMU] if QEMU else []) + sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
 slow = set()  # the ids of the requests whose replies are held back
@@ -45,6 +46,8 @@ while True:
             time.sleep(SLOW)
     except Exception:
         pass
+    if ALL:
+        time.sleep(ALL)
     sys.stdout.buffer.write(line)
     sys.stdout.buffer.flush()
 sys.exit(proc.wait())
