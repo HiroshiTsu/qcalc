@@ -141,6 +141,10 @@ UI-test-editline240	113
 UI-test-emb200	37
 UI-test-engineuses221	146
 UI-test-english232	38
+UI-test-drawings260	710
+UI-test-dsolve221	150
+UI-test-emb200	39
+UI-test-engineuses221	158
 UI-test-entry200	25
 UI-test-entrywalk221	356
 UI-test-entrywalk230	190
@@ -400,6 +404,10 @@ UI-test-scales231	44
 UI-test-schoolnames	107
 UI-test-screens232	593
 UI-test-selunits232	38
+UI-test-rxbuild260	400
+UI-test-rxmake260	420
+UI-test-rxpics260	520
+UI-test-rxscreens260	210
 UI-test-sets200	19
 UI-test-shadow3d230	46
 UI-test-shapesizes221	64

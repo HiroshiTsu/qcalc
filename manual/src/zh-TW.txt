@@ -1235,7 +1235,8 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 被問到別的文字是否也可以符合時，請選 [[Yes]] 或 [[No, it must not]]。選 [[No, it must not]] 後，會列出讓它不符合的修改方式。
 :step: 點有顏色的方塊，就能用問答修改那個部分（放什麼、幾個、是否可以沒有）。[[Undo]] 可以回到前一步。
 :step: [[Add a condition]] 可以加上前後緊鄰的文字、包含或不包含、再一次同樣的內容、重複等條件。
-:step: 要檢查整段文字時選 [[All of it has this form]]，要在文章裡尋找時選 [[Look for it in a text]]。按 [[Copy]] 可複製式子；要用在程式裡時，先選語言再按 [[Copy the code]]。在 [[Try a text (this does not change the form)]] 輸入文字，就會顯示是否符合，以及不符合的原因。
+:step: 要檢查整段文字時選 [[All of it has this form]]，要在文章裡尋找時選 [[Look for it in a text]]。按 [[Copy]] 可照畫面所示複製式子（選 [[All of it has this form]] 時，前後會加上 ^ 與 $）；要用在程式裡時，先選語言再按 [[Copy the code]]。
+:step: 在式子正下方的 [[Try a text (this does not change the form)]] 輸入文字，會顯示是否符合；不符合時，會說明一個原因。
 :example: 輸入 AB-0123，方塊會是「大寫英文字母 2 個」、固定是「-」、「數字 4 個」，式子是 `^[A-Z]{2}-\d{4}$`。被問到「是這個嗎？」時選 [[Product code]]。再加範例 ABC-0123，第一個方塊會變成「大寫英文字母 2～3 個」，式子變成 `^[A-Z]{2,3}-\d{4}$`。
 :tip: 打開 [[Work on the parts one by one]]，可以一次輸入許多應該符合與不應符合的範例來檢查，也會列出容易弄錯的例子，例如最短的文字，或比範圍大 1 的數。
 :tip: 做好的形式可以用 [[Keep this with a name]] 儲存，之後能加到別的形式裡，或互相比較。自己寫的式子，只要選 [[Build]] 也會變成方塊。
