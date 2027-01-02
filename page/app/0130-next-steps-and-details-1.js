@@ -349,7 +349,7 @@
           const slowT = v.big ? tr('t.too-large-to-work-out.f77a5b', 'Too large to work out', '大きすぎて計算できません') : tr('t.it-took-too-long-so-it-was.61629e', 'It took too long, so it was stopped', '時間がかかるので止めました');
           tbody.append(el('tr', {}, el('td', { text: xShown }),
             v.slow ? el('td', { class: 'vt-none vt-slow', text: '…', title: slowT, 'aria-label': slowT })
-              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown })));
+              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown.replace(/≈ /g, '≈\u00a0') })));
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
         status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は、時間がかかるため計算を中止しました）', slow) : '') +

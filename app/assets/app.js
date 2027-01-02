@@ -3513,6 +3513,19 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
     again();
   })();
+  // ------- the answer after =, when its letters at 80 % are still too wide
+  // ((2.6.0) in one line with smaller letters, down to 17 px, before its end is cut with "…": with the phone's large letters ≈ 447,815,029.56 was "≈ 447,815 …", and x = 6,216,666 and y = 6,1… .
+  // Not one with a power of ten, which keeps its power in sight by itself. True when it is whole so)
+  QC.give.smaller = (line, over) => {
+    const box = line.parentElement, was = line.style.fontSize, nw = line.classList.contains('nw'), large = box ? parseFloat(getComputedStyle(box).fontSize) : 0; // num-ok: draw
+    if (!large || line.querySelector('.r-exp') || box.querySelectorAll('.r-line').length > 1) return false;
+    line.classList.add('nw');
+    const least = Math.min(1, 17 / large);
+    for (let k = parseFloat(was) || 1; k > least && over();) { k = Math.max(least, Math.min(k * 0.97, k * (line.clientWidth - 1) / line.scrollWidth)); line.style.fontSize = k.toFixed(3) + 'em'; } // num-ok: draw
+    if (!over()) { box.classList.add('kept-fit'); return true; }
+    line.style.fontSize = was; line.classList.toggle('nw', nw);
+    return false;
+  };
   // ------- a very low screen (a split screen, a small phone): the keys in the room there is
   // ((2.3.0, NG-847, D-170) under 560 px, with the keys below the field, the last row (0 and =) went under the edge of the screen: 41 px of it at 430. What stays, in this order: a line of
   // the field, the figures and =, a line of the history. So the row of x , ans is folded (the ⌨ at the end of the tabs opens it, as with large letters), and the rows of the keys get
@@ -6353,7 +6366,7 @@
   // fraction written as text because the screen was low: it stayed text when the screen was high again)
   QC.give.kept = () => keptShow();
   function keptShow(first) { const h = kept.h;
-    if (first || previewEl.matches('.kept-cut, .kept-text')) {
+    if (first || previewEl.matches('.kept-cut, .kept-text, .kept-fit')) {
       let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
@@ -6448,7 +6461,7 @@
       }
       if (histPinned) histEl.scrollTop = histEl.scrollHeight;
     }
-    previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
+    previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx', 'kept-fit'); previewEl.style.maxHeight = '';
     if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
@@ -6472,7 +6485,7 @@
     previewEl.style.maxHeight = '';
     // (a matrix: as large and as high as the preview while typing, and it scrolls, style.css; ⤢)
     previewEl.classList.toggle('kept-mx', !!previewEl.querySelector('.mx'));
-    previewEl.classList.remove('kept-math', 'kept-text');
+    previewEl.classList.remove('kept-math', 'kept-text', 'kept-fit');
     if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
     // ((2.0.0, the review of 12-07 15:52, 13) an answer in math notation (11/12 drawn as a fraction) has the height it needs: the history
     // gives the room, keeping KEPT_HIST px; when that is not enough, the answer is one line of text instead ("= 11/12 ≈ 0.9166…", cut with …)
@@ -6492,7 +6505,7 @@
     if (lh) { const em = lh / (parseFloat(getComputedStyle(previewEl).fontSize) || lh); const nr = /** @type {HTMLElement | null} */ (previewEl.querySelector(':scope > .r-near')), under = nr && !previewEl.classList.contains('near1') ? nr.offsetHeight : 0; previewEl.style.maxHeight = 'calc(' + (under ? Math.max(n, Math.min(2, Math.round(first.offsetHeight / lh))) : n) * em + 'em + ' + (1 + under) + 'px)'; previewEl.style.setProperty('--kept-lh', em + 'em'); } // num-ok: draw (UL-01: in em, it grows with the letters: in px, read while they grew, it cut them on a slow phone)
     // (too high, or a line that does not break wider than the screen)
     const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
-    if (!over()) return;
+    if (!over() || QC.give.smaller(first, over)) return; // ((2.6.0) ≈ 447,815,029 … of 447,815,029,956.79 with large letters)
     previewEl.classList.add('kept-cut');
     for (const l of previewEl.querySelectorAll(':scope > .r-line')) {
       const ex = l.querySelector(':scope > .r-exp');
@@ -6877,6 +6890,8 @@
   // letter that the user gave a value (after "x = 5", x is written \x: the form integrates or
   // solves for x all the same; the result then shows it as 'x').
   const formUnknown = (l) => (definedVars.has(l) ? '\\' + l : varText(l));
+  // (2.6.0) … and without its \ where it is the same expression so, sum(k^2, 1, 5, k): the \ was seen in the field and in the history
+  const formPlain = (e) => { const sent = (t) => { const n = QalcCore.tree.parse(t); return n.k === 'refused' || n.k === 'other' ? '' : String(QalcCore.write.forEngine(n)); }, p = e.split('\\').join(''); return p !== e && sent(p) && sent(p) === sent(e) ? p : e; };
   // the letter of the form that the user gave a value, or ''
   function formDefinedVar() {
     const F = FORMS[CF.id];
@@ -7452,7 +7467,7 @@
     }
     if (F.update) F.update(formValue, CF.nodes);
     const expr = F.build(formValue, CF.dir);
-    CF.nodes.expr.textContent = toDisplay(expr); // ((2.2.1, fix/form-preview-221, FP-a) in the number format of now, as the boxes
+    CF.nodes.expr.textContent = toDisplay(formPlain(expr)); // ((2.2.1, fix/form-preview-221, FP-a) in the number format of now, as the boxes
     if (CF.nodes.graph) CF.nodes.graph.hidden = !formGraphable();
     CF.nodes.msg.textContent = '';
     clearTimeout(CF.timer);
@@ -7532,7 +7547,7 @@
   // puts the expression into the input field; calc: and calculates it
   function formInsert(calc) {
     if (!CF.id || QC.turn.wait(() => formInsert(calc), calc ? '=' : '↵', true)) return;
-    const id = CF.id, text = toDisplay(FORMS[id].build(formValue, CF.dir));
+    const id = CF.id, text = toDisplay(formPlain(FORMS[id].build(formValue, CF.dir)));
     const [s, e] = CF.sel;
     closeForm();
     if (!FORMS[id].matrix) delete formDrafts[id]; else if (formDrafts[id]) formDrafts[id].used = true;
@@ -9988,7 +10003,7 @@
           const slowT = v.big ? tr('t.too-large-to-work-out.f77a5b', 'Too large to work out', '大きすぎて計算できません') : tr('t.it-took-too-long-so-it-was.61629e', 'It took too long, so it was stopped', '時間がかかるので止めました');
           tbody.append(el('tr', {}, el('td', { text: xShown }),
             v.slow ? el('td', { class: 'vt-none vt-slow', text: '…', title: slowT, 'aria-label': slowT })
-              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown })));
+              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown.replace(/≈ /g, '≈\u00a0') })));
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
         status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は、時間がかかるため計算を中止しました）', slow) : '') +

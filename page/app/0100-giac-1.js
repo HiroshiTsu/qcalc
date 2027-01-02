@@ -1211,7 +1211,7 @@
   // fraction written as text because the screen was low: it stayed text when the screen was high again)
   QC.give.kept = () => keptShow();
   function keptShow(first) { const h = kept.h;
-    if (first || previewEl.matches('.kept-cut, .kept-text')) {
+    if (first || previewEl.matches('.kept-cut, .kept-text, .kept-fit')) {
       let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
@@ -1306,7 +1306,7 @@
       }
       if (histPinned) histEl.scrollTop = histEl.scrollHeight;
     }
-    previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
+    previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx', 'kept-fit'); previewEl.style.maxHeight = '';
     if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
@@ -1330,7 +1330,7 @@
     previewEl.style.maxHeight = '';
     // (a matrix: as large and as high as the preview while typing, and it scrolls, style.css; ⤢)
     previewEl.classList.toggle('kept-mx', !!previewEl.querySelector('.mx'));
-    previewEl.classList.remove('kept-math', 'kept-text');
+    previewEl.classList.remove('kept-math', 'kept-text', 'kept-fit');
     if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
     // ((2.0.0, the review of 12-07 15:52, 13) an answer in math notation (11/12 drawn as a fraction) has the height it needs: the history
     // gives the room, keeping KEPT_HIST px; when that is not enough, the answer is one line of text instead ("= 11/12 ≈ 0.9166…", cut with …)
@@ -1350,7 +1350,7 @@
     if (lh) { const em = lh / (parseFloat(getComputedStyle(previewEl).fontSize) || lh); const nr = /** @type {HTMLElement | null} */ (previewEl.querySelector(':scope > .r-near')), under = nr && !previewEl.classList.contains('near1') ? nr.offsetHeight : 0; previewEl.style.maxHeight = 'calc(' + (under ? Math.max(n, Math.min(2, Math.round(first.offsetHeight / lh))) : n) * em + 'em + ' + (1 + under) + 'px)'; previewEl.style.setProperty('--kept-lh', em + 'em'); } // num-ok: draw (UL-01: in em, it grows with the letters: in px, read while they grew, it cut them on a slow phone)
     // (too high, or a line that does not break wider than the screen)
     const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
-    if (!over()) return;
+    if (!over() || QC.give.smaller(first, over)) return; // ((2.6.0) ≈ 447,815,029 … of 447,815,029,956.79 with large letters)
     previewEl.classList.add('kept-cut');
     for (const l of previewEl.querySelectorAll(':scope > .r-line')) {
       const ex = l.querySelector(':scope > .r-exp');

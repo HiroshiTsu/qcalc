@@ -52,6 +52,19 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
     again();
   })();
+  // ------- the answer after =, when its letters at 80 % are still too wide
+  // ((2.6.0) in one line with smaller letters, down to 17 px, before its end is cut with "…": with the phone's large letters ≈ 447,815,029.56 was "≈ 447,815 …", and x = 6,216,666 and y = 6,1… .
+  // Not one with a power of ten, which keeps its power in sight by itself. True when it is whole so)
+  QC.give.smaller = (line, over) => {
+    const box = line.parentElement, was = line.style.fontSize, nw = line.classList.contains('nw'), large = box ? parseFloat(getComputedStyle(box).fontSize) : 0; // num-ok: draw
+    if (!large || line.querySelector('.r-exp') || box.querySelectorAll('.r-line').length > 1) return false;
+    line.classList.add('nw');
+    const least = Math.min(1, 17 / large);
+    for (let k = parseFloat(was) || 1; k > least && over();) { k = Math.max(least, Math.min(k * 0.97, k * (line.clientWidth - 1) / line.scrollWidth)); line.style.fontSize = k.toFixed(3) + 'em'; } // num-ok: draw
+    if (!over()) { box.classList.add('kept-fit'); return true; }
+    line.style.fontSize = was; line.classList.toggle('nw', nw);
+    return false;
+  };
   // ------- a very low screen (a split screen, a small phone): the keys in the room there is
   // ((2.3.0, NG-847, D-170) under 560 px, with the keys below the field, the last row (0 and =) went under the edge of the screen: 41 px of it at 430. What stays, in this order: a line of
   // the field, the figures and =, a line of the history. So the row of x , ans is folded (the ⌨ at the end of the tabs opens it, as with large letters), and the rows of the keys get

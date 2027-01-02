@@ -235,6 +235,8 @@
   // letter that the user gave a value (after "x = 5", x is written \x: the form integrates or
   // solves for x all the same; the result then shows it as 'x').
   const formUnknown = (l) => (definedVars.has(l) ? '\\' + l : varText(l));
+  // (2.6.0) … and without its \ where it is the same expression so, sum(k^2, 1, 5, k): the \ was seen in the field and in the history
+  const formPlain = (e) => { const sent = (t) => { const n = QalcCore.tree.parse(t); return n.k === 'refused' || n.k === 'other' ? '' : String(QalcCore.write.forEngine(n)); }, p = e.split('\\').join(''); return p !== e && sent(p) && sent(p) === sent(e) ? p : e; };
   // the letter of the form that the user gave a value, or ''
   function formDefinedVar() {
     const F = FORMS[CF.id];
@@ -810,7 +812,7 @@
     }
     if (F.update) F.update(formValue, CF.nodes);
     const expr = F.build(formValue, CF.dir);
-    CF.nodes.expr.textContent = toDisplay(expr); // ((2.2.1, fix/form-preview-221, FP-a) in the number format of now, as the boxes
+    CF.nodes.expr.textContent = toDisplay(formPlain(expr)); // ((2.2.1, fix/form-preview-221, FP-a) in the number format of now, as the boxes
     if (CF.nodes.graph) CF.nodes.graph.hidden = !formGraphable();
     CF.nodes.msg.textContent = '';
     clearTimeout(CF.timer);
@@ -890,7 +892,7 @@
   // puts the expression into the input field; calc: and calculates it
   function formInsert(calc) {
     if (!CF.id || QC.turn.wait(() => formInsert(calc), calc ? '=' : '↵', true)) return;
-    const id = CF.id, text = toDisplay(FORMS[id].build(formValue, CF.dir));
+    const id = CF.id, text = toDisplay(formPlain(FORMS[id].build(formValue, CF.dir)));
     const [s, e] = CF.sel;
     closeForm();
     if (!FORMS[id].matrix) delete formDrafts[id]; else if (formDrafts[id]) formDrafts[id].used = true;

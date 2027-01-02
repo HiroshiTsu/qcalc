@@ -883,9 +883,10 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   resize: none;
   outline: none;
   font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace;
-  /* (2.6.0: as high as its lines, two to six: of four formulas the last two were seen, and half of the one before; an old WebView has the two rows) */
-  field-sizing: content; line-height: 1.3; min-height: calc(2.6em + 18px); max-height: calc(7.8em + 18px);
+  /* (2.6.0: as high as its lines, two to eight: of four formulas the last two were seen, and half of the one before; an old WebView has the two rows) */
+  field-sizing: content; line-height: 1.3; min-height: calc(2.6em + 18px); max-height: calc(10.4em + 18px);
 }
+@media (max-height: 700px) { .plot-form textarea:focus { max-height: calc(5.2em + 18px); } }
 .plot-range { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
 .plot-range input {
   width: 0; flex: 1;
@@ -895,6 +896,12 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   padding: 8px 10px;
   font-size: 15px;
   outline: none;
+}
+/* (2.6.0: a long end of the range is seen whole, and "Draw" goes under it when there is no room: of −123456789 "-12345" was seen) */
+@supports (field-sizing: content) {
+  .plot-range { flex-wrap: wrap; }
+  .plot-range input { field-sizing: content; width: auto; min-width: 56px; max-width: 100%; flex: 1 1 auto; }
+  .plot-range > .btn { margin-left: auto; }
 }
 .plot-wrap {
   position: relative;
@@ -1253,15 +1260,15 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 }
 .cf-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; max-width: 100%; }
 .cf-col { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 100%; }
-.cf-op { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.cf-op .cf-row { flex-wrap: nowrap; gap: 3px; }
+.cf-op { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; }
+.cf-op .cf-row { flex-wrap: nowrap; gap: 3px; } .cf-op .cf-row > .cf-box { flex: 0 1 auto; min-width: 30px; } /* (2.6.0: a long lower limit of a sum scrolls in its box; it went past both edges) */
 .cf-op .cf-box { font-size: calc(16px * var(--fs)); min-height: 34px; }
 .cf-big { font-family: KaTeX_Size2, KaTeX_Main, "Times New Roman", serif; font-size: 44px; line-height: 1; padding: 0 2px; }
 .cf-big { pointer-events: none; }
 .cf-big.int { font-size: 50px; font-style: normal; }
 /* ((2.2.1, UI-14) the limits right of the ends of ∫, as in a book: the sign was drawn over the upper box ("upper"), and took its taps */
 .cf-op:has(> .cf-big.int) > .cf-big.int { align-self: flex-start; }
-.cf-op:has(> .cf-big.int) > .cf-box { margin-left: 42px; }
+.cf-op:has(> .cf-big.int) > .cf-box { margin-left: 42px; max-width: calc(100% - 42px); }
 .cf-big.lim { font-family: KaTeX_Main, "Times New Roman", serif; font-size: 26px; }
 .cf-big.bar { font-family: KaTeX_Main, serif; font-size: 40px; color: var(--muted); }
 .cf-t { font-family: KaTeX_Main, "Times New Roman", serif; font-size: calc(22px * var(--fs)); white-space: nowrap; }
@@ -2193,6 +2200,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .tool-tbl-note { font-size: 12px; color: var(--muted); margin: 6px 2px 0; line-height: 1.4; } /* ((2.1.0, fix/money-tables, J5-06) the line under a table */
 /* ((1.22.0, 3) the table of values: the rows scroll under their heading; "—" where there is no real value) */
 .tool-table .vt-wrap { max-height: 56vh; overflow: auto; }
+.vt-tbl td { white-space: normal; } /* (2.6.0: 113960112 + 12/13 in front of its ≈ 113960112.92 when there is no room for both: every value was cut for these two) */
 .vt-tbl td.vt-none { color: var(--muted); text-align: center; }
 .vt-status { color: var(--muted); font-size: 12.5px; min-height: 1.4em; margin: 2px 0 6px; }
 .vt-fields .vt-f input { font-family: var(--mono, ui-monospace, monospace); }
