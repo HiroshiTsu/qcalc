@@ -12340,7 +12340,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let inputs = {}, rows = [];
       // 1.12.0 (F, task 3): a size not typed yet is its example, shown in gray in the field (the placeholder),
       // and the results use it: nothing to delete before typing, and still a result at once
-      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); return v; };
+      const values = () => { const v = {}; for (const [n, , kind] of cur().p) { const t = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); v[n] = kind === 'deg' && /°/.test(t) ? '((' + t + ') / (1°))' : t; } return v; }; // (L77: 35°41′22″ in a box of degrees: how many of them)
       // the height of the liquid for the amount typed (tanks): the sizes as numbers in one unit, the
       // amount in that unit cubed, and the height found by halving the range (the amount grows with the height)
       const tankHeight = async (sh, v, base, seq) => {
@@ -12534,7 +12534,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { 'data-bk': 'cval', 'data-bk-only': kind === 'a2' ? 'cm² m² mm²' : kind ? 'e' : 'mm cm m in \' "', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
+          inputs[n] = el('input', { 'data-bk': 'cval', 'data-bk-only': kind === 'a2' ? 'cm² m² mm²' : kind === 'deg' ? '° ′ ″ e' : kind ? 'e' : 'mm cm m in \' "', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
