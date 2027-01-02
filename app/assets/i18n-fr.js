@@ -2,6 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
     // 2.3.2 feature/first-232
+    "t.capital-letters.f04fd8": "Majuscules",
+    "t.a-new-line.19b4f3": "Une nouvelle ligne",
+    "t.space.6d8c9b": "Espace",
     "t.type-and-press-or-tap-one-of.243574": "Saisissez et touchez <b>=</b>, ou choisissez",
     "t.leave-box.35f736": "Sortir de la case ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers

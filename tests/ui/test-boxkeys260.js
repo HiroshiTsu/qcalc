@@ -1,0 +1,96 @@
+// QCalc 2.6.0 (D-269, D-270): the keys of what goes into a box, in the boxes of the tools that take no formula of the calculator (qc-keys.js, QC.boxKeys).
+//   BK01 every example of a tool typed again with the keys alone, by real touches: the same text in every box, the same answer
+//   BK02 the sets U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9} with the keys: how many taps (limits)
+//   BK03 ⌨: the phone's keyboard with letters (no kana) and the signs of the box above it; kept for this kind of box and no other
+//   BK04 the signs on the tool go into the box that is typed in, at the caret; those it does not take are dimmed and type nothing; away while the keys of the box are shown
+//   BK05 a box of several lines is as high as its lines, up to 40 % of the screen; no line cut at its foot
+//   BK06 brackets that were typed are in the answer's line, for sets and for logic
+//   BK07 sizes, a turned phone, letters 200 %, dark, languages: every key 48 px to touch and whole, the box and the answer (or its line) in sight
+//   BK-- no page errors
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-boxkeys260.js [--do 1,2,…] [--only <tool>]
+const ARGS = require('../lib/testrun.cjs');
+const { chromium, sleep, counter, open } = require('./lib-invariants.js'), K = require('./lib-boxkeys.js');
+const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7').split(','), ONLY = ARGS.opt('only', ''), C = counter('BK');
+const TOOLS = ['sets', 'logic', 'simplify'].filter((t) => !ONLY || t === ONLY);
+const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.it-ans')).filter((x) => x.offsetParent && !x.closest('.fieldpad')).map((x) => x.textContent).join(' / '); };
+(async () => {
+  const b = await chromium.launch();
+  const tool = async (id, o) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 780, lang: 'en' }, o)); await H.page.evaluate((id) => window.QalcLearn.it(id), id); await H.page.waitForSelector('.panel.open .it-in', { timeout: 30000 }); await sleep(900); return H; };
+  const part = async (n, id, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check(id, name, ok, d); } catch (e) { C.check(id, name, false, String(e && e.stack).slice(0, 500)); } };
+  const boxes = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]')).filter((x) => x.getClientRects().length).map((x) => x.value));
+  await part('1', 'BK01', 'every example typed again with the keys', async () => {
+    const bad = [], n = {};
+    for (const id of TOOLS) {
+      const H = await tool(id), p = H.page, count = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-ex .chip')).filter((x) => x.offsetParent).length);
+      for (let i = 0; i < count; i++) {
+        await p.evaluate((i) => { document.activeElement.blur(); Array.from(document.querySelectorAll('.panel.open .it-ex .chip')).filter((x) => x.offsetParent)[i].click(); }, i); await sleep(700);
+        const was = await boxes(p), ans = await p.evaluate(ANS);
+        for (let j = 0; j < was.length; j++) {
+          if (!was[j]) continue;
+          await K.mark(p, '.it-in[data-bk]', j);
+          try { await K.type(p, was[j]); n[id] = (n[id] || 0) + 1; } catch (e) { bad.push([id, i, j, was[j], e.message]); }
+        }
+        await sleep(700);
+        const now = await boxes(p), a2 = await p.evaluate(ANS);
+        if (JSON.stringify(now) !== JSON.stringify(was) || a2 !== ans) bad.push([id, i, was, now, ans, a2]);
+      }
+      await H.ctx.close();
+    }
+    return [!bad.length && Object.keys(n).length === TOOLS.length, { n, bad: bad.slice(0, 8) }];
+  });
+  await part('2', 'BK02', 'the taps for sets', async () => {
+    const H = await tool('sets'), p = H.page; await K.mark(p, '.it-in[data-bk]', 0);
+    const one = await K.type(p, 'U = {1..10}'); await K.mark(p, '.it-in[data-bk]', 0);
+    const all = await K.type(p, 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}'); await H.ctx.close();
+    return [one <= 9 && all <= 48, { one, all }];
+  });
+  await part('3', 'BK03', 'the phone\'s keyboard, for this kind of box only', async () => {
+    const H = await tool('sets'), p = H.page, im = () => p.evaluate(() => [document.activeElement.inputMode, !!document.querySelector('.fieldpad .grid').offsetParent, Array.from(document.querySelectorAll('.fieldpad .fp-more .key')).filter((x) => x.offsetParent).length]), got = [];
+    await K.mark(p, '.it-in[data-bk]', 0); await K.tapBox(p); got.push(await im()); await K.key(p, '⌨'); await sleep(700); got.push(await im());
+    await p.evaluate(() => { const e = document.activeElement; e.value = 'A = '; e.setSelectionRange(4, 4); }); await K.key(p, '{}'); await K.key(p, ','); const typed = (await K.state(p)).v;
+    await K.mark(p, '.it-in[data-bk]', 1); await K.tapBox(p); got.push(await im()); await p.reload(); await sleep(2500); await p.evaluate(() => window.QalcLearn.it('sets')); await sleep(1500);
+    await K.mark(p, '.it-in[data-bk]', 0); await K.tapBox(p); got.push(await im()); await H.ctx.close();
+    return [JSON.stringify(got.map((x) => x.slice(0, 2))) === '[["none",true],["email",false],["none",true],["email",false]]' && got[1][2] > 10 && typed === 'A = {, }', { got, typed }];
+  });
+  await part('4', 'BK04', 'the signs of the tool, into the box that is typed in', async () => {
+    const H = await tool('sets', { store: { boxkeys: { sets: 'phone', setx: 'phone' } } }), p = H.page;
+    // (with a keyboard of its own, or the phone's; the row of signs is there when the keys are hidden)
+    await K.mark(p, '.it-in[data-bk]', 0); await K.tapBox(p); const away = await p.evaluate(() => !document.querySelector('.panel.open .it-signs').offsetParent);
+    await p.evaluate(() => { document.querySelector('.fieldpad .kb-fold').click(); }); await sleep(700);
+    await p.evaluate(() => { const e = document.querySelector('[data-kb]'); e.focus(); e.value = 'A = '; e.setSelectionRange(4, 4); }); await sleep(300);
+    const sign = async (t) => { const q = await p.evaluate((t) => { const c = Array.from(document.querySelectorAll('.panel.open .it-signs .chip')).find((x) => x.dataset.sk === t); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, c.getAttribute('aria-disabled')]; }, t); await p.touchscreen.tap(q[0], q[1]); await sleep(350); return q[2]; };
+    const off = [await sign('{}'), await sign('∪'), await sign('⊆')], v = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]')).map((x) => x.value));
+    await H.ctx.close(); return [away && v[0] === 'A = {∪}' && v[1] === '(A ∪ B) ∩ C' && JSON.stringify(off) === '[null,null,"true"]', { away, v, off }];
+  });
+  await part('5', 'BK05', 'a box as high as its lines', async () => {
+    const H = await tool('sets'), p = H.page, got = [], set = (n) => p.evaluate((n) => { const e = document.querySelector('.panel.open textarea.it-in'); e.value = Array.from({ length: n }, (_, i) => 'A' + i + ' = {1}').join('\n'); e.dispatchEvent(new Event('input', { bubbles: true })); }, n);
+    for (const n of [1, 4, 7, 30]) { await set(n); await sleep(400); got.push(await p.evaluate((n) => { const e = document.querySelector('.panel.open textarea.it-in'), s = getComputedStyle(e), line = parseFloat(s.lineHeight), inside = e.clientHeight - parseFloat(s.paddingTop); return { n, h: e.offsetHeight, all: e.scrollHeight <= e.clientHeight + 1, over: e.offsetHeight > innerHeight * 0.4 + 1, part: Math.round((inside / line % 1) * 100) / 100 }; }, n)); }
+    await H.ctx.close(); return [got.slice(0, 3).every((x) => x.all && !x.over) && !got[3].over && !got[3].all && (got[3].part < 0.05 || got[3].part > 0.95), got];
+  });
+  await part('6', 'BK06', 'brackets that were typed', async () => {
+    const bad = [];
+    for (const [id, n, text, want] of [['sets', 1, '(A ∩ B)ᶜ ∪ (A ∩ B)', '(A ∩ B)ᶜ ∪ (A ∩ B) = '], ['sets', 1, 'A ∪ (B ∪ C)', 'A ∪ (B ∪ C) = '], ['sets', 1, 'A ∪ B ∩ C', 'A ∪ B ∩ C = '], ['logic', 0, '(p ∧ q) ∨ r', '(p ∧ q) ∨ r']]) {
+      const H = await tool(id), p = H.page; await p.evaluate(([n, t]) => { const e = Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]'))[n]; e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, [n, text]); await sleep(900);
+      const a = await p.evaluate(ANS); if (!a.startsWith(want)) bad.push([id, text, a]); await H.ctx.close();
+    }
+    return [!bad.length, bad];
+  });
+  await part('7', 'BK07', 'sizes and languages', async () => {
+    const bad = []; let n = 0;
+    const see = () => { const pad = document.querySelector('.fieldpad:not([hidden])'), box = document.activeElement.getBoundingClientRect(), top = pad.getBoundingClientRect().top, out = [], a = Array.from(document.querySelectorAll('.panel.open .it-ans, .fp-ans')).find((x) => { if (!x.offsetParent) return false; const r = x.getBoundingClientRect(); return x.closest('.fieldpad') ? true : r.top >= 0 && r.top + 20 <= top; });
+      if (!a) out.push('no answer'); if (box.bottom > top + 1 && box.height < top) out.push('box under the keys ' + Math.round(box.bottom - top)); if (box.bottom < 20) out.push('box away');
+      for (const k of pad.querySelectorAll('.grid .key')) { const r = k.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === k || k.contains(t); }; const grow = (dx, dy) => { let i = 0; while (i < 60 && hit(dx * (i + 1), dy * (i + 1))) i++; return i; };
+        const w = grow(1, 0) + grow(-1, 0) + 1, h = grow(0, 1) + grow(0, -1) + 1; if (w < 47 || h < 47) out.push(k.textContent + ' ' + w + 'x' + h); if (r.right > innerWidth || r.bottom > innerHeight + 0.5) out.push(k.textContent + ' out'); const g = document.createRange(); g.selectNodeContents(k); if (g.getBoundingClientRect().width > r.width) out.push(k.textContent + ' cut'); }
+      for (const t of pad.querySelectorAll('.ptab-t')) if (t.offsetParent && t.scrollWidth > t.clientWidth + 1) out.push('tab ' + t.textContent);
+      return out; };
+    const L = ['ja', 'de', 'fr', 'es', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
+    for (const [i, o] of [{ w: 320, h: 640 }, { w: 360, h: 780 }, { w: 740, h: 360 }, { w: 360, h: 780, fs: 2 }, { w: 320, h: 640, fs: 2, dark: true }, { w: 411, h: 891, dark: true }, ...L.map((lang) => ({ w: 320, h: 640, lang })), ...L.map((lang) => ({ w: 360, h: 780, lang, fs: 2 }))].entries()) for (const id of i < 6 ? TOOLS : TOOLS.slice(0, 1)) {
+      const H = await tool(id, { w: o.w, h: o.h, lang: o.lang || 'en', big: o.fs === 2, dark: !!o.dark }), p = H.page, many = (await boxes(p)).length;
+      for (let j = 0; j < many; j++) { await K.mark(p, '.it-in[data-bk]', j); await K.tapBox(p); for (const pg of ['set', 'abc']) { await K.key(p, pg); await sleep(120); n++; const s = await p.evaluate(see); if (s.length) bad.push([id, j, pg, o.w + 'x' + o.h, o.lang || 'en', o.fs || 1, s.slice(0, 5)]); } await K.key(p, 'set'); }
+      await H.ctx.close();
+    }
+    return [!bad.length && n > 0, { n, bad: bad.slice(0, 12), count: bad.length }];
+  });
+  C.check('BK--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
+  await b.close(); C.done();
+})();

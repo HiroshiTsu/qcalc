@@ -56,29 +56,44 @@
   }
 
   // ------------------------------------------------------------ shared parts of the panels
-  // a field: [label row, input]; multi: a textarea
+  // a field: [label row, input]; multi: a textarea; keys: what goes into it, a kind of QC.boxKeys (qc-keys.js; D-269), whose keys come up for it
   function field(label, value, o) {
     o = o || {};
+    const set = o.keys && window.QC && QC.boxKeys ? QC.boxKeys.SETS[o.keys] : null;
     const inp = el(o.multi ? 'textarea' : 'input', { class: 'it-in' + (o.multi ? ' it-multi' : ''), autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
-      inputmode: o.mode || 'text', placeholder: o.ph || '', 'aria-label': label, rows: o.multi ? String(o.rows || 3) : undefined });
+      inputmode: o.mode || (set ? set.im : 'text'), 'data-bk': set ? o.keys : undefined, placeholder: o.ph || '', 'aria-label': label, rows: o.multi ? String(o.rows || 3) : undefined });
     inp.value = value || '';
+    // (as high as its lines, up to 40 % of the screen: style.css, .it-multi; here for a WebView older than field-sizing)
+    if (o.multi && !(window.CSS && CSS.supports('field-sizing', 'content'))) { const fit = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 2 + 'px'; }; inp.addEventListener('input', fit); inp.addEventListener('focus', fit); requestAnimationFrame(fit); }
     const row = el('label', { class: 'it-field' + (o.multi ? ' it-field-multi' : '') }, el('span', { class: 'it-lbl', text: label }), inp);
     return [row, inp];
   }
   // a row of buttons that put a sign into an input (at the caret)
   // ((2.2.1, UI-07) a sign with no name of its own is read aloud by its name in the table of symbols (core/src/symbols.ts), not as a sign)
   const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) + (s.chars.length === 2 && s.field === 'bracket' ? ' ' + sign : '') : sign; }; // ((2.3.0, NG-636) { and } had one name)
+  // ((D-269) it goes into the box of the tool that is being typed in, inp when there is none; a sign that this box does not take is dimmed. [what the button shows, its name, what it types])
+  const signBox = (row, inp) => { const f = document.activeElement, home = row.closest('.it-tool, .it-form'); return f && f !== inp && home && home.contains(f) && f.matches('.it-in') ? f : inp; };
+  const signFits = (box, inp, t) => box === inp || (!!box.dataset.bk && QC.boxKeys.signs(box.dataset.bk).includes(t));
+  const signKey = (sign, ins) => (ins || sign).replace(/ /g, '').replace(/^[¯ᶜ]$/, 'Aᶜ').replace(/\($/, '()');
+  for (const ev of ['focusin', 'focusout']) document.addEventListener(ev, () => setTimeout(() => { for (const x of document.querySelectorAll('.panel.open .it-signs')) if (x.fit) x.fit(); }, 0));
   function signRow(inp, signs, after) {
-    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Symbols', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
-      const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd === null ? a : inp.selectionEnd;
-      const pair = { '( )': '()', '[ ]': '[]', '{ }': '{}' };
-      const ins = pair[sign] || (sign === '¯' ? 'ᶜ' : sign);
-      inp.value = inp.value.slice(0, a) + ins + inp.value.slice(b);
-      const c = a + (pair[sign] ? 1 : ins.length);
-      inp.focus(); inp.setSelectionRange(c, c);
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-      if (after) after();
-    })));
+    const row = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Symbols', '記号') }, ...signs.map(([sign, label, typed]) => {
+      const key = A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'data-sk': signKey(sign, typed), 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
+        const box = signBox(row, inp);
+        if (!signFits(box, inp, key.dataset.sk)) return;
+        const a = box.selectionStart === null ? box.value.length : box.selectionStart, b = box.selectionEnd === null ? a : box.selectionEnd;
+        const pair = { '( )': '()', '[ ]': '[]', '{ }': '{}' };
+        const ins = pair[sign] || (sign === '¯' ? 'ᶜ' : typed || sign);
+        box.value = box.value.slice(0, a) + ins + box.value.slice(b);
+        const c = a + (pair[sign] ? 1 : ins.length);
+        box.focus(); box.setSelectionRange(c, c);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        if (after) after();
+      });
+      return key;
+    }));
+    row.fit = () => { const box = signBox(row, inp); for (const b of row.children) { const off = !signFits(box, inp, b.dataset.sk); b.classList.toggle('off', off); if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); } };
+    return row;
   }
   // examples to try (chips): [label, values for the inputs]
   function exampleRow(items, put) {
@@ -372,7 +387,7 @@
       const t = peek();
       if (!t) throw SetErr('t.the-expression-ends-too-soon.891ce1', 'The expression ends too soon', '式が途中で終わっています');
       if (eat('pre')) return { op: 'c', a: post() };
-      if (eat('(')) { const a = rel(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return a; }
+      if (eat('(')) { const a = rel(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); Object.defineProperty(a, 'paren', { value: true, configurable: true }); return a; }
       if (eat('|')) { const a = uni(); if (!eat('|')) throw SetErr('t.a-is-not-closed.acdbf4', 'A “|” is not closed', '「|」が閉じていません'); return { op: 'card', a }; }
       if (eat('pow')) { if (!eat('(')) throw SetErr('t.p-needs.c2a6a3', 'P needs ( )', 'P には ( ) が必要です'); const a = uni(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return { op: 'pow', a }; }
       if (t.t === 'lit') { i++; return setBuilder(t.v) || { op: 'lit', v: t.v }; }
@@ -584,14 +599,15 @@
     switch (n.op) {
       case 'name': return el('span', { class: 'it-nm', 'data-n': n.v, text: setShow(n) });
       case 'el': case 'lit': case 'build': return document.createTextNode(setShow(n));
-      case 'c': if (exam()) return lineOver(T('t.complement.6d5c9d', 'complement', '補集合'), setDom(n.a), n.a.op === 'name'); return span(n.a.op === 'name' || n.a.op === 'lit' ? setDom(n.a) : span('(', setDom(n.a), ')'), 'ᶜ');
+      case 'c': if (exam()) return lineOver(T('t.complement.6d5c9d', 'complement', '補集合'), setDom(n.a, 'line'), n.a.op === 'name'); return span(n.a.op === 'name' || n.a.op === 'lit' ? setDom(n.a) : span('(', setDom(n.a, 'line'), ')'), 'ᶜ');
       case 'card': return span('|', setDom(n.a), '|');
       case 'pow': return span('P(', setDom(n.a), ')');
       case 'rel': return span(setDom(n.a), ' ' + n.r + ' ', setDom(n.b));
       default: {
         const t = span(setDom(n.a, n.op), S[n.op], setDom(n.b, n.op + 'R'));
         const pp = parent && PREC[parent.replace(/R$/, '')];
-        return pp && (PREC[n.op] < pp || (PREC[n.op] === pp && /R$/.test(parent))) ? span('(', t, ')') : t;
+        // ((D-269) brackets that were typed stay, needed or not: (A ∩ B)ᶜ ∪ (A ∩ B); not under a line over the whole of it, which is the bracket)
+        return (parent && parent !== 'line' && n.paren) || (pp && (PREC[n.op] < pp || (PREC[n.op] === pp && /R$/.test(parent)))) ? span('(', t, ')') : t;
       }
     }
   }
@@ -850,11 +866,11 @@
   tools.sets = function (arg) {
     const p = toolPanel('sets', T('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図'), (p) => {
       const sv = kept('sets') || {};
-      const [rDefs, inDefs] = field(T('t.sets-one-a-line.56ba43', 'Sets (one per line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4 });
-      const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(A ∪ B) ∩ C', { ph: 'A ∪ B' });
+      const [rDefs, inDefs] = field(T('t.sets-one-a-line.56ba43', 'Sets (one per line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4, keys: 'sets' });
+      const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(A ∪ B) ∩ C', { ph: 'A ∪ B', keys: 'setx' });
       const signs = signRow(inEx, [['∪', T('t.union.67ad5a', 'union', '和集合')], ['∩', T('t.intersection.4b6914', 'intersection', '積集合（共通部分）')], ['−', T('t.difference.48d53c', 'difference', '差集合')], ['Δ', T('t.symmetric-difference.fda22a', 'symmetric difference', '対称差')],
-        [exam() ? '¯' : 'ᶜ', T('t.complement.6d5c9d', 'complement', '補集合')], ['∈', T('t.is-an-element-of.3e64de', 'is an element of', '要素である')], ['∉', T('t.is-not-an-element-of.434e0d', 'is not an element of', '要素でない')], ['⊆', T('t.subset.32ee4f', 'subset', '部分集合')], ['⊂', T('t.proper-subset.48230f', 'proper subset', '真部分集合')],
-        ['×', T('t.product-pairs.d256bf', 'product (pairs)', '直積')], ['P(', T('t.power-set.b6dece', 'power set', 'べき集合')], ['|', T('t.number-of-elements-a.8ec933', 'number of elements |A|', '要素の数 |A|')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['{', '{'], ['}', '}']]);
+        ['Aᶜ', T('t.complement.6d5c9d', 'complement', '補集合'), 'ᶜ'], ['∈', T('t.is-an-element-of.3e64de', 'is an element of', '要素である')], ['∉', T('t.is-not-an-element-of.434e0d', 'is not an element of', '要素でない')], ['⊆', T('t.subset.32ee4f', 'subset', '部分集合')], ['⊂', T('t.proper-subset.48230f', 'proper subset', '真部分集合')],
+        ['×', T('t.product-pairs.d256bf', 'product (pairs)', '直積')], ['P(', T('t.power-set.b6dece', 'power set', 'べき集合')], ['|', T('t.number-of-elements-a.8ec933', 'number of elements |A|', '要素の数 |A|')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['{ }', T('t.braces.25c132', 'Braces', '波かっこ')]]);
       const msg = msgEl();
       const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.the-complement-is-taken-in-u.5ed207', 'The complement is taken in U (when there is no U, in the union of the sets above and in the expression). ᶜ (or a line over: Ā), then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. ⊂ is a proper subset (⊊), ⊆ a subset. A range: {1..10}; “…”: {1, …, 10}, {2, 4, …, 20}. By a rule: {x ∈ A | x mod 2 = 0}, {x | x ∈ U, x > 3} (= ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬, ∈ ∉). Full-width letters and digits are the same as half-width.',
@@ -1184,9 +1200,9 @@
   tools.logic = function (arg) {
     const p = toolPanel('logic', T('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
-      const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(p → q) ∧ (q → r) → (p → r)', { ph: 'p ∧ ¬q' });
+      const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(p → q) ∧ (q → r) → (p → r)', { ph: 'p ∧ ¬q', keys: 'logic' });
       const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['↑', 'NAND'], ['↓', 'NOR'], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['↔', T('t.if-and-only-if.988c76', 'if and only if', '同値')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['p', 'p'], ['q', 'q'], ['r', 'r']]);
-      const [rArg, inArg] = field(T('t.argument-premises-conclusion.90bb35', 'Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p' });
+      const [rArg, inArg] = field(T('t.argument-premises-conclusion.90bb35', 'Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p', keys: 'infer' });
       const msg = msgEl();
       const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.signs-not-and-ab-when-the.0e1ac2', 'Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ ⊻ ≢ XOR, ↑ ⊼ NAND, ↓ ⊽ NOR, → ->, ← (p ← q is q → p), ↛ ↚, ↔ <->, ⊤ ⊥ (1 and 0). Order: ¬, ∧ ↑, ⊕, ∨ ↓, → ←, ↔. Up to 8 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
@@ -1489,8 +1505,8 @@
   tools.simplify = function (arg) {
     const p = toolPanel('simplify', T('t.simplifying-logic-karnaugh.814613', 'Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), (p) => {
       const sv = kept('simplify') || {};
-      const [rEx, inEx] = field(T('t.expression-or-minterms.98068c', 'Expression, or minterms', '式、または最小項'), sv.ex !== undefined ? sv.ex : 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ph: 'AB + ĀC, Σm(1, 3) + d(0)' });
-      const [rV, inV] = field(T('t.variables-for-minterms.d0b100', 'Variables (for minterms)', '変数（最小項のとき）'), sv.vars !== undefined ? sv.vars : 'A, B, C, D', { ph: 'A, B, C, D' });
+      const [rEx, inEx] = field(T('t.expression-or-minterms.98068c', 'Expression, or minterms', '式、または最小項'), sv.ex !== undefined ? sv.ex : 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ph: 'AB + ĀC, Σm(1, 3) + d(0)', keys: 'kmap' });
+      const [rV, inV] = field(T('t.variables-for-minterms.d0b100', 'Variables (for minterms)', '変数（最小項のとき）'), sv.vars !== undefined ? sv.vars : 'A, B, C, D', { ph: 'A, B, C, D', keys: 'vars' });
       const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['Σm(', T('t.minterms.9a4845', 'minterms', '最小項')], ['d(', T('t.don-t-cares.6a97e3', "don't-cares", 'ドントケア')], ['ΠM(', T('t.maxterms.362afa', 'maxterms', '最大項')]]);
       const msg = msgEl();
       const out = outBox();

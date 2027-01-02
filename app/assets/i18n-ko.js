@@ -2,6 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
     // 2.3.2 feature/first-232
+    "t.capital-letters.f04fd8": "대문자",
+    "t.a-new-line.19b4f3": "줄 바꿈",
+    "t.space.6d8c9b": "빈칸",
     "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
     "t.leave-box.35f736": "칸 밖으로 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers

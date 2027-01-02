@@ -2,6 +2,7 @@
 // page are in i18n-ko.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["ko"] = () => ({
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.braces.25c132": "중괄호",
     "t.range.a16c5b (values)": "범위",
     "t.network.53ebc5 (IP)": "네트워크",
     "t.graph.9a7405 (theory)": "그래프",

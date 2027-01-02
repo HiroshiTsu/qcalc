@@ -3,6 +3,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
     // 2.3.2 feature/first-232
+    "t.capital-letters.f04fd8": "大寫字母",
+    "t.a-new-line.19b4f3": "換行",
+    "t.space.6d8c9b": "空格",
     "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
     "t.leave-box.35f736": "離開此欄 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
