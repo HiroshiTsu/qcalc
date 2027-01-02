@@ -44,10 +44,10 @@ export const hasNoteLetter = (s: string): boolean => NOTE_LETTER.test(s);
 export function noteLine(s: string): { readonly name: string; readonly body: string } | null { const m = NOTE_LINE.exec(s) || noteWords(s); return m && { name: m[1]!.trim(), body: m[2]! }; }
 // ((2.6.0, D-275) a name of several words, or with brackets behind it, as people write a list of costs: Heizung und Wasser = 120, 送料（3 月分） = 800. Until then the words were read as units, and the message spoke of
 // them: "the supplier in Manchester = …" is not something to convert to.) Six letters in words of three at least (or four signs of Japanese, Chinese or Korean), and nothing but words, whole numbers, spaces, commas and
-// brackets: x y = 6, sin theta = 0.5, 2 kg = … and f(x) = … are no names, as before.
+// brackets: x y = 6, 2 kg = … and f(x) = … are no names, as before (nor sin theta = 0.5: the page asks for the functions, 0460).
 const PHRASE = new RegExp('^\\s*([' + NOTE + '][' + NOTE_PART + '\\s,、・&\'’()（）]*)[=＝]\\s*([^=].*)$');
-const noteWords = (s: string, m = PHRASE.exec(s)): readonly (string | undefined)[] | null => // (no function: with its brackets, or before a word)
-  m && !/\w\(|^(sin|cos|tan|log|ln|exp|sqrt) /.test(m[1]!) && (m[1]!.match(/[\u3040-\uD7AF]{2}|\p{L}{3}/gu) || []).length > 1 ? m : null;
+const noteWords = (s: string, m = PHRASE.exec(s)): readonly (string | undefined)[] | null => // (no function with its brackets)
+  m && !/\w\(/.test(m[1]!) && (m[1]!.match(/[\u3040-\uD7AF]{2}|\p{L}{3}/gu) || []).length > 1 ? m : null;
 /** A label as a name in the notes: "Rent (May)" is Rent_May; '' when nothing of it is left. */
 export const noteName = (label: string): string => label.replace(NOTE_OTHERS, '_').replace(/^_+|_+$/g, '');
 /** Has a line typed in a box a number, an answer before or an unknown in it? What has none is a choice or a name. */

@@ -949,7 +949,7 @@
       };
       const readNext = (/** @type {string} */ text, /** @type {string[]} */ names) => {
         if (!text.trim() || NOTE_COMMENT.test(text) || NOTE_TOTAL.test(text)) return;
-        const m = QalcCore.names.noteLine(text), body = m && !/^(ans)$/i.test(m.name) ? m.body : text;
+        const m = QC.noteName(text), body = m && !/^(ans)$/i.test(m.name) ? m.body : text;
         readBody(body, names);
       };
       // (typed: the letter is seen first, then the results are worked out; those from the line on are old at once. 2.3.1, D-227)
@@ -1016,7 +1016,7 @@
               continue;
             }
           } else {
-            const m = QalcCore.names.noteLine(text);
+            const m = QC.noteName(text);
             if (m && !/^(ans)$/i.test(m.name)) { name = m.name.replace(/（/g, '(').replace(/）/g, ')'); body = m.body; } // (the brackets as they are read in the lines below)
           }
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
@@ -1137,7 +1137,7 @@
           const v = await promptSheet(trf('t.formula-of.07103e', 'Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('t.e-g-qty-price.8103f0', 'e.g. Qty × Price', '例：数量 × 単価'), tr('t.save.efc007', 'Save', '保存'), t.cols.map((x, k) => (k === j ? '' : colName(k))).join('\t') + '\t', 'ceq');
           if (v === null) return;
           // ("Amount = Qty × Price": the name before "=" names the column)
-          const m = QalcCore.names.noteLine(v);
+          const m = QC.noteName(v);
           if (m && !QalcCore.names.isWord(m.name) && t.cols.every((o, q) => q === j || o.n !== m.name)) { c.n = m.name; c.f = m.body.trim(); } else c.f = v.trim();
         } else if (k === 'typed') c.f = '';
         else if (k === 'left' || k === 'right') {
@@ -1262,7 +1262,7 @@
           const v = await promptSheet(tr('t.name-of-the-column.3c03a6', 'Name of the column', '列の名前'), '', tr('t.e-g-qty.754938', 'e.g. Qty', '例：数量'), tr('t.add.61cc55', 'Add', '足す'));
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
-          const m = QalcCore.names.noteLine(v);
+          const m = QC.noteName(v);
           t.cols.push(m ? { n: freeName(m.name, null), f: m.body.trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });

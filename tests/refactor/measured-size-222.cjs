@@ -21,6 +21,7 @@ const AGAIN = {
   'page/app/0020': {
     't.style.left': 'placeToast, at the resize (fix/screens-words-260, 15: in the middle of the bar of the screen shown)',
     't.style.right': 'placeToast, at the resize',
+    't.style.top': 'placeToast, at the resize ("Calculating… Stop" under the bar when there is no room beside ⋯, D-275)',
   },
   'page/app/0080': {
     'r.style.fontSize': 'freezeLong: only while two fingers make the history larger, let go by thawLong',

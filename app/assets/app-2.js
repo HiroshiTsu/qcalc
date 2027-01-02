@@ -16595,7 +16595,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const readNext = (/** @type {string} */ text, /** @type {string[]} */ names) => {
         if (!text.trim() || NOTE_COMMENT.test(text) || NOTE_TOTAL.test(text)) return;
-        const m = QalcCore.names.noteLine(text), body = m && !/^(ans)$/i.test(m.name) ? m.body : text;
+        const m = QC.noteName(text), body = m && !/^(ans)$/i.test(m.name) ? m.body : text;
         readBody(body, names);
       };
       // (typed: the letter is seen first, then the results are worked out; those from the line on are old at once. 2.3.1, D-227)
@@ -16662,7 +16662,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               continue;
             }
           } else {
-            const m = QalcCore.names.noteLine(text);
+            const m = QC.noteName(text);
             if (m && !/^(ans)$/i.test(m.name)) { name = m.name.replace(/（/g, '(').replace(/）/g, ')'); body = m.body; } // (the brackets as they are read in the lines below)
           }
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
@@ -16783,7 +16783,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const v = await promptSheet(trf('t.formula-of.07103e', 'Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('t.e-g-qty-price.8103f0', 'e.g. Qty × Price', '例：数量 × 単価'), tr('t.save.efc007', 'Save', '保存'), t.cols.map((x, k) => (k === j ? '' : colName(k))).join('\t') + '\t', 'ceq');
           if (v === null) return;
           // ("Amount = Qty × Price": the name before "=" names the column)
-          const m = QalcCore.names.noteLine(v);
+          const m = QC.noteName(v);
           if (m && !QalcCore.names.isWord(m.name) && t.cols.every((o, q) => q === j || o.n !== m.name)) { c.n = m.name; c.f = m.body.trim(); } else c.f = v.trim();
         } else if (k === 'typed') c.f = '';
         else if (k === 'left' || k === 'right') {
@@ -16908,7 +16908,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const v = await promptSheet(tr('t.name-of-the-column.3c03a6', 'Name of the column', '列の名前'), '', tr('t.e-g-qty.754938', 'e.g. Qty', '例：数量'), tr('t.add.61cc55', 'Add', '足す'));
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
-          const m = QalcCore.names.noteLine(v);
+          const m = QC.noteName(v);
           t.cols.push(m ? { n: freeName(m.name, null), f: m.body.trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });
@@ -17975,10 +17975,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (out.length) lines.push(trf('t.left-out-empty-or-not-a.a7f322', 'Left out (empty or not a number): row {0}', '空欄か、数ではないため除く行：{0} 行目', list(out)));
           if (got.length > use.length) lines.push(trf('t.only-the-first-the-table.206637', 'Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
           if (use.length) {
-            const xs = use.map((r) => statVal(r[0])), n = xs.length;
+            const xs = use.map((r) => statVal(r[0])), n = xs.length, near = (x) => (Math.abs(Number(x.toPrecision(10)) - x) > Math.abs(x) * 1e-14 ? '≈ ' : '') + statNum(x); // num-ok: approx (ten digits are shown: said where that is not all of it, D-275)
             lines.push(trf('t.first-rows.eaaa48', 'First rows: {0}', '最初の行：{0}', use.slice(0, 3).map((r) => (o.cols === 1 ? r[0] : '(' + r[0] + ', ' + r[1] + ')')).join('; ') + (n > 3 ? ' …' : '')));
-            if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
-            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
+            if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), near(statSum(xs)), near(statSum(xs) / n)));
+            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), near(statSum(xs) / n), near(statSum(ys) / n))); }
           }
           if (o.only) lines.push(o.only);
           sum.textContent = lines.join('\n');

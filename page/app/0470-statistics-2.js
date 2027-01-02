@@ -829,10 +829,10 @@
           if (out.length) lines.push(trf('t.left-out-empty-or-not-a.a7f322', 'Left out (empty or not a number): row {0}', '空欄か、数ではないため除く行：{0} 行目', list(out)));
           if (got.length > use.length) lines.push(trf('t.only-the-first-the-table.206637', 'Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
           if (use.length) {
-            const xs = use.map((r) => statVal(r[0])), n = xs.length;
+            const xs = use.map((r) => statVal(r[0])), n = xs.length, near = (x) => (Math.abs(Number(x.toPrecision(10)) - x) > Math.abs(x) * 1e-14 ? '≈ ' : '') + statNum(x); // num-ok: approx (ten digits are shown: said where that is not all of it, D-275)
             lines.push(trf('t.first-rows.eaaa48', 'First rows: {0}', '最初の行：{0}', use.slice(0, 3).map((r) => (o.cols === 1 ? r[0] : '(' + r[0] + ', ' + r[1] + ')')).join('; ') + (n > 3 ? ' …' : '')));
-            if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
-            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
+            if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), near(statSum(xs)), near(statSum(xs) / n)));
+            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), near(statSum(xs) / n), near(statSum(ys) / n))); }
           }
           if (o.only) lines.push(o.only);
           sum.textContent = lines.join('\n');

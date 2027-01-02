@@ -24,9 +24,9 @@
     return r;
   };
   // a value whose digits are broken into two lines ("2,238,335,656,677.8" and "1" under it, letters 200 %), or that goes out of its box: in smaller letters, down to six tenths (D-275)
-  const done = new WeakMap(), part = document.createRange();
+  const done = new WeakMap(); let part = null;
   const broken = (e) => {
-    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) return true;
+    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) return true; part = part || document.createRange();
     for (const n of e.childNodes) {
       if (n.nodeType !== 3) continue;
       for (const m of n.data.matchAll(/\d\S{4,}|\S*\d\S{4,}/g)) { part.setStart(n, m.index); part.setEnd(n, m.index + m[0].length); if (new Set(Array.from(part.getClientRects(), (q) => Math.round(q.top))).size > 1) return true; } // num-ok: draw
@@ -74,6 +74,8 @@
     v.classList.toggle('two', over > 1 && v.scrollWidth > v.clientWidth + 1); // (longer than that too: on two lines)
     pins.set(v, key);
   };
+  // a line with a name in front of its =; sin theta = 0.5 is an equation, not the name "sin theta"
+  QC.noteName = (t) => { const C = window.QalcCore, m = C.names.noteLine(t); return m && / /.test(m.name) && C.functions.isBare(m.name.split(' ')[0]) ? null : m; };
   // the row of a line: its number, its box and its result
   QC.noteRow = (row, inp) => {
     const box = document.createElement('div'), all = document.createElement('div');

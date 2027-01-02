@@ -103,5 +103,5 @@ test('(2.6.0, D-275) a name of several words in the notes; what is an expression
     ['四日市の取引先への前払い金と送料（3 月分） = 5', '四日市の取引先への前払い金と送料（3 月分） | 5'], ['送料 3 月分 = 800', '送料 3 月分 | 800'], ['Rent (May) = 850', 'Rent (May) | 850'], ["Loyer de l'atelier = 900", "Loyer de l'atelier | 900"],
     ['max speed = 3', 'max speed | 3'], ['家賃 = 85000', '家賃 | 85000'], ['rent_may = 3 + 4', 'rent_may | 3 + 4'], ['월세 와 전기 = 3', '월세 와 전기 | 3']];
   for (const [s, want] of yes) assert.equal(name(s), want);
-  for (const s of ['x y = 6', 'sin theta = 0.5', 'log value = 2', '2 kg = 3', 'f(x) = 3', 'price(net) = 3', 'a + b = 3', 'speed × time = 100', 'total width == 3', 'net - tax = 3', 'x mod 3 = 1', 'rate 1.5 = 3', 'total width', '#1 = 3']) assert.equal(name(s), null, s);
+  for (const s of ['x y = 6', '2 kg = 3', 'f(x) = 3', 'price(net) = 3', 'a + b = 3', 'speed × time = 100', 'total width == 3', 'net - tax = 3', 'x mod 3 = 1', 'rate 1.5 = 3', 'total width', '#1 = 3']) assert.equal(name(s), null, s);
 });

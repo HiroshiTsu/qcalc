@@ -87,6 +87,7 @@ declare const QC: {
   back: { all(): void; start(parts: any): void; leave(d: { h: any; v: string; s: number; e: number; steps: any }): void; drop(h: any): void; note(): void; each(f: (v: string) => string): void; readonly drafts: any[] }; // ((2.6.0, H1, H2) the row with the way back: qc-back.js)
   lineMenu?(sh: any, words: Record<string, string>, no: string, pinned: boolean): void; // ((2.4.0, K-2) the menu of a line arranged: qc-linemenu.js)
   noteRow?(row: HTMLElement, inp: HTMLElement): HTMLElement; // ((2.6.0, T-4) a line of the notes, its result under it when it is long: qc-noteline.js)
+  noteName?(line: string): { readonly name: string; readonly body: string } | null;
   noteLines?(list: HTMLElement): void;
   wholeVals?(body: HTMLElement): void; // ((2.6.0, D-275) a value whose digits are broken into two lines, in smaller letters: qc-noteline.js)
   fitPin?(pin: HTMLElement, body: HTMLElement): void;

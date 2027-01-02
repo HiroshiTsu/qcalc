@@ -82,6 +82,7 @@ tests/ui/prog-random.js	The bits page at random, for prog-random.py. It reads th
 tests/ui/prog-random.py	With prog-random.js
 tests/ui/shots-ampm12210.js	Pictures for the record of a change, no test
 tests/ui/shots-dataguide210.js	Pictures for the record of a change, no test
+tests/ui/shots-hist.cjs	Pictures for the eyes before an AAB (D-275), no test
 tests/ui/shots-histexport220.js	Pictures for the record of a change, no test
 tests/ui/shots-review210.js	Pictures for the record of a change, no test
 tests/ui/shots-review6-210.js	Pictures for the record of a change, no test
