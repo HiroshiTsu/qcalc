@@ -1042,12 +1042,12 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
      box being typed in */
   position: fixed; top: calc(4px + env(safe-area-inset-top)); left: 56px; right: 8px; margin: 0 auto;
   box-sizing: border-box; min-height: 44px;
-  background: rgba(30, 33, 40, .94);
+  background: #1e2128; box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 4px 14px rgba(0, 0, 0, .28); /* (not seen through: the title of the bar is under it; the line: on a dark screen it was the bar itself) */
   color: #fff;
   padding: 10px 16px;
   border-radius: 12px;
   font-size: 14px;
-  line-height: 1.3;
+  line-height: 1.3; text-wrap: balance;
   width: fit-content;
   max-width: 560px;
   text-align: center;
