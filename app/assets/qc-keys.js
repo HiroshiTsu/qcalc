@@ -43,6 +43,7 @@
       if (num && a === 0 && b === v.length && QC.kinds.after(t, box)) a = b;
       if (QC.kinds.has(box, 'whole')) { a = 0; b = v.length; }
       let x = QC.boxKeys.types(t, box), back = 0;
+      if (K.unit && /^\d$/.test(t) && /[a-zA-Z%]$/.test(v.slice(0, a))) x = ' ' + x; // (3 min, then 30 s)
       if (K.unit && a === b && a > 0 && QC.kinds.after(t)) { const w = QC.kinds.bare(box, v.slice(0, a)); a = w.length; } // (500 g, then kg: 500 kg)
       const sel = a === b || K.unit ? '' : v.slice(a, b);
       if (/^ [−+] $/.test(x) && /(?:^|[([{|=<>≤≥≠+−×÷*/^,;-])\s*$/.test(v.slice(0, a))) x = x.trim(); // (a sign before a number, not between two)
@@ -316,6 +317,7 @@
     // The name on the key at the bottom right ("Zeichnen", "Desenhar"): whole words only, a new line at a space and never inside a word;
     // smaller letters until it is inside the key. (Until 2.3.0-e a word was broken: "Zeichne/n" on a screen 360 wide)
     function fpFit() {
+      QC.give.tabs(EK.nodes.tabs);
       // (the signs of a kind of box, with large letters: as wide as the key)
       const wide = document.createRange();
       for (const k of EK.node.querySelectorAll(':is(.grid, .bk-quick) .key.bk:not(.fp-do)')) {

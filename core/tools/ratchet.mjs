@@ -63,7 +63,7 @@ const LIMITS = join(here, 'ratchet-limits.json');
 const args = process.argv.slice(2);
 
 // QCalc's own scripts of the page (the generated core and the list of licences are checked where they are made)
-const OWN = readdirSync(ASSETS).filter((f) => f.endsWith('.js') && !/^i18n-/.test(f) && !/^qalc-(?:core|tex|voice|words|phrases)\.js$/.test(f) && f !== 'licenses.js' && !/^app-[12]\.js$/.test(f)) /* (app-1 and app-2: app.js again, in two) */.sort();
+const OWN = readdirSync(ASSETS).filter((f) => f.endsWith('.js') && !/^i18n-/.test(f) && !/^qalc-[a-z]+\.js$/.test(f) && f !== 'licenses.js' && !/^app-[12]\.js$/.test(f)) /* (app-1 and app-2: app.js again, in two) */.sort();
 // ((2.2.0, D-060【３】) statPlain is not counted any more: since refactor/field-policy it gives the decimal typed as a text (readAmount, no
 // Number in it), which is what an expression wants; statVal, the Number of it, is counted)
 const NUM_READERS = new Set(['exprNum', 'approxExpr', 'boxNum', 'boxAmount', 'statVal', 'numOf']);

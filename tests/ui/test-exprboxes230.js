@@ -2,7 +2,7 @@
 // The page's screens are gone through (tests/ui/lib-ui-screens.js), and on each the boxes that can be typed in are looked at:
 //   XB01 a box is one for a formula (data-fk), or it is one of the boxes of OTHER, with the reason: a new box without keys stops here
 //   XB02 a tap on each box for a formula: the keys are there; the box and the notation under it whole and in sight, also on 360 × 500, sideways and
-//        with extra large letters; a key types into it; the key at the bottom right has a name in words, and one key only is "="
+//        with extra large letters; a key types into it; the key at the bottom right has a name in words, and one key only is "=" (none in a box of a value, which takes no equation: qc-kinds.js, D-274)
 //   XB03 back closes the keys, and the box and its screen are still there
 //   XB04 an answer that comes into sight by itself (Area and length) leaves the box that is typed in where it is (2.3.1)
 //   XB-- no page errors
@@ -77,7 +77,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
           const grid = Array.from(pad.querySelectorAll('.grid .key')).filter((k) => k.offsetParent);
           for (const k of grid) { const q = R(k); if (q.height < 47.5 || q.width < 47.5) { out.push(['small', k.textContent, q.width, q.height]); break; } if (q.bottom > h + 1) { out.push(['key out', k.textContent, Math.round(q.bottom)]); break; } }
           const d = pad.querySelector('.fp-do'); if (!d || !/\p{L}/u.test(d.textContent)) out.push(['do', d && d.textContent]); else if (d.scrollWidth > d.clientWidth + 1) out.push(['do cut', d.textContent]);
-          const eq = Array.from(pad.querySelectorAll('button')).filter((k) => k.offsetParent && k.textContent.trim() === '=').length; if (eq !== 1) out.push(['=', eq, pad.className, x.className]); // text-ok: the label of a key
+          const eq = Array.from(pad.querySelectorAll('button')).filter((k) => k.offsetParent && k.textContent.trim() === '=').length; if (eq !== (/^(?:cval|cunit|cell)$/.test(x.dataset.bk || '') ? 0 : 1)) out.push(['=', eq, pad.className, x.className]); // text-ok: the label of a key
           return out;
         }, [w, h]);
         // (what stands wrong must stay so: an answer that comes above the box on a busy computer moves it, and it is brought back in sight just after)

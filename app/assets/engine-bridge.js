@@ -76,10 +76,12 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     struck = now(); q.hit = true; n.cancel();
     strikes = setTimeout(strike, 300);
   }
-  // stopped, and answered so at once; one of = that the engine is at is answered by the engine
+  // stopped, and answered so at once; one of = that the engine is at is answered by the engine, and one that waits behind the lists of the functions, which are read at the first = after
+  // the start (8 × 5 = and AC: it is done in a moment, and its line is recorded)
   function cut(q, wait) {
+    const first = at();
     q.cut = true; q.wait = wait;
-    if (!q.asks && q === at()) return;
+    if (!q.asks && first && q.posted && (q === first || !first.slow)) return;
     q.told = true;
     const answer = q.resolve; q.resolve = () => { };
     if (!q.posted) { release(q.id); waiting.splice(waiting.indexOf(q), 1); }

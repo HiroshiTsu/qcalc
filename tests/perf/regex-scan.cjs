@@ -28,7 +28,7 @@ function literals(src) {
   }
   return out;
 }
-const files = ['app.js', 'qalc-core.js', 'qalc-tex.js', 'qalc-voice.js', 'qalc-words.js', 'qalc-phrases.js'].filter((f) => fs.existsSync(path.join(root, f)));
+const files = ['app.js', 'qalc-core.js', 'qalc-tex.js', 'qalc-voice.js', 'qalc-words.js', 'qalc-phrases.js', 'qalc-offers.js'].filter((f) => fs.existsSync(path.join(root, f)));
 const seen = new Map(); let bad = 0;
 for (const f of files) for (const [b, fl] of literals(fs.readFileSync(path.join(root, f), 'utf8'))) {
   const k = '/' + b + '/' + fl; if (seen.has(k)) continue;

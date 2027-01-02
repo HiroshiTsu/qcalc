@@ -296,7 +296,7 @@
     box.className = 'band ' + strip.classList[strip.classList.length - 1] + '-band'; btn.type = 'button'; btn.className = 'band-all';
     const fit = () => { const on = box.classList.contains('band-open'); box.hidden = strip.hidden; btn.hidden = strip.hidden || !on && strip.scrollWidth <= strip.clientWidth + btn.offsetWidth + (btn.hidden ? 1 : 0); };
     const set = (on) => {
-      box.classList.toggle('band-open', on); btn.textContent = words[on ? 1 : 0] + (on ? ' ▴' : ' ▾'); btn.setAttribute('aria-expanded', String(on)); if (words[2]) btn.setAttribute('aria-label', words[on ? 1 : 0] + ' – ' + words[2]);
+      box.classList.toggle('band-open', on); const say = words[on ? 1 : 0]; btn.textContent = say + (/ /.test(say) ? '\u00a0' : ' ') + (on ? '▴' : '▾'); btn.setAttribute('aria-expanded', String(on)); if (words[2]) btn.setAttribute('aria-label', say + ' – ' + words[2]);
       if (on) { if (openBand && openBand !== box) openBand.shut(); openBand = box; strip.scrollLeft = 0; } else if (openBand === box) openBand = null;
       const it = on ? null : strip.querySelector('.on'); if (it) strip.scrollLeft = it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2;
       fit();
@@ -332,7 +332,7 @@
   // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
   const steps = {};
   // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
-  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, fade: (box) => { }, sideways: (body) => { } };
+  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, fade: (box) => { }, sideways: (body) => { }, tabs: /** @type {(pad?: HTMLElement) => void} */ (() => { }) };
   QC.start = {
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
@@ -397,9 +397,10 @@
       fresh() { const was = left; left = null; return was !== null && was === of.typed(); },
       // AC: true when it stopped something and is to do nothing else
       key() {
-        if (of.busy()) { if (of.stopping() || of.now() - from < LONG) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
-        if (!of.tool()) { bridge.leave(LONG); return false; }
         const w = bridge.work();
+        // (!w: = is worked out and looks for its notes only: it is there in a moment; AC empties the field as always, and the line is recorded)
+        if (of.busy()) { if (of.stopping() || of.now() - from < LONG || !w) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
+        if (!of.tool()) { bridge.leave(LONG); return false; }
         if (!w || w.ms < LONG) return false;
         bridge.stop(true); of.say();
         return true;

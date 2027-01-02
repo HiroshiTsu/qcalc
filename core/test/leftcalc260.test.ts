@@ -33,23 +33,27 @@ test('LC-4 (L04) the solutions in per cent, each digit of them', () => {
   for (const a of ['x > 300 cm', 'x = π', 'true', 'x = y', 'x = 1E20', '5']) assert.equal(inShare(a, '%'), '', a);
 });
 test('LC-5 (L05) a unit where only a number can be, and where it stands', () => {
-  const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
-  for (const [t, want] of [['2^kWh2', '|kWh2'], ['2^kWh', '|kWh'], ['2^(3 m)', '|(3 m)'], ['1 + 3 × 2^(5 kg)', '|(5 kg)'], ['(3 m)^(2 s)', '|(2 s)'], ['sin(5 kg)', 'sin|5 kg'], ['(5 m)!', '!|(5 m)'], ['ln(5 m) + 1', 'ln|5 m'], ['x^(3 m)', '|(3 m)']]) assert.equal(at(t!), want, t);
-  for (const t of ['2^3 m', '5 m^2', 'x^m', 'e^(3 s/2 s)', 'sin(30°)', 'sin(30 deg)', '2^(50%)', '10^(3 dB)', 'atan(3 m/4 m)', 'e^(i 30°)', 'sqrt(4 m^2)', 'max(3 m, 2 m)', '5!', 'x^n']) assert.equal(at(t), '', t);
+  const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '¦' + t.slice(u.a, u.b) : ''; };
+  for (const [t, want] of [['2^kWh2', '¦kWh2'], ['2^kWh', '¦kWh'], ['2^(3 m)', '¦(3 m)'], ['1 + 3 × 2^(5 kg)', '¦(5 kg)'], ['(3 m)^(2 s)', '¦(2 s)'], ['sin(5 kg)', 'sin¦5 kg'], ['(5 m)!', '!¦(5 m)'], ['ln(5 m) + 1', 'ln¦5 m'], ['x^(5 kg)', '¦(5 kg)'], ['e^(-2 t)', '¦(-2 t)']]) assert.equal(at(t!), want, t);
+  for (const t of ['2^3 m', '5 m^2', 'x^m', 'x^(3 m)', 'a^(2 t)', '(x + 1)^(2 m)', 'e^(3 s/2 s)', 'sin(30°)', 'sin(30 deg)', '2^(50%)', '10^(3 dB)', 'atan(3 m/4 m)', 'e^(i 30°)', 'sqrt(4 m^2)', 'max(3 m, 2 m)', '5!', 'x^n']) assert.equal(at(t), '', t);
+  // (a letter that is a variable there is no unit: the t of a sum is no tonne; OD01 of test-owndefs221.js found it)
+  for (const t of ['u(x) := sum(t! x, 1, 3, t)', 'sum(sin(2 t), 1, 3, t)', 'integrate(sin(3 s), 0, 1, s)', '∫ ln(2 s) ds', 'f(m) := sin(2 m)', 'f(m) := 2^(3 m)', 'laplace(sin(2 t), t, s)', 'diff(sin(3 h))', 'd/dt (sin(2 t))', 'limit(sin(2 h)/h, 0, h)', 'solve(sin(2 t) = 1, t)', 'sin(2 t) = 1',
+    'sin(2 t) where t = 3', 'product(2^(3 m), 1, 2, m)', 'sin(t)', 'h!']) assert.equal(at(t), '', t);
+  for (const [t, want] of [['sin(2 m)', 'sin¦2 m'], ['f(x) := x sin(2 m)', 'sin¦2 m'], ['sum(sin(5 kg) t, 1, 3, t)', 'sin¦5 kg'], ['abs(sin(2 m))', 'sin¦2 m']]) assert.equal(at(t!), want, t);
   // (a unit in the value of a name, of ans and of #n)
-  const values: Record<string, string> = { w: '5 kg', r: '3', v: '30°', ans: '2 m', '#2': '[1 m  2 m]' }, of = (t: string): string => { const u = unitForNumber(parse(t) as Tree, (n) => (values[n] ? parse(values[n]!) : null)); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
-  withNames(['w', 'r', 'v'], () => { for (const [t, want] of [['2^w', '|w'], ['e^w', '|w'], ['x^w', '|w'], ['2^(w)', '|(w)'], ['sin(w)', 'sin|w'], ['2^ans', '|ans'], ['ans!', '!|ans'], ['2^r', ''], ['w^r', ''], ['sin(v)', ''], ['2^(w/w)', ''], ['2^#2', '']]) assert.equal(of(t!), want, t); });
+  const values: Record<string, string> = { w: '5 kg', r: '3', v: '30°', ans: '2 m', '#2': '[1 m  2 m]' }, of = (t: string): string => { const u = unitForNumber(parse(t) as Tree, (n) => (values[n] ? parse(values[n]!) : null)); return u ? u.of + '¦' + t.slice(u.a, u.b) : ''; };
+  withNames(['w', 'r', 'v'], () => { for (const [t, want] of [['2^w', '¦w'], ['e^w', '¦w'], ['x^w', '¦w'], ['2^(w)', '¦(w)'], ['sin(w)', 'sin¦w'], ['2^ans', '¦ans'], ['ans!', '!¦ans'], ['2^r', ''], ['w^r', ''], ['sin(v)', ''], ['2^(w/w)', ''], ['2^#2', '']]) assert.equal(of(t!), want, t); });
 });
 // (2.6.0, the review of the 2nd of January: q(t) := sin(t), N(t) := 100 × 2^(−t/5), ∫ e^(−t) dt and d/dt sin 2t were all refused, t being the tonne; 2.5.1 works them out)
 test('LC-10 the variable of a function, a sum, an integral or a derivative is no unit; a unit put in its place is one', () => {
-  const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
+  const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '¦' + t.slice(u.a, u.b) : ''; };
   for (const t of ['q(t) := sin(t)', 'q(t):=sin(2 t)', 'N(t) := 100 × 2^(−t/5)', 'a(h) := 2^(h/2)', 'u(t) := e^(−t/2 s)', 's(m, s) := 2^m × ln(s)', 'integrate(e^(−t), t, 0, 1)', 'integrate(e^(−t), 0, 1, t)', 'sum(2^m, m, 1, 3)', 'diff(e^(2t), t)', 'diff(sin(2 t))', 'lim(2^h, h, 0)', 'solve(2^(t/2) = 8, t)',
-    '2^t where t = 3', '2^(t/2) where t = 3', 'e^(−t/T) where t = 3 and T = 2', '2^x where x = 3 m/1 m']) assert.equal(at(t), '', t);
-  for (const [t, want] of [['sin(t)', 'sin|t'], ['2^(t/2)', '|(t/2)'], ['q(t) := 2^(t m)', ''], ['q(x) := 2^(3 m) x', '|(3 m)'], ['2^x where x = 3 m', '|x'], ['sin(x) where x = 2 kg', 'sin|x'], ['diff(2^(3 m) × t, t)', '|(3 m)']] as const) assert.equal(at(t), want, t);
+    '2^t where t = 3', '2^(t/2) where t = 3', 'e^(−t/T) where t = 3 and T = 2', '2^x where x = 3 m/1 m', 'q(t) := 2^(t m)']) assert.equal(at(t), '', t);
+  for (const [t, want] of [['2^(t/2)', '¦(t/2)'], ['q(x) := 2^(3 m) x', '¦(3 m)'], ['2^x where x = 3 m', '¦x'], ['sin(x) where x = 2 kg', 'sin¦x']] as const) assert.equal(at(t), want, t);
   const bodies: Record<string, { sig: string; expr: string }> = { g: { sig: 'g(x)', expr: '2^x' }, h2: { sig: 'h2(x)', expr: 'g(x) + 1' }, s1: { sig: 's1(t)', expr: 'sin(t)' }, r3: { sig: 'r3(a, b)', expr: 'a^b' }, q2: { sig: 'q2(x)', expr: 'x!' } };
   useDefined(() => Object.keys(bodies), (n) => n in bodies, (n) => (bodies[n] || null) as never, () => null);
   try {
-    for (const [t, want] of [['g(3 m)', '|g(3 m)'], ['g(4)', ''], ['g(3 m/1 m)', ''], ['1 + h2(2 s)', '|h2(2 s)'], ['h2(5)', ''], ['s1(5 kg)', 'sin|s1(5 kg)'], ['s1(30°)', ''], ['s1(2)', ''], ['r3(3 m, 2)', ''], ['r3(3 m, 2 m)', '|r3(3 m, 2 m)'], ['q2(5 m)', '!|q2(5 m)']] as const) assert.equal(at(t), want, t);
+    for (const [t, want] of [['g(3 m)', '¦g(3 m)'], ['g(4)', ''], ['g(3 m/1 m)', ''], ['1 + h2(2 s)', '¦h2(2 s)'], ['h2(5)', ''], ['s1(5 kg)', 'sin¦s1(5 kg)'], ['s1(30°)', ''], ['s1(2)', ''], ['r3(3 m, 2)', ''], ['r3(3 m, 2 m)', '¦r3(3 m, 2 m)'], ['q2(5 m)', '!¦q2(5 m)']] as const) assert.equal(at(t), want, t);
   } finally { useDefined(null); }
 });
 test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {

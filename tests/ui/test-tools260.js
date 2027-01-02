@@ -35,7 +35,7 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
   const P = (p, s) => p.locator('.panel.open ' + s);
   const rows = (p) => p.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('.panel.open .tool-out:not([hidden]) .geo-row')).map((x) => [x.querySelector('.geo-name').firstChild.textContent, x.querySelector('.geo-val').textContent])));
   const lines = (p) => P(p, '[data-k="buys"] textarea').inputValue();
-  const pairs = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .buy-rows .buy-row')).map((r) => Array.from(r.querySelectorAll('input')).map((i) => i.value + (i.getAttribute('aria-invalid') ? '!' : '')).join('|')));
+  const pairs = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .buy-rows .buy-row')).map((r) => Array.from(r.querySelectorAll('input')).map((i) => i.value + (i.getAttribute('aria-invalid') ? '!' : '')).join('¦')));
   const msg = (p) => p.evaluate(() => { const m = document.querySelector('.panel.open .geo-msg'); return [m.textContent, m.classList.contains('ask')]; });
   const box = (p, i) => P(p, '.buy-rows input').nth(i);
   const paste = (p, i, t) => box(p, i).evaluate((e, t) => { e.focus(); const d = new DataTransfer(); d.setData('text', t); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, t);
@@ -45,18 +45,18 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
     const half = [await msg(p), await pairs(p), await rows(p)];
     await P(p, '.buy-lot:visible').first().tap(); await sleep(350);
     const one = [await rows(p), await pairs(p), await lines(p)];
-    check('TA01', '1,250 and "100 shares"', one[0]['Average cost'] === '1,250.00' && /^100\b/.test(one[0]['Total shares']) && one[1].join(' / ') === '1,250|100 / |', one);
+    check('TA01', '1,250 and "100 shares"', one[0]['Average cost'] === '1,250.00' && /^100\b/.test(one[0]['Total shares']) && one[1].join(' / ') === '1,250¦100 / ¦', one);
     await box(p, 2).fill('900'); await box(p, 3).fill('1.5'); await sleep(350); const bad = [await msg(p), await pairs(p)];
-    check('TA02', 'what is half typed is asked for; a wrong one is marked', half[0][1] === true && /number of shares/.test(half[0][0]) && half[1].join() === '1,250|,|' && !Object.keys(half[2]).length && bad[0][1] === false && /^Line 2/.test(bad[0][0]) && /!/.test(bad[1][1]) && !/!/.test(bad[1][0]), { half, bad });
+    check('TA02', 'what is half typed is asked for; a wrong one is marked', half[0][1] === true && /number of shares/.test(half[0][0]) && half[1].join() === '1,250¦,¦' && !Object.keys(half[2]).length && bad[0][1] === false && /^Line 2/.test(bad[0][0]) && /!/.test(bad[1][1]) && !/!/.test(bad[1][0]), { half, bad });
     await P(p, '.buy-del:visible').nth(1).tap(); await P(p, '.buy-del:visible').first().tap(); await sleep(300); const none = await pairs(p);
     await paste(p, 0, '1000\t100\n900\t200\n'); await sleep(350); const pasted = [await rows(p), await pairs(p)];
     await P(p, '.buy-del:visible').nth(1).tap(); await P(p, '.buy-del:visible').first().tap(); await box(p, 0).fill('1000 100'); await box(p, 1).focus(); await sleep(350); const two = await pairs(p);
     await P(p, '.buy-many summary').tap(); await P(p, '[data-k="buys"] textarea').fill('1000円 100株\n900 × 200'); await sleep(350); const many = [await rows(p), await pairs(p), await lines(p)];
-    check('TA03', 'a list pasted, two in one box, several lines', none.join() === '|' && pasted[0]['Average cost'] === '933.33' && pasted[1].join() === '1000|100,900|200,|' && two.join(' / ') === '1000|100 / |' && many[0]['Average cost'] === '933.33' && many[1].join() === '1000|100,900|200,|', { none, pasted, two, many });
+    check('TA03', 'a list pasted, two in one box, several lines', none.join() === '¦' && pasted[0]['Average cost'] === '933.33' && pasted[1].join() === '1000¦100,900¦200,¦' && two.join(' / ') === '1000¦100 / ¦' && many[0]['Average cost'] === '933.33' && many[1].join() === '1000¦100,900¦200,¦', { none, pasted, two, many });
     await box(p, 2).fill('800'); await sleep(300); const own = await lines(p);
     await p.reload(); await sleep(1800); await tool(p, 'avgcost'); const again = [await lines(p), await pairs(p)];
     await P(p, '.buy-del:visible').first().tap(); await sleep(300);
-    check('TA04', 'kept as typed, read again, one deleted', own === '1000円 100株\n800 200' && again[0] === own && again[1].join() === '1000|100,800|200,|' && await lines(p) === '800 200', { own, again, left: await lines(p) });
+    check('TA04', 'kept as typed, read again, one deleted', own === '1000円 100株\n800 200' && again[0] === own && again[1].join() === '1000¦100,800¦200,¦' && await lines(p) === '800 200', { own, again, left: await lines(p) });
     // (2.6.0, the review of the 2nd of January: the shares alone, 1,000, were kept as × 1,000 and read again as 1 000)
     await box(p, 0).fill(''); await box(p, 1).fill('1,000'); await sleep(300); await p.reload(); await sleep(1800); await tool(p, 'avgcost'); const alone = await pairs(p); await box(p, 0).fill('1,250'); await sleep(350); const then = await rows(p);
     check('TA04', 'the shares alone, 1,000, kept and read again, and the price after them', /^\|1,?000$/.test(alone[0]) && then['Average cost'] === '1,250.00' && /^1,000\b/.test(then['Total shares']), { alone, then });
@@ -84,20 +84,20 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
       await paste(q, at, t); await sleep(600); const asked = await q.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? s.textContent.slice(0, 60) : ''; }), got = (await pairs(q)).join();
       if (want === 'ask' ? !asked : asked || got !== want) bad7.push([numfmt, t, want, got, asked]); await q.context().close();
     };
-    await read('dot', 'en', 0, '1.234,5' + FT + '100\n2.000,25' + FT + '200', '1234.5|100,2000.25|200,|');
-    await read('comma', 'de', 0, '1,234.5' + FT + '100\n2,000.25' + FT + '200', '1234,5|100,2000,25|200,|');
-    await read('comma', 'de', 0, '1.234,5' + FT + '1.000', '1234,5|1000,|');
-    await read('dot', 'ja', 0, '株価' + FT + '株数\n1,250' + FT + '100\n900' + FT + '200', '1250|100,900|200,|');
-    await read('dot', 'en', 0, '1000 100; 900 200', '1000|100,900|200,|');
+    await read('dot', 'en', 0, '1.234,5' + FT + '100\n2.000,25' + FT + '200', '1234.5¦100,2000.25¦200,¦');
+    await read('comma', 'de', 0, '1,234.5' + FT + '100\n2,000.25' + FT + '200', '1234,5¦100,2000,25¦200,¦');
+    await read('comma', 'de', 0, '1.234,5' + FT + '1.000', '1234,5¦1000,¦');
+    await read('dot', 'ja', 0, '株価' + FT + '株数\n1,250' + FT + '100\n900' + FT + '200', '1250¦100,900¦200,¦');
+    await read('dot', 'en', 0, '1000 100; 900 200', '1000¦100,900¦200,¦');
     await read('dot', 'en', 0, '1.234,5', 'ask'); // (1234.5, or 1.234 and 5 shares)
-    await read('dot', 'en', 0, '1000 100\n900 200', '1000|100,900|200,|');
+    await read('dot', 'en', 0, '1000 100\n900 200', '1000¦100,900¦200,¦');
     await read('dot', 'en', 0, '1 250\n2 000', 'ask');
-    await read('comma', 'de', 0, '1000.5', '1000,5|,|');
-    await read('dot', 'en', 1, '100\n200', '1000|100,900|200,|', '1000 50\n900 60');
+    await read('comma', 'de', 0, '1000.5', '1000,5¦,¦');
+    await read('dot', 'en', 1, '100\n200', '1000¦100,900¦200,¦', '1000 50\n900 60');
     await read('dot', 'en', 0, '1,5' + FT + '100\n2.25' + FT + '200', 'ask');
-    await read('dot', 'en', 2, '900' + FT + '200', '1000|100,900|200,|', '1000 100');
+    await read('dot', 'en', 2, '900' + FT + '200', '1000¦100,900¦200,¦', '1000 100');
     { const q = await open('avgcost', { lang: 'en', numfmt: 'dot' }); await P(q, '.buy-many summary').tap(); await P(q, '[data-k="buys"] textarea').evaluate((e) => { e.focus(); const d = new DataTransfer(); d.setData('text', '1.234,5 100\n2.000,25 200'); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await sleep(600);
-      const got = (await pairs(q)).join(); if (got !== '1234.5|100,2000.25|200,|') bad7.push(['several lines', got]); await q.context().close(); }
+      const got = (await pairs(q)).join(); if (got !== '1234.5¦100,2000.25¦200,¦') bad7.push(['several lines', got]); await q.context().close(); }
     check('TA07', 'pasted with the other decimal sign, groups, headings, one column; two signs in one table: nothing goes in', !bad7.length, bad7);
 
     p = await open('loan'); for (const [k, v] of [['amount', '30000000'], ['rate', '1'], ['years', '35']]) await P(p, '[data-k="' + k + '"] input').fill(v);
