@@ -2308,6 +2308,7 @@
     "t.a-new-definition-of.d1a1ac": "{0}의 새 정의",
     "t.select-the-last-number.9d8c44": "마지막 수 선택",
     "t.last-number.62c271": "마지막 수 선택",
+    "t.minutes.24a671": "{0}분",
     "t.amounts-in.5de2f4": "금액 단위: {0}",
     "t.rounded-to.8ea01a": "{0} 단위로 반올림",
     "t.rounded-up-to.004cbc": "{0} 단위로 올림",

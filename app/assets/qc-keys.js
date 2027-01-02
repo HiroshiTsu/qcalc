@@ -43,6 +43,7 @@
       if (num && a === 0 && b === v.length && QC.kinds.after(t, box)) a = b;
       if (QC.kinds.has(box, 'whole')) { a = 0; b = v.length; }
       let x = QC.boxKeys.types(t, box), back = 0;
+      if (K.unit && /^\d$/.test(t) && /[a-zA-Z%]$/.test(v.slice(0, a))) x = ' ' + x; // (3 min, then 30 s)
       if (K.unit && a === b && a > 0 && QC.kinds.after(t)) { const w = QC.kinds.bare(box, v.slice(0, a)); a = w.length; } // (500 g, then kg: 500 kg)
       const sel = a === b || K.unit ? '' : v.slice(a, b);
       if (/^ [−+] $/.test(x) && /(?:^|[([{|=<>≤≥≠+−×÷*/^,;-])\s*$/.test(v.slice(0, a))) x = x.trim(); // (a sign before a number, not between two)

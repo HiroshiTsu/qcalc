@@ -84,7 +84,7 @@
     return [];
   }
   function percentStep(h) {
-    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
     const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
     return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }

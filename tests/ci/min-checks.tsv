@@ -214,6 +214,7 @@ tests/refactor/history-review-220.cjs	41
 tests/refactor/i18n-forms.cjs .	1
 tests/refactor/i18n-ids-guard.mjs .	7
 tests/refactor/i18n-meanings.cjs	1
+tests/refactor/i18n-whole.cjs .	9
 tests/refactor/input-hist-low.cjs	6
 tests/refactor/input-review-220.cjs	18
 tests/refactor/k2-ask-commit.cjs	5
@@ -275,7 +276,7 @@ tests/refactor/shape-sizes-221.cjs	3
 tests/refactor/slider-typed-221.cjs	4
 tests/refactor/startup-broken.cjs .	7
 tests/refactor/steps-angle-221.cjs	3
-tests/refactor/tests-run.cjs	4
+tests/refactor/tests-run.cjs	5
 tests/refactor/text-no-id-230.cjs	3
 tests/refactor/tool-code-221.cjs	2
 tests/refactor/tool-decimals-221.cjs	9
@@ -344,7 +345,7 @@ tests/ui/test-basedigits-n44.js	13
 tests/ui/test-bigicons231.js	3
 tests/ui/test-bits200.js	4
 tests/ui/test-boot200.js	7
-tests/ui/test-boxkeys260.js	10
+tests/ui/test-boxkeys260.js	2
 tests/ui/test-boxtap230.js	5
 tests/ui/test-cad200.js	6
 tests/ui/test-cad3d200.js	6
@@ -402,7 +403,7 @@ tests/ui/test-detailunits232.js	4
 tests/ui/test-diacut260.js	8
 tests/ui/test-diafit200.js	5
 tests/ui/test-dotwords231.js	21
-tests/ui/test-drawings260.js	6
+tests/ui/test-drawings260.js	7
 tests/ui/test-dsolve221.js	5
 tests/ui/test-early232.js	118
 tests/ui/test-echo231.js	15
@@ -541,7 +542,7 @@ tests/ui/test-latex122.js en	10
 tests/ui/test-latex122.js ja	10
 tests/ui/test-latex200.js	4
 tests/ui/test-left260.js	9
-tests/ui/test-left5-260.js	4
+tests/ui/test-left5-260.js	6
 tests/ui/test-leftcalc260.js	8
 tests/ui/test-lefthist260.js	4
 tests/ui/test-leftover231.js	4
@@ -688,6 +689,7 @@ tests/ui/test-schoolnames.js	17
 tests/ui/test-screens232.js	9
 tests/ui/test-screenshist260.js	7
 tests/ui/test-screensit260.js	14
+tests/ui/test-lastline260.js	5
 tests/ui/test-screenstools260.js	6
 tests/ui/test-screenwords260.js	18
 tests/ui/test-selunits232.js	4
@@ -776,7 +778,7 @@ tests/ui/test-turn230.js	2
 tests/ui/test-twomeanings232.js	6
 tests/ui/test-typedforms250.js	5
 tests/ui/test-typing221.js	1
-tests/ui/test-typing260.js	115
+tests/ui/test-typing260.js	116
 tests/ui/test-ui230-doors.js	7
 tests/ui/test-ui230-modes.js	59
 tests/ui/test-ui230.js	25

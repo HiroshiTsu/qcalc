@@ -2306,6 +2306,7 @@
     "t.a-new-definition-of.d1a1ac": "Una nuova definizione di {0}",
     "t.select-the-last-number.9d8c44": "Seleziona l’ultimo numero",
     "t.last-number.62c271": "Ultimo numero",
+    "t.minutes.24a671": "{0} minuti",
     "t.amounts-in.5de2f4": "Importi in {0}",
     "t.rounded-to.8ea01a": "arrotondato a {0}",
     "t.rounded-up-to.004cbc": "arrotondato per eccesso a {0}",

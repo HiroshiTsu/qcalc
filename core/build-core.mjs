@@ -11,9 +11,9 @@
 // ((2.2.1, the reviewer 12-22) the comments of core/src are left out of the script: 18 % of what every start of the app loads and reads.
 // They are in core/src, the source; the script names it in its first line and before each module)
 // ((2.2.1, S2; 2.3.0) no indentation: 15 % of the script)
-// ((2.3.2, the owner's limit of the core and item 46) the modules in WAITS, which read the words of an expression, are written to scripts of their own, app/assets/qalc-tex.js, qalc-voice.js, qalc-words.js and qalc-phrases.js: the page reads them when the
+// ((2.3.2, the owner's limit of the core and item 46) the modules in WAITS, which read the words of an expression, are written to scripts of their own, app/assets/qalc-tex.js, qalc-voice.js, qalc-words.js, qalc-phrases.js and qalc-offers.js: the page reads them when the
 // first screen is there (page/app/0580-boot.js). They may import the others; no other may import one of them)
-// Usage: node core/build-core.mjs            write app/assets/qalc-core.js, qalc-voice.js, qalc-words.js and qalc-phrases.js
+// Usage: node core/build-core.mjs            write app/assets/qalc-core.js, qalc-voice.js, qalc-words.js, qalc-phrases.js and qalc-offers.js
 //        node core/build-core.mjs --check    exit 1 when a committed file is not what tsc gives now (CI)
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -24,7 +24,7 @@ import ts from './tools/ts.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
 // (four scripts, so that each stays small, and each needs those before it: the LaTeX of the textbook input and the gate, what is said, the words of the ten languages and the unit an answer is shown in, the ways of saying a sum and the questions of every day)
-const LATER = [['qalc-tex.js', ['texread', 'evidence', 'unitplace']], ['qalc-voice.js', ['voice', 'spoken']], ['qalc-words.js', ['localwords', 'answerunit', 'sides']], ['qalc-phrases.js', ['asform', 'phrases']]], WAITS = LATER.flatMap(([, l]) => l), OUT = (name) => join(repo, 'app', 'assets', name);
+const LATER = [['qalc-tex.js', ['texread', 'evidence', 'unitplace']], ['qalc-voice.js', ['voice', 'spoken']], ['qalc-words.js', ['localwords', 'answerunit', 'sides']], ['qalc-phrases.js', ['asform', 'phrases']], ['qalc-offers.js', ['offers']]], WAITS = LATER.flatMap(([, l]) => l), OUT = (name) => join(repo, 'app', 'assets', name);
 const CHECK = process.argv.includes('--check');
 const fail = (msg) => { console.error('build-core: ' + msg); process.exit(1); };
 
@@ -86,7 +86,7 @@ const order = [], seen = new Set();
 const visit = (m, path) => { if (seen.has(m)) return; if (path.includes(m)) fail('imports in a circle: ' + path.concat(m).join(' → ')); for (const d of deps.get(m)) visit(d, path.concat(m)); seen.add(m); order.push(m); };
 for (const m of mods) visit(m, []);
 for (const m of WAITS) if (!mods.includes(m)) fail('no core/src/' + m + '.ts (WAITS)');
-for (const m of mods) for (const d of deps.get(m)) if (WAITS.includes(d) && !WAITS.includes(m)) fail('core/src/' + m + '.ts imports ' + d + ', which is in a script that waits (qalc-tex.js, qalc-voice.js, qalc-words.js, qalc-phrases.js)');
+for (const m of mods) for (const d of deps.get(m)) if (WAITS.includes(d) && !WAITS.includes(m)) fail('core/src/' + m + '.ts imports ' + d + ', which is in a script that waits (qalc-tex.js, qalc-voice.js, qalc-words.js, qalc-phrases.js, qalc-offers.js)');
 for (const [i, [, l]] of LATER.entries()) for (const m of l) for (const d of deps.get(m)) if (LATER.slice(i + 1).some(([, x]) => x.includes(d))) fail('core/src/' + m + '.ts imports ' + d + ', which is in a script after it');
 const version = ts.version;
 const script = (name, list, core) => {

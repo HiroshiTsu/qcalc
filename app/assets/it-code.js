@@ -376,7 +376,7 @@
           blocks: [block(T('t.long-division-xor.5036aa', 'Long division (XOR)', '筆算（XOR）'), mono(lines.join('\n')))], answer: x + ' / ' + polyText(g) + ' → CRC ' + c.rem + ', ' + x + c.rem, copy: x + c.rem };
       } },
     { k: 'sum', label: T('t.checksum.d8fcd1', 'Checksum', 'チェックサム'),
-      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46', keys: 'hex' }], ['m', TC('method', 't.way.1b4a70', 'Method', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
+      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46', keys: 'hex', units: '0x' }], ['m', TC('method', 't.way.1b4a70', 'Method', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
       ex: [['45 00 00 3C 1C 46', { x: '45 00 00 3C 1C 46', m: 'mod256' }], ['01 02 03 FF', { x: '01 02 03 FF', m: 'twos' }], [T('t.a-header-of-20-bytes.664bbc', 'A header of 20 bytes', '20 バイトのヘッダー'), { x: '45 00 00 54 1A 2B 40 00 40 01 00 00 0A 00 00 01 0A 00 00 02', m: 'inet' }]],
       hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit inverted.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
       input: (v) => v.x,
@@ -384,7 +384,7 @@
         const toks = String(v.x || '').trim().split(/[\s,]+/).filter(Boolean);
         if (!toks.length) return null;
         if (toks.length > 4096) throw SetErr('t.up-to-bytes.34916a', 'Up to {0} bytes', '{0} バイトまでです', 4096);
-        const bytes = toks.map((t) => { if (!/^[0-9A-Fa-f]{1,2}$/.test(t)) throw SetErr('t.a-byte-in-hexadecimal-00-to.d62d31', 'A byte in hexadecimal: 00 to FF ({0})', 'バイトは 16 進数で 00〜FF です（{0}）', clipT(t, 8)); return parseInt(t, 16); });
+        const bytes = toks.map((t0) => { const t = t0.replace(/^0x(?=.)/i, ''); if (!/^[0-9A-Fa-f]{1,2}$/.test(t)) throw SetErr('t.a-byte-in-hexadecimal-00-to.d62d31', 'A byte in hexadecimal: 00 to FF ({0})', 'バイトは 16 進数で 00〜FF です（{0}）', clipT(t, 8)); return parseInt(t, 16); });
         const hx = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
         if (v.m === 'inet') {
           if (bytes.length % 2) bytes.push(0);
