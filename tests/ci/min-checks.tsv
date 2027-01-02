@@ -412,6 +412,7 @@ tests/ui/test-exprrows220.js	23
 tests/ui/test-failed-kept221.js	5
 tests/ui/test-fastkeys230.js	3
 tests/ui/test-fieldgate231.js	3
+tests/ui/test-fieldkinds260.js	3
 tests/ui/test-findall232.js	61
 tests/ui/test-first232.js	7
 tests/ui/test-firstminute231.js	42
@@ -521,6 +522,7 @@ tests/ui/test-lastmem232.js	11
 tests/ui/test-latex122.js en	10
 tests/ui/test-latex122.js ja	10
 tests/ui/test-latex200.js	4
+tests/ui/test-left5-260.js	4
 tests/ui/test-leftover231.js	4
 tests/ui/test-letternotice221.js	8
 tests/ui/test-lexkinds221.js	46
@@ -657,6 +659,7 @@ tests/ui/test-savedwhat231.js	5
 tests/ui/test-scales231.js	34
 tests/ui/test-schoolnames.js	17
 tests/ui/test-screens232.js	9
+tests/ui/test-screens260.js	6
 tests/ui/test-selunits232.js	4
 tests/ui/test-sets200.js	9
 tests/ui/test-shadow3d230.js	7

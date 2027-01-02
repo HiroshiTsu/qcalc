@@ -391,7 +391,7 @@
       if (t === '=') return fpKey(...fpEquals());
       if (t === ',') return fpKey(...fpComma);
       if (t === '⏎') return fpKey('⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') });
-      if (/^(?:sin|cos|tan|ln|log)$/.test(t)) return fpKey(t, { ins: t + '()', back: 1, cls: 'fn sm' });
+      if (window.QalcCore.functions.BARE_NAMES.includes(t)) return fpKey(t, { ins: t + '()', back: 1, cls: 'fn sm' });
       const w = t.replace(/␣/g, ' ');
       return fpKey(w, { ins: t === 'to' ? ' to ' : /^[A-Za-zµΩ]/.test(t) && t !== 'e' ? ' ' + w : w, cls: 'fn' + (t.length > 2 ? ' sm' : '') });
     }

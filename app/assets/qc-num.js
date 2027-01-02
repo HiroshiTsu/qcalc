@@ -136,7 +136,7 @@
       const t = document.createElement('table'), wide = Math.min(6, Math.max(...w.map((r) => r.length)));
       t.className = 'way-tbl'; t.setAttribute('aria-hidden', 'true'); // (the name of the button says the rows)
       b.setAttribute('aria-label', b.textContent);
-      for (const j of rows) { const tr = t.insertRow(); for (let c = 0; c < wide; c++) tr.insertCell().textContent = clip(String((w[j] || [])[c] || ''), 14); }
+      for (const j of rows) { const tr = document.createElement('tr'); for (let c = 0; c < wide; c++) { const d = document.createElement('td'); d.textContent = clip(String((w[j] || [])[c] || ''), 14); tr.append(d); } t.append(tr); }
       b.textContent = b.textContent.replace(/\s*[:：].*$/s, ''); b.append(t);
     });
   }
