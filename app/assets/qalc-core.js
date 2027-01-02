@@ -780,10 +780,17 @@ const p=powers(n);
 return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d+(e===1?'':e)).sort().join(' ')}
 const inside=(n)=>(n.k==='call'?n.args:n.k==='pow'?[n.base,n.exp]:n.k==='prod'?n.x.map((q)=>q.v):n.k==='sum'?n.x.map((q)=>q.v):n.k==='rel'?[n.l,n.r]:n.k==='neg'||n.k==='post'||n.k==='group'||n.k==='to'||n.k==='define'?[n.x]:[]);
 const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
-function unitForNumber(n,value=()=>null){const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&!/^(?:A?|null)$/.test(String(measureOf(v)))};
-const has=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)))||known(x)||(x.k==='group'?has(x.x):x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1))),core=(x)=>(x.k==='group'?core(x.x):x),number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'};
-const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&has(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(has))||null:null;
-return here||inside(n).reduce((f,x)=>f||unitForNumber(x,value),null)}
+function unitForNumber(n0,value=()=>null){const letter=(x)=>x.k==='name'&&x.as==='word'&&Array.from(x.name).length===1,core=(x)=>(x.k==='group'?core(x.x):x);
+const number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'},of=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)));
+const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&of(v)};
+const look=(n,bound)=>{const within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
+const has=(x)=>known(x)||(!within(x)&&(of(x)||(x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1)))))||(x.k==='group'&&has(x.x)),plain=(x)=>has(x)&&!letter(core(x));
+const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&plain(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(plain))||null:null;
+const given=n.k==='define'?(/\(([^)]*)\)/.exec(n.head)||['',''])[1].split(/[,;]/).map((t)=>t.trim()):[];
+const then=n.k==='rel'||(n.k==='call'&&!NUMBERS_ONLY.has(n.name)&&!PLAIN_CALLS.has(n.name))?()=>true:given.length?(m)=>given.includes(m)||bound(m):bound;
+return here||inside(n).reduce((f,x)=>f||look(x,then),null)};
+return look(n0,()=>false)}
+const PLAIN_CALLS=new Set('sqrt cbrt root abs floor ceil round max min mean total re im arg conj norm'.split(' '));
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure?USUAL[measure]:undefined;return u?(u[0]===to?u[1]:u[0]):''};
 function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m?Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);

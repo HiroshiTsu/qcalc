@@ -397,9 +397,10 @@
       fresh() { const was = left; left = null; return was !== null && was === of.typed(); },
       // AC: true when it stopped something and is to do nothing else
       key() {
-        if (of.busy()) { if (of.stopping() || of.now() - from < LONG) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
-        if (!of.tool()) { bridge.leave(LONG); return false; }
         const w = bridge.work();
+        // (!w: = is worked out and looks for its notes only: it is there in a moment; AC empties the field as always, and the line is recorded)
+        if (of.busy()) { if (of.stopping() || of.now() - from < LONG || !w) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
+        if (!of.tool()) { bridge.leave(LONG); return false; }
         if (!w || w.ms < LONG) return false;
         bridge.stop(true); of.say();
         return true;
