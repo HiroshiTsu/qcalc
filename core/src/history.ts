@@ -7,6 +7,7 @@
 // of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
 
 import { decEq } from './numbers.ts';
+import { toolNumber } from './value.ts';
 import type { RowKind } from './persist.ts';
 
 /** A message under an answer (the engine's or the page's): its kind and its text. */
@@ -185,9 +186,9 @@ export const EDIT_KEYS: readonly string[] = Object.freeze(Object.keys(ROW_FIELDS
 /** The kind of each part in the store (persist registers qalc.history with them). */
 export const ROW_KINDS: { readonly [part: string]: RowKind } = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {} as { [part: string]: RowKind }));
 /** The parts a file's line has only while it is read (renumberRead takes them away). */
-export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
+export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'fileKind', 'fileVal']);
 /** The columns compared before a file is written (saveChecked), with lossOf. */
-export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context'] as FileColumn[]);
+export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'kind', 'value', 'context'] as FileColumn[]);
 const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss as string));
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
@@ -204,19 +205,59 @@ export function lossOf(h: { readonly [part: string]: unknown; tool?: unknown; un
 }
 
 /** A line of the history or of a file, as sameRow compares them. */
-export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
-/** Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans. */
+export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; input?: unknown; fileKind?: unknown; contextKnown?: unknown; fileVal?: unknown };
+/** Of a kind (kindText) what changes what #n or ans gives: two lines that differ in it are two lines. (Not the rounding shown, the cut, "out of date" and the user's names: words that came in later versions; a file written before them would have every line twice.) */
+const heldOf = (kind: unknown): string => { const k = readKind(kind); return [k.noans, k.formula, k.isans, k.cmp, k.approx, k.about].map(Number).join(''); };
+/** The same of a line: one that would come back with another is said before the file is written (FILE_KEY). */
+export const heldKind = (h: SameLine): string => heldOf(kindText(h));
+/**
+ * Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans.
+ * file.fileKind: its kind as the file says it (a file before 2.1 has none: not compared); file.fileVal: its value, when it was taken; shown.value: the value the file would have of the line there.
+ * A value on one side only: of two lines of a tool, two lines (when the file has the columns of 2.1). Of a calculation, the file's must be what the line there has for #n (an older version wrote values that are not written now);
+ * none in the file is no difference (an older version did not write some that are written now).
+ */
 export function sameRow(there: SameLine, file: SameLine, shown: { answer: string; value: string; ans?: readonly [readonly number[] | null, readonly number[]] | null }): boolean {
   if ((there.tool !== undefined) !== (file.tool !== undefined)) return false;
   const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
   const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
-  if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans)) return false;
-  const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
-  if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-'))) return false;
+  if (!sameAns || (file.fileKind !== undefined && heldOf(file.fileKind) !== heldKind(there))) return false;
+  const fv = String(file.fileVal || ''), v = shown.value || (file.tool === undefined && typeof there.input === 'string' ? there.input : '');
+  if ((fv || (file.tool !== undefined && file.fileKind !== undefined)) && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-'))) return false;
   if (file.note && file.note !== (there.note || '')) return false;
   if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle) return false;
   if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1]))) return false;
   return true;
+}
+
+// ---- the kind of a line, one way out to the file and one way back (2.6.0, refactor/history-260): until then the page wrote the words in one place, read them in two (a calculation, a line of a tool) and compared
+// some of them in a third, and a word added to one was missed by the others (ChatGPT's reviews: A6, QRF-30, R02, R05, R06)
+/** The number of a line of a tool that the tool gave with it (NG-735): 1 (true), |A| = 3. */
+const TOOL_COUNT = /^\d{1,15}$/;
+/** Is a text the number of an answer of a tool, kept with a button (value.toolNumber)? */
+export const isToolNum = (s: unknown): boolean => toolNumber(s) !== null;
+/** The value that #n takes of a line of a tool, or ''. */
+export const toolValue = (h: SameLine): string => (typeof h.input === 'string' && (h.noans ? isToolNum(h.input) : TOOL_COUNT.test(h.input)) ? h.input : '');
+/** The line says that its answer may be out of date, or that it was not worked out again. */
+export const isStale = (h: SameLine): boolean => Array.isArray(h.msgs) && h.msgs.some((m: unknown) => !!m && !!((m as { stale?: unknown }).stale || (m as { notAgain?: unknown }).notAgain));
+/** The names in a line that the user had defined, as the word own:a:b; '' for none. */
+export function ownWord(h: SameLine): string {
+  const u = h.uses as { own?: readonly string[] } | false | undefined, l = [...new Set(((u && u.own) || []).concat((h.own as readonly string[]) || []))].filter((x) => /^[\p{L}\p{N}_]+$/u.test(x)).sort(); // regex-ok: the letters of a name
+  return l.length ? 'own:' + l.join(':') : '';
+}
+/**
+ * The kind of a line as the history file says it (its column "QCalc 2.1 kind"), words parted by a space; a word that a version does not know is passed over by it.
+ * noans: a value kept from a tool, not the engine's ans; formula: a regression's; ans: kept by = of "Convert"; cmp: the answer of an equation or a comparison; down, up: shown rounded so; cut: cut with …;
+ * stale: isStale; own:a:b: ownWord; near, about: the number of a tool is approximate, about: an estimate, however few its digits are.
+ */
+export function kindText(h: SameLine): string {
+  if (h.tool) return !h.noans || !toolValue(h) ? '' : h.approx ? (Array.isArray(h.near) ? 'noans about' : 'noans near') : 'noans';
+  return [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : '', isStale(h) ? 'stale' : '', ownWord(h)].filter(Boolean).join(' ');
+}
+/** The parts of a line that its kind says: what kindText wrote. (formula: the expression of a file is looked at by the page; stale: the page makes the note in the language of now.) */
+export function readKind(text: unknown): { noans: boolean; formula: boolean; isans: boolean; cmp: boolean; shownHow: '' | 'down' | 'up'; cut: boolean; stale: boolean; own: readonly string[] | null; approx: boolean; about: boolean } {
+  const words = String(text || '').trim().split(/\s+/), has = (w: string): boolean => words.includes(w), own = words.find((x) => x.startsWith('own:'));
+  const formula = has('formula'), noans = has('noans') || formula;
+  return { noans, formula, isans: noans && has('ans'), cmp: has('cmp'), shownHow: has('down') ? 'down' : has('up') ? 'up' : '', cut: has('cut'), stale: has('stale'), own: own ? own.slice(4).split(':').slice(0, 200) : null, approx: has('near') || has('about'), about: has('about') };
 }
 
 /** The way expressions are read, by number: one more when an expression of before is worked out as another calculation than it was. A line of the history keeps the one it was worked

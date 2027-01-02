@@ -1,0 +1,83 @@
+ja	page/app/0100-giac-1.js	決まった値がありません。教科書の	の値は決まっていません。教科書の	1
+ja	page/app/0090-elements-2.js	の定義が、めぐって自分自身を使っています。ユーザー定義で直してください	の定義が循環しています（自分自身を使っています）。ユーザー定義で直してください	1
+ja	page/app/0090-elements-2.js	知らない指定です：	指定が正しくありません：	1
+ja	page/app/0120-giac-3.js	正しいと言える桁が残りませんでした	正しいと確かめられる桁が残りませんでした	2
+ja	page/app/0150-a-line-of-the.js	この行の角度の単位は残っていないので	この行には角度の単位が記録されていないので	1
+ja	page/app/0160-examples.js	使わずに閉じたフォームは、次に開くと欄がそのまま残っています	フォームを使わずに閉じても、入れた内容は次に開いたときに残っています	1
+ja	page/app/0190-sliders.js	は値を計算できません。式と	の値を計算できません。式と	1
+ja	page/app/0270-regions-given-by-formulas.js	は値を計算できません。式と	の値を計算できません。式と	1
+ja	page/app/0445-everyday-calculations-2.js	損益ゼロにはこの分さらに下がる必要	損益ゼロまでに必要な値下がり	1
+ja	page/app/0445-everyday-calculations-2.js	損益ゼロにはこの分さらに上がる必要	損益ゼロまでに必要な値上がり	1
+ja	page/app/0470-statistics-2.js	この計算が使う 15〜17 桁より後でしか違わないため、区別できません	この計算で使う 15〜17 桁では同じになるため、区別できません	1
+ja	page/app/0490-tools-2.js	tan 90° は値がない（	tan 90° の値は定義されない（	1
+ja	page/app/0490-tools-2.js	0 や負の数の ln は実数の値がない。	0 や負の数の ln は、実数では定義されない。	1
+ja	page/app/0330-shapes-area-length-volume.js	すぐ下で材料を選ぶと出ます	すぐ下で材料を選ぶと表示されます	1
+ja	page/app/0330-shapes-area-length-volume.js	単位を付けると出ます	単位を付けると表示されます	1
+ja	app/assets/it-code.js	なくてもよい	省略可	1
+ja	app/assets/it-emb.js	なくてもよい	省略可	7
+ja	app/assets/it-gfx.js	なくてもよい	省略可	3
+ja	app/assets/it-la.js	なくてもよい	省略可	1
+ja	app/assets/it-mgmt.js	なくてもよい	省略可	8
+ja	app/assets/it-ml.js	なくてもよい	省略可	2
+ja	app/assets/it-nt.js	なくてもよい	省略可	1
+ja	app/assets/it-prac.js	なくてもよい	省略可	8
+ja	app/assets/it-prob.js	なくてもよい	省略可	1
+ja	app/assets/it-sys.js	なくてもよい	省略可	5
+ja	app/assets/it-test.js	なくてもよい	省略可	2
+ja	app/assets/tech.js	設定（「{0}」）で切ってあります	設定（「{0}」）でオフになっています	3
+ja	app/assets/tech.js	切り替え「{0}」で切ってあります	切り替え「{0}」でオフになっています	1
+ja	app/assets/tech.js	で Vulkan を切ってあります	で Vulkan がオフになっています	1
+ja	app/assets/tech.js	で Filament を切ってあります	で Filament がオフになっています	1
+ja	app/assets/tech.js	この WebView には WebGPU がありません	この WebView は WebGPU に対応していません	1
+ja	app/assets/tech.js	この WebView には WebAssembly がありません	この WebView は WebAssembly に対応していません	1
+ja	app/assets/tech.js	WebGPU はありますが、GPU のアダプタが得られません	WebGPU には対応していますが、GPU のアダプタを取得できません	1
+ja	app/assets/tech.js	GPU のアダプタを得られませんでした	GPU のアダプタを取得できませんでした	1
+ja	app/assets/tech.js	GPU から 3 秒以内に返事がありません	GPU から 3 秒以内に応答がありません	1
+ja	app/assets/tech.js	この端末には Vulkan 1.1 以上がないので、OpenGL ES で描きます	この端末は Vulkan 1.1 以上に対応していないので、OpenGL ES で描きます	1
+ja	page/app/0520-settings.js	Vulkan のない端末は、いつも	Vulkan に対応していない端末では、いつも	1
+ja	app/assets/ar.js	この版の QCalc は、入っている Google Play Services for AR に対して古すぎます。QCalc を	QCalc の版が古いため、この端末の Google Play Services for AR を使えません。QCalc を	1
+ja	app/assets/ar.js	Google Play Services for AR が古すぎます。Google	Google Play Services for AR の版が古いため、AR で測れません。Google	1
+ja	app/assets/ar.js	QCalc にカメラが許可されていません	QCalc にカメラの使用が許可されていません	1
+ja	app/assets/ar.js	カメラが許可されなかったため	カメラの使用が許可されなかったため	1
+ja	app/assets/ar.js	床を見つけさせます。明るさと、模様のある面が助けになります。	床を認識させます。明るい場所で、模様のある面に向けると見つかりやすくなります。	1
+ja	page/app/0520-settings.js	右端より長くできます。	画面の幅より長くすることもできます。	1
+ja	page/app/0520-settings.js	画像で共有・保存するときです。URL	画像で共有・保存するときに入ります。URL	1
+ja	page/app/0530-about.js	で、版・端末・言語だけが入ります。送るかどうかはあなたが決めます。	です。下書きに入るのは、版・端末・言語だけです。送るかどうかは自分で決められます。	1
+ja	page/app/0560-quick-ways-into-the.js	クイック設定にタイルを足しました	クイック設定にタイルを追加しました	1
+ja	page/app/0560-quick-ways-into-the.js	タイルはもうクイック設定にあります	タイルは、すでにクイック設定にあります	1
+ja	page/app/0380-user-definitions.js	」はもうあります。置き換えますか	」はすでにあります。置き換えますか	1
+ja	page/app/0570-back-pause.js	このファイルには、戻せるものがありません	このファイルには、戻せるデータがありません	1
+ja	page/app/0570-back-pause.js	これはデータのファイルに入れられません（	次のものは、データのファイルに入れられません（	1
+ja	page/app/0570-back-pause.js	控えを取る場所がありません（	控えを保存できません（	1
+ja	page/app/0420-what-is-new.js	設定 › 操作 で切れます	設定 › 操作でオフにできます	1
+ja	app/assets/it-circ.js	知らない述語：	使えない述語です：	1
+ja	app/assets/it-sys.js	容量はすべて、1 台も壊れてはいけない。	容量は全台分、1 台でも故障するとデータを失う。	1
+ja	app/assets/it-sys.js	1 台まで壊れてよい。	1 台の故障まで耐えられる。	1
+ja	app/assets/it-nt.js	べき乗は 2 乗を繰り返して。	べき乗は 2 乗を繰り返して求めます。	1
+ja	app/assets/it-num.js	実数の 3 乗根は cbrt で。	実数の 3 乗根は cbrt で求められます。	1
+ja	app/assets/it-prac.js	URL エンコードは UTF-8 のバイトから。	URL エンコードは UTF-8 のバイトから作ります。	1
+ja	app/assets/it-prac.js	古いシステムとの照合だけに。	古いシステムとの照合だけに使います。	1
+ja	app/assets/it-prac.js	夏時間はそのゾーンの決まりから。	夏時間は、そのゾーンの規則に従います。	1
+ja	app/assets/it-prac.js	切り上げない：4.49 は不合格。	値は切り上げません（4.49 は不合格）。	1
+ja	app/assets/it-prac.js	ネットワーク」の稼働率へ。	ネットワーク」の稼働率で計算できます。	1
+ja	app/assets/it-mgmt.js	クリティカルパスは PERT の道具へ。	クリティカルパスは PERT の道具で求められます。	1
+ja	app/assets/it-mgmt.js	確率があれば期待値。	確率が分かっていれば期待値。	1
+ja	app/assets/it-sys.js	音：PCM の道具へ。	音は PCM の道具で計算できます。	1
+ja	app/assets/it-la.js	逆行列：[A | I] を掃き出し法で。	逆行列：[A | I] を掃き出し法で変形します。	1
+ja	app/assets/it.js	和積形は 0 の行から。	和積形は 0 の行から作ります。	1
+ja	app/assets/it-mgmt.js	割引回収期間は現在価値で。	割引回収期間は現在価値で計算します。	1
+ja	app/assets/it-emb.js	dBW は 1 W に対して。	dBW は 1 W に対する電力。	1
+ja	app/assets/it-emb.js	ならたいてい大丈夫、±1% 以内ならよい。	なら、たいてい通信できます。±1% 以内なら十分です。	1
+ja	app/assets/it.js	標準偏差は答えの行に。	標準偏差は答えの行に出します。	1
+en	app/assets/tech.js	This WebView has no WebGPU	This WebView does not support WebGPU	1
+en	app/assets/tech.js	This WebView has no WebAssembly	This WebView does not support WebAssembly	1
+en	app/assets/tech.js	This phone has no Vulkan 1.1 or later: drawn	This phone does not support Vulkan 1.1 or later: drawn	1
+en	app/assets/tech.js	WebGPU is there, but no GPU adapter was found	WebGPU is supported, but no GPU adapter was found	1
+en	app/assets/ar.js	The camera was not allowed, so AR cannot measure.	Access to the camera was not allowed, so AR cannot measure.	1
+en	app/assets/ar.js	The camera is not allowed for QCalc. To	QCalc is not allowed to use the camera. To	1
+ja	manual/src/ja.txt	「単位を付けると出ます」と出るので	「単位を付けると表示されます」と出るので	1
+ja	app/assets/it.js	音の最高周波数（なくてもよい）	音の最高周波数（省略可）	1
+ja	app/assets/it.js	休日（日付、なくてもよい）	休日（日付、省略可）	1
+ja	tests/ui/aria/ja-settings.yml	右端より長くできます。	画面の幅より長くすることもできます。	1
+ja	tests/ui/test-arfil210.js	で Filament を切ってあります	で Filament がオフになっています	1
+ja	tests/ui/test-intervalanswer210.js	正しいと言える桁が残りませんでした	正しいと確かめられる桁が残りませんでした	1

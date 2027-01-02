@@ -3597,7 +3597,7 @@
           const L = lay(n.a, col, Math.max(NARROW, W - 4 * ARC));
           const min = n.t === 'star' ? 0 : n.min, max = n.t === 'star' ? Infinity : n.max;
           const loop = max > 1, skip = min === 0;
-          const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('t.times.72f0ed', '{0} times', '{0} 回', min) : max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 回以上', min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 回', min, max);
+          const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('t.times.72f0ed', '{0} times', '{0} 回', min) : max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', min, max);
           const w = L.w + 4 * ARC + Math.max(0, rrW(label) - L.w);
           const bx = (w - L.w) / 2;
           return { w, up: L.up + (skip ? 16 : 0), down: L.down + (loop ? 16 : 0) + (label ? 14 : 0), draw: (g, x, y) => {

@@ -46,7 +46,7 @@ const looksMany = (t, i) => { const m = new RegExp('\\{' + i + "\\}[ \\u00a0](?!
 let words = 0;
 for (const l of ['en', ...LANGS]) {
   const L = one.words(l), same = new Set(SAME[l].split(' ')), miss = new Map();
-  for (const [id, t] of Object.entries(T[l])) for (const m of t.matchAll(/\{(\d)\}[ \u00a0\u202f]([\p{L}’'-]+)/gu)) {
+  for (const [id, t] of Object.entries(T[l])) for (const m of t.matchAll(/(?<!#)\{(\d)\}[ \u00a0\u202f]([\p{L}’'-]+)/gu)) { // (#{0} is the name of a line, no number of things)
     if (!looksMany(T.en[id] || '', m[1])) continue;
     words++; if (!L.w.has(m[2]) && !L.go.has(m[2]) && !same.has(m[2])) miss.set(m[2], id);
   }

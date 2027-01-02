@@ -118,7 +118,7 @@
       const good = ctx.good(), nums = R.numbers(m()), forms = R.formsOf(segs);
       texts = {};
       const made = R.egs(segs, 3), names = formNames(forms);
-      if (forms.length > 1) boxBox.append(el('div', { class: 'rxm-either', text: forms.length === 2 ? TF('t.matches-either.191e49', 'Matches either: {0}', 'どちらかに合う：{0}', names.join(T('t.or.439ac6', ' or ', ' または '))) : TF('t.matches-any-of.2b8251', 'Matches any of: {0}', 'どれかに合う：{0}', names.join(T('t.or.439ac6', ' or ', ' または '))) }));
+      if (forms.length > 1) boxBox.append(el('div', { class: 'rxm-either', text: forms.length === 2 ? TF('t.matches-either.191e49', 'Matches either: {0}', 'どちらかに合う：{0}', names.join(T('t.or.e49a64', ', or ', ' または '))) : TF('t.matches-any-of.2b8251', 'Matches any of: {0}', 'どれかに合う：{0}', names.join(T('t.or.e49a64', ', or ', ' または '))) }));
       forms.forEach((l, j) => {
         const got = good.map((g) => R.pieces(l, g)).filter(Boolean), p = got[got.length - 1] || made.map((g) => R.pieces(l, g)).find(Boolean) || null;
         l.forEach((s, i) => { texts[s.id] = got.map((x) => x[i]).filter((x) => x); });
@@ -142,7 +142,7 @@
     const often = (s, t) => { const q = s.q; return !s.q.src ? t : q.min === 0 && q.max === 1 ? t + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : t + ' ' + (q.max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', q.min) : q.min === q.max ? TF('t.times.72f0ed', '{0} times', '{0} 回', q.min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', q.min, q.max)); };
     function short(s0, nums, t) {
       if (wideOf(t) <= 40) return t;
-      const c = R.core(s0), s = c.s, may = (x) => (c.may && c.out !== s ? x + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : x), n = (q) => (q.max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 個以上', q.min) : q.min === q.max ? TF('t.x.0b0c6f', '{0}', '{0} 個', q.min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
+      const c = R.core(s0), s = c.s, may = (x) => (c.may && c.out !== s ? x + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : x), n = (q) => (q.max === Infinity ? TF('t.or-more.0ee405 (count)', '{0} or more', '{0} 個以上', q.min) : q.min === q.max ? TF('t.x.0b0c6f', '{0}', '{0} 個', q.min) : TF('t.to.2e6026 (count)', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
       if (s.k === 'group') return may(often(s, TF('t.a-group-of-boxes.f2a40e', 'a group of {0} boxes', 'まとまり（箱 {0} 個）', s.inner.length)));
       if (s.k === 'or') return may(often(s, TF('t.one-of-forms.4142bf', 'one of {0} forms', '{0} つの形のどれか', s.alts.length)));
       if (s.k === 'words') return may(often(s, TF('t.or-one-of-more.b6b09c', '{0} or one of {1} more', '{0}か、ほか {1} 個のどれか', quoted(s.p.list[0]), s.p.list.length - 1)));
