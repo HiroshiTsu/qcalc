@@ -29547,6 +29547,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
+  QC.moneyCode = () => MONEY().cur; // (the keys of a box for a sum: qc-keys.js)
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or
   // 'dec' (n decimals); minDec: at least this many decimals (when the digits are there); zeros: the zeros at
@@ -30286,6 +30287,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         // (1.16.0: f.area, a box of several lines, as the buys of "Average cost")
         const inp = f.area ? el('textarea', { rows: 4, inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), 'aria-label': f.label }) : el('input', { inputmode: f.kind === 'date' || f.kind === 'time' ? 'text' : 'decimal', type: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(f.ph || ''), value: typeof saved[f.k] === 'string' ? saved[f.k] : decSign(typeof f.def === 'function' ? f.def() : f.def || ''), 'aria-label': f.label });
+        // (the keys of what goes into the box: qc-kinds.js)
+        if (f.bk || (f.read === QalcCore.numbers.POLICY.money && !f.area)) inp.dataset.bk = f.bk || 'money';
         if (f.area) inp.value = typeof saved[f.k] === 'string' ? saved[f.k] : decSign(f.def || '');
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); mine(); save(); showExtra(); run(); });
         inp.addEventListener('focus', () => { inp.select(); showUnits(p.body, row, inp); }); // (F, task 3: a value is replaced by typing, as in the shapes)

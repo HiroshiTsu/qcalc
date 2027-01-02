@@ -6,11 +6,12 @@
 //   BK05 a box of several lines is as high as its lines, up to 40 % of the screen; no line cut at its foot
 //   BK06 brackets that were typed are in the answer's line, for sets and for logic
 //   BK07 sizes, a turned phone, letters 200 %, dark, languages: every key 48 px to touch and whole, the box and the answer (or its line) in sight
+//   BK08 a sum of money (the price of the tool Price): 1500, 1億2000万 and 1500円 with the keys; 万 after a box selected as a whole goes behind the figure; the decimal sign of the format
 //   BK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-boxkeys260.js [--do 1,2,…] [--only <tool>]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), K = require('./lib-boxkeys.js');
-const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7').split(','), ONLY = ARGS.opt('only', ''), C = counter('BK');
+const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8').split(','), ONLY = ARGS.opt('only', ''), C = counter('BK');
 const TOOLS = ['sets', 'logic', 'simplify'].filter((t) => !ONLY || t === ONLY);
 const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.it-ans')).filter((x) => x.offsetParent && !x.closest('.fieldpad')).map((x) => x.textContent).join(' / '); };
 (async () => {
@@ -86,10 +87,15 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     const L = ['ja', 'de', 'fr', 'es', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
     for (const [i, o] of [{ w: 320, h: 640 }, { w: 360, h: 780 }, { w: 740, h: 360 }, { w: 360, h: 780, fs: 2 }, { w: 320, h: 640, fs: 2, dark: true }, { w: 411, h: 891, dark: true }, ...L.map((lang) => ({ w: 320, h: 640, lang })), ...L.map((lang) => ({ w: 360, h: 780, lang, fs: 2 }))].entries()) for (const id of i < 6 ? TOOLS : TOOLS.slice(0, 1)) {
       const H = await tool(id, { w: o.w, h: o.h, lang: o.lang || 'en', big: o.fs === 2, dark: !!o.dark }), p = H.page, many = (await boxes(p)).length;
-      for (let j = 0; j < many; j++) { await K.mark(p, '.it-in[data-bk]', j); await K.tapBox(p); for (const pg of ['set', 'abc']) { await K.key(p, pg); await sleep(120); n++; const s = await p.evaluate(see); if (s.length) bad.push([id, j, pg, o.w + 'x' + o.h, o.lang || 'en', o.fs || 1, s.slice(0, 5)]); } await K.key(p, 'set'); }
+      for (let j = 0; j < many; j++) { await K.mark(p, '.it-in[data-bk]', j); await K.tapBox(p); for (const pg of ['set', 'abc']) { await K.key(p, pg); await sleep(120); n++; const s = await p.evaluate(see); if (s.length) bad.push([id, j, pg, o.w + 'x' + o.h, o.lang || 'en', o.fs || 1, s.slice(0, 5)]); } await K.key(p, 'set'); await sleep(250); }
       await H.ctx.close();
     }
     return [!bad.length && n > 0, { n, bad: bad.slice(0, 12), count: bad.length }];
+  });
+  await part('8', 'BK08', 'a sum of money', async () => {
+    const got = [], run = async (o, list) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 780 }, o)), p = H.page; await H.tool('price'); await sleep(700); await K.mark(p, '[data-bk="money"]', 0); await K.tapBox(p); for (const t of list) { if (!await K.key(p, t)) got.push('no key ' + t); await sleep(60); if (t === '000') { await p.evaluate(() => document.querySelector('[data-kb]').select()); } } got.push((await K.state(p)).v); await H.ctx.close(); };
+    await run({ lang: 'ja', locale: 'ja-JP' }, ['1', '億', '2', '0', '0', '0', '万']); await run({ lang: 'ja', locale: 'ja-JP' }, ['2', '000', '万', '円']); await run({ lang: 'de', locale: 'de-DE', numfmt: 'comma' }, ['1', ',', '5', '0', '0', '.', '5']); await run({ lang: 'en' }, ['1', '9', '.', '9', '9', '⌫', '8']);
+    return [JSON.stringify(got) === '["1億2000万","2000万円","1.500,5","19.98"]', got];
   });
   C.check('BK--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();

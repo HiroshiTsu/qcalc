@@ -8,7 +8,7 @@ exports.tapBox = async (page) => { const q = await page.evaluate(() => { const r
 // a key by its sign (data-t), its words or its page: tapped in its middle, where it must be the thing that is touched
 exports.key = async (page, label) => {
   const q = await page.evaluate((label) => {
-    const k = Array.from(document.querySelectorAll('.fieldpad:not([hidden]) :is(.grid .key, .fp-more .key, .ptab, .tb-toggle, .kbar-sw)')).find((x) => x.offsetParent && (x.dataset.t === label || x.dataset.page === label || (label === '⌨' && x.matches('.tb-toggle, .kbar-sw'))));
+    const k = Array.from(document.querySelectorAll('.fieldpad:not([hidden]) :is(.grid .key, .bk-quick .key, .fp-more .key, .ptab, .tb-toggle, .kbar-sw)')).find((x) => x.offsetParent && (x.dataset.t === label || x.dataset.page === label || (label === '⌨' && x.matches('.tb-toggle, .kbar-sw'))));
     if (!k) return null;
     k.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = k.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y);
@@ -23,7 +23,7 @@ exports.type = async (page, text) => {
   let taps = 1;
   await exports.tapBox(page);
   await page.evaluate(() => { const b = document.querySelector('[data-kb]'); b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); });
-  const set = await page.evaluate(() => { const b = document.querySelector('[data-kb]'), K = window.QC.boxKeys; return K.signs(b.dataset.bk).map((t) => [t, K.types(t)]); });
+  const set = await page.evaluate(() => { const b = document.querySelector('[data-kb]'), K = window.QC.boxKeys; return K.signs(b).map((t) => [t, K.types(t, b)]); });
   const at = await page.evaluate(() => { const b = document.querySelector('.fieldpad .ptab.on[data-page="abc"]'), c = document.querySelector('.fieldpad .bk-abc [aria-pressed]'); return [b && b.offsetParent ? 'abc' : 'set', !!c && c.getAttribute('aria-pressed') === 'true']; });
   let on = at[0], caps = at[1];
   const tap = async (k) => { if (!await exports.key(page, k)) throw new Error('no key ' + JSON.stringify(k)); taps++; await sleep(20); };
