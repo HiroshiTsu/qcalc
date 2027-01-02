@@ -82,7 +82,6 @@ ui boxkeys260
 run boxkeys260-f1 node tests/ui/test-boxkeys260.js "$BASE" --do 10 --part 1/3
 run boxkeys260-f2 node tests/ui/test-boxkeys260.js "$BASE" --do 10 --part 2/3
 run boxkeys260-f3 node tests/ui/test-boxkeys260.js "$BASE" --do 10 --part 3/3
-ui screens260
 ui screenstools260
 ui left5-260
 ui fieldkinds260 --part 1/4

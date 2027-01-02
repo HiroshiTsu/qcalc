@@ -14,7 +14,7 @@
   }
   // one button: the same press as a key; the words that are read aloud are those of the page
   function button(o) {
-    const W = io.words(), w = W[o.id] || null, face = o.face || (w && w.face) || '', b = io.el('button', { class: 'offer', type: 'button', 'data-id': o.id, 'aria-label': (w && w.say) || face }, io.el('b', { text: face }), w && w.note ? io.el('small', { text: w.note }) : null);
+    const W = io.words(), w = W[o.id] || null, face = o.face || (w && w.face) || '', b = io.el('button', { class: 'offer', type: 'button', 'data-id': o.id, 'aria-label': (w && w.say) || io.named(face) || face }, io.el('b', { text: face }), w && w.note ? io.el('small', { text: w.note }) : null);
     b.disabled = !o.on;
     io.press(b, () => { if (b.disabled) return; io.vibrate(); use(o); });
     return b;
@@ -30,7 +30,7 @@
   const recent = () => { const l = io.recent(); return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; };
   const keep = (u) => io.keepRecent([u].concat(recent().filter((x) => x !== u)).slice(0, 4));
   function update() {
-    if (!io) return;
+    if (!io || !window.QalcCore.offers) return; // (qalc-offers.js is read after the first screen)
     const t = io.typed(), none = !t || (!t.before && !t.after && !t.functions);
     if (none) { set = ''; list = []; hide(); return; }
     const r = window.QalcCore.offers.offers({ before: t.before, after: t.after, functions: t.functions, wide: t.wide, lang: t.lang, recent: recent() });
@@ -76,7 +76,7 @@
   let tapped = '';
   const goesOn = (text, op) => op || /^\s*[-+−×÷*/^%!°²³)=<>≤≥,]/.test(text) || /^\s*(?:to|mod|nCr|nPr)\s/.test(text) || /^ \S+ ?$/.test(text);
   //   (a line that is one number: nothing to choose in it, and a tap on it is there to go on typing)
-  const chosen = (v, p, s, e) => { const a = s === e || v.slice(s, e) === '□' ? window.QalcCore.offers.numberAround(v, p) : null, r = a && a[1] - a[0] < v.trim().length ? a : null, again = tapped === v + '|' + (r || [s, e]).join(); tapped = r ? v + '|' + r.join() : ''; if (!r || again) { tapped = ''; return null; } return r; };
+  const chosen = (v, p, s, e) => { const a = s === e || v.slice(s, e) === '□' ? window.QalcCore.offers && window.QalcCore.offers.numberAround(v, p) : null, r = a && a[1] - a[0] < v.trim().length ? a : null, again = tapped === v + '|' + (r || [s, e]).join(); tapped = r ? v + '|' + r.join() : ''; if (!r || again) { tapped = ''; return null; } return r; };
   const after = (f, text, op) => { const s = f.selectionStart, e = f.selectionEnd; if (!tapped || s === e || tapped !== f.value + '|' + [s, e].join()) return; tapped = ''; if (goesOn(text, op)) f.setSelectionRange(e, e); };
   // a tap on the line itself at x. On the digits: as above; behind its end: the caret there, as until now, to go on typing. (A browser leaves what is chosen chosen when a finger is on it: the second tap
   // puts the caret itself, at the nearest place.)

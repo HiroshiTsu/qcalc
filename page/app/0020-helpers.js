@@ -361,7 +361,7 @@
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
-    t.classList.toggle('with-action', !!action);
+    t.classList.toggle('with-action', !!action); t.classList.remove('wait');
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
     placeToast();
     t.classList.add('show'); toastAt = clock.now();

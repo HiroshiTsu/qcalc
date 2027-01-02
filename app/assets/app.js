@@ -367,7 +367,7 @@
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
-    t.classList.toggle('with-action', !!action);
+    t.classList.toggle('with-action', !!action); t.classList.remove('wait');
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
     placeToast();
     t.classList.add('show'); toastAt = clock.now();
@@ -2911,7 +2911,7 @@
     ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round-to-a-whole-number.0c4c40', 'Round to a whole number', '四捨五入'), note: JA ? '四捨五入' : '' },
     groups: { length: tr('t.length.3bade3', 'Length', '長さ'), mass: tr('t.weight.69c0b8', 'Weight', '重さ'), time: tr('t.time.6c82e6', 'Time', '時間'), area: tr('t.area.2745de', 'Area', '面積'), volume: tr('t.volume.3b18e8', 'Volume', '体積'), speed: tr('t.speed.2d2cb0', 'Speed', '速さ'), data: tr('t.data.e5e429', 'Data', 'データ'), electric: tr('t.electricity.925cf7', 'Electricity', '電気') } }; };
   const POWER = { p2: ['2', '2'], p3: ['3', '3'], 'p-1': ['−1', '-1'], 'p1/2': ['1/2', '\\frac12'] };
-  QC.offers.io = { el, vibrate, press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (backToDigits()) setPage('num'); },
+  QC.offers.io = { el, vibrate, named: (t) => KEY_NAMES[t], press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (backToDigits()) setPage('num'); },
     recent: () => store.get('qalc.units.typed', []), keepRecent: (l) => store.persist('qalc.units.typed', l), sign: (u) => u.replace('_', ' '), unitName: (u) => QC.num.unitWord(u, document.documentElement.lang),
     // the text on both sides of the caret; null: no row now
     typed: () => {
@@ -6703,7 +6703,7 @@
     words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
     wait(stop) {
       const t = $('#toast'), on = t.classList.contains('show'), own = on && t.firstChild && t.firstChild.nodeValue === STOP.words;
-      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); }
+      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); t.classList.add('wait'); } // (wait: below, for it stays as long as the work, and the bar above has the keys of the screen)
     },
     say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
   previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });
@@ -9711,7 +9711,7 @@
     return [];
   }
   function percentStep(h) {
-    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
     const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
     return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }
@@ -40345,16 +40345,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-phrases.js: in index.html already, on their way)
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-offers.js: in index.html already, on their way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); };
+    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); QC.offers.update(); };
     // (one after the other: each needs those before it; one may have come meanwhile. All there already: useWords was called before start())
-    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases]]);
-    L.words = QalcCore.phrases ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
+    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases], ['qalc-offers.js', () => QalcCore.offers]]);
+    L.words = QalcCore.offers ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
     QC.give.words = () => L.words;
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);

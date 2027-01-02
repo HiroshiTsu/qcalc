@@ -730,6 +730,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .samples-band.band-open > .samples { max-height: 60vh; justify-content: center; }
 .cats button {
   flex: 0 0 auto;
+  min-width: 48px;
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 16px;
@@ -1102,6 +1103,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 }
 .toast.long { font-size: 13px; padding: 7px 12px; line-height: 1.25; }
 .toast.show { opacity: 1; }
+.toast.wait { top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } /* ((2.6.0) "Calculating… Stop" stays as long as the work: over the bar it covered ⋯ and the name of the screen) */
 .toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 2px 4px 2px 14px; }
 .toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {
@@ -1855,7 +1857,7 @@ body.hselect .h-no { pointer-events: none; }
 .setting-link .chev, .digits-link .chev { font-size: 22px; color: var(--muted); padding: 0 6px; }
 .geo-chip.geo-more { justify-content: center; color: var(--accent); font-weight: 600; min-height: 44px; }
 /* the switch of the area tool: Area or Length (1.12.0, BG05) */
-.area-mode-row { margin-top: 2px; }
+.area-mode-row, .plot-range:has(> .seg.mini) { margin: 10px 0 16px; } /* (the chips of the crossing points above are felt 10 px below themselves, the answer below 16 px above itself) */
 .seg.mini.area-modes { display: inline-flex; }
 .seg.mini.area-modes button { min-width: 96px; min-height: 48px; }
 .area-out[hidden] { display: none; }
@@ -3674,6 +3676,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 /* ((2.0.0, group 3) the frame of the tools of modes; item 12: the bits of IEEE 754 in colours */
 .it-pickrow { flex-wrap: wrap; }
 .it-picks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.it-tool > .it-ex:has(> .it-look), .it-tool > div > .it-signs:last-child { margin-bottom: 12px; } /* ((2.6.0) the row after them is in a box of its own: 48 px to tap as the others) */
 .it-modes { margin-bottom: 12px; }
 .panel-body :is(.it-signs, .it-ex, .it-abar) + :is(.it-signs, .it-ex, .it-abar) { margin-top: 12px; } /* ((2.2.1, UI-01) two rows of chips one after the other: as far apart as two lines of one) */
 .it-mode-pick { flex: none; min-height: 48px; margin: 4px 0 10px; font-weight: 600; } /* ((2.2.1, C) the calculations of a tool with seven or more */
@@ -4316,7 +4319,7 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry:not(.natural, .kept):has(#expr:placeholder-shown) > .preview:empty { display: none; }
 .entry:not(.natural):has(#expr:placeholder-shown) > .parsed-row, .entry.kept > .parsed-row { min-height: 0; }
 .entry:not(.natural, .textbook, .kept) #expr:placeholder-shown { padding-top: 8px; }
-.entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
+.entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: auto; margin-top: 9px; } /* (from where the field begins: with the row of qc-offers.js over it, Undo lay on ⌊x⌋) */
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
 /* ((2.6.0, fix/screens-it-260, no. 04) a box that goes sideways says so: the line over it (page/app/0145-sideways-mark.js); its soft edge is that of the long answers */
@@ -4331,11 +4334,12 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .it-fold + :is(.it-tw, .tbl-wrap, .side-line) { margin-top: 10px; }
 
 /* (2.6.0, D-276) the row over the field (qc-offers.js) and its page of units. The row is the first thing in the place of the expression: the history gives it its room, no key and no field moves */
-.offers { display: flex; gap: 6px; margin: -6px -14px 6px; padding: 5px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.offers { display: flex; align-items: center; gap: 6px; margin: -6px -14px 6px; padding: 6px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .offers[hidden] { display: none; }
+.offers:not([hidden]) ~ .parsed-row .undo::before { top: -8px; bottom: -12px; } /* (the row above has its own 48 px: Undo is felt further down instead, over the field) */
 .offers::-webkit-scrollbar { display: none; }
 .offer { position: relative; flex: 0 0 auto; display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 48px; min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); color: var(--accent); font-size: calc(15px * min(var(--fs, 1), 1.35)); white-space: nowrap; }
-.offer::before { content: ""; position: absolute; inset: -5px -3px; } /* (48 px to touch) */
+.offer::before { content: ""; position: absolute; inset: -7px -3px; } /* (48 px to touch) */
 .offer b { font-weight: 600; } .offer small { color: var(--muted); font-size: .8em; }
 .offer.pressed { background: var(--accent-soft, var(--surface-2)); }
 .offer:disabled { opacity: .45; }
