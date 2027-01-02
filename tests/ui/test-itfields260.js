@@ -16,7 +16,7 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
 (async () => {
   if (SIZES) {
     const b = await chromium.launch(), bad = []; let n = 0;
-    for (const [w, h, lang, big] of [[320, 640, 'en'], [740, 360, 'ja'], [360, 780, 'de', true], [320, 640, 'fr'], [320, 640, 'ja', true]].filter((x, i) => !part || i % Number(part[2]) === Number(part[1]) - 1)) {
+    for (const [w, h, lang, big] of [[320, 640, 'en'], [740, 360, 'ja'], [360, 780, 'de', true], [320, 640, 'fr'], [320, 640, 'ja', true]].filter((x, i) => !part || i % Number(part[2]) === Number(part[1]) - 1)) { // part-ok: every part is run
       const H = await open(b, BASE, C, { w, h, lang, big: !!big }), p = H.page, done = new Set();
       for (const id of TOOLS.filter((t) => !WAITS.has(t) && (!ONLY || t === ONLY))) {
         await p.evaluate(() => { for (let i = 0; i < 4 && document.querySelector('.panel.open'); i++) window.qalcBack(); }); await sleep(250); await p.evaluate((id) => window.QalcLearn.it(id), id); await sleep(700);
@@ -37,7 +37,7 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
     await b.close(); C.done(); return;
   }
   const b = await chromium.launch(), none = [], not = [], cut = [], far = [], other = [], out = []; let boxes = 0, typed = 0;
-  const list = TOOLS.filter((t, i) => (!ONLY || t === ONLY) && (!part || i % Number(part[2]) === Number(part[1]) - 1));
+  const list = TOOLS.filter((t, i) => (!ONLY || t === ONLY) && (!part || i % Number(part[2]) === Number(part[1]) - 1)); // part-ok: every part is run
   for (const id of list) {
     const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'en' }), p = H.page; await p.evaluate((id) => window.QalcLearn.it(id), id); await p.waitForSelector('.panel.open .it-in', { timeout: 30000 }); await sleep(900);
     const modes = await p.evaluate((last) => { const q = Function('return (' + last + ')()')(), c = Array.from(q.querySelectorAll('.it-modes [data-k]')).map((x) => x.dataset.k), s = q.querySelector('.it-mode-pick'); return c.length ? c : s ? Array.from(s.options, (o) => o.value) : ['']; }, last.toString());
