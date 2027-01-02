@@ -1,7 +1,7 @@
 // 2.6.0, fix/left-calc-260 (handoff/next-260/LEFT.md, L01 to L08): what was known and not mended yet
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { meantBefore, neverChanges, unitsKept } from '../src/vars.ts';
+import { functionLine, meantBefore, neverChanges, unitsKept } from '../src/vars.ts';
 import { ofRow, plainAnswer } from '../src/value.ts';
 import { inShare } from '../src/answer.ts';
 import { unitForNumber } from '../src/unitwhy.ts';
@@ -64,4 +64,8 @@ test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {
 });
 test('LC-9 an angle in an exponent is a number: e^(i 30°)', () => {
   for (const [t, want] of [['e^(i 30°)', 'e^(i*((30*deg)/rad))'], ['e^(30°)', 'e^((30*deg)/rad)'], ['e^(i 30°15′)', 'e^(i*(((30*deg)/rad)+((15*arcmin)/rad)))'], ['e^(i 100 gon)', 'e^(i*100*(gon/rad))'], ['2^(3 rev)', '2^(3*(rev/rad))'], ['e^(-3 i 30° + 2)', 'e^((-(3*i*((30*deg)/rad)))+2)'], ['x^2', 'x^2'], ['sin(30°)^2', 'sin(30*deg)^2'], ['2^(50%)', '2^(50/(10^2))']]) assert.equal(engine(t!), want, t);
+});
+test('LC-11 log_3(x) = 2 is an equation, x = 9, and no function log_3', () => {
+  for (const t of ['log_3(x) = 2', 'log_e(x) = 2', 'log_a(x) = 2', 'log_10(x) = 2', 'log_2(x) = x - 1', 'log3(x) = 2', 'log₃(x) = 2', 'ln(x) = 1']) assert.equal(functionLine(t), null, t);
+  for (const t of ['f(x) = 5', 'logo(x) = 5', 'f_3(x) = 5']) assert.ok(functionLine(t), t);
 });
