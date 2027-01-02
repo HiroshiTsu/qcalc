@@ -36,6 +36,13 @@ const added = async (l, t) => { qa.set([JSON.parse(JSON.stringify(l))]); await q
     const x = line(g, pa, 1), t = file(x).split('\r\n').map((l) => l.split(',').slice(0, 8).join(',')).join('\r\n'), got = await added(x, t);
     if (got[0] === 1 && got[1] === 1) { pass++; console.log('PASS ' + g + ': ' + a + ' | its file of the old form'); } else wrong.push(g + ': ' + a + ' and its file of the old form: lines ' + got.join(', then '));
   }
+  // the number of a tool, with each unit and mark: what #n is, from the line kept, from the line as the store has it (JSON) and from the file
+  const all = (h) => { const k = qa.of(h); return JSON.stringify([h.input, !!h.noans, !!h.approx, k && k.text, k && k.exact, k && k.near]); };
+  for (const num of ['3', '-3.5', '1/3', '3.14159265358979324', '1.5E-3']) for (const u of ['', 'byte', 'kB', 'kiB', 'GiB', 'bit', 's', 'ms', 'µs', 'min', 'h']) for (const mark of [{}, { approx: true }, { approx: true, near: [num] }]) {
+    const x = line('tool', { input: u ? (num.includes('/') ? '(' + num + ')' : num) + ' ' + u : num, noans: true, ...mark }, 1), want = all(x), what = 'tool number: ' + x.input + ' ' + JSON.stringify(mark);
+    const got = [all(JSON.parse(JSON.stringify(x))), all(qa.read(file(x))[0])];
+    if (got.every((g) => g === want)) { pass++; console.log('PASS ' + what); } else wrong.push(what + ': ' + got.join(' ') + ', want ' + want);
+  }
   for (const w of wrong) console.log('FAIL ' + w);
   console.log(JSON.stringify({ pass, fail: wrong.length }));
   process.exit(wrong.length ? 1 : 0);

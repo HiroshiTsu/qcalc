@@ -7,6 +7,7 @@
 // of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
 
 import { decEq } from './numbers.ts';
+import { toolNumber } from './value.ts';
 import type { RowKind } from './persist.ts';
 
 /** A message under an answer (the engine's or the page's): its kind and its text. */
@@ -232,13 +233,10 @@ export function sameRow(there: SameLine, file: SameLine, shown: { answer: string
 // some of them in a third, and a word added to one was missed by the others (ChatGPT's reviews: A6, QRF-30, R02, R05, R06)
 /** The number of a line of a tool that the tool gave with it (NG-735): 1 (true), |A| = 3. */
 const TOOL_COUNT = /^\d{1,15}$/;
-/**
- * The number of an answer of a tool that was kept with a button (2.5.0, T-3), as it is kept, written in a history file and read back: a decimal or a fraction, and a unit of the computer.
- */
-const TOOL_NUM = /^(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?(?:\/\d{1,2000})?|(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?|\(-?\d{1,2000}\/\d{1,2000}\)) (?:byte|(?:[kMGTPE]i?)B|bit|s|ms|µs|ns|min|h))$/;
-export const isToolNum = (s: unknown): boolean => TOOL_NUM.test(String(s));
+/** Is a text the number of an answer of a tool, kept with a button (value.toolNumber)? */
+export const isToolNum = (s: unknown): boolean => toolNumber(s) !== null;
 /** The value that #n takes of a line of a tool, or ''. */
-export const toolValue = (h: SameLine): string => (typeof h.input === 'string' && (h.noans ? TOOL_NUM : TOOL_COUNT).test(h.input) ? h.input : '');
+export const toolValue = (h: SameLine): string => (typeof h.input === 'string' && (h.noans ? isToolNum(h.input) : TOOL_COUNT.test(h.input)) ? h.input : '');
 /** The line says that its answer may be out of date, or that it was not worked out again. */
 export const isStale = (h: SameLine): boolean => Array.isArray(h.msgs) && h.msgs.some((m: unknown) => !!m && !!((m as { stale?: unknown }).stale || (m as { notAgain?: unknown }).notAgain));
 /** The names in a line that the user had defined, as the word own:a:b; '' for none. */
