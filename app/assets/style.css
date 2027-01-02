@@ -3379,7 +3379,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-thm.it-bad-t { color: var(--danger); }
 /* (2.0.0, the review of 12-06, 8) the answer column of a truth table stays in sight at the right while the table scrolls */
 .it-truth th.it-final, .it-truth td.it-final { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .45); border-left: 2px solid var(--accent); }
-.it-truth th.it-final { min-width: 6em; max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; } /* ((2.0.0, 12-08) min-width: with overflow-wrap anywhere alone, a long formula in the head of the last column was set one character a line, as narrow as its 0 and 1 */
+.it-truth :is(th, td).it-final { min-width: var(--side-fix, 6em); }
+.it-truth th.it-final { max-width: 8.5em; white-space: normal; overflow-wrap: anywhere; } /* ((2.0.0, 12-08) min-width: with overflow-wrap anywhere alone, a long formula in the head of the last column was set one character a line, as narrow as its 0 and 1 */
 .it-truth tr.on td.it-final { background: var(--accent-soft); }
 /* (2.0.0, the review of 12-06) the check of a specification: the empty cells of a table, the list of what to look at */
 .it-tbl td.it-miss { color: var(--danger); background: rgba(220, 38, 38, .12); font-weight: 600; }
@@ -4203,3 +4204,10 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
+/* ((2.6.0, fix/screens-it-260, no. 04) a box that goes sideways says so: the line over it (page/app/0145-sideways-mark.js); its soft edge is that of the long answers */
+.side-line { display: flex; justify-content: space-between; gap: 8px; margin: 4px 2px 3px; font-size: 12.5px; line-height: 1.35; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.side-line[hidden] { display: none; }
+.cut-r.side-at-r { --fade-r: 0px; } .cut-l.side-at-l { --fade-l: 0px; } /* (a column kept in sight has a shadow of its own) */
+:where(.side-key > table > * > tr) > :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background-color: var(--bg); box-shadow: inset -1px 0 0 var(--line); }
+:where(.side-key > table > thead > tr) > th:first-child { z-index: 2; background-color: var(--surface-2); }
+.side-tight > .tool-tbl :is(th, td) { padding-left: 4px; padding-right: 4px; }
