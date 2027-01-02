@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { functionLine } from '../src/vars.ts';
+import { useDefined } from '../src/symbols.ts';
 import { ALIAS, meaningOf } from '../src/meaning.ts';
 import { CALL_NAMES, REST_NAMES } from '../src/functions.ts';
 
@@ -19,4 +20,15 @@ test('a function that the reader knows under this name, whatever its letters, st
   const bad = Array.from(all).filter((w) => meaningOf(w, '(').is === 'function' && functionLine(w + '(t) = t + 1'));
   assert.deepEqual(bad, []);
   for (const w of ['f', 'g', 'h', 'P', 'cost', 'price', 'tax', 'Fee']) assert.ok(functionLine(w + '(t) = t + 1'), w);
+});
+// (the whole decision in one table, what the user has already being: k = 3 a variable, f(x) = x² + 1 and c(x) = 5 functions)
+const HAS = { names: ['k'], f: { f: { sig: 'f(x)', expr: 'x^2 + 1' }, c: { sig: 'c(x)', expr: '5' } } as Record<string, { sig: string; expr: string }> };
+const is = (t: string): string => { const d = functionLine(t); return d ? (d.known ? 'asked ' : 'defined ') + d.text : 'equation'; };
+test('FD-3 what a line name(letters) = … is, with names of the user', () => {
+  useDefined(() => HAS.names, (n) => n in HAS.f, (n) => HAS.f[n] || null);
+  try {
+    for (const [t, to] of [
+      ['g(x) = x + 1', 'defined g(x) := x + 1'], ['f(x) = x + 1', 'asked f(x) := x + 1'], ['f(t) = 2t', 'asked f(t) := 2t'], ['f(x) = f(x-1) + 1', 'equation'], ['f(x) = 4', 'equation'], ['f(3) = x', 'equation'],
+      ['k(x) = 2x', 'equation'], ['g(k) = k + 1', 'defined g(k) := k + 1'], ['k = 5', 'equation'], ['sin(x) = 1', 'equation'], ['f(x) + 1 = x', 'equation'], ['x = f(x)', 'equation']] as const) assert.equal(is(t), to, t);
+  } finally { useDefined(null); }
 });
