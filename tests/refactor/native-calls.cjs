@@ -129,6 +129,11 @@ test('NC13 what waits behind the list of the functions, read the first time, is 
   const w = phone(), list = w.B.send('catalog', { kind: 'functions' }); w.t += 1000; const one = w.B.send('calc', { expr: 'slow', preview: true }); assert.ok(w.B.work().ms < 10);
   w.t += 500; assert.equal(w.B.work().ms, 500); w.B.stop(true); assert.equal((await soon(one)).code, 'cancelled'); assert.equal(w.kills, 0, 'not for the list'); assert.equal(w.B.work(), null);
   w.answer({ result: 'the list' }); assert.equal((await soon(list)).result, 'the list'); w.t += 130; await new Promise((r) => setTimeout(r, 140)); assert.equal(w.kills, 1); w.answer();
+  // (= behind it: 8 × 5 = and AC at the start; what is done in a moment is recorded, a long one is stopped)
+  for (const [long, want] of [[false, undefined], [true, 'cancelled']]) {
+    const v = phone(), lists = v.B.send('catalog', { kind: 'units' }), eq = v.B.send('calc', { expr: '8*5', preview: false, store: true }); v.t += 1000; v.B.stop(); assert.equal(await soon(eq), 'waits'); assert.equal(v.kills, 0);
+    v.answer({ result: 'the list' }); await lists; if (long) { v.t += 130; await new Promise((r) => setTimeout(r, 140)); assert.equal(v.kills, 1); } v.answer(); const r = await soon(eq); assert.equal(r.code, want); assert.equal(r.ok, !long); v.queue.splice(0).forEach(() => { });
+  }
 });
 test('NC09 a stop: a tool is answered at once, its late answer goes to nobody, and what waits behind it is not worked out', async () => {
   const w = phone(), one = w.B.send('calc', { expr: 'slow', preview: true }), two = w.B.send('plot', { exprs: ['x'] }), defs = w.B.send('user_defs');

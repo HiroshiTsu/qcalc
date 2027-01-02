@@ -7,6 +7,7 @@
 //   TY08  = with the phone's keyboard (NG-1404)      TY09  no row in Simple, Conversion, RPN, a form, with the phone's keyboard, on a low screen, when it is off
 //   TY10  Back closes the page of units; ⌫ takes back what a button put in
 //   TY13  from what an older version kept: settings without the one of the row, no units used in it (qalc.units.typed), something else kept there; a unit used is offered after the next start
+//   TY14  the converter at 360 px: Area (面積) can be tapped in the row of kinds, beside the button of all of them
 //   TY12  the button of the last number leaves the notation its place
 //   TY11  every size, dark and letters 200 %, ten languages: nothing wider than the screen, 48 px to touch, a line of the history in sight
 //   TY02  10 ₙCᵣ 3 in the order it is said (NG-1402)      TY03  "+ Add an equation": the next key goes into the new one (NG-1403)
@@ -97,6 +98,11 @@ T.push(['TY13', async (open) => {
     if (typed === undefined) { await D.run('›単位… ›ft'); await sleep(900); await p.reload(); await sleep(2500); await D.run('AC 7'); await sleep(400); const b = await ids(p), deg = await p.evaluate(() => document.getElementById('chip-angle').textContent); check('TY13', 'the unit used, after the next start; the settings as they were', b.includes('unit ft') && /DEG|度/.test(deg), [b, deg]); }
     await ctx.close();
   }
+}]);
+T.push(['TY14', async (open) => {
+  const { ctx, p } = await open({ store: { keymode: 'conv', lang: 'ja', langinit: 1 } }); await sleep(800);
+  const a = await p.evaluate(() => { const b = [...document.querySelectorAll('.conv-kinds .geo-chip')].find((x) => x.textContent === '面積'), r = b.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), all = document.querySelector('.conv-kinds-band .band-all').getBoundingClientRect(); return [on === b, Math.round(r.right), Math.round(all.left), Math.round(all.height)]; });
+  check('TY14', 'the middle of 面積 in sight', a[0] && a[3] >= 48, a); await ctx.close();
 }]);
 T.push(['TY12', async (open) => { // the button of the last number leaves the notation its place
   for (const lang of ['ja', 'de', 'en']) { const { ctx, p, D } = await open({ store: { lang, langinit: 1, settings: { natural: true } } }); await D.run('1234 + 5678'); await sleep(700); const a = await p.evaluate(() => { const m = document.getElementById('mathview'); return [m.scrollWidth - m.clientWidth, document.getElementById('lastnum').hidden]; }); check('TY12', lang + ': 1234 + 5678 whole, beside the button or without it', a[0] <= 1, a); await ctx.close(); }

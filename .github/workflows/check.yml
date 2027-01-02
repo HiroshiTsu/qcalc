@@ -369,6 +369,9 @@ jobs:
       - name: The form of the texts in the eight languages - ’, the space before a French colon, a word twice, ¿ and ¡ (2.3.1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/i18n-forms.cjs .
+      - name: Every text of the page has its translation in the eight languages, its place counted (2.6.0)
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/refactor/i18n-whole.cjs .
       - name: One and many (1 row, 2 rows) in the six languages with a singular
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/one-next8.cjs

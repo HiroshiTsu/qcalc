@@ -149,7 +149,7 @@ const T = [
         });
         if (r.out.length) cut.push([o, what, r.out]); if (r.words.length) bad.push([o.lang, what, r.words.slice(0, 5)]);
       };
-      await look('empty'); for (const k of ['ask', 'say', 'smp', 'ex']) { await X.way(k); await sleep(100); await look(k); }
+      await look('empty'); for (const k of ['ask', 'say', 'smp', 'ex']) { await X.way(k); await sleep(420); await look(k); } // (0.42 s: the page lets a second tap go within 0.4 s when another button has come under the finger, qc-num.js TWICE)
       const n = await X.p.evaluate(() => 9); void n;
       await X.way('smp'); for (let j = 0; j < 10; j++) { await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(j).click(); await X.wait(); await look('sample ' + j); const b = X.p.locator('.panel.open .rxm-boxes > .rxm-row > .rxm-box'); if (await b.count()) { await b.first().click(); await sleep(150); await look('sample ' + j + ' box'); } }
       await X.p.locator('.panel.open .rxm-boxes [data-k="d"]').click(); await X.wait(); await look('conditions');
@@ -295,7 +295,7 @@ const T = [
   if (want('MK13')) {
     // (D-265) made by taps: pairs in pairs, a condition, letters without some, \\K, passed over; the languages that cannot, said
     const X = await start(), p = X.p, bad = [], t = async (sel) => { await p.locator('.panel.open ' + sel).first().scrollIntoViewIfNeeded(); await sleep(60); await X.tap(sel); await X.wait(); }, note = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .rxm-nolang')).map((x) => x.textContent).join(' / '));
-    const field = async (label, v) => { await p.locator('.panel.open [aria-label="' + label + '"]').last().fill(v); X.taps++; await sleep(420); }, more = async (k) => { if (!await p.locator('.panel.open .rxm-kinds').count()) await t('.rxm-acts .chip:has-text("次の部品"), .panel.open .rxm-next'); if (!await p.locator('.panel.open .rxm-mk[open]').count()) await t('.rxm-mk > summary'); if (!await p.locator('.panel.open .rxm-few[open]').count()) await t('.rxm-few > summary'); await t('.rxm-few [data-k="' + k + '"]'); };
+    const field = async (label, v) => { await p.locator('.panel.open .it-in[aria-label="' + label + '"]').last().fill(v); X.taps++; await sleep(420); }, more = async (k) => { if (!await p.locator('.panel.open .rxm-kinds').count()) await t('.rxm-acts .chip:has-text("次の部品"), .panel.open .rxm-next'); if (!await p.locator('.panel.open .rxm-mk[open]').count()) await t('.rxm-mk > summary'); if (!await p.locator('.panel.open .rxm-few[open]').count()) await t('.rxm-few > summary'); await t('.rxm-few [data-k="' + k + '"]'); };
     const same = async (n, want) => { const s = await X.src(); if (s !== want) bad.push([n, s, want]); };
     // pairs in pairs
     await X.way('ask'); await X.tap('.rxm-kinds [data-k="between"]'); await p.locator('.panel.open .rxm-cd .it-in').nth(0).fill('('); await p.locator('.panel.open .rxm-cd .it-in').nth(1).fill(')'); await sleep(380); await t('.rxm-cd [data-k="p"]'); await t('.rxm-cgo');

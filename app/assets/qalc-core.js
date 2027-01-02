@@ -780,10 +780,18 @@ const p=powers(n);
 return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d+(e===1?'':e)).sort().join(' ')}
 const inside=(n)=>(n.k==='call'?n.args:n.k==='pow'?[n.base,n.exp]:n.k==='prod'?n.x.map((q)=>q.v):n.k==='sum'?n.x.map((q)=>q.v):n.k==='rel'?[n.l,n.r]:n.k==='neg'||n.k==='post'||n.k==='group'||n.k==='to'||n.k==='define'?[n.x]:[]);
 const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
-function unitForNumber(n,value=()=>null){const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&!/^(?:A?|null)$/.test(String(measureOf(v)))};
-const has=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)))||known(x)||(x.k==='group'?has(x.x):x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1))),core=(x)=>(x.k==='group'?core(x.x):x),number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'};
-const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&has(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(has))||null:null;
-return here||inside(n).reduce((f,x)=>f||unitForNumber(x,value),null)}
+function unitForNumber(n0,value=()=>null){const letter=(x)=>x.k==='name'&&x.as==='word'&&Array.from(x.name).length===1,core=(x)=>(x.k==='group'?core(x.x):x);
+const number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'},of=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)));
+const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&of(v)};
+const letters=(x)=>letter(x)||inside(x).some(letters),algebra=(x)=>letter(core(x))||(!of(x)&&letters(x));
+const look=(n,among)=>{const bound=n.k==='pow'&&algebra(n.base)?()=>true:among,within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
+const has=(x)=>known(x)||(!within(x)&&(of(x)||(x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1)))))||(x.k==='group'&&has(x.x)),plain=(x)=>has(x)&&!letter(core(x));
+const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&plain(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(plain))||null:null;
+const given=n.k==='define'?(/\(([^)]*)\)/.exec(n.head)||['',''])[1].split(/[,;]/).map((t)=>t.trim()):[];
+const then=n.k==='rel'||(n.k==='call'&&!NUMBERS_ONLY.has(n.name)&&!PLAIN_CALLS.has(n.name))?()=>true:given.length?(m)=>given.includes(m)||bound(m):bound;
+return here||inside(n).reduce((f,x)=>f||look(x,then),null)};
+return look(n0,()=>false)}
+const PLAIN_CALLS=new Set('sqrt cbrt root abs floor ceil round max min mean total re im arg conj norm'.split(' '));
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure?USUAL[measure]:undefined;return u?(u[0]===to?u[1]:u[0]):''};
 function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m?Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
@@ -3219,46 +3227,6 @@ const quiet=(why)=>Object.freeze({how:'quiet',why});
 const CALLS=Object.freeze({send:answer,giacSend:answer,updateRates:answer,cancel:quiet('the calculation still ends at its time limit'),giacCancel:quiet('the calculation still ends at its time limit'),giacPresent:value('false: the engine works alone'),autoRatesAllowed:value('true: as before it was asked'),loadState:value('null: the copy of the page is used'),saveState:say,startLang:value('en'),deviceLocale:value('empty: the locale of the page'),deviceLang:value('en'),setLangAuto:value('en'),setLang:quiet('the page keeps the language itself'),setBarColors:quiet('a colour'),setAppearance:quiet('a colour'),pageReady:quiet('PageQueue.waited gives what waits after 15 s'),clipState:value('empty: nothing is offered'),clipText:value('empty: the page says that there is nothing to paste'),appInfo:value('what could be read'),techInfo:value('what could be read'),startTimes:value('no line of the times in About'),rendererGone:value('false: the record of the page says it'),installTime:value('0: not known'),proInfo:value('billing none'),buyPro:say,restorePro:say,refreshPro:quiet('asked by the page itself; the state stays'),setTestPro:quiet('a test build only'),reviewAvailable:value('false'),requestReview:quiet('Google Play decides whether its sheet is shown'),setWidget:quiet('drawn again at the next answer'),setQuickLabels:quiet('drawn again at the next start'),pinWidget:value('failed: the steps by hand are shown'),widgetCount:value('0'),addTile:event('quick'),copy:say,openUrl:say,shareText:say,printHtml:say,arSettings:say,shareImage:event('shared'),saveFile:event('saved'),openTextFile:event('import'),openBackupFile:event('backupfile'),openCadFile:event('cadfile'),cadPart:value('empty'),cadDone:quiet('memory given back later'),occtSize:value('-1'),occtPart:value('empty'),occtDone:quiet('memory given back later'),realBegin:value('false: drawn by the page'),realPart:value('false: drawn by the page'),realOpen:event('realview'),arState:value('error'),arStart:event('armeasure')});
 function said(name){return!(Object.prototype.hasOwnProperty.call(CALLS,name)&&CALLS[name].how==='quiet')}
 return Object.freeze({CALLS,said})})();
-// ---- core/src/offers.ts
-core.offers=(function(){var LANGS=core.symbols.LANGS;
-const MANY={en:['thousand','million','billion'],ja:['万','億','割'],ko:['만','억'],'zh-TW':['萬','億'],de:['Tausend','Millionen'],es:['mil','millones'],fr:['mille','millions'],it:['mila','milioni'],'pt-BR':['mil','milhões'],id:['ribu','juta']};
-const UNIT_PAD=Object.freeze([['length',['m','km','cm','mm','ft','in','yd','mi','nmi','µm','nm','au']],['mass',['kg','g','mg','t','lb','oz','µg','ct']],['time',['h','min','s','ms','d','week','month','year']],['area',['m²','km²','cm²','mm²','ha','ft²','in²','acre']],['volume',['L','mL','m³','cm³','dL','gal','cup','tbsp','tsp','fl_oz']],['speed',['km/h','m/s','mph','knot']],['data',['GB','MB','kB','TB','GiB','MiB','bit','byte','Mbit/s','Gbit/s','MB/s','kbit/s']],['electric',['W','kW','V','A','mA','Ω','kΩ','F','µF','Hz','kHz','MHz','GHz','kWh','J','kJ']],]);
-const GROUP=new Map(UNIT_PAD.flatMap(([g,l])=>l.map((u)=>[u,g])));
-const WITH={ft:['in'],in:['ft'],h:['min','s'],min:['s','h'],lb:['oz'],oz:['lb'],kg:['g'],g:['kg'],m:['cm'],cm:['m','mm'],km:['m'],d:['h'],L:['mL'],mL:['L']};
-const INTO={ft:['cm','m'],in:['cm','mm'],yd:['m'],mi:['km'],nmi:['km'],m:['ft','cm'],cm:['in','m'],mm:['in','cm'],km:['mi','m'],lb:['kg'],oz:['g'],kg:['lb','g'],g:['oz','kg'],h:['min','s'],min:['h','s'],s:['min','h'],d:['h'],'ft²':['m²'],'m²':['ft²'],ha:['m²'],acre:['m²','ha'],L:['gal','mL'],mL:['fl_oz','L'],gal:['L'],cup:['mL'],tbsp:['mL'],tsp:['mL'],fl_oz:['mL'],'km/h':['m/s','mph'],'m/s':['km/h'],mph:['km/h'],knot:['km/h'],GB:['GiB','MB'],MB:['MiB','GB'],GiB:['GB'],MiB:['MB'],TB:['GB'],kB:['MB'],'Mbit/s':['MB/s'],'MB/s':['Mbit/s'],'Gbit/s':['MB/s'],kWh:['kJ'],kJ:['kWh'],J:['kWh']};
-const SIGNS=[...GROUP.keys()].sort((a,b)=>b.length-a.length);
-const NUMBER=/(?:^|[^\p{L}\p{N}_#.,\\])\d[\d.,\u00a0\u202f]*$/u;
-const VALUE=/[\p{L}\p{N}_)\]²³!%°π]\s*$/u;
-function unitAtEnd(t){const s=t.trimEnd();
-for(const u of SIGNS)if(s.endsWith(u)&&/[\d\s)]$/u.test(s.slice(0,-u.length))&&NUMBER.test(s.slice(0,-u.length).trimEnd()))return u;
-return''}
-function unitsIn(t){const out=[];
-for(const m of t.matchAll(/\d\s?([\p{L}µΩ][\p{L}_²³/]*)/gu))if(GROUP.has(m[1])&&!out.includes(m[1]))out.unshift(m[1]);
-return out}
-const LETTER=/(?<![\p{L}_\\"#])(?:[xyz]|\\\p{L})(?![\p{L}\d_"])/u,HEX=/(?<![\d.])0x[\da-f]*/gi;
-const put=(id,face,ins,on,o={})=>({id,face,ins,on,...o});
-const act=(id,face,on)=>({id,face,on});
-function functionsFor(tail){const n=NUMBER.test(tail);
-return[put('log2','log₂','lb()',true,{back:1}),put('ncr','nCr','comb(, )',true,{back:3}),put('npr','nPr','perm(, )',true,{back:3}),put('mod','mod',' mod ',n||VALUE.test(tail)),put('gcd','gcd','gcd(, )',true,{back:3}),put('lcm','lcm','lcm(, )',true,{back:3}),put('round','round','round()',true,{back:1}),put('floor','⌊x⌋','floor()',true,{back:1}),put('ceil','⌈x⌉','ceil()',true,{back:1})]}
-function offers(t){const before=t.before,tail=before.trimEnd(),lang=LANGS.includes(t.lang)?t.lang:'en';
-if(/\^\(?$/.test(tail)&&!/^\s*[^\s□)]/u.test(t.after))return{set:'power',list:[act('p2','²',true),act('p3','³',true),act('p-1','⁻¹',true),act('p1/2','¹⁄₂',true)]};
-if(t.functions)return{set:'functions',list:functionsFor(tail)};
-if(/^[^"]*\{/.test(before)&&before.split('{').length===before.split('}').length){const done=tail.endsWith('}');return{set:'sets',list:[put('union','∪',' ∪ ',done),put('inter','∩',' ∩ ',done),put('minus','∖',' ∖ ',done),put('braces','{ }','{}',!done&&/[∪∩∖(]$/.test(tail),{back:1})]}}
-const all=before+t.after;
-if(LETTER.test(all.replace(HEX,'0'))&&!/["{]/.test(all)){const value=VALUE.test(tail),eq=/=/.test(all),whole=value&&!t.after.trim();return{set:'letters',list:[put('sq','x²','^2',value,{op:true}),put('y','y','y',true),put('eq','=',' = ',value&&!/=/.test(all)),put('le','≤','≤',value&&!/[=<>≤≥]/.test(all)),act('solve','',whole),act('graph','',whole&&!/[<>≤≥]/.test(all)),act('more','',whole&&eq),act('factor','',whole&&!/[=<>≤≥]/.test(all))]}}
-const u=unitAtEnd(tail),number=NUMBER.test(tail),used=unitsIn(before);
-if(u&&!/\bto\b|→/.test(all)){const into=INTO[u]||[],rest=UNIT_PAD.find(([g])=>g===GROUP.get(u))[1].filter((x)=>x!==u&&!into.includes(x)).slice(0,4);return{set:'unit',list:[act('units','',true),...[...into,...rest].map((x)=>put('to '+x,'→ '+x,' to '+x,true))]}}
-if(number||u){const near=[...(used[0]?[...(WITH[used[0]]||[]),...used]:[]),...t.recent].filter((x,i,l)=>GROUP.has(x)&&l.indexOf(x)===i).slice(0,4);return{set:'number',list:[act('units','',number),...MANY[lang].map((w)=>put('many '+w,w,lang==='ja'||lang==='ko'||lang==='zh-TW'?w:' '+w,number&&!/[.,]$/.test(tail))),put('deg','°','°',number),...near.map((x)=>put('unit '+x,x,' '+x+' ',number)),...(t.wide?functionsFor(tail):[])]}}
-return t.wide?{set:'functions',list:functionsFor(tail)}:{set:'',list:[]}}
-function numberAround(text,c){let a=c,b=c;
-while(a>0&&/[\d.,]/.test(text[a-1]))a--;
-while(b<text.length&&/[\d.,]/.test(text[b]))b++;
-while(b>a&&/[.,]/.test(text[b-1]))b--;
-return b>a&&/\d/.test(text.slice(a,b))&&!/[\p{L}_#:\\]/u.test(text[a-1]||'')&&!/[:\p{L}_]/u.test(text[b]==='E'?'':text[b]||'')&&!/,(?!\d{3}(?:\D|$))/.test(text.slice(a,b))?[a,b]:null}
-function isShare(expr){let n=0,cut='';
-for(const c of expr){if(c==='(')n++;if(!n)cut+=c;if(c===')'&&--n===0)cut+='P';}
-return!/[%=<>\p{L}#]/u.test(expr)&&/^\s*(?:[\d.,]+|P)\s*[÷/]\s*(?:[\d.,]+|P)\s*$/.test(cut)}
-return Object.freeze({UNIT_PAD,unitAtEnd,offers,numberAround,isShare})})();
 // ---- core/src/persist.ts
 core.persist=(function(){var has=core.names.has;
 var LINE_KINDS=core.history.ROW_KINDS;

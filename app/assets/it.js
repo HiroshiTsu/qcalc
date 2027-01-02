@@ -1921,7 +1921,7 @@
       box._moves = moves; box.style.overflowX = moves ? 'auto' : '';
       if (moves) { box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T('t.diagram-to-be-moved-sideways.907858', 'Diagram, to be moved sideways', '図（横に動かせます）')); if (s._c) box.scrollLeft = (s._c[0] - b[0]) * k - cw / 2; } else { box.removeAttribute('tabindex'); box.removeAttribute('role'); box.removeAttribute('aria-label'); box.scrollLeft = 0; }
     }
-    s._c = moves ? null : [x + w / 2, y + h / 2];
+    s._c = zoomed ? [x + w / 2, y + h / 2] : null; // (only of a part that is looked at: a graph first drawn by its guessed box, all of it in sight, and then measured wider than the screen was opened in its middle)
     const zc = box && box.querySelector(':scope > .it-zoom');
     if (zc) { zc.hidden = !(b[2] > cw + 1 || zoomed || s._zoom); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(k * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
   }
@@ -1934,8 +1934,9 @@
     };
     apply(fb);
     if (s.parentNode) window.QC.ui.onSize(s.parentNode, () => { const d = s.parentNode; if (d) (d._turned || diaView)(s); }, true); // ((2.2.2, NG-846) as wide as there is room now)
-    const measure = () => { if (!s.isConnected) return; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); };
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure); else measure();
+    const measure = () => { if (!s.isConnected) return false; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return false; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); return true; };
+    // ((2.6.0) at once when it is on the page: a frame later the drawing was seen in two sizes, one after the other)
+    if (!measure() && typeof requestAnimationFrame === 'function') requestAnimationFrame(measure);
   }
   // the width a diagram can have: its box on the page, else the panel's
   // ((2.2.2, NG-846) the phone turned: a graph laid out for the new width, unless one of its circles was moved by hand (then as wide as there is room: diaFit)
@@ -3826,6 +3827,8 @@
     const draw = () => { const room = Math.floor(diaCW(dia, p)); if (room === at) return; at = room; dia.textContent = ''; const s = rrDiagram(tree, parts, room); dia.append(s); diaFit(s, s._all); };
     dia._turned = draw;
     draw();
+    // ((2.6.0) the box is not on the page yet and the width was guessed: with its own width as soon as it is there, before anything is seen. Until then it was seen too wide, with − and +, and drawn again)
+    Promise.resolve().then(() => { if (dia.isConnected && dia.clientWidth) draw(); });
     return dia;
   }
   window.QIT._.conv = { rxParse, rxUnspace, rxWidth, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, rxLang, rxWhyNot, csAnd, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, csText,

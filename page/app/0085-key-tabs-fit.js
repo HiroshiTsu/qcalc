@@ -5,9 +5,10 @@
   // the signs of their pages, as 123 and ≦∈α do: f(x), ∫, ▦ (the names for screen readers, aria-label, stay the full names; Japanese,
   // Korean and Chinese names fit and stay). Measured again when the tabs are made again (the language, Bits turned on) or their room
   // changes (a phone turned, the ⌨ of large text, a window made wider). DOM only: no name of another part (parts.mjs cross).
-  const TAB_SIGNS = Object.freeze({ 'tab-fn': 'f(x)', 'tab-calc': '∫', 'tab-mat': '▦' });
-  function fitKeyTabs() {
-    const tabs = document.getElementById('pages');
+  // ((2.6.0) pad: the tabs over the keys of a tool and a graph too (qc-keys.js): "Funktio…" at 360 px, "Fun…" and "Ana…" at 320)
+  const TAB_SIGNS = Object.freeze({ fn: 'f(x)', calc: '∫', mat: '▦' });
+  function fitKeyTabs(pad) {
+    const tabs = pad || document.getElementById('pages');
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
@@ -19,7 +20,7 @@
     if (row) row.classList.add('fold-narrow');
     if (!cutNow()) return;
     for (const id of Object.keys(TAB_SIGNS)) {
-      const b = document.getElementById(id);
+      const b = tabs.querySelector('#tab-' + id + ', [data-page="' + id + '"]');
       if (!b || b.querySelector('.ptab-s')) continue;
       const s = document.createElement('span');
       s.className = 'ptab-s'; s.textContent = TAB_SIGNS[id]; s.setAttribute('aria-hidden', 'true');
@@ -30,6 +31,7 @@
     // 42 px each, 45 to touch with their ::before)
     if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tabs-tight');
   }
+  QC.give.tabs = fitKeyTabs;
   (() => {
     const tabs = document.getElementById('pages');
     if (!tabs) return;

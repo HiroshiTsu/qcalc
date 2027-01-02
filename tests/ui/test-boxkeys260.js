@@ -92,7 +92,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
   await part('8', 'BK08', 'a sum of money', async () => {
     const got = [], run = async (o, list) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 780 }, o)), p = H.page; await H.tool('price'); await sleep(700); await K.mark(p, '[data-bk="money"]', 0); await K.tapBox(p); for (const t of list) { if (!await K.key(p, t)) got.push('no key ' + t); await sleep(60); if (t === '000') { await p.evaluate(() => document.querySelector('[data-kb]').select()); } } got.push((await K.state(p)).v); await H.ctx.close(); };
     await run({ lang: 'ja', locale: 'ja-JP' }, ['1', '億', '2', '0', '0', '0', '万']); await run({ lang: 'ja', locale: 'ja-JP' }, ['2', '000', '万', '円']); await run({ lang: 'de', locale: 'de-DE', numfmt: 'comma' }, ['1', ',', '5', '0', '0', '.', '5']); await run({ lang: 'en' }, ['1', '9', '.', '9', '9', '⌫', '8']);
-    return [JSON.stringify(got) === '["1億2000万","2000万円","1.500,5","19.98"]', got];
+    return [got.length === 4 && got.join(' ¦ ') === '1億2000万 ¦ 2000万円 ¦ 1.500,5 ¦ 19.98', got];
   });
   await part('9', 'BK09', 'names already typed; a long box seen whole', async () => {
     const H = await tool('graph'), p = H.page, names = () => p.evaluate(() => { const n = document.querySelector('.fieldpad .bk-names'); return n.offsetParent ? Array.from(n.children, (x) => x.dataset.t) : []; }), got = [];

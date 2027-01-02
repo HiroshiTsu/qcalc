@@ -317,6 +317,7 @@
     // The name on the key at the bottom right ("Zeichnen", "Desenhar"): whole words only, a new line at a space and never inside a word;
     // smaller letters until it is inside the key. (Until 2.3.0-e a word was broken: "Zeichne/n" on a screen 360 wide)
     function fpFit() {
+      QC.give.tabs(EK.nodes.tabs);
       // (the signs of a kind of box, with large letters: as wide as the key)
       const wide = document.createRange();
       for (const k of EK.node.querySelectorAll(':is(.grid, .bk-quick) .key.bk:not(.fp-do)')) {

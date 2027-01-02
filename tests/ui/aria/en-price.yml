@@ -34,7 +34,8 @@
     - button "Nearest" [pressed]
     - button "Up"
   - group: More ▾
-  - button "With tax after the discount 1,458.00"
+  - text: Amounts in USD
+  - button "With tax after the discount, rounded to 0.01 USD 1,458.00"
   - button "Keep “With tax” in the history": Keep in the history
   - button "Copy “With tax”": Copy
   - button "After the discount (before tax) 1,350.00"

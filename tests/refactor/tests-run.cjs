@@ -1,5 +1,6 @@
 // Every test is run by a job of the CI, or stands in tests/ci/not-run.tsv with why; and none can pass having checked nothing (2.3.2, fix/more-5c-231).
 //   TN01 every script of tests/ is run by check.yml, full-test.yml (tests/server/run_all.py, tests/ci/*.sh) or package.json, or is used by one that is, or is in the list; the list has no other
+//   TN01b and every script that a shell script of the CI starts is there
 //   TN02 the tests of the page read their arguments through tests/lib/testrun.cjs alone, which counts what they check
 //   TN03 the steps of check.yml that run a test go through tests/ci/counted.mjs
 //   TN04 every test that runs has its least number of checks in tests/ci/min-checks.tsv, and every row is of a script that is there
@@ -35,6 +36,16 @@ test('TN01 every script is run by a job, or used by one that is, or stands in no
   const by = reached(); if (process.env.LIST) for (const [f, w] of by) console.log(f + ' <- ' + w);
   assert.deepEqual(files.filter((f) => !by.has(f) && !list.has(f)), [], 'run by nothing: give it a job, or put it into tests/ci/not-run.tsv with why');
   assert.deepEqual([...list].filter(([f, why]) => !files.includes(f) || by.has(f) || String(why || '').length < 15).map(([f]) => f), [], 'in not-run.tsv, but gone, run after all, or without why');
+});
+// (2.6.0: a test of the walk had been given another name, and the walk still called it by the old one: 50 minutes of a job for a file that was not there)
+test('TN01b what the shell scripts of the CI start is there', () => {
+  const gone = []; let n = 0;
+  for (const f of files.concat(fs.readdirSync(path.join(ROOT, 'tests/ci')).map((x) => 'tests/ci/' + x)).filter((x, i, l) => /\.sh$/.test(x) && l.indexOf(x) === i)) for (const l of read(f).split('\n')) {
+    if (/^\s*#/.test(l)) continue;
+    const ui = f.endsWith('ui-walk.sh') && /^ui ([\w-]+)/.exec(l), to = ui ? ['tests/ui/test-' + ui[1] + '.js'] : [...l.matchAll(/(?:^|[\s"(])(tests\/[\w./-]+\.(?:js|cjs|mjs|py|sh))(?=[\s")]|$)/g)].map((m) => m[1]);
+    for (const t of to) { n++; if (!fs.existsSync(path.join(ROOT, t))) gone.push(f + ': ' + t); }
+  }
+  assert.ok(n > 120, String(n)); assert.deepEqual(gone, []);
 });
 test('TN02 the tests of the page read what they are given through testrun.cjs', () => {
   const ui = files.filter((f) => /^tests\/ui\/test-[^/]+\.js$/.test(f)); assert.ok(ui.length > 380);
