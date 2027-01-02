@@ -1,0 +1,29 @@
+// The pictures "now / proposal": the real page of next-260 at 360×780; in the proposals the new chips are drawn into it (nothing of them works yet).
+const h=require('./h.js'),{drive}=require('./drive.js'),fs=require('fs');const O=process.argv[2]||'/tmp/ty/shots';fs.mkdirSync(O,{recursive:true});
+const set=(p,e,s,t)=>p.evaluate(([e,s,t])=>{const x=document.getElementById('expr');x.value=e;x.dispatchEvent(new InputEvent('input',{bubbles:true}));if(s!=null){x.focus({preventScroll:true});x.setSelectionRange(s,t)}},[e,s,t]);
+const chips=(p,l)=>p.evaluate((l)=>{let s=document.getElementById('suggest');const c=s.cloneNode(false);c.id='mock';c.hidden=false;c.style.cssText='display:flex';s.style.display='none';s.after(c);for(const [b,t,hot] of l){const x=document.createElement('button');x.className='sug';x.style.cssText=hot?'border:2px solid #2563eb;':'';x.innerHTML='<b>'+b+'</b>'+(t?'<small>'+t+'</small>':'');c.append(x)}},l);
+const S=[];const add=(n,f)=>S.push([n,f]);
+add('1-now',async(D,p)=>{await D.run('5 #k-kbd ~ft3in_to_cm')});
+add('1-a',async(D,p)=>{await D.run('5');await chips(p,[['単位…','ft・kg・時間',1],['万'],['億'],['割'],['°']])});
+add('1-b',async(D,p)=>{await D.run('5');await p.evaluate(()=>{const k=document.querySelector('#keypad')||document.querySelector('#keys').parentElement,tb=document.getElementById('toolbar'),r=tb.getBoundingClientRect(),d=document.createElement('div');d.style.cssText=`position:fixed;left:0;right:0;top:${r.top-8}px;bottom:0;background:#f4f6f9;z-index:50;padding:10px 10px;font-family:inherit;border-top:1px solid #d5dbe5`;
+const g=['長さ','重さ','時間','面積','体積','データ'];d.innerHTML='<div style="display:flex;gap:6px;margin-bottom:10px">'+g.map((x,i)=>`<span style="flex:1;text-align:center;padding:10px 0;border-radius:10px;font-size:13px;font-weight:600;${i?'background:#e9edf3;color:#374151':'background:#2563eb;color:#fff'}">${x}</span>`).join('')+'</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">'+[['m','メートル'],['km','キロ'],['cm','センチ'],['mm','ミリ'],['ft','フィート'],['in','インチ'],['yd','ヤード'],['mi','マイル'],['尺','しゃく'],['寸','すん'],['間','けん'],['里','り']].map(([a,b])=>`<span style="background:#fff;border-radius:12px;text-align:center;padding:10px 0;box-shadow:0 1px 2px #0002;${a==='ft'?'outline:2px solid #2563eb':''}"><b style="font-size:19px">${a}</b><br><small style="font-size:11px;color:#556">${b}</small></span>`).join('')+'</div><div style="display:flex;gap:8px;margin-top:12px"><span style="flex:1;background:#e9edf3;border-radius:12px;text-align:center;padding:14px;font-weight:600">数のキーに戻る</span><span style="flex:1;background:#e9edf3;border-radius:12px;text-align:center;padding:14px;font-weight:600">🔍 ほかの単位</span></div>';document.body.append(d)})});
+add('1-c',async(D,p)=>{await D.run('5');await set(p,'5 ft 3 in');await h.sleep(1500);await chips(p,[['→ cm','センチで',1],['→ m'],['ft'],['in'],['単位…']])});
+add('2-now',async(D,p)=>{await D.run('√ 3 xʸ 2 ▶ + 4 xʸ 2 =')});
+add('2-a',async(D,p)=>{await D.run('√ 3 xʸ');await chips(p,[['²','2 乗',1],['³','3 乗',1],['⁻¹','逆数'],['¹⁄₂','平方根'],['ⁿ','自分で打つ']])});
+add('2-b',async(D,p)=>{await D.run('√ 3 @fn x² @num + 4 @fn x² @num =')});
+add('3-now',async(D,p)=>{await D.run('@sym 記号の分野')});
+add('3-a',async(D,p)=>{await D.run('10 @fn');await chips(p,[['log₂','',1],['nCr','組合せ',1],['nPr','順列'],['mod','余り',1],['gcd','公約数'],['round','四捨五入'],['⌊x⌋','']])});
+add('3-b',async(D,p)=>{await D.run('10');await set(p,'10 nCr 3');await h.sleep(900);await D.run('=')});
+add('4-now',async(D,p)=>{await D.run('@fn solve "式を追加')});
+add('4-a',async(D,p)=>{await D.run('x');await chips(p,[['x²','',1],['y','',1],['＝','方程式',1],['≤',''],['f(x) ＝','関数を決める']])});
+add('4-b',async(D,p)=>{await D.run('x xʸ 2 ▶ − 5 x + 6');await h.sleep(500);await chips(p,[['＝ 0 を解く','',1],['グラフ','',1],['因数分解',''],['＝','方程式']])});
+add('5-now',async(D,p)=>{await D.run('500000000 × 3 %')});
+add('5-a',async(D,p)=>{await D.run('5');await chips(p,[['万','',1],['億','',1],['割','',1],['単位…',''],['°','']])});
+add('5-b',async(D,p)=>{await D.run('5');await set(p,'5億×3%');await h.sleep(1500)});
+add('6-now',async(D,p)=>{await D.run('3200 ÷ 4800 × 100 =')});
+add('6-a',async(D,p)=>{await D.run('3200 ÷ 4800 =');await h.sleep(900);await p.evaluate(()=>{const t=[...document.querySelectorAll('button')].filter(x=>x.offsetParent&&/^(詳しく|途中式)$/.test(x.textContent.trim()))[0];const c=t.cloneNode(true);c.textContent='% で 66.67 %';c.style.cssText='border:2px solid #2563eb';t.before(c);t.parentElement.scrollLeft=0})});
+add('7-now',async(D,p)=>{await D.run('1234 + 5678 ◀ ◀ ◀ ◀ ◀ ◀ ◀')});
+add('7-a',async(D,p)=>{await D.run('1234 + 5678');await set(p,'1234+5678',0,4);await h.sleep(600);await p.evaluate(()=>{for(const x of document.querySelectorAll('button'))if(/^最後の数を選ぶ/.test(x.textContent.trim()))x.style.display='none'});await h.sleep(300);await chips(p,[['1234','選んでいます',1],['5678 へ ▶',''],['この数を消す','']])});
+add('8-now',async(D,p)=>{await D.run('#k-kbd ~0xff =')});
+add('8-a',async(D,p)=>{await D.run('#k-kbd ~0xff');await h.sleep(700);await p.evaluate(()=>{const f=[...document.querySelectorAll('.kb-fold')].filter(x=>x.offsetParent)[0],r=f.getBoundingClientRect(),d=document.createElement('button');d.textContent='＝ 計算';d.style.cssText=`position:fixed;left:10px;top:${r.top}px;height:${r.height}px;width:112px;border:0;border-radius:18px;background:#2563eb;color:#fff;font:700 16px inherit;z-index:60`;document.body.append(d)})});
+(async()=>{const b=await require('playwright').chromium.launch(),only=process.argv[3];let k=0;const L=S.filter(x=>!only||only.split(',').includes(x[0]));const job=async()=>{while(k<L.length){const [n,f]=L[k++];const {ctx,p}=await h.open({b,dpr:2,wait:3000}),D=drive(p);try{await f(D,p)}catch(e){console.log(n,e.message.slice(0,150))}await h.sleep(1800);await p.screenshot({path:`${O}/${n}.png`});await ctx.close()}};await Promise.all([job(),job(),job()]);await b.close()})()
