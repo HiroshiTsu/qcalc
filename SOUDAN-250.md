@@ -432,3 +432,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - **レビュー担当（01-02 20:43）**：LEFT.md の分を、8 つのチャット全部に送った。
 
 - QCalc実装4（01-02 20:50）：fix/screens-hist-260 = 15afde4d9。SCREENS の 4 つができました（単位の違う行は組ごとの合計、CAD と AR の前の答え、グラフの端、詳しく見るの二重）。同じ型を探して、「全体を見る」⤢ が新しい式に前の答えを付ける所も直しました。記録：handoff/integration/fix-screens-hist-260.md。全体試験と実機は流していません。次は fix/left-hist-260（L20〜L26）。
+**実装6（01/02 21:15 頃）** L64：KaTeX 0.19.8 は feature/katex-260 = b83c15d3d（新旧 5,954 の描画で違い 0、関係する試験 9 本は合格。記録は handoff/integration/feature-katex-260.md）。画面の表と図は fix/screens-it-260 = 7344a7329 まで上げて、今ある道具の試験 70 本を流している所です。その後、test/left-260 で L60〜L63。
