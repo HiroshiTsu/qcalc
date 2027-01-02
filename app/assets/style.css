@@ -1038,24 +1038,26 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .setting .precision-back[hidden] { display: none; }
 .sheet button.danger { color: var(--danger); }
 .toast {
-  position: fixed; left: 50%; bottom: 40%;
-  transform: translateX(-50%);
+  /* ((2.6.0) the one place of every message: over the bar at the top of the screen, beside the button at its left (☰ or Back). Until 2.5 it was 40 % above the foot, over the keys, a curve or the
+     box being typed in */
+  position: fixed; top: calc(4px + env(safe-area-inset-top)); left: 56px; right: 8px; margin: 0 auto;
+  box-sizing: border-box; min-height: 44px;
   background: rgba(30, 33, 40, .94);
   color: #fff;
   padding: 10px 16px;
   border-radius: 12px;
   font-size: 14px;
-  width: max-content;
-  max-width: 86vw;
+  line-height: 1.3;
+  width: fit-content;
+  max-width: 560px;
   text-align: center;
   opacity: 0; pointer-events: none;
   transition: opacity .2s;
   z-index: 60;
 }
+.toast.long { font-size: 13px; padding: 7px 12px; line-height: 1.25; }
 .toast.show { opacity: 1; }
-/* ((2.4.0) over a sheet (a menu, a question), a message is above it, where a sheet leaves a fifth of the screen (max-height: 80vh): "Pinned" lay over the first choices of the menu opened next) */
-.sheet.open + .toast { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
-.toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 8px 6px 16px; }
+.toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 2px 4px 2px 14px; }
 .toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {
   flex: 0 0 auto;

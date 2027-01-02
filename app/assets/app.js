@@ -350,7 +350,18 @@
   function vibrate() { if (S.haptics && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { } } }
 
   let toastTimer;
+  // ((2.6.0) where a message is: over the bar of the screen in front (half of a phone on its side: the keys are beside it), from the button at its left on; one that would be more than two lines
+  // takes the whole width of the bar, in smaller letters, so that it ends over the first line under it at most)
+  function placeToast() {
+    const t = $('#toast'), open = document.querySelectorAll('.panel.open > .panel-bar'), b = (open[open.length - 1] || $('.bar')).getBoundingClientRect();
+    if (!b.width) return;
+    t.style.right = Math.max(8, innerWidth - b.right + 8) + 'px';
+    t.classList.remove('long'); t.style.left = b.left + 56 + 'px';
+    if (t.offsetHeight > b.height + 12) { t.classList.add('long'); t.style.left = b.left + 8 + 'px'; }
+  }
+  addEventListener('resize', () => { if ($('#toast').classList.contains('show')) placeToast(); });
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
+  let toastAt = 0;
   let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
@@ -358,10 +369,14 @@
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
-    t.classList.add('show');
+    placeToast();
+    t.classList.add('show'); toastAt = clock.now();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
   }
+  // ((2.6.0) another screen (layers, 0150): a message of the screen before goes with it. Not one said by the same tap ("Kept in the history", and the tool closed), nor one with a button: its
+  // Undo is wanted on the next screen too
+  toast.leave = () => { const t = $('#toast'); if (t.classList.contains('show') && !t.classList.contains('with-action') && clock.now() - toastAt > 400) hideToast(); };
   // ((2.2.1, R14) a change said with its "Undo": the one form of it (core/src/undo.ts). c: { before, put, now }: put back once, in its time, only when what
   // the change was about is as the change left it (now; without it, put keeps by itself what was done meanwhile). undone: said when it is back;
   // changed: said when it was changed since. The offer is given back, for a second message with the same Undo
@@ -11964,7 +11979,7 @@
   function endHistEdit(asNew) {
     if (!histEdit) return false;
     const { keep, steps } = histEdit;
-    histEdit = null;
+    histEdit = null; toast.leave();
     editBand.hidden = true;
     markEditing();
     refreshSteps();
@@ -12514,7 +12529,7 @@
     if (own) s.msgs = [own].concat(s.msgs || []);
     hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
-    histEdit = null; editBand.hidden = true;
+    histEdit = null; editBand.hidden = true; toast.leave();
     exprEl.value = ''; QC.steps.begin(true); showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
@@ -12854,6 +12869,7 @@
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
     const was = layer.on, back = was && layer.from.get(was);
+    if (top !== sh && was !== sh) toast.leave(); // (a sheet is a question over the same screen)
     if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
     layer.on = top;
     $('#app').inert = !!top;
@@ -13368,9 +13384,12 @@
     planck_p_bohr: 'planck_unit/bohr_unit', Ha_p_e_bohr: 'Ha/(e_unit·bohr_unit)', electron_sqc: 'electron_unit·c²', electron_c: 'electron_unit·c', planck_p_electron_sqc: 'planck_unit/(electron_unit·c²)',
     e_planck_p_electron: 'e_unit·planck_unit/electron_unit'
   };
+  // ((fix/screens-words-260, 32) the Japanese of what the functions do and of the constants the engine names in English: catalog-ja.js, read with the first list; without it the English stays)
+  const jaLists = QalcCore.async.once(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'catalog-ja.js'; sc.onload = () => { Object.assign(CATEGORY_JA, window.QCATALOG_JA.categories); res(window.QCATALOG_JA); }; sc.onerror = () => { sc.remove(); rej(new Error('catalog-ja.js')); }; document.head.append(sc); }));
   async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
+    const inJa = JA && kind !== 'units' && await jaLists().catch(() => null) || { functions: {}, variables: {} };
     const hidden = HIDDEN_ITEMS[kind] || [];
     const items = r.items.filter((it) => hidden.indexOf(it.name) < 0);
     // ((2.2.0, D-053, the owner's phone of 12-15) the functions the engine hides but computes, shown all the same: libqalculate marks
@@ -13378,7 +13397,7 @@
     // out (bridge/qalc-engine.cc, not changed). Its entry as the engine would give it (functions.xml of libqalculate 5.13.2)
     if (kind === 'functions') for (const it of SHOWN_HIDDEN) if (!items.some((x) => x.name === it.name)) items.push(Object.assign({}, it));
     // Japanese names: shown beside the English title and used by the search
-    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
+    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? Object.assign({}, inJa.variables, VAR_JA) : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
     if (kind === 'units') { addPrefixed(items); await addCurrencies(items); }
     for (const it of items) {
@@ -13390,13 +13409,15 @@
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
+      const enText = it.description || ''; // (found by the English too)
+      if (JA && kind === 'functions') it.description = own(inJa.functions, it.name) || enText;
       const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) || it.made : undefined, en = it.title;
       if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
       if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
       it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
-      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
+      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, JA ? enText : '', it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     return items;
@@ -13743,7 +13764,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
-    const own1 = it._own || '', en = it._en || it.title || it.name;
+    // ((fix/screens-words-260, 32) in Japanese the name in Japanese alone: with the English beside it a row was three lines of two languages. The search still finds the English)
+    const own1 = it._own || '', en = JA && own1 || it._en || it.title || it.name;
     // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
     // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
     const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
