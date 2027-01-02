@@ -25,7 +25,7 @@
   const unitFix = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/マイクロ秒/g, ' µs').replace(/ナノ秒/g, ' ns').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d')
     .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])m(?=(?:bps|bits?)\b)/g, 'M').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
   const hasU = (t) => /[a-zµ]/i.test(t);
-  const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { return null; } };
+  const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { if (e && e.absent) throw e; return null; } }; // (absent: no answer came, stopped or too long, which says nothing of the unit: "Ts: a time (6 min)" was said of 6 min; 2.6.0)
   // a time in seconds shown in a fitting unit
   function tShow(s) {
     const a = Math.abs(s);
@@ -296,7 +296,7 @@
           u = um ? um[1] : 's';
         } else rhoE = '((' + numIn(lt, 'λ', { min: 0 }) + ')*(' + numIn(tt, 'Ts', { min: 0 }) + '))';
         const tsE = u ? '((' + H.toEng(tt) + ')/(1 ' + u + '))' : '(' + numIn(tt, 'Ts') + ')';
-        const rho = await eng(rhoE);
+        const rho = await eng(rhoE, true);
         if (ctx.stale()) return null;
         if (!rho) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', lt);
         const r = Number(rho.v);
@@ -329,7 +329,7 @@
         const at = unitFix(v.a).replace(/×/g, '*');
         if (!at) return null;
         let a;
-        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(H.toEng(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
+        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(H.toEng(at), true); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
         else a = realIn(at, 'A');
         if (!(a > 0 && a <= 5000)) throw SetErr('t.a-more-than-0-at-most.338147', 'A: more than 0, at most {0}', 'A は 0 より大きく {0} 以下です', 5000);
         const c = String(v.c).trim() ? countIn(v.c, 'c', { min: 1, max: 10000 }) : null;

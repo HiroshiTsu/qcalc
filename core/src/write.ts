@@ -16,7 +16,7 @@ import { oneAngle } from './angles.ts';
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean; points?: string }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean; points?: string; share?: '%' | '‰' }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); gives: the variable that is given its value here; spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly gives?: string; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
@@ -129,6 +129,14 @@ function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
 }
 // (m, g, s, mol, A side by side stay as they are; J/(mol °C) too. Two others are put together)
 const together = (u: ReadonlySet<string>): boolean => { const l = Array.from(u); return l.length > 1 && !l.every((x) => /^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x)) && !(l.length === 2 && l.some((x) => /^m?mol$/.test(x)) && l.some((x) => /^[mk]?[JWNV]$|^[kM]?Pa$/.test(x))); };
+/** An angle in an exponent is a number: e^(i 30°) is cos 30° + i sin 30°. The engine has ° as a unit there, and gave e^(30i) to the power of a degree (2.6.0). */
+const isAngle = (n: Tree): boolean => (n.k === 'post' && n.op === '°') || (n.k === 'name' && n.as === 'word' && /^(?:deg|degrees?|rad|radians?)$/.test(n.name)), turns = (n: Tree): boolean => isAngle(n) || (n.k === 'group' || n.k === 'neg' ? turns(n.x) : (n.k === 'prod' || n.k === 'sum') && (n.x as readonly { readonly v: Tree }[]).some((q) => turns(q.v)));
+function plainAngle(n: Tree): Tree {
+  if (!turns(n)) return n;
+  const { a, b } = n;
+  if (isAngle(n)) return { k: 'group', x: { k: 'prod', side: false, x: [{ op: '', v: n }, { op: '/', v: { k: 'name', name: 'rad', as: 'word', a, b } }], a, b }, a, b } as Tree;
+  return (n.k === 'group' || n.k === 'neg' ? { ...n, x: plainAngle(n.x) } : { ...n, x: (n as Extract<Tree, { k: 'prod' }>).x.map((q) => ({ ...q, v: plainAngle(q.v) })) }) as Tree;
+}
 /** The tree with °C and °F below the line as kelvin and rankine, where the engine would take them from 0 K (NG-379). */
 function perKelvin(n: Tree, to = ''): Tree {
   if (n.k === 'to') {
@@ -501,7 +509,7 @@ function write1(n: Tree, w: Where): string {
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
     // (Nm² is N · m², kmh⁻¹ km · h⁻¹)
-    case 'pow': return n.base.k === 'name' && n.base.as === 'word' && !isPair(n.base.name) && isPairWord(n.base.name) ? sentAs(n.base.name).replace(/[^*]+$/, (u) => '(' + u + '^' + raised(n.exp, w) + ')') : (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
+    case 'pow': { const e = plainAngle(n.exp); return n.base.k === 'name' && n.base.as === 'word' && !isPair(n.base.name) && isPairWord(n.base.name) ? sentAs(n.base.name).replace(/[^*]+$/, (u) => '(' + u + '^' + raised(e, w) + ')') : (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : tight(n.base, w)) + '^' + raised(e, w); }
     // (mins (m), lbs (3): the unit, as before any other sign; before a bracket it was min · s for the engine, UN-1)
     case 'prod': return factors(n.side ? n.x.map((f, i) => { const v = f.v, u = v.k === 'name' && v.as === 'word' && (n.x[i + 1] || f).v.k === 'group' ? unitOf(v.name) : ''; return u && v.k === 'name' && !own(v.name) ? { ...f, v: { ...v, name: u } } : f; }) : n.x, n.side, w);
     // (−3 dBm is the level (−3) dBm, 0.5 mW, not −(3 dBm): the minus goes with the number, NG-201)
@@ -559,7 +567,8 @@ function write1(n: Tree, w: Where): string {
       // (x = 5 ft to cm gives x its value, as k = 5 m to cm and x = 5 ft do: the engine solved it for x, and x had none. x to cm = 5 ft is solved (sides.ts). With an unknown at the right, x = 2y to cm, it is an equation; 2.5.0)
       if (w.top === n && n.x.k === 'rel' && n.x.op === '=' && !n.x.asks && n.x.l.k === 'name' && /^[xyz]$/.test(n.x.l.name) && !unknownIn(n.x.r)) { const r = { ...n, x: n.x.r }; return engineName(n.x.l.name) + ' := ' + write1(r, { ...w, top: r }); }
       // (x² = 4 to % is no percentage of anything: the engine said 100(x = −2)%, EQ-1; x = 1/8 to % is one, source.ts)
-      if (/^[%‰]$/.test(n.to) && ofUnknown(n.x)) return write1(n.x, w);
+      // (and its solutions are given in per cent: answer.inShare, L04)
+      if (/^[%‰]$/.test(n.to) && ofUnknown(n.x)) { w.said.share = n.to as '%' | '‰'; return write1(n.x, w); }
       // (v: what is converted, 50 Hz of vol = 50 Hz to rpm too; and vol = 1:30:00 to s was 90 s, DF-1; x where x = 1:30:00 to s, DF-2)
       const v = n.x.k === 'rel' && gives(n.x) ? n.x.r : n.x, turn = HERTZ.test(n.to) || ROTATING.test(n.to), long = /^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(v);
       if (n.x.k === 'where' && (turn || long) && whereGives(n.x.by).length === n.x.by.length) return write1({ ...n, x: bare(filled(n.x, w)) }, w);

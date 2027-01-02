@@ -272,6 +272,11 @@ export function shownDecimal(h: Row): string {
   const t = lastPlain(String(h.result || ''));
   return APPROX_DEC.test(t) ? t : '';
 }
+/** The same of an answer with a unit, 1.78214867681232E95424 m: its text to be read again, and its decimal; or null (2.6.0, L01: a big one with a unit was "too long, or text", and ans × 3 after it had an answer). */
+function shownAmount(h: Row): { readonly text: string; readonly near: string } | null {
+  const m = h.cut || (h.base !== undefined && String(h.base) !== '10') ? null : /^(\S+) ([\p{L}°µΩ][\p{L}\p{Nd}°µΩ²³⁴⁵⁶⁷⁸⁹⁻¹⁰^·*/()−-]*)$/u.exec(String(h.result || '').split(' ≈ ').pop()!);
+  return m && APPROX_DEC.test(m[1]!) ? { text: wrapValue(unitsKept(m[1]! + ' ' + m[2]!)), near: m[1]! } : null;
+}
 // the approximate decimals of an input: its one decimal; the list kept with it; else the long ones (kept before 2.2.1, or read from a file)
 function partsOf(h: Row): readonly string[] {
   if (!h.approx || h.shownRound) return [];
@@ -283,10 +288,10 @@ function partsOf(h: Row): readonly string[] {
 }
 /** The value of a line of the history, of any version; null when it gives none. A line too long to keep: the decimal it shows. */
 export function ofRow(h: Row): Kept | null {
-  const text = insertText(h), long = text === null && h.big ? shownDecimal(h) : '';
-  if (text === null && !long) return null;
-  const near = long ? [long] : partsOf(h);
-  return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
+  const text = insertText(h), long = text === null && h.big ? shownDecimal(h) : '', amount = text === null && h.big && !long ? shownAmount(h) : null;
+  if (text === null && !long && !amount) return null;
+  const near = long ? [long] : amount ? [amount.near] : partsOf(h);
+  return Object.freeze({ text: text === null ? long || amount!.text : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
 }
 /** What is kept of an answer whose exact form is not (own: that form, else ''): the decimal of "2 a ≈ 10.00±0.20", not the name in it; and whether it is approximate (NG-579). */
 export const shownForm = (result: string, own: string): { readonly result: string; readonly approx: boolean } => ({ result: own ? result : result.split(' ≈ ').pop()!, approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
@@ -423,7 +428,17 @@ export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : a
  * "approximate" of every number of which it does not write all the zeros. e: the expression sent. */
 export function plainAnswer(e: string, answer: string, approx: boolean): { readonly result: string; readonly approx: boolean } {
   const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = cutZeros(d); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
-  const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
+  // (with a unit too, 1E100000 m: 2.6.0, L01)
+  const [num, unit] = ((t) => (t ? [t[1]!, t[2]!] : [answer, '']))(/^(\S+)( [\p{L}°µΩ][\p{L}°µΩ²³]*)$/u.exec(answer)), of = unit && e.replace(/\*/g, ' ').endsWith(unit) ? e.slice(0, -unit.length) : e;
+  const typed = parts(of.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && (!unit || of !== e) && parts(num) === typed;
   // (−0 is 0, but −0x4 is −4: NG-168)
   return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, '$10'), approx: approx && !whole };
+}
+
+/** What is kept for a name that is given an amount (x := 5 ft to cm): the amount as the engine read it back, for the engine; near: it is not exact (the name keeps its width). null where that is no amount with a unit, or is
+ *  an equation. (2.6.0, L03: the engine keeps the 5 ft of it, and x × 2 was 10 ft) */
+export function forName(input: unknown, approx: boolean, digits: number): { readonly expr: string; readonly near: boolean } | null {
+  if (typeof input !== 'string' || !/[\p{L}\p{Sc}°%]/u.test(input) || /[=<>≤≥]/.test(input)) return null;
+  const k = ofItem(input, approx, undefined, digits);
+  return { expr: '(' + forEngine(k, Infinity).text + ')', near: !k.exact };
 }

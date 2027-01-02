@@ -40,6 +40,7 @@ test('WF04 a long text full of them is ready in time', () => {
 });
 test('WF05 every request to an engine is written by that one place', () => {
   const page = T.list('page/app', '.js').map((f) => T.read('page/app', f)).join('\n');
-  assert.deepEqual(code.match(/(?:QalcNative|QalcDev|\bn)\.(?:send|giacSend)\([^;]*/g).map((x) => x.replace(/^.*?\./, '')), ['send(msg)', 'send(msg)', 'giacSend(line(Object.assign({ id, cmd }, params || {})))']);
+  assert.deepEqual(code.match(/(?:QalcNative|QalcDev|\bn)\.(?:send|giacSend)\([^;]*/g).map((x) => x.replace(/^.*?\./, '')), ['send(q.line)', 'send(q.line)', 'giacSend(line(Object.assign({ id, cmd }, params || {})))']);
+  assert.deepEqual(code.match(/line: [^;]*?\)\)/g), ['line: line(Object.assign({ id, cmd }, given))']); // ((2.6.0) a request is kept as it was written, to be sent again)
   assert.ok(!/QalcNative\.(?:send|giacSend)\(/.test(page));
 });

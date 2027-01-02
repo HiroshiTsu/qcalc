@@ -232,7 +232,7 @@ tests/refactor/money-review220.cjs .	6
 tests/refactor/money-tools.cjs .	9551
 tests/refactor/mutate-core.mjs	1
 tests/refactor/names-languages.cjs .	183
-tests/refactor/native-calls.cjs	8
+tests/refactor/native-calls.cjs	13
 tests/refactor/note-angle-221.cjs	4
 tests/refactor/old-kept-221.cjs	3
 tests/refactor/one-next8.cjs	353
@@ -300,7 +300,7 @@ tests/retention/review-rules.cjs .	15
 tests/review6/check6-strict.cjs .	2
 tests/stats/quantile-check.cjs	4
 tests/ui/test-about220.js	10
-tests/ui/test-acstop260.js	12
+tests/ui/test-acstop260.js	15
 tests/ui/test-algo200.js	10
 tests/ui/test-algo232.js	7
 tests/ui/test-all3-232.js	8
@@ -523,6 +523,7 @@ tests/ui/test-latex122.js en	10
 tests/ui/test-latex122.js ja	10
 tests/ui/test-latex200.js	4
 tests/ui/test-left260.js	9
+tests/ui/test-leftcalc260.js	8
 tests/ui/test-lefthist260.js	4
 tests/ui/test-leftover231.js	4
 tests/ui/test-letternotice221.js	8
