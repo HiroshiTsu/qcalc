@@ -4,6 +4,7 @@
 //   LT03 (5 m/s)² is 25 m²/s², 4186 J/(kg °C) × 5 K 20.93 kJ/kg, and "to Gy" is in Gy; the lines kept, and ans × 2 after them
 // Run: node tests/ui/test-last3-231.js http://127.0.0.1:PORT/
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = ARGS.base(8787);
 const C = counter('LT'), LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW'];
@@ -25,7 +26,7 @@ const put = async (p, t) => { await p.evaluate((t) => { const e = document.getEl
     const copied = await put(p, '1\\frac{1}{2}'), typed = await put(p, '1(1/2)');
     C.check('LT02', 'copied, and typed with its brackets', /1 × 1\/2/.test(copied.note) && !typed.note, { copied, typed });
     const got = []; for (const [t, w] of [['(5 m/s)^2', '25 m²/s²'], ['ans*2', '50 m²/s²'], ['4186 J/(kg °C) * 5 K', '20.93 kJ/kg'], ['(5 m/s)^2 to Gy', '25 Gy'], ['ans*2', '50 Gy']]) {
-      await put(p, t); await p.keyboard.press('Enter'); await sleep(1500);
+      await put(p, t); await enter(p, { press: () => p.keyboard.press('Enter'), after: 700 });
       const h = ((await H.kept(['history'])).history || []).slice(-1)[0] || {}; got.push([t, h.result, w]);
     }
     C.check('LT03', 'the unit of what is no dose', got.every(([, r, w]) => String(r).split(/ [=≈] /).pop().replace(/\s/g, ' ') === w), got);

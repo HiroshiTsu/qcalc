@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
-import { insertText, ofRow, toolNumber } from '../src/value.ts';
+import { answered, insertText, ofRow, toolNumber } from '../src/value.ts';
 import { longOf } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
@@ -42,4 +42,9 @@ test('the mark "approximate" goes with it, with a unit or without', () => {
   assert.deepEqual(ofRow(row('3 ms', { approx: true, near: ['3'] }))!.exact, false);
   assert.equal(ofRow(row('3 ms'))!.exact, true);
   for (const near of ['3', '3 ms']) assert.deepEqual(ofRow(row('3 ms', { approx: true, near: [near] }))!.near, ['3']); // (as a line has it, and as it came back from a file)
+});
+test('ans + 0 after a value with a ± is kept as that value, without the brackets it was put in with (L28)', () => {
+  assert.equal(answered('(15.370368±0.000003)', '', { expr: 'ans + 0', approx: true }).input, '15.370368±0.000003');
+  assert.equal(answered('(−2.0±0.1)', '', { expr: 'ans', approx: false }).input, '−2.0±0.1');
+  assert.equal(answered('(1 + 2) × (3±1)', '', { expr: 'x', approx: false }).input, '(1 + 2) × (3±1)');
 });

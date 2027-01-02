@@ -369,6 +369,7 @@ export function notLost(result: unknown, input: string, base: unknown, value: st
  * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).
  */
 export function answered(input: string, value: string, h: Row, used: readonly Row[] = []): Fields {
+  input = input.replace(/^\(([−-]?[^()]*±[^()]*)\)$/, '$1'); // (L28: ans + 0 after 15.37±0.01 is ans itself, put in as one term: kept with brackets or without, as the engine's reply came first or the line's own text)
   if (!h.approx) return { input };
   const own = spreadKept(input, value); if (own) return { input: own };
   const each = spreadsKept(input, value); if (each) { const near = used.flatMap((p) => (ofRow(p) || { near: [] }).near).concat(nearIn(each.text, each.rest, digitsOf(h) || 15)); return near.length || longIn(each.text, String(h.expr || ''), digitsOf(h) || 15).length ? { input: each.text, near } : { input: each.text }; }

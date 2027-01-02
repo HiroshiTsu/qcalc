@@ -84,6 +84,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         run: bash tests/ci/setup.sh
       - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
         run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
@@ -112,6 +113,7 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        timeout-minutes: 25 # (one minute; it stood still once, L62)
         env:
           GROUP: ${{ matrix.group }}
         run: bash tests/ci/setup.sh

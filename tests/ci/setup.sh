@@ -42,20 +42,34 @@ if [ "$CHECK" = --check ]; then
   exit 0
 fi
 
+# (2.6.0, L62: in the full test of 2.3.1 this stood still, and the limit of its job is 350 minutes. All of it takes one minute: each step has five, and is tried once more)
+LIMIT=${QCALC_CI_STEP_LIMIT:-300}
+limited() { # limited [--root] COMMAND…: stopped when it takes too long, then once more
+  local root=() n code=0
+  [ "$1" = --root ] && { root=(sudo); shift; }
+  for n in 1 2; do
+    if "${root[@]}" timeout -k 15 "$LIMIT" "$@"; then return 0; else code=$?; fi
+    echo "setup.sh: $([ $code = 124 ] || [ $code = 137 ] && echo "stopped after $LIMIT s" || echo "ended with $code") (time $n of 2): $*" >&2
+    if [ ${#root[@]} -gt 0 ]; then sudo timeout -k 15 120 dpkg --configure -a || true; fi # (what was stopped half-way)
+  done
+  return $code
+}
+APT=(env DEBIAN_FRONTEND=noninteractive apt-get -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=120)
+
 echo "== apt: ${PKGS[*]}"
-sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${PKGS[@]}"
+limited --root "${APT[@]}" update
+limited --root "${APT[@]}" install -y --no-install-recommends "${PKGS[@]}"
 
 echo "== mpmath in $VENV"
 python3 -m venv "$VENV"
-"$VENV/bin/python3" -m pip install -q --require-hashes --no-deps -r "$ROOT/tests/ci/requirements.txt"
+limited "$VENV/bin/python3" -m pip install -q --require-hashes --no-deps -r "$ROOT/tests/ci/requirements.txt"
 
 echo "== Playwright (tests/ci/package-lock.json) and its Chromium"
-(cd "$ROOT/tests/ci" && npm ci --ignore-scripts --no-audit --no-fund)
-(cd "$ROOT/tests/ci" && npx --no-install playwright install --with-deps chromium)
+(cd "$ROOT/tests/ci" && limited npm ci --ignore-scripts --no-audit --no-fund)
+(cd "$ROOT/tests/ci" && limited npx --no-install playwright install --with-deps chromium)
 
 echo "== the development tools of the root (package-lock.json: TypeScript, which tests/lib/i18n-catalog.cjs reads the texts with: test-lang122)"
-(cd "$ROOT" && npm ci --ignore-scripts --no-audit --no-fund)
+(cd "$ROOT" && limited npm ci --ignore-scripts --no-audit --no-fund)
 
 echo "== the fonts of the page: Inter for system-ui and sans-serif (/etc/fonts/conf.d/$FONT_RULE)"
 sudo install -m 0644 "$ROOT/tests/ci/fontconfig/$FONT_RULE" "/etc/fonts/conf.d/$FONT_RULE"

@@ -28,6 +28,7 @@
 //   RW--  no page errors
 // Usage: node tests/ui/test-review201.js [base url] [ja|en]
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787);
 const LANG = ARGS.lang('ja');
@@ -325,7 +326,7 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
       await H.it('logic'); await H.wait();
       const opened = (await H.rev()).length;
       await H.home();
-      await H.page.locator('#expr').fill('{1,2,3} ∪ {3,4}'); await sleep(300); await H.page.keyboard.press('Enter'); await sleep(1500);
+      await H.page.locator('#expr').fill('{1,2,3} ∪ {3,4}'); await sleep(300); await enter(H.page, { press: () => H.page.keyboard.press('Enter'), after: 700 });
       const line = await H.ev(() => { const it = Array.from(document.querySelectorAll('.h-item')).pop(); return it ? it.textContent : ''; });
       await H.wait();
       const set = (await H.rev()).length;

@@ -25,8 +25,9 @@
 
 ## 足して直した物
 
-- L27（中）：単位の違う行の合計（SCREENS 12）で、ファイルから読んだ行は単位が分からず、約の行と混ぜると足されていた。合計する時にエンジンに尋ねる（40 行まで）。試験 L2A。
+- L27（中）：単位の違う行の合計（SCREENS 12）で、ファイルから読んだ行は単位が分からず、約の行と混ぜると足されていた。合計する時にエンジンに尋ねる（40 行まで。約の行がある時だけ）。試験 L2A。
+- L28（低）：15.37±0.01 の次の `ans + 0` は、残る文字が「(15.370368±0.000003)」になる時とならない時があった（値は同じ。エンジンの返事の順で変わる）。histlow240 HL06 が 2 回に 1 回落ちて分かった。かっこを外して、いつも同じにした（core/src/value.ts `answered`、試験 tool-number.test.ts）。
 
 ## 試験
 
-流した：npm test、check:core・app・map・types、ratchet、typecheck、parts --check（cross 2443）。画面の試験は下の一覧。流していない：全体試験、実機。
+流した：npm test、check:core・app・map・types、ratchet、typecheck、parts --check（cross 2443）。画面の試験：lefthist260、screenshist260、back260、histnames240、csvkept210、histlow240（3 回）、gone232、widehist240、hist250、selunits232、calcarea200、graph200、grapharea221、graphvalues230、polararea230、histcsvrefs210、histundo231。tests/refactor：history-review-220（期待値を 2 つ変えた：単位の違う行は、組ごとに尋ねる様になったため）、chatgpt-review-240、history-doors-231、csv-hist-review7、history-pairs-260、keep-exact、memory-keys-221、refine-221、input-review-220 ほか。流していない：全体試験、実機。

@@ -19,6 +19,7 @@
 //   RP--  no page errors
 // Usage: node test-rpn122.js <url>
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -148,7 +149,7 @@ async function open(browser, o) {
   const hh = await H.hist();
   const k = hh[0][0];
   await H.type('#' + k + ' × 10'); await sleep(300);
-  await page.keyboard.press('Enter'); await sleep(1500);
+  await enter(page, { press: () => page.keyboard.press('Enter'), after: 700 });
   const s10 = await H.stack(), h10 = await H.hist();
   check('RP10', '#' + k + ' × 10 and Enter of a keyboard: a line (50) and its value on the stack', h10[h10.length - 1][1] === '#' + k + ' × 10' && h10[h10.length - 1][2] === '50' && s10.saved[s10.saved.length - 1] === '50' && s10.field === '', { s10, last: h10[h10.length - 1] });
   await H.ctx.close();

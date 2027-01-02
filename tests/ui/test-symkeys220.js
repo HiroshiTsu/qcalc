@@ -20,6 +20,7 @@
 // Before S2 (feature/symbols-d054 63e85ed, run 12-20): SK01 failed (no tab) and the test stopped at SK02 (no page of symbols to open).
 // Usage: node test-symkeys220.js <url>
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -145,7 +146,7 @@ async function open(browser, o) {
     { a5, b5, c5, d5 });
   // SK06
   H = await open(browser);
-  await H.type('β = 5'); await H.page.keyboard.press('Enter'); await sleep(1500);
+  await H.type('β = 5'); await enter(H.page, { press: () => H.page.keyboard.press('Enter'), after: 700 });
   await H.clear(); await H.type('β + 1');
   const s6 = await H.state();
   await H.ctx.close();

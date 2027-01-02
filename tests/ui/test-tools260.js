@@ -13,7 +13,7 @@
 // Usage: node tests/ui/test-tools260.js http://127.0.0.1:8787/
 'use strict';
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + (ok || more === undefined ? '' : '  ' + JSON.stringify(more))); };
 (async () => {
