@@ -37,7 +37,7 @@
     amount: { num: true, unit: true, im: 'email', low: '.', keys: '' },
     span: { num: true, abc: true, im: 'text', low: '. ␣', keys: '% h min s /' },
     // one value, which may be worked out: −2π, √(2)/2, 1e-10
-    value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e pi' },
+    value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e × +' },
     // numbers one after the other, or a matrix, a row in a line; from … to
     list: { num: true, im: 'decimal', keys: (f) => '− / , ' + (f.many ? '␣ |' : ';'), low: (f) => (f.many ? '. ⏎' : '. ␣') },
     ratio: { plain: true, num: true, im: 'decimal', low: ': %', keys: '. /' },
@@ -48,17 +48,17 @@
     // a date and several of them
     date: { plain: true, num: true, im: 'decimal', low: '- /', keys: 'today , ␣' },
     // a formula of x; one with inequalities; of letters, to be taken apart; a polynomial over the bits; x ≡ 1 (mod 4)
-    fx: { abc: true, im: 'email', keys: 'x ^ + − × / √() () sin() cos() tan() ln() exp() π e .' },
-    fxy: { abc: true, im: 'email', keys: 'x y ^ + − × / √() () sin() cos() tan() ln() exp() π e .' },
+    fx: { abc: true, im: 'email', keys: 'x ² ^ + − × / √() () sin() cos() exp() ln() e π . | tan() log()' },
+    fxy: { abc: true, im: 'email', keys: 'x y ² ^ + − × / √() () sin() cos() exp() ln() e π . |' },
     eq: { abc: true, im: 'email', keys: 'x y z = + − × / ^ . ≤ ≥ < > ()' },
-    lp: { abc: true, im: 'email', keys: 'x y z max min + − ≤ ≥ = .' },
-    arith: { abc: true, im: 'email', keys: 'A B C D E + − × / ^ ()' },
+    lp: { abc: true, im: 'email', keys: 'x y z + − ≤ ≥ = max min .' },
+    arith: { abc: true, im: 'email', keys: 'a b c x + − × / ^ () A B C D' },
     poly: { abc: false, im: 'email', keys: 'x ^ +' },
     cong: { abc: true, im: 'email', keys: 'x ≡ (mod ) − ,' },
     // the bases, the bits, bytes, a format of bits, colours, permissions
     base: { plain: true, num: true, hex: true, im: 'email', low: '. −', keys: '' },
     ieee: { num: true, hex: true, im: 'email', low: '. −', keys: '0x / e inf nan' },
-    mask: { plain: true, num: true, hex: true, im: 'email', low: '_ −', keys: '0x 0b << >> ␣' },
+    mask: { plain: true, num: true, hex: true, im: 'email', low: '_ −', keys: '0x 0b ␣' },
     bits: { num: true, digits: '01', im: 'numeric', low: (f) => (f.many ? '␣ ⏎' : '␣'), keys: '' },
     hex: { plain: true, num: true, im: 'email', low: (f) => (f.many ? '␣ ⏎' : '␣ #'), keys: 'A B C D E F' },
     color: { plain: true, num: true, abc: true, im: 'email', low: '# ,', keys: 'a b c d e f rgb() hsl() % ␣' },
@@ -71,23 +71,23 @@
     // times: one with its date and its zone; the zone
     stamp: { plain: true, num: true, im: 'email', low: '- ⏎', keys: ': T Z + / . ␣' },
     // names: letters before figures (A 0.5, K1); values of names; the words of an input; one name of a state
-    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F G H S T , . / _' },
-    flags: { plain: true, abc: true, im: 'email', keys: 'R W X = 0x _ A B C D E F' },
+    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F S T v , . / _ −' },
+    flags: { plain: true, abc: true, im: 'email', keys: 'A E I N R W X = 0x 0b _ ,' },
     vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . / _' },
-    word: { abc: true, names: true, im: 'email', keys: 'a b c x y z A B C D S T ( ) - +' },
-    rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () /' },
+    word: { abc: true, names: true, im: 'email', keys: 'a b c x y z A B S ( ) + -' },
+    rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () / %' },
     // the machines and the graphs, one rule or one edge in a line
-    states: { abc: true, names: true, im: 'email', keys: 'a b c d q start accept ε , → : - / # _' },
-    mealy: { abc: true, names: true, im: 'email', keys: 'A B C D S start / , → : - # _' },
-    graph: { abc: true, names: true, im: 'text', keys: 'A B C D E R S T - → : , . − _' },
+    states: { abc: true, names: true, im: 'email', keys: 'q a b c s t start accept → , ε : / - # _' },
+    mealy: { abc: true, names: true, im: 'email', keys: 'S A B C q start / , → : - # _' },
+    graph: { abc: true, names: true, im: 'text', keys: 'A B C D S T v - → : , . − _' },
     pda: { abc: true, names: true, im: 'email', keys: 'q a b A Z start: accept: ε , → ( )' },
-    turing: { abc: true, names: true, im: 'email', keys: 'q start: accept: reject: L R S , → _ # * - +' },
+    turing: { abc: true, names: true, im: 'email', keys: 'q a b start: accept: reject: L R S , → _ * # - +' },
     // what a program or a structure of data does
     ops: { abc: true, im: 'email', keys: 'push pop enqueue dequeue append insert delete peek A B C' },
-    call: { abc: true, im: 'email', keys: '() , − . { } "' },
+    call: { abc: true, im: 'email', keys: '() , { } " a b n − .' },
     code: { plain: true, phone: true, abc: true, im: 'text', keys: '← ○ ： : ( ) { } , + − × ÷ ≠ ≦ ≧ < > = [ ] /* //' },
-    bnf: { abc: true, im: 'email', keys: '<> ::= | + - * / ( ) " \'' },
-    regex: { plain: true, abc: true, im: 'email', keys: '\\ [] () {} | * + ? . ^ $ - , \\d \\w \\s' },
+    bnf: { abc: true, im: 'email', keys: '<> ::= | S a b " ( ) + - * / \'' },
+    regex: { plain: true, abc: true, im: 'email', keys: '\\ [] () | * + ? . ^ $ {} - , \\d \\w \\s a b' },
     // an expression for all x, and where x runs; conditions with words; shapes moved
     pred: { abc: true, im: 'email', keys: 'x y ∀ ∃ () + − × ^ = ≠ < > ≤ ≥ ∧ ∨ ¬ →' },
     within: { plain: true, num: true, im: 'email', low: ', −', keys: '{} .. ∈' },
@@ -119,15 +119,15 @@
     cell: { calc: true, im: 'text', keys: '↑ ↓ ← →' },
     note: { calc: true, im: 'text', keys: (f) => '= # ' + f.cur + ' to' },
     // the sets, one in a line; an expression of sets
-    sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. ∅ ∪ ∩ − × | ∈' },
+    sets: { abc: true, im: 'email', keys: 'A B C U x = {} , .. | ∈ > < ≥ ≤ mod ≠ + −' },
     setx: { abc: true, im: 'email', keys: 'A B C D U ∪ ∩ − Δ Aᶜ () × ∈ ∉ ⊆ ⊂ | P() {} ,' },
     // a formula of logic; premises ⊢ conclusion; a Karnaugh map; the names of its variables
-    logic: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () =' },
+    logic: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () + \' ・ =' },
     infer: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () ⊢ ,' },
-    kmap: { abc: true, im: 'email', keys: 'A B C D Ā ¬ ∧ ∨ ⊕ () Σm() d() ΠM() + ,' },
-    vars: { abc: true, im: 'email', keys: 'A B C D E F p q r s ,' }
+    kmap: { abc: true, im: 'email', keys: 'A B C D \' Ā + Σm() d() ¬ ∧ ∨ ⊕ () ΠM() ・ ,' },
+    vars: { abc: true, im: 'email', keys: 'x y z A B C D P Q R S p q ,' }
   };
-  const TYPES = { '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
+  const TYPES = { mod: ' mod ', '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
   const TODAY = { ja: '今日', de: 'heute', es: 'hoy', fr: "aujourd'hui", it: 'oggi', id: 'hari␣ini', ko: '오늘', 'pt-BR': 'hoje', 'zh-TW': '今天' }; // (as parseDate of the dates reads them)
   const AFTER = /^(?:円|万|億|千|%|割|分|厘|株|個|개|人|年|月|日|時|半|00|000|[a-zA-Zµμ°²³/·]{1,7})$/;
   const cut = (t) => String(t || '').split(/\s+/).filter(Boolean);

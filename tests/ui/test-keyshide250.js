@@ -115,7 +115,7 @@ const place = (p) => p.evaluate(() => { const H = document.getElementById('histo
     const bad = []; let n = 0;
     const cases = [['ja', 320, 640], ['ja', 360, 740], ['ja', 411, 891], ['ja', 740, 360], ['ja', 600, 960], ['ja', 840, 1180], ['ja', 360, 740, 'big'], ['ja', 360, 740, 'dark'], ...['en', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW'].map((l) => [l, 320, 640]), ['de', 360, 740, 'big'], ['fr', 740, 360]];
     for (const [lang, w, h, x] of cases) for (const mode of ['func', 'easy', 'conv']) {
-      const H = await calc({ lang, w, h, big: x === 'big', dark: x === 'dark', store: { keymode: mode } }), p = H.page, T = taps(H), id = [lang, w, h, x || '', mode].join(' '); n++;
+      const H = await calc({ lang, w, h, big: x === 'big', dark: x === 'dark', store: { keymode: mode, boxkeys: { money: 'phone' } } }), p = H.page, T = taps(H), id = [lang, w, h, x || '', mode].join(' '); n++;
       const ok = (e, k) => { if (!e || e.touch < 44 || !e.in || e.cut) bad.push([id, k, e]); else if (e.touch < 47 && h >= 640) bad.push([id, k + ' touch', e.touch]); };
       const tab = await p.evaluate(() => Array.from(document.querySelectorAll('#keypad .pages-row [role=tab], #keypad .pages .tab')).filter((y) => y.offsetParent).filter((y) => { const g = document.createRange(); g.selectNodeContents(y); const a = g.getBoundingClientRect(), z = y.getBoundingClientRect(); return a.width > z.width + 1; }).map((y) => y.textContent)); if (tab.length) bad.push([id, 'tabs', tab]);
       ok((await seen(p)).hide, 'the button'); await T.tap('#kb-fold', 450); const s = await seen(p); ok(s.show, 'the bar'); if (s.hide) bad.push([id, 'both']);

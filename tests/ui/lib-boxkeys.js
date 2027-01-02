@@ -43,10 +43,10 @@ exports.type = async (page, text) => {
 };
 // the same without touches, for all the boxes of the app: the keys that stand there are looked up (data-t) and do what they do when touched (QC.boxKeys).
 // → { taps, abc: letters from the page abc, v: what stands in the box } or { bad: why }. loose: − or -, × or *, ≤ or <= and the spaces around signs are the same to it
-exports.same = (t) => String(t).replace(/[−–]/g, '-').replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/＋/g, '+').replace(/√/g, 'sqrt').replace(/[ \t]*(<=|>=|->|[-+*/=<>^,;:|→()[\]{}≡])[ \t]*/g, '$1').replace(/[ \t]+/g, ' ').trim();
+exports.same = (t) => String(t).replace(/[−–]/g, '-').replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/＋/g, '+').replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/[ \t]*(<=|>=|->|[-+*/=<>^,;:|→()[\]{}≡])[ \t]*/g, '$1').replace(/[ \t]+/g, ' ').trim();
 exports.fast = (page, text) => page.evaluate((text) => {
   const box = document.querySelector('[data-kb]'), K = window.QC.boxKeys, pad = document.querySelector('.fieldpad:not([hidden])');
-  const same = (t) => t.replace(/[−–]/g, '-').replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/＋/g, '+').replace(/√/g, 'sqrt');
+  const same = (t) => t.replace(/[−–]/g, '-').replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/＋/g, '+').replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/²/g, '^2');
   const here = new Set(Array.from(pad.querySelectorAll(':is(.grid, .bk-quick) .key[data-t]')).filter((k) => k.offsetParent).map((k) => k.dataset.t)), letters = !pad.querySelector('.ptab[data-page="abc"]').closest('[hidden]');
   box.value = ''; box.setSelectionRange(0, 0);
   // (with a decimal comma: the figures of the examples, 0.5, as they are typed then, and ; between the numbers of a list)
@@ -65,7 +65,7 @@ exports.fast = (page, text) => page.evaluate((text) => {
     if (!rest.trim()) return right.trim() ? { bad: 'left over ' + right } : { taps, abc, v: box.value };
     if (/ $/.test(left) || !left) rest = rest.replace(/^ +/, '');
     if (right && rest.replace(/^ +/, '')[0] === right[0] && /[)\]}>]/.test(right[0])) { K.go(box, 1); taps++; continue; }
-    if (rest[0] === ' ' && !here.has('␣') && (/^ +[-+*/=]/.test(rest) || /[-+*/=]$/.test(left))) rest = rest.replace(/^ +/, ''); // (no space on these keys, and none is needed there)
+    if (rest[0] === ' ' && !here.has('␣') && (/^ +[-+*/=]/.test(rest) || /[-+*/=,;]$/.test(left))) rest = rest.replace(/^ +/, ''); // (no space on these keys, and none is needed there)
     const fits = signs.map(([t, x]) => { const y = /(?:[([{][)\]}]|<>)$/.test(x) ? x.slice(0, -1) : x, z = [y, y.replace(/^ +| +$/g, ''), t === '␣' ? ' ' : ''].find((q) => q && (rest.startsWith(q) || (x[0] === ' ' && rest.replace(/^ +/, '').startsWith(q) && q !== ' '))); return [t, z ? z.replace(/^ +| +$/g, '').length || 0.5 : 0]; }).filter((q) => q[1] > 0).sort((a, b) => b[1] - a[1]);
     const d = rest[0];
     if (fits.length && !(fits[0][1] < 1 && d !== ' ')) { K.type(box, fits[0][0]); taps++; continue; }
