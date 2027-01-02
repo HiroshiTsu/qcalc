@@ -11763,8 +11763,7 @@
     });
   }
   // ((2.5.0, T-3, D-244 no. 11) o.num: { v, approx } the number of an answer kept with a button (valueFor of it.js), with its unit: #n takes it; ans stays the last answer of = (noans)
-  // Bridge.TOOL_NUM: such a value, as it is kept, written in a CSV file and read back
-  Bridge.TOOL_NUM = /^(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?(?:\/\d{1,2000})?|(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?|\(-?\d{1,2000}\/\d{1,2000}\)) (?:byte|(?:[kMGTPE]i?)B|bit|s|ms|µs|ns|min|h))$/;
+  // (QalcCore.history.isToolNum: such a value, as it is kept, written in a CSV file and read back)
   function addToolLine(o) {
     const passed = toolLinePassed(o);
     if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
@@ -11773,7 +11772,7 @@
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : o.num && Bridge.TOOL_NUM.test(o.num.v) ? Object.assign({ input: o.num.v, noans: true }, o.num.approx ? { approx: true } : {}, o.num.near ? { near: [o.num.v] } : {}) : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : o.num && QalcCore.history.isToolNum(o.num.v) ? Object.assign({ input: o.num.v, noans: true }, o.num.approx ? { approx: true } : {}, o.num.near ? { near: [o.num.v] } : {}) : {}));
     histStore.keep(history);
     historyChanged();
     if (o.value !== undefined) histStore.asAns(history[history.length - 1]);
@@ -17452,7 +17451,7 @@
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
       const value = histValueCell(h);
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', QalcCore.history.kindText(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -17547,18 +17546,15 @@
   // ((2.4.0, R06, ChatGPT's review of 2.3.1) and "stale": the line says that its answer may be out of date, or that it was not worked out again. Read back it had no such word: 3, of #1 + 1
   // with #1 edited to 4, was a good answer. (A word of this column that a version does not know is passed over by it, 2.1 to 2.3; a sign in the context column would have the file refused.)
   // The words of the note are made again in the language of now; the reason of the one not worked out again is not in the file
-  const histStale = (h) => (h.msgs || []).some((m) => m && (m.stale || m.notAgain));
   // ((2.4.0) and "own:a:b", the names in it that the user had defined: read back without the line of a := 5, a × b worked out again was "2 a", two ares, on a phone that has no a
-  const histOwn = (h) => { const l = [...new Set(((h.uses && h.uses.own) || []).concat(h.own || []))].filter((x) => /^[\p{L}\p{N}_]+$/u.test(x)).sort(); return l.length ? 'own:' + l.join(':') : ''; }; // regex-ok: the letters of a name
-  const histKindCell = (h) => (h.tool ? (h.noans && histValueCell(h) ? (h.approx ? (Array.isArray(h.near) ? 'noans about' : 'noans near') : 'noans') : '') : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : '', histStale(h) ? 'stale' : '', histOwn(h)].filter(Boolean).join(' '));
+  // ((2.6.0) the words are written and read in one place: QalcCore.history.kindText and readKind)
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
   // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
   // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''. ((2.2.1, A1) also what the lines of a file and of
   // the history are compared by, histSameLine)
-  const TOOL_VALUE = /^\d{1,15}$/; // ((NG-735) the number of a tool's line: 1 (true), |A| = 3)
-  const histValueCell = (h) => (h.tool ? ((h.noans ? Bridge.TOOL_NUM : TOOL_VALUE).test(h.input) ? h.input : '') : typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
+  const histValueCell = (h) => (h.tool ? QalcCore.history.toolValue(h) : typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
   function histSolFits(t, res) {
@@ -17694,7 +17690,7 @@
   // ((2.2.1, stage 4, K6) the line of the file and the line there: one judgement in the core (QalcCore.history.sameRow: the answer, a value kept
   // from a tool, the value #n takes (A1), the memo (A2), the angle (QRF-54), ans (B-10 A02)); the page gives what it shows of the line there.
   // ★ only on the file's line is put on the line there when the file is added (readHistoryFile); ★ only on the line there stays
-  const histSameLine = (x, h, snapshot, present) => QalcCore.history.sameRow(x, h, { answer: histAnswerKey(x), value: h.fileVal ? histValueCell(x) : '',
+  const histSameLine = (x, h, snapshot, present) => QalcCore.history.sameRow(x, h, { answer: histAnswerKey(x), value: histValueCell(x),
     ans: snapshot ? [Array.isArray(x.ansAt) ? mapSnapshot(x.ansAt, present) : null, snapshot] : null });
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
@@ -17710,7 +17706,7 @@
       delete h.old;
       if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
       delete h.contextKnown;
-      delete h.kindKnown; // ((B-10 R6-03) only for the comparison
+      delete h.fileKind; // ((B-10 R6-03) only for the comparison
       delete h.fileVal; // ((2.2.1, A1) the same
     }
   }
@@ -17749,6 +17745,15 @@
     }
     const unguard =(c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
+    // what a line of a tool and a calculation have alike: ★, the memo and the number in the file (M3; 9 digits: B-10 A05)
+    const rest = (h, r) => {
+      if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+      const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+      if (note) h.note = note;
+      const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
+      if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old;
+      lines.push(h);
+    };
     let bad = 0;
     const now = clock.now();
     for (let i = 1; i < rows.length; i++) {
@@ -17761,15 +17766,11 @@
         if (!ans || ans.length > 4000) { bad++; continue; }
         const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
         const num = col.value >= 0 ? unguard(String(r[col.value] || '')).trim() : ''; // (−9, written so that a spreadsheet does not read a formula)
-        const kind = col.kind >= 0 ? String(r[col.kind] || '').trim() : '';
-        if (/^noans(?: near| about)?$/.test(kind) && Bridge.TOOL_NUM.test(num)) { h.input = h.fileVal = num; h.noans = true; if (/near|about/.test(kind)) h.approx = true; if (/about/.test(kind)) h.near = [num]; } // ((2.5.0, T-3) kept with a button
-        else if (TOOL_VALUE.test(num)) h.input = h.fileVal = num; // ((NG-735) fileVal: two lines that show the same with other values are two lines, histSameLine)
-        if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
-        const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
-        if (note) h.note = note;
-        const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
-        if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old;
-        lines.push(h);
+        if (col.kind >= 0) h.fileKind = String(r[col.kind] || '');
+        const kind = QalcCore.history.readKind(h.fileKind); // ((2.5.0, T-3) kept with a button
+        if (kind.noans) h.noans = true;
+        if (QalcCore.history.toolValue(Object.assign({}, h, { input: num }))) { h.input = h.fileVal = num; if (kind.noans && kind.approx) h.approx = true; if (kind.noans && kind.about) h.near = [num]; } else delete h.noans; // ((NG-735) fileVal: two lines that show the same with other values are two lines, histSameLine)
+        rest(h, r);
         continue;
       }
       const expr = histExprFromFile(unguard(r[col.expr]), comma);
@@ -17796,18 +17797,18 @@
       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
       if (col.kind >= 0) {
-        h.kindKnown = true;
-        const kinds = String(r[col.kind] || '').trim().split(/\s+/);
-        if (kinds.indexOf('noans') >= 0 || kinds.indexOf('formula') >= 0) h.noans = true;
-        if (h.noans && kinds.indexOf('ans') >= 0) h.isans = true; // ((2.3.0, NG-904) = of "Convert"
+        h.fileKind = String(r[col.kind] || '');
+        const kind = QalcCore.history.readKind(h.fileKind);
+        if (kind.noans) h.noans = true;
+        if (kind.isans) h.isans = true; // ((2.3.0, NG-904) = of "Convert"
         // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
-        if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
+        if (kind.formula && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
-        if (kinds.indexOf('cmp') >= 0) h.cmp = true;
-        if (kinds.indexOf('cut') >= 0) h.cut = true; // ((2.2.1, A6)
-        if (kinds.indexOf('stale') >= 0) h.msgs = [staleNote()]; // ((R06)
-        const own = kinds.find((x) => /^own:/.test(x)); if (own) h.own = own.slice(4).split(':').slice(0, 200);
-        if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
+        if (kind.cmp) h.cmp = true;
+        if (kind.cut) h.cut = true; // ((2.2.1, A6)
+        if (kind.stale) h.msgs = [staleNote()]; // ((R06)
+        if (kind.own) h.own = kind.own;
+        if (kind.shownHow) h.shownHow = kind.shownHow; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
       const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow) || (!!h.noans && !h.formula && keptValueOk({ input: val, result: res, shownHow: h.shownHow })));
@@ -17815,12 +17816,7 @@
       if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
       if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histline ' + (i + 1) };
       if (col.context >= 0) h.contextKnown = true;
-      if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
-      const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
-      if (note) h.note = note;
-      const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
-      if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3; 9 digits: B-10 A05)
-      lines.push(h);
+      rest(h, r);
     }
     return lines.length ? { lines, bad, numbered: col.no >= 0, form21: col.kind >= 0 } : { error: 'empty' };
   }
@@ -17846,8 +17842,9 @@
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),
     no: (h) => h.n || h.old || 0,
+    kind: (h) => QalcCore.history.heldKind(h),
     value: (h) => (h.tool ? histValueCell(h) : h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
-    context: (h) => csvContext(h) + (histStale(h) ? '|stale' : '') + '|' + (h.tool ? '' : histOwn(h)) // ((R06) lost, it is said before the file is written
+    context: (h) => csvContext(h) + (QalcCore.history.isStale(h) ? '|stale' : '') + '|' + (h.tool ? '' : QalcCore.history.ownWord(h)) // ((R06) lost, it is said before the file is written
   });
   const histCsvKey = (h) => JSON.stringify(QalcCore.history.FILE_KEY.map((c) => KEY_CELL[c](h)).concat([QalcCore.history.lossOf(h)]));
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)

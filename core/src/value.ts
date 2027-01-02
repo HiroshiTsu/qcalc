@@ -10,7 +10,8 @@ import { lastForm, lastPlain, perForm } from './answer.ts';
 import { unsure } from './asks.ts';
 import { asShown } from './pairs.ts';
 import { ansIn, fromAnswer } from './lex.ts';
-import { unitsKept } from './vars.ts';
+import { longOf, unitsKept } from './vars.ts';
+import { givenNames } from './symbols.ts';
 import { bare, bareIn, ends, longIn, nearIn, padSure, spanOf, spreadOf } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
@@ -106,9 +107,31 @@ export const isTurned = (h: Row): boolean => insertText(h) !== asKept(h);
 export function insertText(h: Row): string | null { const t = asKept(h); return t && forUnit(t, h).replace(/(?<![\p{L}\p{N}_])AWG (\d[\d.]*(?:E[−+-]?\d+)?)/gu, '$1 (AWG)'); }
 /** A text of line h (its exact form) for the unit of now. */
 export const forUnit = (t: string, h: Row): string => (t.includes('arc') ? turned(t, String(h.angle || ''), unitNow()) : t);
+
+// ---- the number of an answer of a tool, kept with a button (2.5.0, T-3): its number and its unit apart (2.6.0, refactor/history-260). Until then the two went on as one text, which was read again with the names
+// of the user's: with byte := 5 the 10584000 byte of #1 were 10584000 × 5 (ChatGPT 12-30, R03), and so they were with GiB := 5, or with byte and bytes both given
+const TOOL_DEC = '-?\\d{1,2000}(?:\\.\\d{1,2000})?(?:E-?\\d{1,5})?';
+const TOOL_NUM = new RegExp('^(?:(' + TOOL_DEC + '(?:/\\d{1,2000})?)|(' + TOOL_DEC + '|\\(-?\\d{1,2000}/\\d{1,2000}\\)) (byte|[kMGTPE]i?B|bit|s|ms|µs|ns|min|h))$');
+/** The number and the unit ('' : none) of a tool's answer, as it is kept, written in a history file and read back; null when a text is not one: a decimal or a fraction, and a unit of the computer. */
+export function toolNumber(t: unknown): { readonly num: string; readonly unit: string } | null {
+  const m = typeof t === 'string' ? TOOL_NUM.exec(t) : null;
+  return m && { num: m[1] || m[2]!, unit: m[3] || '' };
+}
+const BINARY: Readonly<Record<string, string>> = { k: 'kibi', M: 'mebi', G: 'gibi', T: 'tebi', P: 'pebi', E: 'exbi' };
+/** An amount of a tool as one term that is read as that unit whatever names the user has; null when every name of the unit is the user's (byte, bytes and octet: said that it cannot be used, not another number). */
+function amountText(num: string, unit: string): string | null {
+  const two = /^(.)iB$/.exec(unit), short = two && two[1] === 'k' ? 'KiB' : unit, long = two ? BINARY[two[1]!] + 'byte' : unit === 'byte' || unit === 'bit' ? unit : longOf(unit); // (kiB, as the tools write it, is no unit of the engine: #n × 2 was refused)
+  if (givenNames()[Symbol.iterator]().next().done) return '(' + num + ' ' + short + ')';
+  for (const u of new Set([short, long, long + 's'])) for (const by of [' ', ' × ']) { // (×: (1/3) seconds with s and second given is read as second·s, and (1/3) × seconds as the unit)
+    const t = '(' + num + by + u + ')', tree = parse(t), e = tree.k === 'refused' || tree.k === 'other' ? '' : forEngineText(tree);
+    if (typeof e === 'string' && new RegExp('[*(]' + u + '\\)*$').test(e)) return t;
+  }
+  return null;
+}
 function asKept(h: Row): string | null {
   if (h.big || h.cut || (h.tool && typeof h.input !== 'string')) return null; // ((2.0.0) a line of a tool of IT: its answer is text; (NG-735) or a number beside it, 1 (true))
   if (typeof h.input === 'string' && /[=<>≤≥≠] ?[^=]* (?:and|or) .*[=<>≤≥≠]/.test(h.input)) return null; // (x = 1 and y = 6: no one value; #n × 3 was 3(x = 1 and y = 6); x = 0 or 2^x × x² = 1: it was 3(x = 1), NG-171)
+  const tool = h.tool ? toolNumber(h.input) : null; if (tool && tool.unit) return amountText(tool.num, tool.unit);
   // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
   // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
   if (wideDec(h)) return bare(String(h.input)); // ((2.2.1, NG-97) without the zeros kept for its width
@@ -255,6 +278,7 @@ function partsOf(h: Row): readonly string[] {
   const one = wideDec(h) || (h.input ? '' : approxDecimal(insertText(h), true));
   if (one) { const told = Array.isArray(h.near) && h.near.length === 1 ? h.near[0] : ''; return [isNear(told) && decOf(told) === one ? told : one]; }
   if (typeof h.input !== 'string') return [];
+  const tool = h.tool ? toolNumber(h.input) : null; if (tool && Array.isArray(h.near)) return [tool.num].filter(isNear); // (an estimate: the line has its whole value there, "3 byte", which is no decimal, and was exact)
   return Array.isArray(h.near) ? h.near.filter(isNear) : longIn(h.input, String(h.expr || ''), digitsOf(h) || 15);
 }
 /** The value of a line of the history, of any version; null when it gives none. A line too long to keep: the decimal it shows. */
