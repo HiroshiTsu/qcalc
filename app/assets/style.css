@@ -718,7 +718,9 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .band[hidden] { display: none; }
 .band > :first-child { flex: 1 1 auto; min-width: 0; margin-left: 0; margin-right: 0; }
 .band-all { flex: 0 0 auto; min-height: 48px; padding: 0 4px 0 8px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; max-width: 40%; }
+.band:not(.band-open) > .band-all { width: min-content; max-width: none; word-break: keep-all; line-height: 1.2; text-align: center; } /* (in two lines, as narrow as its longest word: what stood in the row before it came stays in sight, Area of the converter at 360 px) */
 .band-all[hidden] { display: none; }
+.conv-kinds-band:not(.band-open) > .conv-kinds { gap: 6px; } .conv-kinds-band:not(.band-open) > .conv-kinds > * { padding-left: 11px; padding-right: 11px; }
 .band.band-open { flex-direction: column; align-items: stretch; gap: 0; }
 .band.band-open > :first-child { flex-wrap: wrap; overflow-x: hidden; max-height: 46vh; overflow-y: auto; }
 .band.band-open > .band-all { align-self: flex-end; border-left: 0; max-width: none; }
