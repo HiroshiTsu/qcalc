@@ -1,6 +1,7 @@
 // Italian texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-it.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["it"] = () => ({
+    "t.rows-like-a-b-5-are-read-as.aa01ee": "Le righe come “A B 5” sono lette come archi senza direzione (A → B 5 ne ha una)",
     "t.the-numbers-in-the-file-are.1d2404": "I numeri del file sono letti come {0} (senza conversione)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.braces.25c132": "Parentesi graffe",

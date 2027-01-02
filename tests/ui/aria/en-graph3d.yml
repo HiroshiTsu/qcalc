@@ -62,5 +62,5 @@
     - button "Twisted plane"
     - button "Pyramid"
     - button "Rings"
-  - 'button "Samples (tap one to draw it): Show all"': Show all ▾
+  - button "Show all – Samples": Show all ▾
   - text: Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).

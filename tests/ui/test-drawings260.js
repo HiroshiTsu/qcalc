@@ -2,6 +2,7 @@
 //   DW01 none is drawn smaller than 85 % (DIA_LEAST of it.js); what is wider than the room can be moved sideways, and is moved by a finger
 //   DW02 no name in a drawing ends with …: long names are written in full
 //   DW03 + − ⤢ of a wide diagram: larger about the middle of what is seen, back, the whole of it
+//   DW04 a diagram is seen in one size from the first frame on (it was drawn for a guessed width, with − and + for a moment, and up to four times in 50 ms)
 // Usage: [LANGS=ja,en] [W=360] [TOOLS=pert,auto] node test-drawings260.js <url>
 const ARGS = require('../lib/testrun.cjs'), fs = require('fs'), path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
@@ -53,6 +54,21 @@ const LONG = {
     const big = await tap(1), back = await tap(0), whole = await tap(2);
     check('DW03', 'a diagram wider than the room: moved by a finger; + − ⤢', a.over > 20 && a.z === '85%' && a.role === 'group' && b.left > 20 && big.vw < a.vw && Math.abs(mid(big) - mid(b)) < 12 && back.z === '85%' && Math.abs(mid(back) - mid(b)) < 12 && whole.over <= 1 && whole.vw === whole.all && whole.sw <= whole.w + 1, { a, b, big, back, whole });
     await c.close();
+  }
+  if (!process.env.TOOLS) {
+    const more = [];
+    for (const o of [{ lang: 'id' }, { lang: 'en', big: true }]) {
+      const H = await open(br, BASE, C, Object.assign({ w: 360, h: 780, pro: true }, o)), p = H.page; await p.evaluate(() => window.QalcLearn.it('regex')); await p.waitForSelector('.panel.open .it-look'); await sleep(300);
+      await p.locator('.panel.open .it-multi').first().fill(''); await sleep(350); await p.locator('.panel.open .it-look').first().click(); await p.waitForSelector('.panel.open .rxm-ways'); await sleep(450);
+      await p.evaluate(() => { window.__s = []; (function f() { const z = Array.from(document.querySelectorAll('.panel.open .it-rxb .it-rrbox')).find((x) => x.getClientRects().length), v = z && z.querySelector('svg'); if (v) { const t = Math.round(v.getBoundingClientRect().width) + (z.querySelector('.it-zoom').hidden ? '' : ' with − +'); if (window.__s[window.__s.length - 1] !== t) window.__s.push(t); } requestAnimationFrame(f); })(); });
+      for (let j = 0; j < 10; j++) {
+        if (!await p.locator('.panel.open .rxm-ways[data-way="smp"]').count()) { await p.locator('.panel.open .rxm-way[data-k="smp"]').first().click(); await sleep(450); }
+        await p.evaluate(() => { window.__s.length = 0; }); await sleep(40); const was = await p.evaluate(() => window.__s[0]);
+        await p.locator('.panel.open .rxb-samples .it-ex-b').nth(j).click(); await sleep(500); const seen = (await p.evaluate(() => window.__s)).filter((x, i) => i || x !== was); if (seen.length > 1 || !seen.length && !was) more.push([o.lang, j, seen]);
+      }
+      await H.ctx.close();
+    }
+    check('DW04', 'the ten samples of "Build" one after another: each diagram seen in one size only', !more.length, more);
   }
   check('DW--', `no page errors; ${drawn} drawings seen`, !C.errors.length && drawn > 0, C.errors);
   await br.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);

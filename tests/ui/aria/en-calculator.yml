@@ -21,7 +21,7 @@
   - button "thousand"
   - button "million"
   - button "billion"
-  - button "Degrees": °
+  - button "degrees": °
 - button "Undo"
 - button "View in full": ⤢
 - textbox "Enter an expression": 2+3×4

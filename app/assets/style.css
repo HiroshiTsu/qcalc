@@ -488,10 +488,10 @@ html:not(.km-easy, .km-conv) body:not(.kbd) .fold-narrow .kb-fold > svg:first-ch
 .ptab-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ((2.2.0, fix/tabs-crowded) a name that would be cut: the tabs of words show the signs of their pages (0085 fitKeyTabs) */
 .ptab-s { display: none; }
-#pages.tabs-signs .ptab:has(.ptab-s) .ptab-t { display: none; }
-#pages.tabs-signs .ptab-s { display: block; white-space: nowrap; font-size: 15px; }
-#pages.tabs-tight { gap: 1px; grid-auto-columns: minmax(0, 1fr); } /* (six tabs at 320 px: the tabs share the room, little inside them) */
-.pages-row #pages.tabs-tight.tabs-signs .ptab { padding: 0 1px; }
+.pages.tabs-signs .ptab:has(.ptab-s) .ptab-t { display: none; }
+.pages.tabs-signs .ptab-s { display: block; white-space: nowrap; font-size: 15px; }
+#pages.tabs-tight, .fieldpad .pages.tabs-tight { gap: 1px; grid-auto-columns: minmax(0, 1fr); } /* (six tabs at 320 px: the tabs share the room, little inside them) */
+.pages-row .pages.tabs-tight.tabs-signs .ptab { padding: 0 1px; }
 #pages.tabs-tight .ptab#tab-sym .ptab-t { letter-spacing: -.5px; font-size: 11.5px; } /* ((2.2.1, UI-06) "≦∈α" whole at 320 px, not "≦…") */
 /* ((1.22.0, 6) with the fifth tab (Bits) a little less room inside the tabs: "Funktionen" lacked 1 px at 360 px and ended in "…") */
 .pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
@@ -518,7 +518,7 @@ html #keypad.folded .pages-row.pages-row { display: none; }
 html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC-8) whole at 360 px with the text at 200 % too: "Saisissez une expressi") */
 .grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr)); /* (2.6.0: as wide as each other, also with "Zeichnen" on the last one: 83 px and 59 for the figures) */
   gap: 6px;
 }
 .key {
@@ -601,7 +601,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
 .fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
-.fieldpad.fp-num .grid { grid-template-columns: repeat(4, 1fr); }
+.fieldpad.fp-num .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fieldpad .fp-more .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 6px; white-space: nowrap; } /* (D-274: cm, mm, kg/m³ with large letters) */
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
@@ -687,7 +687,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .pin-name { flex: 0 0 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
 .pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
-.panel.has-pin .panel-body { padding-bottom: 80px; }
+.panel.has-pin .panel-body { padding-bottom: calc(var(--pin-h, 56px) + 24px); }
 .panel-body {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -732,6 +732,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .samples-band.band-open > .samples { max-height: 60vh; justify-content: center; }
 .cats button {
   flex: 0 0 auto;
+  min-width: 48px;
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 16px;
@@ -1104,6 +1105,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 }
 .toast.long { font-size: 13px; padding: 7px 12px; line-height: 1.25; }
 .toast.show { opacity: 1; }
+.toast.wait { top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } /* ((2.6.0) "Calculating… Stop" stays as long as the work: over the bar it covered ⋯ and the name of the screen) */
 .toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 2px 4px 2px 14px; }
 .toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {
@@ -1857,7 +1859,7 @@ body.hselect .h-no { pointer-events: none; }
 .setting-link .chev, .digits-link .chev { font-size: 22px; color: var(--muted); padding: 0 6px; }
 .geo-chip.geo-more { justify-content: center; color: var(--accent); font-weight: 600; min-height: 44px; }
 /* the switch of the area tool: Area or Length (1.12.0, BG05) */
-.area-mode-row { margin-top: 2px; }
+.area-mode-row, .plot-range:has(> .seg.mini) { margin: 10px 0 16px; } /* (the chips of the crossing points above are felt 10 px below themselves, the answer below 16 px above itself) */
 .seg.mini.area-modes { display: inline-flex; }
 .seg.mini.area-modes button { min-width: 96px; min-height: 48px; }
 .area-out[hidden] { display: none; }
@@ -3360,7 +3362,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 
 /* ((1.22.0, 6) the programmer's page: six keys in a row, a little lower, and the band above them with the answer in 16, 10, 8 and
    2 and the chips of the base typed, the width and the sign) */
-.grid.prog-grid { grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.grid.prog-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .grid.prog-grid .key { height: 48px; }
 .grid.prog-grid .key.op { font-size: 22px; }
 .grid.prog-grid .key.sm { font-size: 13px; font-weight: 700; letter-spacing: .3px; }
@@ -3676,6 +3678,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 /* ((2.0.0, group 3) the frame of the tools of modes; item 12: the bits of IEEE 754 in colours */
 .it-pickrow { flex-wrap: wrap; }
 .it-picks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.it-tool > .it-ex:has(> .it-look), .it-tool > div > .it-signs:last-child { margin-bottom: 12px; } /* ((2.6.0) the row after them is in a box of its own: 48 px to tap as the others) */
 .it-modes { margin-bottom: 12px; }
 .panel-body :is(.it-signs, .it-ex, .it-abar) + :is(.it-signs, .it-ex, .it-abar) { margin-top: 12px; } /* ((2.2.1, UI-01) two rows of chips one after the other: as far apart as two lines of one) */
 .it-mode-pick { flex: none; min-height: 48px; margin: 4px 0 10px; font-weight: 600; } /* ((2.2.1, C) the calculations of a tool with seven or more */
@@ -4180,7 +4183,7 @@ body.typing-next #history .h-steps { display: none; }
 #sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 html:is(.km-easy, .km-conv) .toolbar { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
 html.km-conv .memrow { display: none; }
-.grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid.easy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }
 .easy-grid .key.fn { background: var(--key-num); }
 html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .easy-grid .khint { display: none; } /* (a calculator of QCalc Pro: no small letters over these keys, and no room for them) */
@@ -4318,7 +4321,7 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry:not(.natural, .kept):has(#expr:placeholder-shown) > .preview:empty { display: none; }
 .entry:not(.natural):has(#expr:placeholder-shown) > .parsed-row, .entry.kept > .parsed-row { min-height: 0; }
 .entry:not(.natural, .textbook, .kept) #expr:placeholder-shown { padding-top: 8px; }
-.entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
+.entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: auto; margin-top: 9px; } /* (from where the field begins: with the row of qc-offers.js over it, Undo lay on ⌊x⌋) */
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
 /* ((2.6.0, fix/screens-it-260, no. 04) a box that goes sideways says so: the line over it (page/app/0145-sideways-mark.js); its soft edge is that of the long answers */
@@ -4333,11 +4336,12 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .it-fold + :is(.it-tw, .tbl-wrap, .side-line) { margin-top: 10px; }
 
 /* (2.6.0, D-276) the row over the field (qc-offers.js) and its page of units. The row is the first thing in the place of the expression: the history gives it its room, no key and no field moves */
-.offers { display: flex; gap: 6px; margin: -6px -14px 6px; padding: 5px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.offers { display: flex; align-items: center; gap: 6px; margin: -6px -14px 6px; padding: 6px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .offers[hidden] { display: none; }
+.offers:not([hidden]) ~ .parsed-row .undo::before { top: -8px; bottom: -12px; } /* (the row above has its own 48 px: Undo is felt further down instead, over the field) */
 .offers::-webkit-scrollbar { display: none; }
 .offer { position: relative; flex: 0 0 auto; display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 48px; min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); color: var(--accent); font-size: calc(15px * min(var(--fs, 1), 1.35)); white-space: nowrap; }
-.offer::before { content: ""; position: absolute; inset: -5px -3px; } /* (48 px to touch) */
+.offer::before { content: ""; position: absolute; inset: -7px -3px; } /* (48 px to touch) */
 .offer b { font-weight: 600; } .offer small { color: var(--muted); font-size: .8em; }
 .offer.pressed { background: var(--accent-soft, var(--surface-2)); }
 .offer:disabled { opacity: .45; }
@@ -4477,7 +4481,7 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 .rxm-qb.ask { border-color: #f57c00; }
 .rxm-qt { margin: 4px 0 2px; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .rxm-qs + .rxm-qs { margin-top: 12px; }
-.rxm-ns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); gap: 6px 10px; margin: 6px 0 10px; }
+.rxm-ns { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 6px 0 10px; } .rxm-ns > * { flex: 1 1 8.5em; max-width: 100%; } .rxm-ns .it-in { width: 100%; min-width: 0; }
 .rxm-nl { overflow-wrap: anywhere; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .rxm-nl .it-in { flex: 0 0 auto; min-height: 48px; }
 .rxm-also { margin: 10px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }

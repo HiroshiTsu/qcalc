@@ -367,7 +367,7 @@
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
-    t.classList.toggle('with-action', !!action);
+    t.classList.toggle('with-action', !!action); t.classList.remove('wait');
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
     placeToast();
     t.classList.add('show'); toastAt = clock.now();
@@ -2907,7 +2907,7 @@
   const offersWords = () => { const say = (face, more) => ({ face, say: more || face, note: '' }), two = KEY_NAMES['x²']; return {
     row: tr('t.buttons-for-what-is-being.9d7a83', 'Buttons for what is being typed', '打っている式に合わせたボタン'), back: tr('t.back-to-the-digits.712b87', 'Back to the digits', '数のキーに戻る'), other: tr('t.other-units.65a0e8', 'Other units', 'ほかの単位'),
     units: say(tr('t.unit.390b13', 'Unit…', '単位…'), tr('t.choose-a-unit.57dcff', 'Choose a unit', '単位を選ぶ')), solve: say(tr('t.solve.67b772', 'Solve', '解く')), graph: say(tr('t.graph.9a7405', 'Graph', 'グラフ')), factor: say(tr('t.factorize.e2f2cd', 'Factorize', '因数分解')), more: say(tr('t.one-more-equation.28db77', 'One more equation', 'もう 1 つの式')),
-    deg: { say: tr('t.degrees.f36756', 'Degrees', '度'), note: '' }, eq: { face: '=', say: tr('t.equals-sign-of-an-equation.4c47c3', 'Equals sign of an equation', '方程式の等号'), note: tr('t.equation.eba01c', 'equation', '方程式') }, p2: { say: two, note: two }, p3: { say: tr('t.third-power.40059e', 'Third power', '3 乗'), note: tr('t.third-power.40059e', 'Third power', '3 乗') }, 'p-1': { say: KEY_NAMES['x⁻¹'], note: KEY_NAMES['x⁻¹'] }, 'p1/2': { say: KEY_NAMES['√'], note: '' }, sq: { say: two, note: '' },
+    eq: { face: '=', say: tr('t.equals-sign-of-an-equation.4c47c3', 'Equals sign of an equation', '方程式の等号'), note: tr('t.equation.eba01c', 'equation', '方程式') }, p2: { say: two, note: two }, p3: { say: tr('t.third-power.40059e', 'Third power', '3 乗'), note: tr('t.third-power.40059e', 'Third power', '3 乗') }, 'p-1': { say: KEY_NAMES['x⁻¹'], note: KEY_NAMES['x⁻¹'] }, 'p1/2': { say: KEY_NAMES['√'], note: '' }, sq: { say: two, note: '' },
     ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round-to-a-whole-number.0c4c40', 'Round to a whole number', '四捨五入'), note: JA ? '四捨五入' : '' },
     groups: { length: tr('t.length.3bade3', 'Length', '長さ'), mass: tr('t.weight.69c0b8', 'Weight', '重さ'), time: tr('t.time.6c82e6', 'Time', '時間'), area: tr('t.area.2745de', 'Area', '面積'), volume: tr('t.volume.3b18e8', 'Volume', '体積'), speed: tr('t.speed.2d2cb0', 'Speed', '速さ'), data: tr('t.data.e5e429', 'Data', 'データ'), electric: tr('t.electricity.925cf7', 'Electricity', '電気') } }; };
   const POWER = { p2: ['2', '2'], p3: ['3', '3'], 'p-1': ['−1', '-1'], 'p1/2': ['1/2', '\\frac12'] };
@@ -3466,9 +3466,10 @@
   // the signs of their pages, as 123 and ≦∈α do: f(x), ∫, ▦ (the names for screen readers, aria-label, stay the full names; Japanese,
   // Korean and Chinese names fit and stay). Measured again when the tabs are made again (the language, Bits turned on) or their room
   // changes (a phone turned, the ⌨ of large text, a window made wider). DOM only: no name of another part (parts.mjs cross).
-  const TAB_SIGNS = Object.freeze({ 'tab-fn': 'f(x)', 'tab-calc': '∫', 'tab-mat': '▦' });
-  function fitKeyTabs() {
-    const tabs = document.getElementById('pages');
+  // ((2.6.0) pad: the tabs over the keys of a tool and a graph too (qc-keys.js): "Funktio…" at 360 px, "Fun…" and "Ana…" at 320)
+  const TAB_SIGNS = Object.freeze({ fn: 'f(x)', calc: '∫', mat: '▦' });
+  function fitKeyTabs(pad) {
+    const tabs = pad || document.getElementById('pages');
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
@@ -3480,7 +3481,7 @@
     if (row) row.classList.add('fold-narrow');
     if (!cutNow()) return;
     for (const id of Object.keys(TAB_SIGNS)) {
-      const b = document.getElementById(id);
+      const b = tabs.querySelector('#tab-' + id + ', [data-page="' + id + '"]');
       if (!b || b.querySelector('.ptab-s')) continue;
       const s = document.createElement('span');
       s.className = 'ptab-s'; s.textContent = TAB_SIGNS[id]; s.setAttribute('aria-hidden', 'true');
@@ -3491,6 +3492,7 @@
     // 42 px each, 45 to touch with their ::before)
     if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tabs-tight');
   }
+  QC.give.tabs = fitKeyTabs;
   (() => {
     const tabs = document.getElementById('pages');
     if (!tabs) return;
@@ -6703,7 +6705,7 @@
     words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
     wait(stop) {
       const t = $('#toast'), on = t.classList.contains('show'), own = on && t.firstChild && t.firstChild.nodeValue === STOP.words;
-      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); }
+      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); t.classList.add('wait'); } // (wait: below, for it stays as long as the work, and the bar above has the keys of the screen)
     },
     say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
   previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });
@@ -9711,7 +9713,7 @@
     return [];
   }
   function percentStep(h) {
-    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
     const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
     return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }
@@ -13159,8 +13161,7 @@
       let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
       if (row) {
         const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom;
-        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for,
-        // when a low screen was high again)
+        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for, when a low screen was high again)
         const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
         if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
         else dir = r.top >= bottom ? '↓' : '↑';
@@ -13176,13 +13177,15 @@
         }
         target = row;
       }
-      if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
+      const atEnd = p.body.scrollTop > 0 && p.body.scrollHeight - p.body.clientHeight - p.body.scrollTop < 4; // ((2.6.0, L60) what is scrolled to its end stays there when the line comes and makes its room (as high as it is): it lay over the last words until one scrolled again)
+      const comes = pin.hidden === !!row; if (comes) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;
         const [n, v, d] = Array.from(pin.children); n.style.maxWidth = '';
         if (n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
       }
+      if (row && (comes || pin._h !== pin.offsetHeight)) { pin._h = pin.offsetHeight; p.node.style.setProperty('--pin-h', pin._h + 'px'); if (atEnd) p.body.scrollTop = p.body.scrollHeight; }
     };
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
@@ -21174,7 +21177,7 @@
       row.append(b);
       try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const of = cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）'), wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: of }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる')], of));
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる'), row.getAttribute('aria-label')]));
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }
@@ -30743,7 +30746,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!gen.current(my)) return;
         if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
-        for (const row of rows) { const t = (r && r.reads && r.reads[row._f.k]) || '', s = row.querySelector('.tool-read'); if (s) s.textContent = t; else if (t) row.append(el('small', { class: 'tool-read', text: t })); } // (SCREENS 03: what a box without a unit is taken for)
+        const reads = Object.assign({}, spec.reads ? spec.reads(values()) : null, r && r.reads);
+        for (const row of rows) { const t = reads[row._f.k] || '', s = row.querySelector('.tool-read'); if (s) s.textContent = t; else if (t) row.append(el('small', { class: 'tool-read', text: t })); } // (SCREENS 03: what a box without a unit is taken for)
         stale(false);
         for (const x of Object.values(inputs)) { x.removeAttribute('aria-invalid'); if (x._mark) x._mark(0); } // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
@@ -32017,6 +32021,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const TODAY_WORDS = ['today', 'heute', 'hoy', "aujourd'hui", 'oggi', 'hari ini', 'hoje', '오늘', '今日', '今天'];
   const isToday = (t) => { const k = (s) => String(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim(); return TODAY_WORDS.concat([tr('t.today.2dd2be', 'today', '今日')]).some((w) => k(w) === k(t)); };
   // a date typed: 2026-11-19, 2026/11/19, 2026.11.19, 19.11.2026, today; in Japanese also 令和8年11月19日, R8.11.19
+  // ((2.6.0, L75, the owner's decision of 2027-01-02) 1/6, 1月6日: the 6th of January of this year, where the month is written first and in one way only: in Japanese, Korean and Chinese. In
+  // the other languages 1/6 is that day or the 1st of June, and is not read. What it was read as is said beside the box (readAs)
+  /** @param {any} t @returns {number[] | null} */
+  function noYear(t) {
+    const m = /^(?:ja|ko|zh)/.test(LANG) ? /^(\d{1,2})\s*(?:[/-]|[月월])\s*(\d{1,2})\s*[日일]?$/.exec(String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))) : null;
+    return m ? [Number(m[1]), Number(m[2])] : null; // num-ok: count (a month and a day)
+  }
+  /** @param {any} t */
+  const readAs = (t) => { const o = noYear(t) ? parseDate(t) : null; return o && !o.bad ? '→ ' + dateText(o) : ''; };
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
@@ -32024,7 +32037,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
-    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    const short = m ? null : noYear(t); // (L75)
+    if (short) { y = clock.date().getFullYear(); mo = short[0]; d = short[1]; } else if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else {
       const e = t.match(/^(令和|平成|昭和|大正|明治|[RHSTMrhstm])\s*(元|\d{1,2})\s*[年.]\s*(\d{1,2})\s*[月.]\s*(\d{1,2})\s*日?$/);
       if (!e) return null;
@@ -32049,6 +32063,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const today = () => QalcCore.clock.localDay(clock.date()); // ((2.2.1, K10) the day of the phone's own zone, as the core writes it
     const modes = [['after', tr('t.n-days-after.f6b1b5', 'n days later', '○日後')], ['between', tr('t.days-between.866a32', 'Days between', '日数の差')], ['age', tr('t.age.ff9f1f', 'Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('t.dates.842b7b', 'Dates', '日付'), {
+      reads: (v) => ({ d1: v.mode === 'age' ? '' : readAs(v.d1), d2: readAs(v.d2) }),
       chips: [[tr('t.100-days-from-today.db4141', '100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('t.days-to-2027-01-01.2f0e79', 'Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: modes, def: 'after' },
@@ -32058,7 +32073,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ],
       hint: tr('t.dates-as-2026-11-19-or-today.c64791', 'Dates as 2026-11-19 (or "today"). Days between counts the days from the first date to the second; an age is in full years on the second date (today if empty).', '日付は 2026-11-19 か「今日」（日本語では 令和8年11月19日 も）。日数の差は 1 つめから 2 つめまでの日数、年齢は 2 つめの日（空なら今日）の満年齢です。'),
       run: async (v) => {
-        const a = parseDate(v.d1);
+        const a = v.mode === 'age' && noYear(v.d1) ? null : parseDate(v.d1); // (a birthday has its year)
         if (!v.d1) return { msg: tr('t.enter-a-date.64ceee', 'Enter a date', '日付を入れてください') };
         if (!a || a.bad) return { msg: a && a.bad ? tr('t.that-date-is-not-in-that-era.09579e', 'That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('t.write-the-date-as-2026-11-19.8fe7f0', 'Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
@@ -32125,8 +32140,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { msg: trf('t.is-read-two-ways-midnight-or.e469cd', '“{0}” is read two ways: midnight {1} or noon {2}. Which one?', '「{0}」は、深夜 {1} とも正午 {2} とも読めます。どちらですか？', String(v[k]).trim(), hmText(mm), hmText(720 + mm)), bad: k,
       choices: [[trf('t.midnight.c61bee', 'Midnight {0}', '深夜 {0}', hmText(mm)), k, hmText(mm)], [trf('t.noon.ce34da', 'Noon {0}', '正午 {0}', hmText(720 + mm)), k, hmText(720 + mm)]] };
   }
+  // ((2.6.0, L76, the owner's decision of 2027-01-02) a break written 45 is of 45 minutes, and the box says so)
+  /** @param {any} t */
+  const bareMin = (t) => /^\s*[1-9１-９][\d０-９]{0,2}\s*$/.test(t || '');
   function openTimeTool() {
     return simpleTool('time', tr('t.times.4b0f91', 'Times', '時間'), {
+      reads: (v) => (v.mode === 'work' && bareMin(v.brk) ? { brk: '→ ' + trf('t.minutes.24a671', '{0} minutes', '{0} 分', v.brk.trim()) } : {}),
       chips: [[tr('t.worked-9-00-17-30-break-1-00.2304a8', 'Worked 9:00–17:30, break 1:00', '9:00〜17:30・休憩 1:00'), { mode: 'work', t1: '9:00', t2: '17:30', brk: '1:00', wage: '' }], [tr('t.1-45-2-30.588add', '1:45 + 2:30', '1:45 ＋ 2:30'), { mode: 'add', t1: '1:45', t2: '2:30', op: 'plus' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['work', tr('t.hours-worked.dfa740', 'Hours worked', '勤務時間')], ['add', tr('t.h-mm-h-mm.19aadc', 'h:mm ± h:mm', '時:分の足し引き')]], def: 'work' },
@@ -32148,7 +32167,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const r = v.op === 'plus' ? a + b : a - b;
           return { rows: [{ name: tr('t.result.5faa59', 'Result', '結果'), small: trf('t.hours.6c204c', '{0} hours', '{0} 時間', fmtNum(r / 60, 4)), value: hmText(r), expr: `${a} min ${v.op === 'plus' ? '+' : '−'} ${b} min to h` }] };
         }
-        const br = v.brk && !/^\s*[0０]+\s*$/.test(v.brk) ? parseHM(v.brk) : 0; // ((2.4.0, TL-3) no break, written 0)
+        const br = v.brk && !/^\s*[0０]+\s*$/.test(v.brk) ? parseHM(bareMin(v.brk) ? v.brk + '分' : v.brk) : 0; // ((2.4.0, TL-3) no break, written 0)
         if (!isFinite(br)) return { msg: tr('t.write-the-break-as-1-00-or.d1f298', 'Write the break as 1:00 or 45 min', '休憩は 1:00 や 45分 のように書いてください'), bad: 'brk' };
         let w = b - a; if (w < 0) w += 24 * 60;
         w -= br;
@@ -40345,16 +40364,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-phrases.js: in index.html already, on their way)
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-offers.js: in index.html already, on their way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); };
+    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); QC.offers.update(); };
     // (one after the other: each needs those before it; one may have come meanwhile. All there already: useWords was called before start())
-    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases]]);
-    L.words = QalcCore.phrases ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
+    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases], ['qalc-offers.js', () => QalcCore.offers]]);
+    L.words = QalcCore.offers ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
     QC.give.words = () => L.words;
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);

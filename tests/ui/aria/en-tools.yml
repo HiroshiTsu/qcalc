@@ -16,7 +16,7 @@
     - button "Data"
     - button "Study"
     - button "IT and computing"
-  - button "All categories": All categories ▾
+  - button "All categories ▾"
   - heading "Shopping" [level=2]
   - 'button "🏷 Price: discount and tax Tax included or not, a discount (also two), rounding"'
   - button "% Percentages A is what % of B, the change from A to B"

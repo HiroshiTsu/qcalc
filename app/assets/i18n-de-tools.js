@@ -1,6 +1,7 @@
 // German texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-de.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["de"] = () => ({
+    "t.rows-like-a-b-5-are-read-as.aa01ee": "Zeilen wie „A B 5“ gelten als Kanten ohne Richtung (A → B 5 hat eine)",
     "t.the-numbers-in-the-file-are.1d2404": "Die Zahlen der Datei werden als {0} gelesen (nicht umgerechnet)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.braces.25c132": "Geschweifte Klammern",

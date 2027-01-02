@@ -16,7 +16,7 @@
     - button "データ"
     - button "学習"
     - button "IT・情報"
-  - button "全分類": 全分類 ▾
+  - button "全分類 ▾"
   - heading "買い物" [level=2]
   - button "🏷 値段：割引と税 税込・税抜、割引（2 回も）、端数の扱い"
   - button "% 割合 A は B の何 %、増減率"

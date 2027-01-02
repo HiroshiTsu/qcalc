@@ -7,6 +7,8 @@
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TC, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn, engOpts } = H;
+  // (a value that may be worked out, π/2 or √(2), where the box has those keys: D-278)
+  const valIn = (t, what) => { try { return realIn(t, what); } catch (e) { if (!/[π√^/*×(a-z]/i.test(String(t))) throw e; const f = fxParse(t, []); return REAL.need(f({})); } };
   Q._.la = Q._.la || {};
   const S = (x, d) => showN(x, d || 10);
 
@@ -272,7 +274,7 @@
           steps: [TF('t.a-b.128642', 'a·b = {0}', 'a・b = {0}', S(dot)), TF('t.a-b.7a5fb8', '|a| = {0}, |b| = {1}', '|a| = {0}、|b| = {1}', S(na), S(nb)), TF('t.cos.124e3a', 'cos θ = {0} ÷ ({1} × {2}) = {3}', 'cos θ = {0} ÷ ({1} × {2}) = {3}', S(dot), S(na), S(nb), S(c))], answer: 'cos = ' + S(c) };
       } },
     { k: 'root', fx: true, label: T('t.bisection-newton.d911f8', 'Bisection, Newton', '二分法・ニュートン法'),
-      fields: [['f', 'f(x)', 'x^3 - 2x - 5', { keys: 'fx' }], ['m', T('t.method.883069', 'Method', '方法'), 'newton', { pick: [['bis', T('t.bisection.e4e227', 'Bisection', '二分法')], ['newton', T('t.newton.006b8c', 'Newton', 'ニュートン法')]] }], ['a', T('t.a-start-for-newton.e67b65', 'a (start for Newton)', 'a（ニュートン法の初期値）'), '2', { keys: 'value' }], ['b', T('t.b-bisection.d1eff8', 'b (bisection)', 'b（二分法）'), '3', { keys: 'value' }], ['tol', T('t.stop-when-the-change-is.f4ee8b', 'Stop when the change is under', '変化がこれより小さくなったら停止'), '1e-10', { keys: 'value' }]],
+      fields: [['f', 'f(x)', 'x^3 - 2x - 5', { keys: 'fx' }], ['m', T('t.method.883069', 'Method', '方法'), 'newton', { pick: [['bis', T('t.bisection.e4e227', 'Bisection', '二分法')], ['newton', T('t.newton.006b8c', 'Newton', 'ニュートン法')]] }], ['a', T('t.a-start-for-newton.e67b65', 'a (start for Newton)', 'a（ニュートン法の初期値）'), '2', { keys: 'value' }], ['b', T('t.b-bisection.d1eff8', 'b (bisection)', 'b（二分法）'), '3', { keys: 'value' }], ['tol', T('t.stop-when-the-change-is.f4ee8b', 'Stop when the change is under', '変化がこれより小さくなったら停止'), '1e-10', { keys: 'sci' }]],
       ex: [['x³ − 2x − 5', { f: 'x^3 - 2x - 5', a: '2', b: '3' }], ['√2: x² − 2', { f: 'x^2 - 2', a: '1', b: '2' }], ['cos x − x', { f: 'cos(x) - x', a: '0', b: '1' }]],
       hint: T('t.bisection-f-a-and-f-b-of.134225', 'Bisection: f(a) and f(b) of opposite signs; halve the interval keeping the sign change (slow but sure; the error halves each step). Newton: xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ) (fast near the root; f′ by a small difference). The engine gives the root to compare.', '二分法：f(a) と f(b) が異符号；符号が変わる側を残して区間を半分に（遅いが確実、誤差は 1 回で半分）。ニュートン法：xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)（根の近くでとても速い。f′ は小さな差で求める）。比べる根はエンジンで求めます。'),
       input: (v) => v.f + ' (' + v.m + ')',
@@ -281,8 +283,8 @@
         if (!f) return null;
         const g = (x) => f({ x });
         const tol = realIn(v.tol, T('t.tolerance.6d91e0', 'Tolerance', '許容誤差'), { min: 1e-15, max: 1 });
-        const a = realIn(v.a, 'a'), at6 = (x) => S(x, 6).replace(/^≈ /, '');
-        const r = v.m === 'bis' ? REAL.bisect(g, a, realIn(v.b, 'b'), tol) : REAL.newton(g, a, tol);
+        const a = valIn(v.a, 'a'), at6 = (x) => S(x, 6).replace(/^≈ /, '');
+        const r = v.m === 'bis' ? REAL.bisect(g, a, valIn(v.b, 'b'), tol) : REAL.newton(g, a, tol);
         if (r.k === 'same') throw SetErr('t.f-a-and-f-b-need-opposite.186dbe', 'f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(r.fa, 4), S(r.fb, 4));
         if (r.k === 'jump') throw SetErr('t.the-sign-changes-at-x-but-f.5ead70', 'The sign changes at x = {0}, but f(x) is not 0 there (it jumps or goes to infinity): no root was found', 'x = {0} で符号は変わりますが、そこで f(x) は 0 になりません（値が飛ぶか、無限大になります）。根は見つかりませんでした', at6(r.x));
         if (r.k === 'flat') throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', at6(r.x));
@@ -328,7 +330,7 @@
         const fxy = fxParse(v.f, ['x', 'y']);
         if (!fxy) return null;
         const f = (at) => REAL.need(fxy(at), at.x);
-        const x0 = realIn(v.x0, 'x₀'), y0 = realIn(v.y0, 'y₀'), h = realIn(v.h, 'h'), xe = realIn(v.xe, T('t.to-x.2ef081', 'To x', '終わりの x'));
+        const x0 = valIn(v.x0, 'x₀'), y0 = valIn(v.y0, 'y₀'), h = valIn(v.h, 'h'), xe = valIn(v.xe, T('t.to-x.2ef081', 'To x', '終わりの x'));
         if (!(h !== 0) || (xe - x0) / h < 0) throw SetErr('t.h-must-lead-from-x-to-the.0f4ae1', 'h must lead from x₀ to the end', 'h は x₀ から終わりへ向かう値にしてください');
         const N = Math.round((xe - x0) / h);
         // ((2.3.0, NG-745) not one step fits: it answered y(x₀), 0 steps, as if it had gone to the end)
