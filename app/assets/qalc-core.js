@@ -2344,7 +2344,7 @@ return[a,three,few]};
 const[a,three,few]=groups(end),dot=s[a-1]===point&&s[a-2]!==point;
 if(!dot&&a<end&&!three)return-1;
 if(dot&&!few)return-1;
-const whole=dot||(a===end&&s[end-1]===point)?(dot?a-1:end-1):end;
+const whole=dot?a-1:end;
 let[from,ok]=whole===end?[a,true]:groups(whole);
 if(!ok)return-1;
 if(from===whole)return dot&&a<end?whole:-1;
@@ -2364,7 +2364,7 @@ const rowsOf=(_,inside)=>(dec===','?'§':'('+inside.split(';').map((q)=>(hasComm
 for(let k=0;k<20&&/\[[^[\]]*\]/.test(t);k++)t=t.replace(/\[([^[\]]*)\]/g,rowsOf);
 t=t.replace(/\[[\s\S]*$/,'§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu,'§').replace(/#(?:\d+|\?)/g,'§');
 const D=dec===','?',':'\\.',num='(?:\\d+'+(group==='.'?'(?:\\.\\d{3})*':'')+'(?:'+D+'\\d+)*|'+D+'\\d+)';
-for(const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d'+D+')'+num+'(?: +'+num+')+','gu'))){const g=m[0].split(/ +/),at=m.index||0;if(groupedRun(g,0,dec,gd)===g.length)continue;const fr=g.length===2&&/^\d+ \d+$/.test(m[0])? /^ *\/ *\d+/.exec(t.slice(at+m[0].length)):null;if(fr)return{typed:m[0]+fr[0],joined:g.join('')+fr[0].replace(/ /g,''),write:g[0]+' + '+g[1]+fr[0].replace(/ /g,''),frac:true};const all=g.join('').replace(gd,''),p=all.indexOf(dec);const joined=p<0?all:all.slice(0,p+1)+all.slice(p+1).split(dec).join('');const nums=[];for(let i=0;i<g.length&&nums.length<7;){const k=groupedRun(g,i,dec,gd),w=g.slice(i,i+k).join(' ');nums.push(w.length>24?w.slice(0,20)+'…':w);i+=k}return{typed:m[0].length>40?m[0].slice(0,40)+'…':m[0],joined:joined.slice(0,40),write:nums.slice(0,6).join(' × ')+(nums.length>6?' × …':''),frac:false}}
+for(const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d'+D+')'+num+'(?: +'+num+')+','gu'))){const g=m[0].split(/ +/),at=m.index||0;if(groupedRun(g,0,dec,gd)===g.length)continue;const fr=/^\d+ \d+$/.test(m[0])? /^ *\/ *\d+/.exec(t.slice(at+m[0].length)):null;if(fr)return{typed:m[0]+fr[0],joined:g.join('')+fr[0].replace(/ /g,''),write:g[0]+' + '+g[1]+fr[0].replace(/ /g,''),frac:true};const all=g.join('').replace(gd,''),p=all.indexOf(dec);const joined=p<0?all:all.slice(0,p+1)+all.slice(p+1).split(dec).join('');const nums=[];for(let i=0;i<g.length&&nums.length<7;){const k=groupedRun(g,i,dec,gd),w=g.slice(i,i+k).join(' ');nums.push(w.length>24?w.slice(0,20)+'…':w);i+=k}return{typed:m[0].length>40?m[0].slice(0,40)+'…':m[0],joined:joined.slice(0,40),write:nums.slice(0,6).join(' × ')+(nums.length>6?' × …':''),frac:false}}
 return null}
 function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
 let k=i,frac=-1;
