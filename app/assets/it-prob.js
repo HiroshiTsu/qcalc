@@ -126,7 +126,7 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'bayes', label: T('t.bayes.2c67b1', 'Bayes', 'ベイズ'),
-      fields: [['pa', T('t.p-a-before-prior.1c433a', 'P(A): before (prior)', 'P(A)：事前確率'), '0.01', { ph: '0.01, 1%', keys: 'percent' }], ['pba', T('t.p-b-a.f119b9', 'P(B | A)', 'P(B | A)'), '0.9', { keys: 'percent' }], ['pbn', T('t.p-b-not-a.67ae0f', 'P(B | not A)', 'P(B | A でない)'), '0.05', { keys: 'percent' }],
+      fields: [['pa', T('t.p-a-before-prior.1c433a', 'P(A): before (prior)', 'P(A)：事前確率'), '0.01', { ph: '0.01, 1%', keys: 'percent', units: '/' }], ['pba', T('t.p-b-a.f119b9', 'P(B | A)', 'P(B | A)'), '0.9', { keys: 'percent', units: '/' }], ['pbn', T('t.p-b-not-a.67ae0f', 'P(B | not A)', 'P(B | A でない)'), '0.05', { keys: 'percent', units: '/' }],
         ['na', T('t.a-is.7ea87b', 'A is', 'A は'), T('t.ill.e233f0', 'ill', '病気'), { keys: 'words' }], ['nb', T('t.b-is.fb4a22', 'B is', 'B は'), T('t.positive.c4c6c5', 'positive', '陽性'), { keys: 'words' }]],
       ex: [[T('t.a-test-1-ill.41f2d1', 'A test (1% ill)', '検査（1% が病気）'), { pa: '0.01', pba: '0.9', pbn: '0.05', na: T('t.ill.e233f0', 'ill', '病気'), nb: T('t.positive.c4c6c5', 'positive', '陽性') }], [T('t.spam-filter.523d16', 'Spam filter', '迷惑メール'), { pa: '0.4', pba: '0.7', pbn: '0.02', na: T('t.spam.ded982', 'spam', '迷惑'), nb: T('t.free.7cfd4d', '“free”', '「無料」') }],
         [T('t.faulty-machine.404258', 'Faulty machine', '不良の機械'), { pa: '0.3', pba: '0.04', pbn: '0.01', na: T('t.machine-2.56f188', 'machine 2', '機械 2'), nb: T('t.faulty.a10064', 'faulty', '不良') }]],
