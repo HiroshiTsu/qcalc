@@ -11767,7 +11767,7 @@
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
-    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, at: exprEl.selectionStart, steps: QC.steps.take() } : null;
+    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, s: exprEl.selectionStart, e: exprEl.selectionEnd, steps: QC.steps.take() } : null;
     if (!histEdit) histEdit = { h, keep: exprEl.value, steps: QC.steps.take() };
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
@@ -11780,7 +11780,7 @@
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
     QC.steps.begin(); // (↶: what is typed for this line; before it, what was being typed for another one, Q-11)
-    if (left) QC.steps.leave(() => { if (!histEdit || history.indexOf(left.h) < 0) return; startHistEdit(left.h); exprEl.value = left.v; exprEl.setSelectionRange(left.at, left.at); QC.steps.give(left.steps); exprChanged(); });
+    if (left) { QC.back.leave(left); QC.steps.leave(() => { if (histEdit && history.indexOf(left.h) >= 0) backToDraft(left); }); }
     exprChanged();
     markEditing();
     refreshSteps();
@@ -11791,6 +11791,13 @@
     // (1.16.0, R9) the first time: what touching an expression does, in a message that goes by itself
     if (store.get('qalc.hedittip', false) !== true) { store.persist('qalc.hedittip', true); toast(tr('t.or-replace-changes-this-line.eb3e68', '= or Replace changes this line', '= か「置き換える」で、この行を直します'), 4000); }
   }
+  function backToDraft(d) { QC.back.drop(d.h); startHistEdit(d.h); exprEl.value = d.v; QC.steps.give(d.steps); exprChanged(); exprEl.setSelectionRange(d.s, d.e); }
+  // ((2.6.0, H1, H2) the row with the way back (qc-back.js): to what was being typed for another line, and to the line out of date that the field uses
+  QC.back.start({ el, tap: tapButton, after: fromEl, field: exprEl, box: histEl, lines: () => history, focus: focusExpr, edit: backToDraft,
+    fresh: (d) => { endHistEdit(true); exprEl.value = d.v; exprChanged(); exprEl.setSelectionRange(d.s, d.e); focusExpr(); }, show: (h) => { revealHistLine(h); flashLines([h]); },
+    old: (t) => QalcCore.lex.refsIn(t).map((n) => history.find((x) => x && String(x.n) === n)).concat(QalcCore.lex.ansIn(t).map((d) => history[histEdit ? ansIdx(history.indexOf(histEdit.h), d) : ansNowAt(d)])).filter((h) => h && QalcCore.history.isStale(h)),
+    say: { name: tr('t.the-way-back.bbeb87', 'The way back', '元の場所に戻る'), close: tr('t.close-the-field-stays-as-it.bb672c', 'Close (the field stays as it is)', '閉じる（入力欄はそのまま）'), back: tr('t.back.b52b36', 'Back', '戻る'), show: tr('t.show-the-line.fa7f91', 'Show the line', '元の行へ'), fresh: tr('t.new-line.7c2410', 'New line', '新しい行に'),
+      draft: (n, v) => trf('t.draft-of.b68944', 'Draft of #{0}: {1}', '#{0} の下書き：{1}', n, clip(v, 60)), old: (h) => trf('t.the-answer-of-may-be-out-of.bf0556', '⚠ The answer of #{0} ({1}) may be out of date', '⚠ #{0} の答え（{1}）は古いかもしれません', h.n, clip(displayResult(h).replace(/^[=≈] /, ''), 24)) } }); // reply-ok: the answer as it is shown
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
   onScreen(4, () => { if (histEdit) syncLiveRow(); });
   // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula
@@ -28680,7 +28687,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
   }
   const hsClear = el('button', { class: 'hs-clear', type: 'button', hidden: true, 'aria-label': tr('t.clear-the-search.a260c6', 'Clear the search', '検索の言葉を消す'), text: '×', onclick: () => { closeHistSearch(); hsInput.focus(); } });
-  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
+  // ((2.6.0, H3) after "Select" of the lines found, the search of before with one tap, as long as the same wide history is open: until then the box was touched and the words typed again
+  const hsAgain = el('button', { class: 'btn hs-again', type: 'button', hidden: true, onclick: () => { hsInput.value = histQuery = hsAgain.value; drawAllOlder(); filterHistory(); } });
+  const againFor = (q) => { hsAgain.hidden = !q; hsAgain.value = q; hsAgain.textContent = q ? trf('t.back-to-the-search.4a17f8', 'Back to the search “{0}”', '前の検索「{0}」に戻る', clip(q, 40)) : ''; };
+  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel, hsAgain); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
   // ((2.4.0, K-4) no line has the words: said where the lines would be)
   const hsNone = el('div', { class: 'h-nohit', 'aria-hidden': 'true' });
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; if (histFiltered()) drawAllOlder(); filterHistory(); });
@@ -28693,7 +28703,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     setTimeout(() => hsInput.focus(), 50);
   }
   // the words taken away: every line again (true: there were some)
-  function closeHistSearch() {
+  function closeHistSearch(again) {
+    againFor(again === true && histFiltered() ? histQuery.trim() : '');
     if (!hsInput.value && !histQuery) return false;
     hsInput.value = ''; histQuery = '';
     filterHistory();
@@ -28724,7 +28735,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((IH-5) the lines that "Select" takes: not the lines of tools)
     const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
     hsSel.disabled = words.length ? !m : !history.length;
-    hsClear.hidden = !hsInput.value;
+    hsClear.hidden = !hsInput.value; if (hsInput.value) againFor('');
     hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
@@ -28770,7 +28781,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!proGate('history_tools')) return;
     if (kept) releaseKept('clear');
     selLast = null;
-    closeHistSearch();
+    closeHistSearch(true);
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
     drawAllOlder();
     histSel = new Set(); // cache-ok: state (the lines selected)
@@ -28832,7 +28843,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
-    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2 || list.some((h) => h.tool); fitSelBar(); }; // (H4)
+    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2; fitSelBar(); }; // (H4)
     if (list.length < 2) canPut(false);
     if (!list.length) return;
     const vals = list.map((h) => insertText(h));
@@ -28852,7 +28863,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
     if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
-    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    // ((2.6.0, D-272) the sum itself is touched to put it in: there is always room for that. Where there is none its reason stands here, as before)
+    const total = row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'), put = el('button', { class: 'hs-row sum hs-total', type: 'button', title: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(list) }); put.append(...total.childNodes);
+    selInfo.append(put);
     if (avg.lossFail) { canPut(true); selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
     if (/^(?:value|form)$/.test(kindOf(avg).kind)) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
     canPut(true);
@@ -28992,7 +29005,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
     // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
     // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
-    const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+    const noValue = (h) => h.tool && !insertText(h), use = list.filter((h) => !noValue(h) && h.n), left = list.filter(noValue); // ((2.6.0) a line of a tool whose number #n takes (2.5.0, T-3) is added up, as the bar does)
     // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
     // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
     // "= ¥2050 + 1" with no word, which the bar refuses (H4)
@@ -29130,6 +29143,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ------------------------------------------- the wide history (2.4.0, K-4, D-236)
   // 🕘 opens the history over the whole screen: the script qc-wide.js, which takes from the page what it needs here. Its other places in the page: 0150 (🕘 and the menu of ⋯, a line brought into
   // sight), 0080 (the keys), 0570 (back), and what puts something into the field or a box, which closes it first (exprChanged, insertResult, openForm, kmSet)
+  QC.back.all = drawAllOlder; // (2.6.0, H2: the line to show may be one of the older ones)
   QC.wide.start({ el, box: histEl, bar: hsBar, input: hsInput, select: hsSel, lines: () => history, filtered: histFiltered, filter: filterHistory, clear: closeHistSearch, all: drawAllOlder,
     unselect: closeHistSelect, unkeep: () => { if (kept) releaseKept('clear'); }, focus: focusExpr, now: () => clock.now(),
     say: { back: tr('t.back-to-the-calculator.e381e8', 'Back to the calculator', '電卓に戻る'), menu: tr('t.history-menu.957d3d', 'History menu', '履歴のメニュー'), hint: tr('t.expression-answer-or-note.4daa68', 'Expression, answer or note', '式・答え・メモを検索'),

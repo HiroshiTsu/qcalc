@@ -39,7 +39,9 @@
     get io() { return io; }, set io(x) { io = x; },
     // the field has changed
     note() {
-      if (!io || quiet) return;
+      if (!io) return;
+      QC.back.note(); // (H1, H2 of 2.6.0)
+      if (quiet) return;
       const x = now();
       if (same(x, S.last)) { S.last = x; paint(); return; }
       if (!one && hold !== 2) push(S.last);
@@ -96,7 +98,7 @@
     },
     // the texts of all the steps written again (#n of other lines, another number format); aside: the steps of take()
     each(f, aside) {
-      S.out = null;
+      S.out = null; QC.back.each(f);
       for (const g of [S, aside]) for (const x of g ? [...g.past, ...g.future, g.last] : []) {
         const v = f(x.v);
         if (v !== x.v) Object.assign(x, { v, s: v.length, e: v.length, tex: null, at: null, bad: '' });
