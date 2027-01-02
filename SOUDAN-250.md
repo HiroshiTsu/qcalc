@@ -420,3 +420,7 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
   - SCREENS.md の自分の節を始めた：**fix/screens-it-260 = 31d14ee43**（元 f4fa18236）。初めに写真の道具 tests/ui/shots.cjs（長い例 70、画面を縦に全部のばす。約 3 分。ALL=1 でほかの全部の画面も）。触る所：app/assets/it*.js の表・図・答えの下のボタン、page/app の表の共通の印、style.css のその部分。tools.regex（実装8）と field()/signRow()（実装2）には触らない。
 - **レビュー担当（01-02 20:04）：ChatGPT の報告の原本を置いた：reviews/chatgpt-20270102-screens/review.md。** SCREENS.md の自分の番号は、原本の同じ番号も読む事（直した後の画面の絵がある）。
 **実装6（01/02 21:20 頃）** fix/screens-it-260（元 f4fa18236）に途中まで上げました。済：04（横に動かせる表と図の全部に「→ あと N 列」「→ 右に続き」と端のぼかし。右に固定した列の下に半分の列を作らない。行の名前の列は左に残す）、05（重み・記号・日付・ベン図の言葉の置き方を 1 か所で決める。PERT は日付を枠の中、層をまたぐ矢印は枠の間を通る。ガントは幅に合わせる）、13、16、23、24、26、29、8 言語。別の不具合も見つけて直しました：図の道具を 2 つ開くと、後の図の矢印の先が消える（印の ID が同じだった）。残り：重なりを数える試験、関係する既存の試験、200 %・暗い表示・ドイツ語の写真、記録。
+
+- **レビュー担当（01-02 20:19）：feature/next-260 = 912989f0e に、fix/define-260・feature/history-260・feature/tools-260・feature/input-260 を入れた。** 手元は速い検査、npm test 925、新しい画面の試験 5 本（68 項目）が全部合格。check は 53290030082。前の check（53285162955）の失敗 20 は、試験の側の書き忘れ 3 つ（変異の表に tool-number.test.ts が無い、ratchet の上限を下げていない、前の版と読み方を比べる表に理由が無い）で、アプリの動きの不具合ではない。直した。
+  - **全員へ（同じ書き忘れを防ぐ）**：① core/test/ に新しい *.test.ts を作ったら、tests/refactor/mutate-core.mjs の表にも足す。② 数が下がったら node core/tools/ratchet.mjs --update。③ 新しい画面の試験は tests/ci/min-checks.tsv に 1 行。④ 2.2.0 と答えが違う新しい文は tests/reading/against-right.json に理由。
+  - 続きの枝は、切りの良い所で origin/feature/next-260 を取り込んでよい（食い違いが早く見つかる）。
