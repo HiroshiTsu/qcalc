@@ -92,6 +92,9 @@
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('t.more-than-a-screen-above-the.d0682c', 'When you scroll more than a screen above the newest answer with a finger, the keys fold away (as with ⌄). They come back at the end of the history, or with a tap on the field, ⌃ or an answer put into the field. Not in landscape or with two columns',
           '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、「キーを出す」、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
+      // ((2.6.0, D-276) the row over the field: qc-offers.js)
+      ['offers', tr('t.buttons-for-what-is-being.9d7a83', 'Buttons for what is being typed', '打っている式に合わせたボタン'), 'bool',
+        tr('t.over-the-field-units-and.36d136', 'Over the field: units and large numbers after a number, x² and = beside an x, nCr and mod on the Functions page', '入力欄の上に出します：数の後に単位や大きな数、x の後に x² や ＝、「関数」のページで nCr や mod など')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
         tr('t.on-the-page-functions-after.3b7aeb', 'On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
@@ -205,7 +208,7 @@
             });
           } else if (type === 'number') {
             const R = NUMBER_RANGE[key];
-            input = el('input', { type: 'number', min: R.min, max: R.max(), inputmode: 'numeric' });
+            input = el('input', { type: 'text', 'data-bk': 'count', min: R.min, max: R.max(), inputmode: 'numeric' });
             input.value = S[key];
             input.addEventListener('change', () => {
               const v = parseInt(input.value, 10);
@@ -221,7 +224,7 @@
             const sel = el('select', { 'aria-label': label });
             const optChars = el('option', { value: 'chars' });
             sel.append(el('option', { value: 'edge', text: tr('t.at-the-right-edge.933d0e', 'At the right edge', '右端で折り返す') }), optChars, el('option', { value: 'none', text: tr('t.never-scroll-sideways.534d1f', 'Never (scroll sideways)', '折り返さない（横にスクロール）') }));
-            const num = el('input', { type: 'number', class: 'wrap-n', min: String(WRAP_MIN), max: String(WRAP_MAX), step: '1', inputmode: 'numeric', 'aria-label': tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') });
+            const num = el('input', { type: 'text', 'data-bk': 'count', class: 'wrap-n', min: String(WRAP_MIN), max: String(WRAP_MAX), step: '1', inputmode: 'numeric', 'aria-label': tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') });
             const nrow = el('label', { class: 'wrap-row' }, el('span', { text: tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') }), num, el('span', { class: 'wrap-u', text: trf('t.to.4e5835', '({0} to {1})', '（{0}〜{1}）', WRAP_MIN, WRAP_MAX) }));
             const show = () => { sel.value = wrapMode(); num.value = String(wrapChars()); optChars.textContent = trf('t.after-characters.f0ff09', 'After {0} characters', '{0} 文字で折り返す', wrapChars()); nrow.hidden = sel.value !== 'chars'; };
             sel.addEventListener('change', () => { S.wrap = sel.value; settingsChanged(); show(); });
@@ -445,8 +448,9 @@
   const ENTRY_LEAST = 64, NAMES_LEAST = 48;
   // ((2.3.0, NG-654) on a low screen (320 × 568) the history had 21 px left while 1/2+3 was typed: less than a line. While it has less than HIST_LEAST, what the
   // place of the expression shows twice goes, one after the other: the expression in its second form (the field's text under the notation, or the notation
-  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time
-  const HIST_LEAST = 48, LOW_STEPS = ['low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
+  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time.
+  // ((2.6.0) the row over the field goes first: no screen shows less of what is typed for it)
+  const HIST_LEAST = 48, LOW_STEPS = ['low-offers', 'low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
   const row = entryBox && /** @type {HTMLElement} */ (entryBox.querySelector('.parsed-row'));
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;

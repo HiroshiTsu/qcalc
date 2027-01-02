@@ -230,6 +230,7 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
   let shift = 0;
   if (policy.currency) s = s.replace(/円$/, '');
   if (policy.shares) s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+  if (policy.percent) s = s.replace(/^(\d+)割(\d)分(?:引き?)?$/, '$1$2'); // (2.6.0, SCREENS 35: 3割5分 is 35 %)
   if (policy.percent) { if (/割(?:引き?)?$/.test(s)) { s = s.replace(/割(?:引き?)?$/, ''); shift = 1; } else if (/%$/.test(s)) s = s.slice(0, -1); }
   const bad = (): Amount => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
   let v: Dec | null;

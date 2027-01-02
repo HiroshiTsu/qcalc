@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
 const { pageVm } = require('../lib/page-vm.cjs');
 const T = treeOf();
-const HOOK = 'engineReady = true; const said = []; toast = (t) => { said.push(String(t)); }; window.qa = { said, Bridge, quick: () => { setTimeout = (f) => { Promise.resolve().then(f); return 0; }; }, vtValue, whyNone, vtXs, customRegion, geoSizeProblem, drawShape2d, drawSphere, plotMatrixRows, curveLength, revIntegral, findRealRegion, Q3 };';
+const HOOK = 'engineReady = true; const said = []; toast = Object.assign((t) => { said.push(String(t)); }, toast); window.qa = { said, Bridge, quick: () => { setTimeout = (f) => { Promise.resolve().then(f); return 0; }; }, vtValue, whyNone, vtXs, customRegion, geoSizeProblem, drawShape2d, drawSphere, plotMatrixRows, curveLength, revIntegral, findRealRegion, Q3 };';
 const NONE = { late: { ok: true, timeout: true, result: '', messages: [] }, stopped: { ok: false, code: 'cancelled', error: 'stopped', messages: [] }, lost: { ok: false, code: 'engine', error: 'none' } };
 function page(reply) {
   const q = pageVm(path.join(T.root, 'app/assets'), 'en-US', 'dot', 'en', [], HOOK, {});

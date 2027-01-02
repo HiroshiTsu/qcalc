@@ -36,7 +36,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
 // (the harness of tests/refactor/graph-review8.cjs: the stock fake DOM, the source parts instead of the generated bundle; the store of
 // the page kept in a Map that a test can read and give to another page)
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:require('../lib/page-scripts.cjs').sourceScripts}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s; s.__values=values;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
@@ -276,7 +276,7 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
     'qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot.polar.min', 'qalc.plot.sliders', 'qalc.plot3d.equal', 'qalc.plot3d.exprs', 'qalc.plot3d.res',
     'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.sliders', 'qalc.plot3d.xmax', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.plot3d.ymin', 'qalc.prog',
     'qalc.profile', 'qalc.rev', 'qalc.sections', 'qalc.settings', 'qalc.shapes', 'qalc.stats', 'qalc.stl', 'qalc.symfield', 'qalc.sympins', 'qalc.symrecent',
-    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.keymode' /* 2.3.0, the way of the keys */, 'qalc.fieldkeys', 'qalc.fieldpage', 'qalc.fieldwords', 'qalc.fieldnum' /* 2.3.0, the keys of a box for a formula */, 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
+    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.keymode' /* 2.3.0, the way of the keys */, 'qalc.fieldkeys', 'qalc.fieldpage', 'qalc.fieldwords', 'qalc.fieldnum', 'qalc.boxkeys' /* 2.3.0, the keys of a box for a formula */, 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
     'qalc.vol.custom', 'qalc.vol.signed'].sort());
   const file = Object.fromEntries(keys.map((k) => [k, q.backupPartOf(k)]));
   assert.equal(file['qalc.rev'], 'settings');

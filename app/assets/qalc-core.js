@@ -1645,6 +1645,7 @@ s=s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680
 let shift=0;
 if(policy.currency)s=s.replace(/円$/,'');
 if(policy.shares)s=s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i,'');
+if(policy.percent)s=s.replace(/^(\d+)割(\d)分(?:引き?)?$/,'$1$2');
 if(policy.percent){if(/割(?:引き?)?$/.test(s)){s=s.replace(/割(?:引き?)?$/,'');shift=1}else if(/%$/.test(s))s=s.slice(0,-1);}
 const bad=()=>({kind:'bad',why:/\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s)?'spaces':'chars'});
 let v;
@@ -2342,6 +2343,7 @@ core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.f
 var outsideTexts=core.lex.outsideTexts;
 const joins=(n,decimals)=>(decimals?n<=3:n===3);
 const regular=(before,n,decimals)=>joins(n,decimals)&&(decimals?before===3:before<=3);
+const DIGIT_AT=(s,i)=>s[i]>='0'&&s[i]<='9';
 const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
 const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
 const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
@@ -2366,6 +2368,10 @@ const STUCK=/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
 function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
 const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
 return a<0||STUCK.test(s[a-1]||'')? -1:a}
+function numberAround(s,at,comma){const m=/^(?:[\d.,]|[ \u00a0\u2009\u202f](?=\d))*(?:[eEᴇ][+\-−]?\d+)?/.exec(s.slice(at));
+let end=at+(m?m[0].length:0);
+for(let k=0;k<12&&end>=at;k++){const a=numberAtEnd(s.slice(0,end),comma);if(a>=0&&a<=at&&s[a-1]!=='#')return[a,end];let e=end;while(e>at&&DIGIT_AT(s,e-1))e--;if(e===end)e--;else if(e>at&&!DIGIT_AT(s,e-1))e--;if(e>=end)break;end=e}
+return null}
 function digitSpaces(raw,nf){let t=outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g,' '),'§');
 t=t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu,(w,f)=>(Array.from(f).some((c,k,l)=>(!k||/^(?:[xyzeiπ]|pi)+$/.test(l.slice(0,k).join('')))&&((n)=>isBare(n)||SPELT.has(n))(l.slice(k).join('')))?w+'§':w));
 t=outsideTextCalls(t,'§');
@@ -2381,7 +2387,7 @@ function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
 let k=i,frac=-1;
 for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?d.length===1&&regular(frac,x.length,true):regular(first,d[0].length,false)))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
 return k-i}
-return Object.freeze({openAt,numberAtEnd,digitSpaces})})();
+return Object.freeze({openAt,numberAtEnd,numberAround,digitSpaces})})();
 // ---- core/src/typed.ts
 core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
 var forEngine=core.write.forEngine,ordered=core.write.ordered;
@@ -2442,6 +2448,10 @@ const a=nameAt(before,before.length),w=before.slice(before[a-1]==='\\'?a-1:a);
 if(!w||w.length>40||text.length>200)return text;
 const t=text.replace(/□/g,'1').replace(/\(\)/g,'(1)');
 return sameText(w+t,w+' '+t)?text:' '+text}
+function slotThere(v,s,e,text){const c=text.trim();
+if(s===null||s!==e||(c!==','&&c!==';')||v[s]!==c||/(?:[(\[,;]|^)\s*$/.test(v.slice(0,s))||(v.slice(0,s).split('"').length&1)===0)return 0;
+const m=/^[,;]\s*(?=[)\],;□])/.exec(v.slice(s,s+40));
+return m?m[0].length:0}
 function closesThere(v,s,e,text){if(s===null||s!==e||text.length!==1||!')]}'.includes(text)||v[s]!==text)return false;
 const open='([{'[')]}'.indexOf(text)];
 let n=0,quote='';
@@ -2464,6 +2474,8 @@ const x=before.slice(a).trimEnd();
 let n=0,one=x[0]==='(';
 for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
 return{from:a,text:one?x:'('+x+')'}}
+function chosenFrom(before,ins){const w=ins.startsWith('comb(')?'nCr':ins.startsWith('perm(')?'nPr':'';
+return w&&/(?:^|[\s+−×÷*/(-])\d+\s*$/u.test(before)?(/\s$/.test(before)?'':' ')+w+' ':null}
 const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS.unit.includes(w));
 function lastNumber(text,comma=false){let s=text.trimEnd();
 for(let k=0;k<9;k++){const end=s.length,e=/[²³]/.test(s[end-1]||'')?end-1:end;let a=e;while(a>0&&/\p{L}/u.test(s[a-1]))a--;if(a<e){if(s[a-1]==='°')a--;if(own(s.slice(a))||!unitAtEnd(s.slice(a,e)))break;}else if(e===end&&/[%°]/.test(s[end-1]||''))a=end-1;else
@@ -2480,7 +2492,7 @@ return s[a-1]==='#'?a-1:a};
 let a=one(end);
 for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}
 return a>1&&/[+\-−]/.test(s[a-1])&&s[a-2]==='^'? -1:a}
-return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue,fractionTop,lastNumber})})();
+return Object.freeze({sameText,erased,factorsFirst,keyBeside,slotThere,closesThere,typedText,afterValue,fractionTop,chosenFrom,lastNumber})})();
 // ---- core/src/asks.ts
 core.asks=(function(){var own=core.symbols.own;
 var outsideTexts=core.lex.outsideTexts;
@@ -3169,6 +3181,46 @@ const quiet=(why)=>Object.freeze({how:'quiet',why});
 const CALLS=Object.freeze({send:answer,giacSend:answer,updateRates:answer,cancel:quiet('the calculation still ends at its time limit'),giacCancel:quiet('the calculation still ends at its time limit'),giacPresent:value('false: the engine works alone'),autoRatesAllowed:value('true: as before it was asked'),loadState:value('null: the copy of the page is used'),saveState:say,startLang:value('en'),deviceLocale:value('empty: the locale of the page'),deviceLang:value('en'),setLangAuto:value('en'),setLang:quiet('the page keeps the language itself'),setBarColors:quiet('a colour'),setAppearance:quiet('a colour'),pageReady:quiet('PageQueue.waited gives what waits after 15 s'),clipState:value('empty: nothing is offered'),clipText:value('empty: the page says that there is nothing to paste'),appInfo:value('what could be read'),techInfo:value('what could be read'),startTimes:value('no line of the times in About'),rendererGone:value('false: the record of the page says it'),installTime:value('0: not known'),proInfo:value('billing none'),buyPro:say,restorePro:say,refreshPro:quiet('asked by the page itself; the state stays'),setTestPro:quiet('a test build only'),reviewAvailable:value('false'),requestReview:quiet('Google Play decides whether its sheet is shown'),setWidget:quiet('drawn again at the next answer'),setQuickLabels:quiet('drawn again at the next start'),pinWidget:value('failed: the steps by hand are shown'),widgetCount:value('0'),addTile:event('quick'),copy:say,openUrl:say,shareText:say,printHtml:say,arSettings:say,shareImage:event('shared'),saveFile:event('saved'),openTextFile:event('import'),openBackupFile:event('backupfile'),openCadFile:event('cadfile'),cadPart:value('empty'),cadDone:quiet('memory given back later'),occtSize:value('-1'),occtPart:value('empty'),occtDone:quiet('memory given back later'),realBegin:value('false: drawn by the page'),realPart:value('false: drawn by the page'),realOpen:event('realview'),arState:value('error'),arStart:event('armeasure')});
 function said(name){return!(Object.prototype.hasOwnProperty.call(CALLS,name)&&CALLS[name].how==='quiet')}
 return Object.freeze({CALLS,said})})();
+// ---- core/src/offers.ts
+core.offers=(function(){var LANGS=core.symbols.LANGS;
+const MANY={en:['thousand','million','billion'],ja:['万','億','割'],ko:['만','억'],'zh-TW':['萬','億'],de:['Tausend','Millionen'],es:['mil','millones'],fr:['mille','millions'],it:['mila','milioni'],'pt-BR':['mil','milhões'],id:['ribu','juta']};
+const UNIT_PAD=Object.freeze([['length',['m','km','cm','mm','ft','in','yd','mi','nmi','µm','nm','au']],['mass',['kg','g','mg','t','lb','oz','µg','ct']],['time',['h','min','s','ms','d','week','month','year']],['area',['m²','km²','cm²','mm²','ha','ft²','in²','acre']],['volume',['L','mL','m³','cm³','dL','gal','cup','tbsp','tsp','fl_oz']],['speed',['km/h','m/s','mph','knot']],['data',['GB','MB','kB','TB','GiB','MiB','bit','byte','Mbit/s','Gbit/s','MB/s','kbit/s']],['electric',['W','kW','V','A','mA','Ω','kΩ','F','µF','Hz','kHz','MHz','GHz','kWh','J','kJ']],]);
+const GROUP=new Map(UNIT_PAD.flatMap(([g,l])=>l.map((u)=>[u,g])));
+const WITH={ft:['in'],in:['ft'],h:['min','s'],min:['s','h'],lb:['oz'],oz:['lb'],kg:['g'],g:['kg'],m:['cm'],cm:['m','mm'],km:['m'],d:['h'],L:['mL'],mL:['L']};
+const INTO={ft:['cm','m'],in:['cm','mm'],yd:['m'],mi:['km'],nmi:['km'],m:['ft','cm'],cm:['in','m'],mm:['in','cm'],km:['mi','m'],lb:['kg'],oz:['g'],kg:['lb','g'],g:['oz','kg'],h:['min','s'],min:['h','s'],s:['min','h'],d:['h'],'ft²':['m²'],'m²':['ft²'],ha:['m²'],acre:['m²','ha'],L:['gal','mL'],mL:['fl_oz','L'],gal:['L'],cup:['mL'],tbsp:['mL'],tsp:['mL'],fl_oz:['mL'],'km/h':['m/s','mph'],'m/s':['km/h'],mph:['km/h'],knot:['km/h'],GB:['GiB','MB'],MB:['MiB','GB'],GiB:['GB'],MiB:['MB'],TB:['GB'],kB:['MB'],'Mbit/s':['MB/s'],'MB/s':['Mbit/s'],'Gbit/s':['MB/s'],kWh:['kJ'],kJ:['kWh'],J:['kWh']};
+const SIGNS=[...GROUP.keys()].sort((a,b)=>b.length-a.length);
+const NUMBER=/(?:^|[^\p{L}\p{N}_#.,\\])\d[\d.,\u00a0\u202f]*$/u;
+const VALUE=/[\p{L}\p{N}_)\]²³!%°π]\s*$/u;
+function unitAtEnd(t){const s=t.trimEnd();
+for(const u of SIGNS)if(s.endsWith(u)&&/[\d\s)]$/u.test(s.slice(0,-u.length))&&NUMBER.test(s.slice(0,-u.length).trimEnd()))return u;
+return''}
+function unitsIn(t){const out=[];
+for(const m of t.matchAll(/\d\s?([\p{L}µΩ][\p{L}_²³/]*)/gu))if(GROUP.has(m[1])&&!out.includes(m[1]))out.unshift(m[1]);
+return out}
+const LETTER=/(?<![\p{L}_\\"#])(?:[xyz]|\\\p{L})(?![\p{L}\d_"])/u,HEX=/(?<![\d.])0x[\da-f]*/gi;
+const put=(id,face,ins,on,o={})=>({id,face,ins,on,...o});
+const act=(id,face,on)=>({id,face,on});
+function functionsFor(tail){const n=NUMBER.test(tail);
+return[put('log2','log₂','lb()',true,{back:1}),put('ncr','nCr','comb(, )',true,{back:3}),put('npr','nPr','perm(, )',true,{back:3}),put('mod','mod',' mod ',n||VALUE.test(tail)),put('gcd','gcd','gcd(, )',true,{back:3}),put('lcm','lcm','lcm(, )',true,{back:3}),put('round','round','round()',true,{back:1}),put('floor','⌊x⌋','floor()',true,{back:1}),put('ceil','⌈x⌉','ceil()',true,{back:1})]}
+function offers(t){const before=t.before,tail=before.trimEnd(),lang=LANGS.includes(t.lang)?t.lang:'en';
+if(/\^\(?$/.test(tail)&&!/^\s*[^\s□)]/u.test(t.after))return{set:'power',list:[act('p2','²',true),act('p3','³',true),act('p-1','⁻¹',true),act('p1/2','¹⁄₂',true)]};
+if(t.functions)return{set:'functions',list:functionsFor(tail)};
+if(/^[^"]*\{/.test(before)&&before.split('{').length===before.split('}').length){const done=tail.endsWith('}');return{set:'sets',list:[put('union','∪',' ∪ ',done),put('inter','∩',' ∩ ',done),put('minus','∖',' ∖ ',done),put('braces','{ }','{}',!done&&/[∪∩∖(]$/.test(tail),{back:1})]}}
+const all=before+t.after;
+if(LETTER.test(all.replace(HEX,'0'))&&!/["{]/.test(all)){const value=VALUE.test(tail),eq=/=/.test(all),whole=value&&!t.after.trim();return{set:'letters',list:[put('sq','x²','^2',value,{op:true}),put('y','y','y',true),put('eq','=',' = ',value&&!/=/.test(all)),put('le','≤','≤',value&&!/[=<>≤≥]/.test(all)),act('solve','',whole),act('graph','',whole&&!/[<>≤≥]/.test(all)),act('more','',whole&&eq),act('factor','',whole&&!/[=<>≤≥]/.test(all))]}}
+const u=unitAtEnd(tail),number=NUMBER.test(tail),used=unitsIn(before);
+if(u&&!/\bto\b|→/.test(all)){const into=INTO[u]||[],rest=UNIT_PAD.find(([g])=>g===GROUP.get(u))[1].filter((x)=>x!==u&&!into.includes(x)).slice(0,4);return{set:'unit',list:[act('units','',true),...[...into,...rest].map((x)=>put('to '+x,'→ '+x,' to '+x,true))]}}
+if(number||u){const near=[...(used[0]?[...(WITH[used[0]]||[]),...used]:[]),...t.recent].filter((x,i,l)=>GROUP.has(x)&&l.indexOf(x)===i).slice(0,4);return{set:'number',list:[act('units','',number),...MANY[lang].map((w)=>put('many '+w,w,lang==='ja'||lang==='ko'||lang==='zh-TW'?w:' '+w,number&&!/[.,]$/.test(tail))),put('deg','°','°',number),...near.map((x)=>put('unit '+x,x,' '+x+' ',number)),...(t.wide?functionsFor(tail):[])]}}
+return t.wide?{set:'functions',list:functionsFor(tail)}:{set:'',list:[]}}
+function numberAround(text,c){let a=c,b=c;
+while(a>0&&/[\d.,]/.test(text[a-1]))a--;
+while(b<text.length&&/[\d.,]/.test(text[b]))b++;
+while(b>a&&/[.,]/.test(text[b-1]))b--;
+return b>a&&/\d/.test(text.slice(a,b))&&!/[\p{L}_#:\\]/u.test(text[a-1]||'')&&!/[:\p{L}_]/u.test(text[b]==='E'?'':text[b]||'')&&!/,(?!\d{3}(?:\D|$))/.test(text.slice(a,b))?[a,b]:null}
+function isShare(expr){let n=0,cut='';
+for(const c of expr){if(c==='(')n++;if(!n)cut+=c;if(c===')'&&--n===0)cut+='P';}
+return!/[%=<>\p{L}#]/u.test(expr)&&/^\s*(?:[\d.,]+|P)\s*[÷/]\s*(?:[\d.,]+|P)\s*$/.test(cut)}
+return Object.freeze({UNIT_PAD,unitAtEnd,offers,numberAround,isShare})})();
 // ---- core/src/persist.ts
 core.persist=(function(){var has=core.names.has;
 var LINE_KINDS=core.history.ROW_KINDS;
@@ -3233,7 +3285,7 @@ const CELL_WORDS=COMMENT+'|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.]
 const CELL=new RegExp(CELL_WORDS,'u');
 const cellWord=(text)=>CELL.test(text);
 const TOOL_WORDS='^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
-const PAGE_KEYS=Object.freeze({'qalc.history':k('data','history',{rows:ROW}),'qalc.histno':k('count','history'),'qalc.draft':k('expr','history'),'qalc.draftat':k('count','history',{file:false}),'qalc.draftto':k('count','history',{file:false}),'qalc.memory':k('data','history'),'qalc.ansnos':k('data','history'),'qalc.histimport':k('count','history',{file:false}),'qalc.widths':k('data','history'),'qalc.notes':k('table','notes',{fields:Object.freeze(['memos.*.lines.*','memos.*.table.rows.*.*','memos.*.table.cols.*.f']),words:Object.freeze({'memos.*.lines.*':COMMENT,'memos.*.table.rows.*.*':CELL_WORDS})}),'qalc.practice.redo':k('data','study'),'qalc.physics.own':t('study','*.eq'),'qalc.tool.physics':t('study','vals.*.*','own.eq','own.vals.*'),'qalc.tool.practice':k('data','study'),'qalc.learn':k('data','study'),'qalc.symlearned':k('data','study'),'qalc.settings':k('data','settings'),'qalc.touched':k('data','settings'),'qalc.lang':k('text','settings'),'qalc.wordslang':k('text',null),'qalc.langsys':k('text','settings',{file:false}),'qalc.conv.recent':k('data','settings'),'qalc.units.recent':k('data','settings'),'qalc.tools.recent':k('data','settings'),'qalc.lists.tab':k('text','settings'),'qalc.area.mode':k('text','settings'),'qalc.vol.signed':k('flag','settings'),'qalc.tablecopy':k('text','settings'),'qalc.tbopen':k('flag','settings'),'qalc.keymode':k('text','settings'),'qalc.symfield':k('text','settings'),'qalc.sympins':k('data','settings'),'qalc.fieldkeys':k('text','settings'),'qalc.fieldpage':k('text','settings'),'qalc.fieldwords':k('text','settings'),'qalc.fieldnum':k('text','settings'),'qalc.symrecent':k('data','settings'),'qalc.symreplace':k('flag','settings'),'qalc.prog':k('data','settings'),'qalc.plot.mode':k('text','settings'),'qalc.plot.equal':k('flag','settings'),'qalc.plot.sliders':k('data','settings'),'qalc.plot3d.res':k('text','settings'),'qalc.plot3d.rims':k('data','settings'),'qalc.plot3d.see':k('data','settings'),'qalc.plot3d.sliders':k('data','settings'),'qalc.digits.*':k('data','settings'),'qalc.tool.fmt0':k('text','settings'),'qalc.plot.exprs':k('expr','settings'),'qalc.plot.min':k('expr','settings'),'qalc.plot.max':k('expr','settings'),'qalc.plot.param.min':k('expr','settings'),'qalc.plot.param.max':k('expr','settings'),'qalc.plot.polar.min':k('expr','settings'),'qalc.plot.polar.max':k('expr','settings'),'qalc.plot3d.exprs':k('expr','settings'),'qalc.plot3d.xmin':k('expr','settings'),'qalc.plot3d.xmax':k('expr','settings'),'qalc.plot3d.ymin':k('expr','settings'),'qalc.plot3d.ymax':k('expr','settings'),'qalc.area':t('settings','a','b'),'qalc.conv':t('settings','va','vb'),'qalc.plot.equalFor':t('settings','exprs'),'qalc.plot3d.equal':t('settings','exprs'),'qalc.tool.vtable':t('settings','a','b','step'),'qalc.stl':t('settings','mm'),'qalc.rev':t('settings','k','sk','own'),'qalc.vol.custom':t('settings','vals.*.*'),'qalc.shapes':t('settings','v.*.*','amt.*','dv','step'),'qalc.profile':t('settings','shrink','rows.*.*','inner.*.*','dv'),'qalc.sections':t('settings','rows.*.*','a','b','grid.*.*'),'qalc.forms':t('settings','*.vals.*'),'qalc.stats':k('table','settings',{own:'fmt'}),'qalc.tool.*':k('table','settings',{own:'f'}),'qalc.it.setvars':k('data','defs'),'qalc.it.code':k('text','settings'),'qalc.it.stepsopen':k('flag','settings'),'qalc.it.*':k('table','settings',{fields:Object.freeze(['*','v.*.*']),words:Object.freeze({'*':TOOL_WORDS,'v.*.*':TOOL_WORDS})}),'qalc.ar':t('settings','mat.own'),'qalc.ansFromPage':k('flag',null),'qalc.defaults115':k('flag',null),'qalc.hedittip':k('flag',null),'qalc.moved112':k('flag',null),'qalc.natural122':k('flag',null),'qalc.plot.ok':k('flag',null),'qalc.plot3d.ok':k('flag',null),'qalc.rev3dfree':k('flag',null),'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),'qalc.first231':k('flag',null),'qalc.first232':k('flag',null),'qalc.langinit':k('count',null),'qalc.rates.try':k('count',null),'qalc.backup.last':k('count',null),'qalc.backup.saving':k('count',null),'qalc.trycadon':k('count',null),'qalc.news':k('text',null),'qalc.mark122':k('text',null),'qalc.backuptip':k('text',null),'qalc.skintip':k('text',null),'qalc.try3d':k('text',null),'qalc.trycad':k('text',null),'qalc.review':k('data',null),'qalc.rpn':k('data',null),'qalc.resetundo':k('data',null),'qalc.resetstep':k('data',null),'qalc.now':k('data',null),'qalc.nfcache':k('data',null),'qalc.near':k('data',null),'qalc.defs.typed':k('data',null),'qalc.dev.*':k('text',null),'qalc.tempfuncs':k('data',null)});
+const PAGE_KEYS=Object.freeze({'qalc.history':k('data','history',{rows:ROW}),'qalc.histno':k('count','history'),'qalc.draft':k('expr','history'),'qalc.draftat':k('count','history',{file:false}),'qalc.draftto':k('count','history',{file:false}),'qalc.memory':k('data','history'),'qalc.ansnos':k('data','history'),'qalc.histimport':k('count','history',{file:false}),'qalc.widths':k('data','history'),'qalc.notes':k('table','notes',{fields:Object.freeze(['memos.*.lines.*','memos.*.table.rows.*.*','memos.*.table.cols.*.f']),words:Object.freeze({'memos.*.lines.*':COMMENT,'memos.*.table.rows.*.*':CELL_WORDS})}),'qalc.practice.redo':k('data','study'),'qalc.physics.own':t('study','*.eq'),'qalc.tool.physics':t('study','vals.*.*','own.eq','own.vals.*'),'qalc.tool.practice':k('data','study'),'qalc.learn':k('data','study'),'qalc.symlearned':k('data','study'),'qalc.settings':k('data','settings'),'qalc.touched':k('data','settings'),'qalc.lang':k('text','settings'),'qalc.wordslang':k('text',null),'qalc.langsys':k('text','settings',{file:false}),'qalc.conv.recent':k('data','settings'),'qalc.units.recent':k('data','settings'),'qalc.units.typed':k('data','settings'),'qalc.tools.recent':k('data','settings'),'qalc.lists.tab':k('text','settings'),'qalc.area.mode':k('text','settings'),'qalc.vol.signed':k('flag','settings'),'qalc.tablecopy':k('text','settings'),'qalc.tbopen':k('flag','settings'),'qalc.keymode':k('text','settings'),'qalc.symfield':k('text','settings'),'qalc.sympins':k('data','settings'),'qalc.fieldkeys':k('text','settings'),'qalc.fieldpage':k('text','settings'),'qalc.fieldwords':k('text','settings'),'qalc.fieldnum':k('text','settings'),'qalc.boxkeys':k('data','settings'),'qalc.symrecent':k('data','settings'),'qalc.symreplace':k('flag','settings'),'qalc.prog':k('data','settings'),'qalc.plot.mode':k('text','settings'),'qalc.plot.equal':k('flag','settings'),'qalc.plot.sliders':k('data','settings'),'qalc.plot3d.res':k('text','settings'),'qalc.plot3d.rims':k('data','settings'),'qalc.plot3d.see':k('data','settings'),'qalc.plot3d.sliders':k('data','settings'),'qalc.digits.*':k('data','settings'),'qalc.tool.fmt0':k('text','settings'),'qalc.plot.exprs':k('expr','settings'),'qalc.plot.min':k('expr','settings'),'qalc.plot.max':k('expr','settings'),'qalc.plot.param.min':k('expr','settings'),'qalc.plot.param.max':k('expr','settings'),'qalc.plot.polar.min':k('expr','settings'),'qalc.plot.polar.max':k('expr','settings'),'qalc.plot3d.exprs':k('expr','settings'),'qalc.plot3d.xmin':k('expr','settings'),'qalc.plot3d.xmax':k('expr','settings'),'qalc.plot3d.ymin':k('expr','settings'),'qalc.plot3d.ymax':k('expr','settings'),'qalc.area':t('settings','a','b'),'qalc.conv':t('settings','va','vb'),'qalc.plot.equalFor':t('settings','exprs'),'qalc.plot3d.equal':t('settings','exprs'),'qalc.tool.vtable':t('settings','a','b','step'),'qalc.stl':t('settings','mm'),'qalc.rev':t('settings','k','sk','own'),'qalc.vol.custom':t('settings','vals.*.*'),'qalc.shapes':t('settings','v.*.*','amt.*','dv','step'),'qalc.profile':t('settings','shrink','rows.*.*','inner.*.*','dv'),'qalc.sections':t('settings','rows.*.*','a','b','grid.*.*'),'qalc.forms':t('settings','*.vals.*'),'qalc.stats':k('table','settings',{own:'fmt'}),'qalc.tool.*':k('table','settings',{own:'f'}),'qalc.it.setvars':k('data','defs'),'qalc.it.code':k('text','settings'),'qalc.it.stepsopen':k('flag','settings'),'qalc.it.*':k('table','settings',{fields:Object.freeze(['*','v.*.*']),words:Object.freeze({'*':TOOL_WORDS,'v.*.*':TOOL_WORDS})}),'qalc.ar':t('settings','mat.own'),'qalc.ansFromPage':k('flag',null),'qalc.defaults115':k('flag',null),'qalc.hedittip':k('flag',null),'qalc.moved112':k('flag',null),'qalc.natural122':k('flag',null),'qalc.plot.ok':k('flag',null),'qalc.plot3d.ok':k('flag',null),'qalc.rev3dfree':k('flag',null),'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),'qalc.first231':k('flag',null),'qalc.first232':k('flag',null),'qalc.langinit':k('count',null),'qalc.rates.try':k('count',null),'qalc.backup.last':k('count',null),'qalc.backup.saving':k('count',null),'qalc.trycadon':k('count',null),'qalc.news':k('text',null),'qalc.mark122':k('text',null),'qalc.backuptip':k('text',null),'qalc.skintip':k('text',null),'qalc.try3d':k('text',null),'qalc.trycad':k('text',null),'qalc.review':k('data',null),'qalc.rpn':k('data',null),'qalc.resetundo':k('data',null),'qalc.resetstep':k('data',null),'qalc.now':k('data',null),'qalc.nfcache':k('data',null),'qalc.near':k('data',null),'qalc.defs.typed':k('data',null),'qalc.dev.*':k('text',null),'qalc.tempfuncs':k('data',null)});
 return Object.freeze({registry,cellWord,PAGE_KEYS})})();
 // ---- core/src/real.ts
 core.real=(function(){const NONE=Object.freeze({none:true});
