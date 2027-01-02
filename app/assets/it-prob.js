@@ -45,26 +45,7 @@
   const mean = (a) => H.moments(a).mean, sd = (a) => Math.sqrt(H.moments(a).sxx / (a.length - 1)); // ((2.3.2, M7-8) exact sums)
 
   // ------------------------------------------------------------ a small chart: lines of points (x, y) with marks
-  function chart(series, o) {
-    o = o || {};
-    const W = 320, Hh = 170, L = 38, B = 22, all = series.flatMap((s) => s.pts);
-    if (!all.length) return '';
-    let x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])), y0 = o.y0 !== undefined ? o.y0 : Math.min(...all.map((p) => p[1])), y1 = o.y1 !== undefined ? o.y1 : Math.max(...all.map((p) => p[1]));
-    for (const h of o.hlines || []) { y0 = Math.min(y0, h.y); y1 = Math.max(y1, h.y); }
-    if (x1 === x0) x1 = x0 + 1; if (y1 === y0) { y1 = y0 + 1; }
-    const pad = (y1 - y0) * 0.06; y0 -= o.y0 !== undefined ? 0 : pad; y1 += o.y1 !== undefined ? 0 : pad;
-    const X = (x) => L + (x - x0) / (x1 - x0) * (W - L - 8), Y = (y) => Hh - B - (y - y0) / (y1 - y0) * (Hh - B - 8);
-    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || T('t.chart.66c773', 'Chart', 'グラフ') });
-    s.append(svg('line', { x1: L, y1: Hh - B, x2: W - 6, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: 6, x2: L, y2: Hh - B, class: 'it-ch-ax' }),
-      svg('text', { x: L - 3, y: Y(y1) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, S(y1, 3).replace(/^≈ /, '')), svg('text', { x: L - 3, y: Y(y0), 'text-anchor': 'end', class: 'it-ch-t' }, S(y0, 3).replace(/^≈ /, '')),
-      svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, S(x0, 3).replace(/^≈ /, '')), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, S(x1, 3).replace(/^≈ /, '')));
-    for (const h of o.hlines || []) s.append(svg('line', { x1: L, x2: W - 6, y1: Y(h.y), y2: Y(h.y), class: 'it-ch-h ' + (h.cls || '') }), svg('text', { x: W - 8, y: Y(h.y) - 3, 'text-anchor': 'end', class: 'it-ch-t' }, h.label || ''));
-    series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.dots && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
-      if (sr.marks || sr.dots) sr.pts.forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.dots ? 1.6 : 3, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) + (sr.bad && sr.bad[k] ? ' bad' : '') })));
-    });
-    return el('div', { class: 'it-tw' }, s);
-  }
+  const chart = (series, o) => H.chart(series, Object.assign({ pad: 'y', h: 170 }, o));
 
   // ------------------------------------------------------------ Markov chains
   function matIn(t) {
@@ -111,15 +92,21 @@
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   // ------------------------------------------------------------ the tree of Bayes drawn
+  // (names that are longer than the room of a node: A, ¬A, B and ¬B in the picture and in the table, with the names said over them)
+  const bayesShort = (na, nb) => H.txtW('¬' + na, 12) + H.txtW('¬' + nb + ' 0.0000', 12) + 24 > 180;
   function bayesTree(pa, pba, pbn, na, nb) {
     const W = 330, Hh = 190, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart it-btree2', role: 'img', 'aria-label': T('t.probability-tree.728ab7', 'Probability tree', '確率の木') });
-    const node = (x, y, t, cls) => { const w = H.txtW(t, 12) + 12; s.append(svg('rect', { x: x - w / 2, y: y - 11, width: w, height: 22, rx: 6, class: 'it-bt2-n ' + (cls || '') }), svg('text', { x, y: y + 4, 'text-anchor': 'middle', class: 'it-ch-t2' }, t)); };
-    const edge = (x1, y1, x2, y2, t) => { s.append(svg('line', { x1, y1, x2, y2, class: 'it-ch-ax' }), svg('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, 'text-anchor': 'middle', class: 'it-ch-t' }, t)); };
-    const f = (x) => S(x, 4).replace(/^≈ /, '');
-    edge(30, 95, 110, 45, f(pa)); edge(30, 95, 110, 145, f(1 - pa));
-    edge(140, 45, 230, 20, f(pba)); edge(140, 45, 230, 70, f(1 - pba)); edge(140, 145, 230, 120, f(pbn)); edge(140, 145, 230, 170, f(1 - pbn));
-    node(22, 95, '●'); node(118, 45, na); node(118, 145, '¬' + na);
-    node(282, 20, nb + ' ' + f(pa * pba), 'hit'); node(282, 70, '¬' + nb + ' ' + f(pa * (1 - pba))); node(282, 120, nb + ' ' + f((1 - pa) * pbn), 'hit2'); node(282, 170, '¬' + nb + ' ' + f((1 - pa) * (1 - pbn)));
+    // (the lines end at the boxes, which begin where the widest has room; the numbers over the lines)
+    const f = (x) => S(x, 4).replace(/^≈ /, '').replace(/ × 10\^([−\d]+)$/, (z, e) => '×10' + e.replace(/[−\d]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789−'.indexOf(c)]));
+    const leaf = [nb + ' ' + f(pa * pba), '¬' + nb + ' ' + f(pa * (1 - pba)), nb + ' ' + f((1 - pa) * pbn), '¬' + nb + ' ' + f((1 - pa) * (1 - pbn))], wide = (L) => Math.max(...L.map((t) => H.txtW(t, 12))) + 12;
+    const w1 = wide([na, '¬' + na]), w2 = wide(leaf), x2 = W - 4 - w2, x1 = Math.max(70, Math.min(108, x2 - 62 - w1)), words = [];
+    const node = (x, y, w, t, cls) => s.append(svg('rect', { x, y: y - 11, width: w, height: 22, rx: 6, class: 'it-bt2-n ' + (cls || '') }), svg('text', { x: x + w / 2, y: y + 4, 'text-anchor': 'middle', class: 'it-ch-t2' }, t));
+    const edge = (xa, ya, xb, yb, t) => { s.append(svg('line', { x1: xa, y1: ya, x2: xb, y2: yb, class: 'it-ch-ax' })); words.push(svg('text', { x: (xa + xb) / 2, y: (ya + yb) / 2 + (yb < ya ? -5 : 13), 'text-anchor': 'middle', class: 'it-ch-t' }, t)); };
+    edge(18, 95, x1, 45, f(pa)); edge(18, 95, x1, 145, f(1 - pa));
+    [[45, 20, f(pba)], [45, 70, f(1 - pba)], [145, 120, f(pbn)], [145, 170, f(1 - pbn)]].forEach(([a, b, t]) => edge(x1 + w1, a, x2, b, t));
+    s.append(svg('circle', { cx: 14, cy: 95, r: 5, class: 'it-bt2-r' })); node(x1, 45, w1, na); node(x1, 145, w1, '¬' + na);
+    leaf.forEach((t, i) => node(x2, [20, 70, 120, 170][i], w2, t, ['hit', '', 'hit2', ''][i]));
+    s.append(...words);
     return el('div', { class: 'it-tw it-scroll' }, s);
   }
 
@@ -135,18 +122,20 @@
       compute: async (v, ctx) => {
         if (![v.pa, v.pba, v.pbn].every((x) => String(x).trim())) return null;
         const pa = pr(v.pa, 'P(A)'), pba = pr(v.pba, 'P(B|A)'), pbn = pr(v.pbn, 'P(B|¬A)');
-        const na = String(v.na || 'A').trim().slice(0, 16) || 'A', nb = String(v.nb || 'B').trim().slice(0, 16) || 'B';
+        const na = H.clipT(String(v.na || 'A').trim() || 'A', 40), nb = H.clipT(String(v.nb || 'B').trim() || 'B', 40), brief = bayesShort(na, nb), [ma, mb] = brief ? ['A', 'B'] : [na, nb];
         const pb = pba * pa + pbn * (1 - pa);
         if (pb === 0) throw SetErr('t.p-b-is-0-b-never-happens.a5cc82', 'P(B) is 0: B never happens', 'P(B) が 0 です：B は起こりません');
         const [post, postN] = await Promise.all([eng('(' + pba + '*' + pa + ')/(' + pba + '*' + pa + '+' + pbn + '*(1-' + pa + '))'), eng('((1-' + pba + ')*' + pa + ')/((1-' + pba + ')*' + pa + '+(1-' + pbn + ')*(1-' + pa + '))')]);
         if (ctx.stale()) return null;
-        const N = 10000, c = (x) => A.groupText(String(Math.round(x * N)));
-        const rows = [[na, c(pa * pba), c(pa * (1 - pba)), c(pa)], ['¬' + na, c((1 - pa) * pbn), c((1 - pa) * (1 - pbn)), c(1 - pa)], [T('t.total.b25928', 'Total', '合計'), c(pb), c(1 - pb), A.groupText(String(N))]];
+        // (10,000 cases, or as many more as give 100 of A or of not A: 0.0125% of 10,000 was 1, and its row 1 · 0 · 1)
+        let N = 10000; while (Math.min(pa, 1 - pa) * N < 100 && Math.min(pa, 1 - pa) > 0 && N < 1e9) N *= 10;
+        const c = (x) => A.groupText(String(Math.round(x * N)));
+        const rows = [[ma, c(pa * pba), c(pa * (1 - pba)), c(pa)], ['¬' + ma, c((1 - pa) * pbn), c((1 - pa) * (1 - pbn)), c(1 - pa)], [T('t.total.b25928', 'Total', '合計'), c(pb), c(1 - pb), A.groupText(String(N))]];
         return { val: H.valueFor(post || pba * pa / pb), ans: 'P(' + na + ' | ' + nb + ') = ' + (post ? show(post.v, post.approx) : S(pba * pa / pb)), sub: post ? '(' + S(Number(post.v) * 100, 4).replace(/^≈ /, '') + A.PCT + ')' : '',
           steps: [TF('t.p-b.6406b2', 'P(B) = {0} × {1} + {2} × {3} = {4}', 'P(B) = {0} × {1} ＋ {2} × {3} = {4}', S(pba), S(pa), S(pbn), S(1 - pa), S(pb)), TF('t.p-a-b.327b4e', 'P(A | B) = {0} × {1} ÷ {2} = {3}', 'P(A | B) = {0} × {1} ÷ {2} = {3}', S(pba), S(pa), S(pb), post ? show(post.v, post.approx) : '')],
-          blocks: [block(TF('t.in-cases.434477', 'In {0} cases', '{0} 件で数えると', A.groupText(String(N))), table(['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows)), bayesTree(pa, pba, pbn, na, nb),
+          blocks: [block(TF('t.in-cases.434477', 'In {0} cases', '{0} 件で数えると', A.groupText(String(N))), brief ? el('div', { class: 'it-note' }, el('div', { text: 'A = ' + na }), el('div', { text: 'B = ' + nb })) : null, table(['', mb, '¬' + mb, T('t.total.b25928', 'Total', '合計')], rows)), bayesTree(pa, pba, pbn, ma, mb),
             el('div', { class: 'it-note', text: TF('t.p.d42570', 'P({0} | ¬{1}) = {2}', 'P({0} | ¬{1}) = {2}', na, nb, postN ? show(postN.v, postN.approx) : '—') })],
-          answer: 'P(' + na + '|' + nb + ') = ' + (post ? show(post.v, post.approx) : ''), table: { head: ['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows, title: 'Bayes' } };
+          answer: 'P(' + na + '|' + nb + ') = ' + (post ? show(post.v, post.approx) : ''), table: { head: ['', mb, '¬' + mb, T('t.total.b25928', 'Total', '合計')], rows, title: 'Bayes' } };
       } },
     { k: 'exp', label: T('t.expected-value.7afd56', 'Expected value', '期待値'),
       fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4, keys: 'list' }]],
@@ -206,8 +195,9 @@
           powT = TF('t.power-at-1.03a449', 'Power at μ₁ = {0}: 1 − β = {1} (β = {2})', 'μ₁ = {0} のときの検出力：1 − β = {1}（β = {2}）', S(mu1), S(pw, 4), S(1 - pw, 4));
         }
         // the normal curve with the critical regions
-        const pts = []; for (let x = -4; x <= 4.0001; x += 0.1) pts.push([x, Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)]);
-        const zz = Math.max(-4, Math.min(4, z));
+        // (as wide as z is far, up to 12: z = 6.6 was drawn at 4, the end of the picture)
+        const far = Math.min(12, Math.max(4, Math.ceil(Math.abs(z) + 0.5))), pts = []; for (let k = -far * 10; k <= far * 10; k++) { const x = k / 10; pts.push([x, Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)]); }
+        const zz = Math.max(-far, Math.min(far, z));
         blocks.push(chart([{ pts }, { pts: [[-zc, 0], [-zc, Math.exp(-zc * zc / 2) / Math.sqrt(2 * Math.PI)]], c: 5 }, { pts: [[zc, 0], [zc, Math.exp(-zc * zc / 2) / Math.sqrt(2 * Math.PI)]], c: 5 }, { pts: [[zz, Math.exp(-zz * zz / 2) / Math.sqrt(2 * Math.PI)]], marks: true, noline: true, c: 6 }], { y0: 0, aria: T('t.normal-distribution.b31e54', 'Normal distribution', '正規分布') }));
         return { ans: rej ? T('t.reject-h.b0f802', 'Reject H₀', 'H₀ を棄却') : T('t.h-is-not-rejected.54c136', 'H₀ is not rejected', 'H₀ は棄却されない'), sub: 'z = ' + S(z, 5) + ', p = ' + show(p.v, true),
           note: [TF('t.critical-values-two-sided.2c1b3f', 'Critical values ±{0} (α = {1}, two-sided)', '棄却域の境界 ±{0}（α = {1}、両側）', S0(zc, 6), S(a)), powT].filter(Boolean).join(' · '),
@@ -327,7 +317,7 @@
         if (G.length < 2) return null;
         const n = G[0].length;
         if (n < 2 || n > 10 || G.some((g) => g.length !== n)) throw SetErr('t.every-subgroup-the-same-size.62f0f5', 'Every subgroup: the same size, 2 to 10', 'どの群も同じ大きさ（2〜10）にしてください');
-        const xb = G.map(mean), R = G.map((g) => Math.max(...g) - Math.min(...g)), xbb = mean(xb), Rb = mean(R), [A2, D3, D4] = XR[n];
+        const xb = G.map(mean), R = G.map((g) => Number((Math.max(...g) - Math.min(...g)).toPrecision(12))), xbb = mean(xb), Rb = mean(R), [A2, D3, D4] = XR[n];
         const ucl = xbb + A2 * Rb, lcl = xbb - A2 * Rb, ru = D4 * Rb, rl = D3 * Rb;
         const outX = xb.map((x) => x > ucl || x < lcl), outR = R.map((r) => r > ru || r < rl);
         const rows = G.map((g, i) => ({ cells: [String(i + 1), S(xb[i], 5), S(R[i], 5), outX[i] || outR[i] ? '✗' : ''], cls: outX[i] || outR[i] ? 'it-bad-r' : '' }));

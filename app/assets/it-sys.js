@@ -55,26 +55,7 @@
   const chooseC = (n, k) => { let r = 1n; for (let i = 0; i < k; i++) r = r * BigInt(n - i) / BigInt(i + 1); return r; };
 
   // ------------------------------------------------------------ a small chart (lines of points, one marked)
-  function chart(series, o) {
-    o = o || {};
-    const W = 320, Hh = 170, L = 40, B = 22, all = series.flatMap((s) => s.pts);
-    if (!all.length) return '';
-    let x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])), y0 = o.y0 !== undefined ? o.y0 : Math.min(...all.map((p) => p[1])), y1 = o.y1 !== undefined ? o.y1 : Math.max(...all.map((p) => p[1]));
-    if (x1 === x0) x1 = x0 + 1; if (y1 === y0) y1 = y0 + 1;
-    const X = (x) => L + (x - x0) / (x1 - x0) * (W - L - 8), Y = (y) => Hh - B - (y - y0) / (y1 - y0) * (Hh - B - 8);
-    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || T('t.chart.66c773', 'Chart', 'グラフ') });
-    const lab = (x) => S(x, 3).replace(/^≈ /, '');
-    s.append(svg('line', { x1: L, y1: Hh - B, x2: W - 6, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: 6, x2: L, y2: Hh - B, class: 'it-ch-ax' }),
-      svg('text', { x: L - 3, y: Y(y1) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, lab(y1)), svg('text', { x: L - 3, y: Y(y0), 'text-anchor': 'end', class: 'it-ch-t' }, lab(y0)),
-      svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, lab(x0)), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
-    if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
-    if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
-    series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(Math.min(y1, Math.max(y0, p[1]))).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
-      if (sr.marks) sr.pts.forEach((p) => s.append(svg('circle', { cx: X(p[0]), cy: Y(Math.min(y1, Math.max(y0, p[1]))), r: 4, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) })));
-    });
-    return el('div', { class: 'it-tw' }, s);
-  }
+  const chart = (series, o) => H.chart(series, Object.assign({ h: 170 }, o));
   const linkBtn = (label, f) => el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: label + ' ›' }, f));
 
   // ------------------------------------------------------------ Erlang B (the recursion; stable for large c)
@@ -452,7 +433,7 @@
           if (!items.some((x) => x.pct) && Math.abs(num(tot) - 100) < 1e-9) { items.forEach((x) => { x.r = div(x.r, R(100n)); }); tot = R(1n); }
           if (Math.abs(num(tot) - 1) > 1e-9) throw SetErr('t.the-ratios-add-up-to-100.8ea81f', 'The ratios add up to {0} (100% needed)', '割合の合計が {0} です（100% にしてください）', pc(num(tot), 6));
           cpi = items.reduce((s, x) => add(s, mul(x.r, x.c)), ZERO);
-          rows = items.map((x) => [x.name || '—', pc(num(x.r), 6), rs(x.c), rs(mul(x.r, x.c))]);
+          rows = items.map((x, i) => [x.name || '#' + (i + 1), pc(num(x.r), 6), rs(x.c), rs(mul(x.r, x.c))]);
           steps.push(TF('t.cpi.cde41f', 'CPI = {0} = {1}', 'CPI = {0} = {1}', items.map((x) => rs(x.r) + '×' + rs(x.c)).join(' + '), rs(cpi)));
         }
         const cyc = div(ONE, f), tins = mul(cpi, cyc), mips = div(f, mul(cpi, R(1000000n)));

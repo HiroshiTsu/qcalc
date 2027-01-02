@@ -61,7 +61,7 @@ const close = (x, w, tol) => Math.abs(x - w) <= tol;
   await H.mode('cv');
   const v1 = await H.set({ n: '103', k: '4', s: '' });
   const v2 = await H.set({ n: '100', k: '5', s: '0.82 0.79 0.85 0.80 0.84' });
-  const tests = await dom('.it-cv-c.test');
+  const tests = await dom('.it-cv-c.test:not(.key)');
   check('ML08', 'CV: 26 / 25; mean 0.82 ± 0.0255; 5 test blocks drawn', v1.ansV === '4 folds of 26 / 25' && sp(v2.ansV) === 'Mean score 0.82 ± 0.0255' && tests === 5, [v1.ansV, v2.ansV, tests]);
   await H.mode('act');
   const a1 = await H.set({ x: '2.0 1.0 0.1', t: '0.5' });

@@ -101,12 +101,16 @@
         svg('text', { x: X(x1) - 2, y: Y(0) - 4, 'text-anchor': 'end', class: 'it-ch-t' }, 'x'), svg('text', { x: X(0) + 4, y: Y(y1) + 10, class: 'it-ch-t' }, 'y'));
       if (X(st) < X(x1) - 16) s.append(svg('text', { x: X(st), y: Math.min(Y(0) + 12, Hh - 3), 'text-anchor': 'middle', class: 'it-ch-t' }, SN(st)));
     }
-    // a label kept inside the picture
+    // a label kept inside the picture, and off the labels put before it in the same drawing (P1′ to P4′ of points near one another lay on one another): a line higher, lower, or to the side
+    let put = [], fresh = false;
     const lab = (x, y, t, cls, anchor) => {
-      const w = txtW(t, 11), an = anchor || 'start';
-      let xl = an === 'start' ? x : an === 'end' ? x - w : x - w / 2;
-      xl = Math.max(2, Math.min(DW - 2 - w, xl));
-      return svg('text', { x: f1(xl), y: f1(Math.max(11, Math.min(Hh - 3, y))), class: cls || 'it-gx-t' }, t);
+      const w = txtW(t, 11), an = anchor || 'start', x0l = an === 'start' ? x : an === 'end' ? x - w : x - w / 2;
+      const at = (dx, dy) => [Math.max(2, Math.min(DW - 2 - w, x0l + dx)), Math.max(11, Math.min(Hh - 3, y + dy))], hit = ([a, b]) => put.some((q) => a < q[0] + q[2] && q[0] < a + w && Math.abs(b - q[1]) < 11);
+      if (!fresh) { fresh = true; put = []; Promise.resolve().then(() => { fresh = false; }); }
+      const spots = [[0, 0]]; for (const r of [12, 24, 36]) spots.push([0, -r], [0, r], [-w - 10, 0], [-w - 10, -r], [-w - 10, r], [w + 6, 0]);
+      const [xl, yl] = spots.map(([dx, dy]) => at(dx, dy)).find((q) => !hit(q)) || at(0, 0);
+      put.push([xl, yl, w]);
+      return svg('text', { x: f1(xl), y: f1(yl), class: cls || 'it-gx-t' }, t);
     };
     return { s, X, Y, k, Hh, lab, x0, x1, y0, y1, inv: (px, py) => [x0 + (px - ox) / k, y0 + (Hh - M - py) / k] };
   }
@@ -335,6 +339,7 @@
       D.s.append(grp('na', arrow(O[0], O[1], pa[0], pa[1], 'it-gx-a'), D.lab(pa[0] + 4, pa[1] - 4, 'a')), grp('nb', arrow(O[0], O[1], pb[0], pb[1], 'it-gx-b'), D.lab(pb[0] + 4, pb[1] - 4, 'b')));
       if (area > 1e-12) D.s.append(grp('cr', arrow(O[0], O[1], pc[0], pc[1], 'it-gx-c'), D.lab(pc[0] + 4, pc[1] - 4, 'a × b')));
     }
+    for (const g of Array.from(D.s.querySelectorAll('[data-lk="ang"]'))) D.s.append(g); // (the angle over the arrows: its words lay under them)
     const rel = d === 0 ? T('t.perpendicular-a-b-0.4b51e3', 'perpendicular: a · b = 0', '垂直：a・b = 0') : area === 0 ? T('t.parallel-a-b-0.29dc1e', 'parallel: a × b = 0', '平行：a × b = 0') : '';
     const ansT = 'a · b = ' + SN(d) + (cosT !== null ? LJ() + 'θ ' + (SA(th, 6).startsWith('≈') ? '≈ ' : '= ') + SN(th, 6) + '°' : '');
     return { val: H.valueFor(d), ans: el('span', { 'data-lk': 'dot', tabindex: '0', text: ansT }), sub: rel ? '(' + rel + ')' : '', steps, note: checked(okE),

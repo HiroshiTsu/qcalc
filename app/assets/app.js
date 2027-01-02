@@ -11797,7 +11797,7 @@
     m.wait = 0;
     const W = box.clientWidth;
     if (!W || !box.isConnected) return;
-    if (m.w !== W) { m.w = W; m.tight = m.asked = false; box.classList.remove('side-tight', 'side-key'); } // (another width, the phone turned: asked again, as when it is opened there)
+    if (m.w !== W) { m.w = W; m.tight = m.asked = false; box.classList.remove('side-tight', 'side-key'); for (const c of box.querySelectorAll('.side-nb')) c.classList.remove('side-nb'); } // (another width, the phone turned: asked again, as when it is opened there)
     // (a table that would all but fit has its cells a little closer: the column of the answers of a simplex table was 41 px too far)
     const tb = box.querySelector('table.tool-tbl'), cols = tb && tb.rows[0] ? tb.rows[0].cells.length : 0, over = box.scrollWidth - W;
     if (!m.tight && over > 2 && over <= cols * 7) { m.tight = true; box.classList.add('side-tight'); if (box.scrollWidth - W > 2) box.classList.remove('side-tight'); }
@@ -11807,7 +11807,8 @@
       const things = (box.dataset.side || (box.firstElementChild && box.firstElementChild.getAttribute('data-side')) || '').split(' ').map(Number); // num-ok: draw
       if (all.length > 1) {
         // (the first column, the name of the row, stays in sight when it is narrow: 7 under Ofuna said nothing of whose row it was)
-        if (!m.asked) { m.asked = true; if (t.matches('.tool-tbl:not(.it-truth)') && all.length > 3 && all[0].offsetWidth <= W * 0.4 && !Array.from(t.rows).some((x) => x.cells.length && x.cells[0].colSpan > 1)) box.classList.add('side-key'); }
+        // (a table that goes on sideways anyway has no reason to break its short cells: of a column out of sight they made every row three lines high)
+        if (!m.asked) { m.asked = true; if (t.rows.length <= 400) for (const c of t.querySelectorAll(':is(td, th):not(:first-child)')) { const q = c.textContent; if (q.length <= 24 && q.replace(/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/g, 'xx').length <= 24) c.classList.add('side-nb'); } if (t.matches('.tool-tbl:not(.it-truth)') && all.length > 3 && all[0].offsetWidth <= W * 0.4 && !Array.from(t.rows).some((x) => x.cells.length && x.cells[0].colSpan > 1)) box.classList.add('side-key'); }
         const stuck = (c, side) => { const g = getComputedStyle(c); return g.position === 'sticky' && g[side] !== 'auto'; };
         const R = stuck(all[all.length - 1], 'right') ? all[all.length - 1] : null, L = stuck(all[0], 'left') ? all[0] : null;
         const x0 = box.getBoundingClientRect().left + box.clientLeft, from = (c) => c.getBoundingClientRect().left - x0, to = (c) => c.getBoundingClientRect().right - x0; // (as seen now)

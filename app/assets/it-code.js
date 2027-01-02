@@ -302,10 +302,10 @@
         if (v.rx === 'data') {
           const pb = parityBlock(rows, odd);
           const all = pb.withRow.concat(rows.length > 1 ? [pb.colRow] : []);
-          const trs = all.map((r, i) => ({ cells: r.split('').concat([]), cls: i === rows.length ? 'it-par-row' : '' }));
+          const trs = all.map((r, i) => ({ cells: [i === rows.length ? 'P' : String(i + 1)].concat(r.split('')), cls: i === rows.length ? 'it-par-row' : '' }));
           return { ans: rows.length === 1 ? pb.withRow[0] : TF('t.rows-parity.f46c6a', '{0} rows + parity', '{0} 行 + パリティ', rows.length), sub: '(' + (odd ? T('t.odd.60f7a5', 'odd', '奇数') : T('t.even.04b8c8', 'even', '偶数')) + ')',
             steps: rows.map((r, i) => TF('t.row-has-ones-parity.358b2b', 'Row {0}: {1} has {2} ones → parity {3}', '{0} 行目：{1} の 1 は {2} 個 → パリティ {3}', i + 1, r, ones(r), pb.withRow[i].slice(-1))),
-            blocks: [table(rows[0].split('').map((x, j) => 'b' + (j + 1)).concat(['P']), trs, { cls: 'it-partbl' })], answer: all.join(' / ') };
+            blocks: [table([''].concat(rows[0].split('').map((x, j) => 'b' + (j + 1)), ['P']), trs, { cls: 'it-partbl' })], answer: all.join(' / ') };
         }
         if (rows.length === 1) {
           const ok = ones(rows[0]) % 2 === (odd ? 1 : 0);
@@ -318,8 +318,8 @@
           ans = TF('t.the-bit-in-row-column-is.ca674e', 'The bit in row {0}, column {1} is wrong', '{0} 行目・{1} 列目のビットが誤り', c.badR[0] + 1, c.badC[0] + 1);
           fixedRows = rows.map((r, i) => (i === c.badR[0] ? r.slice(0, c.badC[0]) + (r[c.badC[0]] === '1' ? '0' : '1') + r.slice(c.badC[0] + 1) : r));
         } else ans = TF('t.more-than-one-bit-is-wrong.a35050', 'More than one bit is wrong (rows {0}, columns {1}): found, not corrected', '2 ビット以上の誤り（行 {0}、列 {1}）：検出のみで訂正できません', c.badR.map((x) => x + 1).join(', ') || '—', c.badC.map((x) => x + 1).join(', ') || '—');
-        const trs = rows.map((r, i) => ({ cells: r.split('').map((b, j) => (i === c.badR[0] && j === c.badC[0] && fixedRows ? { text: b, class: 'it-bad' } : b)), cls: c.badR.indexOf(i) >= 0 ? 'it-bad-r' : '' }));
-        return { ans, sub: fixedRows ? T('t.corrected.50a83c', '(corrected)', '（訂正済み）') : '', blocks: [table(rows[0].split('').map((x, j) => (c.badC.indexOf(j) >= 0 ? '✗' : '') + (j + 1)), trs, { cls: 'it-partbl' }), fixedRows ? block(T('t.corrected.aef010', 'Corrected', '訂正後'), mono(fixedRows.join('\n'))) : ''],
+        const trs = rows.map((r, i) => ({ cells: [(c.badR.indexOf(i) >= 0 ? '✗' : '') + (i + 1)].concat(r.split('').map((b, j) => (i === c.badR[0] && j === c.badC[0] && fixedRows ? { text: b, class: 'it-bad' } : b))), cls: c.badR.indexOf(i) >= 0 ? 'it-bad-r' : '' }));
+        return { ans, sub: fixedRows ? T('t.corrected.50a83c', '(corrected)', '（訂正済み）') : '', blocks: [table([''].concat(rows[0].split('').map((x, j) => (c.badC.indexOf(j) >= 0 ? '✗' : '') + (j + 1))), trs, { cls: 'it-partbl' }), fixedRows ? block(T('t.corrected.aef010', 'Corrected', '訂正後'), mono(fixedRows.join('\n'))) : ''],
           answer: H.oneLine(v.x) + ': ' + ans };
       } },
     { k: 'ham', label: T('t.hamming-7-4.002e17', 'Hamming (7,4)', 'ハミング符号 (7,4)'),

@@ -59,7 +59,7 @@ const LONG = [
   ['prac-v4c', 'prac', 'v4c', null],
   ['prac-text', 'prac', 'text', null],
   ['prac-time', 'prac', 'time', null],
-  ['prac-mask', 'prac', 'mask', { a: '0b1011_0110_1111_0000', b: '0x0FF0' }],
+  ['prac-mask', 'prac', 'mask', { a: '0b1011_0110_1111_0000', b: '0x0FF0', w: '16' }],
   ['circuit', 'circuit', 'circuit', { x: '(A ∧ B) ∨ (¬C ∧ D) ∨ (A ⊕ E)' }],
   ['circuit-adder', 'circuit', 'adder', { a: '10110111', b: '01101110' }],
   ['syntax-rpn', 'syntax', 'rpn', { x: '((A + B) * (C - D)) / (E + F * G) - H' }],
@@ -81,18 +81,103 @@ const LONG = [
   ['gfx-bez', 'gfx', 'bez', null],
   ['ntheory-cong', 'ntheory', 'cong', { x: 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)\nx ≡ 5 (mod 11)\nx ≡ 7 (mod 13)' }],
   ['ntheory-sieve', 'ntheory', 'sieve', { n: '200' }],
+  // (the modes that had no long example: 2.6.0, D-275)
+  ['prob-bayes', 'prob', 'bayes', { pa: '0.000125', pba: '0.99875', pbn: '0.0235', na: 'インフルエンザ A 型にかかっている', nb: '検査キットで陽性' }],
+  ['prob-exp', 'prob', 'exp', { x: '0 0.789452\n300 0.1\n500 0.05\n1000 0.03\n3000 0.02\n10000 0.008\n50000 0.0015\n100000 0.0009\n1000000 0.000147\n700000000 0.000001' }],
+  ['prob-z', 'prob', 'z', { m: '1002.3475', mu: '1000', s: '12.583', n: '1250', a: '0.01', mu1: '1001.5' }],
+  ['prob-t', 'prob', 't', { x: '12.134 11.872 12.455 12.618 11.903 12.347 12.701 12.226 12.019 12.544 11.958 12.377', y: '11.902 11.655 12.231 12.408 11.777 12.019 12.455 12.003 11.846 12.298', mu: '0', a: '0.05' }],
+  ['prob-corr', 'prob', 'corr', { x: '152.3 155.1 158.4 160.2 163.7 165.9 168.8 171.4 174.6 178.2 181.5 185.3', y: '48.2 50.7 52.9 55.1 57.8 60.3 63.9 66.2 70.4 74.8 79.1 84.6' }],
+  ['prob-smooth', 'prob', 'smooth', { x: '1204500 1328000 1286700 1415300 1502200 1467800 1583900 1651200 1604400 1722600 1798100 1843700 1790200 1901500 1988800 2014600 1976300 2103900 2187200 2231400', k: '5', a: '0.35' }],
+  ['prob-oc', 'prob', 'oc', { n: '315', c: '7', p: '0.1 0.25 0.5 1 1.5 2 2.5 3 4 5 6.5 8 10' }],
+  ['prob-mc', 'prob', 'mc', { n: '1000000', seed: '20270102' }],
+  ['ml-reg', 'ml', 'reg', { y: '1284000 935000 871000 420000 310000 184000 96000 41000 12000 7800', p: '1310500 902300 888100 435700 298400 190200 91500 44800 13900 6900' }],
+  ['ml-scale', 'ml', 'scale', { x: '62.5 75.25 48 90.75 81.5 55 67.25 73 88.5 94.25 39.75 58.5 70 66.25 84.75 77.5' }],
+  ['ml-km', 'ml', 'km', { p: '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3\n4.5 7.2\n6.1 8.4\n2.2 1.1\n9.5 1.4\n7.8 9.6\n5.5 7.7\n8.8 2.6', k: '4', c: '' }],
+  ['ml-gd', 'ml', 'gd', { f: '(x − 3)^4 − 2(x − 3)^2 + 0.5x', x0: '4.8', eta: '0.02', n: '40' }],
+  ['ml-perc', 'ml', 'perc', { d: '2.5 1.25 0\n3.1 2.4 0\n1.2 0.8 0\n2.2 3.1 0\n6.5 5.25 1\n7.1 6.4 1\n5.8 7.2 1\n8.3 4.9 1', eta: '0.5', w: '0 0 0' }],
+  ['ml-cv', 'ml', 'cv', { n: '12480', k: '10', s: '0.8213 0.7945 0.8531 0.8067 0.8402 0.8118 0.8295 0.8374 0.7989 0.8256' }],
+  ['ml-imp', 'ml', 'imp', { p: '420 380 290 150', c: '310 42 18 6\n72 290 31 12\n38 48 241 132' }],
+  ['linalg-eig', 'linalg', 'eig', { m: '4.5 1.25 0\n2 3.75 1\n0 1 5.5' }],
+  ['linalg-cos', 'linalg', 'cos', { a: '0.125 0.872 -0.334 0.508 0.291 -0.117 0.644 0.039', b: '0.201 0.794 -0.287 0.466 0.315 -0.204 0.702 0.088' }],
+  ['linalg-interp', 'linalg', 'interp', { p: '1 1\n2 8\n4 64\n5 125\n7 343\n9 729', x: '6.25' }],
+  ['linalg-euler', 'linalg', 'euler', { f: 'x^2*sin(y) + cos(x*y)', x0: '0', y0: '1', h: '0.05', xe: '1', ex: '' }],
+  ['linalg-integ', 'linalg', 'integ', { f: 'exp(-x^2)*cos(3x) + sqrt(x + 1)', a: '0', b: '2.5', n: '16' }],
+  ['coding-info', 'coding', 'info', { p: 'sunny 0.34\ncloudy 0.27\nrain 0.18\nsnow 0.09\nthunderstorm 0.05\nfog 0.04\ntyphoon 0.02\nhail 0.01' }],
+  ['coding-rle', 'coding', 'rle', { x: 'WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWBWWWWWWWWWWWWWW' }],
+  ['coding-parity', 'coding', 'parity', { x: '1011010110010110\n0110111001011010\n1100101011101101\n0011110100101011\n1010010110111001\n0101101001100110' }],
+  ['coding-sum', 'coding', 'sum', { x: '45 00 00 73 00 00 40 00 40 11 00 00 C0 A8 00 01 C0 A8 00 C7 1A 2B 3C 4D 5E 6F 70 81' }],
+  ['coding-cd', 'coding', 'cd', { x: '978-4-297-12345', ww: '1 3 1 3 1 3 1 3 1 3 1 3 / 10' }],
+  ['numrep-compl', 'numrep', 'compl', { x: '-1234567890', n: '32' }],
+  ['numrep-abs', 'numrep', 'abs', { t: '299792458', a: '299800000' }],
+  ['circuit-pred', 'circuit', 'pred', { f: '∀x ∃y (x + y = 10 ∧ x^2 + y^2 ≥ 50)', d: '{1, 2, 3, 4, 5, 6, 7, 8, 9}' }],
+  ['circuit-gates', 'circuit', 'gates', null],
+  ['circuit-ff', 'circuit', 'ff', { s: '10 00 11 11 01 00 10 10 01 11 11 00 01 10 11 11' }],
+  ['syntax-rx', 'syntax', 'rx', { a: '(https?|ftp)://[a-z0-9.-]+(:[0-9]{2,5})?(/[a-z0-9_/.-]*)?', t: 'https://example.com:8080/docs/index.html\nftp://files.example.org/archive_2027.zip\nhttp:/example.com\nhttps://localhost' }],
+  ['algo-rec', 'algo', 'rec', { n: '6' }],
+  ['algo-big', 'algo', 'big', { n: '1000000000', s: '2.5e9' }],
+  ['algo-greedy', 'algo', 'greedy', { c: '1 5 10 50 100 500 1000 2000 5000 10000', x: '98763' }],
+  ['sysperf-mm1', 'sysperf', 'mm1', { lam: '1350/h', ts: '2.4 s' }],
+  ['sysperf-erl', 'sysperf', 'erl', { a: '125.5', c: '140', tgt: '0.5%', ts: '180 s' }],
+  ['sysperf-mtbf', 'sysperf', 'mtbf', { mtbf: '', mttr: '', t: '8760', log: '1200 4\n830 2.5\n1560 8\n2100 1.25\n975 3\n1410 6.75\n640 2' }],
+  ['sysperf-cpu', 'sysperf', 'cpu', { f: '3.25 GHz', mix: '35% 1\n25% 4\n15% 3.5\n10% 12\n8% 20\n5% 2\n2% 85', n: '2.5e11' }],
+  ['sysperf-cache', 'sysperf', 'cache', { h: '0.945', tc: '1.25', tm: '92.5', h2: '0.87', t2: '12.4', tgt: '2.5' }],
+  ['sysperf-disk', 'sysperf', 'disk', { rpm: '7200', seek: '8.5', tr: '215000', size: '1048576' }],
+  ['sysperf-raid', 'sysperf', 'raid', { n: '12', size: '18 TB', r: '0.9865' }],
+  ['sysperf-xfer', 'sysperf', 'xfer', { size: '1.85 TB', speed: '2.5 Gbps', eff: '72.5%' }],
+  ['sysperf-util', 'sysperf', 'util', { size: '1250000', cnt: '85/s', speed: '1 Gbps' }],
+  ['sysperf-media', 'sysperf', 'media', { w: '7680', h: '4320', bits: '30', colors: '', fps: '119.88', sec: '5400', ratio: '1/250' }],
+  ['mgmt-mix', 'mgmt', 'game', { m: '12500 -8000 3200 -1500\n-4200 9800 -6100 7400\n5300 -2700 8800 -9100' }],
+  ['mgmt-eoq', 'mgmt', 'eoq', { D: '1284000', S: '18500', H: '325', days: '245', L: '12', sd: '1250', svc: '98.5%' }],
+  ['mgmt-three', 'mgmt', 'three', { x: '要件定義 10 15 28\n基本設計 15 22 40\n詳細設計 20 30 52\n製造 45 60 110\n結合テスト 12 20 38\n受け入れテスト 8 10 21', due: '170' }],
+  ['mgmt-evm', 'mgmt', 'evm', { bac: '128450000', pv: '64200000', ev: '57815000', ac: '69340500' }],
+  ['mgmt-fp', 'mgmt', 'fp', { x: 'EI 18 12 7\nEO 14 21 9\nEQ 26 8 3\nILF 11 6 2\nEIF 7 3 1', tdi: '48', prod: '12.5' }],
+  ['mgmt-cocomo', 'mgmt', 'cocomo', { kloc: '485.5', eaf: '1.17' }],
+  ['mgmt-bep', 'mgmt', 'bep', { by: 'unit', s: '12800', v: '7350', f: '48500000', q: '11500', tp: '15000000' }],
+  ['mgmt-fin', 'mgmt', 'fin', { sales: '128450000000', op: '9835000000', net: '6120500000', assets: '154300000000', eq: '62150000000', ca: '71200000000', cl: '48900000000', fa: '83100000000' }],
+  ['ntheory-mod', 'ntheory', 'mod', { x: '123456789 × 987654321 + 2^200', n: '1000000007', b: '' }],
+  ['ntheory-gcd', 'ntheory', 'gcd', { a: '1234567890123', b: '987654321098' }],
+  ['ntheory-prime', 'ntheory', 'prime', { n: '73513440' }],
+  ['ntheory-pow', 'ntheory', 'pow', { a: '7', e: '123456789', n: '1000000007' }],
+  ['ntheory-rsa', 'ntheory', 'rsa', { p: '104729', q: '1299709', e: '65537', m: '123456789' }],
+  ['ntheory-dh', 'ntheory', 'dh', { p: '2147483647', g: '7', a: '123456', b: '654321' }],
+  ['ntheory-hash', 'ntheory', 'hash', { a: 'The quick brown fox jumps over the lazy dog', b: 'The quick brown fox jumps over the lazy cog', bits: '64', k: '5000000000' }],
+  ['prac-v4a', 'prac', 'v4a', { x: '10.20.0.0/24\n10.20.1.0/24\n10.20.2.0/23\n10.20.4.0/22\n10.20.9.0/24\n10.20.10.0/23\n192.168.100.0/25\n192.168.100.128/25\n172.16.0.0/16\n172.17.0.0/16' }],
+  ['prac-v6', 'prac', 'v6', { a: '2001:0db8:04a0:12ff:0000:00ab:cdef:002b/56', sub: '/64', mac: '3c:52:a1:07:9e:f4', chk: '2001:db8:4a0:1300::1' }],
+  ['prac-size', 'prac', 'size', { x: '18446744073709551615 B' }],
+  ['prac-backup', 'prac', 'backup', { size: '128.5 TB', chg: '4.25%', rate: '1.2 GB/s', win: '8 h', keep: '13', comp: '0.55' }],
+  ['prac-sla', 'prac', 'sla', { a: '99.995%', parts: '99.9% 99.95% 99.99% 99.5% 99.999%' }],
+  ['prac-mmc', 'prac', 'mmc', { lam: '1250/h', ts: '5.5 min', t: '20 s', p: '85%' }],
+  ['prac-dec', 'prac', 'dec', { x: 'E3 81 93 E3 82 8C E3 81 AF E6 96 87 E5 AD 97 E5 8C 96 E3 81 91 E3 81 AE E8 A9 A6 E9 A8 93 E3 81 A7 E3 81 99' }],
+  ['prac-hash', 'prac', 'hash', { x: 'The quick brown fox jumps over the lazy dog. 素早い茶色の狐' }],
+  ['prac-perm', 'prac', 'perm', { x: '4755', um: '0027' }],
+  ['prac-color', 'prac', 'color', { fg: 'rgb(95, 103, 120)', bg: '#eef1f5' }],
+  ['emb-q', 'emb', 'q', { x: '-1234.56789', f: 'Q15.16', y: '0.0078125' }],
+  ['emb-ovf', 'emb', 'ovf', { t: 'int32', a: '2147483000', b: '1500000' }],
+  ['emb-adc', 'emb', 'adc', { n: '24', r: '4.096', v: '1.234567', c: '8388607' }],
+  ['emb-db', 'emb', 'db', { x: '-87.5 dBm', g: '+15 −3 −2.5 +24.8 −0.35 −1.2 +30' }],
+  ['emb-baud', 'emb', 'baud', { f: '14.7456 MHz', b: '921600' }],
+  ['emb-dft', 'emb', 'dft', { x: '1 2.5 1 -0.5 1 2.5 1 -0.5 0.25 1.75 -1.25 0.5 1.125 -2 0.75 3', fs: '44.1 kHz' }],
+  ['emb-filt', 'emb', 'filt', { x: '0 0 0 10 9 11 10 12 9 10 11 10 3 10 12 11 9.5 10.25 8.75 10 11.5 12.25 0 10', n: '5', a: '0.25', fs: '250 Hz' }],
+  ['emb-samp', 'emb', 'samp', { f: '19.75 kHz', fs: '44.1 kHz' }],
+  ['emb-pid', 'emb', 'pid', { K: '2.45', tau: '12.5 s', L: '1.75 s', kp: '1.85', ki: '0.135', kd: '2.25', sp: '75', lim: '0..100' }],
+  ['gfx-xf3', 'gfx', 'xf3', { ops: 'S 2 2 2\nRx 30\nRy 45\nRz 90\nT 10.5 -3.25 7.125', p: '1 0 0\n0 1 0\n0 0 1\n1.5 2.25 -3.75\n-10 20 -30' }],
+  ['gfx-vec', 'gfx', 'vec', { a: '12.345 -6.789 3.21', b: '-0.125 45.5 78.0625' }],
+  ['gfx-pl', 'gfx', 'pl', { p: '124.5 385.25', a: '-20.75 31.5', b: '640 480', eq: '3.5x + 4.25y − 1200 = 0' }],
+  ['gfx-lerp', 'gfx', 'lerp', { a: '-123.456', b: '789.012', t: '0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1', v: '345.678' }],
+  ['gfx-quat', 'gfx', 'quat', { ax: '1 2 3', th: '77.5', v: '4.5 -1.25 0.75', ax2: '0 1 1', th2: '120', st: '0.35' }],
+  ['pcm', 'pcm', null, null],
   ['testd', 'testd', '*', null]
 ];
 const rows = [['file', 'screen', 'height', 'goes sideways (shown/whole)']];
 // the screen as high as what is in it
 async function shoot(page, name, title) {
-  const need = await page.evaluate(() => {
+  const needed = () => page.evaluate(() => {
     const top = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop(), body = top ? top.querySelector('.panel-body') || top : document.scrollingElement;
-    let more = 0; for (const e of [body, ...body.querySelectorAll('*')]) { const s = getComputedStyle(e).overflowY; if ((s === 'auto' || s === 'scroll') && e.scrollHeight > e.clientHeight + 4 && e === body) more = Math.max(more, e.scrollHeight - e.clientHeight); }
-    return Math.ceil(window.innerHeight + more);
+    return Math.ceil(window.innerHeight + (body.scrollHeight > body.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(body).overflowY) ? body.scrollHeight - body.clientHeight : 0));
   });
-  const h = Math.min(Math.max(need, HT), 14400);
-  await page.setViewportSize({ width: W, height: h }); await sleep(450);
+  // (asked again when it is there: a picture drawn for the room it has came after the first look, and its end was cut off)
+  let h = HT;
+  for (let i = 0; i < 4; i++) { const n = Math.min(Math.max(await needed(), HT), 14400); if (i && n <= h) break; h = n; await page.setViewportSize({ width: W, height: h }); await sleep(450); }
   const side = await page.evaluate(() => Array.from(document.querySelectorAll('.panel.open *')).filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX) && e.getClientRects().length).map((e) => (e.className || e.tagName).toString().split(' ').slice(0, 2).join('.') + ' ' + e.clientWidth + '/' + e.scrollWidth).slice(0, 12).join('; '));
   for (let y = 0, k = 1; y < h; y += 2400, k++) { const f = name + (k > 1 ? '-' + k : '') + '.png'; await page.screenshot({ path: path.join(OUT, f), clip: { x: 0, y, width: W, height: Math.min(2400, h - y) } }); rows.push([f, title, String(h), k > 1 ? '' : side]); }
   await page.setViewportSize({ width: W, height: HT }); await sleep(150);

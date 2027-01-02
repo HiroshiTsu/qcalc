@@ -23,7 +23,7 @@ const near = (s, want, tol) => { const m = /-?\d+(?:\.\d+)?(?:e-?\d+)?/i.exec(sp
   await H.openTool('prob');
   await H.mode('bayes');
   const b1 = await H.set({ pa: '0.01', pba: '0.9', pbn: '0.05', na: 'ill', nb: 'positive' });
-  const tree = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p.querySelectorAll('.it-form:not([hidden]) .it-btree2 .it-bt2-n').length; });
+  const tree = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p.querySelectorAll('.it-form:not([hidden]) .it-btree2 :is(.it-bt2-n, .it-bt2-r)').length; }); // (the root is a dot of its own class since 2.6.0)
   check('PB01', 'Bayes: P(ill | positive) ≈ 0.1538461538 (15.38%), 10,000 cases 90/10/495/9405, the tree, P(ill | ¬positive) ≈ 0.001062134',
     /≈ 0\.1538461538/.test(sp(b1.ansV).replace('≈', '≈ ')) && /15\.38%/.test(b1.ans) && JSON.stringify(b1.rows.slice(1, 3).map((r) => r.slice(1).map(sp))) === JSON.stringify([['90', '10', '100'], ['495', '9405', '9900']]) && tree === 7 && b1.notes.some((n) => /≈ 0\.001 ?062 ?134/.test(n.replace(/[  ]/g, ' '))), [b1, tree]);
   await H.mode('exp');

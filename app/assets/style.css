@@ -3394,7 +3394,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-tool { padding-bottom: 12px; }
 .it-field { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
 .it-field-multi { flex-direction: column; align-items: stretch; }
-.it-lbl { flex: 0 0 auto; max-width: 46%; color: var(--text); }
+.it-lbl { flex: 0 0 auto; max-width: 46%; color: var(--text); overflow-wrap: anywhere; }
+:is(.it-lbl, .it-ans, .it-note) { hyphens: auto; hyphenate-limit-chars: 12 4 3; } .it-lbl { hyphenate-limit-chars: 8 3 3; } .it-pickrow > .it-lbl { max-width: 100%; } .tool-tbl .side-nb { white-space: nowrap; overflow-wrap: normal; } /* ("Stichprobenumfang" ran under its box at 200 %) */
 .it-field-multi > .it-lbl { max-width: 100%; } /* ((2.2.1, UI-06) over its box: the whole width, not 46 % in 4 lines) */
 .it-in { flex: 1 1 0; min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; font-family: inherit; }
 .it-multi { resize: vertical; min-height: calc(4.2em + 18px); max-height: 40vh; max-height: calc(round(down, 40vh - 10px, 1lh) + 10px); field-sizing: content; flex: 0 0 auto; line-height: 1.4;
@@ -3403,6 +3404,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 /* ((D-274, SCREENS 25) a box of one line with more in it than it can show, while nothing is typed in it: all of it, in lines; the box itself lies over it, not seen, and takes the tap) */
 .it-whole { display: none; flex: 1 1 0; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
 .it-field.whole { position: relative; } .it-field.whole > .it-whole { display: block; } .it-field.whole > .it-in { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.it-field:is(.under, .over) { flex-direction: column; align-items: stretch; } .it-field:is(.under, .over) > .it-lbl { max-width: 100%; } .it-field.over:not(.whole) > .it-in { flex: 0 0 auto; } .it-field.under > .it-whole { flex: 0 0 auto; } /* (a label beside three lines or more: over them) */
 .it-in[aria-invalid="true"] { border-color: var(--danger); }
 .it-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
 .it-sign { min-width: 40px; font-size: 16px; }
@@ -3414,6 +3416,10 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-h { font-size: 14px; font-weight: 600; margin: 0 0 6px; color: var(--muted); }
 .it-ans { font-size: calc(18px * var(--fs)); line-height: 1.5; word-break: break-word; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .it-ans-v { font-weight: 600; color: var(--accent); }
+/* ((2.6.0, D-275) a number with its sign, its name and its unit, and a short part in brackets: on one line; in a cell never broken. A power is raised; its ^ stays in the text that is copied) */
+.it-pc { display: inline-block; max-width: 100%; } .it-tbl .it-pc { display: inline; white-space: nowrap; overflow-wrap: normal; } .it-caret { font-size: 0; } .it-sup { font-size: .74em; line-height: 0; vertical-align: .45em; }
+:lang(ja) :is(.it-ans, .it-note, .it-lbl, .it-steps3, .it-tbl) { word-break: auto-phrase; }
+:is(.it-ex, .it-picks, .it-modes) .chip { display: inline-flex; align-items: center; justify-content: center; } /* (π and 8 stood at the left of their buttons) */
 .it-ov { text-decoration: overline; text-decoration-thickness: 1px; }
 /* ((2.3.2, TB-1) the words for a screen reader stay inside the part that they are for, also in a line that scrolls sideways) */
 .it-ov, .it-ans, .it-v-info, .it-read { position: relative; }
@@ -3724,6 +3730,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-mono { margin: 4px 0; padding: 8px 10px; max-width: 100%; overflow: auto; border-radius: 8px; background: var(--surface-2); color: var(--text); font: 13px/1.35 ui-monospace, "Roboto Mono", monospace; white-space: pre; }
 .it-mono.it-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .it-partbl tr.it-par-row td, .it-partbl td:last-child { background: var(--accent-soft); font-weight: 600; }
+.it-partbl :is(th, td):first-child { color: var(--muted); font-weight: 600; } .it-partbl :is(th, td):last-child { min-width: var(--side-fix, 2.4em); position: sticky; right: 0; z-index: 1; border-left: 2px solid var(--accent); } .it-partbl td:last-child { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg); } /* (the parity bits stay in sight: of 17 columns they were the last) */
 /* (item 15) syntax trees and derivation trees */
 .it-stree { display: block; font: 13px system-ui, sans-serif; }
 .it-st-e { stroke: var(--muted); stroke-width: 1.4; }
@@ -3754,6 +3761,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ch-ax { stroke: var(--muted); stroke-width: 1; }
 .it-ch-t { fill: var(--muted); font-size: 10px; }
 .it-ch-t2 { fill: var(--text); font-size: 12px; font-weight: 600; }
+.it-ch-t, .it-gx-t, .it-mgd-arl { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; } /* (a word on a line is read: the line stops around it) */
 .it-ch-h { stroke: var(--muted); stroke-dasharray: 4 3; }
 .it-ch-h.lim { stroke: var(--danger); }
 .it-ch-l { fill: none; stroke-width: 2; }
@@ -3765,6 +3773,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ch-l.c5 { stroke: var(--danger); stroke-dasharray: 3 3; }
 .it-ch-l.c6, .it-ch-d.c6 { stroke: #f4511e; fill: #f4511e; } .it-ch-l.c6 { fill: none; }
 .it-bt2-n { fill: var(--surface-2); stroke: var(--line); }
+.it-bt2-r { fill: var(--text); }
 .it-bt2-n.hit { fill: var(--accent-soft); stroke: var(--accent); }
 .it-bt2-n.hit2 { fill: #fff3e0; stroke: #ef6c00; }
 :root.dark .it-bt2-n.hit2 { fill: #3e2a12; }
@@ -3812,6 +3821,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-tbl tr.it-zrow td { border-top: 2px solid var(--line); font-weight: 600; }
 .it-simplex td { text-align: right; white-space: nowrap; }
 .it-simplex td:first-child { text-align: left; font-weight: 600; }
+.it-simplex th:not(:first-child) { text-align: right; }
 .it-tbl td.it-best { background: var(--accent-soft); font-weight: 700; }
 .it-dtree { display: block; font: 11px system-ui, sans-serif; }
 .it-dt-e { fill: none; stroke: var(--muted); stroke-width: 1.3; }

@@ -11,6 +11,7 @@
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
+  const G = (n) => A.groupText(String(n));
   const LJ = () => (A.commaMode() ? '; ' : ', ');
   const nums = (t, what, max) => H.numList(t, what, max || 10000);
   // a ratio of whole numbers: exact decimal when it ends, else a/b ≈ decimal
@@ -32,29 +33,7 @@
   Q._.ml.fxParse = fxParse;
 
   // ------------------------------------------------------------ charts: lines and points, with colours
-  function chart(series, o) {
-    o = o || {};
-    const W = 300, Hh = o.h || 220, L = 38, B = 22, all = series.flatMap((s) => s.pts);
-    if (!all.length) return '';
-    let x0 = o.x0 !== undefined ? o.x0 : Math.min(...all.map((p) => p[0])), x1 = o.x1 !== undefined ? o.x1 : Math.max(...all.map((p) => p[0]));
-    let y0 = o.y0 !== undefined ? o.y0 : Math.min(...all.map((p) => p[1])), y1 = o.y1 !== undefined ? o.y1 : Math.max(...all.map((p) => p[1]));
-    if (x1 === x0) { x0 -= 1; x1 += 1; } if (y1 === y0) { y0 -= 1; y1 += 1; }
-    if (o.pad) { const px = (x1 - x0) * 0.08, py = (y1 - y0) * 0.08; x0 -= px; x1 += px; y0 -= py; y1 += py; }
-    const X = (x) => L + (x - x0) / (x1 - x0) * (W - L - 10), Y = (y) => Hh - B - (Math.min(y1, Math.max(y0, y)) - y0) / (y1 - y0) * (Hh - B - 10);
-    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || T('t.chart.66c773', 'Chart', 'グラフ') });
-    const lab = (x) => S0(x, 3);
-    s.append(svg('line', { x1: L, y1: Hh - B, x2: W - 6, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: 6, x2: L, y2: Hh - B, class: 'it-ch-ax' }),
-      svg('text', { x: L - 3, y: Y(y1) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, lab(y1)), svg('text', { x: L - 3, y: Y(y0), 'text-anchor': 'end', class: 'it-ch-t' }, lab(y0)),
-      svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, lab(x0)), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
-    if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
-    if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
-    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' })); // num-ok: draw
-    series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') })); // num-ok: draw
-      if (sr.marks) sr.pts.forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.r || 3.5, class: 'it-ml-p k' + (sr.cls ? sr.cls[k] : (sr.c !== undefined ? sr.c : i)) + (sr.big ? ' big' : '') })));
-    });
-    return el('div', { class: 'it-tw' }, s);
-  }
+  const chart = (series, o) => H.chart(series, Object.assign({ kp: true, h: 210 }, o));
 
   // ------------------------------------------------------------ the measures
   function matIn(t) {
@@ -123,7 +102,7 @@
         const rows = r.th.slice(0, 200).map(([t, tp, fp]) => [S(t), String(tp), String(fp), frac(tp, r.P), frac(fp, r.N)]);
         const aucT = pairs && Math.abs(win / pairs - r.auc) < 1e-12 ? frac(Math.round(2 * win), 2 * pairs) : S(r.auc, 6);
         return { val: H.valueFor(r.auc), ans: 'AUC = ' + aucT, sub: TF('t.positives-negatives.87cb28', '({0} positives, {1} negatives)', '（陽性 {0}、陰性 {1}）', r.P, r.N), note: notes.join(' · '),
-          blocks: [chart([{ pts: [[0, 0], [1, 1]], c: 5, dash: true }, { pts: r.pts, c: 2, marks: r.pts.length <= 40 }], { x0: 0, x1: 1, y0: 0, y1: 1, h: 240, fill: r.pts.concat([[1, 0]]), xl: T('t.false-positive-rate.a1e785', 'false positive rate', '偽陽性率'), yl: T('t.true-positive-rate.c919df', 'true positive rate', '真陽性率'), aria: 'ROC' }),
+          blocks: [chart([{ pts: [[0, 0], [1, 1]], c: 5, dash: true }, { pts: r.pts, c: 2, marks: r.pts.length <= 40 }], { x0: 0, x1: 1, y0: 0, y1: 1, h: 240, fill: [r.pts.concat([[1, 0]])], xl: T('t.false-positive-rate.a1e785', 'false positive rate', '偽陽性率'), yl: T('t.true-positive-rate.c919df', 'true positive rate', '真陽性率'), aria: 'ROC' }),
             table([T('t.threshold.c51f7b', 'Threshold', 'しきい値'), 'TP', 'FP', T('t.tpr.41d18e', 'TPR', '真陽性率'), T('t.fpr.8bfd4e', 'FPR', '偽陽性率')], rows)], answer: 'AUC = ' + S(r.auc, 6) };
       } },
     { k: 'reg', label: T('t.regression-errors.d478a1', 'Regression errors', '回帰の誤差'),
@@ -143,7 +122,7 @@
         const lo = Math.min(...y, ...p), hi = Math.max(...y, ...p);
         return { val: H.valueFor(rm || Math.sqrt(mse)), ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + r2S + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
           steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), r2S)],
-          blocks: [chart([{ pts: [[lo, lo], [hi, hi]], c: 5, dash: true }, { pts: y.slice(0, 2000).map((x, i) => [x, p[i]]), c: 2, marks: true, noline: true }], { pad: true, xl: T('t.actual.50f461', 'actual', '実際'), yl: T('t.predicted.29660b', 'predicted', '予測'), aria: T('t.actual-and-predicted.114712', 'Actual and predicted', '実際と予測') }), table(['#', 'y', 'ŷ', 'y − ŷ', '(y − ŷ)²'], rows)],
+          blocks: [chart([{ pts: [[lo, lo], [hi, hi]], c: 5, dash: true }, { pts: y.slice(0, 2000).map((x, i) => [x, p[i]]), c: 2, marks: true, noline: true }], { pad: 'xy', xl: T('t.actual.50f461', 'actual', '実際'), yl: T('t.predicted.29660b', 'predicted', '予測'), aria: T('t.actual-and-predicted.114712', 'Actual and predicted', '実際と予測') }), table(['#', 'y', 'ŷ', 'y − ŷ', '(y − ŷ)²'], rows)],
           answer: 'RMSE ' + S(Math.sqrt(mse)) + ', MAE ' + S(mae) + ', R² ' + r2S };
       } },
     { k: 'scale', label: T('t.standardize-normalize.7679cb', 'Standardize, normalize', '標準化・正規化'),
@@ -188,7 +167,7 @@
         const sse = P.reduce((s, p, i) => s + d2(p, C[lab[i]]), 0);
         const ok = P.every((p, i) => C.every((c) => d2(p, c) >= d2(p, C[lab[i]]) - 1e-12));
         return { ans: TF('t.clusters-sse.65bdd0', '{0} clusters, SSE {1}', 'クラスタ {0} 個、SSE {1}', k, S(sse)), sub: TF('t.settled-after-rounds.456dd8', '(settled after {0} rounds)', '（{0} 回で収束）', hist.length), note: (ok ? T('t.each-point-is-nearest-to-its.14f547', 'Each point is nearest to its own center', '各点は自分の中心にいちばん近いことを確かめました') : 'CHECK FAILED') + ' · ' + C.map((c, j) => TF('t.cluster-points.1bcc89', 'cluster {0}: ({1}) {2} points', 'クラスタ {0}：({1}) {2} 点', j + 1, S0(c[0], 5) + LJ() + S0(c[1], 5), lab.filter((x) => x === j).length)).join(' · '),
-          blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centers', '中心'), 'SSE'], hist)],
+          blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: 'xy', aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centers', '中心'), 'SSE'], hist)],
           answer: 'k-means k = ' + k + ': ' + C.map((c) => '(' + S0(c[0], 5) + LJ() + S0(c[1], 5) + ')').join(' ') + ', SSE ' + S(sse) };
       } },
     { k: 'gd', fx: true, label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
@@ -239,7 +218,7 @@
         const out = (p) => (w[0] * p[0] + w[1] * p[1] + w[2] > 1e-12 ? 1 : 0);
         for (; ep < MAXE && !done; ep++) {
           let err = 0;
-          D.forEach((p, i) => { const yh = out(p), d = p[2] - yh; if (d) { err++; w = [w[0] + eta * d * p[0], w[1] + eta * d * p[1], w[2] + eta * d]; } if (rows.length < 120) rows.push({ cells: [String(ep + 1), String(i + 1), S(p[0]) + LJ() + S(p[1]), String(p[2]), String(yh), d ? w.map((x) => S0(x, 6)).join(LJ()) : '—'], cls: d ? 'it-ml-upd' : '' }); });
+          D.forEach((p, i) => { const yh = out(p), d = p[2] - yh; if (d) { err++; w = [w[0] + eta * d * p[0], w[1] + eta * d * p[1], w[2] + eta * d]; } if (rows.length < 120) rows.push({ cells: [String(ep + 1), String(i + 1), S(p[0]) + LJ() + S(p[1]), String(p[2]), String(yh), { text: d ? w.map((x) => S0(x, 6)).join(LJ()) : '—', class: 'it-nb' }], cls: d ? 'it-ml-upd' : '' }); });
           if (!err) done = true;
         }
         const ok = D.every((p) => out(p) === p[2]);
@@ -261,13 +240,14 @@
         if (!opt(v.n) || !opt(v.k)) return null;
         const n = countIn(v.n, TC('data', 't.samples.0fb594', 'Samples', 'データ数'), { min: 2, max: 1e9 }), k = countIn(v.k, 'k', { min: 2, max: Math.min(n, 50) });
         const sz = Array.from({ length: k }, (z, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
-        const W = 300, rowH = 18, Hh = k * rowH + 24, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-cv', role: 'img', 'aria-label': T('t.folds.2d8b81', 'Folds', '分割') });
-        let acc = 0; const L = 54, span = W - L - 6;
-        for (let i = 0; i < k; i++) { s.append(svg('text', { x: 2, y: 16 + i * rowH + 12, class: 'it-ch-t' }, TF('t.round.e0e5b2', 'Round {0}', '{0} 回目', i + 1))); let x = 0; for (let j = 0; j < k; j++) { const w = sz[j] / n * span; s.append(svg('rect', { x: L + x, y: 16 + i * rowH, width: Math.max(1, w - 1), height: rowH - 4, class: 'it-cv-c' + (i === j ? ' test' : '') })); x += w; } }
-        s.append(svg('text', { x: L, y: 11, class: 'it-ch-t' }, T('t.test.a94a8f', 'test', 'テスト') + ' ■  ' + T('t.training.0a2b98', 'training', '学習') + ' □'));
-        void acc;
-        const notes = [TF('t.test-training-each-round.3ecb37', 'Test {0}, training {1} each round', '毎回 テスト {0}、学習 {1}', Array.from(new Set(sz)).join(' / '), Array.from(new Set(sz.map((x) => n - x))).join(' / '))];
-        let ans = TF('t.folds-of.c08806', '{0} folds of {1}', '{1} 件を {0} 分割', k, Array.from(new Set(sz)).join(' / ')), answer = ans;
+        const W = 300, rowH = 18, Hh = k * rowH + 4, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-cv', role: 'img', 'aria-label': T('t.folds.2d8b81', 'Folds', '分割') });
+        const L = Math.max(54, H.txtW(TF('t.round.e0e5b2', 'Round {0}', '{0} 回目', k), 10) + 6), span = W - L - 6;
+        for (let i = 0; i < k; i++) { s.append(svg('text', { x: 2, y: 2 + i * rowH + 12, class: 'it-ch-t' }, TF('t.round.e0e5b2', 'Round {0}', '{0} 回目', i + 1))); let x = 0; for (let j = 0; j < k; j++) { const w = sz[j] / n * span; s.append(svg('rect', { x: L + x, y: 2 + i * rowH, width: Math.max(1, w - 1), height: rowH - 4, class: 'it-cv-c' + (i === j ? ' test' : '') })); x += w; } }
+        // (each name after its own colour: a black ■ stood for the orange one)
+        const hv = H.chartLegend(s, W, Hh, [{ label: T('t.test.a94a8f', 'test', 'テスト'), cls: 'it-cv-c test', box: true }, { label: T('t.training.0a2b98', 'training', '学習'), cls: 'it-cv-c', box: true }]);
+        s.setAttribute('viewBox', `0 0 ${W} ${hv}`); s.setAttribute('height', String(hv));
+        const notes = [TF('t.test-training-each-round.3ecb37', 'Test {0}, training {1} each round', '毎回 テスト {0}、学習 {1}', Array.from(new Set(sz)).map(G).join(' / '), Array.from(new Set(sz.map((x) => n - x))).map(G).join(' / '))];
+        let ans = TF('t.folds-of.c08806', '{0} folds of {1}', '{1} 件を {0} 分割', k, Array.from(new Set(sz)).map(G).join(' / ')), answer = ans;
         if (opt(v.s)) {
           const sc = nums(v.s, T('t.scores.126cb9', 'Scores', 'スコア'), 50);
           if (sc.length !== k) throw SetErr('t.scores-are-needed.5eb28e', '{0} scores are needed', 'スコアは {0} 個です', k);
@@ -292,9 +272,10 @@
         if (ctx.stale()) return null;
         const rows = x.map((a, i) => [S(a), S(1 / (1 + Math.exp(-a)), 6), S(Math.tanh(a), 6), S(Math.max(0, a)), S(p1[i], 6), S(pt[i], 6)]);
         const top = pt.indexOf(Math.max(...pt));
-        const W = 300, bw = Math.min(40, (W - 40) / x.length / 2.2), Hh = 140, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': 'softmax' });
-        x.forEach((a, i) => { const cx = 30 + (i + 0.5) * (W - 40) / x.length; s.append(svg('rect', { x: cx - bw - 1, y: 120 - p1[i] * 100, width: bw, height: p1[i] * 100, class: 'it-ml-b1' }), svg('rect', { x: cx + 1, y: 120 - pt[i] * 100, width: bw, height: pt[i] * 100, class: 'it-ml-b2' }), svg('text', { x: cx, y: 134, 'text-anchor': 'middle', class: 'it-ch-t' }, S0(a, 3))); });
-        s.append(svg('text', { x: 30, y: 12, class: 'it-ch-t' }, '■ T = 1   ■ T = ' + S0(t, 4)));
+        const W = 300, bw = Math.min(40, (W - 40) / x.length / 2.2), Hh = 126, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': 'softmax' });
+        x.forEach((a, i) => { const cx = 30 + (i + 0.5) * (W - 40) / x.length; s.append(svg('rect', { x: cx - bw - 1, y: 106 - p1[i] * 100, width: bw, height: p1[i] * 100, class: 'it-ml-b1' }), svg('rect', { x: cx + 1, y: 106 - pt[i] * 100, width: bw, height: pt[i] * 100, class: 'it-ml-b2' }), svg('text', { x: cx, y: 120, 'text-anchor': 'middle', class: 'it-ch-t' }, S0(a, 3))); });
+        const ha = H.chartLegend(s, W, Hh, [{ label: 'T = 1', cls: 'it-ml-b1', box: true }, { label: 'T = ' + S0(t, 4), cls: 'it-ml-b2', box: true }]);
+        s.setAttribute('viewBox', `0 0 ${W} ${ha}`); s.setAttribute('height', String(ha));
         return { ans: TF('t.softmax-at-t.d6774d', 'softmax at T = {0}: {1}', 'T = {0} のソフトマックス：{1}', S(t), pt.map((q) => S0(q, 4)).join(LJ())), sub: TF('t.the-largest-with.d09900', '(the largest: {0} with {1})', '（最大：{0} で {1}）', S(x[top]), pc(pt[top], 4)),
           note: chk ? (Math.abs(Number(chk.v) - pt[0]) < 1e-9 ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : 'CHECK FAILED') : '',
           steps: [TF('t.e-x-t.fa0046', 'Σ e^(xⱼ/T) = {0}', 'Σ e^(xⱼ/T) = {0}', x.map((a) => 'e^(' + S0(a, 4) + '/' + S0(t, 4) + ')').join(' + ')), TF('t.p-e.5f03af', 'p₁ = e^({0}/{1}) ÷ Σ = {2}', 'p₁ = e^({0}/{1}) ÷ Σ = {2}', S0(x[0], 4), S0(t, 4), S(pt[0], 6))],

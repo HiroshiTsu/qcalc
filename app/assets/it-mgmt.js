@@ -42,30 +42,7 @@
   }
 
   // ------------------------------------------------------------ a small chart
-  function chart(series, o) {
-    o = o || {};
-    const W = 320, Hh = 180, L = 44, B = 22, all = series.flatMap((s) => s.pts);
-    if (!all.length) return '';
-    let x0 = o.x0 !== undefined ? o.x0 : Math.min(...all.map((p) => p[0])), x1 = o.x1 !== undefined ? o.x1 : Math.max(...all.map((p) => p[0]));
-    let y0 = o.y0 !== undefined ? o.y0 : Math.min(...all.map((p) => p[1])), y1 = o.y1 !== undefined ? o.y1 : Math.max(...all.map((p) => p[1]));
-    if (x1 === x0) x1 = x0 + 1; if (y1 === y0) y1 = y0 + 1;
-    const X = (x) => L + (x - x0) / (x1 - x0) * (W - L - 8), Y = (y) => Hh - B - (Math.min(y1, Math.max(y0, y)) - y0) / (y1 - y0) * (Hh - B - 10);
-    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || T('t.chart.66c773', 'Chart', 'グラフ') });
-    const lab = (x) => S(x, 3).replace(/^≈ /, '');
-    s.append(svg('line', { x1: L, y1: Hh - B, x2: W - 6, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: 6, x2: L, y2: Hh - B, class: 'it-ch-ax' }),
-      svg('text', { x: L - 3, y: Y(y1) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, lab(y1)), svg('text', { x: L - 3, y: Y(y0), 'text-anchor': 'end', class: 'it-ch-t' }, lab(y0)),
-      svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, lab(x0)), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
-    if (y0 < 0 && y1 > 0) s.append(svg('line', { x1: L, x2: W - 6, y1: Y(0), y2: Y(0), class: 'it-ch-h' }));
-    if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
-    if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
-    for (const b of o.bars || []) s.append(svg('rect', { x: X(b[0]) - b[2] / 2, y: Y(b[1]), width: b[2], height: Math.max(0, Y(y0 < 0 ? 0 : y0) - Y(b[1])), class: 'it-mg-bar' + (b[3] ? ' ' + b[3] : '') }));
-    series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
-      if (sr.marks) sr.pts.forEach((p) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) })));
-      if (sr.label) { const p = sr.pts[sr.pts.length - 1]; s.append(svg('text', { x: Math.min(W - 10, X(p[0])), y: Y(p[1]) - 5, 'text-anchor': 'end', class: 'it-ch-t' }, sr.label)); }
-    });
-    return el('div', { class: 'it-tw' }, s);
-  }
+  const chart = H.chart;
 
   // ------------------------------------------------------------ linear programming
   // a linear expression ("3x + 2y − 4", "x1 − 0.5 x2", "1/2 x") as coefficients of the names and a constant
@@ -674,8 +651,10 @@
       z.append(g);
     };
     const span = DW - 8 - nameW;
-    big('sv', nameW + span * 0.18, vP, vE, sv.n >= 0n, 'SV ' + rs(sv));
-    big('cv', nameW + span * 0.62, vA, vE, cv.n >= 0n, 'CV ' + rs(cv));
+    // (SV is read at the left of its arrow's room, CV after it: with 11,525,500 the two lay on each other)
+    const svW = txtW('SV ' + rs(sv), 11) + 16, cvW = txtW('CV ' + rs(cv), 11) + 16, gapW = Math.max(4, (span - svW - cvW) / 3);
+    big('sv', nameW + gapW + 4, vP, vE, sv.n >= 0n, 'SV ' + rs(sv));
+    big('cv', Math.min(nameW + 2 * gapW + svW + 4, DW - cvW), vA, vE, cv.n >= 0n, 'CV ' + rs(cv));
     return el('div', { class: 'it-mgd-box' }, el('div', { class: 'it-tw' }, s), el('div', { class: 'it-tw' }, z));
   }
 
@@ -824,13 +803,16 @@
         }
         const g = gameMixed(M);
         if (!g) return null;
+        // (the ratio in the answer as per cent when a share has no short form: three of them with 10 digits took five lines; all the digits in the table)
+        const plain = (L) => L.every((x) => rs(x).replace(/^≈ /, '').length <= 5), ratio = (L) => L.map(plain(g.p.concat(g.q)) ? rs : (x) => pcR(R(BigInt(Math.round(num(x) * 1e4)), 10000n))).join(' : ');
+        const shares = table(['', T('t.probability.d9fdae', 'Probability', '確率')], g.p.map((x, i) => [T('t.move.76cdb9', 'Move', '手') + ' ' + (i + 1), rs(x)]).concat(g.q.map((x, j) => [T('t.col.3e44ce', 'Col', '列') + ' ' + (j + 1), rs(x)])));
         if (M.length === 2 && M[0].length === 2) {
           const [[a, b], [c, d]] = M, den = sub(add(a, d), add(b, c));
           steps.push(TF('t.2-2-p-d-c-a-d-b-c.c0b73a', '2 × 2: p = (d − c) ÷ (a + d − b − c) = ({0} − {1}) ÷ {2} = {3}', '2 × 2：p = (d − c) ÷ (a + d − b − c) = ({0} − {1}) ÷ {2} = {3}', rs(d), pn(c), pn(den), rs(div(sub(d, c), den))),
             TF('t.v-ad-bc-a-d-b-c.818d4e', 'v = (ad − bc) ÷ (a + d − b − c) = {0}', 'v = (ad − bc) ÷ (a + d − b − c) = {0}', rs(div(sub(mul(a, d), mul(b, c)), den))));
         }
-        return { val: H.valueFor(g.v), ans: TF('t.value-of-the-game.fd0585', 'Value of the game = {0}', 'ゲームの値 = {0}', rs(g.v)), sub: TF('t.rows-columns.bc4f6d', '(rows {0}; columns {1})', '（行 {0}、列 {1}）', g.p.map(rs).join(' : '), g.q.map(rs).join(' : ')),
-          note: T('t.no-saddle-point-mixed.6c1917', 'No saddle point: mixed strategies (each move with these probabilities)', '鞍点なし：混合戦略（各手をこの確率で選ぶ）'), steps, blocks: [table(head, rows)], answer: 'v = ' + rs(g.v) + '; p = (' + g.p.map(rs).join(', ') + '), q = (' + g.q.map(rs).join(', ') + ')' };
+        return { val: H.valueFor(g.v), ans: TF('t.value-of-the-game.fd0585', 'Value of the game = {0}', 'ゲームの値 = {0}', rs(g.v)), sub: TF('t.rows-columns.bc4f6d', '(rows {0}; columns {1})', '（行 {0}、列 {1}）', ratio(g.p), ratio(g.q)),
+          note: T('t.no-saddle-point-mixed.6c1917', 'No saddle point: mixed strategies (each move with these probabilities)', '鞍点なし：混合戦略（各手をこの確率で選ぶ）'), steps, blocks: [table(head, rows), shares], answer: 'v = ' + rs(g.v) + '; p = (' + g.p.map(rs).join(', ') + '), q = (' + g.q.map(rs).join(', ') + ')' };
       } },
     { k: 'game2', label: T('t.two-player-games-non-zero.139c48', 'Two-player games (non-zero-sum)', '2 人ゲーム（非ゼロ和）'),
       fields: [['m', T('t.payoffs-row-column-in-each.9ff6ce', 'Payoffs “row, column” in each cell (rows: player 1’s moves)', '各マスに「行, 列」の利得（行：プレイヤー 1 の手）'), '-1,-1 -3,0\n0,-3 -2,-2', { multi: true, rows: 3, keys: 'list' }],
@@ -857,7 +839,7 @@
         const reg = M.map((r) => r.map((x, j) => sub(colMax[j], x)));
         const maxOf = (r) => r.reduce((a, b) => (cmp(b, a) > 0 ? b : a)), minOf = (r) => r.reduce((a, b) => (cmp(b, a) < 0 ? b : a));
         const crit = [[T('t.maximax.ebb66a', 'Maximax', 'マクシマックス'), M.map(maxOf), 1], [T('t.maximin.be2486', 'Maximin', 'マクシミン'), M.map(minOf), 1], [T('t.laplace.f7c1b0', 'Laplace', 'ラプラス'), M.map((r) => div(r.reduce(add, ZERO), R(BigInt(n)))), 1],
-          ['Hurwicz α = ' + rs(al), M.map((r) => add(mul(al, maxOf(r)), mul(sub(ONE, al), minOf(r)))), 1], [T('t.minimax-regret.3a42c4', 'Minimax regret', 'ミニマックスリグレット'), reg.map(maxOf), -1]];
+          [TF('t.hurwicz.7790b3', 'Hurwicz α = {0}', 'ハーヴィッツ α = {0}', rs(al)), M.map((r) => add(mul(al, maxOf(r)), mul(sub(ONE, al), minOf(r)))), 1], [T('t.minimax-regret.3a42c4', 'Minimax regret', 'ミニマックスリグレット'), reg.map(maxOf), -1]];
         if (opt(v.p)) {
           const p = rList(v.p, T('t.probabilities.9dabdb', 'Probabilities', '確率'), 8);
           if (p.length !== n) throw SetErr('t.probabilities-are-needed.93a445', '{0} probabilities are needed', '確率は {0} 個です', n);

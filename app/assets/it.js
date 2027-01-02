@@ -60,11 +60,17 @@
   function allSeen(row, inp) {
     const all = el('div', { class: 'it-whole', 'aria-hidden': 'true' }), P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); let due = 0;
     row.append(all);
-    const look = () => { due = 0; row.classList.remove('whole'); if (document.activeElement === inp || !inp.clientWidth || inp.scrollWidth <= inp.clientWidth + 1) return; all.textContent = P.get.call(inp); row.classList.add('whole'); };
+    const look = () => {
+      due = 0; row.classList.remove('whole', 'under'); if (document.activeElement === inp || !inp.clientWidth || inp.scrollWidth <= inp.clientWidth + 1) return; all.textContent = P.get.call(inp); row.classList.add('whole');
+      // (three lines or more beside a wide label: under it, as wide as the screen. 67 letters stood in 8 lines beside "Text (A4B3 is turned back)")
+      const fs = parseFloat(getComputedStyle(all).fontSize) || 16; if (all.clientHeight > fs * 1.4 * 2.5 + 16 && row.firstElementChild.offsetWidth > row.clientWidth * 0.2) row.classList.add('under'); // num-ok: draw
+    };
     const soon = () => { if (!due) due = requestAnimationFrame(look); };
     Object.defineProperty(inp, 'value', { configurable: true, get() { return P.get.call(inp); }, set(v) { P.set.call(inp, v); soon(); } }); // (an example puts its text in with no event)
-    inp.addEventListener('focus', () => row.classList.remove('whole')); inp.addEventListener('blur', soon); inp.addEventListener('input', soon);
-    if (typeof ResizeObserver === 'function') { let w = 0; new ResizeObserver(() => { if (row.clientWidth !== w) { w = row.clientWidth; soon(); } }).observe(row); }
+    inp.addEventListener('focus', () => row.classList.remove('whole', 'under')); inp.addEventListener('blur', soon); inp.addEventListener('input', soon);
+    // (a name of three lines or more beside its box: over it, in one or two)
+    const named3 = () => { row.classList.remove('over'); const l = row.firstElementChild; if (l.offsetHeight > (parseFloat(getComputedStyle(l).fontSize) || 14) * 3.3) row.classList.add('over'); }; // num-ok: draw
+    if (typeof ResizeObserver === 'function') { let w = 0; new ResizeObserver(() => { if (row.clientWidth !== w) { w = row.clientWidth; named3(); soon(); } }).observe(row); }
   }
   // a field: [label row, input]; multi: a textarea; keys: what goes into it, its kind in the table of qc-kinds.js (D-269), whose keys come up for it
   function field(label, value, o) {
@@ -126,6 +132,34 @@
     return (i, scroll) => { trs.forEach((tr, k) => tr.classList.toggle('sel', k === i)); if (scroll && trs[i]) trs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   }
   function fold(title, open, ...kids) { const d = el('details', { class: 'it-fold' }, el('summary', { text: title }), ...kids); if (open) d.open = true; return named(d, title); }
+  // ((2.6.0, the review on pictures with long examples, D-275) what belongs together stays on one line: "≈ 0.925" was "≈" on one line and the number on the next, "w = 2/49" broke before its =,
+  // "51 s" before its s, and 1.07 × 10^−11 was shown as it is typed. Only how it is shown: the text of the nodes, which is copied, read aloud and looked at by the tests, is the same.
+  // cells: in a table (never broken there; the table goes on sideways); else a piece that is wider than the line is broken as before
+  const PIECE_N = '[≈±<>≤≥]?\\s?[−+-]?\\d(?:[\\d.,/:\\u2009\\u202f\\u00a0]*\\d)?(?:(?:\\s?×\\s?10)?\\^[−-]?\\d+(?:[.,]\\d+)*)?(?:\\s×\\s\\d{1,6}(?![\\d.,^]))?(?:\\s?(?:%|°|(?:[kMGTPEmµn]i?)?(?:B|bit|bps|Hz|W|s|V|A)(?![\\p{L}\\d])|(?:min|h|d|dBm?|erl)(?![\\p{L}\\d])|[回個台人年日点件本行秒分倍組群](?![\\p{L}])))?';
+  const PIECES = new RegExp('\\d{4}-\\d\\d-\\d\\d(?:T[\\d:.]+(?:Z|[+−-]\\d\\d:\\d\\d)?)?|(?<![\\p{L}\\d.^(])[（(]?(?:[\\p{L}][^\\s,、。:：;()（）=≈]{0,9}\\s[=≈]\\s|≈\\s)\\([−+-]?\\d[^()]{1,44}\\)[)）]?[,;]?|(?<=^|\\s)(?:（[^（）]{1,20}）|\\([^()]{1,26}\\))(?=$|[\\s,、。·])|(?:(?<![\\p{L}\\d.^(])|(?=（))[（(]?(?:(?:\\p{L}\\s[·×]\\s)?[\\p{L}|][^\\s,、。:：;()（）=≈]{0,9}\\s[=≈]\\s)?' + PIECE_N + '[)）]{0,2}[,;:、。，；：]?', 'gu'), POWER = /(?<=[\p{L}\d)])\^([−-]?\d+(?:[.,\u2009\u202f\u00a0]\d+)*|[a-z])(?![\p{L}\d(^])/gu;
+  function rich(root, cells) {
+    if (!document.createTreeWalker) return;
+    const list = [], w = document.createTreeWalker(root, 4); // 4: the texts
+    while (w.nextNode()) list.push(w.currentNode);
+    // (an address of IPv6 is broken after a colon, not inside a group or its /56)
+    const plain = (box, t) => { for (const x of t.split(/((?:[\da-f]{0,4}:){3,}[\da-f.]*(?:\/\d+)?)/i)) if (/^[\da-f]{0,4}:/i.test(x)) for (const y of x.split(/(?<=:)(?!:)/)) box.append(y, el('wbr')); else if (x) box.append(x); };
+    const power = (box, t) => { let at = 0; for (const m of t.matchAll(POWER)) { plain(box, t.slice(at, m.index)); box.append( el('span', { class: 'it-caret', text: '^' }), el('sup', { class: 'it-sup', text: m[1] })); at = m.index + m[0].length; } plain(box, t.slice(at)); return box; };
+    for (const n of list) {
+      const up = n.parentElement;
+      if (!up || n.data.length > 4000 || !/\d|\^|[(（]/.test(n.data) || up.closest('svg, pre, code, .katex, button, summary, .it-gx-sw, .it-mono, .sr-only, .it-pc' + (cells ? '' : ', .it-tbl'))) continue;
+      const t = tidyEq(n.data), box = document.createDocumentFragment(), whole = cells && up.matches('.it-nb');
+      let at = 0, any = false;
+      if (!whole) for (const m of t.matchAll(PIECES)) {
+        let p = m[0].trim();
+        const from = m.index + m[0].indexOf(p);
+        if (cells && p.length > 26 && /^[^(]*≈ \([^,;]+[,;]/.test(p)) p = /^[^(]*\([^,;]+[,;]/.exec(p)[0]; // (of a point in a narrow cell: its ≈ with its first number)
+        if (!/[\s^(（×/]|^\d{4}-\d/.test(p) || (cells && (p.length > 26 || !/\d/.test(p) || txtW(p, 13) > 150))) continue;
+        power(box, t.slice(at, from)); box.append(power(el('span', { class: 'it-pc' }), p)); at = from + p.length; any = true;
+      }
+      power(box, t.slice(at));
+      if (any || box.childNodes.length > 1 || t !== n.data) n.replaceWith(box);
+    }
+  }
   function table(head, rows, o) {
     o = o || {};
     const t = el('table', { class: 'tool-tbl it-tbl' + (o.cls ? ' ' + o.cls : '') });
@@ -134,9 +168,9 @@
     const tb = el('tbody');
     // (2.0.0) a short number is not broken between its digits ("1 0" for 10 in a narrow column)
     // (and a short word or name is not broken between its letters either: "東 京" in a narrow column)
-    const nb = (t) => ((t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t)) || Array.from(t).length <= 8 ? { text: t, class: 'it-nb', 'aria-label': barLabel(t) } : { text: t, 'aria-label': barLabel(t) });
+    const nb = (t0) => tdOf(tidyEq(t0)), tdOf = (t) => ((t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t)) || Array.from(t).length <= 8 || txtW(t, 13) <= 80 ? { text: t, class: 'it-nb', 'aria-label': barLabel(t) } : { text: t, 'aria-label': barLabel(t) });
     for (const r of rows) tb.append(el('tr', Object.assign({}, r.attrs || {}, r.cls ? { class: r.cls } : {}), ...(r.cells || r).map((c) => (c instanceof Node ? el('td', {}, c) : el('td', typeof c === 'object' && c ? c : nb(String(c)))))));
-    t.append(tb);
+    t.append(tb); rich(tb, true);
     return el('div', { class: 'tbl-wrap it-tw' }, t);
   }
   // the code in a few languages: a chip for each, the code, Copy
@@ -6490,6 +6524,7 @@
       // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
       if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = noNumber(); return; }
+      if (r.ans instanceof Node) { const w = document.createTreeWalker(r.ans, 4); while (w.nextNode()) if (tidyEq(w.currentNode.data) !== w.currentNode.data) w.currentNode.data = tidyEq(w.currentNode.data); }
       const ansEl = el('div', { class: 'it-ans' }, r.cut ? el('div', { class: 'it-ans-cut', text: r.cut }) : '', el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
       const ansT = Array.from(ansEl.children).filter((x) => !x.matches('.it-ans-cut')).map((x) => x.textContent).join('').replace(/\s+/g, ' ').trim(); // (what is copied, without the words for a screen reader and that it is cut off)
       if (barLabel(ansT)) ansEl.replaceChildren(el('span', { 'aria-hidden': 'true' }, ...ansEl.childNodes), forReader(notText(ansT)));
@@ -6507,6 +6542,7 @@
         if (!tr) { if (lkAll(g.dataset.lk).length < 2) g.removeAttribute('tabindex'); } // (it lights nothing: not a stop)
         else g.setAttribute('aria-label', Array.from(tr.cells, (c, i) => ((hs[i] ? hs[i].textContent.trim() + ' ' : '') + c.textContent.trim()).trim()).filter(Boolean).join(', '));
       }
+      rich(out);
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250, gen);
     node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(exampleOf(m, vals)); run(); }) : '', ...rows,
@@ -6626,13 +6662,15 @@
       const chips = el('div', { class: 'it-ex it-modes', role: 'tablist', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') });
       // ((2.2.1, the owner's choice C) seven calculations or more in one choice: up to 15 chips took six rows, and the answer was out of sight
       const pick = modes.length >= 7 ? el('select', { class: 'it-in it-mode-pick', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') }, ...modes.map((m) => el('option', { value: m.k, text: m.label }))) : null;
-      if (pick) pick.addEventListener('change', () => { A.vibrate(); showMode(pick.value); });
+      // (its letters as small as the longest name that is chosen needs, down to 70 %: "Gleitender Durchsc" at 200 %; a choice cannot be broken into two lines)
+      const fitPick = () => { pick.style.fontSize = ''; const o = pick.selectedOptions[0], c = getComputedStyle(pick), fs = parseFloat(c.fontSize), room = pick.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 22; if (!o || !(room > 0)) return; const g = document.createElement('canvas').getContext('2d'); g.font = c.fontWeight + ' ' + fs + 'px ' + c.fontFamily; const w = g.measureText(o.text).width; if (w > room) pick.style.fontSize = Math.max(0.7 * 100, Math.floor(room / w * 100)) + '%'; };
+      if (pick) { pick.addEventListener('change', () => { A.vibrate(); showMode(pick.value); }); window.QC.ui.onSize(pick, fitPick); }
       const area = el('div');
       const built = {};
       const save = () => keep(id, { m: cur, v: vals });
       const showMode = (k, st) => {
         cur = k;
-        if (pick) pick.value = k;
+        if (pick) { pick.value = k; fitPick(); }
         for (const c of chips.children) { const on = c.dataset.k === k; c.classList.toggle('on', on); c.setAttribute('aria-selected', String(on)); }
         if (!built[k]) { const m = modes.find((x) => x.k === k); built[k] = form(id, m, vals[k] || {}, (v) => { vals[k] = v; save(); }); area.append(built[k].node); }
         for (const kk of Object.keys(built)) built[kk].node.hidden = kk !== k;
@@ -6651,9 +6689,89 @@
     if (arg && arg.state && p.setState) p.setState(arg.state);
     return p;
   }
+  // ------------------------------------------------------------ a chart of lines and points, one for all the numerical tools
+  // ((2.6.0, the review on pictures with long examples, D-275) four tools each had their own copy, with a fixed margin of 38 px: "2,293,014" was cut to "293,014", the name of the axis
+  // lay on the curve, a curve that left the picture ran on along its top as if it were level, and both ends of an axis of 12.345671 to 12.345678 said "12.3".)
+  // the texts for both ends of an axis: as few digits as tell them apart and place them to a hundredth of its length; past 11 letters with a power of ten
+  function axisLabels(lo, hi) {
+    const at = (x, d) => showN(x, d).replace(/^≈ /, ''), ok = (x, d) => Math.abs(Number(x.toPrecision(d)) - x) <= (hi - lo) * 0.01; // num-ok: draw
+    let d = 3;
+    while (d < 12 && !(ok(lo, d) && ok(hi, d) && at(lo, d) !== at(hi, d))) d++;
+    const sci = (x) => { const e = Math.floor(Math.log10(Math.abs(x))), m = x / 10 ** e; return at(m, d) + '×10' + String(e).replace('-', '−').replace(/[−\d]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789−'.indexOf(c)]); };
+    return [lo, hi].map((x) => { const r = Number(x.toPrecision(d)), t = at(r, d); return Array.from(t).length > 11 && Math.abs(r) >= 1e9 ? sci(r) : t.replace(/ × 10\^([−\d]+)$/, (z, e) => '×10' + e.replace(/[−\d]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789−'.indexOf(c)])); }); // num-ok: draw
+  }
+  // the parts of a line between the heights lo and hi (it leaves the picture and comes back, and is not drawn along its edge)
+  function lineParts(pts, lo, hi) {
+    const out = [];
+    let cur = null;
+    for (let i = 1; i < pts.length; i++) {
+      const [p, q] = [pts[i - 1], pts[i]], dy = q[1] - p[1];
+      let t0 = 0, t1 = 1;
+      if (dy === 0) { if (p[1] < lo || p[1] > hi) { cur = null; continue; } } else {
+        const a = (lo - p[1]) / dy, b = (hi - p[1]) / dy;
+        t0 = Math.max(0, Math.min(a, b)); t1 = Math.min(1, Math.max(a, b));
+        if (!(t0 < t1)) { cur = null; continue; }
+      }
+      const P = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + dy * t];
+      if (!cur || t0 > 0) { cur = [P(t0)]; out.push(cur); }
+      cur.push(P(t1));
+      if (t1 < 1) cur = null;
+    }
+    return out;
+  }
+  // the names of the lines in a row under a picture, each after a piece of its line; the height they take
+  function chartLegend(s, W, y, items) {
+    let lx = 8, ly = y + 12, h = y + 18;
+    for (const it of items) {
+      const w = 20 + txtW(it.label, 10) + 10;
+      if (lx + w > W - 4 && lx > 8) { lx = 8; ly += 14; h += 14; }
+      s.append(it.box ? svg('rect', { x: lx, y: ly - 9, width: 10, height: 10, rx: 2, class: it.cls + ' key' }) : svg('line', { x1: lx, x2: lx + 14, y1: ly - 4, y2: ly - 4, class: it.cls }), svg('text', { x: lx + (it.box ? 14 : 18), y: ly, class: 'it-ch-t' }, it.label));
+      lx += w;
+    }
+    return h;
+  }
+  // series: [{ pts, c, label, marks, noline, dots, dash, bad, cls, big, r }]; o: { x0, x1, y0, y1, pad: 'y' | 'xy', xl, yl, hlines: [{ y, label, cls }], bars, fill: [polygon], h, aria, kp }
+  function chart(series, o) {
+    o = o || {};
+    const W = o.w || 320, B = 22, all = series.flatMap((s) => s.pts), one = series.filter((s) => s.marks && s.noline && s.pts.length === 1).map((s) => s.pts[0]);
+    if (!all.length) return '';
+    const of = (k, f, pts) => f(...pts.map((p) => p[k])), hy = (o.hlines || []).map((h) => [0, h.y]);
+    let x0 = o.x0 !== undefined ? o.x0 : of(0, Math.min, all), x1 = o.x1 !== undefined ? o.x1 : of(0, Math.max, all);
+    let y0 = o.y0 !== undefined ? of(1, Math.min, one.concat(hy, [[0, o.y0]])) : of(1, Math.min, all.concat(hy)), y1 = o.y1 !== undefined ? of(1, Math.max, one.concat(hy, [[0, o.y1]])) : of(1, Math.max, all.concat(hy));
+    if (!(Number.isFinite(y0) && Number.isFinite(y1))) return '';
+    if (x1 === x0) { x0 -= o.x0 === undefined ? 1 : 0; x1 += 1; }
+    if (y1 - y0 < 1e-12 * Math.max(1, Math.abs(y1))) { y0 -= o.y0 === undefined && y0 !== 0 ? 1 : 0; y1 += 1; }
+    if (o.pad) { const px = (x1 - x0) * 0.08, py = (y1 - y0) * (o.pad === 'xy' ? 0.08 : 0.06); if (o.pad === 'xy') { x0 -= px; x1 += px; } if (o.y0 === undefined) y0 -= py; if (o.y1 === undefined) y1 += py; }
+    const [b0, b1] = axisLabels(y0, y1), [a0, a1] = axisLabels(x0, x1), L = Math.max(26, Math.ceil(Math.max(txtW(b0, 10), txtW(b1, 10))) + 6), top = o.yl ? 24 : 10;
+    const side = Math.max(0, ...(o.hlines || []).map((h) => (h.label ? Math.ceil(txtW(h.label, 10)) + 4 : 0))), PR = W - 8 - side, Hh = (o.h || 180) + (o.yl ? 12 : 0);
+    const X = (x) => L + (x - x0) / (x1 - x0) * (PR - L), Y = (y) => Hh - B - (y - y0) / (y1 - y0) * (Hh - B - top), inside = (p) => p[1] >= y0 - (y1 - y0) * 1e-9 && p[1] <= y1 + (y1 - y0) * 1e-9 && p[0] >= x0 - (x1 - x0) * 1e-9 && p[0] <= x1 + (x1 - x0) * 1e-9;
+    const d = (pts) => pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '); // num-ok: draw
+    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || T('t.chart.66c773', 'Chart', 'グラフ') });
+    for (const p of o.fill || []) s.append(svg('path', { d: d(p) + 'Z', class: 'it-ch-fill' }));
+    s.append(svg('line', { x1: L, y1: Hh - B, x2: PR + 2, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: top - 4, x2: L, y2: Hh - B, class: 'it-ch-ax' }));
+    if (y0 < 0 && y1 > 0) s.append(svg('line', { x1: L, x2: PR + 2, y1: Y(0), y2: Y(0), class: 'it-ch-h' }));
+    for (const b of o.bars || []) s.append(svg('rect', { x: X(b[0]) - b[2] / 2, y: Y(b[1]), width: b[2], height: Math.max(0, Y(y0 < 0 ? 0 : y0) - Y(b[1])), class: 'it-mg-bar' + (b[3] ? ' ' + b[3] : '') }));
+    for (const h of o.hlines || []) s.append(svg('line', { x1: L, x2: PR + 2, y1: Y(h.y), y2: Y(h.y), class: 'it-ch-h ' + (h.cls || '') }));
+    const color = (sr, i) => 'c' + (sr.c !== undefined ? sr.c : i);
+    series.forEach((sr, i) => {
+      if (sr.pts.length > 1 && !sr.noline && !sr.dots) for (const part of lineParts(sr.pts, y0, y1)) s.append(svg('path', { d: d(part), class: 'it-ch-l ' + color(sr, i) + (sr.dash ? ' it-ml-dash' : '') }));
+      if (sr.marks || sr.dots) sr.pts.forEach((p, k) => { if (inside(p)) s.append(svg('circle', { cx: X(p[0]).toFixed(1), cy: Y(p[1]).toFixed(1), r: sr.r || (sr.dots ? 1.6 : sr.noline && sr.pts.length === 1 ? 4 : 3), class: (o.kp ? 'it-ml-p k' + (sr.cls ? sr.cls[k] : sr.c !== undefined ? sr.c : i) + (sr.big ? ' big' : '') : 'it-ch-d ' + color(sr, i)) + (sr.bad && sr.bad[k] ? ' bad' : '') })); }); // num-ok: draw
+    });
+    // the words last, over the lines
+    const t = (x, y, text, anchor) => svg('text', { x, y, 'text-anchor': anchor || 'start', class: 'it-ch-t' }, text);
+    s.append(t(L - 3, top + 4, b1, 'end'), t(L - 3, Hh - B, b0, 'end'), t(L, Hh - 6, a0), t(PR, Hh - 6, a1, 'end'));
+    if (o.xl) s.append(t((L + PR) / 2, Hh - 6, o.xl, 'middle'));
+    if (o.yl) s.append(t(Math.max(2, L - 3 - txtW(o.yl, 10)), 10, o.yl));
+    // (the names of the level lines at their right, moved apart when they are close)
+    const hl = (o.hlines || []).filter((h) => h.label).map((h) => ({ h, y: Y(h.y) + 3 })).sort((a, b) => a.y - b.y);
+    hl.forEach((x, k) => { if (k && x.y - hl[k - 1].y < 11) x.y = hl[k - 1].y + 11; s.append(t(PR + 5, x.y.toFixed(1), x.h.label)); }); // num-ok: draw
+    const named2 = series.map((sr, i) => ({ label: sr.label, cls: 'it-ch-l ' + color(sr, i) + (sr.dash ? ' it-ml-dash' : '') })).filter((x) => x.label);
+    if (named2.length) { const h2 = chartLegend(s, W, Hh, named2); s.setAttribute('viewBox', `0 0 ${W} ${h2}`); s.setAttribute('height', String(h2)); }
+    return el('div', { class: 'it-tw' }, s);
+  }
   window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, valueFor, oneLine, svg, num, keep, kept,
     toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, wrapT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
-    show, showN, form, modeTool, EXT };
+    show, showN, form, modeTool, EXT, chart, chartLegend, axisLabels, lineParts };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
   const oneNum = (v) => (v === true ? '1' : v === false ? '0' : /^\d{1,15}$/.test(String(v)) ? String(v) : undefined);

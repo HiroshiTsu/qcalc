@@ -516,7 +516,7 @@
         const sh = gateShape(v.g, 24, 6, n, '');
         const Wd = 24 + GW + 40, Hd = sh.h + 12;
         const pic = svg('svg', { viewBox: `0 0 ${Wd} ${Hd}`, width: Wd * 1.6, height: Hd * 1.6, class: 'it-circ it-gate1', role: 'img', 'aria-label': GNAME()[v.g] });
-        sh.ins.forEach(([x, y], k) => pic.append(svg('path', { d: `M4 ${y} H${x}`, class: 'it-wire' }), svg('text', { x: 2, y: y - 3, class: 'it-gate-id' }, names[k])));
+        sh.ins.forEach(([x, y], k) => pic.append(svg('path', { d: `M13 ${y} H${x}`, class: 'it-wire' }), svg('text', { x: 3, y: y + 3.5, class: 'it-gate-id' }, names[k]))); // (the name before its wire: over it, A and B lay on the wires, 9 px apart)
         pic.append(sh.g, svg('path', { d: `M${sh.out[0]} ${sh.out[1]} H${Wd - 4}`, class: 'it-wire' }), svg('text', { x: Wd - 10, y: sh.out[1] - 4, class: 'it-gate-id' }, 'Y'));
         const rows = [];
         for (let m = 0; m < 1 << n; m++) { const ins = names.map((x, k) => (m >> (n - 1 - k)) & 1); rows.push(ins.concat([GFN[v.g](ins.map(Boolean)) ? 1 : 0])); }

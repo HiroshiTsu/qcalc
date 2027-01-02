@@ -71,7 +71,7 @@ print(json.dumps(out))`);
   const p2 = await H.set({ x: '10111\n01000\n11000\n00011', eo: 'even', rx: 'recv' });
   const p3 = await H.set({ x: '1011', eo: 'odd', rx: 'data' });
   check('CO04', 'parity: rows 10111 01100 11000 + 00011; one wrong bit in row 2, column 3 found and corrected; odd parity of 1011 → 10110',
-    p1.rows.slice(1).map((r) => r.join('')).join(' ') === '10111 01100 11000 00011' && /row 2, column 3/.test(p2.ansV) && /corrected/.test(p2.ans) && p3.ansV === '10110', [p1.rows, p2.ans, p3.ansV]);
+    p1.rows.slice(1).map((r) => r.join('')).join(' ') === '110111 201100 311000 P00011' /* (the name of the row first since 2.6.0) */ && /row 2, column 3/.test(p2.ansV) && /corrected/.test(p2.ans) && p3.ansV === '10110', [p1.rows, p2.ans, p3.ansV]);
   // CO05
   await H.mode('ham');
   const m1 = await H.set({ x: '1011' });

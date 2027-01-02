@@ -511,7 +511,7 @@
           const sec = l10 - Math.log10(sp);
           if (sec < -6) return '< 1 µs';
           const yr = sec - Math.log10(3.15576e7);
-          if (yr >= 15) return '≈ 10^' + Math.round(yr) + ' ' + T('t.years.e21ee7', 'years', '年');
+          if (yr >= 15) return '≈ 10^' + showN(Math.round(yr), 4).replace(/^≈ /, '') + ' ' + T('t.years.e21ee7', 'years', '年');
           const s = Math.pow(10, sec);
           const u = [[3.15576e7, T('t.years.e21ee7', 'years', '年')], [86400, T('t.days.5548ae', 'days', '日')], [3600, T('t.hours.5aedee', 'hours', '時間')], [60, T('t.minutes.be2e2b', 'minutes', '分')], [1, T('t.seconds.7febce', 'seconds', '秒')], [1e-3, 'ms'], [1e-6, 'µs']];
           for (const [k, nm] of u) if (s >= k) return showN(s / k, 3) + ' ' + nm;
@@ -524,8 +524,11 @@
         const N = Math.min(n, 40), ymax = 15;
         const fns = [(x) => 0, (x) => Math.log10(Math.max(1, Math.log2(x))), (x) => Math.log10(x), (x) => Math.log10(x * Math.max(1, Math.log2(x))), (x) => 2 * Math.log10(x), (x) => 3 * Math.log10(x), (x) => x * Math.log10(2), (x) => lf(x)];
         s.append(svg('line', { x1: 30, y1: Hh - 20, x2: W - 6, y2: Hh - 20, class: 'it-st-e' }), svg('line', { x1: 30, y1: 6, x2: 30, y2: Hh - 20, class: 'it-st-e' }), svg('text', { x: 2, y: 14, class: 'it-bar-t' }, '10¹⁵'), svg('text', { x: W - 30, y: Hh - 4, class: 'it-bar-t' }, 'n=' + N));
-        fns.forEach((f, i) => { let d = ''; for (let x = 1; x <= N; x++) { const y = Math.min(ymax, f(x)); d += (x === 1 ? 'M' : ' L') + (30 + (x - 1) / Math.max(1, N - 1) * (W - 40)) + ' ' + (Hh - 20 - y / ymax * (Hh - 30)); } s.append(svg('path', { d, class: 'it-bigo-l c' + i })); });
-        return { ans: TF('t.o-n-steps.463c99', 'O(n²): {0} steps', 'O(n²)：{0} 回', rows[4][1]), sub: '(' + rows[4][2] + ')', blocks: [table([TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows), el('div', { class: 'it-tw' }, s), el('div', { class: 'it-note it-bigo-key', text: orders.map((o) => o[0]).join(' · ') })],
+        // (a line that passes 10¹⁵ leaves the picture there, and each is named after its colour: the eight names under it said nothing of which line was whose)
+        fns.forEach((f, i) => { const P = []; for (let x = 1; x <= N; x++) P.push([x, f(x)]); for (const part of H.lineParts(P, 0, ymax)) s.append(svg('path', { d: part.map(([x, y], k) => (k ? 'L' : 'M') + (30 + (x - 1) / Math.max(1, N - 1) * (W - 40)).toFixed(1) + ' ' + (Hh - 20 - y / ymax * (Hh - 30)).toFixed(1)).join(' '), class: 'it-bigo-l c' + i })); }); // num-ok: draw
+        const hb = H.chartLegend(s, W, Hh, orders.map((o, i) => ({ label: o[0], cls: 'it-bigo-l c' + i })));
+        s.setAttribute('viewBox', `0 0 ${W} ${hb}`); s.setAttribute('height', String(hb));
+        return { ans: TF('t.o-n-steps.463c99', 'O(n²): {0} steps', 'O(n²)：{0} 回', rows[4][1]), sub: '(' + rows[4][2] + ')', blocks: [table([TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows), el('div', { class: 'it-tw' }, s)],
           answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
       } },
     { k: 'knap', label: T('t.knapsack-dp.b92046', 'Knapsack (DP)', 'ナップサック（DP）'),

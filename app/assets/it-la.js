@@ -138,22 +138,9 @@
   Object.assign(Q._.la, { fxParse });
   // a small chart of y = f(x) with points
   function plot(f, a, b, pts, o) {
-    o = o || {};
-    const W = 320, Hh = 180, L = 36, B = 20, N = 120, xs = [], ys = [];
-    for (let k = 0; k <= N; k++) { const x = a + (b - a) * k / N; const y = f(x); if (!REAL.isNone(y) && Number.isFinite(y)) { xs.push(x); ys.push(y); } }
-    const all = ys.concat((pts || []).map((p) => p[1]));
-    let y0 = Math.min(0, ...all), y1 = Math.max(0, ...all);
-    if (!Number.isFinite(y0) || !Number.isFinite(y1)) return '';
-    if (y1 - y0 < 1e-12) { y1 = y0 + 1; }
-    const X = (x) => L + (x - a) / (b - a) * (W - L - 6), Y = (y) => Hh - B - (y - y0) / (y1 - y0) * (Hh - B - 8);
-    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || 'y = f(x)' });
-    s.append(svg('line', { x1: L, x2: W - 6, y1: Y(0), y2: Y(0), class: 'it-ch-ax' }), svg('line', { x1: L, x2: L, y1: 6, y2: Hh - B, class: 'it-ch-ax' }),
-      svg('text', { x: L, y: Hh - 5, class: 'it-ch-t' }, S(a, 4).replace(/^≈ /, '')), svg('text', { x: W - 6, y: Hh - 5, 'text-anchor': 'end', class: 'it-ch-t' }, S(b, 4).replace(/^≈ /, '')));
-    if (o.fill) for (const poly of o.fill) s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' })); // num-ok: draw
-    s.append(svg('path', { d: xs.map((x, k) => (k ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(ys[k]).toFixed(1)).join(' '), class: 'it-ch-l c2' })); // num-ok: draw
-    if (o.lines) for (const ln of o.lines) s.append(svg('path', { d: ln.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c6' })); // num-ok: draw
-    (pts || []).forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 3, class: 'it-ch-d c6' })));
-    return el('div', { class: 'it-tw' }, s);
+    const N = 120, line = [];
+    for (let k = 0; k <= N; k++) { const x = a + (b - a) * k / N, y = f(x); if (!REAL.isNone(y) && Number.isFinite(y)) line.push([x, y]); }
+    return H.chart([{ pts: line, c: 2 }, { pts: pts || [], marks: true, noline: true, c: 6 }], Object.assign({ y0: Math.min(0, ...line.concat(pts || []).map((p) => p[1])), h: 180, aria: 'y = f(x)' }, o));
   }
 
   // ------------------------------------------------------------ the modes
@@ -316,7 +303,9 @@
         const pTxt = coef.map((c, k) => ({ c, k })).reverse().filter((t) => !fzero(t.c)).map((t, i) => { const neg = t.c.n < 0n, a = F(babs(t.c.n), t.c.d), co = a.n === 1n && a.d === 1n && t.k ? '' : ftext(a); return (i ? (neg ? ' − ' : ' + ') : (neg ? '−' : '')) + co + (t.k ? 'x' + (t.k > 1 ? '^' + t.k : '') : ''); }).join('') || '0';
         const fP = (x) => coef.reduce((s, c, k) => s + fnum(c) * Math.pow(x, k), 0);
         const xs = pts.map((p) => fnum(p[0])), lo = Math.min(...xs, fnum(X)), hi = Math.max(...xs, fnum(X)), pad = (hi - lo) * 0.1 || 1;
-        return { val: H.valueFor(val), ans: 'P(' + fshow(X) + ') = ' + fshow(val), sub: val.d !== 1n ? '(≈ ' + S(fnum(val)).replace(/^≈ /, '') + ')' : '', note: 'P(x) = ' + pTxt, steps: terms,
+        // (decimals typed are answered with decimals: P(6.25) = 244.140625, not P(25/4) = 15625/64 ≈ it; the fraction beside it. A decimal that ends is not ≈)
+        const dec = (r) => { const t = H.FR.rDecStr(r); return t !== null && t.length <= 16 ? show(t, false) : null; }, typed = /\d[.,]\d/.test(v.x + ' ' + v.p), dv = dec(val), near = '≈ ' + S(fnum(val)).replace(/^≈ /, '');
+        return { val: H.valueFor(val), ans: 'P(' + ((typed && dec(X)) || fshow(X)) + ') ' + (typed && val.d !== 1n ? (dv !== null ? '= ' + dv : near) : '= ' + fshow(val)), sub: val.d === 1n ? '' : typed ? (ftext(val).length <= 24 ? '(' + fshow(val) + ')' : '') : '(' + (dv !== null ? '= ' + dv : near) + ')', note: 'P(x) = ' + pTxt, steps: terms,
           blocks: [plot(fP, lo - pad, hi + pad, pts.map((p) => [fnum(p[0]), fnum(p[1])]).concat([[fnum(X), fnum(val)]]))], answer: 'P(' + ftext(X) + ') = ' + ftext(val) + '; P(x) = ' + pTxt };
       } },
     { k: 'euler', fx: true, label: T('t.euler-s-method.c0e444', 'Euler’s method', 'オイラー法'),
@@ -336,16 +325,18 @@
         if (N > 2000) throw SetErr('t.up-to-steps.8a9479', 'Up to {0} steps', '{0} 回までです', 2000);
         const given = String(v.ex || '').trim() ? fxParse(v.ex) : null, exact = given && ((at) => REAL.need(given(at), at.x));
         let x = x0, y = y0, yh = y0;
-        const rows = [[String(0), S(x, 6), S(y, 8), S(yh, 8), exact ? S(exact({ x }), 8) : '']];
+        // (x₀ + k·h is 0.15 at the third step, not 0.15000000000000002: no ≈. Without an exact solution there is no column for it)
+        const sx = (t) => S(Number(t.toPrecision(12)), 6), row = (k) => [String(k), sx(x), S(y, 8), S(yh, 8)].concat(exact ? [S(exact({ x }), 8)] : []);
+        const rows = [row(0)];
         for (let k = 1; k <= N; k++) {
           const s = f({ x, y }); const yn = y + h * s;
           const s1 = f({ x, y: yh }), s2 = f({ x: x + h, y: yh + h * s1 }); const yhn = yh + h * (s1 + s2) / 2;
           x = x0 + k * h; y = yn; yh = yhn;
-          if (k <= 40 || k === N) rows.push([String(k), S(x, 6), S(y, 8), S(yh, 8), exact ? S(exact({ x }), 8) : '']);
+          if (k <= 40 || k === N) rows.push(row(k));
         }
         const ey = exact ? exact({ x }) : null;
-        return { val: H.valueFor(y), ans: 'y(' + S(x, 6).replace(/^≈ /, '') + ') ≈ ' + S(y, 8).replace(/^≈ /, ''), sub: '(' + TF('t.steps.b491ad', '{0} steps', '{0} 回', N) + ')', note: exact ? TF('t.exact-error-of-euler-of-heun.c106dc', 'Exact {0}: error of Euler {1}, of Heun {2}', '正確な値 {0}：オイラー法の誤差 {1}、ホイン法の誤差 {2}', S(ey, 8), S(y - ey, 3), S(yh - ey, 3)) : '',
-          blocks: [table(['n', 'x', T('t.euler.722e3c', 'Euler', 'オイラー'), T('t.heun.d328b2', 'Heun', 'ホイン'), T('t.exact.0cae74', 'Exact', '正確')], rows)], answer: "Euler y' = " + v.f + ': y(' + S(x, 6) + ') ≈ ' + S(y, 8) };
+        return { val: H.valueFor(y), ans: 'y(' + sx(x).replace(/^≈ /, '') + ') ≈ ' + S(y, 8).replace(/^≈ /, ''), sub: '(' + TF('t.steps.b491ad', '{0} steps', '{0} 回', N) + ')', note: exact ? TF('t.exact-error-of-euler-of-heun.c106dc', 'Exact {0}: error of Euler {1}, of Heun {2}', '正確な値 {0}：オイラー法の誤差 {1}、ホイン法の誤差 {2}', S(ey, 8), S(y - ey, 3), S(yh - ey, 3)) : '',
+          blocks: [table(['n', 'x', T('t.euler.722e3c', 'Euler', 'オイラー'), T('t.heun.d328b2', 'Heun', 'ホイン')].concat(exact ? [T('t.exact.0cae74', 'Exact', '正確')] : []), rows)], answer: "Euler y' = " + v.f + ': y(' + sx(x) + ') ≈ ' + S(y, 8) };
       } },
     { k: 'integ', fx: true, label: T('t.trapezoid-simpson.ee0524', 'Trapezoid, Simpson', '台形・シンプソン'),
       fields: [['f', 'f(x)', 'exp(-x^2)', { keys: 'fx' }], ['a', 'a', '0', { keys: 'value' }], ['b', 'b', '1', { keys: 'value' }], ['n', T('t.intervals-n.9be135', 'Intervals n', '区間の数 n'), '4', { mode: 'numeric', keys: 'count' }]],
@@ -364,12 +355,13 @@
         const simp = n % 2 ? null : h / 3 * ys.reduce((s, y, k) => s + y * (k === 0 || k === n ? 1 : k % 2 ? 4 : 2), 0);
         const ex = await eng('integrate(' + engF(v.f) + ', ' + engF(v.a, []) + ', ' + engF(v.b, []) + ')');
         if (ctx.stale()) return null;
-        const off = (x) => (ex ? S(x - Number(ex.v), 3) : '—');
-        const rows = [[T('t.trapezoid.474643', 'Trapezoid', '台形'), S(trap, 12), off(trap)], [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), simp === null ? T('t.n-must-be-even.c54252', 'n must be even', 'n は偶数') : S(simp, 12), simp === null ? '—' : off(simp)], [T('t.exact-engine.927bae', 'Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '']];
+        // (the engine has no value for it: no row and no column of dashes for what is not known)
+        const off = (x) => (ex ? [S(x - Number(ex.v), 3)] : []), head = [T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値')].concat(ex ? [T('t.error.7f2f6a', 'Error', '誤差')] : []);
+        const rows = [[T('t.trapezoid.474643', 'Trapezoid', '台形'), S(trap, 12)].concat(off(trap)), simp === null ? [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), T('t.n-must-be-even.c54252', 'n must be even', 'n は偶数')].concat(ex ? ['—'] : []) : [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), S(simp, 12)].concat(off(simp))].concat(ex ? [[T('t.exact-engine.927bae', 'Exact (engine)', '正確（エンジン）'), show(ex.v, ex.approx), '']] : []);
         const fill = [];
         for (let k = 0; k < Math.min(n, 60); k++) fill.push([[a + k * h, 0], [a + k * h, ys[k]], [a + (k + 1) * h, ys[k + 1]], [a + (k + 1) * h, 0]]);
         return { val: H.valueFor(trap), ans: TF('t.trapezoid.62e439', 'Trapezoid {0}', '台形 {0}', S(trap, 10)), sub: simp !== null ? TF('t.simpson.5cd63c', '(Simpson {0})', '（シンプソン {0}）', S(simp, 10)) : '',
-          blocks: [table([T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows), plot((x) => fx({ x }), a, b, null, { fill })], answer: '∫ ' + v.f + ': trapezoid ' + S(trap, 10) + (simp !== null ? ', Simpson ' + S(simp, 10) : '') + (ex ? ', exact ' + show(ex.v, ex.approx) : ''), table: { head: [T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows, title: '∫ ' + v.f } };
+          blocks: [table(head, rows), plot((x) => fx({ x }), a, b, null, { fill })], answer: '∫ ' + v.f + ': trapezoid ' + S(trap, 10) + (simp !== null ? ', Simpson ' + S(simp, 10) : '') + (ex ? ', exact ' + show(ex.v, ex.approx) : ''), table: { head, rows, title: '∫ ' + v.f } };
       } }
   ];
   Q.add('linalg', (arg) => H.modeTool('linalg', T('t.linear-algebra-and-numerical.c19695', 'Linear algebra and numerical analysis', '線形代数と数値解析'), MODES(), arg));

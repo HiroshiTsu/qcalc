@@ -649,7 +649,7 @@
         if (opt(v.chk)) {
           const c = ip6(v.chk); if (c === null) throw SetErr('t.not-an-ipv6-address-as-2001.02e04e', 'Not an IPv6 address: {0} (as 2001:db8:a:b::1/64)', 'IPv6 アドレスとして読めません：{0}（2001:db8:a:b::1/64 のように）', H.clipT(v.chk, 30));
           const inside = (c & mask6(N.p)) === N.net;
-          notes.push(TF('t.is.56fc3d', '{0} is {1}', '{0} は{1}', short6(c), inside ? TF('t.in.3e3aba', 'in {0}', '{0} に入る', short6(N.net) + '/' + N.p) : TF('t.not-in.ea4a5c', 'not in {0}', '{0} に入らない', short6(N.net) + '/' + N.p)));
+          notes.push(TF('t.is.56fc3d', '{0} is {1}', '{0} は {1}', short6(c), inside ? TF('t.in.3e3aba', 'in {0}', '{0} に入る', short6(N.net) + '/' + N.p) : TF('t.not-in.ea4a5c', 'not in {0}', '{0} に入らない', short6(N.net) + '/' + N.p)));
           rows.push([short6(c), inside ? '✓' : '✗']);
         }
         const head = [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')];
@@ -673,6 +673,8 @@
           rows.push([(PFX[k] || '') + 'B', fracShow(b.n, b.d * dv), (k ? PFX[k].toUpperCase() + 'iB' : 'B'), fracShow(b.n, b.d * bv)]);
         }
         rows[0][2] = 'bit'; rows[0][3] = fracShow(b.n * 8n, b.d);
+        const bytes = b.n / b.d, exact = b.n % b.d === 0n && bytes < 10n ** 24n;
+        if (exact) { rows[0][1] = G(bytes.toString()); rows[0][3] = G((bytes * 8n).toString()); }
         const head = [T('t.si.2cd845', 'SI', 'SI'), T('t.value.8dce17', 'Value', '値'), T('t.binary.66639f', 'Binary', '2 進'), T('t.value.8dce17', 'Value', '値')];
         // the conversion asked for most: decimal ↔ binary of the same prefix
         const u = b.unit, pf = u.replace(/i?(B|bit|b)$/, ''), k = PFX.indexOf(pf === 'K' ? 'k' : pf);
@@ -687,8 +689,7 @@
           const e = await eng('(' + numIn(v.x.replace(/[^\d.,]/g, ''), 'x') + ' ' + inU + ')/(1 ' + engU(name) + ')').catch(() => null);
           if (ctx.stale()) return null;
           if (e) chk = Math.abs(Number(e.v) / (fracNum(b) / Number(other)) - 1) < 1e-9;
-        } else ans = G(fracNum(b) >= 1e15 ? Math.round(fracNum(b)) : fracNum(b)) + ' B';
-        const bytes = b.n / b.d, exact = b.n % b.d === 0n;
+        } else ans = (exact ? G(bytes.toString()) : fracShow(b.n, b.d)) + ' B'; // (all its digits: 18446744073709551615 B was 18,446,744,073,709,552,000 B, through a double)
         const steps = [TF('t.bytes.a2c45e', '{0} = {1} bytes', '{0} = {1} バイト', v.x.trim(), exact ? G(bytes.toString()) : fracShow(b.n, b.d))];
         if (k > 0) steps.push(TF('t.1000-1024-more.254ef3', '1000^{0} = {1}, 1024^{0} = {2}: {3}% more', '1000^{0} = {1}、1024^{0} = {2}：{3}% 多い', k, G((1000n ** BigInt(k)).toString()), G((1024n ** BigInt(k)).toString()), S0((1.024 ** k - 1) * 100, 4)));
         const note = chk === null ? '' : chk ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : T('t.the-engine-gives-another.1cab68', 'The engine gives another value', 'エンジンの値と違います');

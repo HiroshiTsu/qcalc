@@ -53,14 +53,15 @@
     if (o.y0 === undefined) y0 = y0 >= 0 && y0 - pad < 0 ? 0 : y0 - pad;
     if (o.y1 === undefined) y1 = y1 <= 0 && y1 + pad > 0 ? 0 : y1 + pad;
     // the left margin wide enough for the labels of the y axis (−0,0864 is wider than 40)
-    const lab = (v) => SN(v, 4);
-    const PL = Math.max(o.pl || 40, Math.ceil(Math.max(txtW(lab(y0), 10), txtW(lab(y1), 10))) + 7);
+    // (as few digits as tell the two ends apart: the codes 5,056,782 and 5,056,791 were both 5,057,000)
+    const [b0, b1] = H.axisLabels(y0, y1), [a0, a1] = H.axisLabels(x0, x1);
+    const PL = Math.max(o.pl || 40, Math.ceil(Math.max(txtW(b0, 10), txtW(b1, 10))) + 7);
     const X = (x) => PL + (x - x0) / (x1 - x0) * (PR - PL), Y = (y) => Hh - PB - (y - y0) / (y1 - y0) * (Hh - PB - PT);
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart it-mgd', role: 'img', 'aria-label': o.aria || T('t.chart.66c773', 'Chart', 'グラフ') });
     s.append(svg('line', { x1: PL, y1: Hh - PB, x2: PR, y2: Hh - PB, class: 'it-ch-ax' }), svg('line', { x1: PL, y1: PT - 4, x2: PL, y2: Hh - PB, class: 'it-ch-ax' }),
-      svg('text', { x: PL - 3, y: Y(y1) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, lab(y1)), svg('text', { x: PL - 3, y: Y(y0), 'text-anchor': 'end', class: 'it-ch-t' }, lab(y0)));
+      svg('text', { x: PL - 3, y: Y(y1) + 4, 'text-anchor': 'end', class: 'it-ch-t' }, b1), svg('text', { x: PL - 3, y: Y(y0), 'text-anchor': 'end', class: 'it-ch-t' }, b0));
     // the ends of the x axis (not for bars by index: their −0.5 and N + 0.5 mean nothing)
-    if (o.xends !== false) s.append(svg('text', { x: PL, y: Hh - 7, class: 'it-ch-t' }, lab(x0)), svg('text', { x: PR, y: Hh - 7, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
+    if (o.xends !== false) s.append(svg('text', { x: PL, y: Hh - 7, class: 'it-ch-t' }, a0), svg('text', { x: PR, y: Hh - 7, 'text-anchor': 'end', class: 'it-ch-t' }, a1));
     if (y0 < 0 && y1 > 0) s.append(svg('line', { x1: PL, x2: PR, y1: Y(0), y2: Y(0), class: 'it-ch-h' }));
     if (o.xl) s.append(svg('text', { x: (PL + PR) / 2, y: Hh - 7, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
     for (const h of o.hlines || []) s.append(svg('line', { x1: PL, x2: PR, y1: Y(h.y), y2: Y(h.y), class: 'it-ch-l ' + (h.c || 'c5') }));
@@ -72,9 +73,8 @@
     // the legend under the chart
     const leg = series.filter((sr) => sr.label);
     if (leg.length) {
-      let lx = 8, ly = Hh + 12, h2 = Hh + 18;
-      for (const sr of leg) { const w = 20 + txtW(sr.label, 10) + 10; if (lx + w > W - 4 && lx > 8) { lx = 8; ly += 14; h2 += 14; } s.append(svg('line', { x1: lx, x2: lx + 14, y1: ly - 4, y2: ly - 4, class: 'it-ch-l ' + (sr.c || 'c0') + (sr.dash ? ' it-mgd-plan' : '') }), svg('text', { x: lx + 18, y: ly, class: 'it-ch-t' }, sr.label)); lx += w; }
-      s.setAttribute('viewBox', `0 0 ${W} ${h2}`); s.setAttribute('height', h2);
+      const h2 = H.chartLegend(s, W, Hh, leg.map((sr) => ({ label: sr.label, cls: 'it-ch-l ' + (sr.c || 'c0') + (sr.dash ? ' it-mgd-plan' : '') })));
+      s.setAttribute('viewBox', `0 0 ${W} ${h2}`); s.setAttribute('height', String(h2));
     }
     return el('div', { class: 'it-tw' }, s);
   }
@@ -255,10 +255,10 @@
           const inV = volt(v.v, T('t.input-voltage.cc0d2c', 'Input voltage', '入力電圧'));
           vIn = FR.num(inV); code = codeOf(inV, loV, hiV, n, v.how);
           const q = FR.num(FR.div(FR.mul(FR.sub(inV, loV), FR.R(1n << BigInt(n))), FR.sub(hiV, loV)));
-          steps.push(TF('t.code.40f81a', '({0} − {1}) ÷ {2} = {3} → code {4}', '({0} − {1}) ÷ {2} = {3} → コード {4}', SN(vIn), vmin < 0 ? '(' + SN(vmin) + ')' : SN(vmin), SN(lsb, 8), SN(q, 8), G(code)));
+          steps.push(TF('t.code.40f81a', '({0} − {1}) ÷ {2} = {3} → code {4}', '({0} − {1}) ÷ {2} = {3} → コード {4}', SN(vIn, 12), vmin < 0 ? '(' + SN(vmin) + ')' : SN(vmin), SN(lsb, 8), SN(q, 8), G(code)));
           rows.push([T('t.code-of-the-input.0dba78', 'Code of the input', '入力のコード'), G(code) + ' = 0x' + code.toString(16).toUpperCase() + ' = ' + code.toString(2).padStart(n, '0')], [T('t.it-stands-for.e85382', 'Voltage it stands for', '表す電圧'), SN(vmin + code * lsb, 8) + ' V (' + T('t.error.11f957', 'error', '誤差') + ' ' + SN(FR.num(FR.sub(FR.add(loV, FR.div(FR.mul(FR.R(BigInt(code)), FR.sub(hiV, loV)), FR.R(1n << BigInt(n)))), inV)) * 1e3, 4) + ' mV)']);
           if (q < 0 || q >= N) rows.push([T('t.note.2c924e', 'Note', '注意'), T('t.out-of-the-range-the-code-is.34cddb', 'Out of the range: the code is held at the end', '範囲外：コードは端の値になります')]);
-          ans = TF('t.v-code.38cec3', '{0} V → code {1}', '{0} V → コード {1}', SN(vIn), G(code)) + ' (LSB ' + SN(lsb * 1e3, 6) + ' mV)';
+          ans = TF('t.v-code.38cec3', '{0} V → code {1}', '{0} V → コード {1}', SN(vIn, 12), G(code)) + ' (LSB ' + SN(lsb * 1e3, 6) + ' mV)';
         }
         if (opt(v.c)) {
           const c = countIn(v.c, TC('converter', 't.code.adac69', 'Code', 'コード'), { min: 0, max: N - 1 });
