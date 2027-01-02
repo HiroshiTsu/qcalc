@@ -2250,5 +2250,7 @@
 ".code(\"円\") + 5¥": {"calc": "T('¥5 + 20870')"},
 ".code(\"円\") + ５円": {"calc": "T('¥5 + 20870')"},
 ".\"ａ\"": {"calc": "T(\"'ａ'\")"},
-".＂ａ＂": {"calc": "T(\"'ａ'\")"}
+".＂ａ＂": {"calc": "T(\"'ａ'\")"},
+".5E3E2": {"why":"2.2.0: 5E300. The second E is the key ×10ⁿ typed once more: 5000 × 10²; read so since 2.3.0, as 5E3 E2","calc":"5e3*1e2"},
+".1_2 3": {"why":"2.2.0: 123. 1_2 is 12 (the _ between digits), then × 3","calc":"12*3"}
 }
