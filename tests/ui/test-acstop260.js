@@ -11,11 +11,12 @@
 //   AS13 Stop while the lines below an edit are worked out again: they keep their answers, with the note, and the names are there
 //   AS14 a tool that is stopped says that, and not that what was typed is wrong ("Ts: a time (6 min)" of 6 min)
 //   AS15 the first = after the start waits behind the lists of the functions: with AC its line is there all the same, and what is typed next is new
+//   AS16 "Calculating… Stop" of a tool lies over no key and not over the bar of hidden keys; on a phone on its side too
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
-const { chromium, sleep, counter, open } = require('./lib-invariants.js');
+const { chromium, sleep, counter, open } = require('./lib-invariants.js'), K = require('./lib-boxkeys.js');
 const S = require('./lib-ui-screens.js'), { startLines } = require('./lib-histline.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15').split(','), C = counter('AS');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -126,6 +127,16 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     const was = await L.lines(), edited = L.edit(1, '9000'); await until(async () => (await now(L.H)).toast.includes('Working out the lines below again'), 15000); await sleep(1200); const t0 = Date.now(); await L.tap('^Stop$'); await until(async () => !(await now(L.H)).toast.includes('Working out the lines below again'), 15000); const ms = Date.now() - t0, said = (await now(L.H)).toast; await edited;
     const is = await L.lines(), stale = ((await L.H.kept(['history'])).history || []).map((h) => (h.msgs || []).some((m) => m.stale)), k = await L.line('k + 1'); await L.H.ctx.close();
     return [is[0][2] === '9000' && is[2][2] === was[2][2] && is[3][2] === was[3][2] && stale[2] && k === '6' && ms < 5000, { is, stale, k, ms, said }];
+  });
+  await part('16', 'the band of a long calculation covers no key', async () => {
+    const got = {}, bad = [];
+    for (const [w, h] of [[360, 780], [740, 360]]) {
+      const H = await page({ w, h, settings: { natural: false, auto_rates: false } }); await S.tool(H.page, 'sysperf'); await sleep(4500); await slowed(H);
+      const see = async (when) => { await sleep(700); got[w + ' ' + when] = await H.page.evaluate(() => { const t = document.querySelector('#toast.show'), b = t && t.getBoundingClientRect(); if (!b) return null; return Array.from(document.querySelectorAll('.fieldpad button, .kb-bar.fp-bar .kb-show')).filter((k) => k.offsetParent).filter((k) => { const r = k.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map((k) => k.getAttribute('aria-label') || k.textContent); }); if (!got[w + ' ' + when] || got[w + ' ' + when].length) bad.push(w + ' ' + when); };
+      await K.mark(H.page, '.it-in[data-bk]', 1); await K.tapBox(H.page); await sleep(700); await H.page.evaluate(() => { const e = document.querySelector('[data-kb]'); e.value = '7/h'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(2400); await see('the keys');
+      await H.page.evaluate(() => Array.from(document.querySelectorAll('.fieldpad .kb-fold')).find((x) => x.offsetParent).click()); await see('the bar'); await H.ctx.close();
+    }
+    return [!bad.length, { bad, got }];
   });
   await part('14', 'a tool that is stopped says that, not that what was typed is wrong', async () => {
     const H = await page({ settings: { natural: false, auto_rates: false } }); await S.tool(H.page, 'sysperf'); await sleep(2500); await slowed(H);

@@ -348,11 +348,20 @@
   // takes the whole width of the bar, in smaller letters, so that it ends over the first line under it at most)
   function placeToast() {
     const t = $('#toast'), open = document.querySelectorAll('.panel.open > .panel-bar'), b = (open[open.length - 1] || $('.bar')).getBoundingClientRect();
+    if (t.classList.contains('wait')) { const f = foot(); t.style.bottom = innerHeight - f[0] + 8 + 'px'; t.style.right = Math.max(8, innerWidth - Math.min(f[1], b.right || f[1]) + 8) + 'px'; return; }
+    t.style.bottom = '';
     if (!b.width) return;
     t.style.right = Math.max(8, innerWidth - b.right + 8) + 'px';
     t.classList.remove('long'); t.style.left = b.left + 56 + 'px';
     if (t.offsetHeight > b.height + 12) { t.classList.add('long'); t.style.left = b.left + 8 + 'px'; }
   }
+  // ((2.6.0, KH03) "Calculating… Stop" at the foot of the screen lay over the keys 0 to 3, or over "Show the keys", as long as the work took: it is above what stands there, and goes with it)
+  function foot() { // [the top of what stands at the foot, the left of keys beside the screen]
+    let y = innerHeight - 6, x = innerWidth;
+    for (const e of document.querySelectorAll(document.querySelector('.panel.open, #sheet.open') ? '.fieldpad, .kb-bar.fp-bar, .panel.open .pin-ans' : '#keypad')) { const r = e.getBoundingClientRect(); if (!r.height) continue; if (r.left > innerWidth / 3) x = Math.min(x, r.left); else if (r.top < y) y = Math.max(r.top, 120); }
+    return [y, x];
+  }
+  toast.foot = () => { const t = $('#toast'); t.classList.add('wait'); const go = () => { if (!t.classList.contains('wait') || !t.classList.contains('show')) return; placeToast(); setTimeout(go, 200); }; go(); };
   addEventListener('resize', () => { if ($('#toast').classList.contains('show')) placeToast(); });
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
   let toastAt = 0;

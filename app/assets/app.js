@@ -354,11 +354,20 @@
   // takes the whole width of the bar, in smaller letters, so that it ends over the first line under it at most)
   function placeToast() {
     const t = $('#toast'), open = document.querySelectorAll('.panel.open > .panel-bar'), b = (open[open.length - 1] || $('.bar')).getBoundingClientRect();
+    if (t.classList.contains('wait')) { const f = foot(); t.style.bottom = innerHeight - f[0] + 8 + 'px'; t.style.right = Math.max(8, innerWidth - Math.min(f[1], b.right || f[1]) + 8) + 'px'; return; }
+    t.style.bottom = '';
     if (!b.width) return;
     t.style.right = Math.max(8, innerWidth - b.right + 8) + 'px';
     t.classList.remove('long'); t.style.left = b.left + 56 + 'px';
     if (t.offsetHeight > b.height + 12) { t.classList.add('long'); t.style.left = b.left + 8 + 'px'; }
   }
+  // ((2.6.0, KH03) "Calculating… Stop" at the foot of the screen lay over the keys 0 to 3, or over "Show the keys", as long as the work took: it is above what stands there, and goes with it)
+  function foot() { // [the top of what stands at the foot, the left of keys beside the screen]
+    let y = innerHeight - 6, x = innerWidth;
+    for (const e of document.querySelectorAll(document.querySelector('.panel.open, #sheet.open') ? '.fieldpad, .kb-bar.fp-bar, .panel.open .pin-ans' : '#keypad')) { const r = e.getBoundingClientRect(); if (!r.height) continue; if (r.left > innerWidth / 3) x = Math.min(x, r.left); else if (r.top < y) y = Math.max(r.top, 120); }
+    return [y, x];
+  }
+  toast.foot = () => { const t = $('#toast'); t.classList.add('wait'); const go = () => { if (!t.classList.contains('wait') || !t.classList.contains('show')) return; placeToast(); setTimeout(go, 200); }; go(); };
   addEventListener('resize', () => { if ($('#toast').classList.contains('show')) placeToast(); });
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
   let toastAt = 0;
@@ -6705,7 +6714,7 @@
     words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
     wait(stop) {
       const t = $('#toast'), on = t.classList.contains('show'), own = on && t.firstChild && t.firstChild.nodeValue === STOP.words;
-      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); t.classList.add('wait'); } // (wait: below, for it stays as long as the work, and the bar above has the keys of the screen)
+      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); toast.foot(); } // (below, for it stays as long as the work, and the bar above has the keys of the screen)
     },
     say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
   previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });

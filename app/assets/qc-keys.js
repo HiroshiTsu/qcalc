@@ -329,10 +329,11 @@
       if (!b || !b.offsetParent) return;
       const r = document.createRange();
       r.selectNodeContents(b);
-      b.style.fontSize = '';
+      b.style.fontSize = b.style.letterSpacing = '';
       for (let z = parseFloat(getComputedStyle(b).fontSize); z > 3.5; z -= 0.5) { // num-ok: draw (the size of letters)
+        b.style.letterSpacing = z < 11.5 ? '-.035em' : ''; // (Comprobar, Enregistrer on a screen 320 wide: 9 px since the last column is as wide as the others; EK14)
         const q = r.getBoundingClientRect();
-        if (q.width <= b.clientWidth - 4 && q.height <= b.clientHeight - 4) break;
+        if (q.width <= b.clientWidth - (z < 11.5 ? 1 : 4) && q.height <= b.clientHeight - 4) break;
         b.style.fontSize = (z - 0.5) + 'px';
       }
     }
