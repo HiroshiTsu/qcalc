@@ -105,7 +105,24 @@
 
 ## 流した試験（2027-01-02、3 つの直しの後）
 
-（下の表は、次の push で、全部を流し直して書く）
+手元（stage/next-260-3 = 3bbff84db をつないだ枝）。全部、終了コードで見た。
+
+| 試験 | 結果 |
+|---|---|
+| test-rxmake260（MK01〜MK13） | 14 合格 |
+| test-rxbuild260 / test-rxscreens260 / test-rxpics260 | 13 / 10 / 6 合格 |
+| test-rxwords260（8 言語） | 41 合格 |
+| test-drawings260（DW01〜DW04） / test-diacut260 | 7 / 8 合格 |
+| test-conv200、itshown232、pert232、graph200、sets200、auto200 | 13、8、6、13、9、12 合格 |
+| test-aria230（ja・en・de・ko） | 451 合格（決めた変化を記録し直した後） |
+| node tests/ci/here.mjs | 115 のうち 114 合格。残りの 1 つ（CO06 の時間）は、ほかの段と同時の時だけで、直した |
+| tests/regex/paste.cjs --real、spaced.cjs --real、own・bt・cond --real・parts（stage をつなぐ前） | 合格。64,248 回の比べで違い 0 |
+
+流していない物：実機、読み上げを耳で、20 万桁（値の計算に触れていない）。
+
+期待を変えた試験と理由：RB10・BU02・BU08・BU10（式に ^ $ が付いた）、CV01（「1 to 4 times」）、CV07・CV11・RX03（図の大きさと言葉）、DC05（実在する道具の名前）、TT02・MK02・MK03・MK08・MK11・MK13（最初の画面と箱の言葉）、MK04（押す間を 0.42 秒に：同じ所の 2 回目のタップを 0.4 秒は受けない決まり）。
+
+残っている限り：入れ子が深い図は横に動かして見る。$ の終わりの改行 1 つ（Python・Java・PCRE に貼った時）。まだ読まない珍しい書き方：(?u)、(?U)、\N{U+…}、\V、(*UTF8)、[ ] の最初の ]。
 
 ## 新しい機能の点検表（該当する所だけ）
 
