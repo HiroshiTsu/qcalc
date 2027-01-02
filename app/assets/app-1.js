@@ -3445,7 +3445,7 @@
       else if (x > left + view - pad) left = x - view + pad;
       if (Math.abs(left - sc.scrollLeft) >= 1) sc.scrollLeft = left;
     }
-    edgeFade(sc);
+    QC.give.fade(sc);
   }
 
   // ------- the tabs of the pages of keys when their names do not fit

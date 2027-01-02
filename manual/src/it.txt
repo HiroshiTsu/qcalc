@@ -1142,7 +1142,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :step: Tocca un esempio sotto «Prova:» per vederlo funzionare, poi scrivi i tuoi valori.
 :step: Uno strumento con più calcoli ha dei pulsanti in alto (le modalità): scegline uno. Uno strumento con sette calcoli o più ha invece in alto un solo menu di scelta: toccalo per vedere l'elenco.
 :step: Sotto la risposta, [[Copy]], [[Keep in the history]] e [[To the notes]] la riusano. Se la risposta ha una tabella, tutto tranne [[Copy]] si apre con [[Save or export]], insieme a [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (gli ultimi due sono funzioni di QCalc Pro).
-:tip: Una tabella o un disegno più largo dello schermo indica in alto a destra «→ altre 8 colonne» o «→ continua a destra». Si sposta di lato per vedere il resto.
+:tip: Una tabella o un disegno più largo dello schermo indica in alto a destra «→ ancora 8 colonne» o «→ continua a destra». Si sposta di lato per vedere il resto.
 :tip: Una riga tenuta nella cronologia mostra il segno dello strumento, ciò che hai scritto e la risposta; un tocco su di essa riapre lo strumento con lo stesso input.
 :tip: Un tocco su una parte della risposta illumina la stessa cosa nel diagramma e nelle tabelle, e viceversa. ▶ fa avanzare un'esecuzione di un passo ogni mezzo secondo.
 :tip: [[Logic and set symbols (IT tools)]] nelle impostazioni sceglie i simboli degli esami (A・B, A＋B, Ā) o quelli della matematica (∧, ∨, ¬).

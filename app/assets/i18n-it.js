@@ -1381,7 +1381,7 @@
     "t.calculate-something-first.1d77d6": "Prima calcola qualcosa: ogni riga della cronologia riceve un numero",
     "t.next-steps-under-an-answer.a007f7": "Passi successivi sotto un risultato",
     "t.columns.9927f4": "← {0} colonne",
-    "t.more-columns.990b06": "→ altre {0} colonne",
+    "t.more-columns.990b06": "→ ancora {0} colonne",
     "t.of.f3818e": "{0}–{1} di {2}",
     "t.more-on-the-left.1d6f00": "← continua a sinistra",
     "t.more-on-the-right.c0d4fb": "→ continua a destra",
