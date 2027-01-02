@@ -3847,6 +3847,8 @@
     "t.equations-are-solved-for.5fa87b": "식이 {0}개이므로 풀 문자도 {0}개 넣으세요(예: {1})",
     "t.has-a-value-of-its-own-a.b132bc": "{0}에는 값이 정의되어 있습니다(사용자 정의 변수). 이 화면에서는 {0}을(를) 문자 그대로 다룹니다",
     "t.is-defined.99d754": "{0}을(를) 정의했습니다",
+    "t.read-as-a-definition-not-as.83c119": "방정식이 아니라 함수의 정의로 읽었습니다. {0}의 값은 항상 {1}입니다",
+    "t.defines-a-function-not-a.2d0abc": "#{0}은(는) 값이 아니라 함수의 정의입니다. 예를 들어 {1}을(를) 입력하세요",
     "t.is-now-in-every-expression.ec33b3": "이제부터 {0}은(는) {1}(으)로 계산합니다",
     "t.item.08db3d": "{0}개",
     "t.items.026a1b": "{0}개",

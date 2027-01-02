@@ -3749,17 +3749,19 @@
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
   // ((2.5.0) f(x) = x² + 1 as f(x) := x² + 1, where f is no name of the user's yet: a preview tells of a definition, not of f, an unknown word)
   // (k = 5 m to cm: the value that k gets. The preview said that cm is another quantity than a number)
-  asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw), v = d ? '' : QalcCore.asks.definedAs(raw); return d && !d.known ? d.text : / (?:to|→|->) \S/.test(v) ? v : raw; };
-  // (and =: as with :=, which is what the line has from here on. With an f there already it is asked: solved for x, as until now, or f given again; '' when neither)
-  asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
-  asRead.define = /** @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (raw, typed) => {
-    const def = QalcCore.vars.functionLine(raw);
-    if (!def || (def.known && !typed)) return raw;
-    const k = !def.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', def.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', def.name + '()')]]);
+  asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw), v = d ? '' : QalcCore.asks.definedAs(raw); return d && (!d.known || d.constant) ? d.text : / (?:to|→|->) \S/.test(v) ? v : raw; };
+  // ((2.6.0, the 4th of ChatGPT's refactorings of 12-30) what the line is, and what is done with the field, apart: QalcCore.vars.functionLine says what a line f(x) = … is, asked once for a =; asRead.meant gives the line
+  // that is worked out for it: as with :=, or as it was typed (with an f there already it is asked: solved for x, or f given again); '': neither, or typed on meanwhile. Only asRead.given writes the field
+  asRead.meant = /** @param {{ text: string, name: string, known: boolean }} f @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (f, raw, typed) => {
+    if (f.known && !typed) return raw;
+    const k = !f.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', f.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', f.name + '()')]]);
     if (typed && exprEl.value.trim() !== raw) return '';
-    if (k !== 'define') return k ? raw : '';
-    return def.text; // (put into the field when the line has nothing wrong: asRead.given. f(x) = x^ is said to be wrong and stays as it was typed, with its caret, ChatGPT 12-30)
+    return k === 'define' ? f.text : k ? raw : '';
   };
+  // ((2.6.0, FD-E1) when the definition is made, and only then: written before the engine's answer, f(x) = x + k and f(x) = x + #7, both refused, were f(x) := … in the field, and a line of the history that was changed to one was dropped as typed in again)
+  asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
+  // ((2.6.0) f(x) = 5 and no f yet: it could be an equation as well, so how it was read stays under the answer as long as the line does
+  asRead.said = (/** @type {{ text: string }} */ f) => { const d = QalcCore.names.defines(f.text); if (!d) return; if (msgEl.childNodes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(trf('t.read-as-a-definition-not-as.83c119', 'Read as a definition, not as an equation: {0} is always {1}', '関数の定義として読みました。{0} はいつも {1} です', d.name + '(' + d.args + ')', clip(d.body.trim(), 40))); };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
     const l = QalcCore.tree.leftName(asRead(raw));
@@ -5937,7 +5939,7 @@
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
     if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the previous calculation: press = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
-    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; } const def = QalcCore.vars.functionLine(raw) ? await asRead.define(raw, given === undefined) : raw; if (!def) return; const made = raw === def ? '' : def; raw = def; // ((2.5.0) f(x) = x² + 1 defines f, as with :=)
+    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; } const fn = QalcCore.vars.functionLine(raw), def = fn ? await asRead.meant(fn, raw, given === undefined) : raw; if (!def) return; const asTyped = raw; raw = def; // ((2.5.0) f(x) = x² + 1 defines f, as with :=. (2.6.0) asTyped: what the field holds until the line is done)
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
@@ -5959,7 +5961,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (made && given === undefined) asRead.given(made); committing = true;
+    committing = true;
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
@@ -6076,7 +6078,7 @@
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       await heldHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
-      if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
+      if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE); if (fn && fn.constant && !fn.known && raw !== asTyped && !histEdit && editing.expr === expr) asRead.said(fn);
       return;
     }
     if (came(r)) await withNotes(r, again, casOpts || undefined, raw || true); // (raw: ans is put in in again, and 5 ans is told as it was typed)
@@ -6149,15 +6151,15 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if ((exprEl.gen.current(fg) || exprEl.value.trim() === raw) && S.keep_eq !== false) { // (the same text: not typed on, as keys wait; NG-660)
-      keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
+    } else if ((exprEl.gen.current(fg) || exprEl.value.trim() === asTyped) && S.keep_eq !== false) { // (the same text: not typed on, as keys wait; NG-660)
+      if (raw !== asTyped) asRead.given(raw); keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
         // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; press = to work it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
+    } else if (exprEl.gen.current(fg) || exprEl.value.trim() === asTyped) {
       exprEl.value = '';
       showPreview(null);
       autosize();
@@ -6168,7 +6170,7 @@
     } else {
       previewEl.textContent = '';
       // something was typed while the calculation ran (a phone's keyboard, a word composed: keys wait for it): it stays, and what stands after the expression of this = is the next one (NG-660)
-      const more = given === undefined && exprEl.value.startsWith(raw) ? exprEl.value.slice(raw.length).trim() : '';
+      const more = given === undefined && exprEl.value.startsWith(asTyped) ? exprEl.value.slice(asTyped.length).trim() : '';
       if (more) exprEl.value = '';
       exprChanged();
       if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)
@@ -6194,7 +6196,7 @@
     announce(entry);
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
-    definitionMade(r, expr, rx ? rx.expr : expr, entry);
+    definitionMade(r, expr, rx ? rx.expr : expr, entry); if (fn && fn.constant && !fn.known && raw !== asTyped && given === undefined && (kept ? kept.h === entry : !exprEl.value)) asRead.said(fn);
     QC.start.mark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
@@ -6492,7 +6494,7 @@
     const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
-    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.*\\[xyz].*)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are". Of 1/3, with none of them, the engine tells a date, "−0001-03-01")
     else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spreadShown(normalizeExpr.withPM(String(expr), String(sent)), sent));
     definedVars.lines.keep(name, h, expr, kind === 'function');
     return { name, kind, was };
@@ -8364,9 +8366,9 @@
   const asValue = (v) => (/^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '1*(' + v + ')' : v);
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function refsPut(expr, at, prec) {
-    const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
+    const used = [], notValue = (d, n) => trf('t.defines-a-function-not-a.2d0abc', '#{0} defines a function, not a value. Type {1}, for example', '#{0} は関数の定義で、値ではありません。たとえば {1} と入れてください', n, toDisplay(d.name + '(' + d.args.split(/[,;]/).map((_, k) => k + 3).join(', ') + ')')), pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
     const letters = QalcCore.write.lettered(expr); // (numbers and signs alone, #1 + 1, #2 ÷ 3: nothing in them that the engine leaves as it was typed)
-    const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
+    const cannot = (n, h) => ({ error: madeFunction(h) ? notValue(madeFunction(h), n) : trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(bareOfRefs(expr), (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
       // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
@@ -8376,10 +8378,10 @@
       const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
       const v = QalcCore.result.operandText(rv.op);
-      return v === null ? cannot(n) : v.length <= 1000 && (letters || /pi|sqrt/.test(v)) ? asValue(v) : v;
+      return v === null ? cannot(n, line) : v.length <= 1000 && (letters || /pi|sqrt/.test(v)) ? asValue(v) : v;
     });
     rx.approx = used;
-    rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
+    rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr) || ansUses(expr).map((d) => history[ansNowAt(d)]).filter((p) => madeFunction(p)).map((p) => cannot(p.n, p).error)[0]);
     // ((NG-734) a new line whose ans has a width of its own (5 ± 0.1): put in as #n is; ans × 3 of the engine's own ans is shown by it as 15, without the ±
     if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && (QalcCore.value.measured(v) || QalcCore.value.isTurned(history[k])) ? k : -1; }, pr, used);
     if (rx.error || !h) return rx;
@@ -8435,7 +8437,8 @@
   {
     const send = Bridge.send, field = { calc: 'expr', define_func: 'expr', define_var: 'value' };
     Bridge.send = (cmd, p) => {
-      const k = field[cmd], t = k && p ? p[k] : null;
+      const k = field[cmd]; let t = k && p ? p[k] : null;
+      if (typeof t === 'string' && t.length > 9000 && (cmd === 'define_func' || (cmd === 'calc' && madeFunction({ expr: t })))) { const d = QalcCore.vars.digitsKept(t); if (d !== t) p = Object.assign({}, p, { [k]: t = d }); } // (FD-E6)
       if (typeof t !== 'string' || !(cmd === 'calc' ? Bridge.definesAns(t) : ansUses(ansApart(t)).length)) return send(cmd, p);
       const own = cmd === 'calc' ? '' : putAns(ansApart(t), ansNowAt, curPrecision(), [], true), f = cmd === 'calc' ? ansFixed(t) : ansUses(own).length ? ansNot(ansApart(t)) : { expr: own };
       return f.error ? Promise.resolve({ ok: false, code: 'ref', error: f.error, messages: [] }) : send(cmd, Object.assign({}, p, { [k]: f.expr }));
@@ -8479,8 +8482,11 @@
     const t = String(h.expr || ''), i = history.indexOf(h);
     return QalcCore.asks.constantIn(t) || (deep < 20 && QalcCore.lex.ansIn(t).some((n) => { const k = i >= 0 ? ansIdx(i, n) : -1; return k >= 0 && hasConstant(history[k], deep + 1); }));
   }
+  // ((2.6.0, FD-E5) the line that defines a function (its head), or null: the engine tells its text, "\\x^2", and #1 + 1 was “"\\x^2" + 1”, 1/3 a date
+  const madeFunction = (h) => { const e = String((h && h.expr) || ''), d = e.includes(':=') ? QalcCore.names.defines(e) : null; return d && d.sign === ':=' && d.args !== null ? d : null; };
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
+    if (madeFunction(line)) return { op: QalcCore.result.noOperand('text'), approx: null };
     const R = QalcCore.result, bx = QalcCore.value.forUnit(bigGet(line), line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
@@ -8767,7 +8773,7 @@
     return { settle: (r, sum) => settleUnc(r, sum, shown, refs, prec) };
   }
   // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
-  function lineUsable(h) { return !!(h && (bigGet(h) || QalcCore.value.ofRow(h))); }
+  function lineUsable(h) { return !!(h && !madeFunction(h) && (bigGet(h) || QalcCore.value.ofRow(h))); }
   // #n of an approximate line: { text: "0.7834305107±5E-11", plain, label, p, low } or null (exact: as it is)
   function refApprox(h, prec) {
     const k = isSure(h) ? null : QalcCore.value.ofRow(h);
