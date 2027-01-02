@@ -56,10 +56,10 @@
   }
 
   // ------------------------------------------------------------ shared parts of the panels
-  // a field: [label row, input]; multi: a textarea; keys: what goes into it, a kind of QC.boxKeys (qc-keys.js; D-269), whose keys come up for it
+  // a field: [label row, input]; multi: a textarea; keys: what goes into it, its kind in the table of qc-kinds.js (D-269), whose keys come up for it
   function field(label, value, o) {
     o = o || {};
-    const set = o.keys && window.QC && QC.boxKeys ? QC.boxKeys.SETS[o.keys] : null;
+    const set = o.keys && window.QC && QC.kinds ? QC.kinds.KINDS[o.keys] : null;
     const inp = el(o.multi ? 'textarea' : 'input', { class: 'it-in' + (o.multi ? ' it-multi' : ''), autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
       inputmode: o.mode || (set ? set.im : 'text'), 'data-bk': set ? o.keys : undefined, placeholder: o.ph || '', 'aria-label': label, rows: o.multi ? String(o.rows || 3) : undefined });
     inp.value = value || '';
@@ -73,7 +73,7 @@
   const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) + (s.chars.length === 2 && s.field === 'bracket' ? ' ' + sign : '') : sign; }; // ((2.3.0, NG-636) { and } had one name)
   // ((D-269) it goes into the box of the tool that is being typed in, inp when there is none; a sign that this box does not take is dimmed. [what the button shows, its name, what it types])
   const signBox = (row, inp) => { const f = document.activeElement, home = row.closest('.it-tool, .it-form'); return f && f !== inp && home && home.contains(f) && f.matches('.it-in') ? f : inp; };
-  const signFits = (box, inp, t) => box === inp || (!!box.dataset.bk && QC.boxKeys.signs(box.dataset.bk).includes(t));
+  const signFits = (box, inp, t) => box === inp || (!!box.dataset.bk && QC.boxKeys.signs(box).includes(t));
   const signKey = (sign, ins) => (ins || sign).replace(/ /g, '').replace(/^[¯ᶜ]$/, 'Aᶜ').replace(/\($/, '()');
   for (const ev of ['focusin', 'focusout']) document.addEventListener(ev, () => setTimeout(() => { for (const x of document.querySelectorAll('.panel.open .it-signs')) if (x.fit) x.fit(); }, 0));
   function signRow(inp, signs, after) {

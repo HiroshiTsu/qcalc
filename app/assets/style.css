@@ -602,28 +602,20 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fieldpad .fp-key.op { font-size: 23px; }
 .fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .fieldpad .grid .key { height: 48px; }
-/* ((D-269) the keys of a kind of box: the signs at the left, the digits at the right; 49 px from key to key, all of it to touch) */
-.fieldpad.fp-bk .grid { display: flex; gap: 5px; align-items: stretch; padding: 3px 0; margin: -3px 0; }
-.fieldpad.fp-bk :is(.bk-l, .bk-r) { display: grid; gap: 5px; grid-auto-rows: 44px; align-content: start; min-width: 0; }
-.fieldpad.fp-bk .bk-l { flex: 4 1 15px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.fieldpad.fp-bk .bk-r { flex: 3 1 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fieldpad.fp-bk .grid.bk-abc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 44px; }
-.fieldpad.fp-bk .grid .key { height: 44px; position: relative; min-width: 0; padding: 0; }
-.fieldpad.fp-bk .bk-l .key[data-t="␣"] { grid-column: var(--s4); }
+/* ((D-269, D-274) the keys of a kind of box (qc-kinds.js, bkPage of qc-keys.js): the digits with ⌫ ◀ ▶ and "Next" in one block at the bottom right, the signs at its left and over it, or, for a number,
+   in the row of ⌨; 49 px from key to key, all of it to touch) */
+.fieldpad.fp-bk .grid { display: grid; gap: 5px; grid-template-rows: none; grid-auto-rows: 44px; padding: 3px 0; margin: -3px 0; max-height: none; overflow: visible; }
+.fieldpad.fp-bk .bk-r { display: grid; gap: 5px; grid-auto-rows: 44px; grid-template-columns: repeat(4, minmax(0, 1fr)); min-width: 0; }
+.fieldpad.fp-bk .grid.bk-num .bk-r { grid-auto-rows: 48px; }
+.fieldpad.fp-bk .grid.bk-num { grid-auto-rows: minmax(44px, auto); }
+.fieldpad.fp-bk .grid .key { height: 100%; min-width: 0; min-height: 0; padding: 0; line-height: 1; }
 .fieldpad.fp-bk .bk::after { content: ""; position: absolute; inset: -2.5px; }
-.fieldpad .key.bk { font-size: 20px; position: relative; } .fieldpad .key.bk.sm { font-size: 14px; } .fieldpad .key.bk.on { background: var(--accent); color: var(--on-accent, #fff); }
-@media (max-width: 351px) {
-  .fieldpad.fp-bk .grid, .fieldpad.fp-bk .grid.bk-abc { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 44px; }
-  .fieldpad.fp-bk :is(.bk-l, .bk-r) { display: contents; }
-  .fieldpad.fp-bk .bk-l .key[data-t="␣"] { grid-column: auto; }
-  .fieldpad.fp-bk .bk-r .key { order: var(--o); } /* (1 to 9 and 0 in a row, not as a block) */
-}
+.bk-quick { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; } .bk-quick .key { flex: 1 1 0; max-width: 84px; min-width: 0; height: 44px; padding: 0; }
+.fieldpad .key.bk { font-size: 20px; position: relative; } .fieldpad .key.bk.sm { font-size: 14px; } .fieldpad .key.bk.bk-d { font-size: 22px; } .fieldpad .key.bk.on { background: var(--accent); color: var(--on-accent, #fff); }
 @media (max-height: 520px) and (min-width: 600px) {
-  .fieldpad.fp-bk .bk-l { flex: 7 1 30px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .fieldpad.fp-bk .bk-r { flex: 5 1 20px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .fieldpad.fp-bk .bk-r .key { order: var(--o); }
-  .fieldpad.fp-bk .bk-l .key[data-t="␣"] { grid-column: var(--s7); }
-  .fieldpad.fp-bk .grid.bk-abc { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .fieldpad.fp-bk .bk-r { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .fieldpad.fp-bk .bk-r .fp-do { grid-column: span 3; }
+  .fieldpad.fp-bk .grid.bk-num .bk-r { grid-auto-rows: 44px; }
 }
 .fieldpad .grid { max-height: calc(100vh - 230px); overflow-y: auto; }
 .fieldpad .grid .fp-do { font-size: calc(14px * min(var(--fs, 1), 1.3)); font-weight: 700; line-height: 1.1; padding: 0 2px; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; -webkit-hyphens: none; } /* (its letters are made to fit by fpFit) */
@@ -649,7 +641,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   .fieldpad .grid:not(.fp-flow) > :nth-child(5), .fieldpad .grid:not(.fp-flow) > :nth-child(25) { grid-column: 10; }
 }
 .panel.fp-open .pin-ans { display: none; }
-.panel.fp-ownsigns .it-signs { display: none; } /* ((D-269) the signs of the box are on the keys) */
+.panel.fp-ownsigns :is(.it-signs, .units-on .tool-units, .units-room .tool-units) { display: none; } /* ((D-269) the signs of the box are on the keys) */
 .fieldpad.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
 .sheet.fp-open { transition: none; padding-bottom: 6px; border-radius: 18px 18px 0 0; }
 @media (max-height: 620px) { .sheet.fp-open .stitle { display: none; } }
