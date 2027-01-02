@@ -106,8 +106,7 @@
     });
   }
   // ((2.5.0, T-3, D-244 no. 11) o.num: { v, approx } the number of an answer kept with a button (valueFor of it.js), with its unit: #n takes it; ans stays the last answer of = (noans)
-  // Bridge.TOOL_NUM: such a value, as it is kept, written in a CSV file and read back
-  Bridge.TOOL_NUM = /^(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?(?:\/\d{1,2000})?|(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?|\(-?\d{1,2000}\/\d{1,2000}\)) (?:byte|(?:[kMGTPE]i?)B|bit|s|ms|µs|ns|min|h))$/;
+  // (QalcCore.history.isToolNum: such a value, as it is kept, written in a CSV file and read back)
   function addToolLine(o) {
     const passed = toolLinePassed(o);
     if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
@@ -116,7 +115,7 @@
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : o.num && Bridge.TOOL_NUM.test(o.num.v) ? Object.assign({ input: o.num.v, noans: true }, o.num.approx ? { approx: true } : {}, o.num.near ? { near: [o.num.v] } : {}) : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : o.num && QalcCore.history.isToolNum(o.num.v) ? Object.assign({ input: o.num.v, noans: true }, o.num.approx ? { approx: true } : {}, o.num.near ? { near: [o.num.v] } : {}) : {}));
     histStore.keep(history);
     historyChanged();
     if (o.value !== undefined) histStore.asAns(history[history.length - 1]);

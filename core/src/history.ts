@@ -219,6 +219,40 @@ export function sameRow(there: SameLine, file: SameLine, shown: { answer: string
   return true;
 }
 
+// ---- the kind of a line, one way out to the file and one way back (2.6.0, refactor/history-260): until then the page wrote the words in one place, read them in two (a calculation, a line of a tool) and compared
+// some of them in a third, and a word added to one was missed by the others (ChatGPT's reviews: A6, QRF-30, R02, R05, R06)
+/** The number of a line of a tool that the tool gave with it (NG-735): 1 (true), |A| = 3. */
+const TOOL_COUNT = /^\d{1,15}$/;
+/**
+ * The number of an answer of a tool that was kept with a button (2.5.0, T-3), as it is kept, written in a history file and read back: a decimal or a fraction, and a unit of the computer.
+ */
+const TOOL_NUM = /^(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?(?:\/\d{1,2000})?|(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?|\(-?\d{1,2000}\/\d{1,2000}\)) (?:byte|(?:[kMGTPE]i?)B|bit|s|ms|µs|ns|min|h))$/;
+export const isToolNum = (s: unknown): boolean => TOOL_NUM.test(String(s));
+/** The value that #n takes of a line of a tool, or ''. */
+export const toolValue = (h: SameLine): string => (typeof h.input === 'string' && (h.noans ? TOOL_NUM : TOOL_COUNT).test(h.input) ? h.input : '');
+/** The line says that its answer may be out of date, or that it was not worked out again. */
+export const isStale = (h: SameLine): boolean => Array.isArray(h.msgs) && h.msgs.some((m: unknown) => !!m && !!((m as { stale?: unknown }).stale || (m as { notAgain?: unknown }).notAgain));
+/** The names in a line that the user had defined, as the word own:a:b; '' for none. */
+export function ownWord(h: SameLine): string {
+  const u = h.uses as { own?: readonly string[] } | false | undefined, l = [...new Set(((u && u.own) || []).concat((h.own as readonly string[]) || []))].filter((x) => /^[\p{L}\p{N}_]+$/u.test(x)).sort(); // regex-ok: the letters of a name
+  return l.length ? 'own:' + l.join(':') : '';
+}
+/**
+ * The kind of a line as the history file says it (its column "QCalc 2.1 kind"), words parted by a space; a word that a version does not know is passed over by it.
+ * noans: a value kept from a tool, not the engine's ans; formula: a regression's; ans: kept by = of "Convert"; cmp: the answer of an equation or a comparison; down, up: shown rounded so; cut: cut with …;
+ * stale: isStale; own:a:b: ownWord; near, about: the number of a tool is approximate, about: an estimate, however few its digits are.
+ */
+export function kindText(h: SameLine): string {
+  if (h.tool) return !h.noans || !toolValue(h) ? '' : h.approx ? (Array.isArray(h.near) ? 'noans about' : 'noans near') : 'noans';
+  return [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : '', isStale(h) ? 'stale' : '', ownWord(h)].filter(Boolean).join(' ');
+}
+/** The parts of a line that its kind says: what kindText wrote. (formula: the expression of a file is looked at by the page; stale: the page makes the note in the language of now.) */
+export function readKind(text: unknown): { noans: boolean; formula: boolean; isans: boolean; cmp: boolean; shownHow: '' | 'down' | 'up'; cut: boolean; stale: boolean; own: readonly string[] | null; approx: boolean; about: boolean } {
+  const words = String(text || '').trim().split(/\s+/), has = (w: string): boolean => words.includes(w), own = words.find((x) => x.startsWith('own:'));
+  const formula = has('formula'), noans = has('noans') || formula;
+  return { noans, formula, isans: noans && has('ans'), cmp: has('cmp'), shownHow: has('down') ? 'down' : has('up') ? 'up' : '', cut: has('cut'), stale: has('stale'), own: own ? own.slice(4).split(':').slice(0, 200) : null, approx: has('near') || has('about'), about: has('about') };
+}
+
 /** The way expressions are read, by number: one more when an expression of before is worked out as another calculation than it was. A line of the history keeps the one it was worked
  * out with, so that a line worked out again can say why its answer is another one (NG-323). None: 2.2.1 or before. */
 export const READING = 1;

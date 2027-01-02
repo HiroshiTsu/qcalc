@@ -2870,6 +2870,18 @@ if(file.note&&file.note!==(there.note||''))return false;
 if(file.contextKnown&&file.angle&&!file.tool&&file.angle!==there.angle)return false;
 if(shown.ans&&(!shown.ans[0]||JSON.stringify(shown.ans[0])!==JSON.stringify(shown.ans[1])))return false;
 return true}
+const TOOL_COUNT=/^\d{1,15}$/;
+const TOOL_NUM=/^(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?(?:\/\d{1,2000})?|(?:-?\d{1,2000}(?:\.\d{1,2000})?(?:E-?\d{1,5})?|\(-?\d{1,2000}\/\d{1,2000}\)) (?:byte|(?:[kMGTPE]i?)B|bit|s|ms|µs|ns|min|h))$/;
+const isToolNum=(s)=>TOOL_NUM.test(String(s));
+const toolValue=(h)=>(typeof h.input==='string'&&(h.noans?TOOL_NUM:TOOL_COUNT).test(h.input)?h.input:'');
+const isStale=(h)=>Array.isArray(h.msgs)&&h.msgs.some((m)=>!!m&&!!(m.stale||m.notAgain));
+function ownWord(h){const u=h.uses,l=[...new Set(((u&&u.own)||[]).concat(h.own||[]))].filter((x)=>/^[\p{L}\p{N}_]+$/u.test(x)).sort();
+return l.length?'own:'+l.join(':'):''}
+function kindText(h){if(h.tool)return!h.noans||!toolValue(h)?'':h.approx?(Array.isArray(h.near)?'noans about':'noans near'):'noans';
+return[h.noans?(h.formula?'formula':h.isans?'noans ans':'noans'):'',h.cmp?'cmp':'',h.shownHow==='down'||h.shownHow==='up'?h.shownHow:'',h.cut?'cut':'',isStale(h)?'stale':'',ownWord(h)].filter(Boolean).join(' ')}
+function readKind(text){const words=String(text||'').trim().split(/\s+/),has=(w)=>words.includes(w),own=words.find((x)=>x.startsWith('own:'));
+const formula=has('formula'),noans=has('noans')||formula;
+return{noans,formula,isans:noans&&has('ans'),cmp:has('cmp'),shownHow:has('down')?'down':has('up')?'up':'',cut:has('cut'),stale:has('stale'),own:own?own.slice(4).split(':').slice(0,200):null,approx:has('near')||has('about'),about:has('about')}}
 const READING=1;
 const FORMAT=Object.freeze({history:1});
 function checkRow(h){if(!(h&&typeof h==='object'&&!Array.isArray(h)))return 0;
@@ -2882,7 +2894,7 @@ if(typeof r.expr!=='string'||!r.expr.trim()||typeof r.result!=='string')return 0
 for(const k of CHECK_TEXT)if(k in r&&typeof r[k]!=='string'){delete r[k];fixed=true}
 for(const k of CHECK_LIST)if(k in r&&!Array.isArray(r[k])){delete r[k];fixed=true}
 return fixed?2:1}
-return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,sameRow,READING,FORMAT,checkRow})})();
+return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,sameRow,isToolNum,toolValue,isStale,ownWord,kindText,readKind,READING,FORMAT,checkRow})})();
 // ---- core/src/linenames.ts
 core.linenames=(function(){var unitWord=core.asks.unitWord;
 var lineUses=core.lex.lineUses;
