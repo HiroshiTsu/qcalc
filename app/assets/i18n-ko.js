@@ -2270,6 +2270,7 @@
     "t.a-new-definition-of.d1a1ac": "{0}의 새 정의",
     "t.select-the-last-number.9d8c44": "마지막 수 선택",
     "t.last-number.62c271": "마지막 수 선택",
+    "t.which-number-is-it.8f474a": "{0}: 어느 수인가요?",
     "t.decimal-number.49d254": "소수",
     "t.to-the-start-of-the-number.624573": "수의 처음으로",
     "t.to-the-end-of-the-number.5aa456": "수의 끝으로",

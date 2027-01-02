@@ -2282,6 +2282,7 @@
     "t.a-new-definition-of.d1a1ac": "Una nueva definición de {0}",
     "t.select-the-last-number.9d8c44": "Seleccionar el último número",
     "t.last-number.62c271": "Último número",
+    "t.which-number-is-it.8f474a": "{0}: ¿qué número es?",
     "t.decimal-number.49d254": "número decimal",
     "t.to-the-start-of-the-number.624573": "Al principio del número",
     "t.to-the-end-of-the-number.5aa456": "Al final del número",

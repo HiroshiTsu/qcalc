@@ -176,19 +176,20 @@
       const k = await p.sheet(W.back, all.map((t, i) => [String(i + 1), line(t), 'step-to']));
       if (k) QC.steps.to(Number(k)); else p.focus(); // num-ok: index
     }
-    p.undo.addEventListener('pointerdown', () => { held = false; off(); timer = setTimeout(choose, 420); });
+    for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { held = false; }, true);
+    p.undo.addEventListener('pointerdown', () => { off(); timer = setTimeout(choose, 420); });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) p.undo.addEventListener(t, off);
     p.undo.addEventListener('contextmenu', (e) => e.preventDefault());
     return {
       show() {
         const r = room(), on = !!r && Math.max(r[0], r[1]) > 2;
-        first.hidden = !on; last.hidden = !on || p.ended();
+        first.hidden = !on; last.hidden = !on || (!r[1] && p.ended()); // (at the end of the number, the place is for the last number's button)
         if (on) { first.classList.toggle('off', !r[0]); last.classList.toggle('off', !r[1]); }
       },
       held() { const h = held; held = false; return h; },
       // one number with three figures after its only ".", and nothing else (1.234,5 and 1.234.567 can be read one way only)
       unsure: (t) => p.comma() && /^[1-9]\d{0,2}\.\d{3}$/.test(String(t).trim()),
-      put(t) { t = t.trim(); p.insert(t); const at = f.value.lastIndexOf(t, f.selectionStart); paste = at < 0 ? null : { t, at }; p.suggest(); },
+      put(t) { t = t.trim(); paste = { t, at: f.selectionStart }; p.insert(t); const at = f.value.lastIndexOf(t, f.selectionStart); paste = at < 0 ? null : { t, at }; p.suggest(); },
       // what the row above the keys has while it is there as it was pasted: [buttons, where they write]; null
       asked() {
         if (!paste) return null;

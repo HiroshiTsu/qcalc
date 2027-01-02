@@ -2270,6 +2270,7 @@
     "t.a-new-definition-of.d1a1ac": "Une nouvelle définition de {0}",
     "t.select-the-last-number.9d8c44": "Sélectionner le dernier nombre",
     "t.last-number.62c271": "Dernier nombre",
+    "t.which-number-is-it.8f474a": "{0} : de quel nombre s’agit-il ?",
     "t.decimal-number.49d254": "nombre décimal",
     "t.to-the-start-of-the-number.624573": "Au début du nombre",
     "t.to-the-end-of-the-number.5aa456": "À la fin du nombre",

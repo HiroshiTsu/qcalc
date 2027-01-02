@@ -936,7 +936,7 @@
   undoEl.after(redoEl); undoEl.parentNode.append(wholeBtn);
   for (const b of [undoEl, redoEl]) {
     b.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
-    b.addEventListener('click', () => { if (QC.ends.held()) return; if (QC.steps.step(b === undoEl)) vibrate(); });
+    b.addEventListener('click', () => { if (b === undoEl && QC.ends.held()) return; if (QC.steps.step(b === undoEl)) vibrate(); });
   }
   QC.steps.io = {
     undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),

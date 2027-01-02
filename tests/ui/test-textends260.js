@@ -3,24 +3,15 @@
 // I2: ⇤ and ⇥ put the caret at the start and the end of a long number with one touch, and are no step of ↶.
 // I4: ↶ held shows what the field held before; the one chosen is there, ↷ goes on again.
 // BASE=http://127.0.0.1:8765/ node tests/ui/test-textends260.js
-const { chromium } = require('playwright');
-const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
+const ARGS = require('../lib/testrun.cjs');
+const { chromium, sleep, counter, open: openPage } = require('./lib-invariants.js'), taps = require('./lib-taps240.js');
+const BASE = ARGS.base(8765), C = counter('TE');
 let n = 0, bad = 0;
-const ok = (c, name, got) => { n++; if (!c) { bad++; console.log('FAIL', name, got === undefined ? '' : JSON.stringify(got)); } };
+const ok = (c, name, got) => { n++; if (!c) bad++; C.check('TE' + String(n).padStart(2, '0'), name, !!c, c ? '' : JSON.stringify(got)); };
 (async () => {
-  const b = await chromium.launch({ args: ['--no-sandbox'] });
-  const errs = [];
-  const open = async (o) => {
-    const ctx = await b.newContext({ viewport: { width: o.w || 360, height: o.h || 740 }, hasTouch: true, isMobile: true, locale: o.lang || 'en-US' });
-    await ctx.addInitScript((s) => { for (const k of Object.keys(s)) if (localStorage.getItem(k) == null) localStorage.setItem(k, s[k]); }, {
-      'qalc.tourSeen': 'true', 'qalc.newsSeen': '"99"', 'qalc.settings': JSON.stringify(Object.assign({ natural: false, lang: o.ui || 'en' }, o.set || {})) });
-    const p = await ctx.newPage();
-    p.on('pageerror', (e) => errs.push(String(e.message)));
-    await p.goto(BASE);
-    await p.waitForFunction(() => window.__engineReady === true || document.querySelector('#pad .key'), null, { timeout: 60000 });
-    await p.waitForTimeout(1200);
-    return p;
-  };
+  const b = await chromium.launch();
+  let T = null;
+  const open = async (o) => { const H = await openPage(b, BASE, C, Object.assign({ w: 360, h: 740 }, o)); await sleep(700); T = taps(H); return H.page; };
   const val = (p) => p.evaluate(() => document.querySelector('#expr').value);
   const at = (p) => p.evaluate(() => document.querySelector('#expr').selectionStart);
   const put = async (p, v, s) => { await p.evaluate(([v, s]) => { const e = document.querySelector('#expr'); e.focus(); e.value = v; e.setSelectionRange(s, s); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, [v, s]); await p.waitForTimeout(250); };
@@ -50,10 +41,10 @@ const ok = (c, name, got) => { n++; if (!c) { bad++; console.log('FAIL', name, g
   await put(p, '123456+', 7);
   ok(!await sees(p, -1), 'I2 not after a sign');
   // I4
-  await p.locator('[data-act="ac"], .key.ac').first().tap().catch(() => {});
+  await T.key('AC');
   await p.evaluate(() => QC.steps.begin(true));
-  for (const v of ['12+', '12+3', '12+34']) { await p.evaluate((v) => { const e = document.querySelector('#expr'); e.value = v; e.setSelectionRange(v.length, v.length); QC.steps.apart(); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await p.waitForTimeout(150); }
-  const hold = async () => { const r = await p.locator('#undo').boundingBox(); await p.evaluate(() => document.querySelector('#undo').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(600); await p.evaluate(() => { const u = document.querySelector('#undo'); u.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); u.click(); }); await p.waitForTimeout(300); return r; };
+  for (const k of ['1', '2', '+', '3', '4']) await T.key(k, 250);
+  const hold = async () => { const r = await p.locator('#undo').boundingBox(), cdp = await p.context().newCDPSession(p); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }] }); await sleep(650); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(350); };
   await hold();
   const rows = await p.locator('#sheet button.step-to').allTextContents();
   ok(rows[0] === '12+3' && rows[1] === '12+', 'I4 what was there before, the newest first', rows);
@@ -71,22 +62,22 @@ const ok = (c, name, got) => { n++; if (!c) { bad++; console.log('FAIL', name, g
   await p.context().close();
 
   // the textbook input
-  p = await open({ set: { natural: true } });
-  await p.evaluate(() => 0);
-  for (const k of '12+345678') await p.locator('#pad .key', { hasText: new RegExp('^\\' + k + '$') }).first().tap().catch(() => {});
+  p = await open({ settings: { natural: true, textbook: true } });
+  await T.key('AC');
+  await T.keys('12+345678'.split(''));
   await p.waitForTimeout(500);
   if (await val(p) === '12+345678') {
     ok(await sees(p, -1), 'I2 textbook ⇤');
     if (await sees(p, -1)) {
       await end(p, -1).tap(); await p.waitForTimeout(200);
-      await p.locator('#pad .key', { hasText: /^9$/ }).first().tap(); await p.waitForTimeout(400);
+      await T.key('9'); await p.waitForTimeout(400);
       ok(await val(p) === '12+9345678', 'I2 textbook: typed at the start of the number', await val(p));
     }
   } else ok(false, 'textbook typed', await val(p));
   await p.context().close();
 
   // I1
-  p = await open({ lang: 'de-DE', ui: 'de' });
+  p = await open({ lang: 'de', numfmt: 'comma' });
   const two = () => p.evaluate(() => [...document.querySelectorAll('#suggest button')].filter((x) => x.getBoundingClientRect().width).map((x) => x.textContent));
   for (const [i, want] of [[0, '1234'], [1, '1,234']]) {
     await put(p, '', 0); await p.evaluate(() => QC.steps.begin(true));
@@ -108,8 +99,6 @@ const ok = (c, name, got) => { n++; if (!c) { bad++; console.log('FAIL', name, g
   p = await open({});
   await put(p, '', 0); await clip(p, '1.234'); await p.waitForTimeout(300);
   ok(!(await p.evaluate(() => [...document.querySelectorAll('#suggest button')].map((x) => x.textContent))).some((x) => /thousands/.test(x)), 'I1 not where the decimal sign is "."');
-  ok(!errs.length, 'no errors of the page', errs);
-  await b.close();
-  console.log((n - bad) + '/' + n + ' passed');
-  process.exit(bad || n < 25 ? 1 : 0);
-})().catch((e) => { console.log('FAIL', e.message); process.exit(1); });
+  C.check('TE--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
+  await b.close(); C.done();
+})();

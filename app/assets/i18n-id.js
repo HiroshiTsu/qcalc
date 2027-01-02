@@ -2263,6 +2263,7 @@
     "t.a-new-definition-of.d1a1ac": "Definisi baru untuk {0}",
     "t.select-the-last-number.9d8c44": "Pilih angka terakhir",
     "t.last-number.62c271": "Angka terakhir",
+    "t.which-number-is-it.8f474a": "{0}: bilangan yang mana?",
     "t.decimal-number.49d254": "bilangan desimal",
     "t.to-the-start-of-the-number.624573": "Ke awal angka",
     "t.to-the-end-of-the-number.5aa456": "Ke akhir angka",

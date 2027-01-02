@@ -2271,6 +2271,7 @@
     "t.a-new-definition-of.d1a1ac": "重新定義 {0}",
     "t.select-the-last-number.9d8c44": "選取最後一個數",
     "t.last-number.62c271": "選取最後的數",
+    "t.which-number-is-it.8f474a": "{0} 是哪一個數？",
     "t.decimal-number.49d254": "小數",
     "t.to-the-start-of-the-number.624573": "移到數字開頭",
     "t.to-the-end-of-the-number.5aa456": "移到數字結尾",
