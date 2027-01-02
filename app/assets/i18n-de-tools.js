@@ -291,6 +291,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "Handy anheben und an der Oberkante + tippen (die Höhe). Volumen und Gewicht werden hier berechnet.",
     "t.box-volume-weight.42a831": "Kiste: Volumen, Gewicht",
     "t.measured-with-ar.32a722": "Mit AR gemessen: {0}",
+    "t.measured-earlier-with-ar.a144c1": "Früher mit AR gemessen: {0}",
     "t.the-weight-is-that-of-a.e52082": "Das Gewicht ist das eines massiven Blocks aus dem Material, nach seiner typischen Dichte: Eine Kiste mit Luft oder anderem darin wiegt weniger.",
     "t.copy-all.9da9f0": "Alles kopieren",
     "t.measure-again.d5a526": "Erneut messen",
