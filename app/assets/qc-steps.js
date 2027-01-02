@@ -67,6 +67,20 @@
       paint();
       return true;
     },
+    // (2.6.0, I4) what the field held before, the newest first: as many as there are steps; to(n): n steps back at once, the field drawn once. ↷ goes on again one at a time
+    texts: () => S.past.map((x) => x.v).reverse(),
+    to(n) {
+      if (!io || io.kept() || n < 1 || n > S.past.length) return false;
+      if (io.wait(() => QC.steps.to(n), '↶')) return true;
+      io.caret(); QC.steps.caret();
+      S.future.push(S.last, ...S.past.splice(S.past.length - n + 1).reverse());
+      const x = S.last = S.past.pop();
+      quiet = true;
+      try { io.put(x); } finally { quiet = false; }
+      QC.steps.apart();
+      paint();
+      return true;
+    },
     // Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z: true when the key is one of them (the browser's own undo does not know what the page put in the field)
     key(e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
@@ -117,4 +131,71 @@
     if ((e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') || !io || (e.target !== io.field && e.target !== io.cell())) return;
     e.preventDefault(); QC.steps.step(e.inputType === 'historyUndo');
   }, true);
+})();
+// (2.6.0, D-272) three ways to what was typed, in the row of ↶ and above the keys:
+// I2: ⇤ and ⇥ put the caret before the first figure of the number it is in and after the last one (345678 was ◀ six times). Only for a number with three figures or more to pass over on one
+//   side; the two keep their places while one of them has nothing to do. A move is no step of ↶.
+// I4: ↶ touched and held shows what the field held before, to choose from.
+// I1: where the decimal sign is ",", 1.234 pasted is 1234 or 1,234: the page does not guess (it is not worked out), and two buttons write it the one way or the other.
+// p (0080-elements-1.js): field; idle(): nothing to type into now; comma(); ml(): the math-field or null; insert, moved (the caret was put elsewhere), suggest, sheet, el, buzz; words
+(() => {
+  'use strict';
+  const QC = window.QC;
+  QC.textEnds = (p) => {
+    const W = p.words, f = p.field;
+    const arrow = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M5 5v14M20 12H9M13 7l-5 5 5 5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+    const mk = (d, name) => p.el('button', { class: 'undo numend', type: 'button', hidden: true, 'data-d': String(d), 'aria-label': name, html: arrow(d) });
+    const first = mk(-1, W.first), last = mk(1, W.last);
+    // (the textbook input: the figures beside the caret, each of them one place)
+    const figure = (t) => /^[\d.,]$|^\\[,;]$|^\{,\}$/.test(t);
+    const along = (m, d) => { let n = 0; for (let q = m.position - (d < 0 ? 1 : 0); n < 400 && q >= 0 && q < m.lastOffset && figure(m.getValue(q, q + 1, 'latex')); q += d) n++; return n; };
+    const room = () => {
+      const at = f.selectionStart, m = p.ml();
+      if (p.idle() || !f.value) return null;
+      if (m) return m.selectionIsCollapsed ? [along(m, -1), along(m, 1)] : null;
+      const r = at === f.selectionEnd ? window.QalcCore.digits.numberAround(f.value, at, p.comma()) : null;
+      return r ? [at - r[0], r[1] - at] : null;
+    };
+    const go = (d) => {
+      const r = room(), n = r ? r[d < 0 ? 0 : 1] : 0, m = p.ml();
+      if (!n) return;
+      p.buzz();
+      if (m) m.position += d * n; else { const at = f.selectionStart + d * n; f.setSelectionRange(at, at); }
+      p.moved();
+    };
+    for (const [b, d] of [[first, -1], [last, 1]]) { b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('click', () => go(d)); }
+    p.before.before(first, last);
+    // (held: the click that ends the touch is not a step of its own)
+    let timer = 0, held = false, paste = null;
+    const off = () => clearTimeout(timer);
+    const line = (t) => (t.length > 70 ? t.slice(0, 20) + ' … ' + t.slice(-45) : t.trim() ? t : W.empty);
+    async function choose() {
+      const all = QC.steps.texts();
+      if (all.length < 2) return;
+      held = true; p.buzz();
+      const k = await p.sheet(W.back, all.map((t, i) => [String(i + 1), line(t), 'step-to']));
+      if (k) QC.steps.to(Number(k)); else p.focus(); // num-ok: index
+    }
+    p.undo.addEventListener('pointerdown', () => { held = false; off(); timer = setTimeout(choose, 420); });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) p.undo.addEventListener(t, off);
+    p.undo.addEventListener('contextmenu', (e) => e.preventDefault());
+    return {
+      show() {
+        const r = room(), on = !!r && Math.max(r[0], r[1]) > 2;
+        first.hidden = !on; last.hidden = !on || p.ended();
+        if (on) { first.classList.toggle('off', !r[0]); last.classList.toggle('off', !r[1]); }
+      },
+      held() { const h = held; held = false; return h; },
+      // one number with three figures after its only ".", and nothing else (1.234,5 and 1.234.567 can be read one way only)
+      unsure: (t) => p.comma() && /^[1-9]\d{0,2}\.\d{3}$/.test(String(t).trim()),
+      put(t) { t = t.trim(); p.insert(t); const at = f.value.lastIndexOf(t, f.selectionStart); paste = at < 0 ? null : { t, at }; p.suggest(); },
+      // what the row above the keys has while it is there as it was pasted: [buttons, where they write]; null
+      asked() {
+        if (!paste) return null;
+        const { t, at } = paste, v = f.value, end = at + t.length;
+        if (!p.comma() || v.slice(at, end) !== t || /[\d.,]/.test((v[at - 1] || '') + (v[end] || ''))) { paste = null; return null; }
+        return [[{ text: t.replace('.', ''), kind: 'n', note: W.groups }, { text: t.replace('.', ','), kind: 'n', note: W.decimal }], { word: t, start: at, end }];
+      }
+    };
+  };
 })();

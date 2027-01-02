@@ -2636,6 +2636,9 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .undo.step::before { left: -5px; right: -5px; } /* (48 px to touch: 4 px past each edge, half of the gap between the two) */
 .undo.step[hidden] { display: none; }
 .undo.step.off { visibility: hidden; }
+.undo.numend { display: inline-flex; align-items: center; padding: 3px 10px; } .undo.numend[hidden] { display: none; } .undo.numend.off { visibility: hidden; } .undo.numend::before { left: -5px; right: -5px; } /* (2.6.0, I2) as ↶ and ↷ */
+.entry.low-row:not(.natural) > .parsed-row > .undo.numend { display: none; } /* (as the last number: a low screen) */
+#sheet button.step-to { text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } /* (I4) */
 .entry.textbook .parsed-row { justify-content: flex-end; } /* (at the right end also when the row has no text: they went from side to side under the finger while the expression changed) */
 .undo.step > svg { display: block; width: 18px; height: 18px; }
 .undo.step > span { display: none; }
