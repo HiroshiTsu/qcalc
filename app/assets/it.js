@@ -1921,7 +1921,7 @@
       box._moves = moves; box.style.overflowX = moves ? 'auto' : '';
       if (moves) { box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T('t.diagram-to-be-moved-sideways.907858', 'Diagram, to be moved sideways', '図（横に動かせます）')); if (s._c) box.scrollLeft = (s._c[0] - b[0]) * k - cw / 2; } else { box.removeAttribute('tabindex'); box.removeAttribute('role'); box.removeAttribute('aria-label'); box.scrollLeft = 0; }
     }
-    s._c = moves ? null : [x + w / 2, y + h / 2];
+    s._c = zoomed ? [x + w / 2, y + h / 2] : null; // (only of a part that is looked at: a graph first drawn by its guessed box, all of it in sight, and then measured wider than the screen was opened in its middle)
     const zc = box && box.querySelector(':scope > .it-zoom');
     if (zc) { zc.hidden = !(b[2] > cw + 1 || zoomed || s._zoom); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(k * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
   }
