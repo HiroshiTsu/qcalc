@@ -40,6 +40,7 @@ declare const QalcCore: {
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
   evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)
+  unitwhy: typeof import('../../core/src/unitwhy.ts'); // (2.6.0, why there is no answer; in qalc-tex.js)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)

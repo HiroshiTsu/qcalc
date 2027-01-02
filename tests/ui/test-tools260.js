@@ -59,13 +59,13 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
     check('TA04', 'kept as typed, read again, one deleted', own === '1000円 100株\n800 200' && again[0] === own && again[1].join() === '1000¦100,800¦200,¦' && await lines(p) === '800 200', { own, again, left: await lines(p) });
     // (2.6.0, the review of the 2nd of January: the shares alone, 1,000, were kept as × 1,000 and read again as 1 000)
     await box(p, 0).fill(''); await box(p, 1).fill('1,000'); await sleep(300); await p.reload(); await sleep(1800); await tool(p, 'avgcost'); const alone = await pairs(p); await box(p, 0).fill('1,250'); await sleep(350); const then = await rows(p);
-    check('TA04', 'the shares alone, 1,000, kept and read again, and the price after them', /^\|1,?000$/.test(alone[0]) && then['Average cost'] === '1,250.00' && /^1,000\b/.test(then['Total shares']), { alone, then });
+    check('TA04', 'the shares alone, 1,000, kept and read again, and the price after them', /^¦1,?000$/.test(alone[0]) && then['Average cost'] === '1,250.00' && /^1,000\b/.test(then['Total shares']), { alone, then });
     await p.context().close();
     p = await open('avgcost', { lang: 'de', numfmt: 'comma' }); await box(p, 0).fill('1.250,5'); await P(p, '.buy-lot:visible').first().tap(); await sleep(350); const de = [await rows(p), await lines(p)]; await p.context().close();
     p = await open('avgcost', { numfmt: 'dot' }); await box(p, 0).fill('1,250.5'); await box(p, 1).fill('1,000'); await sleep(300);
     await p.evaluate(() => { localStorage.setItem('qalc.settings', localStorage.getItem('qalc.settings').replace('"numfmt":"dot"', '"numfmt":"comma"')); }); await p.reload(); await sleep(1800); await tool(p, 'avgcost');
     const swapped = [await pairs(p), await rows(p)]; await p.context().close();
-    check('TA05', 'a decimal comma', Object.values(de[0])[0] === '1.250,50' && swapped[0][0] === '1.250,5|1.000' && Object.values(swapped[1])[0] === '1.250,50', { de, swapped });
+    check('TA05', 'a decimal comma', Object.values(de[0])[0] === '1.250,50' && swapped[0][0] === '1.250,5¦1.000' && Object.values(swapped[1])[0] === '1.250,50', { de, swapped });
     const wrong = [];
     for (const numfmt of ['dot', 'comma']) {
       p = await open('avgcost', { numfmt }); const g = numfmt === 'dot' ? ',' : '.', d = numfmt === 'dot' ? '.' : ',', prices = ['1' + g + '250', '1250', '12' + d + '5', '1' + g + '250' + d + '25', '0' + d + '5', '250', '1' + g + '000' + g + '000', '999' + d + '9', '3000円', '7'], shares = ['100', '1' + g + '000', '1000', '250', '1', '100株', '12' + g + '500', '7', '300', '5000', '1' + g + '250', '20', '3', '900', '1' + g + '000' + g + '000'];
