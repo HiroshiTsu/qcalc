@@ -57,8 +57,23 @@
   const whole = (text) => { const k = R.search; R.search = false; const f = testOf(text); R.search = k; return f; };
   R.tester = testOf; R.testWhole = whole;
   const plainRaw = (s) => R.takesNothing(s);
+  // (where a group is used again by its number no bracket may be put in between: the parts of the tree, each a group after those written)
+  function piecesAs(segs, line) {
+    try {
+      const m = R.read(R.joinSegs(segs)), t = m.tree, G = t.groups || 0, at = [];
+      if (m.segs.length !== segs.length) return null;
+      let a = null, k = G;
+      for (const s of m.segs) { const n = s.nodes && s.nodes.length > 1 ? s.nodes.reduce((x, y) => ({ t: 'cat', a: x, b: y })) : s.node; if (!n) { at.push(0); continue; } const g = { t: 'grp', cap: ++k, a: n }; at.push(R.takesNothing(s) ? 0 : k); a = a ? { t: 'cat', a, b: g } : g; }
+      const r = BT.matches(BT.compile(Object.assign({}, a, { anchS: t.anchS, anchE: t.anchE, groups: k })), line, true, 1, 100000);
+      if (!r.list.length) return null;
+      const c = r.list[0].caps;
+      return at.map((n) => (n ? (c[2 * n] < 0 ? '' : String.fromCodePoint(...r.cps.slice(c[2 * n], c[2 * n + 1]))) : null));
+    } catch (e) { return null; }
+  }
   // what each box takes of a string: a list of texts (null for a part that takes nothing of its own), or null when the string does not match
   R.pieces = function (segs, line) {
+    let again = false; R.each(segs, (s) => { if (/^(?:call|cond|define)$/.test(s.k) || s.open === '(?|') again = true; }); // regex-ok: the kinds of boxes
+    if (again) return piecesAs(segs, line);
     let src = '', g = 1;
     const at = [], num = {};
     // (the numbers of the groups with a bracket put around each box)
@@ -396,7 +411,7 @@
       return t;
     };
     for (let k = 0; k < 40 && out.length < n; k++) { const l = boxes(segs)[k % boxes(segs).length];
-      let t = (R.anew(), l.map(one).join(''));
+      let t = (R.anew(l), l.map(one).join(''));
       // (looked for in a text: what must stand before and after is put there)
       if (R.search) { const a = l[0], z = l[l.length - 1], side = (s, behind) => (s && s.k === 'look' && !s.p.neg && !!s.p.behind === behind ? s.inner.map(one).join('') : ''); t = side(a, true) + t + side(z, false); } if (t && out.indexOf(t) < 0 && (!f || f(t))) out.push(t); }
     return f ? out : [];

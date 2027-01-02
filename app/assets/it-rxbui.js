@@ -49,7 +49,10 @@
       case 'words': return p.list.filter((w) => w !== '').map((w) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(w))).join(T('t.or.439ac6', ' or ', ' か '));
       case 'range': return rangeWords(p);
       case 'prop': return p.neg ? (n ? TF('t.characters-not-of.eab4a0', '{0} characters, not of: {1}', '{1}…ではない文字 {0}', n, propWords(p.name)) : TF('t.one-character-not-of.01f56f', 'one character, not of: {0}', '{0}…ではない 1 文字', propWords(p.name))) : n ? TF('t.characters-of.d22c19', '{0} characters of: {1}', '{1} {0}', n, propWords(p.name)) : TF('t.one-character-of.974a71', 'one character of: {0}', '{0} 1 文字', propWords(p.name));
+      case 'gc': return n ? TF('t.characters-as-they-are-seen.407b83', '{0} characters as they are seen (an emoji is one)', '見た目の文字（絵文字も 1 つ） {0}', n) : T('t.one-character-as-it-is-seen.df103b', 'one character as it is seen (an emoji is one)', '見た目の 1 文字（絵文字も 1 つ）');
       case 'set': {
+        // (one set cut by another: 英字の小文字のどれか、ただし「a」・「e」を除く)
+        if (p.cut && p.cut.length) { const a = setWords(p), b = p.cut.map((x) => { const y = setWords(x), less = (x.op === '--') !== !!x.neg; return less ? TF('t.without.070093', 'without {0}', '{0}を除く', y) : TF('t.and-also-in.74cfed', 'and also in {0}', '{0}にも入る物だけ', y); }).join(T('t.x.d3bc9a', ', ', '・')), t = TF('t.x.2bebb6', '{0}, {1}', '{0}（{1}）', a, b); return near(p.neg ? (n ? TF('t.characters-other-than.b3f68a', '{0} characters other than {1}', '{1} 以外の文字 {0}', n, t) : TF('t.one-character-other-than.a12a81', 'one character other than {0}', '{0} 以外の 1 文字', t)) : n ? TF('t.characters-each-one-of.5c18f6', '{0} characters, each one of {1}', '{1} のどれかの文字 {0}', n, t) : TF('t.one-character-of.974a71', 'one character of: {0}', '{0} のどれか 1 文字', t)); }
         const c = p.cls || [], w = setWords(p), bare = !p.chars && !(p.codes || []).length;
         if (bare && !p.neg && /^\\([swdh])\\(?!\1)([SWDH])$/.test(c.join('')) && c[0].toUpperCase() === c[1]) return noun({ k: 'any', p: { nl: true } }, n); // regex-ok: [\s\S] of an expression
         if (bare && !p.neg && c.length === 1) return near(n ? TF('t.characters.c47483', '{0} characters: {1}', '{1} の文字 {0}', n, w) : TF('t.one-character.cb9e8a', 'one character: {0}', '{0} の文字 1 個', w));
@@ -73,7 +76,9 @@
   }
   const inWords = (l, nums) => l.map((x) => words(x, nums)).filter((x) => x !== '');
   // parts side by side; after a condition that takes nothing: "and", not "then"
-  function sideBySide(l, nums) { let out = ''; l.forEach((s, i) => { const w = words(s, nums); if (i) out += l[i - 1].k === 'look' ? T('t.and.2ef5e4', ', and ', '、しかも') : T('t.then.b4df91', ', then ', '、次に'); out += w; }); return out; }
+  function sideBySide(l, nums) {
+    const z = l.length; if (z > 2 && l[z - 2].k === 'verb' && l[z - 2].p.v === 'SKIP' && l[z - 1].k === 'never') return TF('t.which-is-passed-over.4f0086', '{0}, which is passed over', '{0}は読み飛ばす', sideBySide(l.slice(0, -2), nums));
+    let out = ''; l.forEach((s, i) => { const w = words(s, nums); if (i) out += l[i - 1].k === 'look' ? T('t.and.2ef5e4', ', and ', '、しかも') : T('t.then.b4df91', ', then ', '、次に'); out += w; }); return out; }
   // the words of a part that is no plain character or bracket; '' for the others
   function otherWords(s, nums) {
     const p = s.p;
@@ -88,6 +93,17 @@
       }
       case 'atom': return TF('t.not-given-back-once-read.b6344e', '{0} (not given back once read)', '{0}（いったん読んだら戻さない）', sideBySide(s.inner, nums));
       case 'bref': { const n = nums[p.key]; return p.name ? TF('t.the-same-text-as-again.99f420', 'the same text as “{0}” again', '「{0}」と同じ文字をもう一度', p.name) : TF('t.the-same-text-again-as-kept.192020', 'the same text again as kept no. {0}', '取り出した {0} 番目と同じ文字をもう一度', n || '?'); }
+      // ((D-265) what only some languages have)
+      case 'call': { const n = nums[p.key]; return p.whole ? T('t.the-same-form-as-the-whole.0b6aba', 'the same form as the whole again', '全体と同じ形をもう一度') : p.name ? TF('t.the-same-form-as-again.818c78', 'the same form as “{0}” again', '「{0}」と同じ形をもう一度', p.name) : TF('t.the-same-form-as-no-again.7e4b3a', 'the same form as no. {0} again', '{0} 番目と同じ形をもう一度', n || '?'); }
+      case 'cond': {
+        const l = s.alts, k = p.w === 'look' ? 1 : 0, say = (x) => (x.length ? sideBySide(x, nums) : T('t.nothing.0feca7', 'nothing', '何もない')), a = say(l[k]), b = say(l[k + 1]);
+        if (p.w === 'look') { const h = l[0][0], w = h && h.inner ? sideBySide(h.inner, nums) : '', f = h && h.p.behind ? (h.p.neg ? TF('t.if-is-not-just-before.153919', 'if {0} is not just before', 'すぐ前に{0}がない時は', w) : TF('t.if-is-just-before.d0e50e', 'if {0} is just before', 'すぐ前に{0}がある時は', w)) : h && h.p.neg ? TF('t.if-does-not-come-next.b43f12', 'if {0} does not come next', 'すぐ後ろに{0}がない時は', w) : TF('t.if-comes-next.8ff074', 'if {0} comes next', 'すぐ後ろに{0}がある時は', w); return TF('t.if-not.4803cd', '{0}: {1}; if not: {2}', '{0}、{1}。そうでなければ、{2}', f, a, b); }
+        return TF('t.if-not.4803cd', '{0}: {1}; if not: {2}', '{0}、{1}。そうでなければ、{2}', p.w === 'rec' || p.w === 'recg' ? T('t.if-this-is-a-form-used-again.edb446', 'if this is a form used again', '形を使い直している時は') : TF('t.if-no-was-there.a1ba04', 'if no. {0} was there', '{0} 番目があった時は', nums[p.key] || '?'), a, b);
+      }
+      case 'define': return TF('t.a-form-kept-for-other-places.b9eb56', 'a form kept for other places, not read here: {0}', 'ほかの所で使うための形（ここでは読まない）：{0}', sideBySide(s.inner, nums));
+      case 'keep': return T('t.what-comes-before-this-is.ae6220', 'what comes before this is left out of the result', 'ここより前は結果に入れない');
+      case 'gpos': return T('t.right-where-the-last-match.9d044d', 'right where the last match ended', '前に見つかった所のすぐ続き');
+      case 'verb': return { SKIP: T('t.no-going-back-from-here-if.8f11cc', 'no going back from here: if it fails, look on from here', 'ここからは戻らない：だめなら、ここから先を探す'), PRUNE: T('t.no-going-back-from-here-if.f5d687', 'no going back from here: if it fails, look on from the next character', 'ここからは戻らない：だめなら、次の文字から探す'), COMMIT: T('t.no-going-back-from-here-if.a25eb3', 'no going back from here: if it fails, stop looking', 'ここからは戻らない：だめなら、探すのをやめる'), ACCEPT: T('t.it-matches-here-at-once.f9b92c', 'it matches here at once', 'ここで合った事にする') }[p.v];
       case 'note': return TF('t.a-note.202e5d', 'a note: {0}', '覚え書き：{0}', p.text);
       case 'none': return T('t.nothing.0feca7', 'nothing', '何もない');
       case 'never': return T('t.nothing-matches.90226a', 'nothing matches', '何にも合わない');

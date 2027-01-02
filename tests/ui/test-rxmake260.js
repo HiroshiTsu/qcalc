@@ -148,10 +148,11 @@ const T = [
       };
       await look('empty'); for (const k of ['ask', 'say', 'smp', 'ex']) { await X.way(k); await sleep(100); await look(k); }
       const n = await X.p.evaluate(() => 9); void n;
-      await X.way('smp'); for (let j = 0; j < 9; j++) { await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(j).click(); await X.wait(); await look('sample ' + j); const b = X.p.locator('.panel.open .rxm-boxes > .rxm-row > .rxm-box'); if (await b.count()) { await b.first().click(); await sleep(150); await look('sample ' + j + ' box'); } }
+      await X.way('smp'); for (let j = 0; j < 10; j++) { await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(j).click(); await X.wait(); await look('sample ' + j); const b = X.p.locator('.panel.open .rxm-boxes > .rxm-row > .rxm-box'); if (await b.count()) { await b.first().click(); await sleep(150); await look('sample ' + j + ' box'); } }
       await X.p.locator('.panel.open .rxm-boxes [data-k="d"]').click(); await X.wait(); await look('conditions');
       await X.way('ex'); await X.put('ID-07'); if (await X.p.locator('.rxm-nokn').count()) { await look('known'); await X.tap('.rxm-nokn'); } await X.wait(); await look('asked'); if (await X.p.locator('.rxm-ng').count()) { await X.tap('.rxm-ng'); await X.wait(); await look('no'); }
       for (const k of ['words', 'oneof', 'any', 'alnum', 'range', 'digit']) { await X.p.locator('.panel.open .rxm-boxes .rxm-box').last().click(); await sleep(150); if (!await X.p.locator('.panel.open .rxm-q [data-k="' + k + '"]').count()) { await X.p.locator('.panel.open .rxm-boxes .rxm-box').last().click(); await sleep(150); } const c = X.p.locator('.panel.open .rxm-q [data-k="' + k + '"]'); if (await c.count()) { await c.first().click(); await sleep(200); await look('kind ' + k); } }
+      await X.way('say'); await X.put(o.lang === 'ja' ? '数字 3 個、3 の倍数、ハイフン' : '3 digits, a multiple of 3, a hyphen'); await look('words not understood');
       await X.way('smp'); await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(2).click(); await X.wait(); await X.p.locator('.panel.open .rxm-cd > summary').click(); await sleep(100); await look('conditions list');
       for (const k of ['before', 'again', 'between', 'repeat', 'form', 'date', 'take']) { await X.p.locator('.panel.open .rxm-cl [data-k="' + k + '"]').click(); await sleep(80); await look('condition ' + k); }
       await X.p.locator('.panel.open .rxm-boxes .rxm-box').first().click(); await sleep(100); for (const d of await X.p.locator('.panel.open .rxm-q details > summary').all()) await d.click(); await sleep(100); await look('box settings');
@@ -251,7 +252,7 @@ const T = [
   }
   if (want('MK10')) {
     // about 200 common expressions opened: every part in words (none only as written), no sign outside what is quoted, the sentence whole
-    const L = require('../regex/common.cjs'), bad = [], dump = {};
+    const L = require('../regex/common.cjs').concat(require('../regex/owngen.cjs').X.map(([e]) => ['', e])), bad = [], dump = {};
     for (const lang of (process.env.LANGS || 'ja,en').split(',')) {
       const X = await start({ lang }), r = await X.p.evaluate((l) => l.map(([t, e]) => { const R = window.QIT._.rxb, m = R.read(e), n = R.numbers(m), w = []; let raw = 0; R.each(m.segs, (s) => { if (s.k === 'raw') raw++; w.push(R.words(s, n)); }); return { e, raw, w, top: m.segs.map((s) => R.words(s, n)), s: R.sentence(m, false) }; }), L);
       dump[lang] = r.map((x) => x.e + '\n    ' + x.top.join(' ｜ '));

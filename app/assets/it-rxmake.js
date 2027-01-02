@@ -130,7 +130,7 @@
     function row(l, p, real, col, nums) {
       const box = el('div', { class: 'rxm-row' }), cl = ctx.color();
       l.forEach((s, i) => {
-        const j = col >= 0 ? i : cl[s.id], t = p && p[i] ? p[i] : s.k === 'raw' ? '' : (R.anew(), R.some(s)) || '', cap = s.bad ? T('t.not-filled-in-yet.37df4a', 'not filled in yet', 'まだ入れていません') : plain(s, nums);
+        const j = col >= 0 ? i : cl[s.id], t = p && p[i] ? p[i] : s.k === 'raw' ? '' : (R.anew(segsNow()), R.some(s)) || '', cap = s.bad ? T('t.not-filled-in-yet.37df4a', 'not filled in yet', 'まだ入れていません') : plain(s, nums);
         const b = tap('rxm-box' + (j === undefined ? '' : ' rr-chip rr-p' + j % 8) + (sel === s.id ? ' on' : '') + (mark.indexOf(s.id) >= 0 ? ' new' : ''), '', () => pick(s.id), { 'aria-label': (t ? quoted(t) + ', ' : '') + cap, 'aria-expanded': String(sel === s.id), 'data-id': String(s.id) });
         b.append(el('span', { class: 'rxm-t' + (real ? '' : ' made'), text: t ? seen(t) : R.takesNothing(s) ? '◇' : '…' }), el('span', { class: 'rxm-c', text: cap }));
         box.append(b);
