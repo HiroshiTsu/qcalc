@@ -133,7 +133,7 @@ const BASE = ARGS.base(8787), C = counter(), check = C.check, ONLY = (process.en
     const X = await start(), bad = []; await X.type('\\d+'); await X.find(true);
     let r = await X.attempt('12 a '.repeat(300)); if (!r.ok || !/300 か所で/.test(r.t)) bad.push(['300', r.t.slice(0, 60)]); r = await X.attempt('1 '.repeat(8000)); if (!r.ok || !/1000 か所以上/.test(r.t) || !/始めの 10000 文字/.test(r.t)) bad.push(['long', r.t.slice(0, 60), r.t.slice(-40)]);
     await X.type('(?<=¥)\\d+'); await X.find(true); r = await X.attempt('a'.repeat(9000) + '¥120'); if (!r.ok || r.marks.join() !== '120') bad.push(['look-behind, long', r.t.slice(0, 80)]);
-    await X.type('(?x) \\d{3}  # area\n - \\d{4}'); const v = await X.p.evaluate(() => [document.querySelector('.panel.open .it-multi').value, document.querySelector('.panel.open .rxb-note').textContent, document.querySelectorAll('.panel.open .rxm-box').length]); if (v[0] !== '\\d{3}-\\d{4}' || !/意味がないので外しました/.test(v[1]) || v[2] !== 3) bad.push(['(?x)', v]);
+    await X.type('(?x) \\d{3}  # area\n - \\d{4}'); const v = await X.p.evaluate(() => [document.querySelector('.panel.open .it-multi').value, document.querySelector('.panel.open .rxb-note').textContent, document.querySelectorAll('.panel.open .rxm-box').length]); if (v[0] !== '\\d{3}-\\d{4}' || !/意味のない物を外しました/.test(v[1]) || v[2] !== 3) bad.push(['(?x)', v]);
     check('RS09', 'a long text tried, and an expression written over lines', !bad.length, bad); await X.close();
   }
   check('RS--', 'no page errors', !C.errors.length, C.errors);

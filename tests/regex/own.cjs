@@ -49,4 +49,13 @@ if (process.argv[2] === '--real') {
   let n = 0; for (const l of ['js', 'py', 'java']) E.forEach((x, j) => { if (by[l][j].no) return; x.ss.forEach((s, k) => { const w = want(x, s), g = out[l][j] && out[l][j][k]; n++; if (J(w) !== J(g) && !(w.concat(g || []).some((y) => y[1] === 0)) && bad.filter((y) => y[0] === l && y[1] === x.e).length < 1) bad.push([l, x.e, by[l][j].src, s, w, g]); }); });
   check('OW03', E.length + ' expressions as written for JavaScript (' + cnt.js + ' can be), Python (' + cnt.py + '), Java (' + cnt.java + '), PCRE (' + cnt.pcre + '): ' + n + ' comparisons', !bad.length, bad);
 }
+{
+  // two groups of the same name in two forms (JavaScript of 2025; PCRE with (?J)): read, built, and the same as PCRE2
+  const E = ['(?<y>\\d\\d)-(?<m>\\d)|(?<m>\\d)/(?<y>\\d\\d)', '(?:(?<n>a)|(?<n>b))c', '(?<n>a)|x(?:(?<n>b)|(?<n>c))', '((?<k>1)|(?<k>2))+'], bad = [], ss = all(['1', '2', '-', '/', 'a', 'b'], 5).concat(['ac', 'bc', 'xc', 'xb']);
+  const list = E.map((e) => { const t = C.rxParse(e); return { e, t, M: C.pikeCompile(t), src: C.rxLang(t, 'pcre').src }; }), out = real(list.map((x) => [x.src, ss])); let n = 0;
+  list.forEach((x, j) => { if (R.write(R.read(x.e)) !== x.e) bad.push([x.e, 'built']); ss.forEach((s, k) => { const r = C.rxMatches(x.M, s, false, 1000).list, a = [r.length ? Array.from({ length: x.t.groups + 1 }, (y, g) => (r[0].caps[2 * g] < 0 ? null : [r[0].caps[2 * g], r[0].caps[2 * g + 1] - r[0].caps[2 * g]])) : null, r.map((m) => [m.s, m.e - m.s])]; n++; if (out[j][k] === 'bad' || J(a[1]) !== J(out[j][k][1])) if (bad.length < 4) bad.push([x.e, x.src, s, a, out[j][k]]); }); });
+  for (const e of ['(?<n>a)(?<n>b)', '(?<n>a|(?<n>b))', '(?<n>a)|(?<n>b)\\k<n>', '((?<n>a)|x)(?<n>b)']) { let er = ''; try { C.rxParse(e); } catch (x) { er = x.id || String(x); } if (!/two-groups/.test(er)) bad.push([e, 'not refused', er]); }
+  const L = C.rxParse(E[0]); if (C.rxReplace(C.pikeCompile(L), '12-3 4/56', '$<y>', L.names).text !== '12 56') bad.push(['replace', C.rxReplace(C.pikeCompile(L), '12-3 4/56', '$<y>', L.names).text]);
+  check('OW04', E.length + ' expressions with one name twice, ' + n + ' strings: as PCRE2; refused where both can take part', !bad.length, bad);
+}
 void R; console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0);

@@ -232,7 +232,7 @@
       msgBox.textContent = '';
       if (from === 'edit' && m) { redo = []; undo.push(snap()); if (undo.length > KEEP) undo.shift(); }
       m = n; open = null; dirty = false;
-      if (n.spaced) { delete n.spaced; note = T('t.the-spaces-and-the-notes-of.233f0b', 'The spaces and the notes (#) of (?x) were taken out: they mean nothing.', '(?x) の空白と # の後の説明は、意味がないので外しました。'); draw(typed ? 'typed' : undefined); api.set(R.write(n)); return true; }
+      if (n.spaced) { delete n.spaced; note = T('t.what-means-nothing-here-was.ebd9a6', 'What means nothing here was taken out: (?a), (?J), and (?x) with its spaces and notes (#).', 'ここでは意味のない物を外しました：(?a)、(?J)、(?x) とその空白・# の後の説明。'); draw(typed ? 'typed' : undefined); api.set(R.write(n)); return true; }
       draw(typed ? 'typed' : undefined);
       return true;
     }

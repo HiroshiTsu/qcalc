@@ -2414,9 +2414,9 @@
     return out;
   }
   // ((2.6.0) an expression written over lines, (?x): outside [ ] the spaces and what is after a # mean nothing (Python, PCRE, Java, Perl); the same
-  // without them. Nothing to take out: the text as it is)
+  // without them. (?a) of Python (\w and \d of ASCII) and (?J) of PCRE (one name twice) too: it is so here. Nothing to take out: the text as it is)
   function rxUnspace(src) {
-    if (!/\(\?\^?[a-zA-Z]*x/.test(src)) return src; // regex-ok: (?x) somewhere
+    if (!/\(\?\^?[a-zA-Z-]*[xaJ]/.test(src)) return src; // regex-ok: (?x) somewhere
     const s = Array.from(src), stack = []; let out = '', x = false, gap = false, was = false;
     // (\1 2 is not \12: (?:) between them)
     const put = (t) => { if (gap && /\\\d+$/.test(out) && /^\d/.test(t)) out += '(?:)'; gap = false; out += t; };
@@ -2430,8 +2430,8 @@
       if (c === '(') {
         const n = /^\(\?#/.test(rest()) ? s.indexOf(')', i) : -1; if (n > 0) { put(s.slice(i, n + 1).join('')); i = n + 1; continue; }
         const m = /^\(\?(\^?)([a-zA-Z]*)(?:-([a-zA-Z]*))?([:)])/.exec(rest()); // regex-ok: the letters of (?ix-s: )
-        if (m && /x/.test(m[2] + (m[3] || ''))) {
-          const nx = m[2].includes('x') && !(m[3] || '').includes('x'), on = m[2].replace(/x/g, ''), off = (m[3] || '').replace(/x/g, ''), f = m[1] + on + (off ? '-' + off : ''); was = true;
+        if (m && /[xaJ]/.test(m[2] + (m[3] || ''))) {
+          const nx = (x || m[2].includes('x')) && !(m[3] || '').includes('x'), on = m[2].replace(/[xaJ]/g, ''), off = (m[3] || '').replace(/[xaJ]/g, ''), f = m[1] + on + (off ? '-' + off : ''); was = true;
           if (m[4] === ':') { stack.push(x); put('(?' + f + ':'); } else if (f) put('(?' + f + ')');
           x = nx; i += m[0].length; continue;
         }
@@ -2450,6 +2450,7 @@
     if (!s.length) throw SetErr('t.type-a-regular-expression.612b3b', 'Type a regular expression', '正規表現を入れてください');
     if (s.length > RX_MAX) throw SetErr('t.up-to-characters.8d9770', 'Up to {0} characters', '{0} 文字までです', RX_MAX);
     const nope = (what) => SetErr('t.is-not-supported.beb563', '{0} is not supported', '{0} は使えません', what);
+    const path = [], at = [], dup = new Set(), sameName = (nm) => SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); let alts = 0; // (path: the form of each | that is being read; at: that of each named group)
     const odd = (what) => SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', what);
     // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
     // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of
@@ -2617,7 +2618,9 @@
           else throw nope(T('t.a-special-group.521e41', 'A special group (?…)', '特別なかっこ（(?…)）'));
         }
         const g = cap ? ++groups : 0;
-        if (nm) { if (names.indexOf(nm) >= 0 && names.indexOf(nm) !== g) throw SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); names[g] = nm; }
+        if (nm) {
+          // (the same name again: only in another form of the same |, as JavaScript of 2025 and the (?J) of PCRE have it)
+          names.forEach((x, k) => { if (x === nm && k !== g) { if (!at[k].some(([o, j]) => path.some(([p, q]) => p === o && q !== j))) throw sameName(nm); dup.add(nm); } }); at[g] = path.slice(); names[g] = nm; }
         const a = inner();
         return { t: 'grp', a, cap: g, name: nm || undefined, p0: st, p1: i };
       }
@@ -2686,12 +2689,12 @@
       return a;
     }
     function cat() { const st = i; let a = null; while (i < end && peek() !== '|' && peek() !== ')') { const b = post(); if (b) a = a ? { t: 'cat', a, b, p0: st, p1: i } : b; } return a || { t: 'eps', p0: st, p1: i }; }
-    function alt() { const st = i; let a = cat(); while (peek() === '|') { i++; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } return a; }
+    function alt() { const st = i, me = [++alts, 0]; path.push(me); let a = cat(); while (peek() === '|') { i++; path[path.length - 1] = [me[0], path[path.length - 1][1] + 1]; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } path.pop(); return a; }
     let tree = alt();
     if (i < end) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
     // the back references: to a group there is (by its number or its name)
     for (const b of refs) {
-      if (b.name !== undefined) { b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('t.no-group-is-named.dcec1d', 'No group is named {0}', '名前 {0} のかっこはありません', b.name); }
+      if (b.name !== undefined) { if (dup.has(b.name)) throw sameName(b.name); b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('t.no-group-is-named.dcec1d', 'No group is named {0}', '名前 {0} のかっこはありません', b.name); }
       else { b.g = b.n; if (b.n > groups || b.n === 0 && !b.rec && b.t !== 'call') throw SetErr('t.there-is-no-group-the-groups.7c7dd4', '{0}: there is no group {1} (the groups: {2})', '{0}：{1} 番目のかっこはありません（かっこは {2} 個）', txt(b.p0, b.p1), b.n, groups); }
     }
     const flatT = (n, op, out) => { if (n.t === op) { flatT(n.a, op, out); flatT(n.b, op, out); } else out.push(n); return out; };
@@ -2704,7 +2707,7 @@
     }
     const hasAnch = (n) => !!n && (n.t === 'bol' || n.t === 'eol' || hasAnch(n.a) || hasAnch(n.b));
     tree.mixedAnch = hasAnch(tree);
-    tree.anchS = anchS; tree.anchE = anchE; tree.groups = groups; tree.names = names; tree.src = s.join(''); tree.chars = s;
+    tree.anchS = anchS; tree.anchE = anchE; tree.groups = groups; tree.names = names; if (dup.size) tree.dup = true; tree.src = s.join(''); tree.chars = s;
     tree.why = Array.from(why); tree.js = why.size > 0; tree.own = own; tree.allCi = !anyCs;
     return tree;
   }
@@ -3167,7 +3170,7 @@
       out += str(last, m.s);
       out += repl.replace(/\$(\$|&|`|'|\d{1,2}|<[^>]*>)/g, (all, k) => {
         if (k === '$') return '$'; if (k === '&') return str(m.s, m.e); if (k === '`') return str(0, m.s); if (k === "'") return str(m.e, cps.length);
-        if (k[0] === '<') { const g = (names || []).indexOf(k.slice(1, -1)); return g > 0 ? str(m.caps[2 * g], m.caps[2 * g + 1]) : all; }
+        if (k[0] === '<') { const nm = k.slice(1, -1), l = (names || []).map((x, j) => (x === nm ? j : 0)).filter(Boolean), g = l.find((j) => m.caps[2 * j] >= 0) || l[0]; return g > 0 ? str(m.caps[2 * g], m.caps[2 * g + 1]) : all; } // (of two with the name, the one that took part)
         let g = Number(k);
         if (g > M.G && k.length === 2 && Number(k[0]) <= M.G) return str(m.caps[2 * Number(k[0])], m.caps[2 * Number(k[0]) + 1]) + k[1];
         return g >= 1 && g <= M.G ? str(m.caps[2 * g], m.caps[2 * g + 1]) : all;
@@ -3274,7 +3277,7 @@
   function rxLang(tree, lang, whole) {
     const o = {}, a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     if (lang === 'pcre' && whole) { const self = (n) => !!n && (n.t === 'call' && !n.g || n.t === 'cond' && !!n.c.rec || self(n.a) || self(n.b)); if (self(tree)) o.shift = 1; }
-    try { const s = rxSource(tree, lang, o); return { src: whole ? (o.shift ? '^(' + a0 + s + a1 + ')$' : '^(?:' + s + ')$') : a0 + s + a1, body: s, o }; } catch (e) { if (!e.no) throw e; const l = { lacks: [] }; rxSource(tree, lang, l); return { no: e.no, lacks: l.lacks, o }; }
+    try { const s = (lang === 'pcre' && tree.dup ? '(?J)' : '') + rxSource(tree, lang, o); return { src: whole ? (o.shift ? '^(' + a0 + s + a1 + ')$' : '^(?:' + s + ')$') : a0 + s + a1, body: s, o }; } catch (e) { if (!e.no) throw e; const l = { lacks: [] }; rxSource(tree, lang, l); return { no: e.no, lacks: l.lacks, o }; }
   }
   // ((2.0.0, 25) JavaScript of 2025 reads (?i: ) inside an expression; older browsers do not)
   let MODS = null;
@@ -3380,7 +3383,9 @@
           return '(?=(' + go(n.a) + '))\\' + k;
         }
         case 'grp': {
-          const nm = n.cap && names[n.cap];
+          let nm = n.cap && names[n.cap];
+          // (two of the same name in two forms: in JavaScript of 2025 and PCRE; the matching here goes by the numbers)
+          if (nm && tree.dup && names.indexOf(nm) !== names.lastIndexOf(nm)) { if (lang === 'py' || lang === 'java') no('dupname'); if (o.wrap) nm = ''; }
           if (n.cap && lang === 'js') gmap[n.cap] = ++jn;
           if (n.reset) { if (lang !== 'pcre') no('reset'); return '(?|' + go(n.a) + ')'; }
           return (nm && lang !== 'posix' ? (lang === 'py' ? '(?P<' : '(?<') + nm + '>' : n.cap || lang === 'posix' ? '(' : '(?:') + go(n.a) + ')';
@@ -3430,6 +3435,7 @@
     call: () => [T('t.a-form-inside-itself.e097cf', 'a form inside itself (recursion)', '自分の形を中でもう一度使う書き方（再帰）'), T('t.write-the-form-out-as-many.05079c', 'Write the form out as many levels deep as you need.', '代わりに、要る深さの分だけ、形をならべて書きます。')],
     cond: () => [T('t.a-condition-if-this-was.557132', 'a condition (if this was there …)', '条件（これがあった時は…）'), T('t.write-the-two-cases-as-two.ebf803', 'Write the two cases as two forms, one or the other.', '代わりに、2 つの場合を「どれかの形」として書きます。')],
     define: () => [T('t.a-form-only-to-be-used.e33f83', 'a form only to be used elsewhere', '使う形だけを先に決める書き方'), T('t.write-the-form-where-it-is.46b406', 'Write the form where it is used.', '代わりに、使う所に形をそのまま書きます。')],
+    dupname: () => [T('t.two-groups-of-the-same-name.97ad04', 'two groups of the same name', '同じ名前の取り出しが 2 つ'), T('t.give-each-its-own-name-year1.e3b181', 'Give each its own name (year1, year2).', '代わりに、名前を別にします（year1 と year2 など）。')],
     keep: () => [T('t.leaving-out-what-was-read-so.6b2262', 'leaving out what was read so far', 'ここまでを結果に入れない書き方'), T('t.use-only-just-after-or-take.753f08', 'Use “only just after …”, or take the part out and use it alone.', '代わりに「前にこれがある所だけ」を使うか、要る所を取り出して使います。')],
     gc: () => [T('t.one-character-as-it-is-seen.b4c18f', 'one character as it is seen', '見た目の 1 文字'), T('t.use-any-character-an-emoji.daa3b8', 'Use “any character”; an emoji of several characters counts as several.', '代わりに「何でも 1 文字」を使います（いくつかの文字でできた絵文字は、その数になります）。')],
     gpos: () => [T('t.going-on-from-the-match.d1dec0', 'going on from the match before', '前の一致の続きから'), T('t.look-for-all-of-it-as-one.3fe336', 'Look for all of it as one repeated form.', '代わりに、全体を 1 つのくり返しの形で探します。')],
@@ -3440,7 +3446,7 @@
   const rxNot = (mark, l) => l.map((k) => { const w = rxWhyNot(k); return mark + ' ' + TF('t.this-cannot-be-written-in.a1dd4d', 'This cannot be written in this language: {0}', 'この言語では使えません：{0}', w[0]) + '\n' + mark + ' ' + w[1]; }).join('\n');
   function rxCodeNotes(tree, oj) {
     const w = tree.why || [];
-    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers shift', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
+    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers shift', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : tree.dup ? '  // ' + T('t.javascript-of-2025-or-later.7fbe80', 'JavaScript of 2025 or later (one name in two forms)', '2025 年からの JavaScript（同じ名前が 2 つの形にあるため）') : '', fl: (oj.flags || '') };
   }
   function rxCode(tree, find) {
     const J = rxLang(tree, 'js'), Y = rxLang(tree, 'py'), V = rxLang(tree, 'java'), op = {};
