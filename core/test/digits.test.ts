@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { digitSpaces, numberAtEnd } from '../src/digits.ts';
+import { digitSpaces, numberAround, numberAtEnd } from '../src/digits.ts';
 import { fractionTop, lastNumber } from '../src/typed.ts';
 
 const NF = [{ dec: '.', group: ',' }, { dec: ',', group: '.' }] as const;
@@ -123,4 +123,15 @@ test('where the last number and what a fraction takes begin, with the decimal po
     ["12\u2009345\u202f6",0,0,0,0],
     ["1 \u202f234",0,0,0,0],
   ] as const) assert.deepEqual([from(lastNumber(t)), from(fractionTop(t)), from(lastNumber(t, true)), from(fractionTop(t, true))], want, t);
+});
+
+// (2.6.0, D-272, I2) the number that the caret is in or beside: "|" is the caret, what comes back is the number
+test('the number around a place', () => {
+  const at = (x: string, comma = false): string | null => { const p = x.indexOf('|'), s = x.slice(0, p) + x.slice(p + 1), r = numberAround(s, p, comma); return r && s.slice(r[0], r[1]); };
+  for (const [x, want] of [['12+345|678', '345678'], ['|345678', '345678'], ['345678|', '345678'], ['1,2|34.5+3', '1,234.5'], ['1.2|E5', '1.2E5'], ['max(1|2, 34)', '12'], ['x2|', null], ['#1|2', null], ['12:3|0', null], ['0x1|F', null], ['1+|', null], ['', null]] as const) {
+    assert.equal(x ? at(x) : numberAround('', 0, false), want, x);
+  }
+  assert.equal(at('1.2|34,5', true), '1.234,5');
+  const long = '7'.repeat(200000);
+  assert.deepEqual(numberAround('1+' + long, 100000, false), [2, 200002]);
 });

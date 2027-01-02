@@ -1245,6 +1245,8 @@
       // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
       // groups took 0.2 s (the square of its length)
       const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
+      const ask = QC.ends && QC.ends.asked(); // ((2.6.0, I1) 1.234 pasted: its two readings are above the keys)
+      if (ask && ask[1].word === tok) return trf('t.which-number-is-it.8f474a', '{0}: which number is it?', '{0} は、どちらの数ですか？', tok);
       // ((2.3.1, S-28) 1,234.56: 1234,56, as it is written elsewhere; until then the words were type 1,23456)
       const both = /,/.test(tok) ? QC.text.tableWays(() => [[tok]], [], ',', false).ways[0][0][0] : '';
       const ex = both ? (both.includes('.') ? '1,5' : both) : /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
@@ -2829,7 +2831,7 @@
   undoEl.after(redoEl); undoEl.parentNode.append(wholeBtn);
   for (const b of [undoEl, redoEl]) {
     b.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
-    b.addEventListener('click', () => { if (QC.steps.step(b === undoEl)) vibrate(); });
+    b.addEventListener('click', () => { if (b === undoEl && QC.ends.held()) return; if (QC.steps.step(b === undoEl)) vibrate(); });
   }
   QC.steps.io = {
     undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
@@ -2850,6 +2852,9 @@
       $('#status').textContent = x.v.length <= 200 && x.v.trim() ? x.v : undoWord;
     }
   };
+  QC.ends = QC.textEnds({ field: exprEl, undo: undoEl, before: $('#nextbox'), el, sheet: (title, acts) => QC.sheet(title, acts), buzz: vibrate, focus: focusExpr, idle: () => !!kept || !!editTarget || !!(liveCellOn && histEdit && histEdit.cell), comma: () => decSign('0.0').charAt(1) === ',', ml: () => (mlOn() ? ML.el : null), insert: (t) => insert(t),
+    ended: () => !$('#lastnum').hidden, suggest: () => updateSuggest(true), moved: () => { if (!mlOn()) QC.caretKept(); focusExpr(); updateSuggest(false); updateNextBox(); updateMathView(); },
+    words: { first: tr('t.to-the-start-of-the-number.624573', 'To the start of the number', '数の先頭へ'), last: tr('t.to-the-end-of-the-number.5aa456', 'To the end of the number', '数の末尾へ'), empty: tr('t.empty.48b2f0', '(empty)', '（空）'), back: tr('t.go-back-to.90dc5f', 'Go back to', '戻る所を選ぶ'), groups: tr('t.thousands.4898e1', 'thousands', '千の区切り'), decimal: tr('t.decimal-number.49d254', 'decimal number', '小数') } });
   // Replaces the whole expression (a history entry, an example). What was typed can be brought back (↶).
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
@@ -3247,7 +3252,7 @@
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
     const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
-    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) { if (/[\r\n\t]/.test(text)) { e.preventDefault(); pasteText(text); } return; } // (A05: one cell copied in a spreadsheet ends with a line break: in at the caret, which stays after it)
+    if (!P && (QC.ends.unsure(text) || QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1)))) { e.preventDefault(); pasteText(text); return; } else if (!P) { if (/[\r\n\t]/.test(text)) { e.preventDefault(); pasteText(text); } return; } // (A05: one cell copied in a spreadsheet ends with a line break: in at the caret, which stays after it)
     e.preventDefault();
     pasteChoice(P);
   });
@@ -7679,7 +7684,7 @@
     const P = pastedValues(raw);
     if (P) { pasteChoice(P); return; }
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-    if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
+    if (QC.ends.unsure(t)) QC.ends.put(t); else if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
   }
   // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
   // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
@@ -8265,7 +8270,7 @@
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
   onScreen(0.5, lastNumRoom); // (turned: the words of the button first, then the display (1) moves to its caret in the room that is left; the other way round its end was cut, SS03)
-  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumB.textContent !== n; if (other) lastNumB.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
+  function updateNextBox() { QC.ends.show(); const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumB.textContent !== n; if (other) lastNumB.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -12645,6 +12650,7 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
+  QC.sheet = sheet; QC.caretKept = caretKept;
   /** name: what a screen reader calls it, when the first line of title does not say it */
   function sheet(title, actions, long, name) {
     if (sheetResolve) closeSheet(null);
@@ -14262,6 +14268,7 @@
   function updateSuggest(typed) {
     const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
+    const ask = QC.ends.asked(); if (ask) { showSuggest(...ask); return; } // (I1)
     const cx = sugContext();
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || !cx.word))) { showSuggest([]); return; }
     const mine = cx.conv ? [] : ownChips(cx.word);

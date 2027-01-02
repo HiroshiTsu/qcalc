@@ -2512,6 +2512,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .kbdsigns { display: none; } /* ((2.5.1, D-250) the signs above the phone's keyboard; not on a low screen, where a line of the history comes first, nor in the converter, which takes a value) */
 @media (min-height: 460px) { html:not(.km-conv) body.kbd .kbdsigns { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; } }
 .kbdsigns .key { height: 48px; font-size: 19px; }
+.undo.numend:not([hidden]) ~ .undo.lastnum { padding-left: 8px; padding-right: 8px; } .parsed-row.num-short:has(> .undo.numend:not([hidden])) > .parsed { flex-shrink: 100; } /* (2.6.0, I2: the figures of the last number before those of the reading) */
 .num-short > .undo.lastnum { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
 .dv-list { margin-bottom: 6px; }
 .dv-row { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); }
@@ -2685,6 +2686,9 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .undo.step::before { left: -5px; right: -5px; } /* (48 px to touch: 4 px past each edge, half of the gap between the two) */
 .undo.step[hidden] { display: none; }
 .undo.step.off { visibility: hidden; }
+.undo.numend { display: inline-flex; align-items: center; padding: 3px 10px; } .undo.numend[hidden] { display: none; } .undo.numend.off { visibility: hidden; } .undo.numend::before { left: -5px; right: -5px; } /* (2.6.0, I2) as ↶ and ↷ */
+.entry.low-row:not(.natural) > .parsed-row > .undo.numend { display: none; } /* (as the last number: a low screen) */
+#sheet button.step-to { text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } /* (I4) */
 .entry.textbook .parsed-row { justify-content: flex-end; } /* (at the right end also when the row has no text: they went from side to side under the finger while the expression changed) */
 .undo.step > svg { display: block; width: 18px; height: 18px; }
 .undo.step > span { display: none; }
