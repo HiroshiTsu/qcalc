@@ -18272,7 +18272,7 @@
     return { pieces, ends, method, detail, three, span: [lo, hi], stl: { kind: 'h', u, v, parts } };
   }
   // the inner ends of the pieces, for a note: "0, 1/2"
-  const pieceCuts = (pieces, parts) => pieces.slice(1).map((p) => p.a).filter((t) => !parts.some((q) => q.a === t)).slice(0, 4).map((t) => toDisplay(t)).join(LIST_SEP()); // (D-275: 2.4794 stood in a German text)
+  const cutSep = () => (toDisplay('0.5').includes(',') ? '; ' : tr('t.x.d3bc9a', ', ', '、')), pieceCuts = (pieces, parts) => pieces.slice(1).map((p) => p.a).filter((t) => !parts.some((q) => q.a === t)).slice(0, 4).map((t) => toDisplay(t)).join(cutSep()); // (D-275: 2.4794 stood in a German text)
   // a vertical axis x = k: the side on the right as it is, the side on the left mirrored
   async function revShells(f, g, parts, ax, seq) {
     const k = ax.k, kv = ax.kv;
@@ -18415,7 +18415,7 @@
     const three = { exprs, range: ['−' + w, w, '−' + w, w], axis: 'v', rims: { kind: 'v', groups: [exprs.map((e, n) => n)], surf: rimSurf } };
     const method = tr('t.shells-thin-cylinders-around.5a3303', 'Shells (thin cylinders around the axis): V = 2π∫ρ h dρ (ρ: the distance from the axis, h: the height of the region there)', '殻の方法（薄い円筒を軸のまわりに重ねる）：V = 2π∫ρ h dρ（ρ：軸からの距離、h：その距離での領域の高さ）');
     const one = pieces.length === 1;
-    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (textOr(await askText(rho), '', () => '')) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => toDisplay(p.a)).slice(0, 4).join(LIST_SEP()), pieces.length))
+    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (textOr(await askText(rho), '', () => '')) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => toDisplay(p.a)).slice(0, 4).join(cutSep()), pieces.length))
       + (sides.length === 2 ? tr('t.the-region-is-on-both-sides.7f4b91', ' (the region is on both sides of the axis: the two sides turned make one solid, the overlap counted once)', '（領域が軸の両側にあるので、両側を回した立体の和として、重なりは 1 回だけ数えています）') : '');
     return { pieces, ends, method, detail, three, span: [X.lo, X.hi], stl: { kind: 'v', sides: sideF.map((q) => ({ f: q.s.f, g: q.s.g, a: q.a, b: q.b })), kv } };
   }
@@ -33198,7 +33198,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             }
           } else {
             const m = QalcCore.names.noteLine(text);
-            if (m && !/^(ans)$/i.test(m.name)) { name = m.name; body = m.body; }
+            if (m && !/^(ans)$/i.test(m.name)) { name = m.name.replace(/（/g, '(').replace(/）/g, ')'); body = m.body; } // (the brackets as they are read in the lines below)
           }
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);

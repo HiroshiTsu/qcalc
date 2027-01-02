@@ -1017,7 +1017,7 @@
             }
           } else {
             const m = QalcCore.names.noteLine(text);
-            if (m && !/^(ans)$/i.test(m.name)) { name = m.name; body = m.body; }
+            if (m && !/^(ans)$/i.test(m.name)) { name = m.name.replace(/（/g, '(').replace(/）/g, ')'); body = m.body; } // (the brackets as they are read in the lines below)
           }
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);

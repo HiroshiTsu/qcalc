@@ -88,6 +88,8 @@ declare const QC: {
   lineMenu?(sh: any, words: Record<string, string>, no: string, pinned: boolean): void; // ((2.4.0, K-2) the menu of a line arranged: qc-linemenu.js)
   noteRow?(row: HTMLElement, inp: HTMLElement): HTMLElement; // ((2.6.0, T-4) a line of the notes, its result under it when it is long: qc-noteline.js)
   noteLines?(list: HTMLElement): void;
+  wholeVals?(body: HTMLElement): void; // ((2.6.0, D-275) a value whose digits are broken into two lines, in smaller letters: qc-noteline.js)
+  fitPin?(pin: HTMLElement, body: HTMLElement): void;
   now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
   give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; fade(box: HTMLElement | null): void; sideways(body: HTMLElement): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)

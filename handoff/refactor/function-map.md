@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 40,545、ページの関数の一番上の関数 1,860、共有の変数（let）119。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 40,545、ページの関数の一番上の関数 1,861、共有の変数（let）119。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -1144,6 +1144,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | revConst | 18206 | 5 | — | 0240-solids-of-revolution.js |
 | revSolid | 18216 | 3 | — | 0240-solids-of-revolution.js |
 | revWashers | 18220 | 54 | — | 0240-solids-of-revolution.js |
+| cutSep | 18275 | 1 | — | 0240-solids-of-revolution.js |
 | pieceCuts | 18275 | 1 | — | 0240-solids-of-revolution.js |
 | revShells | 18277 | 145 | — | 0240-solids-of-revolution.js |
 | revSymmetric | 18423 | 13 | — | 0240-solids-of-revolution.js |

@@ -95,3 +95,13 @@ test('NA-MU (MUTANTS-65) namesAsRows: a name that ends in a character ends there
 test('AN-1 the names in a text: all that has the form of one; none where there is none', () => {
   assert.equal(nameWords('a raiz de 16').length, 3); assert.equal(nameWords('3/2').length, 0);
 });
+
+test('(2.6.0, D-275) a name of several words in the notes; what is an expression is no name, as before', () => {
+  const name = (s: string): string | null => { const m = noteLine(s); return m && m.name + ' | ' + m.body; };
+  const yes: [string, string][] = [
+    ['Vorauszahlung an den Lieferanten in Düsseldorf = 123456789012 JPY', 'Vorauszahlung an den Lieferanten in Düsseldorf | 123456789012 JPY'], ['Electricity, gas and water for the quarter = 98.5', 'Electricity, gas and water for the quarter | 98.5'],
+    ['四日市の取引先への前払い金と送料（3 月分） = 5', '四日市の取引先への前払い金と送料（3 月分） | 5'], ['送料 3 月分 = 800', '送料 3 月分 | 800'], ['Rent (May) = 850', 'Rent (May) | 850'], ["Loyer de l'atelier = 900", "Loyer de l'atelier | 900"],
+    ['max speed = 3', 'max speed | 3'], ['家賃 = 85000', '家賃 | 85000'], ['rent_may = 3 + 4', 'rent_may | 3 + 4'], ['월세 와 전기 = 3', '월세 와 전기 | 3']];
+  for (const [s, want] of yes) assert.equal(name(s), want);
+  for (const s of ['x y = 6', 'sin theta = 0.5', 'log value = 2', '2 kg = 3', 'f(x) = 3', 'price(net) = 3', 'a + b = 3', 'speed × time = 100', 'total width == 3', 'net - tax = 3', 'x mod 3 = 1', 'rate 1.5 = 3', 'total width', '#1 = 3']) assert.equal(name(s), null, s);
+});

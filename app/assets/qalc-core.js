@@ -22,7 +22,9 @@ const isTypedName=(w)=>TYPED.test(w);
 const isLetter=(w)=>LETTER.test(w);
 const isNoteChar=(c)=>!!c&&NOTE_CHAR.test(c);
 const hasNoteLetter=(s)=>NOTE_LETTER.test(s);
-function noteLine(s){const m=NOTE_LINE.exec(s);return m&&{name:m[1],body:m[2]}}
+function noteLine(s){const m=NOTE_LINE.exec(s)||noteWords(s);return m&&{name:m[1].trim(),body:m[2]}}
+const PHRASE=new RegExp('^\\s*(['+NOTE+']['+NOTE_PART+'\\s,、・&\'’()（）]*)[=＝]\\s*([^=].*)$');
+const noteWords=(s,m=PHRASE.exec(s))=>m&&!/\w\(|^(sin|cos|tan|log|ln|exp|sqrt) /.test(m[1])&&(m[1].match(/[\u3040-\uD7AF]{2}|\p{L}{3}/gu)||[]).length>1?m:null;
 const noteName=(label)=>label.replace(NOTE_OTHERS,'_').replace(/^_+|_+$/g,'');
 const hasValue=(t)=>/[\d#½¼¾]|(?<![\p{L}\d_])(?:ans|[xyzt]|pi)(?![A-Za-z\d_])/u.test(t)||/[〇一二三四五六七八九十百千万]/.test(t);
 const formulaWords=(s)=>Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g),(m)=>({name:m[0],end:m.index+m[0].length}));

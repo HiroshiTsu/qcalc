@@ -2669,6 +2669,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* (the rows of a line that has two are nearer to each other than two lines are) */
 .note-line.long { row-gap: 0; }
 .note-line.snug .note-res { flex: 0 0 auto; white-space: nowrap; }
+.note-line.snug .note-in { flex: 1 1 0; } /* (a short box gives way to a long answer, D-275) */
 .note-line.long .note-in { flex-basis: calc(100% - 52px); }
 .note-line.long .note-res { flex: 1 1 100%; }
 .note-line.over .note-all { display: block; min-width: 0; padding: 7px 11px; align-self: center; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; pointer-events: none; }
