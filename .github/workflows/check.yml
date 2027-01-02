@@ -117,6 +117,12 @@ jobs:
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/perf/regex-same.cjs .
+      - name: 2.6.0, regular expressions put together from parts (tests/regex): each part against JavaScript, the matcher that goes back, dates, conditions, what is pasted, ways to say it
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/regex/parts.cjs && node tests/ci/counted.mjs tests/regex/bt.cjs && node tests/ci/counted.mjs tests/regex/cond.cjs && node tests/ci/counted.mjs tests/regex/dates.cjs && node tests/ci/counted.mjs tests/regex/paste.cjs && node tests/ci/counted.mjs tests/regex/says.cjs && node tests/ci/counted.mjs tests/regex/spaced.cjs && node tests/ci/counted.mjs tests/regex/code.cjs
+      - name: 2.6.0, L30, no French text whose line can begin with its colon or question mark (tests/refactor/french-spaces-260.cjs)
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/refactor/french-spaces-260.cjs .
       - name: 2.2.1 stage 5, the paths of a long input grow with the length, not its square (tests/perf/input-paths.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/perf/input-paths.cjs

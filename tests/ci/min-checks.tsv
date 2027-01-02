@@ -195,6 +195,7 @@ tests/refactor/expr-keys-230.cjs	2
 tests/refactor/failed-not-kept-221.cjs	7
 tests/refactor/form-preview-221.cjs	5
 tests/refactor/formula-signs.cjs	56804
+tests/refactor/french-spaces-260.cjs .	5
 tests/refactor/function-names-221.cjs	6
 tests/refactor/fx-tree-221.cjs	7
 tests/refactor/gcd-product-221.cjs	2
@@ -296,6 +297,14 @@ tests/refactor/undo-defs-221.cjs	9
 tests/refactor/undo-format-221.cjs	4
 tests/refactor/vars-names-221.cjs	4
 tests/refactor/whole-output.cjs	3
+tests/regex/bt.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
+tests/regex/code.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
+tests/regex/cond.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
+tests/regex/dates.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
+tests/regex/parts.cjs	17
+tests/regex/paste.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
+tests/regex/says.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
+tests/regex/spaced.cjs	-	exit status: it ends with 1 when one of its tables or random comparisons differs
 tests/retention/review-rules.cjs .	15
 tests/review6/check6-strict.cjs .	2
 tests/stats/quantile-check.cjs	4
@@ -533,7 +542,7 @@ tests/ui/test-lexkinds221.js	46
 tests/ui/test-lexsup221.js	2
 tests/ui/test-limitsides210.js	5
 tests/ui/test-linemenu240.js	14
-tests/ui/test-lineplace240.js	10
+tests/ui/test-lineplace240.js	12
 tests/ui/test-link200.js	9
 tests/ui/test-listing230.js	9
 tests/ui/test-listorder231.js	5
