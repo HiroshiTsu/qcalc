@@ -22,7 +22,7 @@ const tree = treeOf(), root = tree.at('app/assets');
 const page = tree.list('page/app', '.js').map((f) => tree.read('page/app', f)).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:require('../lib/page-scripts.cjs').sourceScripts}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
@@ -31,7 +31,7 @@ function setup(lines, field) {
   const q = pageVm(root, 'en-US', 'dot', 'en', lines, `
 engineReady = true;
 window.qa = { S, Bridge, exprEl, history, memOp, band: () => { page = 'prog'; progEl = progEl || el('div'); return progPaint(); }, msg: [], keep: (h, raw) => { kept = { h, raw, opts: '' }; } };
-toast = (t) => { window.qa.msg.push(String(t)); };`, {});
+toast = Object.assign((t) => { window.qa.msg.push(String(t)); }, toast);`, {});
   q.sent = [];
   q.Bridge.send = async (cmd, p) => { if (cmd === 'calc') q.sent.push(p.expr); return { ok: true, result: '1', input: '1', approx: false, messages: [] }; };
   q.exprEl.value = field || '';

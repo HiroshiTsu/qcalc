@@ -374,6 +374,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Einige Sekunden lang erscheinen „[[Edited]]“ und [[Undo]]. [[Undo]] stellt Ausdruck und Ergebnis wieder her.
 :step: Wenn Zeilen darunter das Ergebnis dieser Zeile (ans oder #12) oder eine hier definierte Variable verwenden, fragt die App, ob sie neu berechnet werden sollen („Auch die 2 Zeilen darunter“) oder [[Only this line]]. Neu berechnete Zeilen leuchten kurz auf, und [[Undo]] nimmt auch sie zurück. Bei [[Only this line]] bekommen die Zeilen darunter einen Hinweis, dass ihr Ergebnis veraltet sein kann. [[Cancel]] ändert nichts: Der neue Ausdruck bleibt im Feld, und du bearbeitest weiter. Auch eine Variable oder ans mit einer Potenz (x², ans²) zählt als verwendet.
 :step: Um die Zeile zu behalten und den Ausdruck darunter als neue Zeile zu berechnen, drücke [[!Neue Zeile]] und dann [[!=]]. [[Cancel]], AC, die Zurück-Taste oder Esc beendet das Bearbeiten, ohne etwas zu ändern.
+:step: Tippst du vor [[Replace]] auf den Ausdruck einer anderen Zeile, bleibt das Getippte über dem Eingabefeld stehen: „Entwurf für #1: …“. [[Back]] öffnet es wieder so, wie du es verlassen hast, auch wenn die andere Zeile schon fertig ist; ✕ verwirft es.
+:step: Nutzt der Ausdruck eine Zeile, deren Ergebnis vielleicht veraltet ist, steht über dem Eingabefeld ein Hinweis. [[Show the line]] bringt dich im Verlauf zu dieser Zeile, [[Back]] wieder zurück; das Eingabefeld ändert sich nicht.
 :tip: Eine Zeile behält die Winkeleinheit (Grad, Bogenmaß), mit der sie berechnet wurde. Beim Bearbeiten, beim Neuberechnen der Zeilen darunter und mit anderen Stellen wird diese Einheit verwendet, und das Band sagt es. Zeilen von vor 1.16 verwenden die jetzt eingestellte Einheit; bei einer Winkelfunktion sagt das Band es.
 :tip: Die anderen Einstellungen (Zahlensystem und Ähnliches) sind die von jetzt. Eine Zeile aus einem anderen Zahlensystem sagt das im Band und bekommt das Zahlensystem von jetzt.
 :tip: Wird die bearbeitete Zeile gelöscht oder der ganze Verlauf geleert, endet das Bearbeiten; der Ausdruck im Feld wird dann als neue Zeile gerechnet.
@@ -403,7 +405,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe in 🕘 in das Feld oben: Es erscheinen nur die Zeilen, deren Ausdruck, Ergebnis oder Notiz diese Wörter enthält.
 :example: Eine Zeile mit der Notiz „Miete“ findet die Suche nach „Miete“.
 :tip: Zwei Finger auf dem Verlauf oder dem Eingabefeld spreizen oder zusammenziehen ändert dort die Schriftgröße (jeweils für sich; [[Text size: history]] und [[Text size: input field and result]] in den Einstellungen stellen sie zurück). Für eine Zeile: **Weitere** → [[Text size of this line]] in ihrem ⋯.
-:step: Beim Suchen wählt [[Select]] (mit der Zahl der Treffer) alle gefundenen Zeilen und zeigt ihre Summe und ihren Mittelwert.
+:step: Beim Suchen wählt [[Select]] (mit der Zahl der Treffer) alle gefundenen Zeilen und zeigt ihre Summe und ihren Mittelwert. Nach [[Done]] wiederholt „Zurück zur Suche …“ unter dem Suchfeld diese Suche mit einem Tippen, bis du den Verlauf schließt.
 
 ## select-sum | Zeilen addieren
 :step: Wähle [[Select]] in 🕘. [[Select: sum and average]] im ⋯ einer Zeile beginnt mit dieser Zeile ausgewählt und zeigt sofort die Summe.
@@ -414,7 +416,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit. Längen in km, m und Meilen werden vorher in die Einheit der ersten ausgewählten Zeile umgerechnet; lassen sich die Einheiten nicht umrechnen (m und kg), wird der Grund angezeigt. Auch [[Text size]] für die ausgewählten Zeilen steht dort. Jede Zeile gibt ihren Wert weiter, nicht das gerundete Ergebnis: eine Dezimalzahl mit allen Stellen, einen Bruch oder eine Wurzel (1/7, √2) mit 20 Stellen oder mit der eingestellten Genauigkeit, wenn sie höher ist.
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
-:step: [[Use the sum]] neben der Summe (wenn dort kein Platz ist, im ⋯ der Leiste: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]) setzt die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
+:step: [[Use the sum]] neben der Summe (wenn dort kein Platz ist, im ⋯ der Leiste: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]) setzt die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird. Ein Tippen auf die Summe selbst macht dasselbe.
 
 ## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:
@@ -487,6 +489,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Die Taste unten rechts heißt so wie das, was der Bildschirm tut: bei den Graphen [[Draw]].
 :step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. [[Calculator keys]] führt zurück zu den Tasten des Rechners.
 :shot: fieldkeys | Die Tasten für eine Formel (2D-Graph)
+:tip: **Tasten passend zum Feld**: Tausender für Geldbeträge, { }, ∪, ∩ und ∈ für Mengen, ∧, ∨, ¬ und → für Logik, und bei Zahlen mit Einheit die Einheiten des Feldes. Die Ziffern, ⌫ und Weiter liegen in jedem Feld an derselben Stelle. abc zeigt die Buchstaben, ⌨ die Tastatur des Handys; Ihre Wahl wird für jede Art von Feld gemerkt. Schon getippte Namen, etwa von Zuständen oder Aufgaben, stehen über den Tasten.
 :tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. [[Calculator keys]] wechselt zu den Tasten des Rechners.
 :tip: Beim nächsten Mal erscheinen die zuletzt benutzten Tasten. ⌄ oder Zurück blendet nur die Tasten aus.
 
@@ -582,6 +585,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Öffne [[Lists: functions, units, constants]] über ☰.
 :step: Wähle einen Reiter und tippe einen Teil eines Namens in das Feld oben.
 :step: Tippe auf einen Eintrag, um die Beschreibung zu lesen; [[Insert]] setzt ihn ins Eingabefeld.
+:tip: [[All categories]] ▾ am Ende der Reihe zeigt alle Kategorien; nach der Auswahl ist es wieder eine Reihe. Die Reihe der Gruppen unter Werkzeuge funktioniert genauso.
 :tip: Der Reiter der eigenen Definitionen ist die Liste deiner Variablen und Funktionen ([Eigene Variablen und Funktionen](#variables)). Mit den Feldern unten gespeicherte Variablen (r = 5 cm) und Funktionen bleiben für das nächste Mal erhalten.
 :tip: 📖 in einer Zeile öffnet die Karte dieser Funktion, Einheit oder Variablen ([Lernen: die Mathematik jeder Rechnung](#learn)).
 :tip: Der Name in deiner Sprache steht zuerst, wenn es einen gibt, dahinter der englische Name für Ausdrücke. Du kannst nach beiden suchen.
@@ -593,7 +597,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf einen Namen, um ihn ins Eingabefeld zu setzen (eine Funktion mit dem Cursor zwischen den Klammern).
 :step: ⋯ rechts: [[Change the value]] ([[Change the expression]] bei einer Funktion), [[Rename]] oder [[Delete]]. Alles lässt sich gleich danach mit [[Undo]] zurücknehmen.
 :example: `k := 2` → [[Variables]] → ⋯ von k → [[Change the value]] → 3. Jetzt ist `k + 1` gleich 4.
-:tip: Auch mit =, wie in `f(x) = x^2 + 1`, wird eine Funktion definiert, genau wie mit `:=`. [[Undo]] erscheint gleich danach und nimmt es zurück. Ist f schon definiert, fragt QCalc, ob die Zeile [[An equation to solve]] oder eine neue Definition ist. Eine eingebaute Funktion wie in `sin(x) = 1` wird immer als Gleichung gelöst.
+:tip: Auch mit =, wie in `f(x) = x^2 + 1`, wird eine Funktion definiert, genau wie mit `:=`. [[Undo]] erscheint gleich danach und nimmt es zurück. Ist f schon definiert, fragt QCalc, ob die Zeile [[An equation to solve]] oder eine neue Definition ist. Eine eingebaute Funktion wie in `sin(x) = 1` wird immer als Gleichung gelöst. `f(x) = 5` ohne x auf der rechten Seite definiert eine Funktion, die immer 5 ist. Enthält f(x) schon ein x, wird die Zeile als Gleichung gelöst.
 :tip: Was `:=` oder `=` festlegt, ist als „vorübergehend“ markiert und verschwindet, wenn die App geschlossen wird. Was du mit [[Save variable]] in den Feldern unten speicherst, bleibt. Eine Änderung des Werts oder des Namens ändert daran nichts.
 :tip: Die Namen in den Rechennotizen (`Miete = 850 EUR`) gelten nur in ihrer Notiz und sind keine Variablen des Rechners. Sie stehen unten, nach Notizen geordnet; ein Tippen öffnet die Notiz an dieser Zeile.
 :tip: Namen mit kleinen Ziffern wie `x₁` und `v₀` sind möglich: Nach `v₀ := 20` ergibt `v₀ × 3` → `= 60`. Das gilt auch in [Rechennotizen](#notes).
@@ -647,6 +651,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :step: Öffne [[Percentages]] und wähle die Rechnung.
 :step: Gib A und B ein.
 :example: 30 von 120 → 25 %. Von 80 auf 100 → plus 25 %
+:tip: [[Swap A and B]] vertauscht die beiden Werte, ohne dass du sie neu eingibst.
 
 ## unit-price | Grundpreis: Was ist günstiger
 :what: Vergleicht den Preis pro 100 g (100 mL, Stück) zweier Produkte.
@@ -668,6 +673,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :step: Öffne [[Payments, month by month]] für den Plan.
 :shot: loan | [[Loan]] mit einem Beispiel (30.000.000 zu 1 % über 35 Jahre)
 :example: 30.000.000 zu 1 % über 35 Jahre (gleiche Raten) → 84.685,71 im Monat, Zinsen insgesamt 5.567.998,07
+:tip: Tippe auf [[!35 Jahre zum Vergleich festhalten]] und wähle dann eine andere Laufzeit: Beide Kredite stehen nebeneinander, mit der Rate, den Zinsen insgesamt und den Differenzen. Auch Betrag, Zins und Art der Rückzahlung lassen sich ändern.
 :pro: Den Plan als CSV-Datei zu speichern ist eine Funktion von QCalc Pro (Anzeigen und Kopieren sind kostenlos).
 :mistake: 0,01 statt 1 % ergibt 0,01 %. Gib die Prozentzahl ein.
 
@@ -696,7 +702,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 ### avg-cost | Durchschnittlicher Einstandskurs
 :what: Der Durchschnittskurs von Aktien aus mehreren Käufen, und wie viele Aktien zu welchem Kurs den Durchschnitt auf ein Ziel bringen.
 :step: Öffne [[Average cost]] und wähle [[The average of the buys]] oder [[How to reach an average]].
-:step: Durchschnitt der Käufe: ein Kauf je Zeile, „Kurs Aktien“ (zum Beispiel 1000 100).
+:step: Durchschnitt der Käufe: Gib für jeden Kauf den Kurs und die Anzahl der Aktien ein; [[100 shares]] trägt 100 ein. Viele Käufe schreibst du unter [[Type or paste several at once ▾]] oder fügst sie dort ein, einen je Zeile, „Kurs Aktien“ (zum Beispiel 1000 100).
 :step: Ziel-Durchschnitt: gehaltene Aktien, ihren Durchschnitt und das Ziel eingeben, dann den Kaufkurs oder die Aktien.
 :example: 100 zu 1000 und 200 zu 900 → Durchschnitt 933,33 (300 Aktien, 280.000,00)
 :example: 100 zu durchschnittlich 1200 → mit 200 Aktien zu 900 wird der Durchschnitt 1000
@@ -759,6 +765,7 @@ Die Formeln:
 :step: Öffne [[Times]] und gib Beginn, Ende und Pause ein.
 :step: Mit dem Stundenlohn erhältst du den Lohn.
 :example: 9:00 bis 17:30 mit 1:00 Pause → 7:30 gearbeitet (7,5 Stunden)
+:tip: Für die Pause gibt es die Schaltflächen [[!45 Min.]], [[!60 Min.]] und [[No break]].
 
 ## convert | Einheiten und Währungen umrechnen
 :what: Gib in einer von zwei Zeilen eine Zahl ein; die andere rechnet um. Länge, Gewicht, Volumen, Temperatur, Verbrauch, Währungen und mehr.
@@ -888,6 +895,7 @@ Die Formeln:
 :step: Eine Zeile mit dem Summenwort addiert die Ergebnisse darüber.
 :shot: notes | [[Calculation notes]] mit einem Beispiel
 :example: Miete 85000, Strom 6200, Wasser 3100 (JPY) → die Summenzeile zeigt ¥94.300
+:tip: Ein langer Ausdruck wird vollständig auf mehreren Zeilen angezeigt. Ist neben ihm kein Platz für das Ergebnis, steht es darunter.
 :tip: Ein Name kann kleine Ziffern haben, etwa `x₁` oder `Preis₂`: `x₁ = 5` in der ersten Zeile, `2x₁` in der zweiten → `= 10`
 :pro: Die erste Notiz ist kostenlos, ebenso das Einlesen einer Datei oder einer Freigabe in sie (in eine leere Notiz oder an ihr Ende). Weitere Notizen (auch als neue Notiz einlesen) und das Speichern als Text oder CSV sind Funktionen von QCalc Pro.
 :tip: Eine Zeile, die mit # (aber nicht # und einer Ziffer) oder // beginnt, ist eine Bemerkung (sie wird nicht berechnet). #3, mit einer Ziffer direkt nach #, ist das Ergebnis von Zeile 3.
@@ -1193,12 +1201,26 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 
 ## regex | Reguläre Ausdrücke
 :what: Testet einen regulären Ausdruck an Zeichenketten, liest ihn Teil für Teil, sucht und ersetzt und wandelt ihn in einen NEA (Thompson), einen DEA (Teilmengen), den kleinsten DEA und zurück.
-:step: Öffne [[Regular expressions: test, read and convert]] und schreibe den Ausdruck wie in Programmen: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, Lookahead und Lookbehind (?= ) (?! ) (?<= ) (?<! ), Rückverweise \1 \k<name>, (?> ) und a++. Die Zeichen der Prüfung | * + ? ( ) ε werden auch gelesen.
+:step: Öffne [[Regular expressions]] und schreibe den Ausdruck wie in Programmen: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, Lookahead und Lookbehind (?= ) (?! ) (?<= ) (?<! ), Rückverweise \1 \k<name>, (?> ) und a++. Die Zeichen der Prüfung | * + ? ( ) ε werden auch gelesen.
 :step: Wähle „Die ganze Zeichenkette“ oder „In der Zeichenkette suchen“ und gib die zu testenden Zeichenketten ein, eine pro Zeile.
 :step: Jede Zeile zeigt ✓ oder ✗ mit ihren Teilen in Farben; „Wie er sich liest“ erklärt jeden Teil.
 :example: Beispiel aus der Arbeit „Telefonnummer“: `0\d{1,4}-\d{1,4}-\d{4}` passt auf 03-1234-5678, 090-1234-5678 und 0120-12-3456, nicht auf 03-1234-567 und 3-1234-5678 (3 von 5 Zeilen).
 :tip: Lookarounds, Rückverweise und (?> ) werden mit dem RegExp des Browsers geprüft (nach 2 Sekunden abgebrochen); sie haben keinen endlichen Automaten, und das Diagramm sagt, warum es nicht gezeichnet wird. Derselbe Ausdruck wird für JavaScript, Python, Java und grep geschrieben (grep -P, wenn er Lookarounds braucht). Ein Tippen auf eine Zeile lässt sie im Automaten laufen.
 :mistake: Was nicht unterstützt wird, wird gesagt („… wird nicht unterstützt“); es wird nie anders gelesen. Ein Leerzeichen ist ein zu findendes Zeichen.
+
+### regex-build | Einen regulären Ausdruck zusammenbauen, ohne die Zeichen zu kennen
+:what: Gib Beispiele für das ein, was du finden willst, und beantworte ein paar Fragen: QCalc erstellt den regulären Ausdruck, dazu einen Satz, der ihn erklärt, ein Diagramm, die Bedeutung jedes Teils und den Code für dein Programm.
+:step: Öffne [[Regular expressions]] und wähle [[Build]] (unter [[Type (write)]] schreibst du den Ausdruck selbst).
+:step: Gib unter [[Give an example]] genau das ein, was du finden willst, und tippe auf [[Enter this]]. Mit weiteren Beispielen werden die Kästchen so weit gefasst, dass alle passen. Du kannst auch mit [[Answer one by one]] beginnen (die Teile der Reihe nach wählen) oder mit [[Choose a sample]] (Postleitzahl, Datum …).
+:step: Wenn QCalc fragt, ob auch ein anderer Text passen darf, antworte mit [[Yes]] oder [[No, it must not]]. Bei [[No, it must not]] wählst du, wie der Ausdruck geändert werden soll.
+:step: Tippe auf ein farbiges Kästchen, um es mit Fragen zu ändern: was hineinkommt, wie viele es sind, ob es fehlen darf. Mit [[Undo]] nimmst du die letzte Änderung zurück.
+:step: Mit [[Add a condition]] legst du fest, was direkt davor oder danach stehen muss oder nicht stehen darf, was der Text enthalten muss, was sich wiederholt und mehr.
+:step: Wähle [[All of it has this form]], um einen ganzen Text zu prüfen, oder [[Look for it in a text]], um innerhalb eines Textes zu suchen. [[Copy]] kopiert den Ausdruck; für ein Programm wählst du die Sprache und tippst auf [[Copy the code]].
+:example: Gib AB-0123 ein: Die Kästchen sind „2 Großbuchstaben“, immer „-“ und „4 Ziffern“, der Ausdruck ist `[A-Z]{2}-\d{4}`. Auf die Frage „Ist es das?“ wählst du [[Product code]]. Mit dem weiteren Beispiel ABC-0123 wird das erste Kästchen zu „2 bis 3 Großbuchstaben“ und der Ausdruck zu `[A-Z]{2,3}-\d{4}`.
+:tip: Unter [[Work on the parts one by one]] ist Platz für viele Beispiele, die passen oder nicht passen sollen; alle werden sofort geprüft. Dort stehen auch Beispiele, bei denen man sich leicht irrt, etwa der kürzeste Text oder eine Zahl knapp über dem Bereich.
+:tip: [[Keep this with a name]] speichert, was du gebaut hast; später kannst du es an einen anderen Ausdruck anfügen oder beide vergleichen. Ein selbst geschriebener Ausdruck wird zu Kästchen, sobald du [[Build]] wählst.
+:mistake: Die Vorlage „Datum“ prüft nur die Bereiche von Monat und Tag, deshalb passt auch der 30. Februar. Damit nur vorhandene Tage passen, wähle [[Only dates that exist]] unter [[Add a condition]].
+:mistake: Die Vorlage „E-Mail-Adresse“ prüft nur die Form, nicht, ob Post dort ankommt.
 
 ## machines | Schaltwerke (Mealy, Moore)
 :what: Automaten mit Ausgabe: Mealy (die Ausgabe an jedem Pfeil, Eingabe/Ausgabe) und Moore (die Ausgabe in jedem Zustand), mit der Zustandstabelle, den Ausgaben einer Eingabefolge und Code.
@@ -1370,7 +1392,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :what: Eine DXF- oder SVG-Zeichnung mit Linien, Kreisen, Bögen, Polylinien, Splines, Texten, Bemaßungen und Blöcken.
 :step: Verschiebe die Zeichnung mit einem Finger, zoome mit zwei, und tippe zweimal (oder [[See all]]), um alles zu sehen.
 :step: Die Schaltflächen von [[Layers]] schalten jede Ebene aus und ein.
-:step: Die Einheiten kommen aus der Datei ($INSUNITS einer DXF, die Größe einer SVG); hat die Datei keine, wird mm angenommen, und andere Einheiten lassen sich wählen.
+:step: Die Einheiten kommen aus der Datei ($INSUNITS einer DXF, die Größe einer SVG); hat die Datei keine, wird mm angenommen, und andere Einheiten lassen sich wählen. Wählst du eine andere Einheit, werden die Zahlen der Datei in dieser Einheit gelesen. Umgerechnet wird nichts: Aus 76 mm werden 76 ft.
 :example: Die Musterplatte (DXF) ist in mm, mit 4 Ebenen, einem 2 × 2 wiederholten Block, einer abgerundeten Ecke und einem Text mit ⌀.
 
 ## cad-3d | Modelle in 3D: drehen und schneiden

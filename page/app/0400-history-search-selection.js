@@ -22,7 +22,10 @@
     if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
   }
   const hsClear = el('button', { class: 'hs-clear', type: 'button', hidden: true, 'aria-label': tr('t.clear-the-search.a260c6', 'Clear the search', '検索の言葉を消す'), text: '×', onclick: () => { closeHistSearch(); hsInput.focus(); } });
-  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
+  // ((2.6.0, H3) after "Select" of the lines found, the search of before with one tap, as long as the same wide history is open: until then the box was touched and the words typed again
+  const hsAgain = el('button', { class: 'btn hs-again', type: 'button', hidden: true, onclick: () => { hsInput.value = histQuery = hsAgain.value; drawAllOlder(); filterHistory(); } });
+  const againFor = (q) => { hsAgain.hidden = !q; hsAgain.value = q; hsAgain.textContent = q ? trf('t.back-to-the-search.4a17f8', 'Back to the search “{0}”', '前の検索「{0}」に戻る', clip(q, 40)) : ''; };
+  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel, hsAgain); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
   // ((2.4.0, K-4) no line has the words: said where the lines would be)
   const hsNone = el('div', { class: 'h-nohit', 'aria-hidden': 'true' });
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; if (histFiltered()) drawAllOlder(); filterHistory(); });
@@ -35,7 +38,8 @@
     setTimeout(() => hsInput.focus(), 50);
   }
   // the words taken away: every line again (true: there were some)
-  function closeHistSearch() {
+  function closeHistSearch(again) {
+    againFor(again === true && histFiltered() ? histQuery.trim() : '');
     if (!hsInput.value && !histQuery) return false;
     hsInput.value = ''; histQuery = '';
     filterHistory();
@@ -66,7 +70,7 @@
     // ((IH-5) the lines that "Select" takes: not the lines of tools)
     const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
     hsSel.disabled = words.length ? !m : !history.length;
-    hsClear.hidden = !hsInput.value;
+    hsClear.hidden = !hsInput.value; if (hsInput.value) againFor('');
     hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
@@ -112,7 +116,7 @@
     if (!proGate('history_tools')) return;
     if (kept) releaseKept('clear');
     selLast = null;
-    closeHistSearch();
+    closeHistSearch(true);
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
     drawAllOlder();
     histSel = new Set(); // cache-ok: state (the lines selected)
@@ -168,13 +172,25 @@
   // (1.16.0, the review of 11-24 (4), H4) the kind of an answer for adding up: 'matrix', 'money' or 'other' ((fix/qrf-52-78, HV-6) shared by
   // the bar and "the sum as a formula")
   const selKindOf = (h) => { const t = lastForm(String(h.result || '')); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
+  // ((2.6.0, SCREENS 12) lines that cannot be added up together, in parts that can: money, matrices, each dimension the engine told (m1 s-1), the data units, the angles, the numbers.
+  // Only for what is shown under the reason: whether the lines are added up is the engine's word (selJudge), of each part too
+  const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
+  function selParts(list) {
+    const by = new Map(); // cache-ok: work (one selection)
+    for (const h of list) {
+      const k = selKindOf(h), text = h.tool ? String(h.input) : lastForm(String(h.result || '')), w = QalcCore.box.unitWords(text); // reply-ok: the lines shown
+      const key = k !== 'other' ? k : h.units && h.units.dim ? h.units.dim : ANGLE.test(text) ? 'angle' : w.some((x) => /(?:B|byte|bit)s?$/.test(x)) ? 'data' : w.length && w.every((x) => /^(?:min|h|[mnµ]?s)$/.test(x)) ? 's1' : w.join(' ');
+      by.set(key, (by.get(key) || []).concat([h]));
+    }
+    return Array.from(by.values());
+  }
   async function updateSelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
     const seq = selGen.next();
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
-    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2 || list.some((h) => h.tool); fitSelBar(); }; // (H4)
+    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2; fitSelBar(); }; // (H4)
     if (list.length < 2) canPut(false);
     if (!list.length) return;
     const vals = list.map((h) => insertText(h));
@@ -184,19 +200,34 @@
     // showed −0.0001 although 1.414 is only right to ±0.0005
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
-    if (new Set(list.map(selKindOf)).size > 1) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
+    const kinds = new Set(list.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
-    const j = await selJudge(list), { r, sum, unc } = j;
+    const row = (name, rr, cls, put) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el(put ? 'button' : 'div', Object.assign({ class: 'hs-row ' + cls }, put), el('span', { class: 'hs-l', text: name }), v); };
+    const total = (rr, l) => row(tr('t.sum.fc9ce1', 'Sum', '合計'), rr, 'sum hs-total', { type: 'button', title: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(l) });
+    const mean = async (l, j) => j.unc.settle(await Bridge.send('calc', { expr: '(' + j.sum + ') / ' + l.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), j.sum); // shown-only: the average on the bar
+    const isMean = (a) => !a.lossFail && /^(?:value|form)$/.test(kindOf(a).kind), avgRow = (a) => row(tr('t.average.15f86c', 'Average', '平均'), a, 'avg');
+    const j = kinds ? null : await selJudge(list);
     if (!selGen.current(seq)) return;
+    // ((2.6.0, SCREENS 12) and the sum and the average of each part that can be added up, touched as the whole is
+    if (!j || j.reason === 'units') {
+      canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: kinds || j.text }));
+      const parts = selParts(list); if (parts.length < 2 || parts.length > 6) return;
+      for (const l of parts) {
+        const k = await selJudge(l), a = k.reason || l.length < 2 ? null : await mean(l, k);
+        if (!selGen.current(seq)) return;
+        if (!k.reason) { selInfo.append(el('div', { class: 'hs-part' }, total(k.r, l), a && isMean(a) ? avgRow(a) : '')); fitSelBar(); }
+      }
+      return;
+    }
     if (j.reason) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
+    const avg = await mean(list, j);
     if (!selGen.current(seq)) return;
-    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
-    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    // ((2.6.0, D-272) the sum itself is touched to put it in: there is always room for that. Where there is none its reason stands here, as before)
+    selInfo.append(total(j.r, list));
     if (avg.lossFail) { canPut(true); selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
-    if (/^(?:value|form)$/.test(kindOf(avg).kind)) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+    if (isMean(avg)) selInfo.append(avgRow(avg));
     canPut(true);
   }
   // ((2.2.0, fix/review7-stats-input, A10: ChatGPT's review of 12-21, the owner's decision) the judgement of a sum of lines, one for the bar
@@ -217,8 +248,11 @@
     // the formula (A10, the owner's decision of 12-21: a sum the engine did not give is put in as before, = works it out); the bar says
     // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
+      // (a line read from a file, or of before 2.0, does not know its unit: asked, or 27.8 m/s of a file beside 2²⁰⁰ was added up)
+      const told = new Map(); // cache-ok: work (one judgement)
+      for (const h of list.filter((h) => !('prec' in h) && !h.units && !h.tool).slice(0, 40)) { const q = await lineDecimal(h), k = kindOf(q), dim = (q && q.units && q.units.dim) || ''; if (k.kind === 'value' && (dim || QalcCore.value.APPROX_DEC.test(k.last))) told.set(h, dim); }
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: engineOpts.shown(dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum); // shown-only: the sum on the bar
-      const k = kindOf(r), why = selUnitsWhy(list, r), undone = came(r) ? whyNone(r, '') : '';
+      const k = kindOf(r), why = selUnitsWhy(list, r, told), undone = came(r) ? whyNone(r, '') : '';
       const reason = r.lossFail ? 'loss' : k.kind === 'absent' && k.why === 'late' ? 'timeout' : !came(r) ? 'error' : undone ? 'undone' : why ? 'units' : '';
       const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? (k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage(r.error)) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
       const j = { r, sum, unc, why, key, reason, text, state: reason === 'units' ? 'refused' : 'allowed' };
@@ -229,9 +263,14 @@
     return done;
   }
   // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
-  function selUnitsWhy(list, r) {
+  function selUnitsWhy(list, r, told) {
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
     if (!came(r) || r.lossFail || whyNone(r, '')) return '';
+    // ((2.6.0, SCREENS 12) the engine says itself that it added units that do not match (r.mismatch), which was not looked at; and with an approximate line among them (2²⁰⁰ with 15 digits) it does not say it, and writes
+    // the + inside brackets, where the text below does not look: then the dimensions of the lines, where each was told when it was worked out (a number has none)
+    const dims = new Set(list.map((h) => (told.has(h) ? told.get(h) : h.units && h.units.dim ? h.units.dim : ('prec' in h || h.tool) && QalcCore.value.APPROX_DEC.test(lastForm(String((h.tool ? h.input : h.result) || '')).replace(/[\s\u202f]/g, '')) ? '' : null))); // reply-ok: the lines shown
+    dims.delete(null);
+    if (r.mismatch || dims.size > 1) return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
     const exact = String(r.result).split(' ≈ ')[0]; // reply-ok: the sum as it is written (5 km + 3 kg)
     // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
     // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
@@ -240,7 +279,6 @@
     // ((fix/ih-5-6, IH-6: QCalc実装2's review of fix/input-hist-220) an angle is a unit too, although the engine gives it no "units" (an angle has
     // no SI dimension): a line of an angle (30°, 0.52 rad, 50 gon) makes the check look, and ° ′ ″ are seen as units. Until then 30° and 5
     // gave "Sum = 30° + 5" (also before N-4: ° is not a letter)
-    const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
     const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || ''))); // reply-ok: the lines shown
     if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
       return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
@@ -330,11 +368,13 @@
   // the sum of the lines into the field, as a formula of them (the button of the bar and ⋯)
   async function putSum(list) {
     // ((A10) the same lines still selected (not after the lines were chosen again; their versions: selJudge)
-    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
+    // (2.6.0: or a part of them, when the lines cannot be added up together)
+    const part = history.filter((h) => histSel && histSel.has(h)).length !== list.length;
+    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return list.every((h) => now.includes(h)) && (now.length === list.length || part); };
     // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
     // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
     // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
-    const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+    const noValue = (h) => h.tool && !insertText(h), use = list.filter((h) => !noValue(h) && h.n), left = list.filter(noValue); // ((2.6.0) a line of a tool whose number #n takes (2.5.0, T-3) is added up, as the bar does)
     // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
     // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
     // "= ¥2050 + 1" with no word, which the bar refuses (H4)

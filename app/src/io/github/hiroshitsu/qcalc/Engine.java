@@ -314,6 +314,9 @@ final class Engine {
         }
     }
 
+    /** (2.6.0, feature/ac-stop-260) whether an engine has been started before: see the event "engine" below. */
+    private boolean startedBefore;
+
     private void ensureRunning() throws IOException {
         if (proc != null && isAlive(proc)) return;
         stop();
@@ -384,6 +387,13 @@ final class Engine {
         }, "qalc-stderr");
         drain.setDaemon(true);
         drain.start();
+        // ((2.6.0, feature/ac-stop-260) a new process has none of the names made with := (k := 2): the page is told, and gives them back before it asks anything else. It sees for itself
+        // that one was stopped or crashed, but not that the phone ended one while QCalc was not in use
+        if (startedBefore) {
+            EventListener l = listener;
+            if (l != null) l.onEvent("{\"event\":\"engine\"}");
+        }
+        startedBefore = true;
         // give "ans" back to the new process
         String ans = savedAnswer();
         if (ans != null && ans.length() > 0) {

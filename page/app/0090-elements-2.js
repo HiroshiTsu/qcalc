@@ -223,17 +223,19 @@
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
   // ((2.5.0) f(x) = x² + 1 as f(x) := x² + 1, where f is no name of the user's yet: a preview tells of a definition, not of f, an unknown word)
   // (k = 5 m to cm: the value that k gets. The preview said that cm is another quantity than a number)
-  asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw), v = d ? '' : QalcCore.asks.definedAs(raw); return d && !d.known ? d.text : / (?:to|→|->) \S/.test(v) ? v : raw; };
-  // (and =: as with :=, which is what the line has from here on. With an f there already it is asked: solved for x, as until now, or f given again; '' when neither)
-  asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
-  asRead.define = /** @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (raw, typed) => {
-    const def = QalcCore.vars.functionLine(raw);
-    if (!def || (def.known && !typed)) return raw;
-    const k = !def.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', def.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', def.name + '()')]]);
+  asRead.defining = /** @param {string} raw @returns {string} */ (raw) => { const d = QalcCore.vars.functionLine(raw), v = d ? '' : QalcCore.asks.definedAs(raw); return d && (!d.known || d.constant) ? d.text : / (?:to|→|->) \S/.test(v) ? v : raw; };
+  // ((2.6.0, the 4th of ChatGPT's refactorings of 12-30) what the line is, and what is done with the field, apart: QalcCore.vars.functionLine says what a line f(x) = … is, asked once for a =; asRead.meant gives the line
+  // that is worked out for it: as with :=, or as it was typed (with an f there already it is asked: solved for x, or f given again); '': neither, or typed on meanwhile. Only asRead.given writes the field
+  asRead.meant = /** @param {{ text: string, name: string, known: boolean }} f @param {string} raw @param {boolean} typed @returns {Promise<string>} */ async (f, raw, typed) => {
+    if (f.known && !typed) return raw;
+    const k = !f.known ? 'define' : await sheet(trf('t.is-already-defined-what-is.65d940', '“{0}” is already defined. What is this line?', '{0} はもう定義してあります。この行はどちらですか？', f.name + '()'), [['solve', tr('t.an-equation-to-solve.2a5143', 'An equation to solve', '方程式として解く')], ['define', trf('t.a-new-definition-of.d1a1ac', 'A new definition of {0}', '{0} を定義し直す', f.name + '()')]]);
     if (typed && exprEl.value.trim() !== raw) return '';
-    if (k !== 'define') return k ? raw : '';
-    return def.text; // (put into the field when the line has nothing wrong: asRead.given. f(x) = x^ is said to be wrong and stays as it was typed, with its caret, ChatGPT 12-30)
+    return k === 'define' ? f.text : k ? raw : '';
   };
+  // ((2.6.0, FD-E1) when the definition is made, and only then: written before the engine's answer, f(x) = x + k and f(x) = x + #7, both refused, were f(x) := … in the field, and a line of the history that was changed to one was dropped as typed in again)
+  asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
+  // ((2.6.0) f(x) = 5 and no f yet: it could be an equation as well, so how it was read stays under the answer as long as the line does
+  asRead.said = (/** @type {{ text: string }} */ f) => { const d = QalcCore.names.defines(f.text); if (!d) return; if (msgEl.childNodes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(trf('t.read-as-a-definition-not-as.83c119', 'Read as a definition, not as an equation: {0} is always {1}', '関数の定義として読みました。{0} はいつも {1} です', d.name + '(' + d.args + ')', clip(d.body.trim(), 40))); };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
     const l = QalcCore.tree.leftName(asRead(raw));
@@ -287,6 +289,7 @@
       ok = src ? QMath.render(mathEl, src.text, { sel: src.sel }) : QMath.render(mathEl, normalizeExpr(t), { richOnly: true });
     }
     if (ok) commaMath(mathEl);
+    if (ok && nat && exprEl.selectionStart < exprEl.selectionEnd && t.slice(exprEl.selectionStart, exprEl.selectionEnd) !== '□') for (const x of mathEl.querySelectorAll('[data-qi]')) x.classList.toggle('q-sel', Number(x.dataset.qi) >= exprEl.selectionStart && Number(x.dataset.qj) <= exprEl.selectionEnd); // num-ok: index ((2.6.0) what is chosen, seen in the notation too)
     mathEl.hidden = !ok;
     // (the notation big, as the display of a calculator; the field below it smaller, as the expression's reading)
     const entry = mathEl.closest('.entry'), natOn = ok && nat;
@@ -380,7 +383,7 @@
     if (!(i >= 0 && j <= v.length && i < j)) return;
     vibrate();
     if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
-    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j; exprEl.setSelectionRange(p, p); }
+    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j, on = e.clientX >= best.r.left - 3 && e.clientX <= best.r.right + 3, n = on ? QC.offers.chosen(v, p, exprEl.selectionStart, exprEl.selectionStart) : null; if (n) exprEl.setSelectionRange(n[0], n[1]); else exprEl.setSelectionRange(p, p); } // ((2.6.0, D-276) a finger on a number: all of it)
     focusExpr();
     updateMathView(); updateNextBox(); updateSuggest(false);
   });
@@ -506,7 +509,7 @@
     if (rx.error) return { note: rx.error, error: true };
     if (rx.own && (await rx.own()) !== null) return {}; // ((2.2.1, DL-b) an ans inside a word of the line edited: = works it out with that of the line
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, auto: true, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     const k = kindOf(r);
     if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
@@ -521,7 +524,7 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes); // (po: the notes in the line's own angle unit, NA)
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, auto: true, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes); // (po: the notes in the line's own angle unit, NA)
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     return r;

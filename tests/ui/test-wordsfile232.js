@@ -30,7 +30,7 @@ const BASE = ARGS.base(8877), C = counter('WF');
   C.check('WF01', '= before the words are there waits for them', !bad.length, bad);
   { const H = await start('es', 'late', '15% de 200 más 5'); H.letIt(); C.check('WF02', 'the draft in words has its answer', await H.until(/35/, 20000), (await H.all()).slice(-160)); C.errors.push(...H.errors); await H.ctx.close(); }
   { const H = await start('es', 'none'); await H.type('2 + 3 × 4'); const a = await H.until(/14/, 25000); await H.type('15% de 200 más 5'); const u = await H.until(/no es una unidad ni un nombre conocido/, 10000); C.check('WF03', 'without the script the rest works, and a word is unknown', a && u, [a, u, (await H.all()).slice(-200)]); C.errors.push(...H.errors); await H.ctx.close(); }
-  { const H = await start('fr', 'late'); H.letIt(); await sleep(1500); await H.type('2 + 3'); await H.until(/5/, 15000); await H.type('5 ans + 1'); const said = await H.until(/« ans » est la réponse précédente/, 10000); C.check('WF04', 'what is said of a word: 5 ans', said, (await H.all()).slice(-260)); C.check('WF05', 'read once', H.asked() === 2, H.asked()); C.errors.push(...H.errors); await H.ctx.close(); }
+  { const H = await start('fr', 'late'); H.letIt(); await sleep(1500); await H.type('2 + 3'); await H.until(/5/, 15000); await H.type('5 ans + 1'); const said = await H.until(/«\sans\s» est la réponse précédente/, 10000); C.check('WF04', 'what is said of a word: 5 ans', said, (await H.all()).slice(-260)); C.check('WF05', 'read once', H.asked() === 2, H.asked()); C.errors.push(...H.errors); await H.ctx.close(); }
   C.check('WF--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });

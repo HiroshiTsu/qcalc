@@ -128,7 +128,19 @@
     const seen = new Set(), ways = good.filter((w) => { const k = JSON.stringify(w.rows); return !seen.has(k) && !!seen.add(k); });
     return { ways: ways.map((w) => w.rows), seps: ways.map((w) => w.sep), sign: ways.length === 1 && ways[0].sign !== dec ? ways[0].sign : '', clash: ways.length ? null : clash };
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays });
+  // (2.6.0, SCREENS 14) the ways to read a pasted table, in the sheet that asks: each button shows its rows as a table ("1 | 5 / 2 | 5" was not understood)
+  function wayTables(ways, rows) {
+    ways.forEach((w, i) => {
+      const b = document.querySelector('#sheet.open [data-key="w' + i + '"]');
+      if (!b) return;
+      const t = document.createElement('table'), wide = Math.min(6, Math.max(...w.map((r) => r.length)));
+      t.className = 'way-tbl'; t.setAttribute('aria-hidden', 'true'); // (the name of the button says the rows)
+      b.setAttribute('aria-label', b.textContent);
+      for (const j of rows) { const tr = t.insertRow(); for (let c = 0; c < wide; c++) tr.insertCell().textContent = clip(String((w[j] || [])[c] || ''), 14); }
+      b.textContent = b.textContent.replace(/\s*[:：].*$/s, ''); b.append(t);
+    });
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays, wayTables });
   // ((2.3.1, T-09) the answers of a tool that works out only when it is told to (Draw, a box left): they are of the texts that the boxes had when made(i) was
   // said, and while the boxes have others they do nothing (inert). boxes: the boxes, one function for each part that is worked out for itself (the graph,
   // the area under it); see(): asked at each change of a box
@@ -271,8 +283,35 @@
   // ((2.3.0, NG-858) how much larger an element is drawn than its own pixels are (with large letters of the phone the panels are, up to 1.15 times): the place of a finger is in the pixels of the
   // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
   const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn });
-  QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
+  // ((2.6.0, L31) a row of buttons that scrolls sideways (the categories of a list, the groups of Tools, the samples of a graph) did not say that it goes on, nor what there is at its end: a button
+  // stays at its end while it is wider than the screen, and opens it, the same buttons in lines under each other. One of them tapped, or the button again, or Back, and it is a row again.
+  // words: the button's text, and the one of the open row. Gives the box with the row and its button, to be put in the place of the row
+  let openBand = null;
+  onBack(() => { if (!openBand || !openBand.isConnected || !openBand.offsetWidth) return false; openBand.shut(); return true; });
+  function band(strip, words) {
+    const box = document.createElement('div'), btn = document.createElement('button');
+    box.className = 'band ' + strip.classList[strip.classList.length - 1] + '-band'; btn.type = 'button'; btn.className = 'band-all';
+    const fit = () => { const on = box.classList.contains('band-open'); box.hidden = strip.hidden; btn.hidden = strip.hidden || !on && strip.scrollWidth <= strip.clientWidth + btn.offsetWidth + (btn.hidden ? 1 : 0); };
+    const set = (on) => {
+      box.classList.toggle('band-open', on); btn.textContent = words[on ? 1 : 0] + (on ? ' ▴' : ' ▾'); btn.setAttribute('aria-expanded', String(on));
+      if (on) { if (openBand && openBand !== box) openBand.shut(); openBand = box; strip.scrollLeft = 0; } else if (openBand === box) openBand = null;
+      const it = on ? null : strip.querySelector('.on'); if (it) strip.scrollLeft = it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2;
+      fit();
+    };
+    box.shut = () => set(false); set(false);
+    btn.addEventListener('click', () => set(!box.classList.contains('band-open')));
+    strip.addEventListener('click', (e) => { if (e.target !== strip && box.classList.contains('band-open') && e.target.closest('button')) set(false); }, true); // (before the button's own work: a place scrolled to is measured under the row, not under the lines)
+    strip.addEventListener('change', () => { if (box.classList.contains('band-open')) set(false); });
+    if (window.MutationObserver) new MutationObserver(fit).observe(strip, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+    box.append(strip, btn); onSize(box, fit, true, 'band');
+    return box;
+  }
+  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
+  // ((2.6.0) the name of a unit in the language, from the browser (Intl): foot, Fuß, フィート; '' for one it has no name for
+  const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year',
+    ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', kB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };
+  const unitWord = (u, lang) => { const id = Object.prototype.hasOwnProperty.call(UNIT_ID, u) ? UNIT_ID[u] : ''; if (!id) return ''; try { const p = new Intl.NumberFormat(lang, { style: 'unit', unit: id, unitDisplay: 'long' }).formatToParts(2).filter((x) => x.type === 'unit').map((x) => x.value).join(' ').trim(); return p === u ? '' : p; } catch (e) { return ''; } };
+  QC.num = Object.freeze({ unitWord, decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed
   // ans. That click is let go when it falls on something else than what was touched
@@ -310,8 +349,10 @@
     }
   };
   QC.fold = { io: null, on: false, by: '', set() { }, scrolled() { }, atEnd() { }, screen() { }, swipes() { }, grip: () => document.createElement('span'), button: () => document.createElement('button'), bar: () => document.createElement('button') }; // (the keys hidden and shown: qc-fold.js puts its own here)
+  QC.back = { all() { }, start() { }, leave() { }, drop() { }, note() { }, each() { }, drafts: [] }; // (the row with the way back above the field, 2.6.0: qc-back.js)
   QC.steps = { io: null, note() { }, step: () => false, key: () => false, begin() { }, before() { }, take: () => null, give() { }, each() { } }; // (↶ and ↷ of the field: qc-steps.js puts its own here)
   QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, edit() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
+  QC.offers = { io: /** @type {any} */ (null), open: false, update() { }, after: /** @type {(f: any, text: string, op?: boolean) => void} */ (() => { }), chosen: /** @type {(v: string, p: number, s: number, e: number) => readonly [number, number] | null} */ (() => null) }; // (the row over the field: qc-offers.js)
   QC.wide = { on: false, menu() { }, days() { }, open() { }, close: () => false, toggle() { }, start() { } }; // (the history over the whole screen: qc-wide.js)
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
@@ -340,6 +381,45 @@
       end: () => { on = false; clearTimeout(timer); while (!on && q.length) go(q.shift()); if (q.length) timer = setTimeout(tell, 500); else led = false; },
     };
     return T;
+  };
+  // ((2.6.0, feature/ac-stop-260) what is being worked out is stopped (engine-bridge.js, stop): by a tap on "Calculating…" (eq), and by AC, which is where the hand is (key). The expression
+  // stays; AC once more empties the field. AC stops = when it is shown as worked out (400 ms, when "Calculating…" comes): before that it empties the field as always, for one who types on
+  // fast, and the line is recorded. Besides =, in the field it is the preview that runs: it ends, with no word, and AC empties the field; in a box of a tool or a graph it is what that works out
+  QC.stops = (bridge, of) => {
+    const LONG = 400; let from = 0, again = null;
+    const S = {
+      begin: () => { from = of.now(); return from; }, done: () => { clearInterval(again); },
+      eq() { of.mark(); bridge.stop(); S.done(); again = setInterval(() => { if (of.busy()) bridge.stop(); else S.done(); }, 400); }, // (= may go on with another step: Giac, more digits)
+      // AC: true when it stopped something and is to do nothing else
+      key() {
+        if (of.busy()) { if (of.stopping()) return true; if (of.now() - from < LONG) return false; S.eq(); return true; }
+        if (!of.tool()) { bridge.leave(LONG); return false; }
+        const w = bridge.work();
+        if (!w || w.ms < LONG) return false;
+        bridge.stop(true); of.say();
+        return true;
+      }
+    };
+    for (const e of ['pointerdown', 'keydown', 'input', 'click']) window.addEventListener(e, () => bridge.touched(e), true);
+    // (a tool and a graph have a "Calculating…" of their own, and often no keys in sight: from the first second it says how long, and a tap on it stops, as under the field. In a part that
+    // is read out by itself the words change once only. A tool that says nothing while it works, with no AC in sight either: a toast with Stop, until it is over)
+    const inSight = (n) => { const r = n.getBoundingClientRect(), t = r.width ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null; return !!t && n.contains(t); };
+    bridge.setLong((w) => {
+      if (!w || of.busy()) { of.wait(null); return; }
+      let said = !document.querySelector('.panel.open') || Array.from(document.querySelectorAll('.key.ctl')).some((k) => k.textContent === 'AC' && inSight(k));
+      for (const n of document.querySelectorAll('.panel *')) {
+        const mine = n.dataset && n.dataset.stop === n.textContent;
+        if (n.childElementCount || !(mine || n.textContent === of.words()) || !n.getClientRects().length || (mine && n.closest('[aria-live], [role=status]'))) continue;
+        n.textContent = n.dataset.stop = of.words(Math.floor(w.ms / 1000)); said = said || inSight(n);
+      }
+      if (!said) of.wait(() => { bridge.stop(true); of.say(); });
+    });
+    document.addEventListener('click', (e) => {
+      const n = e.target instanceof Element ? e.target.closest('[data-stop]') : null;
+      if (!(n instanceof HTMLElement) || n.dataset.stop !== n.textContent || !bridge.work()) return;
+      e.preventDefault(); e.stopPropagation(); bridge.stop(true); of.say();
+    }, true);
+    return S;
   };
   // ((2.3.1, T-24) while the names of the user are being made, taken away or listed (user_defs, delete_def, define_…, and an Undo): = , M+ and the preview wait. An expression was written
   // with the names of before: a := √2 with 200,000 digits, whose ans the engine writes out before it lists the names, then a^2 at once was 10,000 m⁴ (the are), without a word; right
@@ -461,9 +541,16 @@
   // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
-  const ONE = { '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
+  const ONE = { ' nCr ': '\\operatorname{nCr}', ' nPr ': '\\operatorname{nPr}', 'nCr ': '\\operatorname{nCr}', 'nPr ': '\\operatorname{nPr}', '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
     '≥': '\\ge ', '≠': '\\ne ', 'π': '\\pi ', '∞': '\\infty ', '!': '!', '%': '\\%', '°': '\\degree ', '(': '(', ')': ')', '[': '\\lbrack ', ']': '\\rbrack ',
     '^': '^{#0}', '²': '^{2}', '³': '^{3}', '→': '\\to ', ' to ': '\\to ', ' ': '' };
+  // ((2.6.0) a comma typed before the one of gcd(48, □): on to that empty place, as in the line; it was a third value)
+  function nextSlot(mf, text) {
+    if (!/^[,;]\s*$/.test(String(text)) || !mf.selectionIsCollapsed) return false;
+    const at = mf.position, before = at > 0 ? mf.getValue(at - 1, at, 'latex') : ''; let t = ''; for (let n = 1; n < 5 && !/placeholder/.test(t); n++) t = mf.getValue(at, Math.min(at + n, mf.lastOffset), 'latex');
+    if (!before || /placeholder/.test(before) || !/^(?:,|;|\{,\})(?:\\[,;: ]|\s)*\\placeholder/.test(t)) return false;
+    mf.executeCommand('moveToNextPlaceholder'); return true;
+  }
   function tex(text, back, mlDrawn, commaMode) {
     let t = String(text);
     if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
@@ -478,6 +565,7 @@
     if (!r) return null;
     let k = 0, x = r.tex.replace(/\{\\char"2C\}/g, '{,}');
     if (!t.includes('□')) x = x.replace(/^\s*\\square\s*/, '').replace(/\s*\\square\s*$/, ''); // (a sign by itself, · ± ‰ ‼: the notation has boxes at its sides, which are not typed: 5 and · was 5 □×□; NG-161)
+    if (t.length > 2 && t[0] === ' ' && t.endsWith(' ')) x += '\\,'; // ((2.6.0) a unit: what is typed after it stands by itself, 5 ft 3, not ft3, which is ft³)
     return x.replace(/\\square/g, () => (k++ ? '#?' : '#0'));
   }
   // brackets or a bar not closed yet: the next key goes inside them, which the math-field, that closes them, would not know
@@ -608,5 +696,5 @@
     if (one) try { return !/^(?:[([|]|\\(?:lbrack|lbrace|left|lfloor|lceil|vert|mid)(?![A-Za-z]))/.test(one) && value(read(one)); } catch (e) { return false; } // (2.5.0: the point alone cannot be read, and 90. ×10ⁿ 3 was 90.3)
     return /(?:\}|[\^_]\s*\w|\\sqrt\s*\w|\\[dt]?frac\s*\w\s*\w)$/.test(at > 0 ? mf.getValue(0, at, 'latex').trim() : '');
   }
-  QC.textbook = { back: takeBack, goesOn, tex, open, caret, put, focus, keyboard, math, set, afterValue };
+  QC.textbook = { back: takeBack, goesOn, nextSlot, tex, open, caret, put, focus, keyboard, math, set, afterValue };
 })();

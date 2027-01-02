@@ -47,10 +47,10 @@ const dxf = (ents) => ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4
   await H.page.evaluate(() => window.QalcLearn.it('regex'));
   await H.page.waitForSelector('.panel.open textarea');
   await sleep(700);
-  const reads = await H.page.evaluate(() => { const R = window.QIT._.conv; return ['a(?=b)', 'a(?!b)', '(?<=a)b', '(?<!a)b'].map((e) => R.rxMean(R.rxParse(e))); });
-  const four = ['t.where-follows-nothing-taken.b9e53e', 't.where-does-not-follow.98d042', 't.where-is-just-before-nothing.d9aacd', 't.where-is-not-just-before.aee049'];
+  const reads = await H.page.evaluate(() => { const R = window.QIT._.conv; return ['a(?=b)', 'a(?!b)', '(?<=a)b', '(?<!a)b'].map((e) => { const t = R.rxParse(e); return window.QIT._.rxb.meanOf(t, [t]); }); });
+  const four = ['t.only-where-comes-next.668eac', 't.only-where-does-not-come.10b26c', 't.only-where-is-just-before.1ec9af', 't.only-where-is-not-just.ce6e2c'] // ((2.6.0) the words of the screen "Build", one place for both);
   check('TT02', 'the reading of a look-around in German: "' + reads[0] + '"', reads.every((r, i) => !!DE[four[i]] && r.indexOf(DE[four[i]].split('{0}')[0]) >= 0 && r.indexOf(DE[four[i]].split('{0}')[1]) >= 0) &&
-    new Set(reads).size === 4 && !reads.some((r) => /nothing taken|follows|just before/.test(r)), reads);
+    new Set(reads).size === 4 && !reads.some((r) => /only where|comes next|just before/.test(r)), reads);
   // TT03
   await H.page.evaluate(() => { for (let i = 0; i < 10; i++) if (!window.qalcBack()) break; });
   await sleep(300);

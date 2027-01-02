@@ -20,7 +20,7 @@ const page = page0.replace('const ex0 = STAT_EX()[0];', 'if (window.statsProbe) 
 assert.notEqual(page, page0, 'openStatsTool: const ex0 not found');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map(f => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = read(path.join(__dirname, '..', 'lib', 'page-vm.cjs'))
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:require('../lib/page-scripts.cjs').sourceScripts}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
   .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
@@ -29,7 +29,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, toast);
 sheet = async () => data.choice;
 exprChanged = () => QC.steps.note();
 showPreview = () => {};

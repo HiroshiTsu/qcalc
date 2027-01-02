@@ -5,7 +5,7 @@
   // things in a row (data-side="things step") "1–13 of 16". One place for all: what is put into a panel is looked at when it comes (give.sideways),
   // and measured when its size changes or it is moved. A column kept in sight at the right (.it-final: the answer of a truth table) is made so
   // wide that no column is half under it.
-  const SIDE_SEL = '.tbl-wrap, .it-tw, .note-tbl-wrap, .m-tw, .it-tm-tape', SIDE_QUIET = '.it-code, .it-mono, .it-dump, .it-bits';
+  const SIDE_SEL = '.tbl-wrap, .it-tw, .note-tbl-wrap, .m-tw, .it-tm-tape, .it-dia', SIDE_QUIET = '.it-code, .it-mono, .it-dump, .it-bits';
   const sideBoxes = new WeakMap(); // cache-ok: what is known of a box, gone with it
   const leftMore = () => trf('t.more-on-the-left.1d6f00', '← more on the left', '← 左に続き'), rightMore = () => trf('t.more-on-the-right.c0d4fb', '→ more on the right', '→ 右に続き');
   function sideDraw(box) {
@@ -18,7 +18,7 @@
     // (a table that would all but fit has its cells a little closer: the column of the answers of a simplex table was 41 px too far)
     const tb = box.querySelector('table.tool-tbl'), cols = tb && tb.rows[0] ? tb.rows[0].cells.length : 0, over = box.scrollWidth - W;
     if (!m.tight && over > 2 && over <= cols * 7) { m.tight = true; box.classList.add('side-tight'); if (box.scrollWidth - W > 2) box.classList.remove('side-tight'); }
-    const s = box.scrollLeft, more = box.scrollWidth - W > 2, say = { l: '', r: '' };
+    const s = box.scrollLeft, more = box.scrollWidth - W > 2 && (!box.classList.contains('it-dia') || box.style.overflowX === 'auto'), say = { l: '', r: '' };
     if (more && !m.quiet) {
       const t = box.querySelector('table'), head = t && ((t.tHead && t.tHead.rows[t.tHead.rows.length - 1]) || t.rows[0]), all = head ? Array.from(head.cells) : [];
       const things = (box.dataset.side || (box.firstElementChild && box.firstElementChild.getAttribute('data-side')) || '').split(' ').map(Number); // num-ok: draw

@@ -374,6 +374,8 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: “[[Edited]]” e [[Undo]] aparecem por alguns segundos. [[Undo]] traz de volta a expressão e a resposta como eram.
 :step: Quando as linhas de baixo usam a resposta desta linha (ans ou #12) ou uma variável que ela define, o app pergunta se deve recalculá-las (“Também as 2 linhas abaixo”) ou [[Only this line]]. As linhas recalculadas piscam por um instante, e [[Undo]] as desfaz também. Com [[Only this line]], as linhas de baixo ganham uma nota de que a resposta delas pode estar desatualizada. [[Cancel]] não muda nada: a nova expressão fica no campo e você continua editando. Uma variável ou ans com uma potência (x², ans²) também conta como usada.
 :step: Para manter a linha e calcular a expressão como uma nova linha embaixo, pressione [[!Nova linha]] e depois [[!=]]. [[Cancel]], AC, o botão Voltar ou Esc param a edição sem mudar nada.
+:step: Se você tocar na expressão de outra linha antes de pressionar [[Replace]], o que estava digitando fica acima do campo: “Rascunho de #1: …”. [[Back]] abre de novo como estava, mesmo depois de terminar a outra linha; ✕ descarta.
+:step: Se a expressão que você digita usa uma linha cujo resultado pode estar desatualizado, um aviso acima do campo diz isso. [[Show the line]] leva o histórico até essa linha e [[Back]] volta para onde você estava; o campo não muda.
 :tip: Uma linha mantém a unidade de ângulo (graus, radianos) com que foi calculada. A edição, o recálculo das linhas de baixo e os outros dígitos usam essa unidade, e a faixa avisa. Linhas calculadas antes da 1.16 usam a unidade definida agora; com uma função de ângulos, a faixa avisa.
 :tip: As outras configurações (a base e parecidas) são as de agora. Uma linha calculada em outra base avisa na faixa e recebe a base de agora.
 :tip: Apagar a linha em edição, ou apagar o histórico, encerra a edição; a expressão no campo é então calculada como uma nova linha.
@@ -403,7 +405,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Em 🕘, digite no campo de cima: aparecem só as linhas cuja expressão, resposta ou nota tem essas palavras.
 :example: Uma linha com a nota “aluguel” é encontrada buscando “aluguel”.
 :tip: Afaste ou aproxime dois dedos sobre o histórico ou o campo de entrada para aumentar ou diminuir o texto (cada um por conta própria; [[Text size: history]] e [[Text size: input field and result]] nas configurações voltam ao normal). Para uma linha só, **Mais** → [[Text size of this line]] no ⋯ dela.
-:step: Durante a busca, [[Select]] (com o número encontrado) escolhe todas as linhas encontradas e mostra a soma e a média.
+:step: Durante a busca, [[Select]] (com o número encontrado) escolhe todas as linhas encontradas e mostra a soma e a média. Depois de [[Done]], “Voltar à busca …”, abaixo do campo de busca, repete essa busca com um toque, até você fechar o histórico.
 
 ## select-sum | Somar linhas
 :step: Escolha [[Select]] em 🕘. [[Select: sum and average]] no ⋯ de uma linha começa com essa linha escolhida e mostra a soma na hora.
@@ -414,7 +416,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: O ⋯ da barra leva as respostas das linhas selecionadas para [[See them in the statistics (the answers as data)]] (uma coluna de dados, com um histograma), [[Draw them in a graph (the number of each line and its answer)]] (duas linhas ou mais: o número da linha na horizontal, a resposta na vertical) ou [[Send them to the calculation notes]] (linha por linha; uma linha que usa ans ou #12 envia sua resposta). A estatística e o gráfico usam os números sem a unidade. Comprimentos em km, m e milhas são antes passados para a unidade da primeira linha escolhida; quando as unidades não podem ser convertidas (m e kg), o motivo aparece. Ali também está [[Text size]] para as linhas selecionadas. Cada linha envia o seu valor, não a resposta arredondada: um decimal com todos os dígitos, uma fração ou uma raiz (1/7, √2) com 20 dígitos, ou com a precisão definida, se for maior.
 :tip: [[Copy as a table]] é grátis. Salvar todo o histórico como arquivo CSV ([Exportar o histórico](#export)) é um recurso do QCalc Pro.
 :mistake: Linhas em unidades diferentes (m e kg) não podem ser somadas; o motivo aparece.
-:step: [[Use the sum]], ao lado da soma (se não houver espaço, no ⋯ da barra: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), põe a soma das linhas escolhidas no campo como #3 + #4 + …. Depois de [[!=]], ao editar uma dessas linhas a soma pode ser recalculada.
+:step: [[Use the sum]], ao lado da soma (se não houver espaço, no ⋯ da barra: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), põe a soma das linhas escolhidas no campo como #3 + #4 + …. Depois de [[!=]], ao editar uma dessas linhas a soma pode ser recalculada. Tocar na própria soma faz o mesmo.
 
 ## export | Exportar e ler o histórico (CSV)
 :pro:
@@ -487,6 +489,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: A tecla embaixo à direita tem o nome do que a tela faz: [[Draw]] nos gráficos.
 :step: ⌨ muda para o teclado do celular. Acima dele fica uma fileira com ^, =, √ e mais, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e outros. [[Calculator keys]] volta às teclas da calculadora.
 :shot: fieldkeys | As teclas para uma fórmula (gráfico 2D)
+:tip: **Teclas certas para cada campo**: os milhares para valores em dinheiro, { }, ∪, ∩ e ∈ para conjuntos, ∧, ∨, ¬ e → para lógica, e as unidades do campo para um número com unidade. Os algarismos, ⌫ e Próximo ficam sempre no mesmo lugar. abc mostra as letras e ⌨ o teclado do celular; a sua escolha é lembrada para cada tipo de campo. Os nomes já digitados, como os de estados ou tarefas, aparecem acima das teclas.
 :tip: Nos campos em que também se escrevem palavras, como as notas de cálculo, aparece primeiro o teclado do celular, com a fileira para fórmulas acima. [[Calculator keys]] muda para as teclas da calculadora.
 :tip: Na próxima vez aparecem as últimas teclas usadas. ⌄ ou voltar fecha só as teclas.
 
@@ -582,6 +585,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Abra [[Lists: functions, units, constants]] pelo ☰.
 :step: Escolha uma aba e digite parte de um nome na caixa do topo.
 :step: Toque em um item para ler sobre ele; [[Insert]] o coloca no campo de entrada.
+:tip: [[All categories]] ▾, no fim da linha, mostra todas as categorias; depois de escolher uma, volta a ser uma linha só. A linha de grupos de Ferramentas funciona do mesmo jeito.
 :tip: A aba das suas definições é a lista das suas variáveis e funções ([Suas variáveis e funções](#variables)). Variáveis (r = 5 cm) e funções salvas com os campos da parte de baixo ficam guardadas para a próxima vez.
 :tip: 📖 em uma linha abre o cartão daquela função, unidade ou variável ([Aprender: a matemática de cada cálculo](#learn)).
 :tip: O nome no seu idioma vem primeiro, quando existe, e depois o nome em inglês usado nas expressões. Você pode procurar por qualquer um dos dois.
@@ -593,7 +597,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Toque em um nome para colocá-lo no campo de entrada (uma função com o cursor entre os parênteses).
 :step: ⋯ à direita: [[Change the value]] ([[Change the expression]] para uma função), [[Rename]] ou [[Delete]]. Cada um pode ser desfeito com [[Undo]] logo em seguida.
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Agora `k + 1` é 4.
-:tip: Com =, como em `f(x) = x^2 + 1`, a função também é definida, igual a `:=`. [[Undo]], que aparece logo depois, desfaz a definição. Se f já está definida, o QCalc pergunta se a linha é [[An equation to solve]] ou uma nova definição. Uma função que já vem no QCalc, como em `sin(x) = 1`, é sempre resolvida como equação.
+:tip: Com =, como em `f(x) = x^2 + 1`, a função também é definida, igual a `:=`. [[Undo]], que aparece logo depois, desfaz a definição. Se f já está definida, o QCalc pergunta se a linha é [[An equation to solve]] ou uma nova definição. Uma função que já vem no QCalc, como em `sin(x) = 1`, é sempre resolvida como equação. `f(x) = 5`, sem x à direita, define uma função que vale sempre 5. Se f(x) já tem um x, a linha é resolvida como equação.
 :tip: O que `:=` ou `=` define fica marcado como “temporária” e some quando o app é fechado. O que você salva com [[Save variable]] nos campos de baixo fica. Uma mudança de valor ou de nome a mantém temporária ou salva.
 :tip: Os nomes nas notas de cálculo (`aluguel = 1500 BRL`) valem só na sua nota e não são variáveis da calculadora. Eles são listados embaixo, nota por nota; um toque abre a nota naquela linha.
 :tip: Nomes com dígitos pequenos, como `x₁` e `v₀`, podem ser usados: depois de `v₀ := 20`, `v₀ × 3` → `= 60`. Eles também valem nas [Notas de cálculo](#notes).
@@ -647,6 +651,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :step: Abra [[Percentages]] e escolha o que calcular.
 :step: Digite A e B.
 :example: 30 de 120 → 25%. De 80 para 100 → alta de 25%
+:tip: [[Swap A and B]] troca os dois valores sem digitar de novo.
 
 ## unit-price | Preço unitário: qual sai mais barato
 :what: Compara o preço por 100 g (100 mL, uma unidade) de dois produtos.
@@ -668,6 +673,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :step: Abra [[Payments, month by month]] para a tabela.
 :shot: loan | [[Loan]] com um exemplo (30.000.000 a 1% por 35 anos)
 :example: 30.000.000 a 1% por 35 anos (parcelas iguais) → 84.685,71 por mês, juros totais 5.567.998,07
+:tip: Toque em [[!Fixar 35 anos para comparar]] e escolha outro prazo: os dois empréstimos aparecem lado a lado, com a parcela, os juros totais e as diferenças. Você também pode mudar o valor, a taxa ou a forma de pagamento.
 :pro: Salvar a tabela como arquivo CSV é um recurso do QCalc Pro (ver e copiar são grátis).
 :mistake: Digitar 0,01 para 1% dá 0,01%. Digite o número de pontos percentuais.
 
@@ -696,7 +702,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 ### avg-cost | Preço médio
 :what: O preço médio de ações compradas em várias compras, e quantas ações a que preço levam a média a um alvo.
 :step: Abra [[Average cost]] e escolha [[The average of the buys]] ou [[How to reach an average]].
-:step: A média das compras: uma compra por linha, “preço quantidade” (por exemplo 1000 100).
+:step: A média das compras: para cada compra, digite o preço e a quantidade de ações; [[100 shares]] coloca 100. Se forem muitas, digite ou cole em [[Type or paste several at once ▾]], uma por linha, “preço quantidade” (por exemplo 1000 100).
 :step: Para chegar a uma média: digite as ações que você tem, a média delas e o alvo, e depois o preço ou as ações a comprar.
 :example: 100 a 1000 e 200 a 900 → média 933,33 (300 ações, 280.000,00)
 :example: 100 a uma média de 1200 → comprando a 900, 200 ações levam a média a 1000
@@ -759,6 +765,7 @@ As fórmulas:
 :step: Abra [[Times]] e digite o início, o fim e o intervalo.
 :step: Digite o valor da hora para ter o pagamento.
 :example: Das 9:00 às 17:30 com 1:00 de intervalo → 7:30 trabalhadas (7,5 horas)
+:tip: Para o intervalo há também os botões [[!45 min]], [[!60 min]] e [[No break]].
 
 ## convert | Converter unidades e moedas
 :what: Digite um número em qualquer uma das duas linhas; a outra converte. Comprimento, peso, volume, temperatura, consumo de combustível, moedas e mais.
@@ -888,6 +895,7 @@ As fórmulas:
 :step: Uma linha “total” soma as respostas acima dela.
 :shot: notes | [[Calculation notes]] com um exemplo
 :example: aluguel 85000, luz 6200, água 3100 (JPY) → a linha “total” mostra “Total = ¥94.300”
+:tip: Uma expressão longa aparece inteira, em várias linhas. Quando não cabe ao lado do resultado, ele fica embaixo.
 :tip: Um nome pode ter dígitos pequenos, como `x₁` ou `preço₂`: `x₁ = 5` na primeira linha, `2x₁` na segunda → `= 10`
 :pro: A primeira nota é grátis, e também ler um arquivo ou um compartilhamento nela (numa nota vazia, ou no fim dela). Mais notas (também ler como nota nova) e salvar como texto ou CSV são recursos do QCalc Pro.
 :tip: Uma linha que começa com # (mas não # seguido de dígito) ou com // é um comentário (não é calculada). #3, com um dígito logo depois de #, é o resultado da linha 3.
@@ -1193,12 +1201,26 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 
 ## regex | Expressões regulares
 :what: Testa uma expressão regular em cadeias, lê parte por parte, encontra e substitui, e converte em um AFN (Thompson), um AFD (subconjuntos), o menor AFD e de volta.
-:step: Abra [[Regular expressions: test, read and convert]] e escreva a expressão como os programas escrevem: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferências \1 \k<name>, (?> ) e a++. Os sinais do exame | * + ? ( ) ε também são lidos.
+:step: Abra [[Regular expressions]] e escreva a expressão como os programas escrevem: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead e lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferências \1 \k<name>, (?> ) e a++. Os sinais do exame | * + ? ( ) ε também são lidos.
 :step: Escolha “A cadeia inteira” ou “Procurar na cadeia”, e digite as cadeias para testar, uma por linha.
 :step: Cada linha mostra ✓ ou ✗ com suas partes em cores; “Como se lê” explica cada parte.
 :example: Exemplo de trabalho “Número de telefone”: `0\d{1,4}-\d{1,4}-\d{4}` combina com 03-1234-5678, 090-1234-5678 e 0120-12-3456, não com 03-1234-567 nem com 3-1234-5678 (3 de 5 linhas).
 :tip: Lookarounds, retrorreferências e (?> ) são testados pelo RegExp do navegador (interrompido após 2 segundos); eles não têm autômato finito, e o diagrama diz por que não é desenhado. A mesma expressão é escrita para JavaScript, Python, Java e grep (grep -P quando precisa de lookarounds). Um toque numa linha a executa no autômato.
 :mistake: O que não é suportado é avisado (“… não é suportado”); nunca é lido com outro significado. Um espaço é um caractere a combinar.
+
+### regex-build | Montar uma expressão regular sem conhecer os sinais
+:what: Dê exemplos do que você quer encontrar e responda a algumas perguntas: o QCalc cria a expressão regular, com uma frase que diz o que ela significa, um diagrama, o significado de cada parte e o código para o seu programa.
+:step: Abra [[Regular expressions]] e escolha [[Build]] (em [[Type (write)]], você mesmo escreve a expressão).
+:step: Em [[Give an example]], digite o que você quer encontrar, do jeito que é, e toque em [[Enter this]]. Com mais exemplos, as caixas se ampliam até que todos correspondam. Você também pode começar com [[Answer one by one]] (escolhe as partes em ordem) ou [[Choose a sample]] (código postal, data…).
+:step: Quando o QCalc perguntar se outro texto também pode corresponder, responda [[Yes]] ou [[No, it must not]]. Com [[No, it must not]], você escolhe como a expressão deve mudar.
+:step: Toque numa caixa colorida para mudá-la com perguntas: o que vai dentro, quantos, se pode faltar. [[Undo]] volta atrás.
+:step: Em [[Add a condition]] você indica o que deve ou não pode estar logo antes ou depois, o que o texto deve conter, o que se repete e mais.
+:step: Escolha [[All of it has this form]] para verificar um texto inteiro ou [[Look for it in a text]] para procurar dentro de um texto. [[Copy]] copia a expressão; para um programa, escolha a linguagem e toque em [[Copy the code]].
+:example: Digite AB-0123: as caixas são “2 letras maiúsculas”, sempre “-” e “4 dígitos”, e a expressão é `[A-Z]{2}-\d{4}`. Na pergunta “É isto?”, escolha [[Product code]]. Adicione o exemplo ABC-0123: a primeira caixa vira “de 2 a 3 letras maiúsculas” e a expressão, `[A-Z]{2,3}-\d{4}`.
+:tip: Em [[Work on the parts one by one]] cabem muitos exemplos que devem ou não devem corresponder, todos verificados na hora. Ali também aparecem exemplos em que é fácil errar, como o texto mais curto ou um número logo acima da faixa.
+:tip: [[Keep this with a name]] guarda o que você montou; depois você pode adicionar isso a outra forma ou comparar as duas. Uma expressão digitada vira caixas quando você escolhe [[Build]].
+:mistake: O modelo “Data” verifica só as faixas do mês e do dia, por isso 30 de fevereiro também corresponde. Para deixar de fora datas que não existem, escolha [[Only dates that exist]] em [[Add a condition]].
+:mistake: O modelo “Endereço de e-mail” verifica só a forma, não se o e-mail chega.
 
 ## machines | Máquinas sequenciais (Mealy, Moore)
 :what: Máquinas com saída: Mealy (a saída em cada seta, entrada/saída) e Moore (a saída em cada estado), com a tabela de estados, as saídas de uma cadeia de entrada e código.
@@ -1370,7 +1392,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :what: Um desenho DXF ou SVG com suas linhas, círculos, arcos, polilinhas, splines, textos, cotas e blocos.
 :step: Mova o desenho com um dedo, faça pinça para ampliar e toque duas vezes (ou em [[See all]]) para ver tudo.
 :step: Os botões de [[Layers]] desligam e ligam cada camada.
-:step: As unidades vêm do arquivo ($INSUNITS de um DXF, o tamanho de um SVG); quando o arquivo não tem, presume-se mm e outras unidades podem ser escolhidas.
+:step: As unidades vêm do arquivo ($INSUNITS de um DXF, o tamanho de um SVG); quando o arquivo não tem, presume-se mm e outras unidades podem ser escolhidas. Se você escolher outra unidade, os números do arquivo são lidos nessa unidade. Nada é convertido: 76 mm viram 76 ft.
 :example: A placa de exemplo (DXF) está em mm, com 4 camadas, um bloco repetido 2 × 2, um canto arredondado e um texto com ⌀.
 
 ## cad-3d | Modelos em 3D: girar e cortar

@@ -214,11 +214,11 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
   'qalc.wordslang': k('text', null), // (the language whose words are in the texts kept as typed, LG-1. In no part of the reset: it is about the notes, which a reset of the settings keeps while the language goes back to that of the phone, LG-2)
   'qalc.langsys': k('text', 'settings', { file: false }), // (the language of the system, set by the app: reset, not in the file)
-  'qalc.conv.recent': k('data', 'settings'), 'qalc.units.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+  'qalc.conv.recent': k('data', 'settings'), 'qalc.units.recent': k('data', 'settings'), 'qalc.units.typed': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
   'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
   'qalc.tbopen': k('flag', 'settings'), 'qalc.keymode': k('text', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
   // (2.2.2) the keys for a formula typed on a panel: the calculator's or the phone's keyboard, and the page of them shown last
-  'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'), 'qalc.fieldwords': k('text', 'settings'), 'qalc.fieldnum': k('text', 'settings'),
+  'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'), 'qalc.fieldwords': k('text', 'settings'), 'qalc.fieldnum': k('text', 'settings'), 'qalc.boxkeys': k('data', 'settings'),
   'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
   'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
   'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),

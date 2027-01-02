@@ -99,6 +99,7 @@ test('readAmount: every digit, the words read exactly', () => {
   assert.deepEqual(readAmount('12345678901234567', DOT), { kind: 'num', dec: '12345678901234567' });
   assert.deepEqual(readAmount('3割', DOT), { kind: 'num', dec: '30' });
   assert.deepEqual(readAmount('3.33割', DOT), { kind: 'num', dec: '33.3' });
+  assert.deepEqual(readAmount('3割5分', DOT), { kind: 'num', dec: '35' }); // (2.6.0)
   assert.deepEqual(readAmount('1億2345万6789.01', DOT), { kind: 'num', dec: '123456789.01' });
   assert.deepEqual(readAmount('１２３４', DOT), { kind: 'num', dec: '1234' });
   assert.deepEqual(readAmount('−0', DOT), { kind: 'num', dec: '0' });

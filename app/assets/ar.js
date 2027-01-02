@@ -213,7 +213,7 @@
     }
     const v = validLast(ev);
     if (!v) { if (S.ui) { S.ui.msg.textContent = T('t.the-values-could-not-be-read.33c86a', 'The values could not be read.', '値を読み取れませんでした。'); S.ui.msg.hidden = false; } return; }
-    d.last = v;
+    d.last = v; S.now = true; // (measured since the tool was opened)
     d.mode = v.mode;
     save();
     if (S.ui) { S.ui.msg.hidden = true; drawMode(); drawResult(); requestAnimationFrame(() => { if (S.ui.res.scrollIntoView) S.ui.res.scrollIntoView({ block: 'nearest' }); }); }
@@ -252,7 +252,8 @@
     res.hidden = !d.last;
     if (!d.last) return;
     const v = d.last, rows = values(v), name = modeLabel(v.mode);
-    res.append(el('div', { class: 'ar-rtitle', text: TF('t.measured-with-ar.32a722', 'Measured with AR: {0}', 'AR で測った値：{0}', name) }));
+    res.append(el('div', { class: 'ar-rtitle', text: S.now && v.mode === d.mode ? TF('t.measured-with-ar.32a722', 'Measured with AR: {0}', 'AR で測った値：{0}', name)
+      : TF('t.measured-earlier-with-ar.a144c1', 'Measured earlier with AR: {0}', '前に AR で測った値：{0}', name) })); // ((2.6.0, SCREENS 02) the distance of before stood under "Box" as if it were its answer)
     for (const r of rows) {
       const b = A.tapButton({ class: 'geo-row ar-row' }, () => {
         if (r.expr) A.resultSheet({ title: r.what, expr: r.expr, shown: r.text, copy: r.copy, value: { asShown: 'measured: the digits shown are the ones the camera gives' }, note: 'AR: ' + r.what });
@@ -269,7 +270,7 @@
       sel.value = mat.k;
       if (sel.value !== mat.k) { mat.k = 'wood'; sel.value = 'wood'; }
       QC.ui.wholeChoice(sel); // (UL-02)
-      const own = el('input', { class: 'ar-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
+      const own = el('input', { class: 'ar-own', 'data-bk': 'pos', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });
       res.append(el('div', { class: 'ar-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
@@ -287,7 +288,7 @@
     // ((2.0.0, the owner's choice of 12-07 23:58) the floor and the box are QCalc Pro: their chips say so to who has no Pro (the sheet of Pro
     // comes with Start measuring)
     const proM = (m) => ((m === 'area' || m === 'box') && A.proMark ? A.proMark('ar_work') : '');
-    for (const m of MODES) modes.append(A.tapButton({ class: 'chip ar-mode', role: 'radio', 'aria-checked': 'false', 'data-m': m, text: modeLabel(m) + proM(m) }, () => { d.mode = m; save(); drawMode(); }));
+    for (const m of MODES) modes.append(A.tapButton({ class: 'chip ar-mode', role: 'radio', 'aria-checked': 'false', 'data-m': m, text: modeLabel(m) + proM(m) }, () => { d.mode = m; save(); drawMode(); drawResult(); }));
     const units = el('div', { class: 'ar-units', role: 'radiogroup', 'aria-label': TC('CAD', 't.units.127482', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 't.units.127482', 'Units', '単位') }));
     for (const [u, label] of [['metric', T('t.metric-m-cm.f4f4b7', 'Metric (m, cm)', 'メートル法（m・cm）')], ['imperial', T('t.imperial-ft-in.d926ee', 'Imperial (ft, in)', 'ヤード・ポンド法（ft・in）')]])
       units.append(A.tapButton({ class: 'chip ar-unit', role: 'radio', 'aria-checked': 'false', 'data-u': u, text: label }, () => { d.units = u; save(); drawMode(); drawResult(); }));
@@ -322,7 +323,7 @@
         // ((2.2.1, M4-5) another number format: the density typed is read again from what is kept
         A.store.onFormat('qalc.ar', () => null, () => { D = null; build(pp); });
       });
-      S.p = p;
+      S.p = p; S.now = false; drawResult();
       S.polls = 0;
       check();
       return p;

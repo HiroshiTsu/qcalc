@@ -331,7 +331,7 @@
   const DATA0 = '5 3 8 1 9 2 7 4 6';
   const MODES = () => [
     { k: 'sort', label: T('t.sorting.378e9e', 'Sorting', '整列（ソート）'),
-      fields: [['a', T('t.numbers.7e5382', 'Numbers', '数'), DATA0, { ph: '5 3 8 1 9 2' }], ['alg', T('t.algorithm.02f024', 'Algorithm', '方法'), 'bubble', { pick: SORTS() }]],
+      fields: [['a', T('t.numbers.7e5382', 'Numbers', '数'), DATA0, { ph: '5 3 8 1 9 2', keys: 'list' }], ['alg', T('t.algorithm.02f024', 'Algorithm', '方法'), 'bubble', { pick: SORTS() }]],
       ex: [[T('t.9-numbers.3cab63', '9 numbers', '9 個'), { a: DATA0 }], [T('t.already-sorted.85dec1', 'Already sorted', '整列済み'), { a: '1 2 3 4 5 6 7 8' }], [T('t.reversed.307404', 'Reversed', '逆順'), { a: '8 7 6 5 4 3 2 1' }], [T('t.with-equal-values.042923', 'With equal values', '同じ値あり'), { a: '4 2 4 1 3 2' }]],
       hint: T('t.step-through-the-sort-orange.447849', 'Step through the sort (orange: compared, red: swapped or written, green: in its place). The table compares the seven methods on the same numbers: comparisons and swaps (for merge sort: the writes). Bubble, selection, insertion: O(n²); Shell about O(n^1.3); quick O(n log n) on average (O(n²) at worst); merge and heap: O(n log n).',
         '整列を 1 手ずつ見られます（橙：比較、赤：交換・書き込み、緑：位置が決まった）。表は同じ数で 7 つの方法の比較回数と交換回数（マージソートは書き込み回数）を比べます。バブル・選択・挿入は O(n²)、シェルは約 O(n^1.3)、クイックは平均 O(n log n)（最悪 O(n²)）、マージとヒープは O(n log n)。'),
@@ -349,7 +349,7 @@
           answer: SORTS().find((x) => x[0] === v.alg)[1] + ': ' + clipT(r.a.join(' '), 200) + ' (' + r.cmp + '/' + r.swp + ')', copy: r.a.join(' '), table: { head: [T('t.method.883069', 'Method', '方法'), T('t.comparisons.e46ee0', 'Comparisons', '比較'), T('t.swaps-writes.157d6a', 'Swaps / writes', '交換・書き込み')], rows: all.map((x) => x.cells), title: v.a } };
       } },
     { k: 'search', label: T('t.searching.98cc36', 'Searching', '探索'),
-      fields: [['a', T('t.numbers.7e5382', 'Numbers', '数'), '3 8 12 19 23 31 42 56 67 78', { ph: '3 8 12 19 23' }], ['x', T('t.key-to-find.da3ac1', 'Key to find', '探す値'), '42', { mode: 'decimal' }], ['m', T('t.method.883069', 'Method', '方法'), 'bin', { pick: [['bin', TC('search', 't.binary.66639f', 'Binary', '2 分探索')], ['lin', T('t.linear.af502f', 'Linear', '線形探索')]] }]],
+      fields: [['a', T('t.numbers.7e5382', 'Numbers', '数'), '3 8 12 19 23 31 42 56 67 78', { ph: '3 8 12 19 23', keys: 'list' }], ['x', T('t.key-to-find.da3ac1', 'Key to find', '探す値'), '42', { mode: 'decimal', keys: 'dec' }], ['m', T('t.method.883069', 'Method', '方法'), 'bin', { pick: [['bin', TC('search', 't.binary.66639f', 'Binary', '2 分探索')], ['lin', T('t.linear.af502f', 'Linear', '線形探索')]] }]],
       ex: [[T('t.found.bbba84', 'Found', '見つかる'), { a: '3 8 12 19 23 31 42 56 67 78', x: '42' }], [T('t.not-there.db50d7', 'Not there', 'ない'), { a: '3 8 12 19 23 31 42 56 67 78', x: '40' }], [T('t.1000-numbers.6ad010', '1000 numbers', '1000 個'), { a: '__1000', x: '777' }]],
       hint: T('t.linear-search-looks-at-each.e024ad', 'Linear search looks at each in turn (n/2 on average, n at worst). Binary search needs the numbers in order: it looks at the middle and keeps the half that can hold the key (at most ⌊log₂ n⌋ + 1 looks).', '線形探索は順に 1 つずつ調べます（平均 n/2 回、最悪 n 回）。2 分探索は整列済みの数で、真ん中を見て、キーがありうる半分を残します（最大 ⌊log₂ n⌋ + 1 回）。'),
       input: (v) => v.x + ' in ' + clipT(v.a, 40),
@@ -372,7 +372,7 @@
           blocks: [table(v.m === 'bin' ? ['#', TC('values', 't.range.a16c5b', 'Range', '範囲'), T('t.middle.ced028', 'Middle', '中央'), T('t.compare.8d105c', 'Compare', '比較')] : ['#', T('t.place.c32a01', 'Place', '位置'), T('t.value.8dce17', 'Value', '値'), T('t.compare.8d105c', 'Compare', '比較')], rows)], answer: fmtN(x) + ': ' + (at >= 0 ? '#' + (at + 1) : '—') + ' (' + looks + ')' };
       } },
     { k: 'hash', label: T('t.hashing.53e49a', 'Hashing', 'ハッシュ'),
-      fields: [['k', TC('data', 't.keys.e5651c', 'Keys', 'キー'), '34 19 52 23 41 15 27', { ph: '34 19 52' }], ['m', T('t.table-size-m.a8e45f', 'Table size m', '表の大きさ m'), '11', { mode: 'numeric' }], ['w', T('t.on-a-collision.dea967', 'On a collision', '衝突したとき'), 'open', { pick: [['open', T('t.open-addressing-next-place.5954a2', 'Open addressing (next place)', 'オープンアドレス（次の場所）')], ['chain', T('t.chaining-a-list.b684fa', 'Chaining (a list)', 'チェイン法（リスト）')]] }]],
+      fields: [['k', TC('data', 't.keys.e5651c', 'Keys', 'キー'), '34 19 52 23 41 15 27', { ph: '34 19 52', keys: 'labels' }], ['m', T('t.table-size-m.a8e45f', 'Table size m', '表の大きさ m'), '11', { mode: 'numeric', keys: 'count' }], ['w', T('t.on-a-collision.dea967', 'On a collision', '衝突したとき'), 'open', { pick: [['open', T('t.open-addressing-next-place.5954a2', 'Open addressing (next place)', 'オープンアドレス（次の場所）')], ['chain', T('t.chaining-a-list.b684fa', 'Chaining (a list)', 'チェイン法（リスト）')]] }]],
       ex: [[T('t.numbers-m-11.3b218f', 'Numbers, m = 11', '数、m = 11'), { k: '34 19 52 23 41 15 27', m: '11' }], [T('t.words.d26d55', 'Words', '単語'), { k: 'apple melon grape peach lemon', m: '7' }], [T('t.many-collisions.30b0a3', 'Many collisions', '衝突が多い'), { k: '10 20 30 40 50', m: '10' }]],
       hint: T('t.h-k-k-mod-m-a-word-the-sum.cc09d2', 'h(k) = k mod m (a word: the sum of its character codes mod m). Open addressing: on a collision the next free place (h + 1, h + 2 … mod m). Chaining: the keys of a place in a list. A prime m spreads the keys better.', 'h(k) = k mod m（単語は文字コードの合計 mod m）。オープンアドレス法：衝突したら次の空き（h + 1、h + 2 … mod m）。チェイン法：同じ場所のキーをリストでつなぐ。m を素数にするとばらつきます。'),
       input: (v) => v.k + ' (m = ' + v.m + ', ' + v.w + ')',
@@ -390,7 +390,7 @@
       } },
     { k: 'ds', label: T('t.stack-queue-list.0d8517', 'Stack, queue, list', 'スタック・キュー・リスト'),
       fields: [['kind', T('t.kind.e00ac2', 'Kind', '種類'), 'stack', { pick: [['stack', T('t.stack-lifo.8ee688', 'Stack (LIFO)', 'スタック（後入れ先出し）')], ['queue', T('t.queue-fifo.d409ee', 'Queue (FIFO)', 'キュー（先入れ先出し）')], ['list', T('t.list.a1fffa', 'List', 'リスト')]] }],
-        ['ops', T('t.operations-one-a-line.1b266b', 'Operations (one per line)', '操作（1 行に 1 つ）'), 'push 3\npush 5\npush 7\npop\npush 2\npop\npop', { multi: true, rows: 5 }]],
+        ['ops', T('t.operations-one-a-line.1b266b', 'Operations (one per line)', '操作（1 行に 1 つ）'), 'push 3\npush 5\npush 7\npop\npush 2\npop\npop', { multi: true, rows: 5, keys: 'ops' }]],
       ex: [[T('t.stack.83e5a0', 'Stack', 'スタック'), { kind: 'stack', ops: 'push 3\npush 5\npush 7\npop\npush 2\npop\npop' }], [T('t.queue.d325fc', 'Queue', 'キュー'), { kind: 'queue', ops: 'enqueue A\nenqueue B\nenqueue C\ndequeue\nenqueue D\ndequeue' }], [T('t.list.a1fffa', 'List', 'リスト'), { kind: 'list', ops: 'append 10\nappend 30\ninsert 2 20\ndelete 1\nappend 40' }]],
       hint: T('t.stack-push-x-pop-the-last-in.442b79', 'Stack: push x, pop (the last in comes out first). Queue: enqueue x, dequeue (the first in comes out first). List: append x, insert i x (before place i), delete i. Also: peek / front.', 'スタック：push x、pop（最後に入れたものが先に出る）。キュー：enqueue x、dequeue（最初に入れたものが先に出る）。リスト：append x、insert i x（i 番目の前）、delete i。peek / front も使えます。'),
       input: (v) => v.kind + ': ' + H.oneLine(v.ops),
@@ -423,7 +423,7 @@
           note: v.kind === 'stack' ? T('t.is-the-bottom-the-top.b8b685', '[ is the bottom, ← the top', '[ が底、← が先頭（top）') : v.kind === 'queue' ? T('t.out-on-the-left-in-on-the.91b1c6', 'Out on the left, in on the right', '左から出て、右から入る') : '', answer: v.kind + ': ' + (a.join(' ') || '∅') + (outs.length ? ' (out ' + outs.join(' ') + ')' : '') };
       } },
     { k: 'bst', label: T('t.binary-search-tree.a88a9c', 'Binary search tree', '2 分探索木'),
-      fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '45 25 70 15 35 60 85 30', { ph: '45 25 70' }], ['f', TC('search', 't.find.df251b', 'Find', '探す'), '30', { mode: 'decimal' }], ['d', T('t.delete.f6fdbe', 'Delete', '削除'), '', { mode: 'decimal' }]],
+      fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '45 25 70 15 35 60 85 30', { ph: '45 25 70', keys: 'list' }], ['f', TC('search', 't.find.df251b', 'Find', '探す'), '30', { mode: 'decimal', keys: 'dec' }], ['d', T('t.delete.f6fdbe', 'Delete', '削除'), '', { mode: 'decimal', keys: 'dec' }]],
       ex: [[T('t.balanced.03342d', 'Balanced', 'つり合い'), { k: '45 25 70 15 35 60 85 30', f: '30', d: '' }], [T('t.in-order-a-list.72912a', 'In order: a list', '整列順：リストに'), { k: '1 2 3 4 5 6', f: '6', d: '' }], [T('t.delete-25.ecb302', 'Delete 25', '25 を削除'), { k: '45 25 70 15 35 60 85 30', f: '', d: '25' }]],
       hint: T('t.smaller-keys-go-left-larger.e2a146', 'Smaller keys go left, larger right. A search follows one path (the height at most). Keys inserted in order make a list (height n). Deleting a key with two children puts the smallest key of its right subtree in its place. The inorder lists the keys sorted.', '小さいキーは左、大きいキーは右へ。探索は 1 本の道をたどります（最大で木の高さ）。整列順に入れるとリストのようになります（高さ n）。子が 2 つのキーを削除すると、右の部分木の最小のキーがその位置に来ます。間順（通りがけ順）でキーが整列して並びます。'),
       input: (v) => v.k,
@@ -443,7 +443,7 @@
           sub: path ? TF('t.height.ada6eb', '(height {0})', '（高さ {0}）', height(root)) : '', blocks: [binTree(root, { mark: new Set(path || []), aria: T('t.binary-search-tree.a88a9c', 'Binary search tree', '2 分探索木') }), table([T('t.order.1d7577', 'Order', '順'), TC('data', 't.keys.e5651c', 'Keys', 'キー')], rows)], answer: 'BST ' + v.k + ': h ' + height(root) };
       } },
     { k: 'heap', label: T('t.heap.977169', 'Heap', 'ヒープ'),
-      fields: [['k', TC('data', 't.keys.e5651c', 'Keys', 'キー'), '42 17 33 58 21 64 70', { ph: '42 17 33' }], ['mx', T('t.kind.e00ac2', 'Kind', '種類'), 'max', { pick: [['max', T('t.max-heap.b967cd', 'Max-heap', '最大ヒープ')], ['min', T('t.min-heap.779f4c', 'Min-heap', '最小ヒープ')]] }], ['w', T('t.built-by.5d150c', 'Built by', '作り方'), 'insert', { pick: [['insert', T('t.inserting-one-by-one.266a39', 'Inserting one by one', '1 つずつ追加')], ['heapify', T('t.from-the-bottom-heapify.e7e5c5', 'From the bottom (heapify)', '下から整える')]] }]],
+      fields: [['k', TC('data', 't.keys.e5651c', 'Keys', 'キー'), '42 17 33 58 21 64 70', { ph: '42 17 33', keys: 'list' }], ['mx', T('t.kind.e00ac2', 'Kind', '種類'), 'max', { pick: [['max', T('t.max-heap.b967cd', 'Max-heap', '最大ヒープ')], ['min', T('t.min-heap.779f4c', 'Min-heap', '最小ヒープ')]] }], ['w', T('t.built-by.5d150c', 'Built by', '作り方'), 'insert', { pick: [['insert', T('t.inserting-one-by-one.266a39', 'Inserting one by one', '1 つずつ追加')], ['heapify', T('t.from-the-bottom-heapify.e7e5c5', 'From the bottom (heapify)', '下から整える')]] }]],
       ex: [['42 17 33 58 21 64 70', { k: '42 17 33 58 21 64 70' }], [T('t.min-heap.779f4c', 'Min-heap', '最小ヒープ'), { k: '42 17 33 58 21 64 70', mx: 'min' }], [T('t.from-the-bottom.6070d1', 'From the bottom', '下から'), { k: '1 2 3 4 5 6 7 8 9 10', w: 'heapify' }]],
       hint: T('t.a-heap-every-parent-is-its.1a0737', 'A heap: every parent is ≥ its children (max-heap; min-heap ≤), kept in an array: the children of place i are 2i and 2i + 1 (from 1). Inserting: at the end, then up while larger than the parent. Heapify: each parent from the last one down to its place (O(n)).', 'ヒープ：どの親も子以上（最大ヒープ。最小ヒープは以下）で、配列に入れます：i 番目の子は 2i 番目と 2i + 1 番目（1 から数えて）。追加：末尾に入れ、親より大きい間は上へ。下から整える：最後の親から順に下へ（O(n)）。'),
       input: (v) => v.k + ' (' + v.mx + ')',
@@ -455,7 +455,7 @@
           blocks: [binTree(heapTree(r.a), { aria: T('t.heap.977169', 'Heap', 'ヒープ') }), table([TC('trace', 't.step.dc416e', 'Step', '手順'), T('t.array.107004', 'Array', '配列'), T('t.moves.c81c94', 'Moves', '移動')], r.steps)], answer: (v.mx === 'max' ? 'max' : 'min') + '-heap: ' + r.a.join(' ') };
       } },
     { k: 'btree', label: T('t.b-tree.b149af', 'B-tree', 'B 木'),
-      fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '10 20 30 40 50 60 70 80 90', { ph: '10 20 30' }], ['m', T('t.order-m-children-at-most.12a3d0', 'Order m (children at most)', '次数 m（子の最大数）'), '3', { pick: [['3', '3'], ['4', '4'], ['5', '5']] }]],
+      fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '10 20 30 40 50 60 70 80 90', { ph: '10 20 30', keys: 'list' }], ['m', T('t.order-m-children-at-most.12a3d0', 'Order m (children at most)', '次数 m（子の最大数）'), '3', { pick: [['3', '3'], ['4', '4'], ['5', '5']] }]],
       ex: [['10 … 90, m = 3', { k: '10 20 30 40 50 60 70 80 90', m: '3' }], [T('t.mixed-order-m-5.f49508', 'Mixed order, m = 5', 'ばらばら、m = 5'), { k: '25 8 41 3 17 30 12 50 6 22 35 1', m: '5' }]],
       hint: T('t.a-node-holds-at-most-m-1.3bb46b', 'A node holds at most m − 1 keys in order; a full node splits and its middle key goes up. All the leaves stay at the same depth, so a search takes about log_m n steps (databases and file systems).', '1 つの節にはキーを最大 m − 1 個、順に入れます。あふれた節は分割し、真ん中のキーを上へ送ります。葉はいつも同じ深さなので、探索は約 log_m n 回です（データベースやファイルシステム）。'),
       input: (v) => v.k + ' (m = ' + v.m + ')',
@@ -469,7 +469,7 @@
         return { ans: TF('t.height.90f2a1', 'Height {0}', '高さ {0}', d), sub: TF('t.keys-order.50ca02', '({0} keys, order {1})', '（キー {0} 個、次数 {1}）', has, m), steps: log, blocks: [btDraw(root)], answer: 'B-tree m = ' + m + ': ' + has + ' keys, height ' + d };
       } },
     { k: 'rec', label: T('t.recursion.8f1975', 'Recursion', '再帰'),
-      fields: [['f', T('t.recursion.8f1975', 'Recursion', '再帰'), 'hanoi', { pick: [['hanoi', T('t.tower-of-hanoi.ee1fd4', 'Tower of Hanoi', 'ハノイの塔')], ['fib', T('t.fibonacci-the-calls.c57a94', 'Fibonacci (the calls)', 'フィボナッチ（呼び出し）')], ['fact', T('t.factorial.8e4e87', 'Factorial', '階乗')]] }], ['n', 'n', '3', { mode: 'numeric' }]],
+      fields: [['f', T('t.recursion.8f1975', 'Recursion', '再帰'), 'hanoi', { pick: [['hanoi', T('t.tower-of-hanoi.ee1fd4', 'Tower of Hanoi', 'ハノイの塔')], ['fib', T('t.fibonacci-the-calls.c57a94', 'Fibonacci (the calls)', 'フィボナッチ（呼び出し）')], ['fact', T('t.factorial.8e4e87', 'Factorial', '階乗')]] }], ['n', 'n', '3', { mode: 'numeric', keys: 'count' }]],
       ex: [[T('t.hanoi-3.e5d451', 'Hanoi 3', 'ハノイ 3'), { f: 'hanoi', n: '3' }], ['fib(5)', { f: 'fib', n: '5' }], ['5!', { f: 'fact', n: '5' }]],
       hint: T('t.hanoi-move-n-1-discs-out-of.59abcc', 'Hanoi: move n − 1 discs out of the way, the largest, then the n − 1 again: 2ⁿ − 1 moves. fib(n) = fib(n − 1) + fib(n − 2) calls itself again and again (the tree of calls grows like 1.6ⁿ; with a table it is n steps). n! = n × (n − 1)!.', 'ハノイ：n − 1 枚をよけて、一番大きい 1 枚を動かし、また n − 1 枚を動かす：2ⁿ − 1 回。fib(n) = fib(n − 1) + fib(n − 2) は同じ呼び出しを何度も繰り返します（呼び出しの木は約 1.6ⁿ で増え、表を使えば n 回）。n! = n × (n − 1)!。'),
       input: (v) => v.f + ' ' + v.n,
@@ -497,7 +497,7 @@
         return { val: H.valueFor(f), ans: n + '! = ' + clipT(A.groupText(f.toString()), 300), steps: st.concat(['0! = 1']), answer: n + '! = ' + f.toString(), copy: f.toString() };
       } },
     { k: 'big', label: T('t.o-and-time.e88a54', 'O( ) and time', '計算量と時間'),
-      fields: [['n', 'n', '1000', { mode: 'numeric' }], ['s', T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), '1e9', { ph: '1e9' }]],
+      fields: [['n', 'n', '1000', { mode: 'numeric', keys: 'count' }], ['s', T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), '1e9', { ph: '1e9', keys: 'value' }]],
       ex: [['n = 10', { n: '10' }], ['n = 1000', { n: '1000' }], ['n = 10⁶', { n: '1000000' }], ['n = 30', { n: '30' }]],
       hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps per second: roughly what a computer of today does). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
       input: (v) => 'n = ' + v.n,
@@ -529,7 +529,7 @@
           answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
       } },
     { k: 'knap', label: T('t.knapsack-dp.b92046', 'Knapsack (DP)', 'ナップサック（DP）'),
-      fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one per line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],
+      fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one per line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4, keys: 'list' }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric', keys: 'count' }]],
       ex: [[T('t.4-items-7.36a47a', '4 items, capacity 7', '4 品、容量 7'), { it: '3 40\n4 50\n2 15\n5 65', c: '7' }], [T('t.greedy-fails.12db11', 'Greedy fails', '貪欲法では失敗'), { it: '1 1\n5 10\n6 11\n7 12', c: '11' }]],
       hint: T('t.dp-i-c-the-best-value-with.88135d', 'dp[i][c]: the best value with the first i items and capacity c = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ). The table is filled row by row; the items taken are found by going back. (Each item at most once: 0-1 knapsack.)', 'dp[i][c]：最初の i 個の品物・容量 c での最大の価値 = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ)。表を 1 行ずつ埋め、逆にたどって選んだ品物を求めます（各品物は 1 回まで：0-1 ナップサック）。'),
       input: (v) => H.oneLine(v.it) + ' / ' + v.c,
@@ -545,7 +545,7 @@
         return { val: H.valueFor(W.back(r.best)), ans: TF('t.best-value.78f6a1', 'Best value {0}', '最大の価値 {0}', fmtN(W.back(r.best))), sub: TF('t.items-weight.630bd1', '(items {0}, weight {1})', '（品物 {0}、重さ {1}）', r.take.map((i) => '#' + (i + 1)).join(' ') || '—', w), blocks: [table(head, rows)], answer: 'knapsack ' + cap + ': ' + W.back(r.best) + ' (' + r.take.map((i) => i + 1).join(',') + ')' };
       } },
     { k: 'lcs', label: T('t.lcs-dp.5e235d', 'LCS (DP)', 'LCS（DP）'),
-      fields: [['a', 'A', 'TOKYO2026', {}], ['b', 'B', 'KYOTO2025', {}]],
+      fields: [['a', 'A', 'TOKYO2026', { keys: 'latin' }], ['b', 'B', 'KYOTO2025', { keys: 'latin' }]],
       ex: [['TOKYO2026 / KYOTO2025', { a: 'TOKYO2026', b: 'KYOTO2025' }], ['ACGTAC / CAGTTC', { a: 'ACGTAC', b: 'CAGTTC' }], ['ねこがすき / こねこすき', { a: 'ねこがすき', b: 'こねこすき' }]],
       hint: T('t.the-longest-common.dba130', 'The longest common subsequence (not necessarily side by side): dp[i][j] = dp[i−1][j−1] + 1 when the letters are equal, else max(dp[i−1][j], dp[i][j−1]). Going back from the corner gives one LCS (there may be others of the same length).', '最長共通部分列（隣り合っていなくてよい）：文字が同じなら dp[i][j] = dp[i−1][j−1] + 1、違えば max(dp[i−1][j], dp[i][j−1])。右下からさかのぼると LCS が 1 つ得られます（同じ長さの別のものもありえます）。'),
       input: (v) => v.a + ' / ' + v.b,
@@ -559,7 +559,7 @@
         return { ans: r.s ? '“' + r.s + '”' : T('t.none.3c6b18', '(none)', '（なし）'), sub: TF('t.length.22921f', '(length {0})', '（長さ {0}）', r.s.length), blocks, answer: 'LCS(' + v.a + ', ' + v.b + ') = ' + r.s, copy: r.s };
       } },
     { k: 'greedy', label: T('t.greedy.9858db', 'Greedy', '貪欲法'),
-      fields: [['c', T('t.coins.2bef47', 'Coins', '硬貨'), '1 5 10 50 100 500', {}], ['x', T('t.amount.43dc85', 'Amount', '金額'), '863', { mode: 'numeric' }]],
+      fields: [['c', T('t.coins.2bef47', 'Coins', '硬貨'), '1 5 10 50 100 500', { keys: 'list' }], ['x', T('t.amount.43dc85', 'Amount', '金額'), '863', { mode: 'numeric', keys: 'count' }]],
       ex: [[T('t.yen-863.6ac5be', 'Yen: 863', '円：863'), { c: '1 5 10 50 100 500', x: '863' }], [T('t.greedy-fails-1-4-6-8.a0b3f5', 'Greedy fails: 1 4 6, 8', '貪欲法の失敗：1 4 6、8'), { c: '1 4 6', x: '8' }]],
       hint: T('t.greedy-take-the-largest-coin.365150', 'Greedy: take the largest coin that fits, again and again. It is the best for yen and euro coins, but not for every set (1, 4, 6 for 8: greedy 6 + 1 + 1, best 4 + 4). The best is found by dynamic programming.', '貪欲法：入る最大の硬貨を繰り返し使います。円やユーロの硬貨では最適ですが、どの組でもそうとは限りません（1・4・6 で 8：貪欲は 6 + 1 + 1、最適は 4 + 4）。最適は動的計画法で求めます。'),
       input: (v) => v.x + ' (' + v.c + ')',
@@ -576,7 +576,7 @@
         return { ans: rest ? T('t.greedy.9858db', 'Greedy', '貪欲法') + ': ' + T('t.cannot-pay.b80ffe', 'cannot pay', '払えない') : TF('t.coins-greedy.894951', '{0} coins (greedy)', '{0} 枚（貪欲法）', g.length), sub: best ? TF('t.best.03d68a', '(best {0})', '（最適 {0}）', best.length) : '', note: !best ? T('t.best-dp.140e57', 'Best (DP)', '最適（DP）') + ': ' + T('t.cannot-pay.b80ffe', 'cannot pay', '払えない') : same ? T('t.greedy-is-the-best-here.20857e', 'Greedy is the best here', 'ここでは貪欲法が最適') : T('t.greedy-is-not-the-best-here.96de53', 'Greedy is not the best here', 'ここでは貪欲法は最適ではありません'), blocks: [table([TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.coins.2bef47', 'Coins', '枚数'), T('t.which.343e80', 'Breakdown', '内訳')], rows)], answer: amt + ': greedy ' + (rest ? '—' : g.length) + ', best ' + (best ? best.length : '—') };
       } },
     { k: 'mst', label: T('t.minimum-spanning-tree.c0342f', 'Minimum spanning tree', '最小全域木'),
-      fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one per line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5 }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
+      fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one per line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5, keys: 'graph' }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
       ex: [[T('t.6-towns.746ea7', '6 towns', '6 つの町'), { g: 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3' }], [T('t.office-network.0cd53f', 'Office network', '事務所の回線'), { g: '本社 - 支店1 12\n本社 - 支店2 9\n支店1 - 支店2 4\n支店2 - 倉庫 7\n支店1 - 倉庫 15' }]],
       hint: T('t.kruskal-the-edges-from-the.7037d5', 'Kruskal: the edges from the lightest; an edge is taken unless it closes a cycle. Prim: from one vertex, always the lightest edge to a new vertex. Both give a tree of the least total weight (the same total). The graph can also be seen in “Graph theory”.', 'クラスカル法：軽い辺から順に、閉路にならなければ採用。プリム法：1 つの頂点から、新しい頂点へ行く一番軽い辺を繰り返し採用。どちらも重みの合計が最小の木になります（合計は同じ）。グラフは「グラフ理論」でも見られます。'),
       input: (v) => H.oneLine(v.g),
@@ -593,7 +593,7 @@
           answer: (v.w === 'prim' ? 'Prim' : 'Kruskal') + ': ' + back(r.total) + ' (' + r.used.map(ed).join(', ') + ')' };
       } },
     { k: 'bf', label: 'Bellman–Ford',
-      fields: [['g', T('t.directed-edges-with-weights.ff0e28', 'Directed edges with weights', '向きと重みのある辺'), 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', { multi: true, rows: 5 }], ['s', TC('place', 't.start.952f37', 'Start', '出発点'), 'S', {}]],
+      fields: [['g', T('t.directed-edges-with-weights.ff0e28', 'Directed edges with weights', '向きと重みのある辺'), 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', { multi: true, rows: 5, keys: 'graph' }], ['s', TC('place', 't.start.952f37', 'Start', '出発点'), 'S', { keys: 'word' }]],
       ex: [[T('t.negative-weights.f010a1', 'Negative weights', '負の重み'), { g: 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', s: 'S' }], [T('t.a-negative-cycle.1a9b4d', 'A negative cycle', '負の閉路'), { g: 'S → A 1\nA → B 2\nB → C -4\nC → A 1\nC → D 3', s: 'S' }]],
       hint: T('t.every-edge-is-relaxed-again.4ff3d1', 'Every edge is relaxed again and again (at most n − 1 rounds): d(v) = min(d(v), d(u) + w). It works with negative weights (Dijkstra does not). If a round still improves a distance after n − 1 rounds, there is a negative cycle and no shortest path.', 'すべての辺を繰り返し緩和します（最大 n − 1 回）：d(v) = min(d(v), d(u) + w)。負の重みでも使えます（ダイクストラ法は使えない）。n − 1 回のあとでもまだ短くなるなら、負の閉路があり最短経路はありません。'),
       input: (v) => H.oneLine(v.g) + ' from ' + v.s,
