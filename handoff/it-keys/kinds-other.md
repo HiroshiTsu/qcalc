@@ -1,5 +1,7 @@
 # IT 以外の欄の、キーの種類の割り当て（D-274、QCalc実装5、2027-01-02）
 
+> 初めに決めた時の表。**実際の名前は app/assets/qc-kinds.js**：value → cval、valueu → cunit、fx・fxy → cfx、eq → ceq、table → cell、日付 → day、rate・width → pos、words はスマホのキーボードだけ。
+
 BEST.md の表の名前を使う。**太字は、表に無いので足したい種類**（理由は下）。欄は作る所（ファイル）ごと。タブや選択を変えた後に出る欄も入れた。
 
 ## 足したい種類
