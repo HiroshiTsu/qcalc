@@ -315,7 +315,7 @@
   function endHistEdit(asNew) {
     if (!histEdit) return false;
     const { keep, steps } = histEdit;
-    histEdit = null;
+    histEdit = null; toast.leave();
     editBand.hidden = true;
     markEditing();
     refreshSteps();
@@ -474,7 +474,7 @@
     const j = late.job;
     if (!j) return;
     late.job = null; j.stop = true;
-    if (Bridge.giacBusy()) Bridge.giacCancel();
+    Bridge.stopGiac();
   },
   // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
   async soon(work, expr, opts, stopped) {
@@ -871,7 +871,7 @@
     if (own) s.msgs = [own].concat(s.msgs || []);
     hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
-    histEdit = null; editBand.hidden = true;
+    histEdit = null; editBand.hidden = true; toast.leave();
     exprEl.value = ''; QC.steps.begin(true); showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
@@ -896,7 +896,7 @@
         // gone (a line deleted meanwhile shows its Undo for its whole time): until then that toast took Stop away for good. ((HV-5)) Stop
         // also stops the engine on the line it is working out, as the stop of = does (the engine is started again): until then that line
         // was waited for, up to the time limit; it keeps its answer with the note, as the lines not reached
-        const stopNow = () => { stop = true; const N = window.QalcNative || window.QalcDev; if (N && N.cancel) N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+        const stopNow = () => { stop = true; Bridge.stop(); };
         const workingText = tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…');
         const working = () => toast(workingText, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stopNow]);
         if (depLines.length > 1) { working(); loopToast = true; }
@@ -1213,6 +1213,7 @@
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
     const was = layer.on, back = was && layer.from.get(was);
+    if (top !== sh && was !== sh) toast.leave(); // (a sheet is a question over the same screen)
     if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
     layer.on = top;
     $('#app').inert = !!top;
@@ -1474,7 +1475,7 @@
 
   // a dialog with one line of text: the text, or null when cancelled
   // (kind: true for a number of digits; a text, the letters of a formula: the calculator's keys, data-fk of qc-keys.js)
-  function promptSheet(title, value, placeholder, okText, kind) {
+  function promptSheet(title, value, placeholder, okText, kind, bk = '') {
     if (sheetResolve) closeSheet(null);
     return new Promise((resolve) => {
       const sh = $('#sheet');
@@ -1482,6 +1483,7 @@
       const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
       if (kind === true) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
       else if (typeof kind === 'string') inp.dataset.fk = kind;
+      inp.dataset.bk = bk || (kind === true ? 'count' : 'words'); // (qc-kinds.js)
       const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
       sh.append(el('div', { class: 'stitle', text: title }), inp,

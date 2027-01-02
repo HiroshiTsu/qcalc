@@ -29,7 +29,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
+toast = Object.assign((...args) => { data.toast = args; }, toast); // (its undo calls toast: the button is args[2])
 sheet = async () => data.choice;
 exprChanged = () => QC.steps.note();
 showPreview = () => {};

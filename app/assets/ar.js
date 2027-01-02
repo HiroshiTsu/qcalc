@@ -270,7 +270,7 @@
       sel.value = mat.k;
       if (sel.value !== mat.k) { mat.k = 'wood'; sel.value = 'wood'; }
       QC.ui.wholeChoice(sel); // (UL-02)
-      const own = el('input', { class: 'ar-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
+      const own = el('input', { class: 'ar-own', 'data-bk': 'pos', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });
       res.append(el('div', { class: 'ar-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),

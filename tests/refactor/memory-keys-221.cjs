@@ -27,7 +27,7 @@ const hook = `
 engineReady = true;
 proGate = () => true;
 const data = {};
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, toast);
 window.qa = { data, Bridge, memOp, exprEl, shown: () => ($('#mem-val') || {}).textContent, memory: () => memory,
   field: (t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); } };`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));

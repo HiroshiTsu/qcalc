@@ -126,8 +126,8 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'bayes', label: T('t.bayes.2c67b1', 'Bayes', 'ベイズ'),
-      fields: [['pa', T('t.p-a-before-prior.1c433a', 'P(A): before (prior)', 'P(A)：事前確率'), '0.01', { ph: '0.01, 1%' }], ['pba', T('t.p-b-a.f119b9', 'P(B | A)', 'P(B | A)'), '0.9', {}], ['pbn', T('t.p-b-not-a.67ae0f', 'P(B | not A)', 'P(B | A でない)'), '0.05', {}],
-        ['na', T('t.a-is.7ea87b', 'A is', 'A は'), T('t.ill.e233f0', 'ill', '病気'), {}], ['nb', T('t.b-is.fb4a22', 'B is', 'B は'), T('t.positive.c4c6c5', 'positive', '陽性'), {}]],
+      fields: [['pa', T('t.p-a-before-prior.1c433a', 'P(A): before (prior)', 'P(A)：事前確率'), '0.01', { ph: '0.01, 1%', keys: 'percent' }], ['pba', T('t.p-b-a.f119b9', 'P(B | A)', 'P(B | A)'), '0.9', { keys: 'percent' }], ['pbn', T('t.p-b-not-a.67ae0f', 'P(B | not A)', 'P(B | A でない)'), '0.05', { keys: 'percent' }],
+        ['na', T('t.a-is.7ea87b', 'A is', 'A は'), T('t.ill.e233f0', 'ill', '病気'), { keys: 'words' }], ['nb', T('t.b-is.fb4a22', 'B is', 'B は'), T('t.positive.c4c6c5', 'positive', '陽性'), { keys: 'words' }]],
       ex: [[T('t.a-test-1-ill.41f2d1', 'A test (1% ill)', '検査（1% が病気）'), { pa: '0.01', pba: '0.9', pbn: '0.05', na: T('t.ill.e233f0', 'ill', '病気'), nb: T('t.positive.c4c6c5', 'positive', '陽性') }], [T('t.spam-filter.523d16', 'Spam filter', '迷惑メール'), { pa: '0.4', pba: '0.7', pbn: '0.02', na: T('t.spam.ded982', 'spam', '迷惑'), nb: T('t.free.7cfd4d', '“free”', '「無料」') }],
         [T('t.faulty-machine.404258', 'Faulty machine', '不良の機械'), { pa: '0.3', pba: '0.04', pbn: '0.01', na: T('t.machine-2.56f188', 'machine 2', '機械 2'), nb: T('t.faulty.a10064', 'faulty', '不良') }]],
       hint: T('t.p-a-b-p-b-a-p-a-p-b-with-p-b.32a2bb', 'P(A | B) = P(B | A)·P(A) ÷ P(B), with P(B) = P(B | A)·P(A) + P(B | not A)·P(not A). The table counts 10,000 cases: an unlikely A stays fairly unlikely after a positive result when false positives are common.', 'P(A | B) = P(B | A)・P(A) ÷ P(B)、P(B) = P(B | A)・P(A) ＋ P(B | A でない)・P(A でない)。表は 10,000 件で数えます：A がまれなら、誤って B になる人が多いので、B でも A の確率はそれほど高くなりません。'),
@@ -149,7 +149,7 @@
           answer: 'P(' + na + '|' + nb + ') = ' + (post ? show(post.v, post.approx) : ''), table: { head: ['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows, title: 'Bayes' } };
       } },
     { k: 'exp', label: T('t.expected-value.7afd56', 'Expected value', '期待値'),
-      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4 }]],
+      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4, keys: 'list' }]],
       ex: [[T('t.a-lottery.222c1a', 'A lottery', 'くじ'), { x: '0 0.5\n100 0.3\n1000 0.15\n10000 0.05' }], [T('t.a-die.3c98d0', 'A die', 'さいころ'), { x: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6' }], [T('t.counts.35ecb6', 'Counts', '回数'), { x: '0 12\n1 25\n2 8\n3 5' }]],
       hint: T('t.e-x-x-p-v-x-x-e-p-e-x-e-x-v.5023c2', 'E[X] = Σ x·p; V[X] = Σ (x − E)²·p = E[X²] − E[X]²; σ = √V. Counts instead of probabilities are divided by their total.', 'E[X] = Σ x・p、V[X] = Σ (x − E)²・p = E[X²] − E[X]²、σ = √V。確率の代わりに回数を書くと、合計で割ります。'),
       input: (v) => H.oneLine(v.x),
@@ -168,7 +168,7 @@
           blocks: [table(['x', 'p', 'x·p'], P.map(([x, p]) => [S(x), S(p), S(x * p)]))], answer: 'E = ' + S(E) + ', V = ' + S(V) };
       } },
     { k: 'markov', label: T('t.markov-chain.316be9', 'Markov chain', 'マルコフ連鎖'),
-      fields: [['P', T('t.transition-matrix-rows-add.aa8c0c', 'Transition matrix (rows add up to 1)', '推移行列（各行の合計 1）'), '0.7 0.2 0.1\n0.3 0.5 0.2\n0.2 0.3 0.5', { multi: true, rows: 3 }], ['v', T('t.start-probabilities.214471', 'Start (probabilities)', '最初（確率）'), '1 0 0', {}], ['n', TC('count', 't.steps.cdde4f', 'Steps', 'ステップ数'), '5', { mode: 'numeric' }], ['names', T('t.names-of-the-states.6631f3', 'Names of the states', '状態の名前'), T('t.sunny-cloudy-rainy.2e2b4e', 'Sunny Cloudy Rainy', '晴 曇 雨'), {}]],
+      fields: [['P', T('t.transition-matrix-rows-add.aa8c0c', 'Transition matrix (rows add up to 1)', '推移行列（各行の合計 1）'), '0.7 0.2 0.1\n0.3 0.5 0.2\n0.2 0.3 0.5', { multi: true, rows: 3, keys: 'list' }], ['v', T('t.start-probabilities.214471', 'Start (probabilities)', '最初（確率）'), '1 0 0', { keys: 'list' }], ['n', TC('count', 't.steps.cdde4f', 'Steps', 'ステップ数'), '5', { mode: 'numeric', keys: 'count' }], ['names', T('t.names-of-the-states.6631f3', 'Names of the states', '状態の名前'), T('t.sunny-cloudy-rainy.2e2b4e', 'Sunny Cloudy Rainy', '晴 曇 雨'), { keys: 'words' }]],
       ex: [[T('t.weather.284af3', 'Weather', '天気'), { P: '0.7 0.2 0.1\n0.3 0.5 0.2\n0.2 0.3 0.5', v: '1 0 0', n: '5', names: T('t.sunny-cloudy-rainy.2e2b4e', 'Sunny Cloudy Rainy', '晴 曇 雨') }], [T('t.brands.ecd053', 'Brands', 'ブランドの乗り換え'), { P: '0.8 0.2\n0.3 0.7', v: '0.5 0.5', n: '10', names: 'A B' }]],
       hint: T('t.the-distribution-after-one.0a2bc8', 'The distribution after one step: (row vector) × P. After n steps: v·Pⁿ. The stationary distribution π (πP = π, Σπ = 1) is where it settles, whatever the start (for a regular chain).', '1 ステップ後の分布は（行ベクトル）× P、n ステップ後は v・Pⁿ。定常分布 π（πP = π、Σπ = 1）は、最初によらず落ち着く先です（正則な連鎖のとき）。'),
       input: (v) => H.oneLine(v.P) + '; v = ' + v.v + '; n = ' + v.n,
@@ -188,8 +188,8 @@
           blocks: [table([TC('trace', 't.step.dc416e', 'Step', 'ステップ')].concat(Array.from({ length: n }, (z, i) => nm(i))), rows)], answer: 'Markov n = ' + steps + ': ' + x.map((y, i) => nm(i) + '=' + S(y, 5)).join(' ') };
       } },
     { k: 'z', label: T('t.z-test-and-power.74ee8b', 'z-test and power', 'z 検定と検出力'),
-      fields: [['m', T('t.sample-mean-x.d26b37', 'Sample mean x̄', '標本平均 x̄'), '52.1', {}], ['mu', T('t.mean-of-the-hypothesis.703e89', 'Mean of the hypothesis μ₀', '仮説の平均 μ₀'), '50', {}], ['s', T('t.known.91faab', 'σ (known)', 'σ（既知）'), '6', {}], ['n', 'n', '36', { mode: 'numeric' }],
-        ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', {}], ['mu1', T('t.a-true-mean-for-the-power.98e932', 'A true mean μ₁ for the power (optional)', '検出力の真の平均 μ₁（なくてもよい）'), '53', {}]],
+      fields: [['m', T('t.sample-mean-x.d26b37', 'Sample mean x̄', '標本平均 x̄'), '52.1', { keys: 'dec' }], ['mu', T('t.mean-of-the-hypothesis.703e89', 'Mean of the hypothesis μ₀', '仮説の平均 μ₀'), '50', { keys: 'dec' }], ['s', T('t.known.91faab', 'σ (known)', 'σ（既知）'), '6', { keys: 'dec' }], ['n', 'n', '36', { mode: 'numeric', keys: 'count' }],
+        ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', { keys: 'percent' }], ['mu1', T('t.a-true-mean-for-the-power.98e932', 'A true mean μ₁ for the power (optional)', '検出力の真の平均 μ₁（なくてもよい）'), '53', { keys: 'dec' }]],
       ex: [[T('t.fill-weight.6867ab', 'Fill weight', '充てん量'), { m: '52.1', mu: '50', s: '6', n: '36', a: '0.05', mu1: '53' }], [T('t.not-significant.a6ec3e', 'Not significant', '有意でない'), { m: '50.8', mu: '50', s: '6', n: '36', a: '0.05', mu1: '' }]],
       hint: T('t.z-x-n-two-sided-p-value-p-z.555105', 'z = (x̄ − μ₀) ÷ (σ/√n); two-sided p-value = P(|Z| ≥ |z|) by the engine. p < α: reject H₀. Type I error: rejecting a true H₀ (probability α); type II error β: keeping a false H₀; the power 1 − β grows with n and with |μ₁ − μ₀|.', 'z = (x̄ − μ₀) ÷ (σ/√n)、両側 p 値 = P(|Z| ≥ |z|)（エンジン）。p < α なら H₀ を棄却。第 1 種の誤り：正しい H₀ を棄却（確率 α）、第 2 種の誤り β：誤った H₀ を採択。検出力 1 − β は n と |μ₁ − μ₀| が大きいほど大きい。'),
       input: (v) => 'x̄=' + v.m + ', μ0=' + v.mu + ', σ=' + v.s + ', n=' + v.n,
@@ -215,8 +215,8 @@
           blocks, answer: 'z = ' + S(z, 5) + ', p = ' + show(p.v, true) + ': ' + (rej ? 'reject' : 'not rejected') };
       } },
     { k: 't', label: T('t.t-test.aa3c17', 't-test', 't 検定'),
-      fields: [['x', T('t.data-or-the-second-group.023c73', 'Data (or the second group below)', 'データ'), '12.1 11.8 12.4 12.6 11.9 12.3 12.7 12.2', { multi: true, rows: 2 }], ['y', T('t.second-group-two-samples.c0def5', 'Second group (two samples, Welch)', '2 つ目のグループ（2 標本、ウェルチ）'), '', { multi: true, rows: 2 }],
-        ['mu', T('t.one-sample.1d94df', 'μ₀ (one sample)', 'μ₀（1 標本）'), '12', {}], ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', {}]],
+      fields: [['x', T('t.data-or-the-second-group.023c73', 'Data (or the second group below)', 'データ'), '12.1 11.8 12.4 12.6 11.9 12.3 12.7 12.2', { multi: true, rows: 2, keys: 'list' }], ['y', T('t.second-group-two-samples.c0def5', 'Second group (two samples, Welch)', '2 つ目のグループ（2 標本、ウェルチ）'), '', { multi: true, rows: 2, keys: 'list' }],
+        ['mu', T('t.one-sample.1d94df', 'μ₀ (one sample)', 'μ₀（1 標本）'), '12', { keys: 'dec' }], ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', { keys: 'percent' }]],
       ex: [[T('t.one-sample.c37b4b', 'One sample', '1 標本'), { x: '12.1 11.8 12.4 12.6 11.9 12.3 12.7 12.2', y: '', mu: '12' }], [T('t.two-groups.94eed0', 'Two groups', '2 グループ'), { x: '68 72 75 70 74 69 73', y: '64 66 70 65 68 63', mu: '' }]],
       hint: T('t.one-sample-t-x-s-n-n-1.55806d', 'One sample: t = (x̄ − μ₀) ÷ (s/√n), n − 1 degrees of freedom. Two samples (Welch, variances not assumed equal): t = (x̄₁ − x̄₂) ÷ √(s₁²/n₁ + s₂²/n₂). The two-sided p-value by the engine (the incomplete beta function).', '1 標本：t = (x̄ − μ₀) ÷ (s/√n)、自由度 n − 1。2 標本（ウェルチ、分散が等しいと仮定しない）：t = (x̄₁ − x̄₂) ÷ √(s₁²/n₁ + s₂²/n₂)。両側 p 値はエンジン（不完全ベータ関数）で計算します。'),
       input: (v) => H.oneLine(v.x) + (String(v.y).trim() ? ' | ' + H.oneLine(v.y) : ' (μ0 = ' + v.mu + ')'),
@@ -243,8 +243,8 @@
         return { ans: rej ? T('t.reject-h.b0f802', 'Reject H₀', 'H₀ を棄却') : T('t.h-is-not-rejected.54c136', 'H₀ is not rejected', 'H₀ は棄却されない'), sub: 't = ' + S(t, 5) + ', p = ' + show(p.v, true), steps, answer: 't = ' + S(t, 5) + ', df ' + S(df, 5) + ', p = ' + show(p.v, true) };
       } },
     { k: 'chi', label: T('t.test.fd088d', 'χ² test', 'χ² 検定'),
-      fields: [['o', T('t.observed-one-row-a-line.4dcb58', 'Observed (one row per line)', '観測度数（1 行に 1 つ）'), '48 35 17', { multi: true, rows: 3 }], ['e', T('t.expected-ratio-fit-empty.69ea98', 'Expected ratio (fit; empty: equal)', '期待の比（適合度。空なら均等）'), '50 30 20', {}],
-        ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', {}]],
+      fields: [['o', T('t.observed-one-row-a-line.4dcb58', 'Observed (one row per line)', '観測度数（1 行に 1 つ）'), '48 35 17', { multi: true, rows: 3, keys: 'list' }], ['e', T('t.expected-ratio-fit-empty.69ea98', 'Expected ratio (fit; empty: equal)', '期待の比（適合度。空なら均等）'), '50 30 20', { keys: 'list' }],
+        ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', { keys: 'percent' }]],
       ex: [[T('t.goodness-of-fit.40b4c9', 'Goodness of fit', '適合度'), { o: '48 35 17', e: '50 30 20' }], [T('t.a-die-equal.e19d6a', 'A die (equal)', 'さいころ（均等）'), { o: '8 12 9 11 6 14', e: '' }], [T('t.independence-2-2.73860b', 'Independence 2×2', '独立性 2×2'), { o: '30 20\n15 35', e: '' }], [T('t.independence-2-3.624300', 'Independence 2×3', '独立性 2×3'), { o: '20 15 25\n30 25 10', e: '' }]],
       hint: T('t.one-row-goodness-of-fit-o-e.7a5ca2', 'One row: goodness of fit, χ² = Σ (O − E)²/E with E from the ratio (k − 1 degrees of freedom). Several rows: a table of independence, E = row total × column total ÷ total, (r − 1)(c − 1) degrees of freedom. The upper p-value by the engine. An expected count under 5 makes the test rough.', '1 行：適合度の検定。χ² = Σ (O − E)²/E、E は比から（自由度 k − 1）。複数行：独立性の検定。E = 行の合計 × 列の合計 ÷ 総数、自由度 (r − 1)(c − 1)。上側 p 値はエンジンで計算します。期待度数が 5 未満だと近似が粗くなります。'),
       input: (v) => H.oneLine(v.o),
@@ -281,7 +281,7 @@
           answer: 'χ² = ' + S(chi, 5) + ', df ' + df + ', p = ' + show(p.v, true) };
       } },
     { k: 'corr', label: T('t.correlation-and-r.655696', 'Correlation and R²', '相関と決定係数'),
-      fields: [['x', 'x', '1 2 3 4 5 6 7 8', {}], ['y', 'y', '2.1 3.9 6.2 7.8 10.1 12.2 13.8 16.1', {}]],
+      fields: [['x', 'x', '1 2 3 4 5 6 7 8', { keys: 'list' }], ['y', 'y', '2.1 3.9 6.2 7.8 10.1 12.2 13.8 16.1', { keys: 'list' }]],
       ex: [[T('t.nearly-a-line.3abab4', 'Nearly a line', 'ほぼ直線'), { x: '1 2 3 4 5 6 7 8', y: '2.1 3.9 6.2 7.8 10.1 12.2 13.8 16.1' }], [T('t.weak.8bfada', 'Weak', '弱い相関'), { x: '1 2 3 4 5 6 7 8', y: '5 3 6 4 7 5 8 4' }], [T('t.negative.c70827', 'Negative', '負の相関'), { x: '10 20 30 40 50', y: '9 7 6 3 1' }]],
       hint: T('t.r-sxy-sxx-syy-from-1-to-1-r.21d4f2', 'r = Sxy ÷ √(Sxx·Syy) from −1 to 1; R² = r² is the share of the variation of y explained by the line y = a + bx. A correlation does not show a cause. The tool Statistics has more (curves, the graph).', 'r = Sxy ÷ √(Sxx・Syy) は −1〜1、R² = r² は直線 y = a + bx で説明できる y のばらつきの割合。相関は因果を示しません。道具「統計」にはさらに曲線やグラフがあります。'),
       input: (v) => 'x: ' + v.x + ' | y: ' + v.y,
@@ -300,7 +300,7 @@
           answer: 'r = ' + S(r, 6) + ', R² = ' + S(r * r, 6) };
       } },
     { k: 'smooth', label: T('t.moving-average-and-smoothing.630c04', 'Moving average and smoothing', '移動平均と指数平滑'),
-      fields: [['x', T('t.series.40c20d', 'Series', '時系列'), '120 132 128 141 150 146 158 165 160 172', {}], ['k', T('t.moving-average-of-k.063462', 'Moving average of k', 'k 期の移動平均'), '3', { mode: 'numeric' }], ['a', T('t.smoothing.d8f92c', 'Smoothing α', '平滑化定数 α'), '0.3', {}]],
+      fields: [['x', T('t.series.40c20d', 'Series', '時系列'), '120 132 128 141 150 146 158 165 160 172', { keys: 'list' }], ['k', T('t.moving-average-of-k.063462', 'Moving average of k', 'k 期の移動平均'), '3', { mode: 'numeric', keys: 'count' }], ['a', T('t.smoothing.d8f92c', 'Smoothing α', '平滑化定数 α'), '0.3', { keys: 'dec' }]],
       ex: [[T('t.sales.d0edfb', 'Sales', '売上'), { x: '120 132 128 141 150 146 158 165 160 172', k: '3', a: '0.3' }], [T('t.noisy.709790', 'Noisy', 'ばらつき大'), { x: '50 62 45 70 48 66 52 75 49 68', k: '4', a: '0.2' }]],
       hint: T('t.moving-average-the-mean-of.d53d25', 'Moving average: the mean of the last k values (it follows late). Exponential smoothing: Fₜ₊₁ = α·xₜ + (1 − α)·Fₜ, starting from the first value; a large α follows quickly, a small α smooths more.', '移動平均：直近 k 個の平均（遅れて追う）。指数平滑法：Fₜ₊₁ = α・xₜ ＋ (1 − α)・Fₜ（最初の値から始める）。α が大きいとすぐ追い、小さいとなめらかになります。'),
       input: (v) => v.x + ' (k = ' + v.k + ', α = ' + v.a + ')',
@@ -318,7 +318,7 @@
           answer: 'forecast ' + S(F[x.length], 5), table: { head: ['t', 'x', 'MA(' + k + ')', 'F(α=' + a + ')'], rows, title: T('t.moving-average-and-smoothing.630c04', 'Moving average and smoothing', '移動平均と指数平滑') } };
       } },
     { k: 'xr', label: T('t.x-r-control-chart.cf3325', 'x̄-R control chart', 'x̄-R 管理図'),
-      fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one per line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5 }]],
+      fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one per line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5, keys: 'list' }]],
       ex: [[T('t.8-subgroups-of-5.6af937', '8 subgroups of 5', '5 個ずつ 8 群'), { x: '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1' }]],
       hint: T('t.each-subgroup-the-mean-x-and.43293e', 'Each subgroup: the mean x̄ and the range R. Center lines: the mean of the x̄ and of the R. Limits: x̄ ± A₂·R̄; R: D₄·R̄ and D₃·R̄ (the constants depend on the size of a subgroup, 2 to 10). A point outside the limits (red) needs a cause to be found.', '各群の平均 x̄ と範囲 R。中心線は x̄ の平均と R の平均。管理限界：x̄ ± A₂・R̄、R は D₄・R̄ と D₃・R̄（係数は群の大きさ 2〜10 で決まる）。限界の外の点（赤）は原因を調べます。'),
       input: (v) => H.oneLine(v.x),
@@ -339,7 +339,7 @@
           answer: 'x̄-R: CL ' + S(xbb, 5) + ', UCL ' + S(ucl, 5) + ', LCL ' + S(lcl, 5) + '; ' + nOut + ' out' };
       } },
     { k: 'oc', label: T('t.oc-curve.fe6755', 'OC curve', 'OC 曲線'),
-      fields: [['n', T('t.sample-size-n.308a39', 'Sample size n', '抜取数 n'), '50', { mode: 'numeric' }], ['c', T('t.acceptance-number-c.409285', 'Acceptance number c', '合格判定個数 c'), '2', { mode: 'numeric' }], ['p', T('t.defect-rates.a16e5a', 'Defect rates (%)', '不良率（%）'), '1 2 4 6 8 10', {}]],
+      fields: [['n', T('t.sample-size-n.308a39', 'Sample size n', '抜取数 n'), '50', { mode: 'numeric', keys: 'count' }], ['c', T('t.acceptance-number-c.409285', 'Acceptance number c', '合格判定個数 c'), '2', { mode: 'numeric', keys: 'count' }], ['p', T('t.defect-rates.a16e5a', 'Defect rates (%)', '不良率（%）'), '1 2 4 6 8 10', { keys: 'list' }]],
       ex: [['n = 50, c = 2', { n: '50', c: '2', p: '1 2 4 6 8 10' }], ['n = 100, c = 2', { n: '100', c: '2', p: '1 2 4 6 8 10' }], ['n = 20, c = 0', { n: '20', c: '0', p: '1 2 5 10 15 20' }]],
       hint: T('t.a-lot-is-accepted-when-the.33255b', 'A lot is accepted when the sample of n has at most c defects: Pa = Σₖ₌₀..c C(n, k)·pᵏ·(1 − p)ⁿ⁻ᵏ (binomial). The OC curve shows how a good lot is accepted and a bad one rejected; a larger n makes it steeper.', 'n 個の抜き取りで不良が c 個以下なら合格：Pa = Σₖ₌₀..c C(n, k)・pᵏ・(1 − p)ⁿ⁻ᵏ（二項分布）。OC 曲線は良いロットが合格し、悪いロットが不合格になる様子を表し、n が大きいほど急になります。'),
       input: (v) => 'n = ' + v.n + ', c = ' + v.c,
@@ -356,7 +356,7 @@
           table: { head: [T('t.defect-rate.96d8e3', 'Defect rate', '不良率'), 'Pa'], rows, title: 'OC n = ' + n + ', c = ' + c } };
       } },
     { k: 'mc', label: T('t.monte-carlo.3085f5', 'Monte Carlo', 'モンテカルロ法'),
-      fields: [['what', T('t.estimate.235223', 'Estimate', '推定するもの'), 'pi', { pick: [['pi', 'π'], ['dice', T('t.two-dice-p-sum-7.29021e', 'Two dice: P(sum = 7)', 'さいころ 2 個：和が 7')], ['bday', T('t.shared-birthday-in-23.890a61', 'Shared birthday in 23', '23 人で誕生日が重なる')]] }], ['n', T('t.trials.3dcdca', 'Trials', '試行回数'), '10000', { mode: 'numeric' }], ['seed', T('t.seed.32fe9f', 'Seed', 'シード'), '1', { mode: 'numeric' }]],
+      fields: [['what', T('t.estimate.235223', 'Estimate', '推定するもの'), 'pi', { pick: [['pi', 'π'], ['dice', T('t.two-dice-p-sum-7.29021e', 'Two dice: P(sum = 7)', 'さいころ 2 個：和が 7')], ['bday', T('t.shared-birthday-in-23.890a61', 'Shared birthday in 23', '23 人で誕生日が重なる')]] }], ['n', T('t.trials.3dcdca', 'Trials', '試行回数'), '10000', { mode: 'numeric', keys: 'count' }], ['seed', T('t.seed.32fe9f', 'Seed', 'シード'), '1', { mode: 'numeric', keys: 'count' }]],
       ex: [['π, 10 000', { what: 'pi', n: '10000' }], ['π, 1 000 000', { what: 'pi', n: '1000000' }], [T('t.dice.7927f1', 'Dice', 'さいころ'), { what: 'dice', n: '60000' }], [T('t.birthdays.9cfef1', 'Birthdays', '誕生日'), { what: 'bday', n: '20000' }]],
       hint: T('t.random-trials-estimate-a.460782', 'Random trials estimate a probability; the error shrinks like 1/√n (100 times the trials: 10 times smaller). π: points in a square, the share inside the quarter circle × 4. The same seed gives the same numbers again.', 'ランダムな試行で確率を推定します。誤差は 1/√n で小さくなります（試行 100 倍で誤差 1/10）。π：正方形の点のうち 1/4 円の中の割合 × 4。同じシードなら同じ乱数になります。'),
       input: (v) => v.what + ', n = ' + v.n,

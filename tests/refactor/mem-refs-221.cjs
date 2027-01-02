@@ -31,7 +31,7 @@ function setup(lines, field) {
   const q = pageVm(root, 'en-US', 'dot', 'en', lines, `
 engineReady = true;
 window.qa = { S, Bridge, exprEl, history, memOp, band: () => { page = 'prog'; progEl = progEl || el('div'); return progPaint(); }, msg: [], keep: (h, raw) => { kept = { h, raw, opts: '' }; } };
-toast = (t) => { window.qa.msg.push(String(t)); };`, {});
+toast = Object.assign((t) => { window.qa.msg.push(String(t)); }, toast);`, {});
   q.sent = [];
   q.Bridge.send = async (cmd, p) => { if (cmd === 'calc') q.sent.push(p.expr); return { ok: true, result: '1', input: '1', approx: false, messages: [] }; };
   q.exprEl.value = field || '';
