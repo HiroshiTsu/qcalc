@@ -104,7 +104,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
   });
   await part('10', 'BK10', 'what is typed in the field of each tool', async () => {
     const part260 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), list = require('./field-typed.json').rows.filter((r) => r.who === 2).map((r) => ({ tool: r.open, mode: r.mode, box: r.box, typed: r.type })).filter((r) => !ONLY || r.tool === ONLY), tools = Array.from(new Set(list.map((r) => r.tool))).filter((t, i) => !part260 || i % Number(part260[2]) === Number(part260[1]) - 1); // part-ok: every part is run
-    const NAMES = new Set(['labels', 'graph', 'call', 'regex', 'states', 'bnf', 'word', 'flags', 'vars', 'span', 'arith', 'turing', 'sets']), bad = [], long = []; let n = 0;
+    const NAMES = new Set(['labels', 'graph', 'call', 'regex', 'states', 'bnf', 'word', 'flags', 'vars', 'span', 'arith', 'turing', 'sets', 'cond']), bad = [], long = []; let n = 0;
     for (const t of tools) {
       const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'ja', locale: 'ja-JP', numfmt: 'dot' }), p = H.page;
       for (const r of list.filter((x) => x.tool === t)) {
@@ -114,6 +114,9 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
         const at = /^\d$/.test(r.box), m = await K.mark(p, ':is(input.it-in, textarea.it-in)' + (at ? '' : '[data-k="' + r.box + '"]'), at ? Number(r.box) : 0);
         if (!m) { bad.push([t, r.mode, r.box, 'no such box']); continue; }
         for (const x of r.typed) {
+          // (read by the tool: it does not say that it cannot be read. Said of the other boxes of the form, a number of rows or an order, is another matter)
+          const no = await p.evaluate(async (x) => { const e = document.querySelector('[data-kb]'), f = e.closest('.it-form') || Array.from(document.querySelectorAll('.panel.open')).pop(); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); for (let i = 0; i < 5; i++) { await new Promise((q) => setTimeout(q, 160)); const t = Array.from(f.querySelectorAll('[role=alert]')).filter((a) => a.offsetParent).map((a) => a.textContent).join(' '); if (!/読めません|読めない|ではありません|のように書いて|の形です/.test(t)) return ''; if (i === 4) return t; } }, x); // text-ok: what the tool says
+          if (no) bad.push([t, r.mode, r.box, x, no.slice(0, 80)]);
           await p.evaluate(() => document.querySelector('[data-kb]').focus()); await sleep(40); n++;
           const k = await p.evaluate(() => { const e = document.querySelector('[data-kb]'), w = document.querySelector('.fieldpad .kbar-sw'); return [window.QC.kinds.own(e), !!w && !!w.offsetParent, (window.QC.kinds.KINDS[e.dataset.bk] || {}).im]; });
           if (!k[0] || k[1] || (k[2] === 'text' && /[^\x00-\x7f→−×≤≥ε]/.test(x))) continue; // (words and names in another language: the phone's keyboard)

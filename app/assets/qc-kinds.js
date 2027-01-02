@@ -73,15 +73,15 @@
     // times: one with its date and its zone; the zone
     stamp: { plain: true, num: true, im: 'email', low: '- ⏎', keys: ': T Z + / . ␣' },
     // names: letters before figures (A 0.5, K1); values of names; the words of an input; one name of a state
-    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F S T v , . / _ −' },
+    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F S T v , . / _ -' },
     flags: { plain: true, abc: true, im: 'email', keys: 'A E I N R W X = 0x 0b _ ,' },
-    vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . / _' },
+    vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E T F = . / _' },
     word: { abc: true, names: true, im: 'email', keys: 'a b c x y z A B S ( ) + -' },
     rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () / %' },
     // the machines and the graphs, one rule or one edge in a line
     states: { abc: true, names: true, im: 'email', keys: 'q a b c s t start accept → , ε : / - # _' },
     mealy: { abc: true, names: true, im: 'email', keys: 'S A B C q start / , → : - # _' },
-    graph: { abc: true, names: true, im: 'text', keys: 'A B C D S T v - → : , . − _' },
+    graph: { abc: true, names: true, im: 'text', keys: 'A B C D S T v - → : , . _' },
     pda: { abc: true, names: true, im: 'email', keys: 'q a b A Z start: accept: ε , → ( )' },
     turing: { abc: true, names: true, im: 'email', keys: 'q a b start: accept: reject: L R S , → _ * # - +' },
     // what a program or a structure of data does
