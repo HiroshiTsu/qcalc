@@ -1309,6 +1309,7 @@
         target = row;
       }
       if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
+      QC.wholeVals(p.body); if (row) QC.fitPin(pin, p.body);
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;

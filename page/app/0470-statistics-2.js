@@ -438,10 +438,13 @@
       let binNow = 0;
       const stepBins = (dir) => { const w = binStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
+      // (D-275: one column of values flows in as many as fit its longest value; only when a box is left, so that none moves under the finger)
+      const widthNow = () => table.style.setProperty('--most', String(Math.min(40, Math.max(0, ...D.rows.map((x) => String(x[0] || '').length)))));
       const cell = (r, c) => {
         const inp = el('input', { 'data-bk': 'cell', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
+        inp.addEventListener('change', widthNow);
         inp.addEventListener('paste', async (e) => { // await-ok(2): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
@@ -474,7 +477,7 @@
       };
       const btn = (text, label, f) => tapButton({ class: 'btn sec-btn', text, 'aria-label': label }, () => { f(); save(); build(); run(); });
       const build = () => {
-        table.textContent = ''; tools.textContent = '';
+        table.textContent = ''; tools.textContent = ''; widthNow();
         table.classList.toggle('sec-2', D.cols === 2);
         if (D.cols === 2) table.append(el('div', { class: 'sec-h', role: 'columnheader', text: 'x' }), el('div', { class: 'sec-h', role: 'columnheader', text: 'y' }));
         else table.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('t.values.b1564f', 'Values', '値') }));
@@ -523,7 +526,7 @@
           return btn;
         };
         const node = el('div', { class: 'geo-row stat-row2' }, el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''),
-          el('span', { class: 'geo-val stat-v2s' }, part(a), el('span', { class: 'stat-v2-sep', 'aria-hidden': 'true', text: '/' }), part(b)));
+          el('span', { class: 'geo-val stat-v2s' + (both.length > 22 ? ' far' : '') }, part(a), el('span', { class: 'stat-v2-sep', 'aria-hidden': 'true', text: '/' }), part(b)));
         box.append(node);
         return node;
       };

@@ -73,7 +73,7 @@
     words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
     wait(stop) {
       const t = $('#toast'), on = t.classList.contains('show'), own = on && t.firstChild && t.firstChild.nodeValue === STOP.words;
-      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); }
+      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop, !!document.querySelector('.panel.open')]); }
     },
     say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
   previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });

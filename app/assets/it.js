@@ -20,7 +20,8 @@
   };
   // ((2.2.0, D-060【１】) the sentence's ID first: the translations are looked up by it (core/tools/i18n-ids.mjs)
   const T = (id, en, ja) => A.tr(id, en, ja), TC = (ctx, id, en, ja) => A.tr(id + ' (' + ctx + ')', en, ja); // (TC: a word of two meanings, by where it is used, NG-620)
-  const TF = (id, en, ja, ...p) => A.trf(id, en, ja, ...p);
+  // (D-275: a value that is an approximation, put after an equals sign: "P(A | ¬B) = ≈ 0.001" stood in the notes; the steps and the answers were tidied already, tidyEq)
+  const TF = (id, en, ja, ...p) => { const t = A.trf(id, en, ja, ...p); return typeof t === 'string' && /[=≈] ≈ /.test(t) ? t.replace(/[=≈] ≈ /g, '≈ ') : t; };
   const el = (...a) => A.el(...a);
   const exam = () => A.sym() === 'exam';
   // ((2.3.2, feature/next-39, TB-1) the line over a negation or a complement was only drawn: a screen reader read B̄·D̄ as "B·D", another

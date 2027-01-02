@@ -112,14 +112,16 @@
 
   // ------------------------------------------------------------ the tree of Bayes drawn
   function bayesTree(pa, pba, pbn, na, nb) {
-    const W = 330, Hh = 190, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart it-btree2', role: 'img', 'aria-label': T('t.probability-tree.728ab7', 'Probability tree', '確率の木') });
+    // (D-275: the last boxes as wide as their words, and the whole tree in sight on a screen of 320 px: their ends were cut off)
+    const fb = (x) => S(x, 4).replace(/^≈ /, ''), last = Math.max(...[pa * pba, (1 - pa) * pbn].map((x) => H.txtW(nb + ' ' + fb(x), 12)), ...[pa * (1 - pba), (1 - pa) * (1 - pbn)].map((x) => H.txtW('¬' + nb + ' ' + fb(x), 12))) + 12, X3 = Math.max(282, 234 + last / 2), W = Math.ceil(Math.max(330, X3 + last / 2 + 2));
+    const Hh = 190, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, style: W <= 400 ? 'max-width:100%;height:auto' : '', class: 'it-chart it-btree2', role: 'img', 'aria-label': T('t.probability-tree.728ab7', 'Probability tree', '確率の木') });
     const node = (x, y, t, cls) => { const w = H.txtW(t, 12) + 12; s.append(svg('rect', { x: x - w / 2, y: y - 11, width: w, height: 22, rx: 6, class: 'it-bt2-n ' + (cls || '') }), svg('text', { x, y: y + 4, 'text-anchor': 'middle', class: 'it-ch-t2' }, t)); };
     const edge = (x1, y1, x2, y2, t) => { s.append(svg('line', { x1, y1, x2, y2, class: 'it-ch-ax' }), svg('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, 'text-anchor': 'middle', class: 'it-ch-t' }, t)); };
-    const f = (x) => S(x, 4).replace(/^≈ /, '');
+    const f = fb;
     edge(30, 95, 110, 45, f(pa)); edge(30, 95, 110, 145, f(1 - pa));
     edge(140, 45, 230, 20, f(pba)); edge(140, 45, 230, 70, f(1 - pba)); edge(140, 145, 230, 120, f(pbn)); edge(140, 145, 230, 170, f(1 - pbn));
     node(22, 95, '●'); node(118, 45, na); node(118, 145, '¬' + na);
-    node(282, 20, nb + ' ' + f(pa * pba), 'hit'); node(282, 70, '¬' + nb + ' ' + f(pa * (1 - pba))); node(282, 120, nb + ' ' + f((1 - pa) * pbn), 'hit2'); node(282, 170, '¬' + nb + ' ' + f((1 - pa) * (1 - pbn)));
+    node(X3, 20, nb + ' ' + f(pa * pba), 'hit'); node(X3, 70, '¬' + nb + ' ' + f(pa * (1 - pba))); node(X3, 120, nb + ' ' + f((1 - pa) * pbn), 'hit2'); node(X3, 170, '¬' + nb + ' ' + f((1 - pa) * (1 - pbn)));
     return el('div', { class: 'it-tw it-scroll' }, s);
   }
 

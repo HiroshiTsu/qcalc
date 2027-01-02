@@ -349,9 +349,9 @@
   function placeToast() {
     const t = $('#toast'), open = document.querySelectorAll('.panel.open > .panel-bar'), b = (open[open.length - 1] || $('.bar')).getBoundingClientRect();
     if (!b.width) return;
-    t.style.right = Math.max(8, innerWidth - b.right + 8) + 'px';
-    t.classList.remove('long'); t.style.left = b.left + 56 + 'px';
-    if (t.offsetHeight > b.height + 12) { t.classList.add('long'); t.style.left = b.left + 8 + 'px'; }
+    const right = Math.max(8, innerWidth - b.right + 8), put = (top, r) => { t.style.top = top; t.style.right = r + 'px'; t.classList.remove('long'); t.style.left = b.left + 56 + 'px'; return t.offsetHeight > b.height + 12; };
+    if (t.classList.contains('beside')) { if (put('', right + 100) || t.querySelector('button').offsetLeft < 90) put(b.bottom + 4 + 'px', right); return; } // (no room beside ⋯ at 320 px: under the bar; it had the button Back under it)
+    if (put('', right)) { t.classList.add('long'); t.style.left = b.left + 8 + 'px'; }
   }
   addEventListener('resize', () => { if ($('#toast').classList.contains('show')) placeToast(); });
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
@@ -361,7 +361,7 @@
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
-    t.classList.toggle('with-action', !!action);
+    t.classList.toggle('with-action', !!action); t.classList.toggle('beside', !!(action && action[2])); // (action[2]: it stays as long as what it tells of, and leaves ⋯ and ? of the tool free, D-275)
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
     placeToast();
     t.classList.add('show'); toastAt = clock.now();

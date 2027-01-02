@@ -686,6 +686,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .pin-ans:active { background: var(--surface-2); }
 .pin-name { flex: 0 0 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
 .pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pin-val.two { white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 .pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
 .panel.has-pin .panel-body { padding-bottom: 80px; }
 .panel-body {
@@ -883,6 +884,8 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   resize: none;
   outline: none;
   font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace;
+  /* (D-275: as high as what is in it: a long function that took two lines left half of the next one in sight) */
+  field-sizing: content; min-height: calc(2lh + 18px); max-height: calc(8lh + 18px);
 }
 .plot-range { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
 .plot-range input {
@@ -1101,6 +1104,8 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 }
 .toast.long { font-size: 13px; padding: 7px 12px; line-height: 1.25; }
 .toast.show { opacity: 1; }
+.toast.beside { margin-right: 0; }
+
 .toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 2px 4px 2px 14px; }
 .toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {
@@ -1539,6 +1544,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .geo-name { flex: 0 1 auto; max-width: 48%; font-size: 14px; font-weight: 600; }
 .geo-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 1px; }
 .geo-name small.warn { color: var(--warn); } /* ((2.1.0, I-05) a prediction outside the observed range) */
+.val-part { display: inline-block; }
 .geo-val { flex: 1 1 0; min-width: 0; text-align: right; font-size: calc(17px * var(--fs)); font-weight: 600; overflow-wrap: anywhere; }
 /* (2.1.0, feature/stats-two-values, I-03) a row of two values of the statistics: each value a button of its own (48 px high at least) */
 .stat-row2 .stat-v2s { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
@@ -1566,6 +1572,9 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 #sheet .stat-read-go:disabled { opacity: 0.5; }
 .stat-v2 small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .stat-v2-sep { color: var(--muted); font-weight: 400; }
+.stat-row2 .stat-v2s.far { flex-direction: column; align-items: stretch; flex: 0 1 auto; margin-left: auto; } /* (two long values: one under the other, as wide as each other, D-275) */
+.stat-v2s.far .stat-v2-sep { display: none; }
+.stat-v2s.far { max-width: 100%; } .stat-v2s.far .stat-v2 { min-width: 0; } .stat-v2 > span { max-width: 100%; overflow-wrap: anywhere; }
 .geo-out.bad .geo-val { color: var(--muted); }
 .geo-graph { width: 100%; margin: 2px 0 6px; }
 .geo-graph[hidden] { display: none; }
@@ -1738,6 +1747,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .rev-k input { width: 5em; }
 .rev-k input[aria-invalid="true"] { border-color: var(--danger, #c62828); }
 .rev-method { white-space: pre-line; }
+.rev-box .btn:has(+ .stl-btn), .rev-box .stl-btn { margin: 4px 8px 4px 0; }
 .rev-box .form-hint.warn:empty { display: none; }
 .rev-box .geo-out:empty { display: none; }
 .rev-box .area-out:empty { display: none; }
@@ -1973,7 +1983,7 @@ html.dual-keys .ptab[hidden] { display: none; }
 /* ------------------------------------------------ history: pinned, notes, search, selection (1.12.0) */
 .h-pinned { border-bottom: 2px solid var(--line); margin-bottom: 4px; }
 .h-pin-t { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 12px 2px; }
-.h-item.starred .h-expr::before { content: "★ "; color: var(--accent); }
+.h-item.starred .h-expr > .wr::before { content: "★ "; color: var(--accent); }
 .h-note { font-size: 13px; color: var(--muted); font-style: italic; padding-bottom: 2px; overflow-wrap: anywhere; }
 .hsearch { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
 .hsearch[hidden] { display: none; }
@@ -2019,6 +2029,7 @@ body.hselect .h-item .h-more { visibility: hidden; }
 .hs-row.sum { font-size: 20px; font-weight: 700; }
 .hs-l { color: var(--muted); font-size: 13px; font-weight: 400; flex: 0 0 auto; }
 .hs-v { min-width: 0; overflow-wrap: anywhere; }
+.hs-total > .hs-v.long { font-size: .84em; } /* (a sum of 20 letters and more: at 320 px its last digits stood alone on the next line, D-275) */
 .hs-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: 0 1 auto; margin-left: auto; }
 .hs-btns .btn { min-height: 48px; }
 /* while choosing lines: the keys and the field make room for the history (the bar covers its bottom) */
@@ -2235,10 +2246,11 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 
 /* the statistics tool (1.12.0, C4): one column of values flows in rows (fewer screens to scroll),
    the prediction and the graph only for two columns */
-.stat-table:not(.sec-2) { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.stat-table:not(.sec-2) { font-size: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(84px, calc(var(--most, 0) * 1ch + 20px))), 1fr)); } /* (--most: the characters of the longest value, D-275) */
 .stat-table:not(.sec-2) .sec-h { grid-column: 1 / -1; }
 .stat-px[hidden], .geo-graph[hidden] { display: none; }
 .stat-table input { min-height: 44px; }
+.stat-table.sec-2 input { padding: 8px 5px; }
 .stat-more > summary { min-height: 48px; display: flex; align-items: center; }
 .tool-out .geo-val.geo-val-text { font-size: 14px; font-weight: 400; color: var(--muted); }
 .stat-more .geo-val { font-size: calc(15px * var(--fs)); }
@@ -2590,6 +2602,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .stat-chart { width: 100%; }
 .stat-chart canvas.st-chart { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; }
 .stat-bwrow .stat-bw { flex: 1 1 0; }
+@supports (field-sizing: content) { .stat-bwrow .stat-bw { flex: 1 1 auto; width: auto; min-width: 4.5em; max-width: 100%; field-sizing: content; } } /* (D-275: 20,000,000,000 whole: the buttons go under it) */
 .stat-bw-btn { flex: 0 0 auto; min-width: 48px; min-height: 44px; padding: 0 10px; }
 .stat-cap { margin: 4px 0; }
 .stat-csv { margin: 6px 0; }
@@ -2677,6 +2690,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .note-tbl .note-col-n { white-space: nowrap; }
 .note-tbl .note-col-f { font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--accent); white-space: nowrap; }
 .note-tbl input { box-sizing: border-box; width: 7.5em; min-width: 6em; min-height: 48px; padding: 6px 8px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: max(16px, calc(15px * var(--fs))); }
+@supports (field-sizing: content) { .note-tbl input { width: auto; min-width: max(7.5em, 100%); max-width: 10em; field-sizing: content; } } /* (D-275: a column as wide as what is in it, up to ten letters: twelve digits were cut at the last one) */
 .note-tbl input:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--surface-2); }
 .note-tbl .note-fx { display: block; width: 100%; min-width: 6.5em; min-height: 48px; padding: 4px 8px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: right; white-space: nowrap; }
 .note-tbl .note-fx.bad { color: var(--danger); font-weight: 400; font-size: calc(12px * var(--fs)); white-space: normal; }

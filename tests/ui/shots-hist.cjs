@@ -1,0 +1,47 @@
+// Pictures of the history, its chosen lines, the worksheet, the statistics, the tables and the 3D graph with long contents (2.6.0, D-275, fix/eyes-hist-260): for the eyes, beside shots.cjs (the tools of IT).
+// Not a test: it judges nothing.   node tests/ui/shots-hist.cjs <address of the page> <folder> [name …]      LANG1=de W=320 H=568 BIG=1 (200 %: as the app makes it, qalc.dev.fontscale; the WebView keeps its text at 100 %) DARK=1
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), { chromium, sleep, counter, open } = require('./lib-invariants.js');
+const BASE = process.argv[2], OUT = process.argv[3], ONLY = process.argv.slice(4), W = Number(process.env.W || 360), HT = Number(process.env.H || 780), LANG = process.env.LANG1 || 'ja';
+if (!/^https?:/.test(BASE || '') || !OUT) { console.error('node tests/ui/shots-hist.cjs <address> <folder> [name …]'); process.exit(2); }
+const COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'].includes(LANG), NAMES = { ja: ['四日市の取引先への前払い金と送料 3 月分', '家賃', '電気代とガス代と水道代の合計'], de: ['Vorauszahlung an den Lieferanten in Düsseldorf', 'Miete', 'Nebenkostenabrechnung Heizung und Wasser'], en: ['Advance payment to the supplier in Manchester', 'Rent', 'Electricity, gas and water for the quarter'] }, N = NAMES[LANG] || NAMES.en;
+const now = Date.now(), row = (n, expr, result, more) => Object.assign({ n, expr, result, input: result, t: now - (30 - n) * 36e5 * 5, base: 10, angle: 'rad', msgs: [] }, more);
+const HIST = [row(1, '123456789012*1.1', '135802467913.2'), row(2, '1/3+1/7+1/11+1/13', '1934/3003 ≈ 0.6440226440226440'), row(3, '(1234567.89+2345678.9)*12-98765.4321/7', '42948852.0954142857', { note: N[0] }), row(4, '123456789012 JPY', '123456789012 JPY', { note: N[2], star: true }), row(5, '98765432109 JPY', '98765432109 JPY'),
+  row(6, 'integrate(x^2*sin(x);0;pi)+sqrt(2)*ln(5)', 'π² − 4 + √2 ln 5 ≈ 8.145666'), row(7, '100 km/h to m/s', '27.77777777777778 m/s'), row(8, '2^200', '1606938044258990275541962092341162602522202993782792835301376'), row(9, '#1*0.08', '10864197433.056'), row(10, '987654321012 USD to JPY', '150123456789012.34 JPY', { msgs: [{ type: 'warning', text: 'It has been 92 days since the exchange rates last were updated.' }] }), row(11, 'x^2-5x+6=0', 'x = 3 or x = 2'), row(12, '[1, 2; 3, 4]*[5, 6; 7, 8]', '[19  22; 43  50]')];
+const memo = [{ id: 1, title: N[0], lines: [N[0] + ' = 123456789012 JPY', N[1] + ' = 85000 JPY', N[2] + ' = 98765.43 JPY', 'sum', 'ans × 12', 'ans / 7', '(1234567.89+2345678.9)*12-98765.4321/7', '100 km/h to m/s', '2^200'] }];
+const SAMPLE = [123456789012.5, 98765432109.25, 111111111111, 135802467913.2, 87654321098.75, 120000000000, 99999999999.99, 105000000000, 143210987654.3, 76543210987.65, 131313131313.1, 101010101010.1, 125125125125.1, 90909090909.09, 117117117117.1, 108108108108.1, 139139139139.1, 82828282828.28, 114114114114.1, 127127127127.1], num = (x) => String(x).replace('.', COMMA ? ',' : '.'), fmt = COMMA ? ',.' : '.,';
+const sheetKey = async (p, k) => { await p.evaluate((k) => document.querySelector('#sheet.open [data-key="' + k + '"]').click(), k); await sleep(700); };
+const more = async (p, i) => { await p.locator('#history .h-more').filter({ visible: true }).nth(i).tap(); await sleep(600); };
+const body = (p, y) => p.evaluate((y) => { const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); b.scrollTop = y < 0 ? b.scrollHeight : y * b.clientHeight; }, y);
+const pages = async (H, shot, name, n) => { for (let i = 0; i < n; i++) { await body(H.page, i * 0.9); await sleep(500); await shot(name + '-' + (i + 1)); } };
+const select = async (p, l) => { await more(p, 0); await sheetKey(p, 'select'); for (const i of l) { await p.evaluate((i) => { const x = document.querySelectorAll('#history .h-item')[i]; x.scrollIntoView({ block: 'center' }); }, i); await sleep(150); await p.locator('#history .h-item').nth(i).tap(); await sleep(250); } await sleep(2500); };
+// name, what the page starts with, what is done (shot: a picture now)
+const LIST = [
+  ['history', {}, async (H, shot) => { await shot('history'); await H.page.evaluate(() => { document.querySelector('#history').scrollTop = 0; }); await sleep(600); await shot('history-top'); }],
+  ['wide', {}, async (H, shot) => { await H.page.locator('#btn-hist').tap(); await sleep(900); await shot('wide'); await H.page.evaluate(() => { document.querySelector('#history').scrollTop = 0; }); await sleep(600); await shot('wide-top'); }],
+  ['line', {}, async (H, shot) => { await more(H.page, 2); await shot('line-menu'); await sheetKey(H.page, 'details'); await sleep(2500); await shot('line-details'); }],
+  ['select', {}, async (H, shot) => { await select(H.page, [3, 4]); await shot('select-2'); await H.page.evaluate(() => window.qalcBack()); await sleep(500); await select(H.page, [1, 6, 8]); await shot('select-units'); }],
+  ['memo', { notes: { memos: memo, cur: 1 } }, async (H, shot) => { await H.tool('memo'); await sleep(5000); await pages(H, shot, 'memo', 3); }],
+  ['memo-table', {}, async (H, shot) => { await H.tool('memo'); await sleep(900); await H.page.locator('.panel.open .seg button').nth(1).tap(); await sleep(1500); await H.page.evaluate((v) => { const i = Array.from(document.querySelectorAll('.panel.open .tool-tbl-wrap input, .panel.open table input')); v.forEach((t, k) => { if (i[k]) { i[k].value = t; i[k].dispatchEvent(new InputEvent('input', { bubbles: true })); i[k].dispatchEvent(new Event('change', { bubbles: true })); } }); }, [N[0], '123456789012', num(1.1), N[2], num(98765432109.25), num(12.75), N[1], '85000', '12']); await sleep(3000); await pages(H, shot, 'memo-table', 2); }],
+  ['stats', { stats: { mode: 'data', cols: 1, rows: SAMPLE.map((x) => [num(x), '']), fmt } }, async (H, shot) => { await H.tool('stats'); await sleep(4000); await pages(H, shot, 'stats', 5); }],
+  ['stats-two', { stats: { mode: 'data', cols: 2, rows: SAMPLE.map((x, i) => [num(x), num((i * 7919 % 1000) * 1234567.25)]), fmt } }, async (H, shot) => { await H.tool('stats'); await sleep(4000); await pages(H, shot, 'stats-two', 5); }],
+  ['stats-dist', { stats: { mode: 'dist', cols: 1, rows: [['1', '']], dist: { k: 'norm', P: { m: '123456789012', s: num(98765432.25) }, at: {} } } }, async (H, shot) => { await H.tool('stats'); await sleep(3000); await pages(H, shot, 'stats-dist', 2); }],
+  ['prob', {}, async (H, shot) => { await H.tool('prob'); await sleep(2500); await pages(H, shot, 'prob', 2); }],
+  ['graph-3d', {}, async (H, shot) => { await H.menu('plot'); await H.page.locator('.panel.open .seg button').nth(1).tap(); await sleep(3500); await pages(H, shot, 'graph-3d', 4); }],
+  ['table', {}, async (H, shot) => { await H.menu('plot'); await sleep(1500); await H.page.evaluate(() => { const t = Array.from(document.querySelectorAll('.panel.open textarea')).find((x) => x.offsetParent); t.value = 'x^3*123456.789-x^2*98765.4321+12345\n1/(x-3)+sqrt(x)'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(3000); await H.page.evaluate(() => { for (const d of document.querySelectorAll('.panel.open details, .panel.open .area-toggle')) { if (!d.offsetParent) continue; if (d.tagName === 'DETAILS') d.open = true; else if (d.getAttribute('aria-expanded') !== 'true') d.click(); } }); await sleep(5000); await pages(H, shot, 'table', 7); }],
+  ['revolution', {}, async (H, shot) => { await H.tool('revolution'); await sleep(5000); await pages(H, shot, 'revolution', 4); }],
+  ['profile', {}, async (H, shot) => { await H.tool('profile'); await sleep(5000); await pages(H, shot, 'profile', 4); }],
+  ['solids', {}, async (H, shot) => { await H.tool('solids'); await sleep(2500); await pages(H, shot, 'solids', 3); }],
+  ['cad', {}, async (H, shot) => { await H.tool('cad'); await sleep(800); await H.page.evaluate(() => document.querySelector('.cad-sample[data-s="part"]').click()); await sleep(5000); await pages(H, shot, 'cad', 3); }]
+];
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true }); const b = await chromium.launch(), C = counter('SH'); let n = 0;
+  for (const [name, store, run] of LIST) {
+    if (ONLY.length && !ONLY.includes(name)) continue;
+    const H = await open(b, BASE, C, { lang: LANG, locale: { ja: 'ja-JP', de: 'de-DE' }[LANG] || 'en-US', tz: 'Asia/Tokyo', w: W, h: HT, dark: !!process.env.DARK, numfmt: COMMA ? 'comma' : 'dot', store: Object.assign({ histno: HIST.length, history: HIST }, process.env.BIG ? { 'dev.fontscale': 2 } : {}, store) }); await sleep(1200);
+    const shot = async (f) => { n++; await H.page.screenshot({ path: path.join(OUT, f + '.png') }); const wide = await H.page.evaluate(() => { const T = Array.from(document.querySelectorAll('.panel.open, #sheet.open, #app')).pop(); return Array.from(T.querySelectorAll('*')).filter((e) => { const r = e.getBoundingClientRect(); return e.offsetParent && r.width && r.height && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('svg') && getComputedStyle(e).position !== 'absolute'; }).slice(0, 3).map((e) => e.tagName + '.' + String(e.className).slice(0, 30)); }); fs.appendFileSync(path.join(OUT, 'index.tsv'), [f, wide.join(' ')].join('\t') + '\n'); };
+    try { await run(H, shot); } catch (e) { console.log(name + ': ' + String(e.message || e).slice(0, 200)); }
+    await H.ctx.close();
+  }
+  await b.close(); console.log(n + ' pictures in ' + OUT + (C.errors.length ? '; page errors: ' + C.errors.slice(0, 3).join(' | ') : ''));
+})();
