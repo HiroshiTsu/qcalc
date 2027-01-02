@@ -11,7 +11,7 @@ const BASE = ARGS.base(8877), ONLY = ARGS.opt('only', ''), OUT = ARGS.opt('out',
 const WAITS = new Set(['regex']), TOOLS = ['ruler', 'prob', 'ml', 'linalg', 'sets', 'logic', 'simplify', 'automata', 'machines', 'pcm', 'graph', 'pert', 'pda', 'turing', 'numrep', 'circuit', 'coding', 'syntax', 'algo', 'sysperf', 'mgmt', 'ntheory', 'prac', 'testd', 'emb', 'gfx', 'regex'];
 // (names and words of the person's own, a program, a pattern: letters are what goes into them)
 const NAMES = new Set(['word', 'labels', 'graph', 'call', 'regex', 'states', 'mealy', 'pda', 'turing', 'code', 'vals', 'flags', 'bnf', 'rel', 'bytes', 'color', 'cond']);
-const SIZES = process.argv.includes('--sizes');
+const SIZES = ARGS.flag('sizes');
 const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
 (async () => {
   if (SIZES) {

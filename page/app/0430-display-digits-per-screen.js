@@ -101,8 +101,7 @@
   }
   let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
-  QC.moneyCode = () => MONEY().cur; // (the keys of a box for a sum: qc-keys.js)
-  QC.today = () => QalcCore.clock.localDay(clock.date());
+  Object.assign(QC, { moneyCode: () => MONEY().cur, today: () => QalcCore.clock.localDay(clock.date()) }); // (the keys of a box for a sum, and for a date: qc-keys.js)
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or
   // 'dec' (n decimals); minDec: at least this many decimals (when the digits are there); zeros: the zeros at
