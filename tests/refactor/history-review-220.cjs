@@ -109,7 +109,7 @@ test('control: K-A uses a parenthesized formula, tool rows excluded',async()=>{
   q.select();q.choose('formula');q.input('2×');await q.selMore();assert.equal(q.exprEl.value,'2×(#1 + #2)');
 });
 test('control: units and money',async()=>{
-  const q=setup([row(1,'1 USD'),row(2,'1 kg')]);q.select();await q.updateSelected();same(q.calls,['((1 USD))','((1 kg))']); // (2.6.0, SCREENS 12: never together; each part by itself, until then nothing was asked)
+  const q=setup([row(1,'1 USD'),row(2,'1 kg')]);q.select();await q.updateSelected();same(q.calls,[]);
   assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
 });
 test('control: 64-bit programmer, symbols and textbook conversion',()=>{
@@ -294,6 +294,8 @@ test('HV-2 a definition whose value lost its digits is not given to the engine',
 });
 test('HV-5 Stop stops the line being worked out too, which keeps its answer with the note', async () => {
   const q = setupHV([...two(), row(3, '#2+1', '4')]); q.edit(q.get()[0]); q.input('4'); q.choose('all');
+  // (2.6.0, ac-stop-260: Stop says so to the bridge, which answers what waits and ends the engine when it is at it, tests/ui/test-acstop260.js; here the engine is a stand-in, so the call itself is counted)
+  q.Bridge.stop = () => { q.data.cancelled = (q.data.cancelled || 0) + 1; };
   q.Bridge.send = async (c) => {
     if (c !== 'calc') return { ok: true };
     q.data.toast[2][1](); return { ok: false, error: 'cancelled' };

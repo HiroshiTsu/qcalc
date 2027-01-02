@@ -15147,7 +15147,7 @@
     const kinds = new Set(list.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
-    const row = (name, rr, cls, put) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el(put ? 'button' : 'div', Object.assign({ class: 'hs-row ' + cls }, put), el('span', { class: 'hs-l', text: name }), v); };
+    const row = (name, rr, cls, put) => { const v = el('span', { class: 'hs-v' }); showResult(v, typeof rr === 'string' ? rr : resultText(rr)); return el(put ? 'button' : 'div', Object.assign({ class: 'hs-row ' + cls }, put), el('span', { class: 'hs-l', text: name }), v); };
     const total = (rr, l) => row(tr('t.sum.fc9ce1', 'Sum', '合計'), rr, 'sum hs-total', { type: 'button', title: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(l) });
     const mean = async (l, j) => j.unc.settle(await Bridge.send('calc', { expr: '(' + j.sum + ') / ' + l.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), j.sum); // shown-only: the average on the bar
     const isMean = (a) => !a.lossFail && /^(?:value|form)$/.test(kindOf(a).kind), avgRow = (a) => row(tr('t.average.15f86c', 'Average', '平均'), a, 'avg');
@@ -15158,7 +15158,9 @@
       canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: kinds || j.text }));
       const parts = selParts(list); if (parts.length < 2 || parts.length > 6) return;
       for (const l of parts) {
-        const k = await selJudge(l), a = k.reason || l.length < 2 ? null : await mean(l, k);
+        // (RED E5: a part of one line is that line's own answer, nothing to ask; and the judgement of a part does not take the place of that of all the lines, which the formula takes)
+        if (l.length < 2) { selInfo.append(el('div', { class: 'hs-part' }, total(displayResult(l[0]), l))); fitSelBar(); continue; }
+        const k = await selJudge(l, true), a = k.reason ? null : await mean(l, k);
         if (!selGen.current(seq)) return;
         if (!k.reason) { selInfo.append(el('div', { class: 'hs-part' }, total(k.r, l), a && isMean(a) ? avgRow(a) : '')); fitSelBar(); }
       }
@@ -15180,7 +15182,7 @@
   // ''). Until then the formula did not look at the bar's answer: 30° and 5, 5 km and 3 kg, refused by the bar, went in as #1 + #2
   const selJudged = { key: '', done: null, state: '' };
   const selKey = (list) => JSON.stringify([engineOpts.shown(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
-  function selJudge(list) {
+  function selJudge(list, part) {
     const key = selKey(list);
     if (selJudged.done && selJudged.key === key) return selJudged.done;
     const vals = list.map((h) => insertText(h)), unc = selUnc(list, vals), sum = vals.map((v) => '(' + v + ')').join(' + ');
@@ -15193,9 +15195,10 @@
     // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: engineOpts.shown(dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum); // shown-only: the sum on the bar
-      // (a line read from a file, or of before 2.0, does not know its unit: asked, or 27.8 m/s of a file beside 2²⁰⁰ was added up; only where an approximate line may have hidden that from the engine)
+      // (a line read from a file, or of before 2.0, does not know its unit: asked, or 27.8 m/s of a file beside 2²⁰⁰ was added up; only where an approximate line may have hidden that from the engine, and the units are not written alike: RED E5)
+      const unitOf = (h) => lastForm(String(h.result || '')).replace(/^[−-]?[\d.\s\u202f]+(?:E[−-]?\d+)?\s*/, ''); // regex-ok: and reply-ok: the unit as it is written after the number of an answer
       const told = new Map(); // cache-ok: work (one judgement)
-      if (came(r) && !r.mismatch && list.some((h) => h.approx)) for (const h of list.filter((h) => !('prec' in h) && !h.units && !h.tool).slice(0, 40)) { const q = await lineDecimal(h), k = kindOf(q), dim = (q && q.units && q.units.dim) || ''; if (k.kind === 'value' && (dim || QalcCore.value.APPROX_DEC.test(k.last))) told.set(h, dim); }
+      if (came(r) && !r.mismatch && list.some((h) => h.approx) && new Set(list.map(unitOf)).size > 1) for (const h of list.filter((h) => !('prec' in h) && !h.units && !h.tool && unitOf(h)).slice(0, 40)) { const q = await lineDecimal(h), k = kindOf(q), dim = (q && q.units && q.units.dim) || ''; if (k.kind === 'value' && (dim || QalcCore.value.APPROX_DEC.test(k.last))) told.set(h, dim); }
       const k = kindOf(r), why = selUnitsWhy(list, r, told), undone = came(r) ? whyNone(r, '') : '';
       const reason = r.lossFail ? 'loss' : k.kind === 'absent' && k.why === 'late' ? 'timeout' : !came(r) ? 'error' : undone ? 'undone' : why ? 'units' : '';
       const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? (k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage(r.error)) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
@@ -15203,7 +15206,7 @@
       if (selJudged.key === key) selJudged.state = j.state; // await-ok: only while the judgement asked is that of these lines' versions (key)
       return j;
     })();
-    selJudged.key = key; selJudged.done = done; selJudged.state = 'processing';
+    if (!part) { selJudged.key = key; selJudged.done = done; selJudged.state = 'processing'; }
     return done;
   }
   // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
@@ -15212,7 +15215,7 @@
     if (!came(r) || r.lossFail || whyNone(r, '')) return '';
     // ((2.6.0, SCREENS 12) the engine says itself that it added units that do not match (r.mismatch), which was not looked at; and with an approximate line among them (2²⁰⁰ with 15 digits) it does not say it, and writes
     // the + inside brackets, where the text below does not look: then the dimensions of the lines, where each was told when it was worked out (a number has none)
-    const dims = new Set(list.map((h) => (told.has(h) ? told.get(h) : h.units && h.units.dim ? h.units.dim : ('prec' in h || h.tool) && QalcCore.value.APPROX_DEC.test(lastForm(String((h.tool ? h.input : h.result) || '')).replace(/[\s\u202f]/g, '')) ? '' : null))); // reply-ok: the lines shown
+    const dims = new Set(list.map((h) => (told.has(h) ? told.get(h) : h.units && h.units.dim ? h.units.dim : QalcCore.value.APPROX_DEC.test(lastForm(String((h.tool ? h.input : h.result) || '')).replace(/[\s\u202f]/g, '')) ? '' : null))); // reply-ok: the lines shown
     dims.delete(null);
     if (r.mismatch || dims.size > 1) return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
     const exact = String(r.result).split(' ≈ ')[0]; // reply-ok: the sum as it is written (5 km + 3 kg)
