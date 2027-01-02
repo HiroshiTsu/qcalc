@@ -4423,9 +4423,9 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 /* the boxes and the questions (it-rxmake.js) */
 .rxm-line { display: block; margin: 10px 0 0; }
 .rxm-lab { display: block; margin: 0 2px 4px; font-size: 14px; }
-.rxm-lr { display: flex; gap: 8px; align-items: stretch; }
-.rxm-lr .it-in { flex: 1 1 0; min-width: 0; min-height: 48px; }
-.rxm-lr .btn { flex: 0 1 auto; min-height: 48px; white-space: normal; }
+.rxm-lr { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; } /* (large letters: the button under its field, which was 100 px wide) */
+.rxm-lr .it-in { flex: 1 1 45%; min-width: 45%; min-height: 48px; }
+.rxm-lr .btn { flex: 0 0 auto; max-width: 100%; min-height: 48px; white-space: normal; }
 .rxm-line > .it-in { min-height: 48px; }
 .rxm-err:empty, .rxm-told:empty { display: none; }
 .rxm-told { margin: 8px 2px 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -4437,7 +4437,7 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 @keyframes rxm-new { from { outline: 4px solid var(--accent); } to { outline: 0 solid transparent; } }
 .rxm-t { font-size: 22px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; max-width: 100%; }
 .rxm-t.made { opacity: .6; font-weight: 400; }
-.rxm-c { font-size: 13px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; max-width: 13em; }
+.rxm-c { font-size: 13px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 11 4 4; max-width: 13em; }
 .rxm-start .rxm-line .rxm-lab { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
 .rxm-start .rxm-lr { flex-wrap: wrap; }
 .rxm-start .rxm-lr .it-in { min-height: 60px; font-size: 20px; flex: 1 1 10em; }
@@ -4466,7 +4466,7 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 .rxm-hits mark { background: var(--pick); color: var(--pick-text); border-radius: 4px; padding: 0 2px; }
 .rxm-cprow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: flex-start; }
 .rxm-cprow > .btn { min-height: 48px; margin: 0; }
-.rxm-nb { white-space: nowrap; }
+.rxm-nb { white-space: nowrap; } .rxm-wd { min-width: min(12ch, 36vw); } /* (a part: on one line when it is short, never in lines of three signs) */
 .it-rxpaste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 2px; font-size: 14px; }
 .it-rxpaste code { font: 15px ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; overflow-wrap: anywhere; min-width: 0; }
 .rxm-keepb { flex: 1 1 auto; min-width: 0; }
@@ -4491,7 +4491,7 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 .rxm-pic [data-p] { cursor: pointer; }
 .rxm-use { margin-top: 10px; }
 .rxb-more > summary { overflow-wrap: anywhere; }
-.rxm-ur { display: flex; gap: 6px; }
+.rxm-ur { display: flex; flex-wrap: wrap; gap: 6px; } .rxm-ur > * { flex: 0 0 auto; max-width: 100%; } /* (a word of a button whole: Rückgän-gig at 200 %) */
 .rxm-ops > .it-ex, .rxm-mk > .it-ex { margin: 10px; }
 .rxm-ops, .rxm-mk, .rxm-deep { width: 100%; }
 .rxm-path { margin-bottom: 8px; }

@@ -9,6 +9,8 @@
 //   RS08 (LEFT L51) "(nothing yet)" in one pair of brackets; the samples of a sign by the language; no two buttons of a list of the same name; the
 //        name to keep by at 200 % in ten languages
 //   RS09 a long text tried: its true count, and what is not tried is said; an expression written over lines (?x) without its spaces
+//   RS10 long expressions in ten languages, 100 % and 200 %: the sentence does not say the start and the end again; a condition is said whole in its box, a group by the name it is kept under; no line of
+//        a label in the diagram begins with a closing quote; a field at least 45 % wide; no word of Undo and "Start anew" broken; a short part on one line
 // Usage: node test-rxscreens260.js <url>
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
@@ -135,6 +137,26 @@ const BASE = ARGS.base(8787), C = counter(), check = C.check, ONLY = (process.en
     await X.type('(?<=¥)\\d+'); await X.find(true); r = await X.attempt('a'.repeat(9000) + '¥120'); if (!r.ok || r.marks.join() !== '120') bad.push(['look-behind, long', r.t.slice(0, 80)]);
     await X.type('(?x) \\d{3}  # area\n - \\d{4}'); const v = await X.p.evaluate(() => [document.querySelector('.panel.open .it-multi').value, document.querySelector('.panel.open .rxb-note').textContent, document.querySelectorAll('.panel.open .rxm-box').length]); if (v[0] !== '\\d{3}-\\d{4}' || !/意味のない物を外しました/.test(v[1]) || v[2] !== 3) bad.push(['(?x)', v]);
     check('RS09', 'a long text tried, and an expression written over lines', !bad.length, bad); await X.close();
+  }
+  if (want('RS10')) {
+    const bad = [], PASS = '^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*_=+-]).{12,64}$', LOG = '^(?<date>\\d{4}-\\d{2}-\\d{2})[T ](?<class>[\\w.$]+)\\s+(?<message>.*)$';
+    for (const lang of (process.env.LANGS || 'ja,en,de,es,fr,id,it,ko,pt-BR,zh-TW').split(',')) for (const big of [false, true]) for (const e of [PASS, LOG]) {
+      const H = await open(br, BASE, C, { w: 360, h: 780, pro: true, lang, big }), p = H.page; await p.evaluate(() => window.QalcLearn.it('regex')); await p.waitForSelector('.panel.open .it-look'); await sleep(250);
+      await p.locator('.panel.open .it-multi').first().fill(e); await sleep(400); await p.locator('.panel.open .it-look').first().click(); await p.waitForSelector('.panel.open .rxm-boxes .rxm-box'); await sleep(600);
+      const r = await p.evaluate(() => {
+        const q = document.querySelector('.panel.open'), all = (s) => [...q.querySelectorAll(s)], t = (x) => x.textContent, R = window.QIT._.rxb, out = [], caps = all('.rxm-boxes .rxm-box .rxm-c').map(t), m = R.read(q.querySelector('.it-multi').value), says = R.sentence(m, false);
+        if (says.includes(caps[0]) || says.includes(caps[caps.length - 1])) out.push(['the ends said again', says.slice(0, 60)]);
+        out.push(...all('.it-rrbox svg text, .it-rrbox svg tspan').filter((x) => !x.children.length && /^[“”»’」』][,、，\s]/.test(t(x).trim()) && !/^“[^”]*”/.test(t(x).trim())).map((x) => ['a quote begins a line', t(x)]));
+        for (const f of all('.rxm-lr .it-in')) if (f.getClientRects().length && f.offsetWidth < f.parentElement.clientWidth * 0.44) out.push(['narrow', f.offsetWidth]);
+        for (const b of all('.rxm-ur .chip')) { const g = document.createRange(); g.selectNodeContents(b); const lines = new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size; if (lines > 1) out.push(['broken', t(b), lines]); }
+        for (const c of all('.it-mean .rr-chip')) if (t(c).length <= 10 && c.getClientRects().length && c.offsetHeight > parseFloat(getComputedStyle(c).lineHeight || 0) * 2 + 8 && !document.documentElement.matches('[lang=x]')) out.push(['the part in lines', t(c), c.offsetHeight]);
+        return { out, caps };
+      });
+      if (e === PASS && new Set(r.caps.slice(1, 4)).size !== 3) r.out.push(['a condition not said', r.caps.slice(1, 4)]);
+      if (e === LOG && !['date', 'class', 'message'].every((n) => r.caps.some((c) => c.includes(n)))) r.out.push(['the names', r.caps]);
+      if (r.out.length) bad.push([lang, big ? '200 %' : '100 %', e === PASS ? 'password' : 'log', r.out.slice(0, 3)]); await H.ctx.close();
+    }
+    check('RS10', 'long expressions, ten languages, 100 % and 200 %', !bad.length, bad.slice(0, 12));
   }
   check('RS--', 'no page errors', !C.errors.length, C.errors);
   await br.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
