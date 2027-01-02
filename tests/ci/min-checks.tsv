@@ -192,6 +192,7 @@ tests/refactor/engine-names.cjs .	54
 tests/refactor/engine-tools.cjs .	32
 tests/refactor/engineform-long.cjs .	18000
 tests/refactor/expr-keys-230.cjs	2
+tests/refactor/fold-why-260.cjs	4
 tests/refactor/failed-not-kept-221.cjs	7
 tests/refactor/form-preview-221.cjs	5
 tests/refactor/formula-signs.cjs	56804

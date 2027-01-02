@@ -499,7 +499,7 @@
           table: { head: [TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.number.b7baa1', 'Number', '数')], rows: [[String(B), ans]].concat(rows), title: T('t.bases.4994cc', 'Bases', '基数変換') } };
       } },
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
-      fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011', keys: 'base' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric', keys: 'count' }]],
+      fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011', keys: 'base', units: '0x 0b' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric', keys: 'count' }]],
       ex: [['−5, 8 bits', { x: '-5', n: '8' }], ['−128, 8 bits', { x: '-128', n: '8' }], ['200, 8 bits', { x: '200', n: '8' }], ['0b10000000', { x: '0b10000000', n: '8' }], ['0b1111', { x: '0b1111', n: '4' }], ['−1, 32 bits', { x: '-1', n: '32' }]],
       hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit inverted; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),
