@@ -4325,7 +4325,7 @@
   async function eng(expr, need) {
     const r = await A.Bridge.send('calc', { expr: window.QalcCore.vars.unitsBeside(expr), opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
     const k = window.QalcCore.answer.kindOf(r); // ((2.2.1, R5) by its kind)
-    if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true }); }
+    if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true, absent: true }); }
     if (k.kind !== 'value') return null;
     const v = k.last.replace(/−/g, '-');
     if (!/^-?\d+(?:\.\d+)?(?:E[-+]?\d+)?$/i.test(v)) return null;

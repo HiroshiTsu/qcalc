@@ -9,11 +9,12 @@
 //   AS12 AC, 8 + 1 =: a new calculation, with no second AC (the textbook input too); AC and + goes on from what stayed
 //   AS10 an engine that the phone ended meanwhile: the names are there   AS11 in the 10 languages, and Esc of a keyboard   AS--  no page errors
 //   AS13 Stop while the lines below an edit are worked out again: they keep their answers, with the note, and the names are there
+//   AS14 a tool that is stopped says that, and not that what was typed is wrong ("Ts: a time (6 min)" of 6 min)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js'), { startLines } = require('./lib-histline.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13').split(','), C = counter('AS');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -30,6 +31,10 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
   // the key on top with this text, pressed as a finger does
   const key = async (H, text) => { const k = H.page.locator('.key').filter({ hasText: new RegExp('^' + text + '$'), visible: true }).last(); await k.click({ timeout: 5000 }); };
   const begin = async (H, e) => { await fill(H, e, 2300); await H.page.locator('#expr').press('Enter'); await sleep(1300); }; // (its preview over first: 1.5 s)
+  // (the engine made slow: what it is asked is held back)
+  const slowed = (H) => H.page.evaluate(() => { const D = window.QalcDev, s = D.send, c = D.cancel, B = window.QalcBridge; window.HELD = []; D.send = (l) => { if (window.HELD && /"cmd":"calc"/.test(l)) window.HELD.push(l); else s.call(D, l); };
+    D.cancel = () => { const l = window.HELD && window.HELD.shift(); if (!l) { c.call(D); return; } setTimeout(() => B.receiveText(JSON.stringify({ id: JSON.parse(l).id, ok: false, code: 'cancelled', error: 'The calculation was stopped' })), 20); };
+    window.GO = () => { const h = window.HELD; window.HELD = null; for (const l of h) s.call(D, l); window.HELD = []; }; });
   const SAID = 'The calculation was stopped';
   await part('1', '= and AC', async () => {
     const H = await page({}); await eq(H, '5'); await begin(H, SLOW); const during = await now(H), t0 = Date.now(); await key(H, 'AC');
@@ -95,10 +100,7 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
   });
   await part('9', 'a tool that says nothing while it works', async () => {
     const H = await page({ settings: { natural: false, auto_rates: false } }); await S.tool(H.page, 'ntheory'); await sleep(4500); // (its lists are read first)
-    // (the engine made slow: what it is asked is held back)
-    await H.page.evaluate(() => { const D = window.QalcDev, s = D.send, c = D.cancel, B = window.QalcBridge; window.HELD = []; D.send = (l) => { if (window.HELD && /"cmd":"calc"/.test(l)) window.HELD.push(l); else s.call(D, l); };
-      D.cancel = () => { const l = window.HELD && window.HELD.shift(); if (!l) { c.call(D); return; } setTimeout(() => B.receiveText(JSON.stringify({ id: JSON.parse(l).id, ok: false, code: 'cancelled', error: 'The calculation was stopped' })), 20); };
-      window.GO = () => { const h = window.HELD; window.HELD = null; for (const l of h) s.call(D, l); window.HELD = []; }; });
+    await slowed(H);
     const f = H.page.locator('.panel.open input[type=text], .panel.open textarea, .panel.open input:not([type])').filter({ visible: true }).first(); await f.fill('123 × 456 + 1'); await sleep(2400);
     const t1 = (await now(H)).toast; await H.page.evaluate(() => window.GO()); await sleep(900); const gone = (await now(H)).toast;
     await f.fill('123 × 456 + 2'); await sleep(2400); const t2 = (await now(H)).toast; await H.page.locator('#toast button').click(); await sleep(400); const said = (await now(H)).toast, held = await H.page.evaluate(() => window.HELD.length), v = await f.inputValue(); await H.ctx.close();
@@ -124,6 +126,12 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     const was = await L.lines(), edited = L.edit(1, '9000'); await until(async () => (await now(L.H)).toast.includes('Working out the lines below again'), 15000); await sleep(1200); const t0 = Date.now(); await L.tap('^Stop$'); await until(async () => !(await now(L.H)).toast.includes('Working out the lines below again'), 15000); const ms = Date.now() - t0, said = (await now(L.H)).toast; await edited;
     const is = await L.lines(), stale = ((await L.H.kept(['history'])).history || []).map((h) => (h.msgs || []).some((m) => m.stale)), k = await L.line('k + 1'); await L.H.ctx.close();
     return [is[0][2] === '9000' && is[2][2] === was[2][2] && is[3][2] === was[3][2] && stale[2] && k === '6' && ms < 5000, { is, stale, k, ms, said }];
+  });
+  await part('14', 'a tool that is stopped says that, not that what was typed is wrong', async () => {
+    const H = await page({ settings: { natural: false, auto_rates: false } }); await S.tool(H.page, 'sysperf'); await sleep(2500); await slowed(H);
+    const f = H.page.locator('.panel.open input').nth(1); await f.fill('7/h'); await sleep(2400); await H.page.locator('#toast button').click(); await sleep(500);
+    const t = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().innerText), v = await f.inputValue(); await H.ctx.close();
+    return [t.includes(SAID) && !/Ts: a time|Not understood/.test(t) && v === '7/h', { v, t: t.replace(/\s+/g, ' ').slice(300, 700) }];
   });
   C.check('AS--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
