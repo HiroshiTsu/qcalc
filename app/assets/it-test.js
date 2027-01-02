@@ -8,6 +8,15 @@
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TC, TF, el, svg, block, table, SetErr, show, showN, numIn, realIn } = H;
   const LG = Q._.logic;
+  // a decision with its conditions as names, or written as in a program ((2.6.0, D-278) x > 5 && y < 3, age >= 18, 0 < x ≤ 10): each comparison is one condition, with its text as its name
+  function decision(src) {
+    const one = '(?:[\\p{L}_][\\p{L}\\p{N}_.]*|[−-]?\\d+(?:[.,]\\d+)?)', sign = '(?:<=|>=|==|!=|[<>≤≥≦≧≠])', said = [];
+    const text = String(src).replace(new RegExp(one + '(?:\\s*' + sign + '\\s*' + one + ')+', 'gu'), (m) => { const t = m.replace(new RegExp('\\s*(' + sign + ')\\s*', 'gu'), ' $1 '); if (said.indexOf(t) < 0) said.push(t); return ' cmp_' + said.indexOf(t) + '_ '; });
+    const name = (n) => { if (!n || typeof n !== 'object') return; if (n.op === 'v') { const k = /^cmp_(\d+)_$/.exec(n.v); if (k && said[k[1]]) n.v = said[k[1]]; } name(n.a); name(n.b); };
+    const tree = LG.logTree(text);
+    name(tree);
+    return tree;
+  }
   Q._.testd = Q._.testd || {};
   const S0 = (x, d) => showN(x, d || 6).replace(/^≈ /, '');
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
@@ -324,7 +333,7 @@
       input: (v) => v.e,
       compute: async (v) => {
         if (!opt(v.e)) return null;
-        const tree = LG.logTree(v.e), vars = LG.logVars(tree), n = vars.length; // in the order written
+        const tree = decision(v.e), vars = LG.logVars(tree), n = vars.length; // in the order written
         if (n < 1 || n > 6) throw SetErr('t.1-to-6-conditions-this-has.1f566d', '1 to 6 conditions (this has {0})', '条件は 1〜6 個です（この式は {0} 個）', n);
         const rows = [];
         for (let m = 0; m < 1 << n; m++) { const env = {}, b = []; vars.forEach((x, k) => { env[x] = m >> (n - 1 - k) & 1; b.push(env[x]); }); rows.push({ m, b, y: LG.logEval(tree, env) }); }

@@ -88,12 +88,12 @@
     ops: { abc: true, im: 'email', keys: 'push pop enqueue dequeue append insert delete peek A B C' },
     call: { abc: true, im: 'email', keys: '() , { } " a b n − .' },
     code: { plain: true, phone: true, abc: true, im: 'text', keys: '← ○ ： : ( ) { } , + − × ÷ ≠ ≦ ≧ < > = [ ] /* //' },
-    bnf: { abc: true, im: 'email', keys: '<> ::= | S a b " ( ) + - * / \'' },
+    bnf: { abc: true, im: 'email', keys: '<> ::= → | S A a b ε " ( ) + - * / \'' },
     regex: { plain: true, abc: true, im: 'email', keys: '\\ [] () | * + ? . ^ $ {} - , \\d \\w \\s a b' },
     // an expression for all x, and where x runs; conditions with words; shapes moved
     pred: { abc: true, im: 'email', keys: 'x y ∀ ∃ () + − × ^ = ≠ < > ≤ ≥ ∧ ∨ ¬ →' },
     within: { plain: true, num: true, im: 'email', low: ', −', keys: '{} .. ∈' },
-    cond: { abc: true, im: 'email', keys: 'A B C D and or not () && || ! _' },
+    cond: { abc: true, im: 'email', keys: 'A B C x y and or not () && || ! > < ≥ ≤ == _' },
     move: { plain: true, num: true, im: 'email', low: '. ⏎', keys: 'T R S H F ␣ − / Rx Ry Rz x y z =' },
     // names in any language with figures or signs: the phone's keyboard first. Words alone
     named: { phone: true, names: true, abc: true, im: 'text', keys: ', : . .. / = → - ≥ ≤ < >' },
@@ -129,7 +129,7 @@
     kmap: { abc: true, im: 'email', keys: 'A B C D \' Ā + Σm() d() ¬ ∧ ∨ ⊕ () ΠM() ・ ,' },
     vars: { abc: true, im: 'email', keys: 'x y z A B C D P Q R S p q ,' }
   };
-  const TYPES = { mod: ' mod ', '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
+  const TYPES = { '==': ' == ', mod: ' mod ', '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
   const TODAY = { ja: '今日', de: 'heute', es: 'hoy', fr: "aujourd'hui", it: 'oggi', id: 'hari␣ini', ko: '오늘', 'pt-BR': 'hoje', 'zh-TW': '今天' }; // (as parseDate of the dates reads them)
   const AFTER = /^(?:円|万|億|千|%|割|分|厘|株|個|개|人|年|月|日|時|時間|半|00|000|[a-zA-Zµμ°²³/·]{1,7})$/;
   const cut = (t) => String(t || '').split(/\s+/).filter(Boolean);

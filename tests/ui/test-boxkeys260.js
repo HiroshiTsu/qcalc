@@ -104,7 +104,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
   });
   await part('10', 'BK10', 'what is typed in the field of each tool', async () => {
     const part260 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), list = require('./field-typed.json').rows.filter((r) => r.who === 2).map((r) => ({ tool: r.open, mode: r.mode, box: r.box, typed: r.type })).filter((r) => !ONLY || r.tool === ONLY), tools = Array.from(new Set(list.map((r) => r.tool))).filter((t, i) => !part260 || i % Number(part260[2]) === Number(part260[1]) - 1); // part-ok: every part is run
-    const NAMES = new Set(['labels', 'graph', 'call', 'regex', 'states', 'bnf', 'word', 'flags', 'vars', 'span', 'arith', 'turing']), bad = [], long = []; let n = 0;
+    const NAMES = new Set(['labels', 'graph', 'call', 'regex', 'states', 'bnf', 'word', 'flags', 'vars', 'span', 'arith', 'turing', 'sets']), bad = [], long = []; let n = 0;
     for (const t of tools) {
       const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'ja', locale: 'ja-JP', numfmt: 'dot' }), p = H.page;
       for (const r of list.filter((x) => x.tool === t)) {
