@@ -14,7 +14,7 @@
   }
   // one button: the same press as a key; the words that are read aloud are those of the page
   function button(o) {
-    const W = io.words(), w = W[o.id] || null, face = o.face || (w && w.face) || '', b = io.el('button', { class: 'offer', type: 'button', 'data-id': o.id, 'aria-label': (w && w.say) || face }, io.el('b', { text: face }), w && w.note ? io.el('small', { text: w.note }) : null);
+    const W = io.words(), w = W[o.id] || null, face = o.face || (w && w.face) || '', b = io.el('button', { class: 'offer', type: 'button', 'data-id': o.id, 'aria-label': (w && w.say) || (/\p{L}/u.test(face) ? '' : io.unitName(face)) || face }, io.el('b', { text: face }), w && w.note ? io.el('small', { text: w.note }) : null);
     b.disabled = !o.on;
     io.press(b, () => { if (b.disabled) return; io.vibrate(); use(o); });
     return b;
