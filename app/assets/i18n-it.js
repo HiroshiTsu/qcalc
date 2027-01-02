@@ -3477,6 +3477,7 @@
     "t.working-out-again-of.0f4317": "Ricalcolo: {0} di {1}",
     "t.put-the-sum-into-the-field.881aa2": "Metti la somma nel campo come formula (#3 + #4 + …): segue le righe quando vengono modificate",
     "t.use-the-sum.5cb1ae": "Usa la somma",
+    "t.the-value-had-in-this-line.244a06": "il valore che {0} aveva in questa riga non è noto (ora dà {1})",
     "t.the-way-back.bbeb87": "Torna al punto di prima",
     "t.show-the-line.fa7f91": "Mostra la riga",
     "t.draft-of.b68944": "Bozza di #{0}: {1}",

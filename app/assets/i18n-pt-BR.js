@@ -3472,6 +3472,7 @@
     "t.working-out-again-of.0f4317": "Recalculando: {0} de {1}",
     "t.put-the-sum-into-the-field.881aa2": "Pôr a soma no campo como fórmula (#3 + #4 + …): acompanha as linhas quando elas são editadas",
     "t.use-the-sum.5cb1ae": "Usar a soma",
+    "t.the-value-had-in-this-line.244a06": "não se sabe o valor que {0} tinha nesta linha (agora dá {1})",
     "t.the-way-back.bbeb87": "Voltar para onde estava",
     "t.show-the-line.fa7f91": "Ver a linha",
     "t.draft-of.b68944": "Rascunho de #{0}: {1}",

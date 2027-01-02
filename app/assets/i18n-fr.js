@@ -3481,6 +3481,7 @@
     "t.working-out-again-of.0f4317": "Recalcul : {0} sur {1}",
     "t.put-the-sum-into-the-field.881aa2": "Mettre la somme dans le champ comme formule (#3 + #4 + …) : elle suit les lignes quand on les modifie",
     "t.use-the-sum.5cb1ae": "Utiliser la somme",
+    "t.the-value-had-in-this-line.244a06": "la valeur de {0} dans cette ligne n’est pas connue (elle donne maintenant {1})",
     "t.the-way-back.bbeb87": "Revenir où vous étiez",
     "t.show-the-line.fa7f91": "Voir la ligne",
     "t.draft-of.b68944": "Brouillon de #{0} : {1}",

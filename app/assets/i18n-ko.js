@@ -3484,6 +3484,7 @@
     "t.working-out-again-of.0f4317": "다시 계산하는 중: {0} / {1}줄",
     "t.put-the-sum-into-the-field.881aa2": "합계를 식으로 입력란에 넣기(#3 + #4 + …. 줄을 고치면 다시 계산할 수 있습니다)",
     "t.use-the-sum.5cb1ae": "합계를 식에 넣기",
+    "t.the-value-had-in-this-line.244a06": "이 줄에서 {0}의 원래 값을 알 수 없습니다(지금 계산하면 {1})",
     "t.the-way-back.bbeb87": "원래 자리로 돌아가기",
     "t.show-the-line.fa7f91": "그 줄 보기",
     "t.draft-of.b68944": "#{0}에 쓰던 식: {1}",

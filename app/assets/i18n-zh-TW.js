@@ -3485,6 +3485,7 @@
     "t.working-out-again-of.0f4317": "正在重新計算：{0} / {1} 列",
     "t.put-the-sum-into-the-field.881aa2": "把總和以運算式放進輸入欄（#3 + #4 + …，修改那些列後可重新計算）",
     "t.use-the-sum.5cb1ae": "把總和放進算式",
+    "t.the-value-had-in-this-line.244a06": "不知道這一行中 {0} 原本的值（現在計算會得到 {1}）",
     "t.the-way-back.bbeb87": "回到原來的位置",
     "t.show-the-line.fa7f91": "顯示那一行",
     "t.draft-of.b68944": "#{0} 的草稿：{1}",

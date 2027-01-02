@@ -790,7 +790,7 @@
     const e = String(h.expr || ''), a = h.tool || (h.read || 0) === QalcCore.history.READING || Number(h.base) !== 10 || h.cut ? null : QalcCore.asks.asked(e); // num-ok: count (a base)
     if (!a || NO_AGAIN.test(e) || !QalcCore.engine.isAutoSafe(e) || defName(e) || Array.from(a.names).some((n) => definedVars.has(n) || /^[A-Z]{3}$|\p{Sc}/u.test(n)) || a.calls.some((c) => definedVars.has(c.name))) return null;
     const rx = resolveRefs(e, { h });
-    return rx.error ? null : { sent: rx.expr, expr: e, was: String(h.result), opts: Object.assign(lineOpts(h), { approx: 'approx', fraction: 'decimal' }) };
+    return rx.error ? null : { sent: rx.expr, expr: e, names: Array.from(a.names), was: String(h.result), opts: Object.assign(lineOpts(h), { approx: 'approx', fraction: 'decimal' }) };
   };
   // (a number and its unit: 9, 1.5 km; null: another answer, which is not compared)
   const oneNumber = (t) => /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)((?:[^\d\s=≈±]|\s(?![+−]))*)$/u.exec(lastForm(String(t)).replace(/[\u202f\u2009]/g, '').trim()); // regex-ok: an answer shown, not an expression
@@ -798,7 +798,13 @@
     const a = made && s && s.expr === made.expr ? oneNumber(made.was) : null;
     if (!a || lastForm(String(s.result)) === lastForm(made.was)) return null;
     const r = settleUnc(await lineAgain(made.sent, made.opts, 8000), made.sent, made.expr), b = came(r) ? oneNumber(r.result) : null;
-    if (!b || a[2].trim() !== b[2].trim() || QalcCore.value.decAgree(a[1], b[1])) return null;
+    if (!b) return null;
+    // ((2.6.0, L26) a quantity of another kind: 2 × c was 20 with the c := 10 of the one who wrote the file (of before 2.4, which does not name it), and is 599,584,916 m/s: the line is not worked out again with another c
+    if (made.names.length && a[2].trim() !== b[2].trim()) {
+      const was = await lineAgain(lastForm(made.was), made.opts, 3000), dim = (/** @type {any} */ x) => (x.units && x.units.dim) || '';
+      return came(was) && dim(was) !== dim(r) ? { type: 'error', notAgain: true, text: trf('t.the-value-had-in-this-line.244a06', 'the value {0} had in this line is not known (now it gives {1})', 'この行の {0} の元の値が分かりません（今計算すると {1}）', made.names.join(tr('t.x.d3bc9a', ', ', '、')), displayText(b[0])) } : null;
+    }
+    if (a[2].trim() !== b[2].trim() || QalcCore.value.decAgree(a[1], b[1])) return null;
     return { type: 'warning', text: trf('t.this-version-reads-this.a68d19', 'This version reads this expression another way: with the same values, {0} is {1} now', 'この式の読み方が変わりました。同じ値で計算しても、{0} は {1} になります', displayText(a[0]), displayText(b[0])) };
   }
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
@@ -925,9 +931,10 @@
           // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
           if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([staleNote()]); stopped++; continue; } // ((HV-5) stopped on it)
-          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
-          const other = stop ? null : await readingNote(made.get(d), n);
+          const other = stop || n.error ? null : await readingNote(made.get(d), n);
           if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }
+          if (other && other.notAgain) n.error = other.text;
+          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           if (other) n.msgs = [other].concat(n.msgs || []);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
           for (const dn of [dn0, LN.gives(d)]) if (dn) touched.add(dn);
