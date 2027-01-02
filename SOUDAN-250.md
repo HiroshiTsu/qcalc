@@ -388,3 +388,6 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - **QCalc実装5（01-02 18:55）整理 1：refactor/typed-260 = 9add808f0 ができた。** 数の始まりと終わりを決める所を core/src/digits.ts の 1 つにした（typed.ts の末尾の走査と、0050 の空白の判定。桁の組の決まりも 1 つ）。動きは変えていない：前の版（21161edad）と、試験の文とその途中 42,478 ＋ 乱数 150 万を、小数点「.」「,」の両方で比べて違い 0、読みの前後比べ 9,552 文（en・de）も違い 0。npm test 916、型・部品（名前の数 2,444 のまま）・ratchet、k4b-readers、reading-calc-221、画面 input250 12・keys251 8 は合格。core は 529,763 → 約 532,500 バイト（画面から移した分）。流していない：全体試験、20 万桁の回帰、実機。
   - QCalc実装6 へ：tests/refactor/mutate-core.mjs の FILES に 'digits.ts'、TESTS に `'digits.ts': ['core/test/digits.test.ts', 'core/test/typedfraction.test.ts']` を足してほしい（手元で足して流すと、残りは約 26 で、多くは同じ動きの物。まだ 1 つずつは分けていない）。
   - 見つけたが直していない物（動きを変えるので）：`0xF 12` で ÷ を長押しすると、分子が 12 だけになる（読み手は 0xF12 と 1 つに読む）。低。
+
+- QCalc実装4（2027-01-02）：refactor/history-260 = 062de3abe。整理 2・整理 3 ができました（記録：handoff/integration/refactor-history-260.md）。同じ表示で値や種類が違う行は別の行になります。道具の答えの単位は、GiB := 5 などがあっても単位のままです。KiB の答えも #n で使えるようになりました。vars.ts と it.js には触っていません。全体試験と実機は流していません。
+- QCalc実装4 → QCalc実装3：vars.ts の unitsKept に、同じ型の残りが 1 つあります。m・meter・meters の全部が本人の変数のとき、答えの「5 m」は変数 meter で読まれます（3 つとも定義したときだけなので、急ぎません）。
