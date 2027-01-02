@@ -2524,7 +2524,7 @@
       const q = i; let c = null, def = false, m;
       if ((m = /^\((?:(DEFINE)|(R)(?:(\d{1,3})|&([A-Za-z_]\w*))?|([+-]?)(\d{1,3})|<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)'|([A-Za-z_]\w*))\)/.exec(txt(i, i + 70)))) { // regex-ok: what a condition asks
         i += m[0].length;
-        if (m[1]) def = true; else if (m[2]) { c = { rec: true, n: m[3] === undefined ? undefined : +m[3], name: m[4] }; if (m[3] !== undefined || m[4]) refs.push(Object.assign(c, { p0: q, p1: i })); } else { c = { n: m[6] === undefined ? undefined : m[5] === '-' ? groups + 1 - m[6] : m[5] === '+' ? groups + +m[6] : +m[6], name: m[7] || m[8] || m[9], p0: q, p1: i }; refs.push(c); }
+        if (m[1]) def = true; else if (m[2]) { c = { rec: true, n: m[3] === undefined ? undefined : +m[3], name: m[4] }; if (m[3] !== undefined || m[4]) refs.push(Object.assign(c, { p0: q, p1: i })); } else { c = { n: m[6] === undefined ? undefined : m[5] === '-' ? groups + 1 - m[6] : m[5] === '+' ? groups + +m[6] : +m[6], name: m[7] || m[8] || m[9], p0: q, p1: i }; refs.push(c); } // num-ok: index
       } else { const l = peek() === '(' ? atom() : null; if (!l || l.t !== 'look') throw odd(txt(st, Math.min(end, i + 1))); c = { look: l }; }
       const keep = F, a = cat(); let b = null;
       if (peek() === '|') { i++; if (def) throw odd('|'); b = cat(); }
@@ -2572,7 +2572,7 @@
             i++;
             return { t: 'grp', a, cap: 0, p0: st, p1: i, flags: true };
           }
-          else if ((m = /^\?(?:(R)|([+-]?)(\d{1,3})|(?:&|P>)([A-Za-z_]\w*))\)/.exec(txt(i, i + 70)))) { i += m[0].length; return call(st, m[1] ? 0 : +m[3], m[2] || '', m[4]); } // regex-ok: a call of a group
+          else if ((m = /^\?(?:(R)|([+-]?)(\d{1,3})|(?:&|P>)([A-Za-z_]\w*))\)/.exec(txt(i, i + 70)))) { i += m[0].length; return call(st, m[1] ? 0 : +m[3], m[2] || '', m[4]); } // num-ok: index // regex-ok: a call of a group
           else if (r.startsWith('?|')) {
             // (each branch numbered from the same number)
             i += 2;
@@ -2608,7 +2608,7 @@
         if (d === 'R') { i++; const crlf = { t: 'cat', a: { t: 'set', s: [[13, 13]], ch: '\r', p0: st, p1: st }, b: { t: 'set', s: [[10, 10]], ch: '\n', p0: st, p1: st }, p0: st, p1: st }; return { t: 'grp', cap: 0, a: { t: 'or', a: crlf, b: { t: 'set', s: NEWLINES, p0: st, p1: st }, p0: st, p1: st }, p0: st, p1: i, kind: '\\R' }; }
         if (d && /[1-9]/.test(d)) { const m = /^\d+/.exec(txt(i, i + 6))[0]; i += m.length; return bref(st, +m, null); }
         if (d === 'k') { const m = /^k(?:<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)'|\{([A-Za-z_]\w*)\})/.exec(txt(i, i + 70)); if (!m) throw odd('\\k'); i += m[0].length; return bref(st, null, m[1] || m[2] || m[3]); }
-        if (d === 'g' && /^g[<']/.test(txt(i, i + 2))) { const m = /^g(?:<(?:([+-]?)(\d{1,3})|([A-Za-z_]\w*))>|'(?:([+-]?)(\d{1,3})|([A-Za-z_]\w*))')/.exec(txt(i, i + 70)); if (!m) throw odd('\\g'); i += m[0].length; return call(st, +(m[2] || m[5] || 0), m[1] || m[4] || '', m[3] || m[6]); } // regex-ok: a call of a group
+        if (d === 'g' && /^g[<']/.test(txt(i, i + 2))) { const m = /^g(?:<(?:([+-]?)(\d{1,3})|([A-Za-z_]\w*))>|'(?:([+-]?)(\d{1,3})|([A-Za-z_]\w*))')/.exec(txt(i, i + 70)); if (!m) throw odd('\\g'); i += m[0].length; return call(st, +(m[2] || m[5] || 0), m[1] || m[4] || '', m[3] || m[6]); } // num-ok: index // regex-ok: a call of a group
         if (d === 'K' || d === 'X' || d === 'G') { i++; return mine({ t: { K: 'keep', X: 'gc', G: 'gpos' }[d], p0: st, p1: i }); }
         if (d === 'N' && s[i + 1] !== '{') { i++; leaf(); return { t: 'set', s: csNot([[10, 10]]), p0: st, p1: i, kind: '\\N' }; }
         if (d === 'g') {
@@ -3180,20 +3180,21 @@
     });
   }
   // ((2.6.0, D-265) what only the matcher of it-rxbt.js matches: a line after another, the page free in between; each with a limit of steps)
-  let ownSeq = 0;
+  let ownJob = null; // (the newest one: another asked for since stops it)
   async function rxOwnJobs(tree, jobs) {
-    const id = ++ownSeq;
+    const me = {}, slow = () => Object.assign(SetErr('t.stopped-this-expression.625ec4', 'Stopped: this expression takes too long on these strings.', '時間がかかるので止めました。この式は、この文字列では手間がかかりすぎます。'), { timeout: true }), now = () => performance.now();
+    ownJob = me;
     if (!window.QIT._.rxbt) await loadExt('it-rxbt.js');
     const BT = window.QIT._.rxbt, parts = rxParts(tree), G = tree.groups || 0;
     // (the parts, each a group after those written: where each part is in a match)
     const wrapped = parts.map((pt, j) => ({ t: 'grp', cap: G + 1 + j, a: pt.slice(0).reduce((a, b) => ({ t: 'cat', a, b })) })).reduce((a, b) => ({ t: tree.t === 'or' ? 'or' : 'cat', a, b }));
-    const M = BT.compile(Object.assign({}, wrapped, { anchS: tree.anchS, anchE: tree.anchE, groups: G + parts.length })), out = [], t0 = Date.now();
+    const M = BT.compile(Object.assign({}, wrapped, { anchS: tree.anchS, anchE: tree.anchE, groups: G + parts.length })), out = [], t0 = now();
     let t1 = t0;
     for (const j of jobs) {
       const l = [];
       for (const x of j.texts) {
-        try { l.push(BT.matches(M, x, j.whole, j.lim, 400000)); } catch (e) { if (!e.steps) throw e; const y = SetErr('t.stopped-this-expression.625ec4', 'Stopped: this expression takes too long on these strings.', '時間がかかるので止めました。この式は、この文字列では手間がかかりすぎます。'); y.timeout = true; throw y; }
-        if (Date.now() - t1 > 40) { await new Promise((r) => setTimeout(r)); t1 = Date.now(); if (id !== ownSeq) throw Object.assign(new Error('stale'), { stale: true }); if (t1 - t0 > RXW_MS) { const y = SetErr('t.stopped-this-expression.625ec4', 'Stopped: this expression takes too long on these strings.', '時間がかかるので止めました。この式は、この文字列では手間がかかりすぎます。'); y.timeout = true; throw y; } } // await-ok(1): the page free between the lines
+        try { l.push(BT.matches(M, x, j.whole, j.lim, 400000)); } catch (e) { if (!e.steps) throw e; throw slow(); }
+        if (now() - t1 > 40) { await new Promise((r) => setTimeout(r)); t1 = now(); if (me !== ownJob) throw Object.assign(new Error('stale'), { stale: true }); if (t1 - t0 > RXW_MS) { throw slow(); } } // await-ok(1): the page free between the lines
       }
       out.push(l);
     }
@@ -3680,7 +3681,7 @@
       const kindRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-match.a418b3', 'How to match', '合わせ方') });
       const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, build ? T('t.all-of-it-has-this-form.1feb2a', 'All of it has this form', '全部がこの形') : T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, build ? T('t.look-for-it-in-a-text.8d5663', 'Look for it in a text', '文章の中から探す') : T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
       const msg = msgEl();
-      const readOut = el('div', { class: 'it-live' });
+      const readOut = el('div', { class: 'it-live' }), pasteOut = el('div', { class: 'it-rxpaste' });
       // the strings to try (one a line): ✓ or ✗ and the parts in their colours; a tap runs the automaton on the line
       const [rT, inT] = field(T('t.strings-to-try-one-a-line.04516b', 'Strings to try (one per line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
       const linesOut = el('div', { class: 'it-rxlines it-live', 'aria-live': 'polite' });
@@ -3700,7 +3701,7 @@
       const MODES = [['nfa', T('t.nfa-thompson.aa2702', '→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('t.nfa-dfa-subsets.f3c94d', 'NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('t.smallest-dfa.05bcf1', 'Smallest DFA', '最小の DFA')], ['rx', T('t.regular-expression.25c05a', '→ regular expression', '→ 正規表現')]];
       const chips = () => { steps.textContent = ''; for (const [k, label] of MODES) steps.append(A.tapButton({ class: 'chip it-mode' + (k === mode ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === mode), text: label }, () => { mode = k; chips(); run(); })); };
       let view = null, word = sv.word || '';
-      const save = () => keep('regex', Object.assign({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word }, bld ? { build, good: bld.good(), bad: bld.bad() } : null, build ? { rx: rxText } : null));
+      const save = () => keep('regex', Object.assign({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word }, bld ? { build, good: bld.good(), bad: bld.bad(), tried: bld.tried() } : null, build ? { rx: rxText } : null));
       // ((2.6.0, D-260) the screen "Build": the parts and the examples (it-rxb.js, it-rxbui.js, read when it is first chosen); the same expression,
       // the same matching and all that is below for both. rxText: an expression that the parts wrote, read as one whatever its characters)
       let bld = null, build = false, rxText = null;
@@ -3708,7 +3709,7 @@
       const lookRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-write-it.341711', 'How to write it', '書き方') });
       const moreFold = fold(T('t.other-tools-replace-compare.125778', 'Other tools (replace, compare, automata)', 'ほかの道具（置き換え・比べる・図など）'), false);
       const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, T('t.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
-      const putBuild = (g, b) => { build = true; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = true; buildBox.hidden = false; bld.kindSlot.append(kindRow); moreFold.append(low); moreFold.hidden = false; if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
+      const putBuild = (g, b) => { build = true; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = true; buildBox.hidden = false; bld.kindSlot.append(kindRow); moreFold.append(low); if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
       function setBuild(on, g, b) {
         if (!on) { build = false; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = false; buildBox.hidden = true; kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true; run(); return; }
         if (bld) { putBuild(g, b); return; }
@@ -3718,7 +3719,7 @@
         const make = () => {
           if (bld) { putBuild(g, b); return; }
           const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
-          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; window.QIT._.rxb.search = find; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, setRepl: (t) => { inR.value = t; run(); }, repl: () => inR.value, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
+          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; window.QIT._.rxb.search = find; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, setRepl: (t) => { inR.value = t; run(); }, repl: () => inR.value, hold: () => run(), rerun: () => run(), save: () => save(), empty: (none) => { moreFold.hidden = none || !build; } }, { good: ex[0], bad: ex[1], tried: sv.tried });
           buildBox.append(bld.node); outs.push(...bld.outs);
           putBuild();
         };
@@ -3732,7 +3733,7 @@
         const gen = ++rxGen;
         if (rxwJob) rxwStop();
         msg.textContent = '';
-        for (const o of [readOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut]) o.textContent = '';
+        for (const o of [readOut, pasteOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut]) o.textContent = '';
         let L;
         if (build && bld.holding()) { bld.update(null); return; }
         try { L = build || rxText === inA.value ? { kind: 'rx', tree: rxParse(inA.value) } : readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
@@ -3742,10 +3743,13 @@
           if (L.kind === 'rx') {
             const tree = L.tree, parts = rxParts(tree), M = { G: tree.groups || 0, base: 2 * ((tree.groups || 0) + 1) };
             const partSrc = (pt) => tree.chars.slice(pt[0].p0, pt[pt.length - 1].p1).join('');
+            // ((SCREENS 01) "the whole string": what to paste elsewhere so that it means the same there)
+            const RB = window.QIT._.rxb; let put = ''; if (!build && !find && RB && RB.copied) try { put = RB.copied(RB.read(tree.src), false); } catch (e) { put = ''; }
+            if (put && put !== tree.src) pasteOut.append(el('span', { text: T('t.to-paste-it-elsewhere.c3ba22', 'To paste it elsewhere:', 'ほかへ貼る時の式：') }), el('code', { text: put }), A.tapButton({ class: 'chip', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': T('t.copy.af74f7', 'Copy', 'コピー') + ': ' + put }, () => { A.copyText(put); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }));
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), rrBox(tree, parts, p),
-              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)), text: t }), w]), { cls: 'it-mean' })] : []),
+              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)) + (Array.from(t).length <= 8 ? ' rxm-nb' : ''), text: t }), w]), { cls: 'it-mean' })] : []),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);
@@ -3872,7 +3876,7 @@
       low.append(readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), splitFold, codeOut,
         block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), typeRow2);
       kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true;
-      p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, kindAt, msg, buildBox, lowAt, moreFold));
+      p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, kindAt, pasteOut, msg, buildBox, lowAt, moreFold));
       p.run = run;
       // (the words of the parts: read once, then said)
       if (!(window.QIT._.rxb && window.QIT._.rxb.meanOf)) rxFiles().then(() => { if (!build) run(); }).catch(() => { /* (without them: the diagram alone) */ });

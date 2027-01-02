@@ -45,10 +45,10 @@ const SEEN = () => { const P = Array.from(document.querySelectorAll('.panel.open
   await type(p, E); await look(p, 0); await full('built'); await look(p, 1); await type(p, ''); await look(p, 0); await none('cleared, then "Build"', '');
   await look(p, 1); await type(p, ''); await look(p, 0); await tap('.rxm-way[data-k="ex"]'); await p.locator('.panel.open .rxm-in .it-in').first().fill('AB-0123'); await tap('.rxm-in .btn'); await full('from an example');
   for (let j = 0; j < 20 && await p.evaluate(() => { const b = document.querySelector('.panel.open .rxb-undo'); return b && !b.disabled; }); j++) await tap('.rxb-undo'); await none('undone to nothing', '');
-  for (const k of ['ask', 'say', 'smp', 'ex']) { await tap('.rxm-way[data-k="' + k + '"]'); await none('the entrance ' + k); }
+  for (const k of ['ask', 'say', 'smp']) { await tap('.rxm-way[data-k="' + k + '"]'); await none('the entrance ' + k); }
   await tap('.rxm-way[data-k="ex"]'); await p.locator('.panel.open .rxm-in .it-in').first().fill('AB'); await tap('.rxm-in .btn'); await full('from AB');
   for (let j = 0; j < 9 && (await p.evaluate(REST)).boxes; j++) { if (!await p.locator('.panel.open .rxm-acts').count()) await tap('.rxm-boxes .rxm-box'); await tap('.rxm-acts .chip:has-text("この箱を消す")'); } await none('each part deleted', '');
-  await tap('.rxm-way[data-k="ask"]'); if (!await p.locator('.panel.open .rxm-kinds').count()) await tap('.rxm-next, .panel.open .rxm-first'); await tap('.rxm-kinds [data-k="digit"]'); await full('digits'); if (!await p.locator('.panel.open .rxm-kinds').count()) await tap('.rxm-next'); await tap('.rxm-kinds [data-k="fixed"]'); await p.locator('.panel.open .rxm-q .it-in').first().fill(''); await sleep(450); await none('a part not filled in');
+  await tap('.rxm-way[data-k="ask"]'); if (!await p.locator('.panel.open .rxm-kinds').count()) await tap('.rxm-next'); await tap('.rxm-kinds [data-k="digit"]'); await full('digits'); if (!await p.locator('.panel.open .rxm-kinds').count()) await tap('.rxm-next'); await tap('.rxm-kinds [data-k="fixed"]'); await p.locator('.panel.open .rxm-q .it-in').first().fill(''); await sleep(450); await none('a part not filled in');
   check('PX03', 'no expression, or a part not filled in: no diagram and no table left from the one before', !left.length, left);
   check('PX--', 'no page errors', !C.errors.length, C.errors);
   await br.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);

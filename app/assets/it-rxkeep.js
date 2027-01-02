@@ -28,15 +28,15 @@
 
   R.keeper = function (ctx) {
     const { tap, seen } = ctx;
-    let form = '', gone = null, said = '', open = false, cmp = null;
+    let form = '', gone = null, said = '', kept1 = false, open = false, cmp = null;
     const name1 = (t) => TF('t.x.3aa694', '“{0}”', '「{0}」', t), quoted = (t) => name1(seen(t)), some = (l) => l.map(quoted).join(T('t.x.d3bc9a', ', ', '、'));
-    const box = el('div', { class: 'rxm-lib' });
+    const box = el('div', { class: 'rxm-lib' }), keepBox = el('div', { class: 'rxm-keepb' }); // (keepBox: the button and the name, beside Copy; box: what is kept, and comparing)
     const now = () => { const m = ctx.model(); return m && m.segs.length && !ctx.dirty() ? R.write(m) : ''; };
     const say = el('div', { class: 'it-note rxm-libsay', role: 'status' });
     const put1 = (name, l) => {
       const x = { n: name, a: now(), f: ctx.find(), g: ctx.good().join('\n'), b: ctx.bad().join('\n') }, j = l.findIndex((y) => y.n === name);
       if (j >= 0) l[j] = x; else l.unshift(x);
-      put(l); gone = null; form = ''; open = true; said = TF('t.kept-as.31fe39', 'Kept as {0}.', '{0}の名前で残しました。', name1(name)); draw();
+      put(l); gone = null; form = ''; open = true; said = TF('t.kept-as.31fe39', 'Kept as {0}.', '{0}の名前で残しました。', name1(name)); kept1 = true; draw(); kept1 = false;
     };
     // the two expressions: what only one of them takes
     function compare(name, a) {
@@ -51,12 +51,12 @@
       return out;
     }
     function draw() {
-      box.textContent = '';
+      box.textContent = ''; keepBox.textContent = '';
       const l = list(), a = now(), b = el('div', { class: 'rxm-libh' });
       if (!l.length && !a) return;
-      if (a) b.append(form ? '' : tap('btn rxm-keep', T('t.keep-this-with-a-name.8b00f5', 'Keep this with a name', '名前を付けて残す'), () => { form = ' '; said = ''; draw(); const i = box.querySelector('.it-in'); if (i) i.focus({ preventScroll: true }); }));
+      if (a) b.append(form ? '' : tap('btn rxm-keep', T('t.keep-this-with-a-name.8b00f5', 'Keep this with a name', '名前を付けて残す'), () => { form = ' '; said = ''; draw(); const i = keepBox.querySelector('.it-in'); if (i) i.focus({ preventScroll: true }); }));
       if (a && form) {
-        const i = el('input', { class: 'it-in', type: 'text', maxlength: String(NAME), autocomplete: 'off', 'aria-label': T('t.name.709a23', 'Name', '名前'), placeholder: T('t.e-g-member-number.8773b0', 'e.g. member number', '例：会員番号') }), why = el('div', { class: 'rxb-why', role: 'alert' });
+        const i = el('input', { class: 'it-in', 'data-bk': 'words', type: 'text', maxlength: String(NAME), autocomplete: 'off', 'aria-label': T('t.name.709a23', 'Name', '名前'), placeholder: T('t.e-g-member-number.8773b0', 'e.g. member number', '例：会員番号') }), why = el('div', { class: 'rxb-why', role: 'alert' });
         i.value = form.trim() ? form : '';
         i.addEventListener('input', () => { form = i.value || ' '; });
         const go = () => {
@@ -70,10 +70,11 @@
         b.append(el('div', { class: 'rxm-lr' }, i, tap('btn rxm-keepgo', T('t.keep.466fc4', 'Keep', '残す'), go), tap('chip', T('t.cancel.77dfd2', 'Cancel', 'キャンセル'), () => { form = ''; draw(); })), why);
       }
       say.textContent = said;
-      box.append(b, say);
+      // (what was done is said where it was done: beside the button, or at the list)
+      (a ? keepBox : box).append(b); (a && kept1 ? keepBox : box).append(say);
       if (gone) say.append(' ', tap('chip rxm-back', T('t.undo.39fc72', 'Undo', '元に戻す'), () => { const k = list(); k.splice(gone.j, 0, gone.x); put(k); gone = null; said = ''; draw(); }));
       if (!l.length && !a) return;
-      const d = el('details', { class: 'it-fold rxm-kept' }, el('summary', { text: l.length ? TF('t.kept-and-compare.1cdc62', 'Kept ({0}), and compare', '残した式（{0}）・比べる', l.length) : T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる') }));
+      const d = el('details', { class: 'it-fold rxm-kept' }, el('summary', { text: l.length ? a ? TF('t.kept-and-compare.1cdc62', 'Kept ({0}), and compare', '残した式（{0}）・比べる', l.length) : TF('t.kept-expressions.fab005', 'Kept expressions ({0})', '残した式（{0}）', l.length) : T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる') }));
       d.open = open; d.addEventListener('toggle', () => { open = d.open; });
       l.forEach((x, j) => {
         const g = x.g.split('\n')[0], r = el('div', { class: 'rxm-k', 'data-j': String(j) }, el('div', { class: 'rxm-kn' }, el('b', { text: x.n }), g ? el('span', { class: 'it-note', text: TF('t.e-g.fb5c7b', 'e.g. {0}', '例：{0}', seen(g)) }) : ''));
@@ -81,14 +82,14 @@
         r.append(el('div', { class: 'it-ex' }, ask(T('t.open.cf9b77', 'Open', '開く'), 'rxm-kopen', () => { cmp = null; said = ''; ctx.start(x.a, x.g.split('\n').filter(Boolean), x.b.split('\n').filter(Boolean), x.f); }),
           ...(a ? [ask(T('t.add-to-this-form.d5bd81', 'Add to this form', '今の形に足す'), 'rxm-kadd', () => { let p = null; try { p = R.asPart(x.a); } catch (e) { p = null; } if (!p) { said = T('t.this-cannot-be-done-with.3f2ccb', 'This cannot be done with these boxes.', 'この箱の並びではできません。'); draw(); return; } said = TF('t.was-added-at-the-end.c5c28c', '{0} was added at the end.', '{0}を終わりに足しました。', name1(x.n)) + (p.cut ? ' ' + T('t.its-marks-of-the-start-and.299be0', 'Its marks of the start and the end of the string were left out.', '「文字列の最初・最後」の印は外しました。') : ''); ctx.insert(p.segs); draw(); }),
             ask(T('t.compare.8d105c', 'Compare', '比べる'), 'rxm-kcmp', () => { cmp = cmp && cmp.j === j ? null : { j, a: x.a }; draw(); }, { 'aria-expanded': String(!!cmp && cmp.j === j) })] : []),
-          ask(T('t.copy.af74f7', 'Copy', 'コピー'), 'rxm-kcopy', () => { A.copyText(x.a); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
+          ask(T('t.copy.af74f7', 'Copy', 'コピー'), 'rxm-kcopy', () => { let t = x.a; try { t = R.copied(R.read(x.a), x.f); } catch (e) { /* (as it was kept) */ } A.copyText(t); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
           ask(T('t.delete.f6fdbe', 'Delete', '消す'), 'rxm-kdel', () => { const k = list(); gone = { j, x: k[j] }; k.splice(j, 1); put(k); cmp = null; said = TF('t.was-deleted.d72ec7', '{0} was deleted.', '{0}を消しました。', name1(x.n)); draw(); })));
         if (a && cmp && cmp.j === j) r.append(compare(name1(x.n), x.a));
         d.append(r);
       });
       if (a) {
         // (an expression got from elsewhere: pasted here)
-        const i = el('input', { class: 'it-in', type: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'aria-label': T('t.another-expression-paste-it.8fdab7', 'Another expression (paste it here)', 'ほかの式（ここに貼り付ける）') }), out = el('div');
+        const i = el('input', { class: 'it-in', 'data-bk': 'regex', type: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'aria-label': T('t.another-expression-paste-it.8fdab7', 'Another expression (paste it here)', 'ほかの式（ここに貼り付ける）') }), out = el('div');
         i.value = cmp && cmp.t !== undefined ? cmp.t : '';
         const go = () => { const t = i.value.trim(); if (!t) return; for (const x of box.querySelectorAll('.rxm-cmp')) x.remove(); out.textContent = ''; try { C.rxParse(t); } catch (e) { out.append(el('div', { class: 'rxb-why', role: 'alert', text: H.errText(e) })); return; } out.append(compare(T('t.the-other.4b8bbd', 'the other', 'ほかの式'), t)); };
         i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
@@ -97,6 +98,6 @@
       }
       box.append(d);
     }
-    return { node: box, draw, reset: () => { form = ''; gone = null; said = ''; cmp = null; draw(); } };
+    return { keepBox, node: box, draw, reset: () => { form = ''; gone = null; said = ''; cmp = null; draw(); } };
   };
 })();

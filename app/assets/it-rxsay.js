@@ -390,6 +390,18 @@
   }
   // the boxes of a kind chosen in place of what was not understood
   R.nearSegs = (k, w) => (k.segs ? copy(k.segs) : k === 'pass' ? R.read(R.condSrc({ d: true, l: true, u: true, min: 8, max: INF })).segs : k.words ? [R.make('words', { list: k.words })] : k === 'range' ? [R.make('range', { lo: 1, hi: 100, zero: 'no' })] : k === 'even' ? NUM.even() : k === 'date' ? R.read(R.sample('date', R.lang || 'en')[0]).segs : k === 'text' ? [fx(w.replace(/^[「“"]|[」”"]$/g, ''))] : [box(K[k], 1, INF)]);
+  // ((SCREENS 06) what was asked for and cannot be made here: a multiple of n, a prime number, …; has(x): whether the number x is one)
+  const ASKED = [[/(\d{1,4})\s*(?:で|に)\s*割り?切れる|(\d{1,4})\s*の\s*倍数|(?:multiples? of|divisible by)\s*(\d{1,4})/i, (m) => { const n = +(m[1] || m[2] || m[3]); return (x) => n > 0 && x % n === 0; }], // num-ok: count
+    [/素数|prime/i, () => (x) => { if (x < 2) return false; for (let d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; }]];
+  R.askedNumber = (w) => { const t = String(w).normalize('NFKC'); for (const [re, f] of ASKED) { const m = re.exec(t); if (m) return f(m); } return null; };
+  // a string that what is offered instead takes and what was asked for does not (null: it means the same, or it cannot be said)
+  R.nearToo = function (k, w) {
+    if (typeof k !== 'string' || k === 'text') return null;
+    const f = R.tester(R.write({ lead: '', trail: '', segs: R.nearSegs(k, w) })), has = R.askedNumber(w);
+    if (!f) return null;
+    if (has) { for (let x = 4; x < 200; x++) if (!has(x) && f(String(x))) return String(x); return f('a') ? 'a' : f('あ') ? 'あ' : null; }
+    return /^(?:date|pass|even)$/.test(k) ? null : R.egs(R.nearSegs(k, w), 1)[0] || null; // regex-ok: the names of what is offered
+  };
 
 
   // ------------------------------------------------------------ English

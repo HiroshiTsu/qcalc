@@ -182,9 +182,13 @@
     const undoBtn = tap('chip rxb-undo', '↶ ' + T('t.undo.39fc72', 'Undo', '元に戻す'), () => back());
     const redoBtn = tap('chip rxb-undo', '↷', () => again(), { 'aria-label': T('t.do-it-again.7315b5', 'Do it again', 'やり直す') });
     const noteBox = el('div', { class: 'it-note rxb-note' });
+    const copyBtn = tap('btn rxb-copy', T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(R.copied(m, api.find())); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); });
+    // ((SCREENS 18) a text to try, just under the expression: nothing of the form is changed by it)
+    const [rT, inT] = field(T('t.try-a-text-this-does-not.80209b', 'Try a text (this does not change the form)', '試す（ここで試しても、形は変わりません）'), st.tried || '', { multi: true, rows: 1 }), tryOut = el('div', { class: 'rxm-tried', role: 'status' });
+    rT.classList.add('rxm-try'); inT.dataset.bk = 'words';
     const [rG, inG] = field(T('t.should-match-one-per-line.9e7194', 'Should match (one per line)', '合ってほしい（1 行に 1 つ）'), st.good || '', { multi: true, rows: 3 });
     const [rN, inN] = field(T('t.should-not-match-one-per.fa3a0c', 'Should not match (one per line)', '合ってはだめ（1 行に 1 つ）'), st.bad || '', { multi: true, rows: 2 });
-    rG.classList.add('rxb-good'); rN.classList.add('rxb-bad');
+    rG.classList.add('rxb-good'); rN.classList.add('rxb-bad'); inG.dataset.bk = inN.dataset.bk = 'words'; // (the keys of each box: qc-kinds.js)
     const sumBox = el('div', { class: 'rxb-sum', role: 'status' }), listBox = el('div', { class: 'rxb-lines' }), madeBox = el('div', { class: 'rxb-made', role: 'status' }), edgeBox = el('div', { class: 'rxb-edges' }), barBox = el('div'), lowBox = el('div');
     const linesOf = (inp) => Array.from(new Set(inp.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== ''))).slice(0, 100);
     const outs = [sumBox, listBox, edgeBox, barBox, warnBox, lowBox];
@@ -234,27 +238,35 @@
     // ---- the screen of boxes and questions (it-rxmake.js), on the same model
     const put1 = (inp, l) => { inp.value = l.filter((x) => x !== '').join('\n'); };
     const whole = (t) => { const x = String(t).normalize('NFKC').trim(); return /^\d{1,6}$/.test(x) ? parseInt(x, 10) : null; }; // num-ok: count
-    const easy = R.easy({ tap, seen, words, KINDS, START, samples, whole, undoBtn, redoBtn, BASIC, sideBySide, setRepl: (t) => api.setRepl(t), repl: () => api.repl(), panel: api.panel, model: () => m, color: () => color(), find: () => api.find(), setFind: (v) => api.setFind(v), dirty: () => dirty, edit: (f, how) => edit(f, how), back,
+    const easy = R.easy({ tap, seen, words, KINDS, START, samples, whole, undoBtn, redoBtn, BASIC, sideBySide, setRepl: (t) => api.setRepl(t), repl: () => api.repl(), panel: api.panel, model: () => m, color: () => color(), find: () => api.find(), setFind: (v) => api.setFind(v), dirty: () => dirty, canBack: () => undo.length + redo.length > 0, noTry: () => { inT.value = ''; }, empty: (none) => layout(none), edit: (f, how) => edit(f, how), back,
       good: () => linesOf(inG), bad: () => linesOf(inN), setGood: (l) => put1(inG, l), setBad: (l) => put1(inN, l), rerun: () => api.rerun(),
       put: (e, typed) => { if (load(e, 'edit', typed)) api.set(e); }, replace: (segs) => edit((x) => { x.segs = segs; }) });
+
+    // (no form yet: nothing but the way to make one)
+    const layout = (none) => { for (const x of [exprSec, easy.picBox, easy.codeBox, detail]) x.hidden = none; api.empty(none); };
 
     // ---- drawing
     const color = () => R.colors(m);
     function draw(how) {
       easy.draw(how === 'typed');
-      exprBox.textContent = ''; sayBox.textContent = ''; partBox.textContent = ''; noteBox.textContent = note;
+      sayBox.textContent = ''; partBox.textContent = ''; noteBox.textContent = note;
       undoBtn.disabled = !undo.length; redoBtn.disabled = !redo.length;
       if (!m) return;
       const col = color(), cls = (s) => (col[s.id] === undefined ? '' : ' rr-p' + col[s.id] % 8);
-      if (!m.segs.length) { sayBox.textContent = T('t.the-expression-will-be-shown.b7ee57', 'The expression will be shown here.', 'ここに式が出ます。'); }
       const nums = R.numbers(m);
-      m.segs.forEach((s) => {
-        const src = s.bad || s.k === 'group' && !s.inner.length ? '□' : R.segSrc(s); // (□: an empty box; … would read as cut (REVIEW-2))
-        exprBox.append(tap('rr-chip rxb-src' + cls(s) + (open === s.id ? ' on' : ''), seen(src), () => { open = s.id; draw(); show(s.id); }, { 'aria-label': words(s, nums) + ': ' + src }));
-      });
-      if (m.segs.length && !dirty) exprBox.append(tap('chip rxb-copy', T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(R.write(m)); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }));
+      drawExpr();
       if (m.segs.length) sayBox.textContent = dirty ? T('t.a-part-is-not-filled-in-yet.3bb674', 'A part is not filled in yet.', 'まだ入れていない所がある部品があります。') : sentence(m, api.find());
       partBox.append(list(m.segs, cls, nums, 0), adder(null));
+    }
+    function drawExpr() {
+      exprBox.textContent = ''; if (!m) return;
+      const nums = R.numbers(m), col = color(), cls = (s) => (col[s.id] === undefined ? '' : ' rr-p' + col[s.id] % 8);
+      const part = (s, src) => tap('rr-chip rxb-src' + cls(s) + (open === s.id ? ' on' : ''), seen(src), () => { if (!detail.open) { easy.pick(s.id); return; } open = s.id; draw(); show(s.id); }, { 'aria-label': words(s, nums) + ': ' + src });
+      const all = dirty ? null : R.shown(m, api.find());
+      // ((SCREENS 01) shown as it is copied: for the whole text with ^ and $, in grey, as they belong to no box. □: an empty box; … would read as cut (REVIEW-2))
+      if (all) for (const x of all) exprBox.append(x.s ? part(x.s, x.t) : el('span', { class: 'rr-chip rxb-end', text: seen(x.t) }));
+      else m.segs.forEach((s) => exprBox.append(part(s, s.bad || s.k === 'group' && !s.inner.length ? '□' : R.segSrc(s))));
+      copyBtn.hidden = !all || !m.segs.length;
     }
     const show = (id) => { const e = partBox.querySelector('[data-id="' + id + '"]'); if (e) try { e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* (an old WebView) */ } };
     function list(segs, cls, nums, depth) {
@@ -387,8 +399,9 @@
       const find = api.find();
       for (const o of outs) o.textContent = '';
       // (the one place where what is made of the expression is taken away: cleared, a field not filled in, another way in)
-      if (!m || !m.segs.length || dirty) { easy.blank(); return; }
-      sayBox.textContent = sentence(m, find);
+      if (!m || !m.segs.length || dirty) { easy.blank(); tryIt(); return; }
+      tryIt();
+      sayBox.textContent = sentence(m, find); drawExpr();
       easy.update(tree);
       const good = linesOf(inG), bad = linesOf(inN), all = good.concat(bad), cands = R.edges(m, tree);
       let ok, okE;
@@ -450,15 +463,48 @@
       }
       if (low.length) lowBox.append(fold(T('t.in-other-languages.9deb9e', 'In other languages', 'ほかの言語では'), false, ...low.map((w) => el('div', { class: 'it-note', text: WARN[w.id](w) }))));
     }
+    // what is tried: whether it matches and, if not, one reason; where it is found in a text
+    // (by the matchers of the page, at once: the RegExp of the page does one job at a time, and this one would stop that of the examples)
+    function tryIt() {
+      const t = inT.value; tryOut.textContent = ''; tryOut.className = 'rxm-tried';
+      if (t === '' || dirty || !m || !m.segs.length) return;
+      let tree; try { tree = C.rxParse(R.write(m)); } catch (e) { return; }
+      const find = api.find(), BT = tree.js || tree.own ? window.QIT._.rxbt : null, M = BT ? BT.compile(tree) : C.pikeCompile(tree), run = (l, whole, lim) => l.map((x) => (BT ? BT.matches(M, x, whole, lim, 400000) : C.rxMatches(M, x, whole, lim)));
+      try {
+        const r = run([t], !find, find ? 50 : 1)[0];
+        const cps = Array.from(t), cut = (a, b) => cps.slice(a, b).join(''), put = (ok, x) => { tryOut.className = 'rxm-tried ' + (ok ? 'ok' : 'ng'); tryOut.append(el('span', { class: 'it-rxmark', 'aria-hidden': 'true', text: ok ? '✓' : '✗' }), el('span', { text: x })); };
+        if (r.list.length) {
+          if (!find) { put(true, T('t.it-matches.18def6', 'It matches.', '合います。')); return; }
+          const line = el('div', { class: 'rxm-hits' }); let at = 0; for (const h of r.list) { if (h.e === h.s) continue; line.append(cut(at, h.s), el('mark', { text: cut(h.s, h.e) })); at = h.e; } line.append(cut(at));
+          put(true, r.list.length === 1 ? T('t.found-in-1-place.a007af', 'Found in 1 place.', '1 か所で見つかりました。') : TF('t.found-in-places.d95208', 'Found in {0} places.', '{0} か所で見つかりました。', r.list.length)); tryOut.append(line); return;
+        }
+        put(false, (find ? T('t.not-found.171f98', 'Not found: ', '見つかりません：') : T('t.it-does-not-match.3f42b1', 'It does not match: ', '合いません：')) + whyNot(t, find, run));
+      } catch (e) { tryOut.textContent = e.steps ? T('t.stopped-this-expression.625ec4', 'Stopped: this expression takes too long on these strings.', '時間がかかるので止めました。この式は、この文字列では手間がかかりすぎます。') : errText(e); }
+    }
+    // one reason, the plainest: something before or after it, full-width or capital letters, else where it stops
+    function whyNot(t, find, run) {
+      const q = (x) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(x)), c = Array.from(t);
+      if (!find) {
+        const h = run([t], false, 1)[0].list[0];
+        if (h && h.e > h.s) { const a = c.slice(0, h.s).join(''), b = c.slice(h.e).join(''); return a && b ? TF('t.there-is-something-before.9fc4cc', 'there is something before and after it ({0} and {1}).', '前後に文字があります（前に{0}、後ろに{1}）。', q(a), q(b)) : a ? TF('t.there-is-something-before-it.42dd68', 'there is something before it ({0}).', '前に文字があります（{0}）。', q(a)) : TF('t.there-is-something-after-it.d1ba31', 'there is something after it ({0}).', '後ろに文字があります（{0}）。', q(b)); }
+      }
+      const n = t.normalize('NFKC'), l = [n, t.toLowerCase(), t.toUpperCase()], r = run(l, !find, 1);
+      if (n !== t && r[0].list.length) return TF('t.with-it-would-match-half.57d98e', 'with {0} it would match (half-width characters).', '{0}なら合います（半角の文字）。', q(n));
+      for (const j of [1, 2]) if (l[j] !== t && r[j].list.length) return TF('t.with-it-would-match-capital.cd9f3a', 'with {0} it would match (capital or small letters).', '{0}なら合います（大文字・小文字の違い）。', q(l[j]));
+      return stopText(t, find);
+    }
+    inT.addEventListener('input', () => { tryIt(); api.save(); });
     const fromEx = tap('btn rxb-from', T('t.make-the-parts-from-these.4d1840', 'Make the parts from these examples', 'この例から部品を作る'), make);
     for (const i of [inG, inN]) i.addEventListener('input', () => { madeBox.textContent = ''; api.rerun(); });
     const detail = fold(T('t.work-on-the-parts-one-by-one.865d47', 'Work on the parts one by one', '細かく作る'), false, el('div', { class: 'rxb-detail' }, warnBox, el('h3', { class: 'it-h', text: T('t.parts-from-the-start.e4b01d', 'Parts, from the start', '部品（上から順）') }), partBox,
       block(T('t.check-with-examples.689d6b', 'Check with examples', '例で確かめる'), rG, rN, sumBox, listBox, fromEx, madeBox, barBox), block(T('t.examples-at-the-edges.9e42ad', 'Examples at the edges', '境目の例'), edgeBox), lowBox));
     detail.classList.add('rxb-more');
     const kindSlot = el('div');
+    // ((SCREENS 01, 17, 18) the form, then the expression as it is copied, a text to try, Copy and Keep; the rest can be closed)
+    const exprSec = block(T('t.the-expression-copy-it-and.ff392a', 'The expression (copy it and use it)', 'できた式（コピーして使えます）'), kindSlot, exprBox, sayBox, rT, tryOut, el('div', { class: 'rxm-cprow' }, copyBtn, easy.lib.keepBox), easy.useBox, noteBox);
     const node = el('div', { class: 'it-rxb' }, easy.node,
-      block(T('t.the-expression-copy-it-and.ff392a', 'The expression (copy it and use it)', 'できた式（コピーして使えます）'), exprBox, sayBox, kindSlot, easy.useBox, noteBox, msgBox), easy.picBox, easy.lib.node, detail);
-    return { node, kindSlot, outs, load, update, good: () => inG.value, bad: () => inN.value, lines: () => linesOf(inG).concat(linesOf(inN)), holding: () => dirty || !m || !m.segs.length, setLines: (g, b) => { inG.value = g; inN.value = b; }, clear: () => { m = { lead: '', trail: '', segs: [], refs: [] }; undo = []; open = null; dirty = false; inG.value = inN.value = ''; easy.reset(); draw(); } };
+      exprSec, msgBox, easy.picBox, easy.codeBox, easy.lib.node, detail);
+    return { node, kindSlot, outs, load, update, good: () => inG.value, bad: () => inN.value, tried: () => inT.value, lines: () => linesOf(inG).concat(linesOf(inN)), holding: () => dirty || !m || !m.segs.length, setLines: (g, b) => { inG.value = g; inN.value = b; }, clear: () => { m = { lead: '', trail: '', segs: [], refs: [] }; undo = []; open = null; dirty = false; inG.value = inN.value = ''; easy.reset(); draw(); } };
   };
   // the colour of each part of a model (^ $ and what matches nothing itself have none)
   R.colors = function (m) { const o = {}; let j = 0; for (const s of m.segs) if (!(s.k === 'flags' || s.k === 'note' || s.k === 'none' || s.k === 'place' && /^(?:start|end|zend)$/.test(s.p.w))) o[s.id] = j++; return o; };
