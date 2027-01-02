@@ -54,7 +54,7 @@
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
-    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行には角度の単位が記録されていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
     return '';
   }
   function startHistEdit(h) {

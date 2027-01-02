@@ -241,7 +241,7 @@
           if (QalcCore.names.isWord(to)) { toast(localMessage('"' + to + '" is a built-in name and cannot be used'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
-            && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
+            && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はすでにあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
           const sig = fn ? to + d.sig.slice(d.sig.indexOf('(')) : to;
           const rn = await renameDef(kind, d, to, sig);
           if (!rn.made) { toast(rn.error, 4500); await changed(); return; }

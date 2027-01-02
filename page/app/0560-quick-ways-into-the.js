@@ -116,8 +116,8 @@
   function quickAnswer(ev) {
     if (ev.what !== 'tile') return;
     const r = Number(ev.result);
-    if (r === 2) toast(tr('t.the-tile-was-added-to-the.643118', 'The tile was added to the quick settings', 'クイック設定にタイルを足しました'), 2500);
-    else if (r === 1) toast(tr('t.the-tile-is-already-in-the.80a671', 'The tile is already in the quick settings', 'タイルはもうクイック設定にあります'), 2500);
+    if (r === 2) toast(tr('t.the-tile-was-added-to-the.643118', 'The tile was added to the quick settings', 'クイック設定にタイルを追加しました'), 2500);
+    else if (r === 1) toast(tr('t.the-tile-is-already-in-the.80a671', 'The tile is already in the quick settings', 'タイルは、すでにクイック設定にあります'), 2500);
     else if (r !== 0) quickSteps('tile');
   }
   // ((2.3.1, WA-5) the one way a file made by the page is saved: by the phone, which asks where (Android's file picker) and tells the end as a
