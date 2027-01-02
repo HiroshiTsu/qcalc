@@ -180,10 +180,22 @@
       if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       // (a := 70 kg to N, also of the list of variables: its value first, through the gate of every answer; when that stops, nothing is given a value)
-      const whole = p.store === false ? null : QalcCore.tree.parse(Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0'), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
+      // (x = 5 ft to cm, sent as x := …, too)
+      const typed = Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0', eq = cmd === 'calc' && p.preview === false && / (?:to|→|->) /.test(typed) && !typed.includes(':=') ? QalcCore.asks.definedAs(typed) : '', text = eq ? QalcCore.names.defines(typed).name + ' := ' + eq : typed;
+      const whole = p.store === false && p.preview !== false ? null : QalcCore.tree.parse(text), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
       if (of && of.k === 'to' && !p.passed) {
-        const t = Bridge.typedOf(cmd === 'calc' ? q.expr : q.value).slice(of.a, of.b);
-        return send('calc', Object.assign({}, p, { expr: t, store: false })).then((r) => (r && r.gate ? r : send(cmd, Object.assign({}, p, { passed: true }))));
+        const t = text.slice(of.a, of.b);
+        // ((2.6.0, L03) and the name gets what is said: x := 5 ft to cm is 152.4 cm, as #n of the line. The engine keeps the 5 ft of it, and x × 2 was 10 ft. An amount by a rate with its width, as #n has)
+        const given = (r, near) => {
+          const k = r && r.ok && typeof r.input === 'string' && /[\p{L}\p{Sc}°%]/u.test(r.input) && !/[=<>≤≥]/.test(r.input) ? QalcCore.value.ofItem(r.input, !!r.approx, undefined, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
+          return k && (k.exact || near) ? { expr: '(' + QalcCore.value.forEngine(k, Infinity).text + ')', near: !k.exact } : null;
+        };
+        return send('calc', Object.assign({}, p, { expr: t, store: false, input: true })).then((r) => {
+          if (r && r.gate) return r;
+          const g = p.preview === false ? given(r, cmd === 'calc') : null;
+          return send(cmd, Object.assign({}, p, { passed: true }, cmd === 'define_var' && g && !g.near ? { value: g.expr } : {})).then((a) => (cmd !== 'calc' || !g || !a || !a.ok ? a
+            : send('calc', Object.assign({}, p, { expr: QalcCore.names.defines(text).name + ' := ' + g.expr, store: false, passed: true })).then((b) => (b && b.ok && g.near ? Object.assign(a, { nearValue: true }) : a))));
+        });
       }
       delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });

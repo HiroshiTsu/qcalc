@@ -463,7 +463,7 @@
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
     if (madeFunction(line)) return { op: QalcCore.result.noOperand('text'), approx: null };
-    const R = QalcCore.result, bx = QalcCore.value.forUnit(bigGet(line), line);
+    const R = QalcCore.result, bx = QalcCore.value.forUnit(QalcCore.vars.unitsKept(bigGet(line)), line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
@@ -916,7 +916,7 @@
       // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
       // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
       const literal = ungrouped(String(h.result));
-      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9.+−*/×÷^()\s-]+$/.test(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25)
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = QalcCore.vars.neverChanges(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25; (2.6.0, L01) a unit and 1E100000 too)
       if (!canFreeze && !plain) { never(); return; }
       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
       if (!came(r)) return;

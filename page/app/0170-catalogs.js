@@ -598,6 +598,21 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
+  // ((2.6.0, L02) a variable that takes the name of something people know, c := 5: what the name is no more, and until when; said once, when it is first given a value. Of x = 5 nothing is said: x is an unknown of
+  // the engine, no one's unit (until then: "A global unit or variable was deactivated …")
+  Bridge.hides = async (r, expr) => {
+    const d = /^save\(/.test(String(r.parsed)) ? QalcCore.names.defines(Bridge.typedOf(String(expr || ''))) : null; if (!d || d.args !== null) return '';
+    const as = QalcCore.vars.meantBefore(d.name), other = !as && Array.from(d.name).length > 1 && QalcCore.vars.isEngineWord(d.name); // (other: phi, tau; named where the page has their names)
+    const quiet = () => { r.messages = (r.messages || []).filter((m) => !/^A global unit or variable was deactivated/.test(m.text)); };
+    if (!other) quiet();
+    if (!(as || other) || definedVars.has(d.name)) return '';
+    const v = clip(toDisplay(String(r.result || '').split(' ≈ ')[0]), 24), small = (t) => (LANG === 'en' && !/\./.test(t) ? t.toLowerCase() : t);
+    try { if (!sugData) await loadSugData(); } catch (e) { }
+    if (as === 'unit') { const it = sugData && lookupUnit(own({ l: 'L' }, d.name) || d.name); return it ? trf('t.is-until-you-delete-it-not.fdcfca', '{0} is {1} until you delete it, not the unit {2}', '{0} は、削除するまで単位の「{2}」ではなく {1} になります', d.name, v, small(unitNote(it) || it.name)) : ''; }
+    const it = other && (JA || LANG === 'en') ? (catalogs.variables || []).find((x) => x.name === d.name && unitNote(x).toLowerCase() !== d.name.toLowerCase()) : null;
+    if (other) { if (!it) return ''; quiet(); }
+    return trf('t.is-until-you-delete-it-not.b02047', '{0} is {1} until you delete it, not {2}', '{0} は、削除するまで「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it)) : d.name === 'c' ? tr('t.the-speed-of-light.ae581f', 'the speed of light', '光の速さ') : tr('t.the-gravitational-constant.97093c', 'the gravitational constant', '万有引力定数'));
+  };
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr, typed) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];

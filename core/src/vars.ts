@@ -226,6 +226,9 @@ type Call = { readonly at: number; readonly name: string; readonly typed: string
 export type LetterRead = { readonly c: string; readonly as: 'unit' | 'constant' | 'prefix' };
 /** The letters alone that the engine (5.13.2) reads so; a k or an M only right after a number. Kept to its data by tests/refactor/vars-names-221.cjs. */
 export const LETTERS: Readonly<Record<LetterRead['as'], string>> = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
+/** What people take a name for before they give it a value of their own: c the speed of light, m the metre, km; '' for what nobody has in mind (x and n, which are unknowns of the engine, a the are, b the barn) and for
+ * the other constants (phi). (2.6.0, L02: after x = 5 "a global unit or variable was deactivated" was said, and after c = 5 nothing) */
+export const meantBefore = (n: string): 'unit' | 'constant' | '' => (Array.from(n).length === 1 ? LETTERS.constant.includes(n) ? 'constant' : 'mgshtlLAKNJWVCFTHΩ'.includes(n) ? 'unit' : '' : isEngineUnit(n) ? 'unit' : '');
 // ---- the units in the values that where gives (NG-549)
 const ONE_UNIT = /^[gmstLJWVNACKFHTSBdabhlΩ]$/, UNIT_POWER = '(?:\\^(?:[+\\-−]?\\d+|\\([^()]*\\))|[⁰¹²³⁴-⁹⁻]+)?';
 const RUN = new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\d½⅓¼¾⁰¹²³⁴-⁹](?:[eEᴇ][+\\-−]?\\d+)?([ \\u00a0]*)(\\p{L}+' + UNIT_POWER + '(?:(?:[ \\u00a0]*[/÷·⋅][ \\u00a0]*|[ \\u00a0]+)\\p{L}+' + UNIT_POWER + ')*)', 'gu');
@@ -287,6 +290,12 @@ export const isValueName = (w: string): boolean => VALUES.test(w);
 /** A word that the engine has a unit or a value under, as it stands: it is not taken apart into the user's letters, nor into one and a function (5 are with a := 5 was a and re, NG-367). */
 export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || isValueName(w);
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
+/** An expression of numbers, + − × ÷ ^ ( ) and units of the engine that are always the same: no money, no name of the user's (2^100000, 3^200000 m). Worked out again at any time it has the same value (2.6.0, L01: a
+ * line with a unit whose exact answer is too long to keep could not be used as #n). */
+export const neverChanges = (s: string): boolean => /^[0-9.+−*/×÷^()\s-]+$/.test(scan(s).reduceRight((t, k) => {
+  const w = s.slice(k.a, k.b), unit = k.k === 'name' && (Array.from(w).length === 1 ? LETTERS.unit.includes(w) : isEngineUnit(w)) && !MONEY.has(w.toLowerCase()) && !isCode(w) && !given(w) && !everyOwn(w);
+  return unit || k.k === 'num' ? t.slice(0, k.a) + '1' + t.slice(k.b) : t;
+}, s));
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
 // (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader; qm is a quectometre, and a square metre to a German: 1/c × 1 C D × 3 was C²·m², U-22)
 const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;

@@ -581,6 +581,7 @@ return mine.length>0&&mine.every((w)=>engineName(w)!==w)}
 function nameAndBody(s){const h=headOf(s),m=h&&h.args===null&&!h.body.startsWith('=')?h:null,body=m?m.body.trimStart():'',saves=/:=|save\s*\(/.test(body);
 return{name:m?m.name:'',body,kept:!!m&&m.sign==='='&&!saves,saves}}
 const LETTERS=Object.freeze({unit:'abdghlmostuABCDFHJKLNPRSTUVWΩ',constant:'cG',prefix:'kM'});
+const meantBefore=(n)=>(Array.from(n).length===1?LETTERS.constant.includes(n)?'constant':'mgshtlLAKNJWVCFTHΩ'.includes(n)?'unit':'':isEngineUnit(n)?'unit':'');
 const ONE_UNIT=/^[gmstLJWVNACKFHTSBdabhlΩ]$/,UNIT_POWER='(?:\\^(?:[+\\-−]?\\d+|\\([^()]*\\))|[⁰¹²³⁴-⁹⁻]+)?';
 const RUN=new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\d½⅓¼¾⁰¹²³⁴-⁹](?:[eEᴇ][+\\-−]?\\d+)?([ \\u00a0]*)(\\p{L}+'+UNIT_POWER+'(?:(?:[ \\u00a0]*[/÷·⋅][ \\u00a0]*|[ \\u00a0]+)\\p{L}+'+UNIT_POWER+')*)','gu');
 function unitsOfValues(s,names){const out=new Set(),w=/(?<![\p{L}\p{N}_])where(?![\p{L}\p{N}_])/u.exec(s);
@@ -607,6 +608,8 @@ const VALUES=/^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|
 const isValueName=(w)=>VALUES.test(w);
 const isEngineWord=(w)=>isEngineUnit(w)||isConstant(w)||isValueName(w);
 const everyOwn=(w)=>Array.from(w).every(given);
+const neverChanges=(s)=>/^[0-9.+−*/×÷^()\s-]+$/.test(scan(s).reduceRight((t,k)=>{const w=s.slice(k.a,k.b),unit=k.k==='name'&&(Array.from(w).length===1?LETTERS.unit.includes(w):isEngineUnit(w))&&!MONEY.has(w.toLowerCase())&&!isCode(w)&&!given(w)&&!everyOwn(w);
+return unit||k.k==='num'?t.slice(0,k.a)+'1'+t.slice(k.b):t},s));
 const READ_OTHERWISE=/^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/,OTHERWISE=/(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 const apart=(l)=>{const many=l==='foot'?'feet':l==='inch'?'inches':l+'s';return l.length>2&&given(l)&&!given(many)&&isEngineUnit(many)?many:l};
 function unitsKept(s){if(!s.includes(AS)&&!OTHERWISE.test(s)&&!Array.from(givenNames()).some((n)=>taken(n)||isEngineUnit(n)))return s;
@@ -637,7 +640,7 @@ return s.length<=most?s:scan(s).reduceRight((t,k)=>{const m=k.k==='num'&&k.b-k.a
 for(let to=d.length;to>0;to-=most)parts.unshift(d.slice(Math.max(0,to-most),to)+(to<d.length?'*10^'+(d.length-to):''));
 return m?t.slice(0,k.a)+'(('+parts.join('+')+')'+(m[2]?'/10^'+m[2].length:'')+(m[3]?'*10^('+m[3]+')':'')+')'+t.slice(k.b):t},s)}
 const isBuiltIn=(w)=>/^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w)||/^(?:lim|choose)$/i.test(w)||isConstant(w)||SPELT.has(w.toLowerCase())||(Array.from(w).length>1?[w,w.toLowerCase()]:[w]).some((x)=>isFunction(x)||CALL_NAMES.includes(x)||REST_NAMES.includes(x));
-return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine,isConstantFunction,digitsKept})})();
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,meantBefore,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,neverChanges,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine,isConstantFunction,digitsKept})})();
 // ---- core/src/gate.ts
 core.gate=(function(){var isBare=core.functions.isBare;
 var hasKey=core.vars.hasKey;
@@ -2983,6 +2986,8 @@ const digitsOf=(h)=>Number(h.prec)||0;
 function shownDecimal(h){if(h.cut||(h.base!==undefined&&String(h.base)!=='10'))return'';
 const t=lastPlain(String(h.result||''));
 return APPROX_DEC.test(t)?t:''}
+function shownAmount(h){const m=h.cut||(h.base!==undefined&&String(h.base)!=='10')?null:/^(\S+) ([\p{L}°µΩ][\p{L}\p{Nd}°µΩ²³⁴⁵⁶⁷⁸⁹⁻¹⁰^·*/()−-]*)$/u.exec(String(h.result||'').split(' ≈ ').pop());
+return m&&APPROX_DEC.test(m[1])?{text:wrapValue(unitsKept(m[1]+' '+m[2])),near:m[1]}:null}
 function partsOf(h){if(!h.approx||h.shownRound)return[];
 const one=wideDec(h)||(h.input?'':approxDecimal(insertText(h),true));
 if(one){const told=Array.isArray(h.near)&&h.near.length===1?h.near[0]:'';return[isNear(told)&&decOf(told)===one?told:one]}
@@ -2990,10 +2995,10 @@ if(typeof h.input!=='string')return[];
 const tool=h.tool?toolNumber(h.input):null;
 if(tool&&Array.isArray(h.near))return[tool.num].filter(isNear);
 return Array.isArray(h.near)?h.near.filter(isNear):longIn(h.input,String(h.expr||''),digitsOf(h)||15)}
-function ofRow(h){const text=insertText(h),long=text===null&&h.big?shownDecimal(h):'';
-if(text===null&&!long)return null;
-const near=long?[long]:partsOf(h);
-return Object.freeze({text:text===null?long:text,exact:!near.length,near:Object.freeze(near.slice()),digits:digitsOf(h),from:String(h.expr||'')})}
+function ofRow(h){const text=insertText(h),long=text===null&&h.big?shownDecimal(h):'',amount=text===null&&h.big&&!long?shownAmount(h):null;
+if(text===null&&!long&&!amount)return null;
+const near=long?[long]:amount?[amount.near]:partsOf(h);
+return Object.freeze({text:text===null?long||amount.text:text,exact:!near.length,near:Object.freeze(near.slice()),digits:digitsOf(h),from:String(h.expr||'')})}
 const shownForm=(result,own)=>({result:own?result:result.split(' ≈ ').pop(),approx:!!own&&result.includes(' ≈ ')&&APPROX_DEC.test(own)});
 const widths=(t)=>t.split('±').length-1;
 const widthLost=(result,input,base)=>(String(base||10)==='10'&&widths(String(result).split(' ≈ ').pop())>widths(input))||(/°F[\^²³⁴-⁹⁻]/.test(input)&&!String(result).includes('°F'));
@@ -3060,7 +3065,8 @@ function ofItem(x,approx,w,digits){const d=approxDecimal(x,approx),told=Array.is
 return{text:d?bare(d):x,exact:!near.length,near,digits,from:''}}
 const truthOf=(answer)=>(answer==='true'?'1':answer==='false'?'0':'');
 function plainAnswer(e,answer,approx){const parts=(t)=>{const m=/^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t);if(!m)return'';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=cutZeros(d);return z&&z+'E'+(BigInt(m[3])-BigInt((m[2]||'').length)+BigInt(d.length-z.length))};
-const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
+const[num,unit]=((t)=>(t?[t[1],t[2]]:[answer,'']))(/^(\S+)( [\p{L}°µΩ][\p{L}°µΩ²³]*)$/u.exec(answer)),of=unit&&e.replace(/\*/g,' ').endsWith(unit)?e.slice(0,-unit.length):e;
+const typed=parts(of.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&(!unit||of!==e)&&parts(num)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}}
 return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,toolNumber,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,otherMoney,moneyPlain,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,endsAsked,endsGiven,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
 // ---- core/src/history.ts

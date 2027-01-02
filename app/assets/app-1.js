@@ -711,10 +711,22 @@
       if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       // (a := 70 kg to N, also of the list of variables: its value first, through the gate of every answer; when that stops, nothing is given a value)
-      const whole = p.store === false ? null : QalcCore.tree.parse(Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0'), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
+      // (x = 5 ft to cm, sent as x := …, too)
+      const typed = Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0', eq = cmd === 'calc' && p.preview === false && / (?:to|→|->) /.test(typed) && !typed.includes(':=') ? QalcCore.asks.definedAs(typed) : '', text = eq ? QalcCore.names.defines(typed).name + ' := ' + eq : typed;
+      const whole = p.store === false && p.preview !== false ? null : QalcCore.tree.parse(text), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
       if (of && of.k === 'to' && !p.passed) {
-        const t = Bridge.typedOf(cmd === 'calc' ? q.expr : q.value).slice(of.a, of.b);
-        return send('calc', Object.assign({}, p, { expr: t, store: false })).then((r) => (r && r.gate ? r : send(cmd, Object.assign({}, p, { passed: true }))));
+        const t = text.slice(of.a, of.b);
+        // ((2.6.0, L03) and the name gets what is said: x := 5 ft to cm is 152.4 cm, as #n of the line. The engine keeps the 5 ft of it, and x × 2 was 10 ft. An amount by a rate with its width, as #n has)
+        const given = (r, near) => {
+          const k = r && r.ok && typeof r.input === 'string' && /[\p{L}\p{Sc}°%]/u.test(r.input) && !/[=<>≤≥]/.test(r.input) ? QalcCore.value.ofItem(r.input, !!r.approx, undefined, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
+          return k && (k.exact || near) ? { expr: '(' + QalcCore.value.forEngine(k, Infinity).text + ')', near: !k.exact } : null;
+        };
+        return send('calc', Object.assign({}, p, { expr: t, store: false, input: true })).then((r) => {
+          if (r && r.gate) return r;
+          const g = p.preview === false ? given(r, cmd === 'calc') : null;
+          return send(cmd, Object.assign({}, p, { passed: true }, cmd === 'define_var' && g && !g.near ? { value: g.expr } : {})).then((a) => (cmd !== 'calc' || !g || !a || !a.ok ? a
+            : send('calc', Object.assign({}, p, { expr: QalcCore.names.defines(text).name + ' := ' + g.expr, store: false, passed: true })).then((b) => (b && b.ok && g.near ? Object.assign(a, { nearValue: true }) : a))));
+        });
       }
       delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
@@ -4057,6 +4069,7 @@
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
     try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr, typeof done === 'string' ? done : '')); } catch (e) { notes = []; } // (NG-104)
+    if (done) { const own = await Bridge.hides(r, expr); if (own) notes.push(own); }
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -6540,7 +6553,7 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.*\\[xyz].*)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are". Of 1/3, with none of them, the engine tells a date, "−0001-03-01")
-    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spreadShown(normalizeExpr.withPM(String(expr), String(sent)), sent));
+    else nearNames.made(name, !!r.nearValue || String(sent || '').includes('±') && !QalcCore.asks.spreadShown(normalizeExpr.withPM(String(expr), String(sent)), sent));
     definedVars.lines.keep(name, h, expr, kind === 'function');
     return { name, kind, was };
   }
@@ -8529,7 +8542,7 @@
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
     if (madeFunction(line)) return { op: QalcCore.result.noOperand('text'), approx: null };
-    const R = QalcCore.result, bx = QalcCore.value.forUnit(bigGet(line), line);
+    const R = QalcCore.result, bx = QalcCore.value.forUnit(QalcCore.vars.unitsKept(bigGet(line)), line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
@@ -8982,7 +8995,7 @@
       // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
       // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
       const literal = ungrouped(String(h.result));
-      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9.+−*/×÷^()\s-]+$/.test(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25)
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = QalcCore.vars.neverChanges(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25; (2.6.0, L01) a unit and 1E100000 too)
       if (!canFreeze && !plain) { never(); return; }
       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
       if (!came(r)) return;
@@ -14007,6 +14020,21 @@
       return as === 'unit' ? trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, name)
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
+  };
+  // ((2.6.0, L02) a variable that takes the name of something people know, c := 5: what the name is no more, and until when; said once, when it is first given a value. Of x = 5 nothing is said: x is an unknown of
+  // the engine, no one's unit (until then: "A global unit or variable was deactivated …")
+  Bridge.hides = async (r, expr) => {
+    const d = /^save\(/.test(String(r.parsed)) ? QalcCore.names.defines(Bridge.typedOf(String(expr || ''))) : null; if (!d || d.args !== null) return '';
+    const as = QalcCore.vars.meantBefore(d.name), other = !as && Array.from(d.name).length > 1 && QalcCore.vars.isEngineWord(d.name); // (other: phi, tau; named where the page has their names)
+    const quiet = () => { r.messages = (r.messages || []).filter((m) => !/^A global unit or variable was deactivated/.test(m.text)); };
+    if (!other) quiet();
+    if (!(as || other) || definedVars.has(d.name)) return '';
+    const v = clip(toDisplay(String(r.result || '').split(' ≈ ')[0]), 24), small = (t) => (LANG === 'en' && !/\./.test(t) ? t.toLowerCase() : t);
+    try { if (!sugData) await loadSugData(); } catch (e) { }
+    if (as === 'unit') { const it = sugData && lookupUnit(own({ l: 'L' }, d.name) || d.name); return it ? trf('t.is-until-you-delete-it-not.fdcfca', '{0} is {1} until you delete it, not the unit {2}', '{0} は、削除するまで単位の「{2}」ではなく {1} になります', d.name, v, small(unitNote(it) || it.name)) : ''; }
+    const it = other && (JA || LANG === 'en') ? (catalogs.variables || []).find((x) => x.name === d.name && unitNote(x).toLowerCase() !== d.name.toLowerCase()) : null;
+    if (other) { if (!it) return ''; quiet(); }
+    return trf('t.is-until-you-delete-it-not.b02047', '{0} is {1} until you delete it, not {2}', '{0} は、削除するまで「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it)) : d.name === 'c' ? tr('t.the-speed-of-light.ae581f', 'the speed of light', '光の速さ') : tr('t.the-gravitational-constant.97093c', 'the gravitational constant', '万有引力定数'));
   };
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr, typed) => {
