@@ -137,10 +137,10 @@
     after: (t) => AFTER.test(t),
     /** the names already in the texts of a tool, for a box of such a kind, the one typed last in front: [what stands before the caret of the name begun, the names that go on with it] */
     names(box, texts) {
-      const k = kind(box), v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart, begun = (/[\p{L}\p{N}_]*$/u.exec(v.slice(0, at)) || [''])[0];
-      if (!k || !k.names || /^[\p{L}\p{N}_]/u.test(v.slice(at))) return [begun, []];
+      const k = kind(box), v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart, begun = (/[\p{L}\p{N}_]*$/u.exec(v.slice(0, at)) || [''])[0]; // regex-ok: a name in the box of a tool, no expression of the engine
+      if (!k || !k.names || /^[\p{L}\p{N}_]/u.test(v.slice(at))) return [begun, []]; // regex-ok: a name in the box of a tool, no expression of the engine
       const own = new Set((v.slice(at - begun.length, at) ? [begun] : [])), out = new Map();
-      for (const t of texts) for (const line of String(t).split('\n')) if (!/^\s*#/.test(line)) for (const w of line.match(/\p{L}[\p{L}\p{N}_]+/gu) || []) if (!/^(?:start|accept|reject|final)$/.test(w) && !own.has(w)) { const n = out.get(w) || 0; out.delete(w); out.set(w, n + 1); }
+      for (const t of texts) for (const line of String(t).split('\n')) if (!/^\s*#/.test(line)) for (const w of line.match(/\p{L}[\p{L}\p{N}_]+/gu) || []) if (!/^(?:start|accept|reject|final)$/.test(w) && !own.has(w)) { const n = out.get(w) || 0; out.delete(w); out.set(w, n + 1); } // regex-ok: a name in the box of a tool, no expression of the engine
       return [begun, Array.from(out.keys()).reverse().filter((w) => w.startsWith(begun)).slice(0, 12)];
     },
     /** the text before the caret without the unit at its end, for a box of units: another one takes its place */

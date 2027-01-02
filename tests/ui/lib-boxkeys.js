@@ -73,3 +73,10 @@ exports.fast = (page, text) => page.evaluate((text) => {
   }
   return { bad: 'not typed: ' + text.slice(0, 60) };
 }, text);
+// what is wrong with the keys on the screen now: no answer in sight, the box under the keys, a key less than 48 px to touch, out of the screen or cut (run in the page)
+exports.look = () => { const pad = document.querySelector('.fieldpad:not([hidden])'), box = document.activeElement.getBoundingClientRect(), top = pad.getBoundingClientRect().top, out = [], a = Array.from(document.querySelectorAll('.panel.open .it-ans, .fp-ans')).find((x) => { if (!x.offsetParent) return false; const r = x.getBoundingClientRect(); return x.closest('.fieldpad') ? true : r.top >= 0 && r.top + 20 <= top; });
+    if (!a) out.push('no answer'); if (box.bottom > top + 1 && box.height < top) out.push('box under the keys ' + Math.round(box.bottom - top)); if (box.bottom < 20) out.push('box away');
+    for (const k of pad.querySelectorAll(':is(.grid, .bk-quick) .key')) { const r = k.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === k || k.contains(t); }; const grow = (dx, dy) => { let i = 0; while (i < 60 && hit(dx * (i + 1), dy * (i + 1))) i++; return i; };
+      const w = grow(1, 0) + grow(-1, 0) + 1, h = grow(0, 1) + grow(0, -1) + 1; if (w < 47 || h < 47) out.push(k.textContent + ' ' + w + 'x' + h); if (r.right > innerWidth || r.bottom > innerHeight + 0.5) out.push(k.textContent + ' out'); const g = document.createRange(); g.selectNodeContents(k); if (g.getBoundingClientRect().width > r.width) out.push(k.textContent + ' cut'); }
+    for (const t of pad.querySelectorAll('.ptab-t')) if (t.offsetParent && t.scrollWidth > t.clientWidth + 1) out.push('tab ' + t.textContent);
+    return out; };

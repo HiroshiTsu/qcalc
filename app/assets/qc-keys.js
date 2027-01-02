@@ -253,7 +253,7 @@
     let caps = false, abc = false;
     const bkKey = (label, run, cls, name, repeat) => {
       const b = el('button', { type: 'button', class: 'key bk ' + (cls || ''), 'data-t': label, 'aria-label': name || label, text: label });
-      bindPress(b, () => { if (!at()) return; vibrate(); run(at()); }, repeat);
+      bindPress(b, () => { if (!at()) return; vibrate(); run(at()); if (at() && kind(at()) === 'bk') bkNames(); }, repeat);
       return b;
     };
     const bkName = (t) => {
