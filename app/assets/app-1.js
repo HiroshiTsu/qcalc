@@ -4074,7 +4074,7 @@
     if (rx.error) return { note: rx.error, error: true };
     if (rx.own && (await rx.own()) !== null) return {}; // ((2.2.1, DL-b) an ans inside a word of the line edited: = works it out with that of the line
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, auto: true, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     const k = kindOf(r);
     if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
@@ -4089,7 +4089,7 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes); // (po: the notes in the line's own angle unit, NA)
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, auto: true, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes); // (po: the notes in the line's own angle unit, NA)
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     return r;
@@ -7414,7 +7414,7 @@
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
       if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
-      const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
+      const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), auto: true, timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
       const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';

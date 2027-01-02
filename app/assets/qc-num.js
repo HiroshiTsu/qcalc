@@ -352,10 +352,11 @@
       // AC: true when it stopped something and is to do nothing else
       key() {
         if (of.busy()) { if (of.stopping()) return true; if (of.now() - from < LONG) return false; S.eq(); return true; }
-        const w = bridge.work(), tool = of.tool();
+        if (!of.tool()) { bridge.leave(LONG); return false; }
+        const w = bridge.work();
         if (!w || w.ms < LONG) return false;
-        bridge.stop(tool); if (tool) of.say();
-        return tool;
+        bridge.stop(true); of.say();
+        return true;
       }
     };
     for (const e of ['pointerdown', 'keydown', 'input', 'click']) window.addEventListener(e, () => bridge.touched(e), true);

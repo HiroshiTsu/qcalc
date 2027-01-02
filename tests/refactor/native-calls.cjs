@@ -131,7 +131,7 @@ test('NC09 a stop: a tool is answered at once, its late answer goes to nobody, a
   w.B.stop(true);
   assert.equal((await soon(one)).code, 'cancelled'); assert.equal((await soon(two)).code, 'cancelled'); assert.equal(await soon(defs), 'waits');
   assert.equal(w.kills, 1); assert.equal(w.B.work(), null);
-  w.answer(); assert.equal(w.kills, 2, 'the next one that was stopped too'); w.answer(); w.answer({ result: 'names' });
+  w.answer(); assert.equal(w.kills, 1); w.t += 130; await new Promise((r) => setTimeout(r, 140)); assert.equal(w.kills, 2, 'the next one that was stopped too, when it is not done in a moment'); w.answer(); w.answer({ result: 'names' });
   assert.equal((await soon(defs)).result, 'names', 'what is none of them is answered'); assert.equal(w.kills, 2);
   const n = w.sent.length; assert.equal((await soon(w.B.send('calc', { expr: 'the next row' }))).code, 'cancelled'); assert.equal(w.sent.length, n, 'a tool that goes on is not worked out');
   const eq = w.B.send('calc', { expr: '1+1', preview: false, store: true }); w.answer(); assert.equal((await soon(eq)).result, '1+1', '= is');
@@ -146,6 +146,14 @@ test('NC10 a stop of =: the engine says how it ended, and what it hits by chance
   w.answer({ result: 'names' }); assert.equal((await soon(defs)).result, 'names');
   const g = w.B.giac('eval', { expr: 'x' }); assert.equal(w.B.work().cmd, 'giac'); w.B.stop(); assert.equal((await soon(g)).code, 'cancelled'); assert.equal(w.giacKills, 1);
 });
+test('NC12 AC in the field: the preview is not wanted any more, and the engine is ended only when it is at it for long; what is found out for a line of the history goes on', async () => {
+  const w = phone(), line = w.B.send('calc', { expr: 'for a line' }), pre = w.B.send('calc', { expr: 'typed', auto: true }), eq = w.B.send('calc', { expr: '1+1', preview: false, store: true });
+  assert.equal('auto' in w.sent[1], false); w.B.leave(400); assert.equal((await soon(pre)).code, 'cancelled'); assert.equal(await soon(line), 'waits');
+  w.answer(); assert.equal((await soon(line)).result, 'for a line'); w.t += 20; w.answer(); w.t += 20; w.answer(); assert.equal((await soon(eq)).result, '1+1'); assert.equal(w.kills, 0, 'done in a moment');
+  const long = w.B.send('calc', { expr: 'typed', auto: true }); w.t += 500; w.B.leave(400); assert.equal(w.kills, 1); assert.equal((await soon(long)).code, 'cancelled'); w.answer();
+  // (= behind it is stopped before the engine is at it, and is worked out all the same: its answer is not ans)
+  const a = w.B.send('calc', { expr: 'for a line' }), b = w.B.send('calc', { expr: '7', preview: false, store: true }); w.B.stop(); w.killed = null; assert.equal((await soon(b)).code, 'cancelled'); w.answer(); w.answer(); assert.equal(w.sent[w.sent.length - 1].cmd, 'unstore'); w.answer(); await a;
+});
 test('NC11 the names made with := are given to an engine that starts again, before anything else, and what it was asked before them is asked again', async () => {
   const w = phone(); let gone = null;
   w.B.setNames(() => async (again) => { let r; do { r = await w.B.send('calc', { expr: 'a := 7', preview: false, own: true }); } while (again() || !r.ok); gone = 'given'; });
@@ -154,7 +162,7 @@ test('NC11 the names made with := are given to an engine that starts again, befo
     const slow = w.B.send('calc', { expr: 'slow' }), behind = w.B.send('calc', { expr: 'a+1' });
     if (how === 'stop') { // (both are stopped: the second one is ended too, and the names, given after the first, are given once more)
       w.B.stop(); assert.equal((await soon(slow)).code, 'cancelled'); assert.equal((await soon(behind)).code, 'cancelled');
-      while (w.queue.length) { w.answer(); await tick(); }
+      while (w.queue.length) { w.t += 130; if (w.queue[0].expr === 'a+1') await new Promise((r) => setTimeout(r, 140)); w.answer(); await tick(); }
       assert.equal(gone, 'given'); assert.ok(w.sent.filter((q) => q.expr === 'a := 7').length >= 2); assert.equal(w.B.work(), null);
     } else {
       w.answer(how); assert.equal((await soon(slow)).ok, how.ok);
