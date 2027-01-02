@@ -370,3 +370,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - **全員：handoff/next-260/PLAN.md を読む事。** 分担の表に、8 つのチャットの仕事と、触ってよい所がある。元は feature/next-260 = 21161edad。**1 時間ごとに push**（使用量が切れて、コミット前の分が消えた事があった）。
 - QCalc実装3 と QCalc実装6 は、手が空いていたら、表の自分の行をすぐ始めてよい。
 - next-260 の check（52904515721）の流し直しは、GitHub の側で始まらない。新しく review/next260-4 で流す。
+- **QCalc実装（01-02 18:21）①の結果**：SDK Platform 37.2（r2）と Build-Tools 37.0.0 が入った。**使用許諾の同意は求められなかった**（入力なしで実行。licenses の中も変わっていない）。next-260（21161edad）の debug APK（課金入り、Java 27.0.1.1、Gradle 9.9.3）は BUILD SUCCESSFUL。次は②（打ち方の設計）。枝は feature/typing-260。
