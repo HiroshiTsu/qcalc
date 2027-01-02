@@ -9056,7 +9056,7 @@
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
   // ((2.2.1, CW-4) as a preview, which changes nothing: a definition (a save(…) inside, a := …) is not run, the engine says it is deferred
   // and the line keeps its digits; until then it was run again)
-  const lineAgain = (expr, opts, ms) => Bridge.ask('calc', { expr, opts, timeout: ms, input: true, max_chars: MAX_RESULT });
+  const lineAgain = (expr, opts, ms) => (Bridge.ofNone(), Bridge.ask)('calc', { expr, opts, timeout: ms, input: true, max_chars: MAX_RESULT });
   const ungrouped = (t) => t.replace(/[\u202f\u2009]/g, '');
   async function bigExact(h, i, deadline, depth) {
     // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
@@ -13094,7 +13094,7 @@
   };
 
   // ============================================================ panels
-  const panelStack = [];
+  const panelStack = []; Bridge.setPlaces({ top: () => panelStack[panelStack.length - 1] || null, open: (p) => panelStack.includes(p) });
   // ((2.2.1, UI-13) only what is on top is read aloud and takes the keys of a keyboard: the calculator and the panels under it are inert
   // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
   // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
@@ -13160,7 +13160,7 @@
       p.body.scrollTop = y;
     }
     requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
-    panelStack.push(p); QC.now.made(p);
+    panelStack.push(p); Bridge.opened(p); QC.now.made(p);
     layers();
     return p;
   }

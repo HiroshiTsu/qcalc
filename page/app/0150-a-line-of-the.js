@@ -1196,7 +1196,7 @@
   };
 
   // ============================================================ panels
-  const panelStack = [];
+  const panelStack = []; Bridge.setPlaces({ top: () => panelStack[panelStack.length - 1] || null, open: (p) => panelStack.includes(p) });
   // ((2.2.1, UI-13) only what is on top is read aloud and takes the keys of a keyboard: the calculator and the panels under it are inert
   // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
   // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
@@ -1262,7 +1262,7 @@
       p.body.scrollTop = y;
     }
     requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
-    panelStack.push(p); QC.now.made(p);
+    panelStack.push(p); Bridge.opened(p); QC.now.made(p);
     layers();
     return p;
   }

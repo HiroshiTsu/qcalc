@@ -11,11 +11,13 @@
 //   AS13 Stop while the lines below an edit are worked out again: they keep their answers, with the note, and the names are there
 //   AS14 a tool that is stopped says that, and not that what was typed is wrong ("Ts: a time (6 min)" of 6 min)
 //   AS15 the first = after the start waits behind the lists of the functions: with AC its line is there all the same, and what is typed next is new
+//   AS16 a graph that was closed while it was worked out: nothing says "Calculating…" on the next screen, the next = is there at once (it waited until the graph was done), and the graph is
+//        drawn when it is opened again; a graph that nothing else had to wait for is done by then
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js'), { startLines } = require('./lib-histline.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15').split(','), C = counter('AS');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -137,6 +139,16 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     const H = await page({}); await H.page.evaluate(() => { const D = window.QalcDev, s = D.send; window.LATE = []; D.send = (l) => { if (window.LATE && (window.LATE.length || /"cmd":"catalog"/.test(l))) { if (!window.LATE.length) setTimeout(() => { const q = window.LATE; window.LATE = null; for (const x of q) s.call(D, x); }, 2500); window.LATE.push(l); } else s.call(D, l); }; });
     await fill(H, '8×5', 700); await H.page.locator('#expr').press('Enter'); await sleep(1100); const held = await H.page.evaluate(() => window.LATE && window.LATE.length); await key(H, 'AC'); await until(async () => (await lines(H)).length > 0, 8000); const ls = await lines(H), msg = (await now(H)).msg; await sleep(300); await key(H, '2'); await sleep(200); const then = await now(H); await H.ctx.close();
     return [held > 0 && !msg && ls.join() === '8×5 = 40' && then.v === '2', { held, msg, then, ls }];
+  });
+  await part('16', 'a graph left while it is worked out', async () => {
+    const H = await page({}), p = H.page, back = () => p.locator('.panel.open .icon-btn').first().click(), drawn = async () => { const t = await panel(H); return /to/.test(t) && !/Calculating/.test(t); };
+    await eq(H, '1 + 1'); await graph(H); await back(); await sleep(900); const said = await now(H), at = Date.now();
+    const r = await eq(H, '2 + 3'), ms = Date.now() - at, stops = (await p.evaluate(() => window.SENT)).filter((x) => x === 'stop').length;
+    await fill(H, 'x^2', 300); await p.locator('#plotbtn').click(); const again = await until(drawn, 15000), text = await panel(H); await back(); await sleep(700);
+    // (and one that nothing waits for: not stopped)
+    await fill(H, 'sum(1/n^x, 1, 3000, n)', 300); const n0 = (await p.evaluate(() => window.SENT)).length; await p.locator('#plotbtn').click(); await sleep(300); await back(); await sleep(6000);
+    const quiet = (await p.evaluate((k) => window.SENT.slice(k), n0)).filter((x) => x === 'stop').length, l = await lines(H); await H.ctx.close();
+    return [!/Calculating/.test(said.toast + said.p) && r.ms >= 0 && ms < 3500 && stops === 1 && l.length === 2 && l[1] === '2 + 3 = 5' && again >= 0 && !text.includes(SAID) && quiet === 0, { said, ms, r, stops, again, quiet, text: text.slice(0, 160), l }];
   });
   C.check('AS--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
