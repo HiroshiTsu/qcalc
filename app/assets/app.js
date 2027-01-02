@@ -13403,12 +13403,17 @@
     planck_p_bohr: 'planck_unit/bohr_unit', Ha_p_e_bohr: 'Ha/(e_unit·bohr_unit)', electron_sqc: 'electron_unit·c²', electron_c: 'electron_unit·c', planck_p_electron_sqc: 'planck_unit/(electron_unit·c²)',
     e_planck_p_electron: 'e_unit·planck_unit/electron_unit'
   };
-  // ((fix/screens-words-260, 32) the Japanese of what the functions do and of the constants the engine names in English: catalog-ja.js, read with the first list; without it the English stays)
-  const jaLists = QalcCore.async.once(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'catalog-ja.js'; sc.onload = () => { Object.assign(CATEGORY_JA, window.QCATALOG_JA.categories); res(window.QCATALOG_JA); }; sc.onerror = () => { sc.remove(); rej(new Error('catalog-ja.js')); }; document.head.append(sc); }));
+  // ((2.6.0, SCREENS 32, L35) what the functions do in the language of the page, and in Japanese the constants and categories the engine names in English: catalog-de.js …, read with the first
+  // list (not at the start); without it the English stays)
+  const ownLists = QalcCore.async.once(() => new Promise((res, rej) => {
+    const sc = document.createElement('script'), f = 'catalog-' + LANG + '.js'; sc.src = f;
+    sc.onload = () => { const q = (window.QCATALOG || {})[LANG]; if (!q) { rej(new Error(f)); return; } Object.assign(CATEGORY_JA, q.categories); res(q); };
+    sc.onerror = () => { sc.remove(); rej(new Error(f)); }; document.head.append(sc);
+  }));
   async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
-    const inJa = JA && kind !== 'units' && await jaLists().catch(() => null) || { functions: {}, variables: {} };
+    const words = LANG !== 'en' && kind !== 'units' && await ownLists().catch(() => null) || { functions: {}, variables: {} };
     const hidden = HIDDEN_ITEMS[kind] || [];
     const items = r.items.filter((it) => hidden.indexOf(it.name) < 0);
     // ((2.2.0, D-053, the owner's phone of 12-15) the functions the engine hides but computes, shown all the same: libqalculate marks
@@ -13416,7 +13421,7 @@
     // out (bridge/qalc-engine.cc, not changed). Its entry as the engine would give it (functions.xml of libqalculate 5.13.2)
     if (kind === 'functions') for (const it of SHOWN_HIDDEN) if (!items.some((x) => x.name === it.name)) items.push(Object.assign({}, it));
     // Japanese names: shown beside the English title and used by the search
-    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? Object.assign({}, inJa.variables, VAR_JA) : JA_NAMES;
+    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? Object.assign({}, words.variables || {}, VAR_JA) : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
     if (kind === 'units') { addPrefixed(items); await addCurrencies(items); }
     for (const it of items) {
@@ -13429,14 +13434,14 @@
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
       const enText = it.description || ''; // (found by the English too)
-      if (JA && kind === 'functions') it.description = own(inJa.functions, it.name) || enText;
+      const mine = kind === 'functions' && own(words.functions, it.name); if (mine) it.description = QC.inFormat(LANG, mine, enText);
       const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) || it.made : undefined, en = it.title;
       if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
       if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
       it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
-      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, JA ? enText : '', it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
+      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, enText, it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     return items;
@@ -26138,7 +26143,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { k: 'cap', d: 3, name: tr('t.spherical-cap.1a4491', 'Spherical cap', '球欠'), p: [['r', tr('t.radius-of-the-sphere.10cdf1', 'Radius of the sphere', '球の半径'), '', 'r', tr('t.diameter-of-the-sphere.dc4e06', 'Diameter of the sphere', '球の直径')], ['h', tr('t.height.3f608b', 'Height', '高さ')]], def: ['5', '2'],
       out: [[tr('t.volume.3b18e8', 'Volume', '体積'), 'π h² (3r − h) / 3', 'π × {h}^2 × (3 × {r} − {h}) / 3', 3], [tr('t.curved-surface.e93a50', 'Curved surface', '曲面の面積'), '2π r h', '2π × {r} × {h}', 2],
         [tr('t.radius-of-the-base-a.9ca9ad', 'Radius of the base a', '底面の半径 a'), '√(h (2r − h))', '√({h} × (2 × {r} − {h}))', 1], [tr('t.whole-surface.25ba87', 'Whole surface', '表面積（全体）'), '2π r h + π a²', '2π × {r} × {h} + π × {h} × (2 × {r} − {h})', 2]],
-      pic: '<path class="e h" d="M22 80A58 58 0 0 1 138 80"/><path class="g" d="M40 52A58 58 0 0 1 120 52A40 9 0 0 1 40 52"/><path class="e h" d="M40 52A40 9 0 0 1 120 52"/><path class="d" d="M80 23V52H120"/><text x="85" y="42">h</text><text x="98" y="66">a</text>' },
+      pic: '<path class="e h" d="M22 80A58 58 0 0 1 138 80"/><path class="g" d="M40 52A58 58 0 0 1 120 52A40 9 0 0 1 40 52"/><path class="e h" d="M40 52A40 9 0 0 1 120 52"/><path class="d" d="M80 23V52H120"/><path class="d r" d="M80 81H138"/><circle class="c" cx="80" cy="81" r="2.5"/><text x="85" y="42">h</text><text x="98" y="66">a</text><text x="104" y="97">r</text>' },
     { k: 'ellipsoid', d: 3, name: tr('t.ellipsoid.4e8a87', 'Ellipsoid', '楕円体'), p: [['a', tr('t.half-axis.8bcbea', 'Half axis', '半軸')], ['b', tr('t.half-axis.8bcbea', 'Half axis', '半軸')], ['c', tr('t.half-axis.8bcbea', 'Half axis', '半軸')]], def: ['3', '2', '1'],
       out: [[tr('t.volume.3b18e8', 'Volume', '体積'), '4/3 π a b c', '4/3 × π × {a} × {b} × {c}', 3], [tr('t.surface-area.412007', 'Surface area', '表面積'), tr('t.no-exact-formula-by-a-double.c09ae7', 'no exact formula: by a double integral', '厳密な公式がないため数値で計算'), ellipsoidArea, 2, true]],
       pic: '<ellipse class="g" cx="80" cy="55" rx="62" ry="38"/><path class="e" d="M18 55A62 12 0 0 0 142 55"/><path class="e h" d="M18 55A62 12 0 0 1 142 55"/><path class="d" d="M80 55H142M80 55V17M80 55L62 66"/><text x="108" y="50">a</text><text x="66" y="36">c</text><text x="58" y="80">b</text>' },
@@ -27399,9 +27404,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const mat = so.volume - cap;
         if (si && mat < 0) sayAt(tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください'), itable.querySelector('input'));
         const matE = pfEx ? (si ? '(' + oV + ' − ' + iV + ')' : oV) : approxExpr(mat);
-        if (si) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
+        const sound = !(si && mat < 0); // ((L36) no material and no weight below 0 beside the message)
+        if (si && sound) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
         const rho = pfDensity(D.dens, D.dv);
-        if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('t.weight.69c0b8', 'Weight', '重さ'), '', decSign(tr('t.check-the-density-for.7a2d8d', 'check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
+        if (!sound) densIn.removeAttribute('aria-invalid');
+        else if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('t.weight.69c0b8', 'Weight', '重さ'), '', decSign(tr('t.check-the-density-for.7a2d8d', 'check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
         else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('t.weight.69c0b8', 'Weight', '重さ'), trf('t.g-cm.157d13', '{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr('t.typical.ef0c1b', ' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', (pfEx && pfDensityText(D.dens, D.dv) ? matE + ' × ' + PF_CM3T[u] + ' × ' + pfDensityText(D.dens, D.dv) : approxExpr(g)) + ' g'); }
         row(tr('t.surface-area.412007', 'Surface area', '表面積'), tr('t.outside-the-side-the-steps.7a2e41', 'outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', (pfEx ? '(' + pfSurfaceExact(o) + ')' : approxExpr(so.surface)) + ' ' + u + '^2');
         const oPts = /** @type {Array<{ zs: string }>} */ (o); // (the points: o.error returned above)
@@ -27409,7 +27416,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // 3D (QCalc Pro): the points of the profile, turned about the axis by profileModel
         D.three = { o, i: si ? i : null, smooth: D.smooth };
         view.hidden = false;
-        if (!(si && mat < 0)) { D.stl = { kind: 'profile', o, i, smooth: D.smooth, volume: so.volume - cap }; stlShow(stlBtn); }
+        if (sound) { D.stl = { kind: 'profile', o, i, smooth: D.smooth, volume: so.volume - cap }; stlShow(stlBtn); }
         // the quick-reference table: the height and the amount inside (or of the whole solid)
         if (quick.open) {
           const sh = si || so, total = sh.volume, top = sh.height, inMl = (v) => v * PF_CM3[u];
