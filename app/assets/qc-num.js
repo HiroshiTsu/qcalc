@@ -272,7 +272,11 @@
   // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
   const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
   QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn });
-  QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
+  // ((2.6.0) the name of a unit in the language, from the browser (Intl): foot, Fuß, フィート; '' for one it has no name for
+  const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year',
+    ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', KB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };
+  const unitWord = (u, lang) => { const id = Object.prototype.hasOwnProperty.call(UNIT_ID, u) ? UNIT_ID[u] : ''; if (!id) return ''; try { const p = new Intl.NumberFormat(lang, { style: 'unit', unit: id, unitDisplay: 'long' }).formatToParts(2).filter((x) => x.type === 'unit').map((x) => x.value).join(' ').trim(); return p === u ? '' : p; } catch (e) { return ''; } };
+  QC.num = Object.freeze({ unitWord, decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed
   // ans. That click is let go when it falls on something else than what was touched

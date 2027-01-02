@@ -4203,3 +4203,30 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
+
+/* (2.6.0, D-276) the row over the field (qc-offers.js) and its page of units. The row is the first thing in the place of the expression: the history gives it its room, no key and no field moves */
+.offers { display: flex; gap: 6px; margin: -6px -14px 6px; padding: 5px 14px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.offers[hidden] { display: none; }
+.offers::-webkit-scrollbar { display: none; }
+.offer { position: relative; flex: 0 0 auto; display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 48px; min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); color: var(--accent); font-size: calc(15px * min(var(--fs, 1), 1.35)); white-space: nowrap; }
+.offer::before { content: ""; position: absolute; inset: -5px -3px; } /* (48 px to touch) */
+.offer b { font-weight: 600; } .offer small { color: var(--muted); font-size: .8em; }
+.offer.pressed { background: var(--accent-soft, var(--surface-2)); }
+.offer:disabled { opacity: .45; }
+@media (max-height: 599px) { .offers { display: none; } }
+.unitpad { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; background: var(--bg); overflow: hidden; }
+#keypad { position: relative; }
+.up-tabs { flex: 0 0 auto; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .up-tabs::-webkit-scrollbar { display: none; }
+.up-tab { flex: 1 0 auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--key-fn); color: var(--text); font-size: calc(14px * min(var(--fs, 1), 1.35)); font-weight: 600; white-space: nowrap; }
+.up-tab.on { background: var(--accent); color: var(--accent-text); }
+.up-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(52px, 1fr); gap: 6px; }
+.up-unit { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 4px 2px; border: 0; border-radius: 12px; background: var(--key); color: var(--text); }
+.up-unit b { font-size: calc(18px * min(var(--fs, 1), 1.3)); font-weight: 600; } .up-unit small { max-width: 100%; font-size: calc(11.5px * min(var(--fs, 1), 1.3)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-foot { flex: 0 0 auto; display: flex; gap: 8px; } .up-b { flex: 1 1 0; min-height: 48px; border: 0; border-radius: 12px; background: var(--key-fn); color: var(--text); font-size: calc(14.5px * min(var(--fs, 1), 1.35)); font-weight: 600; }
+.unitpad .pressed { filter: brightness(.94); }
+
+.kb-eq { display: none; } /* (2.6.0, D-276) = with the phone's keyboard */
+html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; align-items: center; gap: 6px; position: relative; margin-right: auto; min-width: 96px; max-width: 42%; padding: 0 14px; border: 0; border-radius: 20px; background: var(--accent); color: var(--accent-text); font-size: 14px; font-weight: 600; }
+.kb-eq b { font-size: 20px; line-height: 1; } .kb-eq span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-eq::before { content: ""; position: absolute; top: -9px; bottom: -5px; left: -4px; right: -4px; }
+.mathview .q-sel { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); border-radius: 2px; }
