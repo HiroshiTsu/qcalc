@@ -30743,7 +30743,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!gen.current(my)) return;
         if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
-        for (const row of rows) { const t = (r && r.reads && r.reads[row._f.k]) || '', s = row.querySelector('.tool-read'); if (s) s.textContent = t; else if (t) row.append(el('small', { class: 'tool-read', text: t })); } // (SCREENS 03: what a box without a unit is taken for)
+        const reads = Object.assign({}, spec.reads ? spec.reads(values()) : null, r && r.reads);
+        for (const row of rows) { const t = reads[row._f.k] || '', s = row.querySelector('.tool-read'); if (s) s.textContent = t; else if (t) row.append(el('small', { class: 'tool-read', text: t })); } // (SCREENS 03: what a box without a unit is taken for)
         stale(false);
         for (const x of Object.values(inputs)) { x.removeAttribute('aria-invalid'); if (x._mark) x._mark(0); } // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
@@ -32017,6 +32018,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const TODAY_WORDS = ['today', 'heute', 'hoy', "aujourd'hui", 'oggi', 'hari ini', 'hoje', '오늘', '今日', '今天'];
   const isToday = (t) => { const k = (s) => String(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim(); return TODAY_WORDS.concat([tr('t.today.2dd2be', 'today', '今日')]).some((w) => k(w) === k(t)); };
   // a date typed: 2026-11-19, 2026/11/19, 2026.11.19, 19.11.2026, today; in Japanese also 令和8年11月19日, R8.11.19
+  // ((2.6.0, L75, the owner's decision of 2027-01-02) 1/6, 1月6日: the 6th of January of this year, where the month is written first and in one way only: in Japanese, Korean and Chinese. In
+  // the other languages 1/6 is that day or the 1st of June, and is not read. What it was read as is said beside the box (readAs)
+  /** @param {any} t @returns {number[] | null} */
+  function noYear(t) {
+    const m = /^(?:ja|ko|zh)/.test(LANG) ? /^(\d{1,2})\s*(?:[/-]|[月월])\s*(\d{1,2})\s*[日일]?$/.exec(String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))) : null;
+    return m ? [Number(m[1]), Number(m[2])] : null; // num-ok: count (a month and a day)
+  }
+  /** @param {any} t */
+  const readAs = (t) => { const o = noYear(t) ? parseDate(t) : null; return o && !o.bad ? '→ ' + dateText(o) : ''; };
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
@@ -32024,7 +32034,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
-    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    const short = m ? null : noYear(t); // (L75)
+    if (short) { y = clock.date().getFullYear(); mo = short[0]; d = short[1]; } else if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else {
       const e = t.match(/^(令和|平成|昭和|大正|明治|[RHSTMrhstm])\s*(元|\d{1,2})\s*[年.]\s*(\d{1,2})\s*[月.]\s*(\d{1,2})\s*日?$/);
       if (!e) return null;
@@ -32049,6 +32060,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const today = () => QalcCore.clock.localDay(clock.date()); // ((2.2.1, K10) the day of the phone's own zone, as the core writes it
     const modes = [['after', tr('t.n-days-after.f6b1b5', 'n days later', '○日後')], ['between', tr('t.days-between.866a32', 'Days between', '日数の差')], ['age', tr('t.age.ff9f1f', 'Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('t.dates.842b7b', 'Dates', '日付'), {
+      reads: (v) => ({ d1: v.mode === 'age' ? '' : readAs(v.d1), d2: readAs(v.d2) }),
       chips: [[tr('t.100-days-from-today.db4141', '100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('t.days-to-2027-01-01.2f0e79', 'Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: modes, def: 'after' },
@@ -32058,7 +32070,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ],
       hint: tr('t.dates-as-2026-11-19-or-today.c64791', 'Dates as 2026-11-19 (or "today"). Days between counts the days from the first date to the second; an age is in full years on the second date (today if empty).', '日付は 2026-11-19 か「今日」（日本語では 令和8年11月19日 も）。日数の差は 1 つめから 2 つめまでの日数、年齢は 2 つめの日（空なら今日）の満年齢です。'),
       run: async (v) => {
-        const a = parseDate(v.d1);
+        const a = v.mode === 'age' && noYear(v.d1) ? null : parseDate(v.d1); // (a birthday has its year)
         if (!v.d1) return { msg: tr('t.enter-a-date.64ceee', 'Enter a date', '日付を入れてください') };
         if (!a || a.bad) return { msg: a && a.bad ? tr('t.that-date-is-not-in-that-era.09579e', 'That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('t.write-the-date-as-2026-11-19.8fe7f0', 'Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
@@ -32125,8 +32137,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { msg: trf('t.is-read-two-ways-midnight-or.e469cd', '“{0}” is read two ways: midnight {1} or noon {2}. Which one?', '「{0}」は、深夜 {1} とも正午 {2} とも読めます。どちらですか？', String(v[k]).trim(), hmText(mm), hmText(720 + mm)), bad: k,
       choices: [[trf('t.midnight.c61bee', 'Midnight {0}', '深夜 {0}', hmText(mm)), k, hmText(mm)], [trf('t.noon.ce34da', 'Noon {0}', '正午 {0}', hmText(720 + mm)), k, hmText(720 + mm)]] };
   }
+  // ((2.6.0, L76, the owner's decision of 2027-01-02) a break written 45 is of 45 minutes, and the box says so)
+  /** @param {any} t */
+  const bareMin = (t) => /^\s*[1-9１-９][\d０-９]{0,2}\s*$/.test(t || '');
   function openTimeTool() {
     return simpleTool('time', tr('t.times.4b0f91', 'Times', '時間'), {
+      reads: (v) => (v.mode === 'work' && bareMin(v.brk) ? { brk: '→ ' + trf('t.minutes.24a671', '{0} minutes', '{0} 分', v.brk.trim()) } : {}),
       chips: [[tr('t.worked-9-00-17-30-break-1-00.2304a8', 'Worked 9:00–17:30, break 1:00', '9:00〜17:30・休憩 1:00'), { mode: 'work', t1: '9:00', t2: '17:30', brk: '1:00', wage: '' }], [tr('t.1-45-2-30.588add', '1:45 + 2:30', '1:45 ＋ 2:30'), { mode: 'add', t1: '1:45', t2: '2:30', op: 'plus' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['work', tr('t.hours-worked.dfa740', 'Hours worked', '勤務時間')], ['add', tr('t.h-mm-h-mm.19aadc', 'h:mm ± h:mm', '時:分の足し引き')]], def: 'work' },
@@ -32148,7 +32164,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const r = v.op === 'plus' ? a + b : a - b;
           return { rows: [{ name: tr('t.result.5faa59', 'Result', '結果'), small: trf('t.hours.6c204c', '{0} hours', '{0} 時間', fmtNum(r / 60, 4)), value: hmText(r), expr: `${a} min ${v.op === 'plus' ? '+' : '−'} ${b} min to h` }] };
         }
-        const br = v.brk && !/^\s*[0０]+\s*$/.test(v.brk) ? parseHM(v.brk) : 0; // ((2.4.0, TL-3) no break, written 0)
+        const br = v.brk && !/^\s*[0０]+\s*$/.test(v.brk) ? parseHM(bareMin(v.brk) ? v.brk + '分' : v.brk) : 0; // ((2.4.0, TL-3) no break, written 0)
         if (!isFinite(br)) return { msg: tr('t.write-the-break-as-1-00-or.d1f298', 'Write the break as 1:00 or 45 min', '休憩は 1:00 や 45分 のように書いてください'), bad: 'brk' };
         let w = b - a; if (w < 0) w += 24 * 60;
         w -= br;
