@@ -1283,6 +1283,8 @@
       // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
       // groups took 0.2 s (the square of its length)
       const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
+      const ask = QC.ends && QC.ends.asked(); // ((2.6.0, I1) 1.234 pasted: its two readings are above the keys)
+      if (ask && ask[1].word === tok) return trf('t.which-number-is-it.8f474a', '{0}: which number is it?', '{0} は、どちらの数ですか？', tok);
       // ((2.3.1, S-28) 1,234.56: 1234,56, as it is written elsewhere; until then the words were type 1,23456)
       const both = /,/.test(tok) ? QC.text.tableWays(() => [[tok]], [], ',', false).ways[0][0][0] : '';
       const ex = both ? (both.includes('.') ? '1,5' : both) : /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
@@ -2868,7 +2870,7 @@
   undoEl.after(redoEl); undoEl.parentNode.append(wholeBtn);
   for (const b of [undoEl, redoEl]) {
     b.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the caret in the field
-    b.addEventListener('click', () => { if (QC.steps.step(b === undoEl)) vibrate(); });
+    b.addEventListener('click', () => { if (b === undoEl && QC.ends.held()) return; if (QC.steps.step(b === undoEl)) vibrate(); });
   }
   QC.steps.io = {
     undo: undoEl, redo: redoEl, field: exprEl, cell: () => (liveCellOn && histEdit && histEdit.cell) || null, kept: () => !!kept, wait: (f, name) => keyTurn.wait(f, name),
@@ -2889,6 +2891,9 @@
       $('#status').textContent = x.v.length <= 200 && x.v.trim() ? x.v : undoWord;
     }
   };
+  QC.ends = QC.textEnds({ field: exprEl, undo: undoEl, before: $('#nextbox'), el, sheet: (title, acts) => QC.sheet(title, acts), buzz: vibrate, focus: focusExpr, idle: () => !!kept || !!editTarget || !!(liveCellOn && histEdit && histEdit.cell), comma: () => decSign('0.0').charAt(1) === ',', ml: () => (mlOn() ? ML.el : null), insert: (t) => insert(t),
+    ended: () => !$('#lastnum').hidden, suggest: () => updateSuggest(true), moved: () => { if (!mlOn()) QC.caretKept(); focusExpr(); updateSuggest(false); updateNextBox(); updateMathView(); },
+    words: { first: tr('t.to-the-start-of-the-number.624573', 'To the start of the number', '数の先頭へ'), last: tr('t.to-the-end-of-the-number.5aa456', 'To the end of the number', '数の末尾へ'), empty: tr('t.empty.48b2f0', '(empty)', '（空）'), back: tr('t.go-back-to.90dc5f', 'Go back to', '戻る所を選ぶ'), groups: tr('t.thousands.4898e1', 'thousands', '千の区切り'), decimal: tr('t.decimal-number.49d254', 'decimal number', '小数') } });
   // Replaces the whole expression (a history entry, an example). What was typed can be brought back (↶).
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
@@ -3286,7 +3291,7 @@
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
     const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
-    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) { if (/[\r\n\t]/.test(text)) { e.preventDefault(); pasteText(text); } return; } // (A05: one cell copied in a spreadsheet ends with a line break: in at the caret, which stays after it)
+    if (!P && (QC.ends.unsure(text) || QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1)))) { e.preventDefault(); pasteText(text); return; } else if (!P) { if (/[\r\n\t]/.test(text)) { e.preventDefault(); pasteText(text); } return; } // (A05: one cell copied in a spreadsheet ends with a line break: in at the caret, which stays after it)
     e.preventDefault();
     pasteChoice(P);
   });
@@ -7715,7 +7720,7 @@
     const P = pastedValues(raw);
     if (P) { pasteChoice(P); return; }
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-    if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
+    if (QC.ends.unsure(t)) QC.ends.put(t); else if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
   }
   // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
   // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
@@ -8301,7 +8306,7 @@
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
   onScreen(0.5, lastNumRoom); // (turned: the words of the button first, then the display (1) moves to its caret in the room that is left; the other way round its end was cut, SS03)
-  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumB.textContent !== n; if (other) lastNumB.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
+  function updateNextBox() { QC.ends.show(); const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); const at = nextBoxEl.hidden ? lastNumberAt() : null; const t = at ? exprEl.value.slice(at[0], at[1]) : '', n = t.length > 9 ? t.slice(0, 4) + '…' + t.slice(-3) : t, other = !!t && lastNumB.textContent !== n; if (other) lastNumB.textContent = n; lastNumEl.hidden = !at; if (other) lastNumRoom(); } // ((2.5.1, D-250) which number it is: in a short row the number alone, without the words)
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -11763,7 +11768,7 @@
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
-    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, at: exprEl.selectionStart, steps: QC.steps.take() } : null;
+    const left = histEdit && histEdit.h !== h && exprEl.value !== toDisplay(histEdit.h.expr) ? { h: histEdit.h, v: exprEl.value, s: exprEl.selectionStart, e: exprEl.selectionEnd, steps: QC.steps.take() } : null;
     if (!histEdit) histEdit = { h, keep: exprEl.value, steps: QC.steps.take() };
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
@@ -11776,7 +11781,7 @@
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
     QC.steps.begin(); // (↶: what is typed for this line; before it, what was being typed for another one, Q-11)
-    if (left) QC.steps.leave(() => { if (!histEdit || history.indexOf(left.h) < 0) return; startHistEdit(left.h); exprEl.value = left.v; exprEl.setSelectionRange(left.at, left.at); QC.steps.give(left.steps); exprChanged(); });
+    if (left) { QC.back.leave(left); QC.steps.leave(() => { if (histEdit && history.indexOf(left.h) >= 0) backToDraft(left); }); }
     exprChanged();
     markEditing();
     refreshSteps();
@@ -11787,6 +11792,13 @@
     // (1.16.0, R9) the first time: what touching an expression does, in a message that goes by itself
     if (store.get('qalc.hedittip', false) !== true) { store.persist('qalc.hedittip', true); toast(tr('t.or-replace-changes-this-line.eb3e68', '= or Replace changes this line', '= か「置き換える」で、この行を直します'), 4000); }
   }
+  function backToDraft(d) { QC.back.drop(d.h); startHistEdit(d.h); exprEl.value = d.v; QC.steps.give(d.steps); exprChanged(); exprEl.setSelectionRange(d.s, d.e); }
+  // ((2.6.0, H1, H2) the row with the way back (qc-back.js): to what was being typed for another line, and to the line out of date that the field uses
+  QC.back.start({ el, tap: tapButton, after: fromEl, field: exprEl, box: histEl, lines: () => history, focus: focusExpr, edit: backToDraft,
+    fresh: (d) => { endHistEdit(true); exprEl.value = d.v; exprChanged(); exprEl.setSelectionRange(d.s, d.e); focusExpr(); }, show: (h) => { revealHistLine(h); flashLines([h]); }, home: (end) => { histReveal = null; histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; },
+    old: (t) => QalcCore.lex.refsIn(t).map((n) => history.find((x) => x && String(x.n) === n)).concat(QalcCore.lex.ansIn(t).map((d) => history[histEdit ? ansIdx(history.indexOf(histEdit.h), d) : ansNowAt(d)])).filter((h) => h && QalcCore.history.isStale(h)),
+    say: { name: tr('t.the-way-back.bbeb87', 'The way back', '元の場所に戻る'), close: tr('t.close-the-field-stays-as-it.bb672c', 'Close (the field stays as it is)', '閉じる（入力欄はそのまま）'), back: tr('t.back.b52b36', 'Back', '戻る'), show: tr('t.show-the-line.fa7f91', 'Show the line', '元の行へ'), fresh: tr('t.new-line.7c2410', 'New line', '新しい行に'),
+      draft: (n, v) => trf('t.draft-of.b68944', 'Draft of #{0}: {1}', '#{0} の下書き：{1}', n, clip(v, 60)), old: (h) => trf('t.may-be-out-of-date.15296f', '⚠ #{0} ({1}) may be out of date', '⚠ #{0}（{1}）は古いかもしれません', h.n, clip(displayResult(h).replace(/^[=≈] /, ''), 24)) } }); // reply-ok: the answer as it is shown
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
   onScreen(4, () => { if (histEdit) syncLiveRow(); });
   // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula
@@ -12676,6 +12688,7 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
+  QC.sheet = sheet; QC.caretKept = caretKept;
   /** name: what a screen reader calls it, when the first line of title does not say it */
   function sheet(title, actions, long, name) {
     if (sheetResolve) closeSheet(null);
@@ -14293,6 +14306,7 @@
   function updateSuggest(typed) {
     const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
+    const ask = QC.ends.asked(); if (ask) { showSuggest(...ask); return; } // (I1)
     const cx = sugContext();
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || !cx.word))) { showSuggest([]); return; }
     const mine = cx.conv ? [] : ownChips(cx.word);
@@ -14308,7 +14322,6 @@
     if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
     showSuggest(mine.concat(chips.filter((c) => !mine.some((m) => m.text === c.text && m.kind === c.kind))).slice(0, 10), cx);
   }
-
   // -------------------------------------------------------------- plot
   const COLORS = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2'];
   const P = { series: [], view: null, dataX: null, exprs: [], curves: [], drawGen: QalcCore.async.latest('plot'), implicitGen: QalcCore.async.latest('implicit'), zerosGen: QalcCore.async.latest('graphZeros'), tangentGen: QalcCore.async.latest('graphTangent') };
@@ -28682,7 +28695,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
   }
   const hsClear = el('button', { class: 'hs-clear', type: 'button', hidden: true, 'aria-label': tr('t.clear-the-search.a260c6', 'Clear the search', '検索の言葉を消す'), text: '×', onclick: () => { closeHistSearch(); hsInput.focus(); } });
-  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
+  // ((2.6.0, H3) after "Select" of the lines found, the search of before with one tap, as long as the same wide history is open: until then the box was touched and the words typed again
+  const hsAgain = el('button', { class: 'btn hs-again', type: 'button', hidden: true, onclick: () => { hsInput.value = histQuery = hsAgain.value; drawAllOlder(); filterHistory(); } });
+  const againFor = (q) => { hsAgain.hidden = !q; hsAgain.value = q; hsAgain.textContent = q ? trf('t.back-to-the-search.4a17f8', 'Back to the search “{0}”', '前の検索「{0}」に戻る', clip(q, 40)) : ''; };
+  const hsBar = el('div', { class: 'hsearch', role: 'search', hidden: true }, el('div', { class: 'hs-box' }, el('span', { class: 'hs-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300L20.500 20.500" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' }), hsInput, hsClear), hsCount, hsSel, hsAgain); // ((2.4.0, K-4) above the wide history: 0405 puts it there)
   // ((2.4.0, K-4) no line has the words: said where the lines would be)
   const hsNone = el('div', { class: 'h-nohit', 'aria-hidden': 'true' });
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; if (histFiltered()) drawAllOlder(); filterHistory(); });
@@ -28695,7 +28711,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     setTimeout(() => hsInput.focus(), 50);
   }
   // the words taken away: every line again (true: there were some)
-  function closeHistSearch() {
+  function closeHistSearch(again) {
+    againFor(again === true && histFiltered() ? histQuery.trim() : '');
     if (!hsInput.value && !histQuery) return false;
     hsInput.value = ''; histQuery = '';
     filterHistory();
@@ -28726,7 +28743,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((IH-5) the lines that "Select" takes: not the lines of tools)
     const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
     hsSel.disabled = words.length ? !m : !history.length;
-    hsClear.hidden = !hsInput.value;
+    hsClear.hidden = !hsInput.value; if (hsInput.value) againFor('');
     hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
@@ -28772,7 +28789,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!proGate('history_tools')) return;
     if (kept) releaseKept('clear');
     selLast = null;
-    closeHistSearch();
+    closeHistSearch(true);
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
     drawAllOlder();
     histSel = new Set(); // cache-ok: state (the lines selected)
@@ -28834,7 +28851,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
-    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2 || list.some((h) => h.tool); fitSelBar(); }; // (H4)
+    const canPut = (ok) => { sumBtn.disabled = !ok || list.length < 2; fitSelBar(); }; // (H4)
     if (list.length < 2) canPut(false);
     if (!list.length) return;
     const vals = list.map((h) => insertText(h));
@@ -28853,8 +28870,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
     if (!selGen.current(seq)) return;
-    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
-    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    const row = (name, rr, cls, put) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el(put ? 'button' : 'div', Object.assign({ class: 'hs-row ' + cls }, put), el('span', { class: 'hs-l', text: name }), v); };
+    // ((2.6.0, D-272) the sum itself is touched to put it in: there is always room for that. Where there is none its reason stands here, as before)
+    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum hs-total', { type: 'button', title: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(list) }));
     if (avg.lossFail) { canPut(true); selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
     if (/^(?:value|form)$/.test(kindOf(avg).kind)) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
     canPut(true);
@@ -28994,7 +29012,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
     // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
     // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
-    const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+    const noValue = (h) => h.tool && !insertText(h), use = list.filter((h) => !noValue(h) && h.n), left = list.filter(noValue); // ((2.6.0) a line of a tool whose number #n takes (2.5.0, T-3) is added up, as the bar does)
     // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
     // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
     // "= ¥2050 + 1" with no word, which the bar refuses (H4)
@@ -29132,6 +29150,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ------------------------------------------- the wide history (2.4.0, K-4, D-236)
   // 🕘 opens the history over the whole screen: the script qc-wide.js, which takes from the page what it needs here. Its other places in the page: 0150 (🕘 and the menu of ⋯, a line brought into
   // sight), 0080 (the keys), 0570 (back), and what puts something into the field or a box, which closes it first (exprChanged, insertResult, openForm, kmSet)
+  QC.back.all = drawAllOlder; // (2.6.0, H2: the line to show may be one of the older ones)
   QC.wide.start({ el, box: histEl, bar: hsBar, input: hsInput, select: hsSel, lines: () => history, filtered: histFiltered, filter: filterHistory, clear: closeHistSearch, all: drawAllOlder,
     unselect: closeHistSelect, unkeep: () => { if (kept) releaseKept('clear'); }, focus: focusExpr, now: () => clock.now(),
     say: { back: tr('t.back-to-the-calculator.e381e8', 'Back to the calculator', '電卓に戻る'), menu: tr('t.history-menu.957d3d', 'History menu', '履歴のメニュー'), hint: tr('t.expression-answer-or-note.4daa68', 'Expression, answer or note', '式・答え・メモを検索'),
@@ -30131,7 +30150,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lines = boxLines(inputs[f.k].value, f.area), i = lines.findIndex((l) => hs.some((h) => h[1] === l));
       if (i < 0) continue;
       const nf = nfOf(hs.find((h) => h[1] === lines[i])[0]) || NF, ex = '1' + nf.group + '234' + nf.dec + '5';
-      return { bad: f.k, msg: f.area ? trf('t.line-was-written-in-the.90f3fa', 'Line {0} was written in the earlier number format ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
+      return { bad: f.k, line: i + 1, msg: f.area ? trf('t.line-was-written-in-the.90f3fa', 'Line {0} was written in the earlier number format ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
         : trf('t.written-in-the-number-format.7f7677', '{0}: written in the earlier number format ({1}); check it and write it again', '{0}：前の数の書き方（{1}）で書かれています。確かめて書き直してください', f.label, ex) };
     }
     return null;
@@ -30303,10 +30322,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }))));
         const put = (v) => { inp.value = decSign(v); mine(); save(); showExtra(); run(); };
         // (f.pick, 2.3.1: a button that opens a screen to choose the value from, as the currencies)
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c), 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + decSign(c) }, () => put(c)))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => (typeof c === 'string' ? [c, decSign(c)] : c)).map(([c, name]) => tapButton({ class: 'area-chip', text: name, 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + name }, () => put(c)))));
+        // ((2.6.0, T3) f.swap: the texts of this box and of that one change places, each with what is kept of it (the number format it was typed in), and the answer is worked out again)
+        if (f.swap) row.append(el('span', { class: 'tool-mini-chips' }, tapButton({ class: 'area-chip tool-swap', text: '⇅ ' + tr('t.swap-a-and-b.168313', 'Swap A and B', 'A と B を入れ替える') }, () => swapBoxes(f.swap, f.k))));
         if (f.pick) row.append(tapButton({ class: 'area-chip tool-pick', 'data-pick': f.k, 'aria-haspopup': 'dialog', text: '🔍 ' + f.pick.name }, () => f.pick.open(inp.value, put)));
         row._f = f;
-        return row;
+        // ((2.6.0, T1) f.pairs: the lines of the box as rows of two boxes, over it; the box itself, for several lines at once, behind a name)
+        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign }) : row;
+      };
+      const swapBoxes = (a, b) => {
+        const t = inputs[a].value;
+        inputs[a].value = inputs[b].value; inputs[b].value = t;
+        for (const o of [src, hold, shown]) { const x = o[a]; if (o[b] === undefined) delete o[a]; else o[a] = o[b]; if (x === undefined) delete o[b]; else o[b] = x; }
+        mine(); save(); showExtra(); run();
       };
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...spec.chips.map(([label, vals]) => tapButton({ class: 'area-chip', text: label }, () => {
@@ -30391,6 +30419,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // changes, and when "More" is opened or closed
       const extraEl = el('div', { class: 'tool-extra', hidden: '' });
       const showExtra = () => {
+        for (const r of rows) if (r._sync) r._sync();
         const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
           if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
           const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
@@ -30417,11 +30446,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
         stale(false);
-        for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
+        for (const x of Object.values(inputs)) { x.removeAttribute('aria-invalid'); if (x._mark) x._mark(0); } // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
           msg.textContent = (r && r.msg) || ''; outs.hidden = true;
           // ((2.2.1, UI-03) nothing typed yet: what to enter is asked in gray, and no box is marked; red is for what is wrong)
-          const ask = !trying && spec.fields.every((f) => f.opts || !inputs[f.k].value.trim() || inputs[f.k].value === decSign(String(defOf(f) == null ? '' : defOf(f))));
+          // ((2.6.0) the next box of a row half typed (lacks) is asked for in gray too)
+          const ask = !!(r && r.lacks) || !trying && spec.fields.every((f) => f.opts || !inputs[f.k].value.trim() || inputs[f.k].value === decSign(String(defOf(f) == null ? '' : defOf(f))));
           msg.classList.toggle('ask', ask);
           // ((2.1.0, fix/time-ampm-twelve, B-10 C2) choices that put a box right (a time read two ways): [label, the box, its new text]
           if (r && r.choices) msg.append(el('div', { class: 'geo-msg-acts' }, ...r.choices.filter((c) => inputs[c[1]]).map(([label, k, val]) => tapButton({ class: 'btn', text: label }, () => {
@@ -30430,6 +30460,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }))));
           if (r && r.bad && inputs[r.bad] && !ask) {
             inputs[r.bad].setAttribute('aria-invalid', 'true');
+            if (inputs[r.bad]._mark) inputs[r.bad]._mark(r.line || 0, r.lacks); // (the box of the row that is wrong: buyPairs)
             // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
             if (more && !more.open && moreRows.some((x) => x._f.k === r.bad)) more.open = true;
           }
@@ -30457,6 +30488,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': trf('t.copy.af6367', 'Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (!gen.current(my)) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
+        if (r.after) outs.append(r.after());
         if (r.table) showTable(tableBox, r.table);
       }, 120);
       const run = () => { showNames(values()); gen.next(); stale(true); calc(); };
@@ -30658,7 +30690,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['of', tr('t.a-is-what-of-b.fb686e', 'A is what % of B', 'A は B の何 %')], ['change', tr('t.change-from-a-to-b.04168a', 'Change from A to B', 'A から B への増減率')]], def: 'of' },
         { k: 'a', read: FP.money, label: 'A', def: '', ph: tr('t.e-g-30.606d7c', 'e.g. 30', '例：30') },
-        { k: 'b', read: FP.money, label: 'B', def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120') }
+        { k: 'b', read: FP.money, label: 'B', def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), swap: 'a' }
       ],
       hint: tr('t.change-is-b-a-a-for-an.c8f603', '"Change" is (B − A) / A: + for an increase, − for a decrease.', '増減率は (B − A) ÷ A です（増えたら ＋、減ったら −）。'),
       run: async (v) => {
@@ -30857,9 +30889,43 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   /** @param {string} key @param {number} v @param {number} paid @param {bigint | null} big @param {bigint} bPaid @returns {string} */
   const grown = (key, v, paid, big, bPaid) => (big === null || Math.abs(v) < 1e8 ? fmtDigits(key, v - paid) : fmtDigitsDec(key, { m: (big - bPaid) / 10n ** BigInt(FX - 20), e: -20 }));
   // ---- Money: a loan (equal payments, or equal principal), with its table
+  // ((2.6.0, T2) a term kept to be compared with the one in the box: its conditions in words, and its payment, interest and total. The differences are worked out from the values before
+  // rounding (from the whole numbers of 10^−FX when both have them). Kept while the app is open; nothing of it is saved, and the history takes only what the user keeps
+  // now, kept: { years (as typed), n, method, said, sums: [[the number, the whole number or null], …] (a month, the interest, the total) }
   function openLoanTool() {
     const ex = moneyExamples();
-    return simpleTool('loan', tr('t.loan.36c71e', 'Loan', 'ローン'), {
+    /** @type {any} */
+    let tool = null;
+    let loanKept = /** @type {any} */ (null);
+    const loanCompare = (now, years) => {
+      const kept = loanKept, box = el('div', { class: 'loan-cmp' });
+      const again = () => { if (tool) tool.run(); };
+      const keep = tapButton({ class: 'btn loan-keep', text: trf('t.keep-this-year-term-to.e62e55', 'Keep this {0}-year term to compare', '{0} 年を固定して比べる', now.years) }, () => { loanKept = now; again(); });
+      if (!kept) { box.append(keep); return box; }
+      const same = kept.n === now.n && kept.said === now.said;
+      /** @type {(p: [number, bigint | null], q: [number, bigint | null]) => string} */
+      const diff = ([a, A], [b, B]) => {
+        const exact = A !== null && B !== null, sign = exact ? (B > A ? 1 : B < A ? -1 : 0) : b > a ? 1 : b < a ? -1 : 0;
+        return (sign > 0 ? '+' : '') + (exact ? fmtDigitsDec('loan', { m: (B - A) / 10n ** BigInt(FX - 20), e: -20 }) : fmtDigits('loan', b - a));
+      };
+      const names = [kept.method === 'equal' && now.method === 'equal' ? tr('t.each-month.b34569', 'Each month', '毎月の返済額') : tr('t.first-month.c4e299', 'First month', '最初の月'), tr('t.interest-in-all.e5c0e3', 'Total interest', '利息の合計'), tr('t.paid-in-all.8246a8', 'Total paid', '返済額の合計')];
+      const one = ([x, X]) => bigMoney('loan', x, X);
+      box.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.terms-compared.5d7aaf', 'Terms compared', '期間の比較') }),
+        el('div', { class: 'loan-said', text: trf('t.kept.18e94c', 'Kept: {0}', '固定：{0}', kept.said + ' · ' + trf('t.year-term.c027db', '{0}-year term', '{0} 年', kept.years)) }));
+      if (!same) {
+        if (kept.said !== now.said) box.append(el('div', { class: 'loan-said', text: trf('t.now.a139bc', 'Now: {0}', '今：{0}', now.said + ' · ' + trf('t.year-term.c027db', '{0}-year term', '{0} 年', now.years)) }));
+        box.append(...names.map((name, i) => el('div', { class: 'loan-row' }, el('span', { class: 'loan-name', text: name }), el('span', { class: 'loan-diff', text: tr('t.difference.b16f1f', 'Difference', '差') + ' ' + diff(kept.sums[i], now.sums[i]) + unitWord() }),
+          el('span', { class: 'loan-two' }, el('span', { text: trf('t.year-term.c027db', '{0}-year term', '{0} 年', kept.years) + tr('t.x.ceca32', ': ', '：') + one(kept.sums[i]) }), ' → ', el('span', { text: trf('t.year-term.c027db', '{0}-year term', '{0} 年', now.years) + tr('t.x.ceca32', ': ', '：') + one(now.sums[i]) })))),
+          el('div', { class: 'tool-tbl-note', text: tr('t.the-differences-are-worked.037d3f', 'The differences are worked out before rounding.', '差は、丸める前の値で計算しています。') }));
+      }
+      const y = Math.floor(kept.n / 12), step = y > 10 ? 5 : 1;
+      const terms = [y - 2 * step, y - step, y + step].filter((k) => k > 0 && k <= 100);
+      box.append(el('div', { class: 'loan-terms', role: 'group', 'aria-label': tr('t.compare-with-another-term.879b71', 'Compare with another term', 'ほかの期間と比べる') }, ...terms.map((k) => tapButton({ class: 'area-chip', text: trf('t.year-term.c027db', '{0}-year term', '{0} 年', k), 'aria-label': trf('t.compare-with-a-year-term.88ef75', 'Compare with a {0}-year term', '{0} 年と比べる', k), 'aria-pressed': String(now.n === k * 12) }, () => {
+        years.value = String(k); years.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      }))), el('div', { class: 'loan-acts' }, tapButton({ class: 'btn loan-stop', text: tr('t.stop-comparing.95fa7b', 'Stop comparing', '比べるのをやめる') }, () => { loanKept = null; again(); })));
+      return box;
+    };
+    return tool = simpleTool('loan', tr('t.loan.36c71e', 'Loan', 'ローン'), {
       chips: [[trf('t.30-000-000-at-1-for-35-years.9d6437', '{0} at 1% for 35 years', '{0}・年 1%・35 年', amountSaid(ex.home)), { amount: ex.home, rate: '1', years: '35', method: 'equal' }],
         [trf('t.2-000-000-at-3-for-5-years.4692e9', '{0} at 3% for 5 years', '{0}・年 3%・5 年', amountSaid(ex.car)), { amount: ex.car, rate: '3', years: '5', method: 'equal' }]],
       fields: [
@@ -30870,7 +30936,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ],
       hint: tr('t.monthly-payments-with-the.62131b', 'Monthly payments, with the annual interest rate divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('t.rounded-to-whole-units-at.d6e6f2', 'Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
-      run: async (v) => {
+      run: async (v, boxes) => {
         const rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('t.enter-the-amount-the.85d925', 'Enter the amount, the interest rate and the term in years', '借りる額、年利、年数を入れてください') };
         if (!decIs(boxDec(v.amount, FP.money), '>', 0)) return { msg: tr('t.the-amount-must-be-a-number.469ceb', 'The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
@@ -30930,7 +30996,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
         const note = !diff ? '' : !diff.m ? trf('t.the-payments-shown-add-up-to.a06004', 'The payments shown add up to {0}, the same as the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
           : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; the total worked out is {1}: a difference of {2}, because each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), T + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
-        return { rows, table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Balance', '残り')], rows: rowsT, raw: rawT, note } };
+        const plain = (d) => groupedNum(decText(d)), exact = (x) => (big ? x : null);
+        const now = { years: plain(boxDec(v.years, FP.count)), n, method: v.method, said: [plain(boxDec(v.amount, FP.money)) + unitWord(), plain(rateD) + QC.PCT, v.method === 'equal' ? tr('t.equal-payments.3d96fa', 'Equal payments', '元利均等（毎月同じ額）') : tr('t.equal-principal.6b79c7', 'Equal principal', '元金均等（元金が同じ額）')].join(' · '),
+          sums: [v.method === 'equal' ? [monthly, exact(bM)] : [first, bF], [interest, exact(bT - bP)], [total, exact(bT)]] };
+        return { rows, after: () => loanCompare(now, boxes.years), table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Balance', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
   }
@@ -31091,13 +31160,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the buys typed one to a line ("1000 100", "1000 × 100", "1000円 100株"): [{ p, n }] or the number of the line that is wrong.
   // ((2.1.0, B-10 A03-a) a line read in a number format given, that of now unless told: buyLine, { p, n } or null)
-  function buyLine(line, nf) {
+  // ((2.6.0, T1) the parts of a line, the price and the shares (or what there is), for buyLine and for the two boxes of a row)
+  function buyParts(line, nf) {
     nf = nf || NF;
     const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').replace(/(?<=\d)\s+,\s*(?=\d)/g, ' ').trim(); // (1250円,100株: the comma between them)
-    let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
+    const parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
     // (2.4.0, Q-9) 1,250円, ¥1,250 and 1,250株 are one number, with nothing said of the other: they were 1 × 250 shares. 1000,100 without a sign is the price and the shares
     const one = s !== String(line).trim() && /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s);
-    if (parts.length === 1 && nf.dec !== ',' && /,/.test(s) && !one) parts = s.split(/\s*,\s*/);
+    return parts.length === 1 && nf.dec !== ',' && /,/.test(s) && !one ? s.split(/\s*,\s*/) : parts;
+  }
+  function buyLine(line, nf) {
+    const parts = buyParts(line, nf);
     const pD = parts.length === 2 ? boxDec(parts[0], FP.money, nf) : null, nD = parts.length === 2 ? boxDec(parts[1], FP.shares, nf) : null;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     // ((2.2.0, D-060【３】) pE, nE: the price and the shares as typed, for the expressions)
@@ -31107,10 +31180,79 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
       const r = buyLine(lines[i]);
-      if (!r) return { bad: i + 1 };
+      // (lacks: a line with the price or the shares alone, 'n' or 'p' the one that is not there)
+      if (!r) return { bad: i + 1, lacks: /^×/.test(lines[i]) ? 'p' : decIs(boxDec(lines[i], FP.money), '>', 0) ? 'n' : '' };
       out.push(r);
     }
     return { buys: out };
+  }
+  // ((2.6.0, T1, D-272) the buys as rows of two boxes, a price and the shares: in one box the "," of 1,250 and the space between the two numbers were hard to tell apart. The lines stay what
+  // is read, kept and sent (the box of several lines, ta, now behind a name: several lines typed or pasted at once); a row writes its own line only, the others stay as they were typed.
+  // A price alone is written without its groups ("1,250" alone is a price of 1 and 250 shares in a line)
+  // (io, given by the frame of the tools: its button, and a number in the form of the page)
+  /** @param {any} row @param {any} ta @param {{ button: any, dec: any }} io */
+  function buyPairs(row, ta, io) {
+    const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs' })), body = el('div', { class: 'buy-rows' });
+    wrap._f = row._f;
+    let seen = null, /** @type {any[]} */ L = [];
+    const plain = (d) => io.dec(decText(d)), same = (a, b) => !!a && !!b && decCmp(a, b) === 0;
+    const lineOf = (p, n) => {
+      const a = boxDec(p, FP.money), b = boxDec(n, FP.shares);
+      if (!p) return n ? '× ' + n : '';
+      if (!n) return a ? plain(a) : p;
+      const t = p + ' ' + n, r = buyLine(t);
+      return a && b && !(r && same(r.pD, a) && same(r.nD, b)) ? plain(a) + ' ' + plain(b) : t;
+    };
+    const pairOf = (line) => {
+      const q = buyParts(line);
+      return /^\s*×/.test(line) ? ['', q.join(' ')] : q.length === 2 ? q : q.length === 1 ? [q[0], ''] : [line, ''];
+    };
+    const write = () => { ta.value = seen = L.map((x) => x.line).filter(Boolean).join('\n'); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+    // the numbers of the rows (those of the lines), the button at the end of each, and an empty row after the last
+    const paint = () => {
+      let no = 0;
+      for (const x of L) {
+        const on = !!x.line, k = on ? ++no : no + 1;
+        x.no.textContent = String(k);
+        x.p.setAttribute('aria-label', trf('t.buy-price-per-share.3b33a1', 'Buy {0}: price per share', '{0} 行目の株価', k)); x.n.setAttribute('aria-label', trf('t.buy-number-of-shares.588f00', 'Buy {0}: number of shares', '{0} 行目の株数', k));
+        x.del.setAttribute('aria-label', trf('t.delete-buy.4edd4e', 'Delete buy {0}', '{0} 行目を消す', k)); x.lot.setAttribute('aria-label', trf('t.buy-100-shares.401bdc', 'Buy {0}: 100 shares', '{0} 行目の株数を 100 株にする', k));
+        x.lot.hidden = !(x.p.value.trim() && !x.n.value.trim()); x.del.hidden = !on || !x.lot.hidden;
+      }
+      if (!L.length || L[L.length - 1].line) { add(L.length, ''); paint(); }
+    };
+    const add = (at, line) => {
+      const [p0, n0] = line ? pairOf(line) : ['', ''], box = (v, ph) => /** @type {any} */ (el('input', { inputmode: 'decimal', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next', value: v, placeholder: ph }));
+      const x = { line, no: el('span', { class: 'buy-no', 'aria-hidden': 'true' }), p: box(p0, tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000')), n: box(n0, tr('t.e-g-100.f48d83', 'e.g. 100', '例：100')),
+        lot: io.button({ class: 'area-chip buy-lot', text: tr('t.100-shares.d46657', '100 shares', '100株') }, () => { x.n.value = '100'; typed(); next(x).p.focus({ preventScroll: true }); }),
+        del: io.button({ class: 'area-chip buy-del', text: '✕' }, () => { const k = L.indexOf(x); L.splice(k, 1); x.row.remove(); write(); paint(); L[Math.min(k, L.length - 1)].p.focus(); }), row: /** @type {any} */ (null) };
+      const typed = () => { x.line = lineOf(x.p.value.trim(), x.n.value.trim()); x.p.removeAttribute('aria-invalid'); x.n.removeAttribute('aria-invalid'); write(); paint(); };
+      const next = (y) => L[Math.min(L.indexOf(y) + 1, L.length - 1)];
+      for (const b of [x.p, x.n]) {
+        b.addEventListener('input', typed);
+        b.addEventListener('focus', () => b.select());
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); (b === x.p ? x.n : next(x).p).focus(); } });
+        // (the price and the shares in one box, "1000 100": each goes to its own when the box is left)
+        b.addEventListener('change', () => { const q = pairOf(x.p.value.trim()); if (!x.n.value.trim() && !boxDec(x.p.value, FP.money) && q[1] && buyLine(x.p.value.trim())) { x.p.value = q[0]; x.n.value = q[1]; typed(); } });
+        // (several lines, or cells of a table: each line a row)
+        b.addEventListener('paste', (e) => {
+          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text'), lines = t.split(/\r?\n|;/).map((s) => s.replace(/\t+/g, ' ').trim()).filter(Boolean);
+          if (!/[\n\t;]/.test(t.trim())) return;
+          e.preventDefault();
+          const k = L.indexOf(x), rest = L.map((y) => y.line);
+          rest.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...lines);
+          fill(rest.filter(Boolean)); write();
+        });
+      }
+      x.row = el('div', { class: 'buy-row' }, x.no, x.p, x.n, el('span', { class: 'buy-end' }, x.lot, x.del));
+      L.splice(at, 0, x); body.insertBefore(x.row, body.children[at] || null);
+    };
+    const fill = (lines) => { L = []; body.textContent = ''; for (const t of lines) add(L.length, t); paint(); };
+    // (the lines changed from outside the rows: the box of several lines, an example, another number format, the values kept)
+    wrap._sync = () => { if (ta.value === seen) return; seen = ta.value; fill(seen.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean)); };
+    ta._mark = (k, lacks) => { let no = 0; for (const x of L) { const on = !!x.line && ++no === k; for (const [b, w] of [[x.p, 'p'], [x.n, 'n']]) if (on && (!lacks || lacks === w)) b.setAttribute('aria-invalid', 'true'); else b.removeAttribute('aria-invalid'); } };
+    wrap.append(el('div', { class: 'buy-row buy-head', 'aria-hidden': 'true' }, el('span', {}), el('span', { text: tr('t.price-a-share.f746c7', 'Price (per share)', '株価') }), el('span', { text: tr('t.shares.d15dcb', 'Shares', '株数') }), el('span', {})), body,
+      el('details', { class: 'sec-more buy-many' }, el('summary', { text: tr('t.type-or-paste-several-at.917113', 'Type or paste several at once ▾', 'まとめて入れる・貼り付ける ▾') }), row));
+    return wrap;
   }
   // (2) the average cost of several buys, and the other way round: how many shares at which price make a target average
   function openAvgCostTool() {
@@ -31120,7 +31262,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('t.100-at-1200-average-1000-by.182589', '100 at 1200 → average 1000 by buying at 900', '1200 円 100 株 → 900 円で買って平均 1000 円'), { mode: 'target', n0: '100', a0: '1200', goal: '1000', find: 'n', p: '900', lot: '100' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['avg', tr('t.the-average-of-the-buys.fc0a99', 'The average of the buys', '買いの平均')], ['target', tr('t.how-to-reach-an-average.f9e78d', 'How to reach an average', '目標の平均にするには')]], def: 'avg' },
-        { k: 'buys', area: true, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
+        { k: 'buys', area: true, pairs: buyPairs, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
         { k: 'fees', read: FP.money, label: tr('t.fees-in-all.2fb959', 'Total fees', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
         { k: 'n0', read: FP.shares, label: tr('t.shares-held.d88627', 'Shares held', '持っている株数'), def: '', ph: tr('t.e-g-100.f48d83', 'e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
         { k: 'a0', read: FP.money, label: tr('t.their-average-cost.abd18f', 'Their average cost', '今の平均取得単価'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
@@ -31136,7 +31278,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (v.mode === 'avg') {
           if (!v.buys.trim()) return { msg: tr('t.enter-the-buys-a-price-and.51fd5f', 'Enter the buys: a price and a number of shares on each line', '買いを、1 行に株価と株数で入れてください') };
           const L = buyLines(v.buys), feesD = v.fees === '' ? D0 : boxDec(v.fees, FP.money);
-          if (L.bad) return { msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and a number of shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
+          if (L.bad && L.lacks) return { msg: L.lacks === 'n' ? trf('t.line-enter-the-number-of.d17f7d', 'Line {0}: enter the number of shares', '{0} 行目：株数を入れてください', L.bad) : trf('t.line-enter-the-price.e485eb', 'Line {0}: enter the price', '{0} 行目：株価を入れてください', L.bad), bad: 'buys', line: L.bad, lacks: L.lacks };
+          if (L.bad) return { line: L.bad, msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and a number of shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
           if (!decIs(feesD, '>=', 0)) return { msg: tr('t.the-fees-must-be-a-number.0ba671', 'The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
           const feesE = v.fees === '' ? '' : boxExpr(v.fees, FP.money), feesOn = feesD.m !== 0n;
           const e = `(${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}) / (${L.buys.map((q) => q.nE).join(' + ')})`;
@@ -31651,7 +31794,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 't1', label: tr('t.start-first.7b0e14', 'Start / first', '始め・1 つめ'), def: '9:00', ph: '9:00', kind: 'time' },
         { k: 'op', label: tr('t.operation.430d32', 'Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
         { k: 't2', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
-        { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work' },
+        { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work', chips: () => [['0:00', tr('t.no-break.829055', 'No break', 'なし')], ['0:45', trf('t.min.e802d4', '{0} min', '{0}分', 45)], ['1:00', trf('t.min.e802d4', '{0} min', '{0}分', 60)]] },
         { k: 'wage', read: FP.money, label: tr('t.pay-an-hour.7febb8', 'Hourly pay', '時給'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('t.times-as-9-00-or-1-45-also.807e01', 'Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),
@@ -32629,14 +32772,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];
         if (c && c.done && c.text === inp.value) { res.textContent = c.ok ? (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown : c.err || ''; res.classList.toggle('bad', !c.ok && !!c.err); if (c.ok) lineNotes(res, c); }
-        return el('div', { class: 'note-line', role: 'listitem' }, no, inp, res);
+        return QC.noteRow(el('div', { class: 'note-line', role: 'listitem' }, no, inp, res), inp); // (T-4: qc-noteline.js)
       };
       const build = () => {
         const tb = isTable();
         modeBtns.forEach((b) => { const on = b.dataset.mode === (tb ? 'table' : 'lines'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         list.hidden = tb; tbox.hidden = !tb; chips.hidden = tb;
         list.textContent = ''; tbox.textContent = '';
-        if (tb) buildTable(); else memo().lines.forEach((l, i) => list.append(lineRow(i)));
+        if (tb) buildTable(); else { memo().lines.forEach((l, i) => list.append(lineRow(i))); QC.noteLines(list); }
       };
       // ((2.3.1, D-227) a line is read once, with the names it is read with, until the definitions or the settings change (N.stamp); and the next line while the engine works on the one before it
       const readBody = (/** @type {string} */ body, /** @type {string[]} */ names) => {

@@ -897,6 +897,7 @@
   function updateSuggest(typed) {
     const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
+    const ask = QC.ends.asked(); if (ask) { showSuggest(...ask); return; } // (I1)
     const cx = sugContext();
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || !cx.word))) { showSuggest([]); return; }
     const mine = cx.conv ? [] : ownChips(cx.word);
@@ -912,4 +913,3 @@
     if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
     showSuggest(mine.concat(chips.filter((c) => !mine.some((m) => m.text === c.text && m.kind === c.kind))).slice(0, 10), cx);
   }
-

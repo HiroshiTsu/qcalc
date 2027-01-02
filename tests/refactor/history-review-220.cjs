@@ -20,7 +20,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 // Use the stock fake DOM. Give it selectionStart/End, load source parts instead of generated bundles.
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-steps.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:require('../lib/page-scripts.cjs').sourceScripts}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
   .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
@@ -36,6 +36,7 @@ showPreview = () => {};
 refreshSteps = () => {};
 statsWith = o => data.stats = o;
 openForm = (id,o) => data.form = o;
+QC.wide.days = () => {}; // (the headings of the days: there is no page here)
 openNotesTool = () => ({importLines: o => data.notes = o.lines});
 copyText = s => data.copy = s;
 userDefs = async () => null;

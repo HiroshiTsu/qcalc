@@ -2342,6 +2342,7 @@ core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.f
 var outsideTexts=core.lex.outsideTexts;
 const joins=(n,decimals)=>(decimals?n<=3:n===3);
 const regular=(before,n,decimals)=>joins(n,decimals)&&(decimals?before===3:before<=3);
+const DIGIT_AT=(s,i)=>s[i]>='0'&&s[i]<='9';
 const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
 const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
 const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
@@ -2366,6 +2367,10 @@ const STUCK=/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
 function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
 const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
 return a<0||STUCK.test(s[a-1]||'')? -1:a}
+function numberAround(s,at,comma){const m=/^(?:[\d.,]|[ \u00a0\u2009\u202f](?=\d))*(?:[eEᴇ][+\-−]?\d+)?/.exec(s.slice(at));
+let end=at+(m?m[0].length:0);
+for(let k=0;k<12&&end>=at;k++){const a=numberAtEnd(s.slice(0,end),comma);if(a>=0&&a<=at&&s[a-1]!=='#')return[a,end];let e=end;while(e>at&&DIGIT_AT(s,e-1))e--;if(e===end)e--;else if(e>at&&!DIGIT_AT(s,e-1))e--;if(e>=end)break;end=e}
+return null}
 function digitSpaces(raw,nf){let t=outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g,' '),'§');
 t=t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu,(w,f)=>(Array.from(f).some((c,k,l)=>(!k||/^(?:[xyzeiπ]|pi)+$/.test(l.slice(0,k).join('')))&&((n)=>isBare(n)||SPELT.has(n))(l.slice(k).join('')))?w+'§':w));
 t=outsideTextCalls(t,'§');
@@ -2381,7 +2386,7 @@ function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
 let k=i,frac=-1;
 for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?d.length===1&&regular(frac,x.length,true):regular(first,d[0].length,false)))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
 return k-i}
-return Object.freeze({openAt,numberAtEnd,digitSpaces})})();
+return Object.freeze({openAt,numberAtEnd,numberAround,digitSpaces})})();
 // ---- core/src/typed.ts
 core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
 var forEngine=core.write.forEngine,ordered=core.write.ordered;

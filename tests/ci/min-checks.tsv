@@ -322,6 +322,7 @@ tests/ui/test-article231.js	74
 tests/ui/test-aspercent231.js	21
 tests/ui/test-auto200.js	12
 tests/ui/test-avgtarget210.js	6
+tests/ui/test-back260.js	8
 tests/ui/test-backup210.js	14
 tests/ui/test-backupdigits210.js	4
 tests/ui/test-bareargs221.js	8
@@ -573,6 +574,7 @@ tests/ui/test-nonfinite200.js	3
 tests/ui/test-notecolumn.js	1
 tests/ui/test-notecsv210.js	7
 tests/ui/test-noteforms.js	4
+tests/ui/test-noteline260.js	7
 tests/ui/test-notememos210.js	4
 tests/ui/test-notenames210.js	3
 tests/ui/test-notepaste210.js	6
@@ -706,6 +708,7 @@ tests/ui/test-testd200.js	6
 tests/ui/test-textbook222.js	6
 tests/ui/test-textbookback230.js	4
 tests/ui/test-textdot232.js	4
+tests/ui/test-textends260.js	33
 tests/ui/test-toolcsv210.js	6
 tests/ui/test-toolexamples221.js	1
 tests/ui/test-toolfields221.js	4
@@ -717,6 +720,7 @@ tests/ui/test-toolnum210.js	5
 tests/ui/test-toolnumlines210.js	8
 tests/ui/test-toolopts221.js	4
 tests/ui/test-tools240.js	15
+tests/ui/test-tools260.js	12
 tests/ui/test-toolsjump221.js	9
 tests/ui/test-tooltexts220.js	4
 tests/ui/test-toolunits250.js	5
