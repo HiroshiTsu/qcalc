@@ -3297,6 +3297,9 @@
     return fs;
   }
   function autosize() {
+    // ((2.6.0, the type of SCREENS 02) what is under the field is of the expression before until the new answer is there: its unit line and the values of the programmer's page do nothing meanwhile, and "View in
+    // full" waits for the answer (openWhole): 1 + 15 typed and ⤢ tapped at once was shown there with the 2 of 1 + 1
+    for (const x of document.querySelectorAll('#unitline, .prog-vals')) /** @type {HTMLElement} */ (x).inert = !!liveRes && liveRes.of !== exprEl.value;
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) window.qalcClip.show(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
@@ -5736,9 +5739,9 @@
   new MutationObserver(() => { if (!unitEl.hidden && previewEl.textContent !== unitEl.dataset.for) { unitEl.hidden = true; unitEl.textContent = ''; } })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
-    showPreviewIn(r);
+    unitEl.inert = false; showPreviewIn(r);
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
-    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
+    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null; if (liveRes) liveRes.of = exprEl.value; // (the expression it belongs to: exprChanged, openWhole)
     if (histEdit) syncLiveRow();
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the
@@ -9587,7 +9590,7 @@
       if ((h.result.indexOf(' ≈ ') < 0 && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') }); // reply-ok: how a line kept is written, for its other forms
       // (the scientific notation only where it changes something: from 10 000, and below 0.001)
       const v = Math.abs(Number(num));
-      if ((v >= 1e4 || (v > 0 && v < 1e-3)) && !/E[−-]?\d+$/.test(h.result)) out.push(SCI); // (written so already: 2²⁰⁰)
+      if ((v >= 1e4 || (v > 0 && v < 1e-3)) && !/E[−-]?\d+$/.test(h.result)) out.push(SCI); // reply-ok: the answer as it is written (2²⁰⁰ has its × 10⁶⁰ already)
       return out;
     }
     // an exact value without a decimal shown (1/3 with "Always exact", √2, 2π): the decimal
@@ -9923,7 +9926,7 @@
   // screen (not under a readable size: then it scrolls both ways, as it does when larger); two fingers make it larger or
   // smaller, one finger scrolls. Copy the expression, Copy the answer, Edit this line (a line), ✕; Back closes it.
   let wvCancel = null; const wholeGen = QalcCore.async.latest('wholeAnswer');
-  function openWhole(h) {
+  function openWhole(h, waited = 0) {
     if (wvCancel) wvCancel(); // (1.16.3, W3: an editing left open)
     // ((1.16.3, E1, the review of 11-25 07:40) the line being edited in its place: what is being typed for it (the field) and its
     // answer as it is now, not the line as it was; "Done" puts the expression back into that editing, which goes on (it
@@ -9932,8 +9935,9 @@
     const hh0 = editing ? null : h; // (the line as it is kept, when it is not being edited)
     const expr = hh0 ? hh0.expr : toInternal(exprEl.value);
     if (!String(expr || '').trim()) return;
-    const seq = wholeGen.next(), live = () => wholeGen.current(seq);
-    const r0 = hh0 ? null : liveRes;
+    const late = !hh0 && !!liveRes && liveRes.of !== exprEl.value, seq = wholeGen.next(), live = () => wholeGen.current(seq);
+    if (late && waited < 10) { setTimeout(() => { if (live()) openWhole(h, waited + 1); }, 200); return; } // (the answer under the field is still that of the expression before)
+    const r0 = hh0 || late ? null : liveRes;
     const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');

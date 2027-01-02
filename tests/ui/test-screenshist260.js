@@ -71,10 +71,16 @@ const C = counter('S0');
       const H = await start(), p = H.page, m = [];
       for (const [e, want] of [['2^200', ''], ['2^200 m', ''], ['20000 USD', 'sci'], ['3E8 m/s', 'sci,unit'], ['1/7000', 'exact,sci'], ['12345678.9', 'exact,mixed,sci']]) {
         await H.calc(e); await p.evaluate(() => Array.from(document.querySelectorAll('#history .h-item .h-more')).pop().click()); await sleep(400); await p.evaluate(() => document.querySelector('#sheet.open [data-key="details"]').click());
-        await p.waitForFunction(() => !Array.from(document.querySelectorAll('#sheet .dt-val')).some((x) => x.textContent === 'Calculating…'), null, { timeout: 30000 }); await sleep(300);
+        await p.waitForFunction(() => !Array.from(document.querySelectorAll('#sheet .dt-val')).some((x) => x.textContent === 'Calculating…'), null, { timeout: 30000 }); await sleep(300); // text-ok: not worked out yet
         const got = await p.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll('#sheet .dt-row')).map((r) => r.dataset.row))).join()); m.push([e, got === want, got]); await p.evaluate(() => window.qalcBack()); await sleep(250);
       }
       C.check('S39', 'the answer at the top is not there twice', m.every((x) => x[1]), m); await H.ctx.close();
+    }
+    {
+      const H = await start(), p = H.page; let slow = 0; await p.route('**/__dev/send*', async (r) => { if (slow) await sleep(slow); await r.continue().catch(() => { }); });
+      const type = (t) => p.evaluate((t) => { const e = document.getElementById('expr'); e.value = t; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t), whole = () => p.evaluate(() => (document.querySelector('.panel.open .wv-res') || { textContent: '' }).textContent);
+      await type('5 km'); await p.waitForFunction(() => !document.getElementById('unitline').hidden, null, { timeout: 15000 }); await sleep(300); slow = 1100; await type('7 km'); const held = await p.evaluate(() => document.getElementById('unitline').inert); await p.evaluate(() => document.getElementById('wholebtn').click()); await sleep(500); const at = await whole(); await sleep(2600); const then = await whole(); slow = 0; await sleep(1200); const free = await p.evaluate(() => !document.getElementById('unitline').inert);
+      C.check('S02', 'View in full waits for the answer of what is typed', held && !/5/.test(at) && /7 km/.test(then.replace(/\s/g, ' ')) && free, [held, at, then, free]); await H.ctx.close();
     }
   } catch (e) { C.check('S99', 'the test ran to its end', false, String(e && e.stack || e).slice(0, 900)); }
   C.check('S98', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
