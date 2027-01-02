@@ -62,8 +62,8 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     await p.evaluate(() => { document.querySelector('.fieldpad .kb-fold').click(); }); await sleep(700);
     await p.evaluate(() => { const e = document.querySelector('[data-kb]'); e.focus(); e.value = 'A = '; e.setSelectionRange(4, 4); }); await sleep(300);
     const sign = async (t) => { const q = await p.evaluate((t) => { const c = Array.from(document.querySelectorAll('.panel.open .it-signs .chip')).find((x) => x.dataset.sk === t); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, c.getAttribute('aria-disabled')]; }, t); await p.touchscreen.tap(q[0], q[1]); await sleep(350); return q[2]; };
-    const off = [await sign('{}'), await sign('∈'), await sign('⊆')], v = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]')).map((x) => x.value));
-    await H.ctx.close(); return [away && v[0] === 'A = {∈}' && v[1] === '(A ∪ B) ∩ C' && JSON.stringify(off) === '[null,null,"true"]', { away, v, off }];
+    const off = [await sign('{}'), await sign('()'), await sign('⊆')], v = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]')).map((x) => x.value));
+    await H.ctx.close(); return [away && v[0] === 'A = {()}' && v[1] === '(A ∪ B) ∩ C' && JSON.stringify(off) === '[null,null,"true"]', { away, v, off }];
   });
   await part('5', 'BK05', 'a box as high as its lines', async () => {
     const H = await tool('sets'), p = H.page, got = [], set = (n) => p.evaluate((n) => { const e = document.querySelector('.panel.open textarea.it-in'); e.value = Array.from({ length: n }, (_, i) => 'A' + i + ' = {1}').join('\n'); e.dispatchEvent(new Event('input', { bubbles: true })); }, n);

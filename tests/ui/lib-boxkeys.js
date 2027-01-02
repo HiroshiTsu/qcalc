@@ -65,11 +65,11 @@ exports.fast = (page, text) => page.evaluate((text) => {
     if (!rest.trim()) return right.trim() ? { bad: 'left over ' + right } : { taps, abc, v: box.value };
     if (/ $/.test(left) || !left) rest = rest.replace(/^ +/, '');
     if (right && rest.replace(/^ +/, '')[0] === right[0] && /[)\]}>]/.test(right[0])) { K.go(box, 1); taps++; continue; }
-    if (rest[0] === ' ' && !here.has('␣') && (/^ +[-+*/=]/.test(rest) || /[-+*/=,;]$/.test(left))) rest = rest.replace(/^ +/, ''); // (no space on these keys, and none is needed there)
+    if (rest[0] === ' ' && !here.has('␣') && (/^ +[-+*/=]/.test(rest) || (/^ +\d/.test(rest) && /[a-zA-Z%]$/.test(left)) || /[-+*/=,;]$/.test(left))) rest = rest.replace(/^ +/, ''); // (no space on these keys, and none is needed there)
     const fits = signs.map(([t, x]) => { const y = /(?:[([{][)\]}]|<>)$/.test(x) ? x.slice(0, -1) : x, z = [y, y.replace(/^ +| +$/g, ''), t === '␣' ? ' ' : ''].find((q) => q && (rest.startsWith(q) || (x[0] === ' ' && rest.replace(/^ +/, '').startsWith(q) && q !== ' '))); return [t, z ? z.replace(/^ +| +$/g, '').length || 0.5 : 0]; }).filter((q) => q[1] > 0).sort((a, b) => b[1] - a[1]);
     const d = rest[0];
     if (fits.length && !(fits[0][1] < 1 && d !== ' ')) { K.type(box, fits[0][0]); taps++; continue; }
-    if (/\d/.test(d) && here.has(d)) { put(d); taps++; continue; }
+    if (/\d/.test(d) && here.has(d)) { K.type(box, d); taps++; continue; }
     if (d === '\n' && here.has('⏎')) { put('\n'); taps++; continue; }
     if (/[A-Za-z]/.test(d) && letters) { put(d); taps++; abc++; continue; }
     return { bad: 'no key for ' + JSON.stringify(d) + ' in ' + JSON.stringify(text.slice(0, 60)) + (letters ? '' : ', no letters') };
@@ -79,7 +79,7 @@ exports.fast = (page, text) => page.evaluate((text) => {
 // what is wrong with the keys on the screen now: no answer in sight, the box under the keys, a key less than 48 px to touch, out of the screen or cut (run in the page)
 exports.look = () => { const pad = document.querySelector('.fieldpad:not([hidden])'), box = document.activeElement.getBoundingClientRect(), top = pad.getBoundingClientRect().top, out = [], a = Array.from(document.querySelectorAll('.panel.open .it-ans, .fp-ans')).find((x) => { if (!x.offsetParent) return false; const r = x.getBoundingClientRect(); return x.closest('.fieldpad') ? true : r.top >= 0 && r.top + 20 <= top; });
     if (!a) out.push('no answer'); if (box.bottom > top + 1 && box.height < top) out.push('box under the keys ' + Math.round(box.bottom - top)); if (box.bottom < 20) out.push('box away');
-    for (const k of pad.querySelectorAll(':is(.grid, .bk-quick) .key')) { const r = k.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === k || k.contains(t); }; const grow = (dx, dy) => { let i = 0; while (i < 60 && hit(dx * (i + 1), dy * (i + 1))) i++; return i; };
+    for (const k of pad.querySelectorAll(':is(.grid, .bk-quick) .key, .pages-row .tb-toggle, .pages-row .kb-fold')) { const r = k.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === k || k.contains(t); }; const grow = (dx, dy) => { let i = 0; while (i < 60 && hit(dx * (i + 1), dy * (i + 1))) i++; return i; };
       const w = grow(1, 0) + grow(-1, 0) + 1, h = grow(0, 1) + grow(0, -1) + 1; if (w < 47 || h < 47) out.push(k.textContent + ' ' + w + 'x' + h); if (r.right > innerWidth || r.bottom > innerHeight + 0.5) out.push(k.textContent + ' out'); const g = document.createRange(); g.selectNodeContents(k); if (g.getBoundingClientRect().width > r.width) out.push(k.textContent + ' cut'); }
     for (const t of pad.querySelectorAll('.ptab-t')) if (t.offsetParent && t.scrollWidth > t.clientWidth + 1) out.push('tab ' + t.textContent);
     return out; };

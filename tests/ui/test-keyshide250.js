@@ -83,7 +83,7 @@ const place = (p) => p.evaluate(() => { const H = document.getElementById('histo
       } catch (e) { bad.push([s.id, String(e.message).slice(0, 160)]); }
     }
     await H.ctx.close(); if (bad.length) console.log(bad.map((x) => JSON.stringify(x).slice(0, 400)).join('\n'));
-    return [!bad.length && bars.size <= 1 && (count.boxes > (part250 ? 10 : 40) || !!ONLY), { bad: bad.length, bars: Array.from(bars), count }];
+    return [!bad.length && bars.size <= 1 && (count.boxes > (part250 ? 10 : 40) || !!ONLY), { bad: bad.length, first: bad.slice(0, 6), bars: Array.from(bars), count }];
   });
   const box = (p, i) => p.evaluate((i) => { const l = Array.from(document.querySelectorAll('.panel.open .geo-size input')).filter((x) => x.offsetParent), x = l[i], r = x.getBoundingClientRect(); return { x: r.left + 30, y: r.top + 20 }; }, i);
   const nums = (p) => p.evaluate(() => { const l = Array.from(document.querySelectorAll('.panel.open .geo-size input')).filter((x) => x.offsetParent), f = document.querySelector('.fieldpad'); return { v: l.map((x) => x.value), on: l.indexOf(document.activeElement), mode: document.activeElement.inputMode, grid: !!f && !!f.offsetParent && !f.querySelector('.grid').hidden, pad: !!f && !!f.offsetParent, panel: !!Array.from(document.querySelectorAll('.panel.open')).slice(-1).some((x) => x.querySelector('.geo-size')) }; });

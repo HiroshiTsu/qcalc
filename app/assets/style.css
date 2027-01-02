@@ -611,6 +611,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fieldpad.fp-bk .grid.bk-num { grid-auto-rows: minmax(44px, auto); }
 .fieldpad.fp-bk .grid .key { height: 100%; min-width: 0; min-height: 0; padding: 0; line-height: 1; }
 .fieldpad.fp-bk .bk::after { content: ""; position: absolute; inset: -2.5px; }
+.fieldpad.fp-bk .pages-row { min-height: 44px; } /* (also with no tabs and no signs in it: ⌨ and "Hide" keep their 48 px) */
 .bk-names { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; margin-bottom: 5px; } .bk-names[hidden] { display: none; } .bk-names::-webkit-scrollbar { display: none; }
 .bk-names .key { flex: 0 0 auto; height: 44px; min-width: 48px; padding: 0 12px; font-size: 16px; white-space: nowrap; touch-action: pan-x; }
 .bk-quick { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; } .bk-quick .key { flex: 1 1 0; max-width: 84px; min-width: 0; height: 44px; padding: 0; }

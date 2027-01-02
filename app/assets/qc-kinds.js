@@ -35,7 +35,7 @@
     int: { num: true, im: 'email', low: '^ −', keys: '+ × ()' },
     // a number with a unit: the units of the box in data-bk-more, those used most in front
     amount: { num: true, unit: true, im: 'email', low: '.', keys: '' },
-    span: { num: true, abc: true, im: 'text', low: '. ␣', keys: '% h min s /' },
+    span: { num: true, abc: true, im: 'text', low: '. ␣', keys: (f) => (f.ja ? '% h min s / 年 月' : '% h min s / year month') },
     // one value, which may be worked out: −2π, √(2)/2, 1e-10
     value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e × +' },
     // numbers one after the other, or a matrix, a row in a line; from … to
@@ -119,8 +119,8 @@
     cell: { calc: true, im: 'text', keys: '↑ ↓ ← →' },
     note: { calc: true, im: 'text', keys: (f) => '= # ' + f.cur + ' to' },
     // the sets, one in a line; an expression of sets
-    sets: { abc: true, im: 'email', keys: 'A B C U x = {} , .. | ∈ > < ≥ ≤ mod ≠ + −' },
-    setx: { abc: true, im: 'email', keys: 'A B C D U ∪ ∩ − Δ Aᶜ () × ∈ ∉ ⊆ ⊂ | P() {} ,' },
+    sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. a b c x y () . − …' },
+    setx: { abc: true, im: 'email', keys: 'A B C U x ∪ ∩ − Aᶜ () Δ × {} , | ∈ ∉ ⊆ ⊂ P() = > < ≤ ≥ mod' },
     // a formula of logic; premises ⊢ conclusion; a Karnaugh map; the names of its variables
     logic: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () + \' ・ =' },
     infer: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () ⊢ ,' },
