@@ -584,6 +584,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Ouvrez [[Lists: functions, units, constants]] depuis ☰.
 :step: Choisissez un onglet et saisissez une partie d'un nom dans la case du haut.
 :step: Touchez un élément pour lire sa description ; [[Insert]] le met dans le champ de saisie.
+:tip: [[All categories]] ▾, au bout de la rangée, affiche toutes les catégories ; une fois la catégorie choisie, il n’y a de nouveau qu’une rangée. La rangée des groupes des outils fonctionne de la même façon.
 :tip: L’onglet de vos définitions est la liste de vos variables et fonctions ([Vos variables et fonctions](#variables)). Les variables (r = 5 cm) et fonctions enregistrées avec les champs du bas restent pour la prochaine fois.
 :tip: 📖 sur une ligne ouvre la carte de cette fonction, unité ou variable ([Apprendre : les maths de chaque calcul](#learn)).
 :tip: Le nom dans votre langue vient d’abord, quand il existe, puis le nom anglais utilisé dans les expressions. Vous pouvez chercher l’un ou l’autre.
@@ -595,7 +596,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Touchez un nom pour le mettre dans le champ de saisie (une fonction, avec le curseur entre ses parenthèses).
 :step: ⋯ à droite : [[Change the value]] ([[Change the expression]] pour une fonction), [[Rename]] ou [[Delete]]. Tout s’annule juste après avec [[Undo]].
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Maintenant `k + 1` vaut 4.
-:tip: Avec =, comme dans `f(x) = x^2 + 1`, on définit aussi une fonction, exactement comme avec `:=`. [[Undo]], qui apparaît juste après, annule la définition. Si f est déjà définie, QCalc demande si la ligne est [[An equation to solve]] ou une nouvelle définition. Une fonction intégrée, comme dans `sin(x) = 1`, est toujours résolue comme une équation.
+:tip: Avec =, comme dans `f(x) = x^2 + 1`, on définit aussi une fonction, exactement comme avec `:=`. [[Undo]], qui apparaît juste après, annule la définition. Si f est déjà définie, QCalc demande si la ligne est [[An equation to solve]] ou une nouvelle définition. Une fonction intégrée, comme dans `sin(x) = 1`, est toujours résolue comme une équation. `f(x) = 5`, sans x à droite, définit une fonction qui vaut toujours 5. Si f(x) contient déjà un x, la ligne est résolue comme une équation.
 :tip: Ce que définit `:=` ou `=` porte la marque « temporaire » et disparaît à la fermeture de l’app. Ce que vous enregistrez avec [[Save variable]] dans les champs du bas reste. Changer la valeur ou le nom n’y change rien.
 :tip: Les noms des notes de calcul (`loyer = 850 EUR`) ne valent que dans leur note et ne sont pas des variables de la calculatrice. Ils sont listés en bas, note par note ; un appui ouvre la note à cette ligne.
 :tip: Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles : après `v₀ := 20`, `v₀ × 3` → `= 60`. Ils fonctionnent aussi dans les [Notes de calcul](#notes).
@@ -649,6 +650,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :step: Ouvrez [[Percentages]] et choisissez quoi calculer.
 :step: Saisissez A et B.
 :example: 30 sur 120 → 25 %. De 80 à 100 → hausse de 25 %
+:tip: [[Swap A and B]] échange les deux valeurs sans les ressaisir.
 
 ## unit-price | Prix unitaire : lequel est le moins cher
 :what: Compare le prix aux 100 g (100 mL, à la pièce) de deux produits.
@@ -670,6 +672,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :step: Ouvrez [[Payments, month by month]] pour voir le tableau.
 :shot: loan | [[Loan]] avec un exemple (30 000 000 à 1 % sur 35 ans)
 :example: 30 000 000 à 1 % sur 35 ans (mensualités égales) → 84 685,71 par mois, total des intérêts 5 567 998,07
+:tip: Touchez [[!Fixer 35 ans pour comparer]], puis choisissez une autre durée : les deux prêts s’affichent côte à côte, avec la mensualité, le total des intérêts et les différences. Vous pouvez aussi changer le montant, le taux ou le mode de remboursement.
 :pro: Enregistrer le tableau en fichier CSV est une fonctionnalité de QCalc Pro (le voir et le copier est gratuit).
 :mistake: Taper 0,01 pour 1 % donne 0,01 %. Saisissez le nombre de pour cent.
 
@@ -698,7 +701,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 ### avg-cost | Prix de revient moyen
 :what: Le prix moyen d’actions achetées en plusieurs fois, et combien d’actions à quel prix amènent la moyenne à une cible.
 :step: Ouvrez [[Average cost]] et choisissez [[The average of the buys]] ou [[How to reach an average]].
-:step: Moyenne des achats : un achat par ligne, « prix actions » (par exemple 1000 100).
+:step: Moyenne des achats : pour chaque achat, saisissez le prix et le nombre d’actions ; [[100 shares]] met 100. S’il y en a beaucoup, écrivez-les ou collez-les sous [[Type or paste several at once ▾]], un par ligne, « prix actions » (par exemple 1000 100).
 :step: Atteindre une moyenne : saisissez les actions détenues, leur moyenne et la cible, puis le prix ou les actions à acheter.
 :example: 100 à 1000 et 200 à 900 → moyenne 933,33 (300 actions, 280 000,00)
 :example: 100 à une moyenne de 1200 → en achetant à 900, 200 actions amènent la moyenne à 1000
@@ -761,6 +764,7 @@ Les formules :
 :step: Ouvrez [[Times]] et saisissez l'heure de début, l'heure de fin et la pause.
 :step: Saisissez le salaire horaire pour obtenir la paie.
 :example: De 9:00 à 17:30 avec 1:00 de pause → 7:30 travaillées (7,5 heures)
+:tip: Pour la pause, il y a aussi les boutons [[!45 min]], [[!60 min]] et [[No break]].
 
 ## convert | Convertir des unités et des devises
 :what: Saisissez un nombre dans l'une des deux lignes ; l'autre est convertie. Longueur, poids, volume, température, consommation, devises et plus.
@@ -890,6 +894,7 @@ Les formules :
 :step: Une ligne avec le mot du total additionne les résultats du dessus.
 :shot: notes | [[Calculation notes]] avec un exemple
 :example: loyer 85000, électricité 6200, eau 3100 (JPY) → la ligne du total affiche ¥94 300
+:tip: Une expression longue s’affiche en entier, sur plusieurs lignes. Quand la place manque à côté, le résultat est en dessous.
 :tip: Un nom peut avoir de petits chiffres, comme `x₁` ou `prix₂` : `x₁ = 5` à la première ligne, `2x₁` à la deuxième → `= 10`
 :pro: La première note est gratuite, de même qu’y lire un fichier ou un partage (dans une note vide ou à la fin). Plus de notes (y compris lire comme nouvelle note) et leur enregistrement en texte ou CSV sont des fonctions de QCalc Pro.
 :tip: Une ligne qui commence par # (mais pas # suivi d’un chiffre) ou par // est un commentaire (non calculée). #3, avec un chiffre juste après #, est le résultat de la ligne 3.
@@ -1371,7 +1376,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: Un plan DXF ou SVG avec ses lignes, cercles, arcs, polylignes, splines, textes, cotes et blocs.
 :step: Déplacez le plan avec un doigt, pincez pour zoomer, et touchez deux fois (ou [[See all]]) pour tout voir.
 :step: Les boutons de [[Layers]] éteignent et rallument chaque calque.
-:step: Les unités viennent du fichier ($INSUNITS d’un DXF, la taille d’un SVG) ; si le fichier n’en a pas, le mm est supposé et d’autres unités peuvent être choisies.
+:step: Les unités viennent du fichier ($INSUNITS d’un DXF, la taille d’un SVG) ; si le fichier n’en a pas, le mm est supposé et d’autres unités peuvent être choisies. Si vous choisissez une autre unité, les nombres du fichier sont lus dans cette unité. Rien n’est converti : 76 mm deviennent 76 ft.
 :example: La plaque d’exemple (DXF) est en mm, avec 4 calques, un bloc répété 2 × 2, un coin arrondi et un texte avec ⌀.
 
 ## cad-3d | Modèles en 3D : tourner et couper

@@ -1,6 +1,7 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    "t.all-categories.060be0": "Toutes les catégories",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100 actions",
     "t.buy-100-shares.401bdc": "Achat {0} : 100 actions",
@@ -5316,7 +5317,7 @@
     tbillprice: 'Prix d’un bon du Trésor américain (pour 100 de nominal)', tbilleq: 'Rendement équivalent obligataire d’un bon du Trésor américain',
     ispmt: 'Intérêts d’une période à amortissement constant', g_duration: 'Nombre de périodes pour atteindre un montant', ppmt: 'Part de capital d’une échéance',
     ipmt: 'Part d’intérêts d’une échéance', continuous: 'Valeur acquise à intérêts continus', intrate: 'Taux d’intérêt d’un titre entièrement investi',
-    dollarfr: 'Prix en dollars : décimal vers fraction', dollarde: 'Prix en dollars : fraction vers décimal', received: 'Montant reçu à l’échéance',
+    dollarfr: 'Prix en dollars : décimal vers fraction', dollarde: 'Prix en dollars : fraction vers décimal', received: 'Montant reçu à l’échéance',
     disc: 'Taux d’escompte d’un titre', accrintm: 'Intérêts courus (versés à l’échéance)', accrint: 'Intérêts courus (versements périodiques)',
     coupnum: 'Nombre de coupons jusqu’à l’échéance', pricedisc: 'Prix d’un titre à escompte (pour 100 de nominal)',
     pricemat: 'Prix d’un titre à intérêts à l’échéance (pour 100 de nominal)', level_coupon: 'Prix d’une obligation à taux fixe',
@@ -5376,8 +5377,8 @@
     'Matrix variable': 'variable de la matrice', 'Select first match': 'première correspondance seulement', 'Add value column': 'ajouter la colonne des valeurs',
     'Assume false if not true': 'faux si non vrai', Category: 'catégorie', Title: 'titre', 'With respect to': 'par rapport à', 'Variable value': 'valeur de la variable',
     'Variable of integration': 'variable d’intégration', 'Force numerical integration': 'forcer l’intégration numérique', 'Min iterations': 'itérations minimales',
-    'Max iterations': 'itérations maximales', 'Initial condition: function value (y)': 'condition initiale : valeur de y',
-    'Initial condition: argument value (x)': 'condition initiale : valeur de x', Direction: 'direction', Precision: 'précision', 'Lower bound': 'borne inférieure',
+    'Max iterations': 'itérations maximales', 'Initial condition: function value (y)': 'condition initiale : valeur de y',
+    'Initial condition: argument value (x)': 'condition initiale : valeur de x', Direction: 'direction', Precision: 'précision', 'Lower bound': 'borne inférieure',
     'Upper bound': 'borne supérieure', 'Bits (fraction part)': 'bits (partie fractionnaire)', 'Always convert to': 'toujours convertir en', Stripes: 'nombre de bandes',
     Word: 'numéro du mot', 'Transfers per Clock Cycle': 'transferts par cycle', 'Circle of confusion or sensor size': 'cercle de confusion ou taille du capteur',
     'Y values': 'valeurs de y', Cumulative: 'cumulée', 'Direction vector': 'vecteur des directions', Type: 'moment du versement (0 fin / 1 début)', Guess: 'estimation',

@@ -1,6 +1,7 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    "t.all-categories.060be0": "전체 분류",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100주",
     "t.buy-100-shares.401bdc": "{0}번째 줄의 주식 수를 100주로",

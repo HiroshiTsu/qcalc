@@ -313,9 +313,11 @@
         const mat = so.volume - cap;
         if (si && mat < 0) sayAt(tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください'), itable.querySelector('input'));
         const matE = pfEx ? (si ? '(' + oV + ' − ' + iV + ')' : oV) : approxExpr(mat);
-        if (si) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
+        const sound = !(si && mat < 0); // ((L36) no material and no weight below 0 beside the message)
+        if (si && sound) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
         const rho = pfDensity(D.dens, D.dv);
-        if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('t.weight.69c0b8', 'Weight', '重さ'), '', decSign(tr('t.check-the-density-for.7a2d8d', 'check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
+        if (!sound) densIn.removeAttribute('aria-invalid');
+        else if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('t.weight.69c0b8', 'Weight', '重さ'), '', decSign(tr('t.check-the-density-for.7a2d8d', 'check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
         else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('t.weight.69c0b8', 'Weight', '重さ'), trf('t.g-cm.157d13', '{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr('t.typical.ef0c1b', ' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', (pfEx && pfDensityText(D.dens, D.dv) ? matE + ' × ' + PF_CM3T[u] + ' × ' + pfDensityText(D.dens, D.dv) : approxExpr(g)) + ' g'); }
         row(tr('t.surface-area.412007', 'Surface area', '表面積'), tr('t.outside-the-side-the-steps.7a2e41', 'outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', (pfEx ? '(' + pfSurfaceExact(o) + ')' : approxExpr(so.surface)) + ' ' + u + '^2');
         const oPts = /** @type {Array<{ zs: string }>} */ (o); // (the points: o.error returned above)
@@ -323,7 +325,7 @@
         // 3D (QCalc Pro): the points of the profile, turned about the axis by profileModel
         D.three = { o, i: si ? i : null, smooth: D.smooth };
         view.hidden = false;
-        if (!(si && mat < 0)) { D.stl = { kind: 'profile', o, i, smooth: D.smooth, volume: so.volume - cap }; stlShow(stlBtn); }
+        if (sound) { D.stl = { kind: 'profile', o, i, smooth: D.smooth, volume: so.volume - cap }; stlShow(stlBtn); }
         // the quick-reference table: the height and the amount inside (or of the whole solid)
         if (quick.open) {
           const sh = si || so, total = sh.volume, top = sh.height, inMl = (v) => v * PF_CM3[u];

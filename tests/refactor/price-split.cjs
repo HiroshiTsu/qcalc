@@ -171,7 +171,8 @@ const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'ut
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const threw = (v) => !!v && typeof v === 'object' && (Object.prototype.hasOwnProperty.call(v, 'threw') || Object.values(v).some(threw));
 (async () => {
-  const got = JSON.parse(JSON.stringify(await collect()));
+  // (2.6.0, L30: the space before : ; ? ! » of a French text does not break; the golden answers have the ordinary one)
+  const got = JSON.parse(JSON.stringify(await collect()).replace(/\u00a0(?=[:;?!»](?:[\s).,…"]))/g, ' ').replace(/«\u00a0/g, '« '));
   const ids = Object.keys(got);
   const outAt = args.indexOf('--out');
   if (outAt >= 0) { fs.writeFileSync(args[outAt + 1], JSON.stringify(got, null, 1) + '\n'); console.log(JSON.stringify({ out: args[outAt + 1], cases: ids.length })); process.exitCode = 0; return; }

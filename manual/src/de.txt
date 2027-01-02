@@ -584,6 +584,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Öffne [[Lists: functions, units, constants]] über ☰.
 :step: Wähle einen Reiter und tippe einen Teil eines Namens in das Feld oben.
 :step: Tippe auf einen Eintrag, um die Beschreibung zu lesen; [[Insert]] setzt ihn ins Eingabefeld.
+:tip: [[All categories]] ▾ am Ende der Reihe zeigt alle Kategorien; nach der Auswahl ist es wieder eine Reihe. Die Reihe der Gruppen unter Werkzeuge funktioniert genauso.
 :tip: Der Reiter der eigenen Definitionen ist die Liste deiner Variablen und Funktionen ([Eigene Variablen und Funktionen](#variables)). Mit den Feldern unten gespeicherte Variablen (r = 5 cm) und Funktionen bleiben für das nächste Mal erhalten.
 :tip: 📖 in einer Zeile öffnet die Karte dieser Funktion, Einheit oder Variablen ([Lernen: die Mathematik jeder Rechnung](#learn)).
 :tip: Der Name in deiner Sprache steht zuerst, wenn es einen gibt, dahinter der englische Name für Ausdrücke. Du kannst nach beiden suchen.
@@ -595,7 +596,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf einen Namen, um ihn ins Eingabefeld zu setzen (eine Funktion mit dem Cursor zwischen den Klammern).
 :step: ⋯ rechts: [[Change the value]] ([[Change the expression]] bei einer Funktion), [[Rename]] oder [[Delete]]. Alles lässt sich gleich danach mit [[Undo]] zurücknehmen.
 :example: `k := 2` → [[Variables]] → ⋯ von k → [[Change the value]] → 3. Jetzt ist `k + 1` gleich 4.
-:tip: Auch mit =, wie in `f(x) = x^2 + 1`, wird eine Funktion definiert, genau wie mit `:=`. [[Undo]] erscheint gleich danach und nimmt es zurück. Ist f schon definiert, fragt QCalc, ob die Zeile [[An equation to solve]] oder eine neue Definition ist. Eine eingebaute Funktion wie in `sin(x) = 1` wird immer als Gleichung gelöst.
+:tip: Auch mit =, wie in `f(x) = x^2 + 1`, wird eine Funktion definiert, genau wie mit `:=`. [[Undo]] erscheint gleich danach und nimmt es zurück. Ist f schon definiert, fragt QCalc, ob die Zeile [[An equation to solve]] oder eine neue Definition ist. Eine eingebaute Funktion wie in `sin(x) = 1` wird immer als Gleichung gelöst. `f(x) = 5` ohne x auf der rechten Seite definiert eine Funktion, die immer 5 ist. Enthält f(x) schon ein x, wird die Zeile als Gleichung gelöst.
 :tip: Was `:=` oder `=` festlegt, ist als „vorübergehend“ markiert und verschwindet, wenn die App geschlossen wird. Was du mit [[Save variable]] in den Feldern unten speicherst, bleibt. Eine Änderung des Werts oder des Namens ändert daran nichts.
 :tip: Die Namen in den Rechennotizen (`Miete = 850 EUR`) gelten nur in ihrer Notiz und sind keine Variablen des Rechners. Sie stehen unten, nach Notizen geordnet; ein Tippen öffnet die Notiz an dieser Zeile.
 :tip: Namen mit kleinen Ziffern wie `x₁` und `v₀` sind möglich: Nach `v₀ := 20` ergibt `v₀ × 3` → `= 60`. Das gilt auch in [Rechennotizen](#notes).
@@ -649,6 +650,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :step: Öffne [[Percentages]] und wähle die Rechnung.
 :step: Gib A und B ein.
 :example: 30 von 120 → 25 %. Von 80 auf 100 → plus 25 %
+:tip: [[Swap A and B]] vertauscht die beiden Werte, ohne dass du sie neu eingibst.
 
 ## unit-price | Grundpreis: Was ist günstiger
 :what: Vergleicht den Preis pro 100 g (100 mL, Stück) zweier Produkte.
@@ -670,6 +672,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :step: Öffne [[Payments, month by month]] für den Plan.
 :shot: loan | [[Loan]] mit einem Beispiel (30.000.000 zu 1 % über 35 Jahre)
 :example: 30.000.000 zu 1 % über 35 Jahre (gleiche Raten) → 84.685,71 im Monat, Zinsen insgesamt 5.567.998,07
+:tip: Tippe auf [[!35 Jahre zum Vergleich festhalten]] und wähle dann eine andere Laufzeit: Beide Kredite stehen nebeneinander, mit der Rate, den Zinsen insgesamt und den Differenzen. Auch Betrag, Zins und Art der Rückzahlung lassen sich ändern.
 :pro: Den Plan als CSV-Datei zu speichern ist eine Funktion von QCalc Pro (Anzeigen und Kopieren sind kostenlos).
 :mistake: 0,01 statt 1 % ergibt 0,01 %. Gib die Prozentzahl ein.
 
@@ -698,7 +701,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 ### avg-cost | Durchschnittlicher Einstandskurs
 :what: Der Durchschnittskurs von Aktien aus mehreren Käufen, und wie viele Aktien zu welchem Kurs den Durchschnitt auf ein Ziel bringen.
 :step: Öffne [[Average cost]] und wähle [[The average of the buys]] oder [[How to reach an average]].
-:step: Durchschnitt der Käufe: ein Kauf je Zeile, „Kurs Aktien“ (zum Beispiel 1000 100).
+:step: Durchschnitt der Käufe: Gib für jeden Kauf den Kurs und die Anzahl der Aktien ein; [[100 shares]] trägt 100 ein. Viele Käufe schreibst du unter [[Type or paste several at once ▾]] oder fügst sie dort ein, einen je Zeile, „Kurs Aktien“ (zum Beispiel 1000 100).
 :step: Ziel-Durchschnitt: gehaltene Aktien, ihren Durchschnitt und das Ziel eingeben, dann den Kaufkurs oder die Aktien.
 :example: 100 zu 1000 und 200 zu 900 → Durchschnitt 933,33 (300 Aktien, 280.000,00)
 :example: 100 zu durchschnittlich 1200 → mit 200 Aktien zu 900 wird der Durchschnitt 1000
@@ -761,6 +764,7 @@ Die Formeln:
 :step: Öffne [[Times]] und gib Beginn, Ende und Pause ein.
 :step: Mit dem Stundenlohn erhältst du den Lohn.
 :example: 9:00 bis 17:30 mit 1:00 Pause → 7:30 gearbeitet (7,5 Stunden)
+:tip: Für die Pause gibt es die Schaltflächen [[!45 Min.]], [[!60 Min.]] und [[No break]].
 
 ## convert | Einheiten und Währungen umrechnen
 :what: Gib in einer von zwei Zeilen eine Zahl ein; die andere rechnet um. Länge, Gewicht, Volumen, Temperatur, Verbrauch, Währungen und mehr.
@@ -890,6 +894,7 @@ Die Formeln:
 :step: Eine Zeile mit dem Summenwort addiert die Ergebnisse darüber.
 :shot: notes | [[Calculation notes]] mit einem Beispiel
 :example: Miete 85000, Strom 6200, Wasser 3100 (JPY) → die Summenzeile zeigt ¥94.300
+:tip: Ein langer Ausdruck wird vollständig auf mehreren Zeilen angezeigt. Ist neben ihm kein Platz für das Ergebnis, steht es darunter.
 :tip: Ein Name kann kleine Ziffern haben, etwa `x₁` oder `Preis₂`: `x₁ = 5` in der ersten Zeile, `2x₁` in der zweiten → `= 10`
 :pro: Die erste Notiz ist kostenlos, ebenso das Einlesen einer Datei oder einer Freigabe in sie (in eine leere Notiz oder an ihr Ende). Weitere Notizen (auch als neue Notiz einlesen) und das Speichern als Text oder CSV sind Funktionen von QCalc Pro.
 :tip: Eine Zeile, die mit # (aber nicht # und einer Ziffer) oder // beginnt, ist eine Bemerkung (sie wird nicht berechnet). #3, mit einer Ziffer direkt nach #, ist das Ergebnis von Zeile 3.
@@ -1371,7 +1376,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :what: Eine DXF- oder SVG-Zeichnung mit Linien, Kreisen, Bögen, Polylinien, Splines, Texten, Bemaßungen und Blöcken.
 :step: Verschiebe die Zeichnung mit einem Finger, zoome mit zwei, und tippe zweimal (oder [[See all]]), um alles zu sehen.
 :step: Die Schaltflächen von [[Layers]] schalten jede Ebene aus und ein.
-:step: Die Einheiten kommen aus der Datei ($INSUNITS einer DXF, die Größe einer SVG); hat die Datei keine, wird mm angenommen, und andere Einheiten lassen sich wählen.
+:step: Die Einheiten kommen aus der Datei ($INSUNITS einer DXF, die Größe einer SVG); hat die Datei keine, wird mm angenommen, und andere Einheiten lassen sich wählen. Wählst du eine andere Einheit, werden die Zahlen der Datei in dieser Einheit gelesen. Umgerechnet wird nichts: Aus 76 mm werden 76 ft.
 :example: Die Musterplatte (DXF) ist in mm, mit 4 Ebenen, einem 2 × 2 wiederholten Block, einer abgerundeten Ecke und einem Text mit ⌀.
 
 ## cad-3d | Modelle in 3D: drehen und schneiden
