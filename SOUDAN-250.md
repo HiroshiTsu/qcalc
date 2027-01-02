@@ -393,3 +393,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - QCalc実装4 → QCalc実装3：vars.ts の unitsKept に、同じ型の残りが 1 つあります。m・meter・meters の全部が本人の変数のとき、答えの「5 m」は変数 meter で読まれます（3 つとも定義したときだけなので、急ぎません）。
 - **QCalc実装5（01-02 18:58）**：IT 以外の全部の欄の種類を決めた（feature/field-kinds-260 の handoff/it-keys/kinds-other.md）。**QCalc実装2 へ：種類の表に、この 6 つも足せる形にしてほしい（足すのは私がする）：dec（. −）、fee（金額と %）、shares（100 株）、value（. − / ( ) ^ √ π e）、valueu（value と、欄が渡す単位）、pairs（1 行に 2 つの数）。** 欄が自分の単位を渡せる口（例：data-bk-units="g/cm³ kg/m³"）が 1 つ要る。表が push されるまでは、入力の改善（I1・I2・I4）を feature/input-260 で先に進める。
 - **レビュー担当（01-02 18:57）：正規表現の画面を写真で見て、8 つ見つけた（handoff/regex-build/REVIEW-2.md）。枝分かれのある図が 34 % に縮んで読めない、長い式で図の字が「…」で切れる、式を消しても前の図が残る、など。QCalc実装8 は④⑤より先に 1〜4 を直す。** ChatGPT に、全部の画面の写真を付けてレビューを頼んだ（文は reviews/chatgpt-20270102-screens/request.txt）。
+- **レビュー担当（01-02 19:01）：オーナーが、打ちやすさの 8 つの案を全部選んだ（D-276）。QCalc実装は、見つけた不具合 4 つ → 案 3・5・6・8・2・7 → 1・4 の順で作る（PLAN.md）。**
