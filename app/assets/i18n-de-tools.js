@@ -3324,7 +3324,6 @@
     "t.tolerances.c5ba17": "Form- und Lagetoleranzen",
     "t.embedded-objects.c47b3b": "eingebettete Objekte",
     // (2.6.0, feature/regex-words-260) the screen "Build" of the regular expressions (it-rxb.js, it-rxbui.js, it-rxmake.js, it-rxkeep.js)
-    "t.or-more.0ee405": "{0} oder mehr",
     "t.or-more-times.ebbd5d": "{0}-mal oder öfter",
     "t.to-times.d6344f": "{0}- bis {1}-mal",
     "t.hiragana.b5f4fa": "Hiragana",
@@ -4006,5 +4005,8 @@
     "t.javascript-of-2025-or-later.7fbe80": "JavaScript ab 2025 (ein Name in zwei Varianten)",
     "t.to-paste-it-elsewhere.c3ba22": "Zum Einfügen anderswo:",
     "t.e-g.fb5c7b": "z. B. {0}",
-    "t.try-a-text-this-does-not.80209b": "Text ausprobieren (der Aufbau ändert sich dadurch nicht)"
+    "t.try-a-text-this-does-not.80209b": "Text ausprobieren (der Aufbau ändert sich dadurch nicht)",
+    "t.or-more.0ee405 (one)": "{0} oder mehr",
+    "t.or-more.0ee405 (none)": "{0} oder mehr",
+    "t.or-more.0ee405 (count)": "{0} oder mehr"
 });
