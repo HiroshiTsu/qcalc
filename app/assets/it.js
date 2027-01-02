@@ -86,8 +86,9 @@
   const signBox = (row, inp) => { const f = document.activeElement, home = row.closest('.it-tool, .it-form'); return f && f !== inp && home && home.contains(f) && f.matches('.it-in') ? f : inp; };
   const signFits = (box, inp, t) => box === inp || (!!box.dataset.bk && QC.boxKeys.signs(box).includes(t));
   const signKey = (sign, ins) => (ins || sign).replace(/ /g, '').replace(/^[¯ᶜ]$/, 'Aᶜ').replace(/\($/, '()');
-  for (const ev of ['focusin', 'focusout']) document.addEventListener(ev, () => setTimeout(() => { for (const x of document.querySelectorAll('.panel.open .it-signs')) if (x.fit) x.fit(); }, 0));
+  let signsSeen = false; // (the one listener, with the first row of signs)
   function signRow(inp, signs, after) {
+    if (!signsSeen && document.addEventListener) { signsSeen = true; for (const ev of ['focusin', 'focusout']) document.addEventListener(ev, () => setTimeout(() => { for (const x of document.querySelectorAll('.panel.open .it-signs')) if (x.fit) x.fit(); }, 0)); }
     const row = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Symbols', '記号') }, ...signs.map(([sign, label, typed]) => {
       const key = A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'data-sk': signKey(sign, typed), 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
         const box = signBox(row, inp);

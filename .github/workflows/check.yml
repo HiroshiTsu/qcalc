@@ -307,6 +307,7 @@ jobs:
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/expr-keys-230.cjs
       - name: The kinds of boxes, one table
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/box-kinds.cjs
       - name: A key or a part of a line kept by the page that is new, changed or gone has a test from what an older version kept (T7; QCalc実装3)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}

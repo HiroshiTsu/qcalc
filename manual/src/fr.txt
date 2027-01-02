@@ -489,6 +489,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: La touche en bas à droite porte le nom de ce que fait l’écran : [[Draw]] dans les graphiques.
 :step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. [[Calculator keys]] revient aux touches de la calculatrice.
 :shot: fieldkeys | Les touches pour une formule (graphique 2D)
+:tip: **Des touches adaptées à chaque case** : les milliers pour une somme d’argent, { }, ∪, ∩ et ∈ pour les ensembles, ∧, ∨, ¬ et → pour la logique, et les unités de la case pour un nombre avec unité. Les chiffres, ⌫ et Suivant sont toujours au même endroit. abc affiche les lettres et ⌨ le clavier du téléphone ; votre choix est gardé pour chaque type de case. Les noms déjà saisis, comme ceux des états ou des tâches, s’affichent au-dessus des touches.
 :tip: Dans les champs où l’on écrit aussi des mots, comme les notes de calcul, le clavier du téléphone vient d’abord, avec la rangée pour les formules au-dessus. [[Calculator keys]] passe aux touches de la calculatrice.
 :tip: La fois suivante, les dernières touches utilisées reviennent. ⌄ ou retour ne ferme que les touches.
 

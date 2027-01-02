@@ -122,7 +122,7 @@
     function leave() {
       const box = cur;
       cur = null;
-      if (box && box.style.maxHeight) box.style.maxHeight = '';
+      if (box && box.style.maxHeight) box.style.maxHeight = box.style.minHeight = '';
       if (box && box.isConnected && box.value !== was) box.dispatchEvent(new Event('change', { bubbles: true }));
       setTimeout(() => { if (!cur) hideExprKeys(); }, 260);
     }
@@ -486,7 +486,7 @@
       let top = box.getBoundingClientRect().top;
       if (kind(box) !== 'fk') { // (a box alone: in sight above the keys. One that is whole at the edge stays where it was tapped: until rc67 it went 4 px down or 8 px up)
         bkAnswer(box, b);
-        if (box.tagName === 'TEXTAREA') { box.style.maxHeight = ''; const h = body.getBoundingClientRect().height - 8; if (box.offsetHeight > h && h > 48) box.style.maxHeight = h + 'px'; } // (no higher than the room: the line of the caret is in sight)
+        if (box.tagName === 'TEXTAREA') { box.style.maxHeight = box.style.minHeight = ''; const h = body.getBoundingClientRect().height - 8; if (box.offsetHeight > h && h > 30) { box.style.maxHeight = h + 'px'; box.style.minHeight = '0'; } } // (no higher than the room: the line of the caret is in sight)
         const q = box.getBoundingClientRect(), foot = body.getBoundingClientRect().bottom, end = Math.min(q.bottom, q.top + foot - b.top - 8);
         if (end > foot + 0.5) body.scrollTop += end - foot + 8; else if (q.top < b.top - 0.5) body.scrollTop += q.top - b.top - 4;
         return;
