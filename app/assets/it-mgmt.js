@@ -391,29 +391,36 @@
     return n.ev;
   }
   function treeDraw(root) {
-    const leaves = [], fs = (x) => H.txtW(x, 11), said = (k) => (k.p ? ' ' + rs(k.p) : '') + (isZ(k.v) ? '' : ' (' + rs(k.v) + ')');
+    // ((2.6.0, SCREENS 05) each layer as wide as its words: with 120 px for all, "build a new factory (−50,000)" ran through the circle and the value of
+    // the root was cut at the edge. A branch: its name on the line, its share and its value under the line)
+    // ((REVIEW-2) the name in full, in as many lines as it needs)
+    const leaves = [], W1 = (t) => H.txtW(t, 11), wide = [], vals = [], name = (k) => H.wrapT(k.name, 130, W1), nums = (k) => [k.p ? rs(k.p) : '', isZ(k.v) ? '' : '(' + rs(k.v) + ')'].filter(Boolean).join(' ');
     let maxD = 0, most = 1;
-    // ((REVIEW-2) the names in full, in as many lines as they need; until then one of more than 14 letters ended with …)
-    const walk = (n) => n.kids.forEach((k) => { k.lab = H.wrapT(k.name + said(k), 120, fs); most = Math.max(most, k.lab.length); walk(k); });
-    walk(root);
-    const rowH = 30 + 13 * (most - 1);
-    const lay = (n, d) => { n.d = d; maxD = Math.max(maxD, d); if (!n.kids.length) { n.y = leaves.length * rowH + 20 + 13 * (most - 1); leaves.push(n); } else { n.kids.forEach((k) => lay(k, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } };
+    (function walk(n) { for (const k of n.kids) { most = Math.max(most, name(k).length); walk(k); } })(root);
+    const rowH = 27 + 13 * most;
+    const lay = (n, d) => {
+      n.d = d; maxD = Math.max(maxD, d); vals[d] = Math.max(vals[d] || 0, n.kids.length ? W1(rs(n.ev)) * 1.1 : 0);
+      if (!n.kids.length) { n.y = leaves.length * rowH + 7 + 13 * most; leaves.push(n); } else { n.kids.forEach((k) => { wide[d] = Math.max(wide[d] || 0, ...name(k).map(W1), W1(nums(k))); lay(k, d + 1); }); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; }
+    };
     lay(root, 0);
-    const colW = Math.max(120, ...(function all(n) { return n.kids.reduce((a, k) => a.concat(k.lab.map(fs), all(k)), []); })(root).map((w) => Math.ceil(w) + 46)), W = (maxD + 1) * colW + 40, Hh = leaves.length * rowH + 30;
+    const xs = [Math.max(16, vals[0])];
+    for (let d = 1; d <= maxD; d++) xs[d] = xs[d - 1] + 26 + wide[d - 1] + Math.max(12, vals[d]);
+    const W = Math.ceil(Math.max(...leaves.map((n) => xs[n.d] + 14 + W1(rs(n.ev)) * 1.1))), Hh = leaves.length * rowH + 20;
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-dtree', role: 'img', 'aria-label': T('t.decision-tree.14e5c3', 'Decision tree', 'デシジョンツリー') });
-    const X = (d) => 16 + d * colW;
+    const X = (d) => xs[d];
     const draw = (n, onBest) => {
       for (const k of n.kids) {
         const hot = onBest && (n.kind !== 'd' || n.best === k);
-        s.append(svg('path', { d: `M${X(n.d) + 8} ${n.y} L${X(n.d) + 30} ${k.y} L${X(k.d) - 8} ${k.y}`, class: 'it-dt-e' + (hot ? ' hot' : '') }));
-        k.lab.forEach((t, i) => s.append(svg('text', { x: X(n.d) + 32, y: k.y - 5 - 13 * (k.lab.length - 1 - i), class: 'it-dt-l' }, t)));
+        s.append(svg('path', { d: `M${X(n.d) + 8} ${n.y} L${X(n.d) + 22} ${k.y} L${X(k.d) - 8} ${k.y}`, class: 'it-dt-e' + (hot ? ' hot' : '') }));
+        name(k).forEach((t, i, l) => s.append(svg('text', { x: X(n.d) + 24, y: k.y - 5 - 13 * (l.length - 1 - i), class: 'it-dt-l' }, t)));
+        if (nums(k)) s.append(svg('text', { x: X(n.d) + 24, y: k.y + 13, class: 'it-dt-l' }, nums(k)));
         draw(k, hot);
       }
       const x = X(n.d), y = n.y;
       if (n.kids.length && n.kind === 'd') s.append(svg('rect', { x: x - 7, y: y - 7, width: 14, height: 14, class: 'it-dt-d' }));
       else if (n.kids.length) s.append(svg('circle', { cx: x, cy: y, r: 7, class: 'it-dt-c' }));
       else s.append(svg('path', { d: `M${x - 7} ${y} L${x + 3} ${y - 6} L${x + 3} ${y + 6}Z`, class: 'it-dt-f' }));
-      if (n.kids.length) s.append(svg('text', { x, y: y + 20, 'text-anchor': 'middle', class: 'it-dt-v' }, rs(n.ev)));
+      if (n.kids.length) s.append(svg('text', { x: x + 6, y: y + 19, 'text-anchor': 'end', class: 'it-dt-v' }, rs(n.ev)));
       else s.append(svg('text', { x: x + 8, y: y + 4, class: 'it-dt-v' }, rs(n.ev)));
     };
     draw(root, true);
@@ -764,12 +771,13 @@
       compute: async (v) => {
         if (!String(v.obj).trim() || !String(v.cons).trim()) return null;
         const P = lpParse(v.obj, v.cons), sol = lpSolve(P);
-        const nm = (x) => P.names.map((n, j) => n + ' = ' + rs(x[j])).join(LJ());
+        const nm = (x) => P.names.map((n, j) => n + '\u00a0=\u00a0' + rs(x[j])).join(LJ()); // (x = 3 is not parted at the end of a line)
+        // ((2.6.0, SCREENS 13) the value of the objective has no letter: it was z, and with three products z is one of them: max z = 111,300 (…, z = 60))
         const blocks = [], steps = [];
         if (sol.infeasible) return { ans: T('t.no-feasible-solution.8447e8', 'No feasible solution', '実行可能解がありません'), note: T('t.no-point-keeps-every.f2b31a', 'No point keeps every constraint', 'すべての制約を満たす点がありません'), blocks: P.n === 2 ? [] : [] };
         if (P.n === 2) blocks.push(lpDraw(P, sol));
-        const rows = sol.vs.map((c) => ({ cells: ['(' + c.x.map(rs).join(LJ()) + ')', rs(c.z), c.tight.map((i) => (i < P.cons.length ? '(' + (i + 1) + ')' : P.names[i - P.cons.length] + ' = 0')).join(' ')], cls: !sol.unbounded && cmp(c.z, sol.best.z) === 0 ? 'it-ok' : '' }));
-        blocks.push(table([T('t.corner.fb4cc5', 'Corner', '頂点'), 'z', T('t.on-the-lines.588759', 'On the lines', '境界')], rows));
+        const rows = sol.vs.map((c) => ({ cells: ['(' + c.x.map(rs).join(LJ()) + ')', rs(c.z), c.tight.map((i) => (i < P.cons.length ? '(' + (i + 1) + ')' : P.names[i - P.cons.length] + '\u00a0=\u00a00')).join(' ')], cls: !sol.unbounded && cmp(c.z, sol.best.z) === 0 ? 'it-ok' : '' }));
+        blocks.push(table([T('t.corner.fb4cc5', 'Corner', '頂点'), T('t.value.8dce17', 'Value', '値'), T('t.on-the-lines.588759', 'On the lines', '境界')], rows));
         const simple = P.cons.every((k) => k.op === '<=' && k.b.n >= 0n);
         if (simple && P.n >= 2) {
           const sx = simplex(P), m = P.cons.length, n = P.n;
@@ -777,18 +785,19 @@
           const nmc = (j) => (j < n ? P.names[j] : 's' + (j - n + 1));
           sx.tabs.forEach((tb, ti) => {
             const trs = tb.rows.map((r, i) => ({ cells: [nmc(tb.basis[i])].concat(r.map(rs)), cls: tb.piv && tb.piv.l === i ? 'sel' : '' }));
-            trs.push({ cells: ['z'].concat(tb.z.map(rs)), cls: 'it-zrow' });
+            trs.push({ cells: [T('t.objective.50c892', 'Objective', '目的')].concat(tb.z.map(rs)), cls: 'it-zrow' });
             blocks.push(block(TF('t.simplex-table.286d67', 'Simplex tableau {0}', 'シンプレックス表 {0}', ti + 1) + (tb.piv && tb.piv.l >= 0 ? ' — ' + TF('t.in-out.f8e018', 'in: {0}, out: {1}', '入る：{0}、出る：{1}', nmc(tb.piv.e), nmc(tb.basis[tb.piv.l])) : ''), table(head, trs, { cls: 'it-simplex' })));
-            if (tb.piv && tb.piv.l >= 0) steps.push(TF('t.table-the-most-negative-in.bdef57', 'Table {0}: the most negative in the z row is {1} ({2}); the smallest ratio of the right side picks row {3}', '表 {0}：z 行でいちばん小さい負の数は {1}（{2}）、右辺の比がいちばん小さいのは {3} の行', ti + 1, rs(tb.z[tb.piv.e]), nmc(tb.piv.e), nmc(tb.basis[tb.piv.l])));
+            if (tb.piv && tb.piv.l >= 0) steps.push(TF('t.table-the-most-negative-in.b55a65', 'Table {0}: the most negative in the objective row is {1} ({2}); the smallest ratio of the right side picks row {3}', '表 {0}：目的の行でいちばん小さい負の数は {1}（{2}）、右辺の比がいちばん小さいのは {3} の行', ti + 1, rs(tb.z[tb.piv.e]), nmc(tb.piv.e), nmc(tb.basis[tb.piv.l])));
           });
-          if (!sx.unbounded) steps.push(TF('t.no-negative-number-in-the-z.8fdfc9', 'No negative number in the z row: best z = {0}', 'z 行に負の数がない：最適値 z = {0}', rs(add(sx.z, P.c0))));
-          else { const lt = sx.tabs[sx.tabs.length - 1]; steps.push(TF('t.the-column-of-has-no.18f707', 'The column of {0} has no positive number: z grows without limit', '{0} の列に正の数がない：z は限りなく大きくなる', nmc(lt.piv.e))); }
+          if (!sx.unbounded) steps.push(TF('t.no-negative-number-in-the.13db39', 'No negative number in the objective row: the best value is {0}', '目的の行に負の数がない：最適値は {0}', rs(add(sx.z, P.c0))));
+          else { const lt = sx.tabs[sx.tabs.length - 1]; steps.push(TF('t.the-column-of-has-no.947b36', 'The column of {0} has no positive number: the objective grows without limit', '{0} の列に正の数がない：目的関数は限りなく大きくなる', nmc(lt.piv.e))); }
           if (!sx.unbounded && !sol.unbounded && cmp(add(sx.z, P.c0), sol.best.z) !== 0) steps.push('CHECK FAILED');
         } else if (P.n > 2) steps.push(T('t.the-simplex-table-is-shown.754e1c', 'The simplex table is shown for max with ≤ and right sides ≥ 0; here the corners were all checked', 'シンプレックス表は max・≤・右辺 ≥ 0 のときに示します。ここではすべての頂点を調べました'));
-        if (sol.unbounded) return { ans: T('t.unbounded.6f890c', 'Unbounded', '有界でない'), sub: TF('t.z-grows-without-limit.6fea71', '(z grows without limit: {0})', '（z は限りなく{0}）', P.sense === 'max' ? T('t.large.5296d5', 'large', '大きくなる') : T('t.small.89f622', 'small', '小さくなる')), steps, blocks, answer: T('t.unbounded.6f890c', 'Unbounded', '有界でない') };
+        if (sol.unbounded) return { ans: T('t.unbounded.6f890c', 'Unbounded', '有界でない'), sub: P.sense === 'max' ? T('t.the-objective-grows-without.6ee42f', '(the objective grows without limit)', '（目的関数は限りなく大きくなる）') : T('t.the-objective-falls-without.bb2914', '(the objective falls without limit)', '（目的関数は限りなく小さくなる）'), steps, blocks, answer: T('t.unbounded.6f890c', 'Unbounded', '有界でない') };
         const tie = sol.ties.length > 1 ? TF('t.the-same-best-value-at.8fa602', 'The same best value at {0} corners (and on the edge between)', '最適値が {0} つの頂点（とその間の辺）で同じ', sol.ties.length) : '';
-        return { val: H.valueFor(sol.best.z), ans: (P.sense === 'max' ? 'max' : 'min') + ' z = ' + rs(sol.best.z), sub: '(' + nm(sol.best.x) + ')', note: [TF('t.checked-at-all-corners.087556', 'Checked at all {0} corners', '{0} 個の頂点すべてで確かめました', sol.vs.length), tie].filter(Boolean).join(' · '), steps, blocks,
-          answer: v.obj + ': z = ' + rs(sol.best.z) + ' at ' + nm(sol.best.x) };
+        const bestT = P.sense === 'max' ? TF('t.maximum.0c990c', 'Maximum {0}', '最大値 {0}', rs(sol.best.z)) : TF('t.minimum.3b7b3a', 'Minimum {0}', '最小値 {0}', rs(sol.best.z));
+        return { val: H.valueFor(sol.best.z), ans: bestT, sub: '(' + nm(sol.best.x) + ')', note: [TF('t.checked-at-all-corners.087556', 'Checked at all {0} corners', '{0} 個の頂点すべてで確かめました', sol.vs.length), tie].filter(Boolean).join(' · '), steps, blocks,
+          answer: v.obj + ': ' + bestT + ' (' + nm(sol.best.x) + ')' };
       } },
     { k: 'game', label: T('t.zero-sum-games.508b12', 'Zero-sum games', 'ゲーム理論'),
       fields: [['m', T('t.payoffs-to-the-row-player.f14940', 'Payoffs to the row player (rows: your moves)', '行のプレイヤーの利得（行：自分の手）'), '3 -1\n-2 4', { multi: true, rows: 3, keys: 'list' }]],
@@ -825,7 +834,7 @@
       } },
     { k: 'game2', label: T('t.two-player-games-non-zero.139c48', 'Two-player games (non-zero-sum)', '2 人ゲーム（非ゼロ和）'),
       fields: [['m', T('t.payoffs-row-column-in-each.9ff6ce', 'Payoffs “row, column” in each cell (rows: player 1’s moves)', '各マスに「行, 列」の利得（行：プレイヤー 1 の手）'), '-1,-1 -3,0\n0,-3 -2,-2', { multi: true, rows: 3, keys: 'list' }],
-        ['rn', T('t.names-of-the-rows-optional.26e722', 'Names of the rows (optional)', '行の手の名前（なくてもよい）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), { keys: 'words' }], ['cn', T('t.names-of-the-columns.70c4ce', 'Names of the columns (optional)', '列の手の名前（なくてもよい）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), { keys: 'words' }]],
+        ['rn', T('t.names-of-the-rows-optional.26e722', 'Names of the rows (optional)', '行の手の名前（省略可）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), { keys: 'words' }], ['cn', T('t.names-of-the-columns.70c4ce', 'Names of the columns (optional)', '列の手の名前（省略可）'), T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), { keys: 'words' }]],
       ex: [[T('t.prisoner-s-dilemma.e9e24d', 'Prisoner’s dilemma', '囚人のジレンマ'), { m: '-1,-1 -3,0\n0,-3 -2,-2', rn: T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白'), cn: T('t.silent-confess.e77207', 'Silent Confess', '黙秘 自白') }],
         [T('t.two-equilibria-and-a-mix.4f24bb', 'Two equilibria and a mix', '均衡 2 つと混合'), { m: '3,2 0,0\n0,0 2,3', rn: 'A B', cn: 'A B' }], [T('t.no-pure-equilibrium.474787', 'No pure equilibrium', '純粋戦略の均衡なし'), { m: '1,-1 -1,1\n-1,1 1,-1', rn: T('t.heads-tails.eda906', 'Heads Tails', '表 裏'), cn: T('t.heads-tails.eda906', 'Heads Tails', '表 裏') }],
         ['3 × 3', { m: '4,3 2,1 3,2\n1,2 3,4 2,1\n2,1 1,2 4,4', rn: 'U M D', cn: 'L C R' }]],
@@ -835,9 +844,9 @@
       compute: async (v) => (String(v.m || '').trim() ? game2(v) : null) },
     { k: 'decide', label: T('t.decisions-under-uncertainty.1491bd', 'Decisions under uncertainty', '不確実性下の意思決定'),
       fields: [['m', T('t.payoffs-rows-choices-columns.7b3b4c', 'Payoffs (rows: choices, columns: states)', '利得（行：案、列：状態）'), '50 30 -10\n35 25 15\n20 20 20', { multi: true, rows: 3, keys: 'list' }], ['names', T('t.names-of-the-choices.ed2623', 'Names of the choices', '案の名前'), T('t.big-small-none.0fb8f2', 'Big Small None', '大 小 なし'), { keys: 'words' }],
-        ['p', T('t.probabilities-of-the-states.c4e05f', 'Probabilities of the states (optional)', '状態の確率（なくてもよい）'), '0.3 0.5 0.2', { keys: 'list' }], ['a', T('t.hurwicz-optimism.388568', 'Hurwicz α (optimism)', 'ハーヴィッツの α（楽観度）'), '0.6', { keys: 'dec' }]],
+        ['p', T('t.probabilities-of-the-states.c4e05f', 'Probabilities of the states (optional)', '状態の確率（省略可）'), '0.3 0.5 0.2', { keys: 'list' }], ['a', T('t.hurwicz-optimism.388568', 'Hurwicz α (optimism)', 'ハーヴィッツの α（楽観度）'), '0.6', { keys: 'dec' }]],
       ex: [[T('t.store-size.b4e65b', 'Store size', '店の大きさ'), { m: '50 30 -10\n35 25 15\n20 20 20', names: T('t.big-small-none.0fb8f2', 'Big Small None', '大 小 なし'), p: '0.3 0.5 0.2', a: '0.6' }], [T('t.without-probabilities.a1afec', 'Without probabilities', '確率なし'), { m: '80 20 -40\n40 30 0\n10 10 10', names: 'A B C', p: '', a: '0.5' }]],
-      hint: T('t.maximax-the-best-of-the-best.689537', 'Maximax: the best of the best cases. Maximin: the best of the worst cases. Laplace: the states equally likely. Hurwicz: α × best + (1 − α) × worst. Minimax regret: the regret is what is lost against the best choice for each state; take the smallest of the largest regrets. With probabilities: the expected value.', 'マクシマックス：最良の場合の最大。マクシミン：最悪の場合の最大。ラプラス：状態を同じ確率とみなす。ハーヴィッツ：α × 最良 + (1 − α) × 最悪。ミニマックスリグレット：状態ごとの最良の案との差（機会損失）の最大値を最小にする。確率があれば期待値。'),
+      hint: T('t.maximax-the-best-of-the-best.689537', 'Maximax: the best of the best cases. Maximin: the best of the worst cases. Laplace: the states equally likely. Hurwicz: α × best + (1 − α) × worst. Minimax regret: the regret is what is lost against the best choice for each state; take the smallest of the largest regrets. With probabilities: the expected value.', 'マクシマックス：最良の場合の最大。マクシミン：最悪の場合の最大。ラプラス：状態を同じ確率とみなす。ハーヴィッツ：α × 最良 + (1 − α) × 最悪。ミニマックスリグレット：状態ごとの最良の案との差（機会損失）の最大値を最小にする。確率が分かっていれば期待値。'),
       input: (v) => H.oneLine(v.m),
       compute: async (v) => {
         const M = matIn(v.m, T('t.payoffs.52030b', 'Payoffs', '利得'));
@@ -882,7 +891,7 @@
       } },
     { k: 'eoq', label: T('t.order-quantity-order-point.40ec51', 'Order quantity, order point', '経済的発注量・発注点'),
       fields: [['D', T('t.demand-a-year.e8a98a', 'Annual demand', '年間の需要量'), '12000', { keys: 'dec' }], ['S', T('t.cost-of-an-order.1dd0fb', 'Cost per order', '1 回の発注費'), '5000', { keys: 'dec' }], ['H', T('t.holding-cost-a-unit-a-year.73f53d', 'Annual holding cost per unit', '1 個あたりの年間保管費'), '120', { keys: 'dec' }],
-        ['days', T('t.days-a-year-working.b222af', 'Working days per year', '年間の日数（稼働日）'), '240', { keys: 'dec' }], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', { keys: 'dec' }], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（なくてもよい）'), '8', { keys: 'dec' }], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95%', { keys: 'percent' }]],
+        ['days', T('t.days-a-year-working.b222af', 'Working days per year', '年間の日数（稼働日）'), '240', { keys: 'dec' }], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', { keys: 'dec' }], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（省略可）'), '8', { keys: 'dec' }], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95%', { keys: 'percent' }]],
       ex: [[T('t.parts.e37428', 'Parts', '部品'), { D: '12000', S: '5000', H: '120', days: '240', L: '5', sd: '8', svc: '95%' }], [T('t.no-safety-stock.dec687', 'No safety stock', '安全在庫なし'), { D: '3600', S: '2000', H: '40', days: '360', L: '10', sd: '', svc: '' }]],
       hint: T('t.eoq-2ds-h-the-order-size.0cac3c', 'EOQ = √(2DS ÷ H): the order size where the annual ordering cost DS/Q equals the holding cost HQ/2, and their total is least. Order point = demand per day × lead time + safety stock; safety stock = k × σ × √(lead time), k from the service level (95%: 1.645).', '経済的発注量 EOQ = √(2DS ÷ H)：年間の発注費 DS/Q と保管費 HQ/2 が等しく、合計がいちばん小さくなる発注量。発注点 = 1 日の需要 × 調達期間 + 安全在庫、安全在庫 = k × σ × √調達期間（k はサービス率から、95% なら 1.645）。'),
       input: (v) => 'D ' + v.D + ', S ' + v.S + ', H ' + v.H,
@@ -931,9 +940,9 @@
           answer: 'ABC: ' + sum, table: { head: ['#', T('t.item.ecdda5', 'Item', '品目'), T('t.value.8dce17', 'Value', '値'), TC('part', 't.share.09ca55', 'Share', '構成比'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.class.41ff35', 'Class', '区分')], rows, title: 'ABC' } };
       } },
     { k: 'three', label: T('t.three-point-estimate.b36e91', 'Three-point estimate', '三点見積り'),
-      fields: [['x', T('t.tasks-name-optimistic-most.bef5f3', 'Tasks: name, optimistic, most likely, pessimistic', '作業：名前、楽観値、最頻値、悲観値'), 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', { multi: true, rows: 4, keys: 'named' }], ['due', T('t.due-to-find-the-probability.7ed4eb', 'Deadline (to find the probability, optional)', '期限（確率を求める、なくてもよい）'), '26', { keys: 'dec' }]],
+      fields: [['x', T('t.tasks-name-optimistic-most.bef5f3', 'Tasks: name, optimistic, most likely, pessimistic', '作業：名前、楽観値、最頻値、悲観値'), 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', { multi: true, rows: 4, keys: 'named' }], ['due', T('t.due-to-find-the-probability.7ed4eb', 'Deadline (to find the probability, optional)', '期限（確率を求める、省略可）'), '26', { keys: 'dec' }]],
       ex: [[T('t.three-tasks.7fbfe5', 'Three tasks', '3 作業'), { x: 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', due: '26' }], [T('t.one-task.5a055f', 'One task', '1 作業'), { x: 'Migration 2 4 12', due: '6' }]],
-      hint: T('t.the-expected-time-pert-te-o.ffdd77', 'The expected time (PERT) te = (O + 4M + P) ÷ 6 and the standard deviation σ = (P − O) ÷ 6. Along a path the times add and the variances add: σ = √Σσ². The probability to finish by the due time: normal distribution of (due − Σte) ÷ σ. For the critical path of a network: the PERT tool.', '期待値（PERT）te = (O + 4M + P) ÷ 6、標準偏差 σ = (P − O) ÷ 6。経路に沿って時間を足し、分散も足します：σ = √Σσ²。期限までに終わる確率は (期限 − Σte) ÷ σ の正規分布から。ネットワークのクリティカルパスは PERT の道具へ。'),
+      hint: T('t.the-expected-time-pert-te-o.ffdd77', 'The expected time (PERT) te = (O + 4M + P) ÷ 6 and the standard deviation σ = (P − O) ÷ 6. Along a path the times add and the variances add: σ = √Σσ². The probability to finish by the due time: normal distribution of (due − Σte) ÷ σ. For the critical path of a network: the PERT tool.', '期待値（PERT）te = (O + 4M + P) ÷ 6、標準偏差 σ = (P − O) ÷ 6。経路に沿って時間を足し、分散も足します：σ = √Σσ²。期限までに終わる確率は (期限 − Σte) ÷ σ の正規分布から。ネットワークのクリティカルパスは PERT の道具で求められます。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v, ctx) => {
         const L = H.lines(v.x, 200).map((l, i) => { const t = l.split(/\s+/); const nums = []; while (t.length && nums.length < 3 && /^[\d.,]+$/.test(t[t.length - 1])) nums.unshift(t.pop()); if (nums.length !== 3) throw SetErr('t.line-a-name-and-three-times.9fcee3', 'Line {0}: a name and three times (O M P)', '{0} 行目：名前と 3 つの時間（O M P）', i + 1); const [o, m, p] = nums.map((x) => rIn(x, T('t.time.6c82e6', 'Time', '時間'), { min: 0 })); if (cmp(o, m) > 0 || cmp(m, p) > 0) throw SetErr('t.line-o-m-p.ea8791', 'Line {0}: O ≤ M ≤ P', '{0} 行目：O ≤ M ≤ P にしてください', i + 1); return { name: t.join(' ') || '#' + (i + 1), o, m, p }; });
@@ -981,7 +990,7 @@
       } },
     { k: 'fp', label: T('t.function-points.d4679a', 'Function points', 'ファンクションポイント'),
       fields: [['x', T('t.counts-a-line-type-low.f25736', 'Counts per line: type, low, average, high (EI EO EQ ILF EIF)', '1 行に種類と 低・中・高 の個数（EI EO EQ ILF EIF）'), 'EI 3 2 1\nEO 2 3 0\nEQ 4 1 0\nILF 2 1 0\nEIF 1 0 0', { multi: true, rows: 5, keys: 'fpoints' }],
-        ['tdi', T('t.total-degree-of-influence-0.683e10', 'Total degree of influence (0–70, or the 14 values; optional)', '影響度の合計（0〜70、または 14 個の値、なくてもよい）'), '42', { keys: 'list' }], ['prod', T('t.fp-a-person-month-optional.9e8c4f', 'FP per person-month (optional)', '1 人月あたりの FP（なくてもよい）'), '10', { keys: 'dec' }]],
+        ['tdi', T('t.total-degree-of-influence-0.683e10', 'Total degree of influence (0–70, or the 14 values; optional)', '影響度の合計（0〜70、または 14 個の値、省略可）'), '42', { keys: 'list' }], ['prod', T('t.fp-a-person-month-optional.9e8c4f', 'FP per person-month (optional)', '1 人月あたりの FP（省略可）'), '10', { keys: 'dec' }]],
       ex: [[T('t.small-system.0021c1', 'Small system', '小さなシステム'), { x: 'EI 3 2 1\nEO 2 3 0\nEQ 4 1 0\nILF 2 1 0\nEIF 1 0 0', tdi: '42', prod: '10' }], [T('t.japanese-names.24ab32', 'Japanese names', '日本語の名前'), { x: '外部入力 5 0 0\n外部出力 3 0 0\n内部論理ファイル 2 0 0', tdi: '3 3 2 4 1 0 5 3 2 3 4 1 2 4', prod: '' }]],
       hint: T('t.unadjusted-fp-count-weight.f17a6d', 'Unadjusted FP = Σ count × weight (IFPUG: EI 3/4/6, EO 4/5/7, EQ 3/4/6, ILF 7/10/15, EIF 5/7/10 for low/average/high). The value adjustment factor VAF = 0.65 + 0.01 × the total degree of influence of the 14 characteristics (each 0–5); FP = UFP × VAF.', '未調整 FP = Σ 個数 × 重み（IFPUG：低・中・高で EI 3/4/6、EO 4/5/7、EQ 3/4/6、ILF 7/10/15、EIF 5/7/10）。調整係数 VAF = 0.65 + 0.01 × 14 の一般システム特性の影響度の合計（各 0〜5）、FP = UFP × VAF。'),
       input: (v) => H.oneLine(v.x),
@@ -1040,7 +1049,7 @@
       } },
     { k: 'bep', label: T('t.break-even-point.2c8738', 'Break-even point', '損益分岐点'),
       fields: [['by', T('t.given-as.a9e1ce', 'Given as', '与え方'), 'total', { pick: [['total', T('t.totals.65222d', 'Totals', '総額')], ['unit', T('t.a-unit.9cfd74', 'Per unit', '1 個あたり')]] }], ['s', T('t.sales-or-the-price-of-a-unit.306a2b', 'Sales (or the price per unit)', '売上高（または 1 個の価格）'), '5000', { keys: 'dec' }], ['v', T('t.variable-costs-or-of-a-unit.3657fa', 'Variable costs (or per unit)', '変動費（または 1 個の変動費）'), '3000', { keys: 'dec' }],
-        ['f', T('t.fixed-costs.39e43a', 'Fixed costs', '固定費'), '1500', { keys: 'dec' }], ['q', T('t.units-sold-for-a-unit.fcd22d', 'Units sold (when given per unit)', '販売数（1 個あたりのとき）'), '', { keys: 'dec' }], ['tp', T('t.target-profit-optional.9d170e', 'Target profit (optional)', '目標利益（なくてもよい）'), '800', { keys: 'dec' }]],
+        ['f', T('t.fixed-costs.39e43a', 'Fixed costs', '固定費'), '1500', { keys: 'dec' }], ['q', T('t.units-sold-for-a-unit.fcd22d', 'Units sold (when given per unit)', '販売数（1 個あたりのとき）'), '', { keys: 'dec' }], ['tp', T('t.target-profit-optional.9d170e', 'Target profit (optional)', '目標利益（省略可）'), '800', { keys: 'dec' }]],
       ex: [[T('t.totals.65222d', 'Totals', '総額'), { by: 'total', s: '5000', v: '3000', f: '1500', q: '', tp: '800' }], [T('t.a-unit.9cfd74', 'Per unit', '1 個あたり'), { by: 'unit', s: '1200', v: '700', f: '400000', q: '1000', tp: '' }], [T('t.below-break-even.017668', 'Below break-even', '損益分岐点未満'), { by: 'total', s: '3000', v: '2100', f: '1200', q: '', tp: '' }]],
       hint: T('t.contribution-margin-sales.637ab7', 'Contribution margin = sales − variable costs; its ratio = CM ÷ sales. Break-even sales = fixed costs ÷ CM ratio (= F ÷ (1 − V/S)); in units F ÷ (price − variable cost per unit). Margin of safety = (sales − break-even) ÷ sales. Sales for a target profit = (F + profit) ÷ CM ratio.', '限界利益 = 売上高 − 変動費、限界利益率 = 限界利益 ÷ 売上高。損益分岐点売上高 = 固定費 ÷ 限界利益率（= F ÷ (1 − V/S)）、数量では F ÷ (価格 − 1 個の変動費)。安全余裕率 = (売上高 − 損益分岐点) ÷ 売上高。目標利益の売上高 = (F + 利益) ÷ 限界利益率。'),
       input: (v) => (v.by === 'unit' ? 'p ' + v.s + ', v ' + v.v + ', F ' + v.f + ', q ' + v.q : 'S ' + v.s + ', V ' + v.v + ', F ' + v.f),
@@ -1104,7 +1113,7 @@
     { k: 'npv', label: 'NPV, IRR',
       fields: [['cf', T('t.cash-flows-from-year-0-the.1d6152', 'Cash flows from year 0 (the investment negative)', '0 年目からのキャッシュフロー（投資は負）'), '-1000 300 400 500 200', { keys: 'list' }], ['r', T('t.discount-rate.8880e2', 'Discount rate', '割引率'), '8%', { keys: 'percent' }]],
       ex: [[T('t.project.f6f4da', 'Project', '投資案'), { cf: '-1000 300 400 500 200', r: '8%' }], [T('t.even-flows.cefe5a', 'Even flows', '毎年同じ'), { cf: '-5000 1500 1500 1500 1500', r: '5%' }], [T('t.two-sign-changes.0d422e', 'Two sign changes', '符号が 2 回変わる'), { cf: '-100 230 -132', r: '10%' }]],
-      hint: T('t.npv-cf-1-r-invest-when-it-is.85b558', 'NPV = Σ CFₜ ÷ (1 + r)ᵗ: invest when it is positive. IRR: the rate that makes NPV = 0 (found by bisection, checked by the engine’s newtonsolve). Payback period: the time until the cumulative cash flow reaches 0 (within the year in proportion); the discounted one uses the present values.', 'NPV（正味現在価値）= Σ CFₜ ÷ (1 + r)ᵗ：正なら投資する価値があります。IRR（内部収益率）：NPV = 0 になる割引率（二分法で求め、エンジンの newtonsolve で確かめます）。回収期間：累積キャッシュフローが 0 になるまでの期間（年の途中は比例）、割引回収期間は現在価値で。'),
+      hint: T('t.npv-cf-1-r-invest-when-it-is.85b558', 'NPV = Σ CFₜ ÷ (1 + r)ᵗ: invest when it is positive. IRR: the rate that makes NPV = 0 (found by bisection, checked by the engine’s newtonsolve). Payback period: the time until the cumulative cash flow reaches 0 (within the year in proportion); the discounted one uses the present values.', 'NPV（正味現在価値）= Σ CFₜ ÷ (1 + r)ᵗ：正なら投資する価値があります。IRR（内部収益率）：NPV = 0 になる割引率（二分法で求め、エンジンの newtonsolve で確かめます）。回収期間：累積キャッシュフローが 0 になるまでの期間（年の途中は比例）、割引回収期間は現在価値で計算します。'),
       input: (v) => v.cf + ' @ ' + v.r,
       compute: async (v, ctx) => {
         const cf = rList(v.cf, T('t.cash-flows.b4845c', 'Cash flows', 'キャッシュフロー'), 60);

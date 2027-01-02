@@ -108,6 +108,12 @@ jobs:
       - name: Every message the engine can give has its translation in every language (2.2.2, NG-149; taken from the source of the library, the patches and the bridge)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/reading/engine-messages.cjs
+      - name: 2.6.0, the tool of regular expressions - its matcher beside RegExp, the parts read and written, the conditions, the dates, what is copied, the words (tests/regex)
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/regex/bt.cjs && node tests/ci/counted.mjs tests/regex/code.cjs && node tests/ci/counted.mjs tests/regex/cond.cjs && node tests/ci/counted.mjs tests/regex/dates.cjs && node tests/ci/counted.mjs tests/regex/own.cjs && node tests/ci/counted.mjs tests/regex/parts.cjs && node tests/ci/counted.mjs tests/regex/paste.cjs && node tests/ci/counted.mjs tests/regex/says.cjs && node tests/ci/counted.mjs tests/regex/spaced.cjs
+      - name: 2.6.0, no space that may break before a French sign of two parts
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs --test tests/refactor/french-spaces-260.cjs
       - name: No regular expression of the page whose time grows with the square of a run of digits
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/perf/regex-scan.cjs .
@@ -117,12 +123,6 @@ jobs:
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/perf/regex-same.cjs .
-      - name: 2.6.0, regular expressions put together from parts (tests/regex): each part against JavaScript, the matcher that goes back, dates, conditions, what is pasted, ways to say it
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs tests/regex/parts.cjs && node tests/ci/counted.mjs tests/regex/bt.cjs && node tests/ci/counted.mjs tests/regex/cond.cjs && node tests/ci/counted.mjs tests/regex/dates.cjs && node tests/ci/counted.mjs tests/regex/paste.cjs && node tests/ci/counted.mjs tests/regex/says.cjs && node tests/ci/counted.mjs tests/regex/spaced.cjs && node tests/ci/counted.mjs tests/regex/code.cjs
-      - name: 2.6.0, L30, no French text whose line can begin with its colon or question mark (tests/refactor/french-spaces-260.cjs)
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs tests/refactor/french-spaces-260.cjs .
       - name: 2.2.1 stage 5, the paths of a long input grow with the length, not its square (tests/perf/input-paths.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/perf/input-paths.cjs
@@ -315,6 +315,9 @@ jobs:
       - name: The kinds of boxes, one table
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/box-kinds.cjs
+      - name: Why the keys are hidden, one table
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/refactor/fold-why-260.cjs
       - name: A key or a part of a line kept by the page that is new, changed or gone has a test from what an older version kept (T7; QCalc実装3)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs --test tests/refactor/old-kept-221.cjs

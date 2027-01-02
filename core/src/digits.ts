@@ -8,7 +8,6 @@ import type { NumberFormat } from './numbers.ts';
 const joins = (n: number, decimals: boolean): boolean => (decimals ? n <= 3 : n === 3);
 // ... and is it written as numbers are, 1 234 567.891 2: the first group of three at most, and no gap after decimals that are not three (before: the digits of the first group, or the decimals before the gap)
 const regular = (before: number, n: number, decimals: boolean): boolean => joins(n, decimals) && (decimals ? before === 3 : before <= 3);
-const DIGIT_AT = (s: string, i: number): boolean => s[i]! >= '0' && s[i]! <= '9';
 const digitsBack = (s: string, i: number): number => { while (i > 0 && s[i - 1]! >= '0' && s[i - 1]! <= '9') i--; return i; };
 const digitsEnd = (s: string, i: number): number => { while (s[i]! >= '0' && s[i]! <= '9') i++; return i; };
 const gapBack = (s: string, i: number): number => { while (i > 0 && ' \u00a0\u2009\u202f'.includes(s[i - 1]!)) i--; return i; };
@@ -62,25 +61,32 @@ function numberFrom(s: string, end: number, comma: boolean): number {
 }
 // (digits right after one of these are of a name, a power, a time or an angle: x2, 2³4, 12:30, 5'3)
 const STUCK = /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
+// (a number of base 16, 2 or 8 with all its groups: 0x12 34 56 is one, as the engine joins them)
+const BASED = '(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*', basedAll = new RegExp(BASED, 'giu'), basedEnd = [new RegExp(BASED + '(?:\\.[0-9a-f]+)?$', 'iu'), new RegExp(BASED + '(?:,[0-9a-f]+)?$', 'iu')] as const; // (0xA.8 is 10.5)
+/** Where the number of base 16, 2 or 8 that a text ends with begins (0xF 12: the 0 in front); −1: it ends with none. (2.6.0, L10) */
+export function basedAtEnd(s: string, comma: boolean): number {
+  let a = s.length;
+  while (a > 0 && /[\da-fxo .,]/i.test(s[a - 1]!)) a--;
+  a = Math.max(0, a - 1); // (with the sign before it: of a name, x0b1, it is none)
+  const at = s.slice(a).search(basedEnd[comma ? 1 : 0]);
+  return at < 0 ? -1 : a + at;
+}
 /** Where the number that a text ends with begins, 1.2E−5 one number; −1: it ends with none. */
 export function numberAtEnd(s: string, comma: boolean): number {
   const d = digitsBack(s, s.length), e = '+-−'.includes(s[d - 1] || '?') ? d - 1 : d;
   const from = d < s.length && 'eEᴇ'.includes(s[e - 1] || '?') ? numberFrom(s, e - 1, comma) : -1, a = from >= 0 ? from : numberFrom(s, s.length, comma);
   return a < 0 || STUCK.test(s[a - 1] || '') ? -1 : a;
 }
-/** The number that the place at is in, or beside, as [start, end); null: none (2.6.0, I2: one tap to its first or last figure). Its end is looked for in front of the place, a group or the decimals at a time. */
+/** The number that the place at is in, or beside, as [start, end); null: none (2.6.0, I2: one tap to its first or last figure). Its end is looked for in front of the place, a group or the decimals at a time, never between two digits (L61: in 12 3456, which is no number, 12 345 was taken, and in #0,100 the 1). */
 export function numberAround(s: string, at: number, comma: boolean): readonly [number, number] | null {
   const m = /^(?:[\d.,]|[ \u00a0\u2009\u202f](?=\d))*(?:[eEᴇ][+\-−]?\d+)?/.exec(s.slice(at));
   let end = at + (m ? m[0].length : 0);
-  for (let k = 0; k < 12 && end >= at; k++) {
+  for (let k = 0; k < 24 && end >= at; k++) { // (a dozen pieces, each its digits and the sign before them)
     const a = numberAtEnd(s.slice(0, end), comma);
     if (a >= 0 && a <= at && s[a - 1] !== '#') return [a, end];
-    // (the last piece is of another number, or of none: without it)
-    let e = end;
-    while (e > at && DIGIT_AT(s, e - 1)) e--;
-    if (e === end) e--; else if (e > at && !DIGIT_AT(s, e - 1)) e--;
-    if (e >= end) break;
-    end = e;
+    // (the last piece is of another number, or of none: without it, all its digits or the sign at its end)
+    const e = digitsBack(s, end);
+    end = e < end ? e : end - 1;
   }
   return null;
 }
@@ -108,7 +114,7 @@ export function digitSpaces(raw: unknown, nf: NumberFormat): Spaced | null {
   const hasComma = (q: string): boolean => { for (let k = 0; k < 20 && /[({]/.test(q); k++) q = q.replace(/\([^(){}]*\)|\{[^(){}]*\}/g, ''); return q.includes(','); };
   const rowsOf = (_: string, inside: string): string => (dec === ',' ? '§' : '(' + inside.split(';').map((q) => (hasComma(q) ? q : '§')).join(';') + ')');
   for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[([^[\]]*)\]/g, rowsOf);
-  t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
+  t = t.replace(/\[[\s\S]*$/, '§').replace(basedAll, '§').replace(/#(?:\d+|\?)/g, '§');
   const D = dec === ',' ? ',' : '\\.', num = '(?:\\d+' + (group === '.' ? '(?:\\.\\d{3})*' : '') + '(?:' + D + '\\d+)*|' + D + '\\d+)';
   for (const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
     const g = m[0].split(/ +/), at = m.index || 0;

@@ -90,7 +90,7 @@
   // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
   // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
   // keys stay folded at the end of the history, as before.
-  let histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (QC.fold.by === 'scroll') QC.fold.set(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
+  let histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (QC.fold.goes) QC.fold.set(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
   histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
   // (QC.fold, qc-fold.js: the keys hidden and shown; here what it asks of the page)
@@ -115,7 +115,7 @@
     if (Math.abs(y - histTouchY) > 16) histDragged = true;
     histTouchLow = Math.max(histTouchLow, y);
     if (histStickTill && histStickY !== null && y - histStickY > 16) histStickTill = 0;
-    if (QC.fold.by === 'scroll' && histTouchLow - y > 16 && histToEnd() < 2) QC.fold.atEnd();
+    if (QC.fold.goes && histTouchLow - y > 16 && histToEnd() < 2) QC.fold.atEnd();
   }, { passive: true });
   // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
   // was still followed: a touch that did not scroll)
@@ -359,7 +359,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && backToDigits() && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && (page === 'fn' || page === 'calc') && backToDigits() && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null), o.wait);
@@ -1013,7 +1013,7 @@
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
   insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, n = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c) ? 1 : QalcCore.typed.slotThere(f.value, s, f.selectionEnd, c); if (n) { const box = f.value[s + n] === '□'; f.setSelectionRange(s + n, s + n + (box ? 1 : 0)); insert.done = null; } return n > 0; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
-    const f = tgt();
+    const f = tgt(); if (f === exprEl && QC.stop.fresh() && !keptGoesOn(text, isOp) && (mlOn() ? ML.el.position === ML.el.lastOffset : f.selectionStart === f.value.length)) action('clear'); // ((2.6.0) AC stopped a calculation: a number begins a new one)
     // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
     if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? (mlOn() && !editTarget ? QC.textbook.afterValue(ML.el, (tex) => toDisplay(Bridge.readTeX(tex, true)), QalcCore.typed.afterValue) : QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart))) : history.length))) { // num-ok: count
       const m = mlOn() && !editTarget ? ML.el : null, z = kept ? { v: '', s: 0, e: 0, tex: '', at: 0 } : { v: f.value, s: f.selectionStart, e: f.selectionEnd, tex: m ? m.getValue('latex') : '', at: m ? m.position : 0 }; insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); if (m) { if (ML.key) Object.assign(ML.key, { tex: z.tex, at: z.at }); } else if (insert.done) Object.assign(insert.done, { was: z.v, s: z.s, e: z.e }); return; } // (one key: ⌫ takes all of it back)
@@ -1496,5 +1496,5 @@
       else if (x > left + view - pad) left = x - view + pad;
       if (Math.abs(left - sc.scrollLeft) >= 1) sc.scrollLeft = left;
     }
-    edgeFade(sc);
+    QC.give.fade(sc);
   }

@@ -525,7 +525,7 @@
       });
       const look = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.diagram.df5415', 'Diagram', '図') }, ...[[false, T('t.in-words.93c5d2', 'in words', '言葉で')], [true, T('t.in-signs.0633e3', 'in signs', '記号で')]].map(([k, t]) => tap('chip' + (k === signs ? ' on' : ''), t, () => { keep('rxpic', k ? 's' : 'w'); drawPic(tree); }, { role: 'radio', 'aria-checked': String(k === signs) })));
       const rowOf = (s, j) => [el('span', { class: 'rr-chip rxm-src' + (j === undefined ? '' : ' rr-p' + j % 8) + (len(R.segSrc(s)) <= 7 ? ' rxm-nb' : ''), text: seen(R.segSrc(s, segs.length === 1 && !many)) }), tap('linkish rxm-mean', plain(s, nums), () => show(s.id))];
-      const rows = many ? [].concat(...forms.map((l, k) => [[el('b', { text: names[k] }), '']].concat(l.map(rowOf)))) : segs.map((s) => rowOf(s, col[s.id]));
+      const rows = many ? [].concat(...forms.map((l, k) => [[el('b', { text: names[k] }), '']].concat(l.map((x, j) => rowOf(x, j))))) : segs.map((s) => rowOf(s, col[s.id]));
       picBox.append(folded('d', T('t.diagram.df5415', 'Diagram', '図'), look, dia), folded('m', T('t.parts-and-what-they-mean.b60c4a', 'Parts and what they mean', '部品と意味'), table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], rows, { cls: 'it-mean' })));
       // the languages that have no such writing, and what to do instead
       const noL = {}; for (const [l, t] of [['js', 'JavaScript'], ['py', 'Python'], ['java', 'Java'], ['pcre', 'grep -P']]) { const r = C.rxLang(tree, l); for (const k of r.lacks || []) (noL[k] = noL[k] || []).push(t); }

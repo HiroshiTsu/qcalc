@@ -2,6 +2,7 @@
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
   offers: typeof import('../../core/src/offers.ts');
+  wall: typeof import('../../core/src/wall.ts');
   angles: typeof import('../../core/src/angles.ts');
   digits: typeof import('../../core/src/digits.ts'); gate: typeof import('../../core/src/gate.ts'); undo: typeof import('../../core/src/undo.ts');
   source: typeof import('../../core/src/source.ts');
@@ -63,7 +64,7 @@ declare const QC: {
   fn: { insertText(h: any, at?: any): any; shownValue(val: { text: string }): string; niceNumber(v: number): string; viridis(t: number): number[]; quotNum(q: { n: any; d: any }): number; debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number, gen?: { next(): number }): () => void; farNumber(x: any, n: number, trim?: boolean): { m: string; e: number } | null; near(x: any): number; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
-  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean, who?: string): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number; band(strip: HTMLElement, words: string[]): HTMLElement & { shut(): void } };
+  ui: { leave(): void; stay(): () => boolean; wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean, who?: string): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number; band(strip: HTMLElement, words: string[]): HTMLElement & { shut(): void } };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;
@@ -74,12 +75,12 @@ declare const QC: {
     unitWord(u: string, lang: string): string; decText(a: QcDec): string;
   };
   inTurn(say: (text: string) => void): Turn; turn: Turn; // ((2.3.0, NG-659) one step at a time, the rest in its order
-  stops(bridge: any, of: { now(): number; busy(): boolean; stopping(): boolean; tool(): boolean; mark(): void; say(): void; words(s?: number): string; wait(stop: (() => void) | null): void }): Stops; stop: Stops; // ((2.6.0, feature/ac-stop-260) what is being worked out is stopped
+  stops(bridge: any, of: { now(): number; busy(): boolean; stopping(): boolean; tool(): boolean; typed(): string; mark(): void; say(): void; words(s?: number): string; wait(stop: (() => void) | null): void }): Stops; stop: Stops; // ((2.6.0, feature/ac-stop-260) what is being worked out is stopped
   names: Readonly<{ hold<T>(p: T): T; now(): boolean; done(): Promise<void> }>; // ((2.3.1, T-24) while the names of the user are being made or listed
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
-  fold: { io: any; readonly on: boolean; readonly by: '' | 'hand' | 'scroll'; set(on: boolean, why?: 'hand' | 'scroll'): void; scrolled(down: boolean, end: number, high: number): void; atEnd(): void; screen(): void; grip(): HTMLElement; button(run: () => void, id?: string): HTMLElement; bar(run: () => void, id?: string): HTMLElement; swipes(pad: HTMLElement | null, at: string, hidden: () => boolean, go: (hide: boolean) => void): void }; // ((2.5.0, K-8) the keys hidden and shown: qc-fold.js)
-  kinds: { KINDS: any; is(name: any): boolean; has(box: any, what: string): boolean; said(j: number, cells: any[]): boolean; of(box: any, f: any): any; types(t: string, box: any, f: any): string; after(t: string, box?: any): boolean }; moneyCode(): string; today: any; // ((2.6.0, D-274) what is typed into a box: qc-kinds.js)
+  fold: { io: any; readonly on: boolean; readonly by: '' | 'hand' | 'scroll'; readonly goes: boolean; WHY: any; box: any; set(on: boolean, why?: 'hand' | 'scroll'): void; scrolled(down: boolean, end: number, high: number): void; atEnd(): void; screen(): void; grip(): HTMLElement; button(run: () => void, id?: string): HTMLElement; bar(run: () => void, id?: string): HTMLElement; swipes(pad: HTMLElement | null, at: string, hidden: () => boolean, go: (hide: boolean) => void): void }; // ((2.5.0, K-8) the keys hidden and shown: qc-fold.js)
+  kinds: { KINDS: any; units(u: string): string; is(name: any): boolean; has(box: any, what: string): boolean; said(j: number, cells: any[]): boolean; of(box: any, f: any): any; types(t: string, box: any, f: any): string; after(t: string, box?: any): boolean }; moneyCode(): string; today: any; // ((2.6.0, D-274) what is typed into a box: qc-kinds.js)
   caretKept(): void; sheet: (title: any, actions: any, long?: boolean, name?: string) => Promise<any>; // ((2.6.0) the sheet of choices, for a script of its own)
   textEnds: (p: any) => QCEnds; ends: QCEnds; // ((2.6.0, D-272) ⇤ ⇥, ↶ held, 1.234 pasted: qc-steps.js)
   steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; leave(f: () => void): void; take(): any; give(x: any): void; show(): boolean; caret(): void; each(f: (v: string) => string, aside?: any): void; texts(): string[]; to(n: number): boolean }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
@@ -89,7 +90,7 @@ declare const QC: {
   noteLines?(list: HTMLElement): void;
   now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
-  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
+  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; fade(box: HTMLElement | null): void; sideways(body: HTMLElement): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
   toSight(node: Element, how: any): void; // (2.3.1, XB02: an answer that comes into sight by itself, not while a box is typed in)
   seen: { own(expr: string, own: string): string; line(h: any): string; reply(expr: string, r: any): string; show(text: string, value: string, msgs?: any): void; value(): string }; // (2.3.1, D-228: the answer of an equation as it is seen, x = 3, x = 2; the preview and the value it stands for)
   start: { building: boolean; engine: Promise<any> | null; lines(all: number): number; rest(): Promise<void> | null; mark(k: string): void; times(): { [k: string]: number } }; // ((2.3.2, item 46) the first screen and its times)
@@ -107,7 +108,7 @@ declare const MathLive: any;
 declare const occtimportjs: any;
 declare const Filament: any;
 interface Window { [name: string]: any }
-interface Stops { words?: string; begin(): number; done(): void; eq(): void; key(): boolean }
+interface Stops { words?: string; begin(): number; done(): void; eq(): void; key(): boolean; fresh(): boolean }
 // (2.3.0, NG-659, NG-376) the steps that wait for the engine, one at a time (QC.inTurn, qc-num.js)
 interface Turn {
   field: { is(): boolean; go(f: () => void): void } | null; type: ((k: string) => void) | null; aside: boolean;

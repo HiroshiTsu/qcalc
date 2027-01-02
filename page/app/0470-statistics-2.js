@@ -461,13 +461,13 @@
           const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
           const body = headGuess ? cells.slice(1) : cells;
           const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));
-          if (wide > 2) toast(tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
-          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
+          const only = wide > 2 ? tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います') : ''; // (SCREENS 14: beside the button that pastes, or with what was pasted; on its own "Pasted 3 rows" came over it at once)
+          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', only, rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
           if (!vals || !vals.length) return;
           const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
           vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
           if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
-          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : ''));
+          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : '') + (only ? ' · ' + only : ''));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -622,7 +622,7 @@
         // JavaScript: the line, the curves, r and R² worked out with those numbers would be wrong ("every x is the same" for 9007199254740993
         // and …992), so "—" and why; the means worked out in decimals (statOneDec)
         if (tx.length === xs.length && ty.length === ys.length && (clashed(tx, xs) || clashed(ty, ys))) {
-          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算が使う 15〜17 桁より後でしか違わないため、区別できません。直線・r・R² は出しません（—）');
+          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算で使う 15〜17 桁では同じになるため、区別できません。直線・r・R² は出しません（—）');
           row(outs, tr('t.regression-line.85336d', 'Regression line', '回帰直線'), '', '—', '');
           row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), 'r', '—', '');
           row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), 'R²', '—', '');
@@ -831,6 +831,7 @@
             if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
             else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
           }
+          if (o.only) lines.push(o.only);
           sum.textContent = lines.join('\n');
           go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Import {0} rows', '{0} 行を読み込む', groupedInt(use.length));
           go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);

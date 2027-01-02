@@ -28,6 +28,18 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 :tip: Tippe auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multipliziere mit der Taste × (oder *).
 
+## new-2-6 | Neu in 2.6
+Mit QCalc 2.6 brauchst du für Ausdrücke und für die Felder der Werkzeuge weniger Tipper. Reguläre Ausdrücke kannst du bauen, ohne ihre Zeichen zu kennen.
+- **Passende Tasten**: Beim Tippen erscheinen über dem Eingabefeld Tasten für das, was als Nächstes kommen kann, etwa Einheiten nach einer Zahl oder ² nach xʸ ([Tasten passend zur Eingabe](#offers)).
+- **Eine Zahl ändern**: Tippe auf eine Zahl im Ausdruck und gib eine neue ein; nur diese Zahl wird ersetzt ([Löschen und rückgängig machen](#undo)).
+- **In Prozent**: Unter dem Ergebnis einer Division zeigt [[In %]] den Prozentwert. Aus 3 ÷ 8 wird 37,5 %.
+- **Eine lange Rechnung stoppen**: Drücke AC, solange gerechnet wird ([Das Zeitlimit einer Rechnung](#time-limit)).
+- **Tasten für jedes Feld**: Tippe in einem Werkzeug auf ein Feld, und die passenden Tasten erscheinen ([Tasten für Formelfelder](#field-keys)).
+- **Reguläre Ausdrücke zusammenbauen**: Gib ein Beispiel für den gesuchten Text ein und beantworte die Fragen ([Einen regulären Ausdruck zusammenbauen, ohne die Zeichen zu kennen](#regex-build)).
+- **Eine Funktion mit festem Wert**: `f(x) = 5` definiert eine Funktion, die immer 5 ist ([Eigene Variablen und Funktionen](#variables)).
+- **Vergleichen in den Werkzeugen**: Stelle zwei Laufzeiten eines [Kredits](#loan) nebeneinander oder vertausche A und B bei [Prozent](#percent). Beim [Durchschnittskurs](#avg-cost) haben Kurs und Anzahl je ein eigenes Feld.
+- **Listen**: Die Beschreibungen der Funktionen sind jetzt auf Deutsch. [[All categories]] ▾ zeigt alle Kategorien auf einmal ([Listen: Funktionen, Einheiten, Konstanten, eigene Definitionen](#lists)).
+
 ## new-2-5 | Neu in 2.5
 Mit QCalc 2.5 kannst du die Tasten auf jedem Bildschirm ausblenden und hast mehr Platz. Auch Brüche, Funktionen und lange Zahlen sind schneller eingegeben.
 - **Weniger tippen (2.5.1)**: x gedrückt halten für f(x) = und, sobald f definiert ist, für f( ). Daneben zeigt 🔍 alle Symbole mit ihrem Namen; ein Wort wie Wurzel oder mindestens findet das passende. Die blaue Taste = gedrückt halten, um das = einer Gleichung einzugeben. Über der Tastatur des Handys (⌨) stehen jetzt ^ ( ) = √ π ÷ ×. Ein Tipp auf die Nummer einer Zeile, zum Beispiel #12, setzt ihren Wert in den Ausdruck ein; das geht jetzt auch bei Ergebnissen der Werkzeuge. Das Feld oben in den [[Settings]] findet eine Einstellung.
@@ -282,6 +294,15 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Ein `=` am Anfang, wie in einer Tabellenkalkulation, wird weggelassen: `=2+3` → `= 5`
 :tip: Kopierst du in einer anderen App Text und kommst zu QCalc zurück, erscheint unter dem Feld [[Paste]], wenn es leer ist (bis 10 Minuten nach dem Kopieren, ab Android 8). Ein Tippen fügt die kopierte Zahl oder den Ausdruck ein. Vorher liest QCalc nicht, was du kopiert hast.
 
+## offers | Tasten passend zur Eingabe
+:what: Auf dem wissenschaftlichen Bildschirm erscheint beim Tippen über dem Eingabefeld eine Reihe Tasten für das, was als Nächstes kommen kann.
+- Nach einer Zahl: [[Unit…]] und Wörter für große Zahlen wie Tausend und Millionen
+- Nach xʸ: ² ³ ⁻¹ und ¹⁄₂. Ein Tippen setzt den Exponenten ein, und du schreibst hinter der Potenz weiter
+- Nach einem Buchstaben wie x: x², =, [[Solve]] und [[Graph]]
+- Auf der Seite [[Functions]]: nCr, nPr, mod, gcd und Runden
+:step: Tippe auf [[Unit…]]: Statt der Tasten erscheinen die Einheiten, geordnet in Gruppen wie Länge und Gewicht. Wähle eine, und die Tasten sind wieder da. Nach einer Einheit gibt es Tasten zum Umrechnen, etwa → cm.
+:tip: Was gerade nicht passt, ist blass. Brauchst du die Reihe nicht, schalte [[Buttons for what is being typed]] in den [[Settings]] aus.
+
 ## reading | Wie Ausdrücke gelesen werden
 :what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn der Rechenkern) und unter dem Ergebnis.
 - **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`. Ohne Klammern endet das, was log nimmt, vor + oder −: `log x + 1` ist log(x) + 1.
@@ -331,6 +352,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Zu weit zurück? Drücke ↷.
 :step: AC leert das Eingabefeld, darüber erscheint [[Undo]]: Drücke es, und der Ausdruck ist wieder da.
 :tip: Mit einer Tastatur gehen auch Strg+Z und Strg+Y. Nach [[!=]] beginnen die Schritte von vorn.
+:tip: Tippe auf eine Zahl im Ausdruck: Sie wird ganz ausgewählt, und deine Eingabe ersetzt sie. + oder × kommt dahinter. Tippe noch einmal auf die Zahl, um den Cursor hineinzusetzen.
 :tip: Endet ein Ausdruck mit einer Zahl ab drei Stellen, etwa `250 + 12345`, erscheint über dem Eingabefeld [[Last number]]. Ein Tippen wählt die Zahl ohne Vorzeichen und Einheit aus, und deine neue Eingabe ersetzt sie.
 :tip: Eine aus dem Verlauf gelöschte Zeile lässt sich ebenfalls einige Sekunden lang mit [[Undo]] unten am Bildschirm zurückholen.
 
@@ -588,7 +610,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: [[All categories]] ▾ am Ende der Reihe zeigt alle Kategorien; nach der Auswahl ist es wieder eine Reihe. Die Reihe der Gruppen unter Werkzeuge funktioniert genauso.
 :tip: Der Reiter der eigenen Definitionen ist die Liste deiner Variablen und Funktionen ([Eigene Variablen und Funktionen](#variables)). Mit den Feldern unten gespeicherte Variablen (r = 5 cm) und Funktionen bleiben für das nächste Mal erhalten.
 :tip: 📖 in einer Zeile öffnet die Karte dieser Funktion, Einheit oder Variablen ([Lernen: die Mathematik jeder Rechnung](#learn)).
-:tip: Der Name in deiner Sprache steht zuerst, wenn es einen gibt, dahinter der englische Name für Ausdrücke. Du kannst nach beiden suchen.
+:tip: Die Namen stehen in deiner Sprache, wenn es einen gibt. Tippe auf eine Zeile, um auch den englischen Namen zu sehen. Du kannst nach beiden suchen.
 
 ## variables | Eigene Variablen und Funktionen
 :what: Die Variablen, die du mit `k := 2` oder `r = 5 cm` festlegst, und die Funktionen, die du mit `f(x) := x^2 + 1` festlegst, mit ihren Werten auf einem Bildschirm. Sobald es mindestens eine gibt, steht über dem Eingabefeld eine Schaltfläche wie [[!Variablen 2]] (die Zahl der Variablen und Funktionen).
@@ -1141,7 +1163,8 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Öffne [[Tools]] über ☰ und wähle ein Werkzeug unter [[IT and computing]] (oder suche: „Subnetz“, „Huffman“, „Zustand“).
 :step: Tippe ein Beispiel unter „Beispiel:“ an, um es arbeiten zu sehen, und gib dann eigene Werte ein.
 :step: Ein Werkzeug mit mehreren Rechnungen hat oben Schaltflächen (die Modi): Wähle eine. Ein Werkzeug mit sieben oder mehr Rechnungen hat oben stattdessen ein Auswahlfeld: Tippe darauf für die Liste.
-:step: Unter dem Ergebnis nutzen [[Copy]], [[Keep in the history]] und [[To the notes]] es weiter; eine Tabelle hat dazu [[Copy as a table]], [[Into the notes as a table]] und [[Save as CSV]] (die letzten beiden sind Funktionen von QCalc Pro).
+:step: Unter dem Ergebnis nutzen [[Copy]], [[Keep in the history]] und [[To the notes]] es weiter. Hat das Ergebnis eine Tabelle, öffnet [[Save or export]] alles außer [[Copy]], dazu [[Copy as a table]], [[Into the notes as a table]] und [[Save as CSV]] (die letzten beiden sind Funktionen von QCalc Pro).
+:tip: Eine Tabelle oder ein Bild, breiter als der Bildschirm, zeigt oben rechts „→ noch 8 Spalten“ oder „→ rechts geht es weiter“. Seitlich verschoben ist der Rest zu sehen.
 :tip: Eine im Verlauf behaltene Zeile zeigt das Zeichen des Werkzeugs, die Eingabe und das Ergebnis; ein Tippen öffnet das Werkzeug wieder mit derselben Eingabe.
 :tip: Ein Tippen auf einen Teil des Ergebnisses hebt dasselbe im Bild und in den Tabellen hervor, und umgekehrt. ▶ spielt einen Lauf ab, alle halbe Sekunde einen Schritt.
 :tip: [[Logic and set symbols (IT tools)]] in den Einstellungen wählt die Zeichen der Prüfungen (A・B, A＋B, Ā) oder die der Mathematik (∧, ∨, ¬).
@@ -1210,12 +1233,13 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 ### regex-build | Einen regulären Ausdruck zusammenbauen, ohne die Zeichen zu kennen
 :what: Gib Beispiele für das ein, was du finden willst, und beantworte ein paar Fragen: QCalc erstellt den regulären Ausdruck, dazu einen Satz, der ihn erklärt, ein Diagramm, die Bedeutung jedes Teils und den Code für dein Programm.
 :step: Öffne [[Regular expressions]] und wähle [[Build]] (unter [[Type (write)]] schreibst du den Ausdruck selbst).
-:step: Gib unter [[Give an example]] genau das ein, was du finden willst, und tippe auf [[Enter this]]. Mit weiteren Beispielen werden die Kästchen so weit gefasst, dass alle passen. Du kannst auch mit [[Answer one by one]] beginnen (die Teile der Reihe nach wählen) oder mit [[Choose a sample]] (Postleitzahl, Datum …).
+:step: Gib unter [[Type one example]] genau das ein, was du finden willst, und tippe auf [[Enter this]]. Mit weiteren Beispielen werden die Kästchen so weit gefasst, dass alle passen. Du kannst auch mit [[One by one]] beginnen (die Teile der Reihe nach wählen) oder mit [[From a sample]] (Postleitzahl, Datum …).
 :step: Wenn QCalc fragt, ob auch ein anderer Text passen darf, antworte mit [[Yes]] oder [[No, it must not]]. Bei [[No, it must not]] wählst du, wie der Ausdruck geändert werden soll.
 :step: Tippe auf ein farbiges Kästchen, um es mit Fragen zu ändern: was hineinkommt, wie viele es sind, ob es fehlen darf. Mit [[Undo]] nimmst du die letzte Änderung zurück.
 :step: Mit [[Add a condition]] legst du fest, was direkt davor oder danach stehen muss oder nicht stehen darf, was der Text enthalten muss, was sich wiederholt und mehr.
-:step: Wähle [[All of it has this form]], um einen ganzen Text zu prüfen, oder [[Look for it in a text]], um innerhalb eines Textes zu suchen. [[Copy]] kopiert den Ausdruck; für ein Programm wählst du die Sprache und tippst auf [[Copy the code]].
-:example: Gib AB-0123 ein: Die Kästchen sind „2 Großbuchstaben“, immer „-“ und „4 Ziffern“, der Ausdruck ist `[A-Z]{2}-\d{4}`. Auf die Frage „Ist es das?“ wählst du [[Product code]]. Mit dem weiteren Beispiel ABC-0123 wird das erste Kästchen zu „2 bis 3 Großbuchstaben“ und der Ausdruck zu `[A-Z]{2,3}-\d{4}`.
+:step: Wähle [[All of it has this form]], um einen ganzen Text zu prüfen, oder [[Look for it in a text]], um innerhalb eines Textes zu suchen. [[Copy]] kopiert den Ausdruck so, wie er dasteht (bei [[All of it has this form]] mit ^ und $ darum); für ein Programm wählst du die Sprache und tippst auf [[Copy the code]].
+:step: Gib direkt unter dem Ausdruck in [[Try a text (this does not change the form)]] etwas ein: Du siehst, ob es passt, und wenn nicht, einen Grund.
+:example: Gib AB-0123 ein: Die Kästchen sind „2 Großbuchstaben“, immer „-“ und „4 Ziffern“, der Ausdruck ist `^[A-Z]{2}-\d{4}$`. Auf die Frage „Ist es das?“ wählst du [[Product code]]. Mit dem weiteren Beispiel ABC-0123 wird das erste Kästchen zu „2 bis 3 Großbuchstaben“ und der Ausdruck zu `^[A-Z]{2,3}-\d{4}$`.
 :tip: Unter [[Work on the parts one by one]] ist Platz für viele Beispiele, die passen oder nicht passen sollen; alle werden sofort geprüft. Dort stehen auch Beispiele, bei denen man sich leicht irrt, etwa der kürzeste Text oder eine Zahl knapp über dem Bereich.
 :tip: [[Keep this with a name]] speichert, was du gebaut hast; später kannst du es an einen anderen Ausdruck anfügen oder beide vergleichen. Ein selbst geschriebener Ausdruck wird zu Kästchen, sobald du [[Build]] wählst.
 :mistake: Die Vorlage „Datum“ prüft nur die Bereiche von Monat und Tag, deshalb passt auch der 30. Februar. Damit nur vorhandene Tage passen, wähle [[Only dates that exist]] unter [[Add a condition]].
@@ -1649,7 +1673,7 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 
 ## time-limit | Das Zeitlimit einer Rechnung
 :what: Eine sehr lange Rechnung stoppt nach [[Time limit (seconds)]] (Standard 20 Sekunden, 1 bis 3600).
-:step: Während der Rechnung erscheint ein Hinweis; ein Tippen darauf stoppt sie.
+:step: Während der Rechnung stoppst du sie mit AC oder mit einem Tippen auf den Hinweis. Der Ausdruck bleibt stehen; ein weiteres AC löscht ihn.
 :step: Für mehr Zeit ändere [[Time limit (seconds)]] unter [[More settings]] in den [[Settings]].
 
 ## caution | Hinweise zur Verwendung der Ergebnisse

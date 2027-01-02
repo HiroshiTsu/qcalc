@@ -53,6 +53,7 @@ import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -682,6 +683,16 @@ public class MainActivity extends Activity {
             w.destroy();
         }
         super.onDestroy();
+    }
+
+    /** The tones of the color that Android 12 and later take from the wallpaper, light to dark, as #rrggbb (2.6.0; core/src/wall.ts, WALL_TONES); null before Android 12. */
+    private JSONArray wallColors() {
+        if (Build.VERSION.SDK_INT < 31) return null;
+        int[] ids = {android.R.color.system_accent1_50, android.R.color.system_accent1_100, android.R.color.system_accent1_200, android.R.color.system_accent1_300, android.R.color.system_accent1_400,
+                android.R.color.system_accent1_500, android.R.color.system_accent1_600, android.R.color.system_accent1_700, android.R.color.system_accent1_800, android.R.color.system_accent1_900};
+        JSONArray a = new JSONArray();
+        for (int id : ids) a.put(String.format(java.util.Locale.ROOT, "#%06x", getColor(id) & 0xFFFFFF));
+        return a;
     }
 
     /** Whether the app is shown dark: the page's setting "Light or dark", or else the phone's setting. */
@@ -1517,6 +1528,8 @@ public class MainActivity extends Activity {
                 o.put("device", Build.MANUFACTURER + " " + Build.MODEL);
                 o.put("dark", isSystemDark()); // the phone's setting; the page applies its own setting
                 o.put("fontScale", (double) getResources().getConfiguration().fontScale); // the phone's font size (1.12.0)
+                JSONArray wall = wallColors();
+                if (wall != null) o.put("wall", wall);
             } catch (Exception ignored) {
                 // quiet-ok: what could be read is given
             }

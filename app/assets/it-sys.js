@@ -25,7 +25,7 @@
   const unitFix = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/マイクロ秒/g, ' µs').replace(/ナノ秒/g, ' ns').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d')
     .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])m(?=(?:bps|bits?)\b)/g, 'M').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
   const hasU = (t) => /[a-zµ]/i.test(t);
-  const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { return null; } };
+  const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { if (e && e.absent) throw e; return null; } }; // (absent: no answer came, stopped or too long, which says nothing of the unit: "Ts: a time (6 min)" was said of 6 min; 2.6.0)
   // a time in seconds shown in a fitting unit
   function tShow(s) {
     const a = Math.abs(s);
@@ -296,7 +296,7 @@
           u = um ? um[1] : 's';
         } else rhoE = '((' + numIn(lt, 'λ', { min: 0 }) + ')*(' + numIn(tt, 'Ts', { min: 0 }) + '))';
         const tsE = u ? '((' + H.toEng(tt) + ')/(1 ' + u + '))' : '(' + numIn(tt, 'Ts') + ')';
-        const rho = await eng(rhoE);
+        const rho = await eng(rhoE, true);
         if (ctx.stale()) return null;
         if (!rho) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', lt);
         const r = Number(rho.v);
@@ -329,7 +329,7 @@
         const at = unitFix(v.a).replace(/×/g, '*');
         if (!at) return null;
         let a;
-        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(H.toEng(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
+        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(H.toEng(at), true); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
         else a = realIn(at, 'A');
         if (!(a > 0 && a <= 5000)) throw SetErr('t.a-more-than-0-at-most.338147', 'A: more than 0, at most {0}', 'A は 0 より大きく {0} 以下です', 5000);
         const c = String(v.c).trim() ? countIn(v.c, 'c', { min: 1, max: 10000 }) : null;
@@ -386,7 +386,7 @@
           blocks: [relDraw(e)], answer: T('t.availability.681b5b', 'Availability', '稼働率') + ' ' + relSrc(e) + ' ' + eqv(ans) };
       } },
     { k: 'mtbf', label: 'MTBF, MTTR',
-      fields: [['mtbf', T('t.mtbf-hours-several-devices.d220e9', 'MTBF (hours; several: devices in series)', 'MTBF（時間、複数なら直列の装置）'), '980', { keys: 'list' }], ['mttr', T('t.mttr-hours.9d01d1', 'MTTR (hours)', 'MTTR（時間）'), '20', { keys: 'list' }], ['t', T('t.time-for-the-reliability-r-t.441251', 'Time for the reliability R(t) (hours, optional)', '信頼度 R(t) の時間（時間、なくてもよい）'), '100', { keys: 'dec' }],
+      fields: [['mtbf', T('t.mtbf-hours-several-devices.d220e9', 'MTBF (hours; several: devices in series)', 'MTBF（時間、複数なら直列の装置）'), '980', { keys: 'list' }], ['mttr', T('t.mttr-hours.9d01d1', 'MTTR (hours)', 'MTTR（時間）'), '20', { keys: 'list' }], ['t', T('t.time-for-the-reliability-r-t.441251', 'Time for the reliability R(t) (hours, optional)', '信頼度 R(t) の時間（時間、省略可）'), '100', { keys: 'dec' }],
         ['log', T('t.or-a-record-hours-up-and.d5cae8', 'Or a record: hours up and hours down, one per line', 'または記録：動いた時間と止まった時間（1 行に 1 回）'), '', { multi: true, rows: 3, keys: 'list' }]],
       ex: [[T('t.one-device.71b9db', 'One device', '装置 1 台'), { mtbf: '980', mttr: '20', t: '100', log: '' }], [T('t.two-in-series.84e3e6', 'Two in series', '2 台を直列'), { mtbf: '1000 4000', mttr: '10 20', t: '', log: '' }], [T('t.from-a-record.6b33ee', 'From a record', '記録から'), { mtbf: '', mttr: '', t: '', log: '400 6\n310 4\n520 8\n290 2' }]],
       hint: T('t.availability-mtbf-mtbf-mttr.73af9c', 'Availability = MTBF ÷ (MTBF + MTTR) (MTBF: mean time between failures, MTTR: mean time to repair). Failure rate λ = 1/MTBF; the reliability for a time t (no failure from 0 to t) R(t) = e^(−λt). In series the failure rates add: λ = Σ 1/MTBFᵢ, and the availabilities multiply. A year: 365 days = 8,760 hours.', '稼働率 = MTBF ÷ (MTBF + MTTR)（MTBF：平均故障間隔、MTTR：平均修理時間）。故障率 λ = 1/MTBF、時間 t の信頼度（0〜t に故障しない確率）R(t) = e^(−λt)。直列では故障率が足し算になり（λ = Σ 1/MTBFᵢ）、稼働率は掛け算になります。1 年は 365 日 = 8,760 時間。'),
@@ -426,7 +426,7 @@
       } },
     { k: 'cpu', label: T('t.cpi-mips-clock.a68aa6', 'CPI, MIPS, clock', 'CPI・MIPS・クロック'),
       fields: [['f', T('t.clock-frequency-2-ghz.4b9168', 'Clock frequency (2 GHz)', 'クロック周波数（2 GHz）'), '2 GHz', { keys: 'amount', units: 'GHz MHz kHz' }], ['mix', T('t.mix-ratio-and-cycles-a-line.0d5ca3', 'Mix: ratio and cycles per line (40% 4), or the CPI alone', '命令の割合とサイクル数（1 行に 40% 4 など）、または CPI だけ'), '40% 4\n30% 6\n20% 5\n10% 6', { multi: true, rows: 4, keys: 'named', units: '%' }],
-        ['n', T('t.instructions-in-the-program.91432a', 'Instructions in the program (optional)', 'プログラムの命令数（なくてもよい）'), '1e9', { keys: 'value' }]],
+        ['n', T('t.instructions-in-the-program.91432a', 'Instructions in the program (optional)', 'プログラムの命令数（省略可）'), '1e9', { keys: 'value' }]],
       ex: [[T('t.mix-of-four.df7c2e', 'Mix of four', '4 種類の命令'), { f: '2 GHz', mix: '40% 4\n30% 6\n20% 5\n10% 6', n: '1e9' }], [T('t.cpi-given.671cc5', 'CPI given', 'CPI だけ'), { f: '500 MHz', mix: '2.5', n: '' }], [T('t.with-names.fbf433', 'With names', '名前つき'), { f: '1.2 GHz', mix: 'load 0.2 5\nstore 0.1 4\nALU 0.5 2\nbranch 0.2 3', n: '' }]],
       hint: T('t.cpi-cycles-per-instruction.f0b687', 'CPI (cycles per instruction) = Σ ratio × cycles. A clock cycle = 1 ÷ frequency; the time of an instruction = CPI × the clock cycle; MIPS (million instructions per second) = frequency ÷ (CPI × 10⁶); the time of a program = instructions × CPI ÷ frequency.', 'CPI（1 命令の平均サイクル数）= Σ 割合 × サイクル数。1 クロックの時間 = 1 ÷ 周波数、1 命令の平均時間 = CPI × 1 クロックの時間、MIPS（1 秒間に実行できる命令数（百万単位））= 周波数 ÷ (CPI × 10⁶)、プログラムの実行時間 = 命令数 × CPI ÷ 周波数。'),
       input: (v) => v.f + '; ' + H.oneLine(v.mix),
@@ -469,7 +469,7 @@
       } },
     { k: 'cache', label: T('t.cache-access-time.ec6902', 'Cache access time', 'キャッシュの実効アクセス時間'),
       fields: [['h', T('t.hit-rate-of-the-cache.e5ee25', 'Hit rate of the cache', 'キャッシュのヒット率'), '0.9', { keys: 'percent' }], ['tc', T('t.cache-access-time-ns.fba43e', 'Cache access time (ns)', 'キャッシュのアクセス時間（ns）'), '10', { keys: 'dec' }], ['tm', T('t.main-memory-access-time-ns.5d01c5', 'Main memory access time (ns)', '主記憶のアクセス時間（ns）'), '50', { keys: 'dec' }],
-        ['h2', T('t.second-level-hit-rate.6ec213', 'Second level: hit rate (optional)', '2 次キャッシュ：ヒット率（なくてもよい）'), '', { keys: 'percent' }], ['t2', T('t.second-level-access-time-ns.b5cfa3', 'Second level: access time (ns)', '2 次キャッシュ：アクセス時間（ns）'), '', { keys: 'dec' }], ['tgt', T('t.target-time-to-find-the-hit.f2c029', 'Target time (to find the hit rate)', '目標の時間（ヒット率を求める）'), '', { keys: 'dec' }]],
+        ['h2', T('t.second-level-hit-rate.6ec213', 'Second level: hit rate (optional)', '2 次キャッシュ：ヒット率（省略可）'), '', { keys: 'percent' }], ['t2', T('t.second-level-access-time-ns.b5cfa3', 'Second level: access time (ns)', '2 次キャッシュ：アクセス時間（ns）'), '', { keys: 'dec' }], ['tgt', T('t.target-time-to-find-the-hit.f2c029', 'Target time (to find the hit rate)', '目標の時間（ヒット率を求める）'), '', { keys: 'dec' }]],
       ex: [[T('t.one-level.5f1573', 'One level', '1 段'), { h: '0.9', tc: '10', tm: '50', h2: '', t2: '', tgt: '' }], [T('t.two-levels.448464', 'Two levels', '2 段'), { h: '0.95', tc: '2', tm: '80', h2: '0.8', t2: '10', tgt: '' }], [T('t.hit-rate-needed.f4e3b8', 'Hit rate needed', '必要なヒット率'), { h: '0.9', tc: '10', tm: '60', h2: '', t2: '', tgt: '15' }]],
       hint: T('t.effective-access-time-h.c0b010', 'Effective access time = h × (cache time) + (1 − h) × (main memory time), h the hit rate. With a second level: h₁·t₁ + (1 − h₁)·(h₂·t₂ + (1 − h₂)·t_memory), h₂ the hit rate of the second level among the misses of the first. The hit rate for a target time T: h = (t_memory − T) ÷ (t_memory − t_cache).', '実効アクセス時間 = h × キャッシュのアクセス時間 + (1 − h) × 主記憶のアクセス時間（h はヒット率）。2 次キャッシュがあるとき：h₁・t₁ + (1 − h₁)・(h₂・t₂ + (1 − h₂)・t主記憶)（h₂ は 1 次で外れたときの 2 次のヒット率）。目標の時間 T に必要なヒット率：h = (t主記憶 − T) ÷ (t主記憶 − tキャッシュ)。'),
       input: (v) => 'h = ' + v.h + ', ' + v.tc + ' ns / ' + v.tm + ' ns' + (String(v.h2 || '').trim() ? ', L2 ' + v.h2 + ' ' + v.t2 + ' ns' : ''),
@@ -522,9 +522,9 @@
       } },
     { k: 'raid', label: 'RAID',
       fields: [['lv', TC('grade', 't.level.7c7f5d', 'Level', 'レベル'), '5', { pick: [['0', 'RAID 0'], ['1', 'RAID 1'], ['5', 'RAID 5'], ['6', 'RAID 6'], ['10', 'RAID 10']] }], ['n', T('t.disks.2b90b6', 'Disks', 'ディスクの台数'), '4', { mode: 'numeric', keys: 'count' }],
-        ['size', T('t.size-of-a-disk-4-tb.35e42e', 'Size of a disk (4 TB)', '1 台の容量（4 TB）'), '4 TB', { keys: 'amount', units: 'TB GB' }], ['r', T('t.availability-of-a-disk.caae75', 'Availability of a disk (optional)', '1 台の稼働率（なくてもよい）'), '0.99', { keys: 'percent' }]],
+        ['size', T('t.size-of-a-disk-4-tb.35e42e', 'Size of a disk (4 TB)', '1 台の容量（4 TB）'), '4 TB', { keys: 'amount', units: 'TB GB' }], ['r', T('t.availability-of-a-disk.caae75', 'Availability of a disk (optional)', '1 台の稼働率（省略可）'), '0.99', { keys: 'percent' }]],
       ex: [['RAID 5 × 4', { lv: '5', n: '4', size: '4 TB', r: '0.99' }], ['RAID 6 × 6', { lv: '6', n: '6', size: '8 TB', r: '0.98' }], ['RAID 10 × 4', { lv: '10', n: '4', size: '2 TB', r: '0.99' }], ['RAID 1 × 2', { lv: '1', n: '2', size: '1 TB', r: '0.95' }], ['RAID 0 × 3', { lv: '0', n: '3', size: '500 GB', r: '0.99' }]],
-      hint: T('t.raid-0-striping-all-the.b88aed', 'RAID 0: striping, all the capacity, no disk may fail. RAID 1: mirroring, one disk’s capacity. RAID 5: one disk’s worth of parity spread over all, one may fail. RAID 6: two parities, two may fail. RAID 10: mirrored pairs striped, half the capacity, one of each pair may fail. The availability counts the states in which the data survive.', 'RAID 0：ストライピング、容量はすべて、1 台も壊れてはいけない。RAID 1：ミラーリング、容量は 1 台分。RAID 5：1 台分のパリティを分散、1 台まで壊れてよい。RAID 6：パリティ 2 つ、2 台まで。RAID 10：ミラーの組をストライピング、容量は半分、各組の 1 台まで。稼働率は、データが残る状態の確率です。'),
+      hint: T('t.raid-0-striping-all-the.b88aed', 'RAID 0: striping, all the capacity, no disk may fail. RAID 1: mirroring, one disk’s capacity. RAID 5: one disk’s worth of parity spread over all, one may fail. RAID 6: two parities, two may fail. RAID 10: mirrored pairs striped, half the capacity, one of each pair may fail. The availability counts the states in which the data survive.', 'RAID 0：ストライピング、容量は全台分、1 台でも故障するとデータを失う。RAID 1：ミラーリング、容量は 1 台分。RAID 5：1 台分のパリティを分散、1 台の故障まで耐えられる。RAID 6：パリティ 2 つ、2 台まで。RAID 10：ミラーの組をストライピング、容量は半分、各組の 1 台まで。稼働率は、データが残る状態の確率です。'),
       input: (v) => 'RAID ' + v.lv + ', ' + v.n + ' × ' + v.size,
       compute: async (v) => {
         if (!String(v.n).trim() || !String(v.size).trim()) return null;
@@ -606,7 +606,7 @@
           answer: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' ' + pc(x, 6) };
       } },
     { k: 'ipv4', label: T('t.ipv4-subnet.dc8dfe', 'IPv4 subnet', 'IPv4 サブネット'),
-      fields: [['ip', T('t.address-with-prefix-or-mask.b4f12b', 'Address with /prefix or mask', 'アドレスと /プレフィックスかマスク'), '192.168.10.77/26', { keys: 'ip' }], ['test', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', '含まれるかを調べるアドレス（なくてもよい）'), '192.168.10.130', { keys: 'ip' }]],
+      fields: [['ip', T('t.address-with-prefix-or-mask.b4f12b', 'Address with /prefix or mask', 'アドレスと /プレフィックスかマスク'), '192.168.10.77/26', { keys: 'ip' }], ['test', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', '含まれるかを調べるアドレス（省略可）'), '192.168.10.130', { keys: 'ip' }]],
       ex: [['/26', { ip: '192.168.10.77/26', test: '192.168.10.130' }], [T('t.mask.8aadf1', 'Mask', 'マスク'), { ip: '172.16.45.200 255.255.240.0', test: '172.16.47.1' }], ['/30', { ip: '10.0.0.6/30', test: '' }], ['/31', { ip: '10.1.2.3/31', test: '' }]],
       hint: T('t.the-mask-has-as-many-1s-as.e64f9a', 'The mask has as many 1s as the prefix length. Network address = address AND mask; broadcast = network OR (NOT mask); hosts = 2^(32 − prefix) − 2 (the network and the broadcast address are not given to hosts; /31: 2 for a point-to-point link, /32: one address). An address is in the subnet when (address AND mask) is the network address.', 'マスクはプレフィックス長だけ 1 が並びます。ネットワークアドレス = アドレス AND マスク、ブロードキャストアドレス = ネットワーク OR（NOT マスク）、ホスト数 = 2^(32 − プレフィックス長) − 2（ネットワークとブロードキャストのアドレスはホストに使わない。/31 は 1 対 1 の回線で 2、/32 は 1 つ）。（アドレス AND マスク）がネットワークアドレスと同じなら、そのサブネットに含まれます。'),
       input: (v) => v.ip + (String(v.test || '').trim() ? ' ∋ ' + v.test : ''),
@@ -637,7 +637,7 @@
       fields: [['w', T('t.width-pixels.e73a0a', 'Width (pixels)', '横（画素）'), '1920', { mode: 'numeric', keys: 'count' }], ['h', T('t.height-pixels.f81c3e', 'Height (pixels)', '縦（画素）'), '1080', { mode: 'numeric', keys: 'count' }], ['bits', T('t.bits-a-pixel-24-full-colour.193623', 'Bits per pixel (24 = full color)', '1 画素のビット数（24 = フルカラー）'), '24', { mode: 'numeric', keys: 'count' }],
         ['colors', T('t.or-the-number-of-colours-256.3e9bfd', 'Or the number of colors (256)', 'または色数（256）'), '', { mode: 'numeric', keys: 'count' }], ['fps', T('t.frames-a-second-empty-a.2f5449', 'Frames per second (empty: a still image)', '1 秒のフレーム数（空：静止画）'), '30', { keys: 'dec' }], ['sec', T('t.seconds.5fb1db', 'Seconds', '秒数'), '60', { keys: 'dec' }], ['ratio', T('t.compression-1-100-or-100.2f7be4', 'Compression (1/100 or 100)', '圧縮率（1/100 または 100）'), '1/100', { keys: 'value' }]],
       ex: [[T('t.photo.d01d90', 'Photo', '写真'), { w: '4000', h: '3000', bits: '24', colors: '', fps: '', sec: '', ratio: '' }], [T('t.256-colours.447aaa', '256 colors', '256 色'), { w: '640', h: '480', bits: '', colors: '256', fps: '', sec: '', ratio: '' }], [T('t.video-1-minute.671fcf', 'Video, 1 minute', '動画 1 分'), { w: '1920', h: '1080', bits: '24', colors: '', fps: '30', sec: '60', ratio: '1/100' }], ['XGA', { w: '1024', h: '768', bits: '24', colors: '', fps: '', sec: '', ratio: '' }]],
-      hint: T('t.an-image-width-height-bits-a.d1edad', 'An image: width × height × bits per pixel ÷ 8 bytes (n colors need ⌈log₂ n⌉ bits). Video: × frames per second × seconds, then divided by the compression. Sound: the PCM tool.', '画像：横 × 縦 × 1 画素のビット数 ÷ 8 バイト（n 色には ⌈log₂ n⌉ ビット）。動画：× 1 秒のフレーム数 × 秒数、さらに圧縮率で割ります。音：PCM の道具へ。'),
+      hint: T('t.an-image-width-height-bits-a.d1edad', 'An image: width × height × bits per pixel ÷ 8 bytes (n colors need ⌈log₂ n⌉ bits). Video: × frames per second × seconds, then divided by the compression. Sound: the PCM tool.', '画像：横 × 縦 × 1 画素のビット数 ÷ 8 バイト（n 色には ⌈log₂ n⌉ ビット）。動画：× 1 秒のフレーム数 × 秒数、さらに圧縮率で割ります。音は PCM の道具で計算できます。'),
       input: (v) => v.w + '×' + v.h + ', ' + (String(v.colors || '').trim() ? v.colors + ' colours' : v.bits + ' bit') + (String(v.fps || '').trim() ? ', ' + v.fps + ' fps × ' + v.sec + ' s' : ''),
       compute: async (v) => {
         if (!String(v.w).trim() || !String(v.h).trim()) return null;

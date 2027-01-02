@@ -51,7 +51,7 @@
           el('div', {}, el('a', { href: '#', class: 'rate-app', text: tr('t.rate-on-google-play.1b86d3', 'Rate on Google Play', 'Google Play で評価'), onclick: (e) => { e.preventDefault(); rateApp(); } })),
           el('div', {}, el('a', { href: '#', class: 'share-app', text: tr('t.tell-someone-about-qcalc.34d1e1', 'Tell someone about QCalc', 'QCalc を人に教える'), onclick: (e) => { e.preventDefault(); shareApp(); } })),
           el('div', {}, el('a', { href: '#', class: 'send-feedback', text: tr('t.send-a-bug-report-or-an-idea.61caf1', 'Send a bug report or an idea', '不具合・要望を送る'), onclick: (e) => { e.preventDefault(); sendFeedback(app); } })),
-          el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px', text: trf('t.the-mail-goes-to-with-only.15c0b6', 'The mail goes to {0} with only the version, the phone and the language. You decide whether to send it.', 'メールの宛先は {0} で、版・端末・言語だけが入ります。送るかどうかはあなたが決めます。', FEEDBACK_TO) })),
+          el('div', { class: 'muted', style: 'font-size:13px;margin-top:4px', text: trf('t.the-mail-goes-to-with-only.15c0b6', 'The mail goes to {0} with only the version, the phone and the language. You decide whether to send it.', 'メールの宛先は {0} です。下書きに入るのは、版・端末・言語だけです。送るかどうかは自分で決められます。', FEEDBACK_TO) })),
         el('div', { class: 'card', html: tr(
           't.all-calculations-are-done-by.3ff0c4', 'All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>' +
           'Expressions are written in the same way as in Qalculate!.',

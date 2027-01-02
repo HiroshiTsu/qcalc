@@ -257371,10 +257371,9 @@
    "table": null
   }
  },
- "ja-dot/carry.n/1234567890123": {
+ "ja-dot/carry.n/1 500": {
   "reasons": [
-   "EX1",
-   "T01-231"
+   "W260"
   ],
   "value": {
    "msg": null,
@@ -257396,7 +257395,108 @@
     },
     {
      "name": "1 株あたり",
-     "small": "損益ゼロにはこの分さらに上がる必要",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "4.6円",
+     "expr": "6904 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1,500": {
+  "reasons": [
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "4.6円",
+     "expr": "6904 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/100株": {
+  "reasons": [
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "69.04円",
+     "expr": "6904 / 100",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1234567890123": {
+  "reasons": [
+   "EX1",
+   "T01-231",
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
      "value": "0.00000000559円",
      "expr": "6904 / 1234567890123",
      "exact": null
@@ -257408,7 +257508,8 @@
  "ja-dot/carry.n/12345678901234567": {
   "reasons": [
    "NG-708",
-   "T01-231"
+   "T01-231",
+   "W260"
   ],
   "value": {
    "msg": null,
@@ -257430,7 +257531,7 @@
     },
     {
      "name": "1 株あたり",
-     "small": "損益ゼロにはこの分さらに上がる必要",
+     "small": "損益ゼロまでに必要な値上がり",
      "value": "0.000000000000559円",
      "expr": "6904 / 12345678901234567",
      "exact": null
@@ -257450,9 +257551,9 @@
    "table": null
   }
  },
- "ja-dot/carry.n/1億": {
+ "ja-dot/carry.n/1 500": {
   "reasons": [
-   "T01-231"
+   "W260"
   ],
   "value": {
    "msg": null,
@@ -257474,7 +257575,107 @@
     },
     {
      "name": "1 株あたり",
-     "small": "損益ゼロにはこの分さらに上がる必要",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "4.6円",
+     "expr": "6904 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1 500": {
+  "reasons": [
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "4.6円",
+     "expr": "6904 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1万": {
+  "reasons": [
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "0.69円",
+     "expr": "6904 / 10000",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1億": {
+  "reasons": [
+   "T01-231",
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
      "value": "0.000069円",
      "expr": "6904 / 100000000",
      "exact": null
@@ -257491,6 +257692,72 @@
    "msg": "株数は 1 以上の整数にしてください",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/2980": {
+  "reasons": [
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "2.32円",
+     "expr": "6904 / 2980",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/１２３４": {
+  "reasons": [
+   "W260"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロまでに必要な値上がり",
+     "value": "5.59円",
+     "expr": "6904 / 1234",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },

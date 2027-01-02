@@ -14,10 +14,18 @@
   function player(frames, draw) {
     const wrap = el('div', { class: 'it-player' }), pic = el('div', { class: 'it-tw it-scroll' }), cap = el('div', { class: 'it-note', 'aria-live': 'polite' }), count = el('div', { class: 'it-note it-play-n' });
     let k = 0;
-    const go = (i) => { k = Math.max(0, Math.min(frames.length - 1, i)); pic.textContent = ''; pic.append(draw(frames[k], k)); cap.textContent = frames[k].note || ''; count.textContent = TF('t.step-of.93780b', 'Step {0} of {1}', '{1} 手中 {0} 手目', k, frames.length - 1); };
+    // ((2.6.0, SCREENS 23) the picture as wide as there is room; one that goes sideways stays where it was moved to, or goes where this step is: data-now="from to")
+    const go = (i) => {
+      k = Math.max(0, Math.min(frames.length - 1, i));
+      const at = pic.scrollLeft, d = draw(frames[k], k, pic.clientWidth), now = (d.getAttribute('data-now') || '').split(' ').map(Number); // num-ok: draw
+      pic.replaceChildren(d);
+      if (pic.scrollWidth > pic.clientWidth + 1) pic.scrollLeft = now.length < 2 ? at : now[0] < at + 8 ? now[0] - 24 : now[1] > at + pic.clientWidth - 8 ? now[1] - pic.clientWidth + 24 : at;
+      cap.textContent = frames[k].note || ''; count.textContent = TF('t.step-of.93780b', 'Step {0} of {1}', '{1} 手中 {0} 手目', k, frames.length - 1);
+    };
     const tc = H.tapeControls(wrap, go, () => k, () => frames.length - 1);
     wrap.append(tc.row, count, pic, cap);
     go(0);
+    window.QC.ui.onSize(pic, () => go(k), true);
     wrap._go = go;
     return wrap;
   }
@@ -102,9 +110,14 @@
     return { a, cmp, swp, frames: fr };
   }
   const SORTS = () => [['bubble', T('t.bubble.c763b2', 'Bubble', 'バブル')], ['select', T('t.selection.d1f8e5', 'Selection', '選択')], ['insert', T('t.insertion.6ffaef', 'Insertion', '挿入')], ['shell', T('t.shell.bdc1fd', 'Shell', 'シェル')], ['quick', T('t.quick.7ef6f2', 'Quick', 'クイック')], ['merge', T('t.merge.ea8f0d', 'Merge', 'マージ')], ['heap', T('t.heap.977169', 'Heap', 'ヒープ')]];
-  function bars(f) {
-    const n = f.a.length, max = Math.max(1, ...f.a.map((x) => Math.abs(x))), bw = n > 32 ? 8 : n > 16 ? 14 : 24, W = n * (bw + 2) + 4, Hh = 140;
-    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh + (n <= 16 ? 18 : 0)}`, width: W, height: Hh + (n <= 16 ? 18 : 0), class: 'it-bars', role: 'img', 'aria-label': f.a.join(', ') });
+  // (room: the width there is. The bars are made narrower to be there all, as long as their numbers have room; else the picture goes sideways and
+  // says "1–13 of 16": with 24 px a bar whatever the screen, three of sixteen were off it)
+  function bars(f, k, room) {
+    const n = f.a.length, max = Math.max(1, ...f.a.map((x) => Math.abs(x))), need = n <= 16 ? Math.ceil(Math.max(...f.a.map((x) => H.txtW(fmtN(x), 11)))) + 3 : 3;
+    const wide = Math.max(need, n > 32 ? 8 : n > 16 ? 14 : 24), bw = room && n * (wide + 2) + 4 > room ? Math.max(need, Math.floor((room - 4) / n) - 2) : wide, W = n * (bw + 2) + 4, Hh = 140;
+    const s = svg('svg', { viewBox: `0 0 ${W} ${Hh + (n <= 16 ? 18 : 0)}`, width: W, height: Hh + (n <= 16 ? 18 : 0), class: 'it-bars', role: 'img', 'aria-label': f.a.join(', '), 'data-side': n + ' ' + (bw + 2) });
+    const now = (f.s || f.c || []).concat(f.piv !== undefined ? [f.piv] : []);
+    if (now.length) s.setAttribute('data-now', Math.min(...now) * (bw + 2) + ' ' + (Math.max(...now) + 1) * (bw + 2));
     f.a.forEach((v, i) => {
       const h = Math.max(2, Math.abs(v) / max * (Hh - 6)), x = 2 + i * (bw + 2);
       let cls = 'it-bar';
@@ -222,7 +235,7 @@
     const levels = [];
     const walk = (n, d) => { (levels[d] = levels[d] || []).push(n); if (n.kids) n.kids.forEach((c) => walk(c, d + 1)); };
     walk(root, 0);
-    const kw = 26, gap = 10, rh = 56;
+    const kw = Math.max(26, ...levels.flat().flatMap((n) => n.keys.map((k) => Math.ceil(H.txtW(fmtN(k), 13)) + 8))), gap = 10, rh = 56;
     const wOf = (n) => n.keys.length * kw + 8;
     const rowW = levels.map((L) => L.reduce((s, n) => s + wOf(n) + gap, 0));
     const W = Math.max(...rowW) + 10, Hh = levels.length * rh + 10;
@@ -329,7 +342,7 @@
         const r = sortRun(v.alg, a, a.length <= SORT_N);
         const all = SORTS().map(([k, nm]) => { const x = k === v.alg ? r : sortRun(k, a, false); return { cells: [nm, A.groupText(String(x.cmp)), A.groupText(String(x.swp))], cls: k === v.alg ? 'it-one' : '' }; });
         const blocks = [];
-        if (r.frames.length) blocks.push(player(r.frames, (f) => bars(f)));
+        if (r.frames.length) blocks.push(player(r.frames, bars));
         else blocks.push(el('div', { class: 'it-note', text: TF('t.more-than-numbers-the-steps.454eae', 'More than {0} numbers: the steps are not drawn', '{0} 個を超えるので、1 手ずつの図は出しません', SORT_N) }));
         blocks.push(table([T('t.method.883069', 'Method', '方法'), T('t.comparisons.e46ee0', 'Comparisons', '比較'), T('t.swaps-writes.157d6a', 'Swaps / writes', '交換・書き込み')], all));
         return { ans: clipT(r.a.map(fmtN).join(' '), 300), sub: TF('t.comparisons-swaps.f4a572', '({0} comparisons, {1} swaps)', '（比較 {0} 回、交換 {1} 回）', r.cmp, r.swp), blocks,

@@ -6,12 +6,15 @@
 //   AS06 the table of values: stopped in the middle, no row is asked for any more, and no row says "no real value"; then it is made whole again
 //   AS07 a graph: AC of its keys; the formula stays, nothing is drawn later; "Draw" draws again   AS08 with no keys in sight: a tap on "Calculating… 2 s (tap here to stop)"
 //   AS09 a tool that says nothing while it works, with no AC: a toast with "Stop"; it goes by itself when the answer is there
+//   AS12 AC, 8 + 1 =: a new calculation, with no second AC (the textbook input too); AC and + goes on from what stayed
 //   AS10 an engine that the phone ended meanwhile: the names are there   AS11 in the 10 languages, and Esc of a keyboard   AS--  no page errors
+//   AS13 Stop while the lines below an edit are worked out again: they keep their answers, with the note, and the names are there
+//   AS14 a tool that is stopped says that, and not that what was typed is wrong ("Ts: a time (6 min)" of 6 min)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const S = require('./lib-ui-screens.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').split(','), C = counter('AS');
+const S = require('./lib-ui-screens.js'), { startLines } = require('./lib-histline.js');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -28,6 +31,10 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
   // the key on top with this text, pressed as a finger does
   const key = async (H, text) => { const k = H.page.locator('.key').filter({ hasText: new RegExp('^' + text + '$'), visible: true }).last(); await k.click({ timeout: 5000 }); };
   const begin = async (H, e) => { await fill(H, e, 2300); await H.page.locator('#expr').press('Enter'); await sleep(1300); }; // (its preview over first: 1.5 s)
+  // (the engine made slow: what it is asked is held back)
+  const slowed = (H) => H.page.evaluate(() => { const D = window.QalcDev, s = D.send, c = D.cancel, B = window.QalcBridge; window.HELD = []; D.send = (l) => { if (window.HELD && /"cmd":"calc"/.test(l)) window.HELD.push(l); else s.call(D, l); };
+    D.cancel = () => { const l = window.HELD && window.HELD.shift(); if (!l) { c.call(D); return; } setTimeout(() => B.receiveText(JSON.stringify({ id: JSON.parse(l).id, ok: false, code: 'cancelled', error: 'The calculation was stopped' })), 20); };
+    window.GO = () => { const h = window.HELD; window.HELD = null; for (const l of h) s.call(D, l); window.HELD = []; }; });
   const SAID = 'The calculation was stopped';
   await part('1', '= and AC', async () => {
     const H = await page({}); await eq(H, '5'); await begin(H, SLOW); const during = await now(H), t0 = Date.now(); await key(H, 'AC');
@@ -52,6 +59,17 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     const ms = await until(async () => (await now(H)).msg === SAID, 5000); await sleep(1500); const ls = await lines(H); await H.ctx.close();
     return [quick[0].v === '' && !quick[0].msg && quick[1].join() === '2 + 2 = 4' && early.v === '' && ms >= 0 && ms <= 500 && ls.length === 1, { quick, early, ms, ls }];
   });
+  await part('12', 'AC, and then a new calculation', async () => {
+    const out = [];
+    for (const natural of [false, true]) {
+      const H = await page({ settings: { natural } }), type = async (l) => { for (const k of l) await key(H, k); };
+      const slow = async () => { if (natural) { await H.page.evaluate((e) => { const x = document.getElementById('expr'); x.value = e; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, SLOW); await sleep(2300); await key(H, '='); await sleep(1300); } else await begin(H, SLOW); };
+      await slow(); await type(['AC', '8', '\\+', '1']); await sleep(400); const one = (await now(H)).v.replace(/\s/g, ''); await key(H, '='); await sleep(900);
+      await slow(); await type(['AC', '\\+', '1']); await sleep(300); const two = (await now(H)).v.replace(/\s/g, ''); await slow(); await key(H, 'AC'); await sleep(300); const stays = (await now(H)).v.replace(/\s/g, '');
+      out.push({ natural, one, two, stays, ls: await lines(H) }); await H.ctx.close();
+    }
+    return [out.every((o) => o.one === '8+1' && o.two.endsWith(')+1') && /^sum\(1\/x/.test(o.stays) && o.ls.length === 1 && / = 9$/.test(o.ls[0])), out];
+  });
   await part('5', 'the preview', async () => {
     const H = await page({}); await eq(H, 'a := 7'); await sleep(4000); await fill(H, SLOW, 800); await key(H, 'AC'); await sleep(50); const then = await now(H), stopped = await H.page.evaluate(() => window.SENT.includes('stop')); await H.page.locator('#expr').fill('a + 1');
     const ms = await until(async () => /=.8$/.test((await now(H)).p), 5000), end = await now(H), sent = await H.page.evaluate(() => window.SENT.slice(-6).map((q) => q.expr || q.cmd || q)); await H.ctx.close();
@@ -75,16 +93,13 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     return [then[0] === LINE && then[1].includes(SAID) && then[2] === SAID && later.includes(SAID) && more === 0 && !end.includes(SAID) && !/Calculating/.test(end), { f: then[0], toast: then[2], in: then[1].includes(SAID), later: later.includes(SAID), more, ok, end: end.slice(0, 200) }];
   });
   await part('8', 'a graph, with no keys in sight', async () => {
-    const H = await page({}); await graph(H); const n = H.page.locator('.panel.open [data-stop]').filter({ visible: true }).first(), words = await n.textContent(); await n.click(); const ms = await until(async () => (await panel(H)).includes(SAID), 3000);
+    const H = await page({}); await graph(H); const n = H.page.locator('.panel.open [data-stop]').filter({ visible: true }).first(), words = await n.textContent(); await n.click(); const ms = await until(async () => (await panel(H)).includes(SAID), 3000); // text-ok: the words of the button, compared, not looked for
     await sleep(1500); const later = await panel(H); await H.ctx.close();
     return [/^Calculating… \d+ s \(tap here to stop\)$/.test(words) && ms >= 0 && ms <= 500 && later.includes(SAID), { words, ms, later: later.slice(0, 200) }];
   });
   await part('9', 'a tool that says nothing while it works', async () => {
     const H = await page({ settings: { natural: false, auto_rates: false } }); await S.tool(H.page, 'ntheory'); await sleep(4500); // (its lists are read first)
-    // (the engine made slow: what it is asked is held back)
-    await H.page.evaluate(() => { const D = window.QalcDev, s = D.send, c = D.cancel, B = window.QalcBridge; window.HELD = []; D.send = (l) => { if (window.HELD && /"cmd":"calc"/.test(l)) window.HELD.push(l); else s.call(D, l); };
-      D.cancel = () => { const l = window.HELD && window.HELD.shift(); if (!l) { c.call(D); return; } setTimeout(() => B.receiveText(JSON.stringify({ id: JSON.parse(l).id, ok: false, code: 'cancelled', error: 'The calculation was stopped' })), 20); };
-      window.GO = () => { const h = window.HELD; window.HELD = null; for (const l of h) s.call(D, l); window.HELD = []; }; });
+    await slowed(H);
     const f = H.page.locator('.panel.open input[type=text], .panel.open textarea, .panel.open input:not([type])').filter({ visible: true }).first(); await f.fill('123 × 456 + 1'); await sleep(2400);
     const t1 = (await now(H)).toast; await H.page.evaluate(() => window.GO()); await sleep(900); const gone = (await now(H)).toast;
     await f.fill('123 × 456 + 2'); await sleep(2400); const t2 = (await now(H)).toast; await H.page.locator('#toast button').click(); await sleep(400); const said = (await now(H)).toast, held = await H.page.evaluate(() => window.HELD.length), v = await f.inputValue(); await H.ctx.close();
@@ -92,7 +107,7 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
   });
   await part('10', 'an engine that the phone ended meanwhile', async () => {
     const H = await page({}); for (const e of ['a := 7', 'f(x) := x^2 + a', '6']) await eq(H, e);
-    await H.page.evaluate(() => fetch('__dev/engine-end?sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' })); await sleep(600);
+    await H.page.evaluate(() => fetch('__dev/engine-end?kept=1&sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' })); await sleep(600);
     const r = await eq(H, 'f(3) + ans'), two = await eq(H, 'ans2 + 0'), l = (await lines(H)).length; await H.ctx.close();
     return [r.last === 'f(3) + ans = 22' && two.last === 'ans2 + 0 = 6' && l === 5, { r, two, l }];
   });
@@ -104,6 +119,18 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
       seen.add(then.msg); await H.ctx.close();
     }
     return [!bad.length && seen.size === 10, { bad, seen: Array.from(seen) }];
+  });
+  await part('13', 'Stop, while the lines below an edit are worked out again', async () => {
+    const L = await startLines(b, BASE, C); for (const t of ['3', 'k := 5', 'sum(1/x^3, 1, 1000 × #1)', '#3 + k', 'k × 2']) await L.line(t);
+    const was = await L.lines(), edited = L.edit(1, '9000'); await until(async () => (await now(L.H)).toast.includes('Working out the lines below again'), 15000); await sleep(1200); const t0 = Date.now(); await L.tap('^Stop$'); await until(async () => !(await now(L.H)).toast.includes('Working out the lines below again'), 15000); const ms = Date.now() - t0, said = (await now(L.H)).toast; await edited;
+    const is = await L.lines(), stale = ((await L.H.kept(['history'])).history || []).map((h) => (h.msgs || []).some((m) => m.stale)), k = await L.line('k + 1'); await L.H.ctx.close();
+    return [is[0][2] === '9000' && is[2][2] === was[2][2] && is[3][2] === was[3][2] && stale[2] && k === '6' && ms < 5000, { is, stale, k, ms, said }];
+  });
+  await part('14', 'a tool that is stopped says that, not that what was typed is wrong', async () => {
+    const H = await page({ settings: { natural: false, auto_rates: false } }); await S.tool(H.page, 'sysperf'); await sleep(2500); await slowed(H);
+    const f = H.page.locator('.panel.open input').nth(1); await f.fill('7/h'); await sleep(2400); await H.page.locator('#toast button').click(); await sleep(500);
+    const t = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().innerText), v = await f.inputValue(); await H.ctx.close();
+    return [t.includes(SAID) && !/Ts: a time|Not understood/.test(t) && v === '7/h', { v, t: t.replace(/\s+/g, ' ').slice(300, 700) }];
   });
   C.check('AS--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

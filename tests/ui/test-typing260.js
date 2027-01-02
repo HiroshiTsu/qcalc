@@ -6,6 +6,7 @@
 //   TY07  a number tapped: chosen, typed over; an operator goes on after it; a second tap puts the caret there
 //   TY08  = with the phone's keyboard (NG-1404)      TY09  no row in Simple, Conversion, RPN, a form, with the phone's keyboard, on a low screen, when it is off
 //   TY10  Back closes the page of units; ⌫ takes back what a button put in
+//   TY13  from what an older version kept: settings without the one of the row, no units used in it (qalc.units.typed), something else kept there; a unit used is offered after the next start
 //   TY12  the button of the last number leaves the notation its place
 //   TY11  every size, dark and letters 200 %, ten languages: nothing wider than the screen, 48 px to touch, a line of the history in sight
 //   TY02  10 ₙCᵣ 3 in the order it is said (NG-1402)      TY03  "+ Add an equation": the next key goes into the new one (NG-1403)
@@ -86,6 +87,16 @@ T.push(['TY07', async (open) => {
   await t.D.run('√ 1234 ▶ + 5678'); await mathTap(2); const m1 = await part(); await t.D.run('99'); const m2 = await val(), end = await t.p.evaluate(() => document.querySelector('math-field').lastOffset); await mathTap(end - 1); const m3 = await part(); await t.D.run('×'); const m4 = await val();
   check('TY07', 'textbook: chosen under a root, typed over; an operator goes on after it', m1 === '1234' && /^√\(99\)\s?\+\s?5678$/.test(m2) && m3 === '5678' && /5678\s?×/.test(m4), [m1, m2, m3, m4]);
   await t.D.run('⌫'); await mathTap(end - 1); await mathTap(end - 1); check('TY07', 'textbook: a second tap: the caret', (await part()) === '', await part()); await t.ctx.close();
+}]);
+T.push(['TY13', async (open) => {
+  const old = { lang: 'ja', langinit: 1, settings: { natural: true, angle: 'deg', keep_eq: true }, 'units.recent': ['kg', 'lb'], history: [{ expr: '5 ft to cm', result: '152.4 cm', t: 1 }] };
+  const ids = (p) => p.evaluate(() => [...document.querySelectorAll('#offers button')].map((b) => b.dataset.id));
+  for (const [what, typed, want] of [['2.5.1', undefined, []], ['a unit that there is no more, and no text', ['foo', 5, null, 'kg'], ['unit kg']], ['no list', { a: 1 }, []], ['a text', 'kg', []]]) {
+    const { ctx, p, D } = await open({ store: Object.assign({}, old, typed === undefined ? {} : { 'units.typed': typed }) }); await D.run('5'); await sleep(400); const a = await ids(p);
+    check('TY13', 'from ' + what, a[0] === 'units' && JSON.stringify(a.filter((x) => x.startsWith('unit '))) === JSON.stringify(want) && !p.errs.length, [a, p.errs]);
+    if (typed === undefined) { await D.run('›単位… ›ft'); await sleep(900); await p.reload(); await sleep(2500); await D.run('AC 7'); await sleep(400); const b = await ids(p), deg = await p.evaluate(() => document.getElementById('chip-angle').textContent); check('TY13', 'the unit used, after the next start; the settings as they were', b.includes('unit ft') && /DEG|度/.test(deg), [b, deg]); }
+    await ctx.close();
+  }
 }]);
 T.push(['TY12', async (open) => { // the button of the last number leaves the notation its place
   for (const lang of ['ja', 'de', 'en']) { const { ctx, p, D } = await open({ store: { lang, langinit: 1, settings: { natural: true } } }); await D.run('1234 + 5678'); await sleep(700); const a = await p.evaluate(() => { const m = document.getElementById('mathview'); return [m.scrollWidth - m.clientWidth, document.getElementById('lastnum').hidden]; }); check('TY12', lang + ': 1234 + 5678 whole, beside the button or without it', a[0] <= 1, a); await ctx.close(); }

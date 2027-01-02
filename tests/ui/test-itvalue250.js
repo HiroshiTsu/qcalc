@@ -33,7 +33,7 @@ const valueNumber = (v) => { const m = /^\(?(-?[\d.]+(?:E-?\d+)?)(?:\/(\d+))?/.e
     for (const m of modes.length ? modes : ['']) {
       const n0 = (await hist()).length;
       await p.evaluate((m) => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), s = P.querySelector('.it-mode-pick'); if (s) { s.value = m; s.dispatchEvent(new Event('change', { bubbles: true })); } else if (m) P.querySelector('.it-modes [data-k="' + m + '"]').click(); }, m);
-      const kept = await p.evaluate(async () => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 150)); const b = Array.from(P.querySelectorAll('.it-abar')).find((x) => x.offsetParent && x.children.length >= 3); if (b && i > 3) { b.children[1].click(); return true; } } return false; });
+      const kept = await p.evaluate(async () => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 150)); const b = Array.from(P.querySelectorAll('.it-abar')).find((x) => x.offsetParent && x.querySelectorAll('.it-abtn').length >= 3); if (b && i > 3) { b.querySelectorAll('.it-abtn')[1].click(); return true; } } return false; });
       const name = (id + ' ' + m).trim(); let h = null;
       for (let i = 0; kept && !h && i < 30; i++) { await sleep(100); h = (await hist()).slice(n0).pop(); }
       if (!h) { if (kept) bad.IV01.push([name, 'not kept']); continue; }

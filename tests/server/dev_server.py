@@ -261,6 +261,7 @@ class Session:
         self.todo_cond = threading.Condition()
         self.stopped = False
         self.busy = self.cancelled = self.started = False
+        self.closed = None
         # the engine's lines for the page: only the newest connection of the tab takes them (a page loaded again opens a new one
         # while the old one may still be open: the old one must not take the replies of the new page)
         self.out = collections.deque()
@@ -438,6 +439,8 @@ class Session:
             self.seen = time.time()
             if app and not self.app:
                 self.app = app
+            if page == self.closed:
+                return
             # (the page loaded again numbers its lines from 1: a newer page starts the order again, and a line of an older page that
             # comes late is dropped)
             if page != self.page:
@@ -553,7 +556,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 s.cancel()
             return self.send_body(204, b'', 'text/plain')
         if u.path == '/__dev/engine-end':  # (2.2.1, tests/ui/test-namewalk221.js) the app closed: the engine of the tab ends, its folder (what was saved) stays
-            e = session(q.get('sid', [''])[0]).proc
+            # (2.6.0) kept=1: the app goes on, and only its engine was ended by the phone; else its page is gone with it (what it still sends until the test loads the next one is not
+            # taken: it gave the names made with := to the new engine), and the next engine is the first one of the app
+            s = session(q.get('sid', [''])[0])
+            e = s.proc
+            if not q.get('kept'):
+                s.started, s.closed = False, s.page
             if e and e.poll() is None:
                 e.kill()
                 e.wait()
