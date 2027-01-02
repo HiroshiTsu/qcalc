@@ -9285,6 +9285,7 @@
     b.classList.toggle('cut-l', more && b.scrollLeft > 2);
     b.classList.toggle('cut-r', more && b.scrollLeft < b.scrollWidth - b.clientWidth - 2);
   }
+  QC.edgeFade = edgeFade;
   const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box, .entry.kept #expr';
   // ((1.16.3, F1) with "after N characters" and "never": also the expressions, the answers, the result under the field and the
   // boxes to type in)
@@ -11663,6 +11664,7 @@
   // wide that no column is half under it.
   const SIDE_SEL = '.tbl-wrap, .it-tw, .note-tbl-wrap, .m-tw, .it-tm-tape', SIDE_QUIET = '.it-code, .it-mono, .it-dump, .it-bits';
   const sideBoxes = new WeakMap(); // cache-ok: what is known of a box, gone with it
+  const leftMore = () => trf('t.more-on-the-left.1d6f00', '← more on the left', '← 左に続き'), rightMore = () => trf('t.more-on-the-right.c0d4fb', '→ more on the right', '→ 右に続き');
   function sideDraw(box) {
     const m = sideBoxes.get(box);
     if (!m) return;
@@ -11690,18 +11692,20 @@
           if (ends.length && ends.length < all2.length) box.style.setProperty('--side-fix', Math.floor(W - Math.max(...ends)) + 'px');
         }
         const room = W - (R ? R.offsetWidth : 0), r = mid.filter((c) => to(c) > room + 3).length, l = mid.filter((c) => from(c) < lw - 3).length;
-        if (l) say.l = trf('t.columns.9927f4', '← {0} columns', '← {0} 列', l);
-        if (r) say.r = trf('t.more-columns.990b06', '→ {0} more columns', '→ あと {0} 列', r);
+        // (one column that is wider than the screen: its text goes on, and no column more is there)
+        const long = (c) => c && c.offsetWidth > room * 0.6 && from(c) < room - 24 && to(c) > lw + 24;
+        if (l) say.l = l === 1 && long(mid[0]) ? leftMore() : trf('t.columns.9927f4', '← {0} columns', '← {0} 列', l);
+        if (r) say.r = r === 1 && long(mid[mid.length - 1]) ? rightMore() : trf('t.more-columns.990b06', '→ {0} more columns', '→ あと {0} 列', r);
       } else if (things[0] > 1 && things[1] > 0) {
         say.r = trf('t.of.f3818e', '{0}–{1} of {2}', '{0}〜{1} / {2}', Math.min(things[0], Math.floor(s / things[1] + 0.3) + 1), Math.min(things[0], Math.max(1, Math.floor((s + W) / things[1] + 0.05))), things[0]);
       } else {
-        if (s > 2) say.l = tr('t.more-on-the-left.1d6f00', '← more on the left', '← 左に続き');
-        if (s + W < box.scrollWidth - 2) say.r = tr('t.more-on-the-right.c0d4fb', '→ more on the right', '→ 右に続き');
+        if (s > 2) say.l = leftMore();
+        if (s + W < box.scrollWidth - 2) say.r = rightMore();
       }
     } else if (!more) box.style.removeProperty('--side-fix');
-    edgeFade(box);
+    QC.edgeFade(box);
     const any = say.l || say.r;
-    if (any && !m.line) m.line = el('div', { class: 'side-line', 'aria-hidden': 'true' }, el('span'), el('span'));
+    if (any && !m.line) { m.line = document.createElement('div'); m.line.className = 'side-line'; m.line.setAttribute('aria-hidden', 'true'); m.line.append(document.createElement('span'), document.createElement('span')); }
     if (m.line) {
       if (any && m.line.nextElementSibling !== box) box.before(m.line);
       m.line.hidden = !any;
@@ -11727,14 +11731,14 @@
       sideSoon(box);
     }
   }
-  function sideWatch(body) {
+  QC.sideWatch = (body) => {
     if (typeof MutationObserver !== 'function') return;
     let wait = 0;
     new MutationObserver((l) => {
       if (wait || !l.some((x) => Array.from(x.addedNodes).some((n) => n.nodeType === 1 && !/** @type {Element} */ (n).classList.contains('side-line')))) return;
       wait = requestAnimationFrame(() => { wait = 0; sideFind(body); });
     }).observe(body, { childList: true, subtree: true });
-  }
+  };
   // ------------------------------------------------- a line of the history edited in place (1.15.0)
   // The owner's design of 11-23 09:12: touching the expression of a line (or ⋯ "Edit expression") puts it into the field
   // with a band above it, "Editing a line of the history", with "As a new line" and ✕. "=" then puts the new expression
@@ -12958,7 +12962,7 @@
       p = { node: el('section', { class: 'panel', 'data-panel': id, role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
-      sideWatch(body); // ((2.6.0) what goes sideways says so)
+      QC.sideWatch(body); // ((2.6.0) what goes sideways says so)
       build(p);
       pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end

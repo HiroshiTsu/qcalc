@@ -149,14 +149,23 @@
     if (u && !VALUE_UNIT.test(u)) return null;
     return { v: u ? (t.includes('/') ? '(' + t + ')' : t) + ' ' + (u === 'B' ? 'byte' : u) : t, approx, near: !!x.near };
   }
+  // ((2.6.0, SCREENS 29) six buttons in three rows pushed the steps and the picture of the answer off the screen: with a table Copy stays, the others are
+  // under one button, by the names they had. openBars: the tools where it was opened, for the answer worked out again)
+  const openBars = new Set(); // cache-ok: state
   function answerBar(o) {
     const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
     const ans = () => (o.answer ? o.answer() : o.text());
     const row = el('div', { class: 'it-abar', role: 'group', 'aria-label': T('t.use-the-answer.d84d33', 'Use the answer', '答えを使う') },
-      b(T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
+      b(T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }));
+    const more = o.table ? el('div', { class: 'it-amore' }) : row;
+    more.append(
       b(T('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state(), num: (o.val && o.val()) || null })),
       b(T('t.to-the-notes.a88132', 'To the notes', '計算メモへ'), () => A.toMemo((o.memo ? o.memo() : ['# ' + o.input(), '# = ' + ans()]).map((l) => String(l).replace(/\n/g, ' ')), o.title || '')));
-    if (o.table) row.append(
+    if (!o.table) return row;
+    const t = T('t.save-or-export.9ebe46', 'Save or export', '保存・表の出力'), show = (on) => { more.hidden = !on; btn.setAttribute('aria-expanded', String(on)); btn.textContent = t + (on ? ' ▴' : ' ▾'); };
+    const btn = A.tapButton({ class: 'chip it-amoreb', type: 'button', 'aria-label': t }, () => { const on = more.hidden; if (on) openBars.add(o.tool); else openBars.delete(o.tool); show(on); });
+    row.append(btn, more); show(openBars.has(o.tool));
+    more.append(
       b(T('t.copy-as-a-table.90c99c', 'Copy as a table', '表としてコピー'), () => { const t = o.table(); A.copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
       b(T('t.into-the-notes-as-a-table.201a4e', 'Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => { const t = o.table(); A.toMemoTable(t.head, t.rows, t.title || ''); }),
       b(T('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + A.proMark('tables'), () => { const t = o.table(); A.saveTableCsv({ head: t.head, rows: t.rows, name: t.name || o.tool, title: t.title || '' }); }));
@@ -2306,7 +2315,7 @@
     lightRow = rowPick(tw, (i) => pickQ(A0.K[i], false));
     draw();
     wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('t.an-nfa-some-state-has-more.7a9f01', 'An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('t.a-dfa-one-next-state-for.1d7ee6', 'A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('t.a-dfa-without-some.ccd9db', 'A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
-      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('t.the-start-state-an-accepting.a4da73', '→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('t.a-tap-on-a-state-lights-its.bb1782', 'A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
+      def.line.length > 160 ? fold(TF('t.the-definition-states.567f63', 'The definition: {0} states', '定義（状態 {0} 個）', A0.K.length), false, el('div', { class: 'it-def', text: def.line })) : el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('t.the-start-state-an-accepting.a4da73', '→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('t.a-tap-on-a-state-lights-its.bb1782', 'A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
       A0.cond ? el('div', { class: 'it-note it-cond', text: T('t.b-and-b-are-that-hold-only.aa1705', '^, $, \\b and \\B are ε that hold only somewhere: ^ before the first character, $ when the end is checked for accepting, \\b where the characters on its two sides are of different kinds (a word character \\w or not; the start and the end count as not), \\B where they are of the same kind.', '^ $ \\b \\B は、通れる所が決まった ε です。^ は最初の文字の前だけ、$ は受理を調べるとき（文字列の終わり）だけ、\\b は前後の文字の種類（単語の文字 \\w かどうか。最初と最後は \\w でない側）が違う所だけ、\\B は同じ所だけ通れます。') }) : '',
       tFold);
     // the tape: one symbol a step
@@ -2330,9 +2339,12 @@
         for (const p of run.sets[k]) for (const a of A0.cond ? [''].concat(COND) : ['']) for (const q of A0.d.get(p).get(a) || []) if (run.sets[k].has(q)) lit.add(EDGE_KEY(p, q));
       }
       // the log: one row a step made (it grows while the tape plays)
+      // ((2.6.0, SCREENS 24) the row of this step in sight: of ten steps the first seven were seen)
+      const logEnd = () => { log.scrollTop = log.scrollHeight; log.classList.toggle('cut-t', log.scrollTop > 2); };
       log.textContent = '';
       if (k > 0) log.append(table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
         Array.from({ length: Math.min(k, 200) }, (x, i) => ({ cls: i === k - 1 ? 'on' : '', cells: [String(i + 1), setT(run.sets[i]), shown[i] === w[i] ? w[i] : shown[i] + ' (' + w[i] + ')', setT(run.sets[i + 1])] })), { cls: 'it-logt' }));
+      if (log.isConnected) logEnd(); else requestAnimationFrame(logEnd);
       tape.textContent = '';
       tape.append(...shown.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a === ' ' ? '␣' : a, title: a !== w[i] ? w[i] : null })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
       on = run.sets[k] || new Set();
@@ -6176,7 +6188,10 @@
       try { r = await m.compute(v, { stale: () => my !== seq, out, set: (k, x) => { if (ins[k]) { ins[k].set(x); run(); } } }); } catch (e) {
         if (my !== seq) return;
         if (!(e && e.user)) { try { console.error(e); } catch (e2) { } }
-        out.textContent = ''; msg.textContent = errText(e); node._last = null; node._err = errText(e); return;
+        out.textContent = ''; msg.textContent = errText(e); node._last = null; node._err = errText(e);
+        // (fix: what would read it, a button under the words of the error)
+        if (e && e.fix) msg.append(el('div', { class: 'it-fix' }, A.tapButton({ class: 'chip', type: 'button', text: e.fix.text }, () => { for (const k of Object.keys(e.fix.set)) ins[k].set(e.fix.set[k]); run(); })));
+        return;
       }
       if (my !== seq) return;
       msg.textContent = ''; out.textContent = ''; node._err = '';
@@ -6185,8 +6200,8 @@
       // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
       if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = noNumber(); return; }
-      const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
-      const ansT = ansEl.textContent.replace(/\s+/g, ' ').trim(); // (what is copied, without the words for a screen reader)
+      const ansEl = el('div', { class: 'it-ans' }, r.cut ? el('div', { class: 'it-ans-cut', text: r.cut }) : '', el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
+      const ansT = Array.from(ansEl.children).filter((x) => !x.matches('.it-ans-cut')).map((x) => x.textContent).join('').replace(/\s+/g, ' ').trim(); // (what is copied, without the words for a screen reader and that it is cut off)
       if (barLabel(ansT)) ansEl.replaceChildren(el('span', { 'aria-hidden': 'true' }, ...ansEl.childNodes), forReader(notText(ansT)));
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansT, answer: () => tidyEq(r.answer || ansT),

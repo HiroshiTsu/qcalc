@@ -160,8 +160,7 @@
         all.forEach((c, i) => {
           const [l, r] = segX[i], g = svg('g', { 'data-lk': 'k' + i, tabindex: '0' }, svg('title', {}, c.name));
           g.append(svg('rect', { x: l + 0.5, y: base - 12, width: r - l - 1, height: 24, rx: 3, class: 'it-td-seg ' + (c.valid ? 'ok' : 'ng') }));
-          let lab = c.name; const room = r - l - 5; while (lab.length > 1 && txtW(lab, 10) > room) lab = lab.slice(0, -2) + '…'; if (txtW(lab, 10) > room) lab = '';
-          g.append(svg('text', { x: (l + r) / 2, y: base + 4, 'text-anchor': 'middle', class: 'it-td-segt' }, lab));
+          g.append(svg('text', { x: (l + r) / 2, y: base + 4, 'text-anchor': 'middle', class: 'it-td-segt' }, String(i + 1)));
           sv.append(g);
         });
         // edge values above, alternating rows so they do not run into each other
@@ -173,10 +172,12 @@
         }
         rows.forEach((r, i) => { const g = svg('g', { 'data-lk': 'v' + i, tabindex: '0' }, svg('title', {}, r.cells[1] + ' — ' + r.cells[2])); g.append(svg('circle', { cx: pos(r.x), cy: base + 22 + (i % 2) * 7, r: 3.2, class: 'it-td-dot ' + (all[r.k].valid ? 'ok' : 'ng') })); sv.append(g); });
         sv.append(svg('text', { x: PL, y: 112, class: 'it-ch-t' }, T('t.a-test-value-valid-invalid.a4cbd5', '● a test value · ✓ valid, ✗ invalid', '● テストする値・✓ 有効、✗ 無効')));
+        // ((2.6.0, SCREENS 16) in the picture the numbers of the classes, under it their names in full with what each holds: "小さ…" said nothing)
+        const names = el('ol', { class: 'it-td-names' }, ...all.map((c, i) => el('li', { class: c.valid ? 'ok' : 'ng', 'data-lk': 'k' + i, tabindex: '0', text: steps[i].slice(2) + (c.valid ? ' ✓' : ' ✗') })));
         const ans = TF('t.test-values-classes.0a91f0', '{0} test values: {1} classes, {2} boundaries', 'テストする値 {0} 個：クラス {1} 個、境界 {2} か所', list.length, all.length, edges.length);
         return { ans, sub: TF('t.valid-invalid-classes.4a0fdb', '({0} valid, {1} invalid classes)', '（有効 {0}、無効 {1} クラス）', all.filter((c) => c.valid).length, all.filter((c) => !c.valid).length), steps,
           note: TF('t.also-invalid.1a50d3', 'Also invalid: {0}', 'ほかにも無効：{0}', extra.map((e) => e[0] + ' (' + e[1] + ')').join(LJ())),
-          blocks: [el('div', { class: 'it-tw' }, sv), table(head, rows.map((r, i) => ({ cells: r.cells, attrs: { 'data-lk': 'v' + i, tabindex: '0' }, cls: all[r.k].valid ? '' : 'it-bad-r' })))],
+          blocks: [el('div', { class: 'it-tw' }, sv), names, table(head, rows.map((r, i) => ({ cells: r.cells, attrs: { 'data-lk': 'v' + i, tabindex: '0' }, cls: all[r.k].valid ? '' : 'it-bad-r' })))],
           answer: v.name + ': ' + list.map(fmt).join(LJ()), table: { head, rows: rows.map((r) => r.cells), title: T('t.equivalence-classes.9c7dfe', 'Equivalence classes, boundaries', '同値分割・境界値') } };
       } },
     { k: 'dt', label: T('t.decision-table.09bd2b', 'Decision table', 'デシジョンテーブル'),

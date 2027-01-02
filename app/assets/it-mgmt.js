@@ -768,12 +768,13 @@
       compute: async (v) => {
         if (!String(v.obj).trim() || !String(v.cons).trim()) return null;
         const P = lpParse(v.obj, v.cons), sol = lpSolve(P);
-        const nm = (x) => P.names.map((n, j) => n + ' = ' + rs(x[j])).join(LJ());
+        const nm = (x) => P.names.map((n, j) => n + '\u00a0=\u00a0' + rs(x[j])).join(LJ()); // (x = 3 is not parted at the end of a line)
+        // ((2.6.0, SCREENS 13) the value of the objective has no letter: it was z, and with three products z is one of them: max z = 111,300 (…, z = 60))
         const blocks = [], steps = [];
         if (sol.infeasible) return { ans: T('t.no-feasible-solution.8447e8', 'No feasible solution', '実行可能解がありません'), note: T('t.no-point-keeps-every.f2b31a', 'No point keeps every constraint', 'すべての制約を満たす点がありません'), blocks: P.n === 2 ? [] : [] };
         if (P.n === 2) blocks.push(lpDraw(P, sol));
         const rows = sol.vs.map((c) => ({ cells: ['(' + c.x.map(rs).join(LJ()) + ')', rs(c.z), c.tight.map((i) => (i < P.cons.length ? '(' + (i + 1) + ')' : P.names[i - P.cons.length] + ' = 0')).join(' ')], cls: !sol.unbounded && cmp(c.z, sol.best.z) === 0 ? 'it-ok' : '' }));
-        blocks.push(table([T('t.corner.fb4cc5', 'Corner', '頂点'), 'z', T('t.on-the-lines.588759', 'On the lines', '境界')], rows));
+        blocks.push(table([T('t.corner.fb4cc5', 'Corner', '頂点'), T('t.value.8dce17', 'Value', '値'), T('t.on-the-lines.588759', 'On the lines', '境界')], rows));
         const simple = P.cons.every((k) => k.op === '<=' && k.b.n >= 0n);
         if (simple && P.n >= 2) {
           const sx = simplex(P), m = P.cons.length, n = P.n;
@@ -781,18 +782,19 @@
           const nmc = (j) => (j < n ? P.names[j] : 's' + (j - n + 1));
           sx.tabs.forEach((tb, ti) => {
             const trs = tb.rows.map((r, i) => ({ cells: [nmc(tb.basis[i])].concat(r.map(rs)), cls: tb.piv && tb.piv.l === i ? 'sel' : '' }));
-            trs.push({ cells: ['z'].concat(tb.z.map(rs)), cls: 'it-zrow' });
+            trs.push({ cells: [T('t.objective.50c892', 'Objective', '目的')].concat(tb.z.map(rs)), cls: 'it-zrow' });
             blocks.push(block(TF('t.simplex-table.286d67', 'Simplex tableau {0}', 'シンプレックス表 {0}', ti + 1) + (tb.piv && tb.piv.l >= 0 ? ' — ' + TF('t.in-out.f8e018', 'in: {0}, out: {1}', '入る：{0}、出る：{1}', nmc(tb.piv.e), nmc(tb.basis[tb.piv.l])) : ''), table(head, trs, { cls: 'it-simplex' })));
-            if (tb.piv && tb.piv.l >= 0) steps.push(TF('t.table-the-most-negative-in.bdef57', 'Table {0}: the most negative in the z row is {1} ({2}); the smallest ratio of the right side picks row {3}', '表 {0}：z 行でいちばん小さい負の数は {1}（{2}）、右辺の比がいちばん小さいのは {3} の行', ti + 1, rs(tb.z[tb.piv.e]), nmc(tb.piv.e), nmc(tb.basis[tb.piv.l])));
+            if (tb.piv && tb.piv.l >= 0) steps.push(TF('t.table-the-most-negative-in.b55a65', 'Table {0}: the most negative in the objective row is {1} ({2}); the smallest ratio of the right side picks row {3}', '表 {0}：目的の行でいちばん小さい負の数は {1}（{2}）、右辺の比がいちばん小さいのは {3} の行', ti + 1, rs(tb.z[tb.piv.e]), nmc(tb.piv.e), nmc(tb.basis[tb.piv.l])));
           });
-          if (!sx.unbounded) steps.push(TF('t.no-negative-number-in-the-z.8fdfc9', 'No negative number in the z row: best z = {0}', 'z 行に負の数がない：最適値 z = {0}', rs(add(sx.z, P.c0))));
-          else { const lt = sx.tabs[sx.tabs.length - 1]; steps.push(TF('t.the-column-of-has-no.18f707', 'The column of {0} has no positive number: z grows without limit', '{0} の列に正の数がない：z は限りなく大きくなる', nmc(lt.piv.e))); }
+          if (!sx.unbounded) steps.push(TF('t.no-negative-number-in-the.13db39', 'No negative number in the objective row: the best value is {0}', '目的の行に負の数がない：最適値は {0}', rs(add(sx.z, P.c0))));
+          else { const lt = sx.tabs[sx.tabs.length - 1]; steps.push(TF('t.the-column-of-has-no.947b36', 'The column of {0} has no positive number: the objective grows without limit', '{0} の列に正の数がない：目的関数は限りなく大きくなる', nmc(lt.piv.e))); }
           if (!sx.unbounded && !sol.unbounded && cmp(add(sx.z, P.c0), sol.best.z) !== 0) steps.push('CHECK FAILED');
         } else if (P.n > 2) steps.push(T('t.the-simplex-table-is-shown.754e1c', 'The simplex table is shown for max with ≤ and right sides ≥ 0; here the corners were all checked', 'シンプレックス表は max・≤・右辺 ≥ 0 のときに示します。ここではすべての頂点を調べました'));
-        if (sol.unbounded) return { ans: T('t.unbounded.6f890c', 'Unbounded', '有界でない'), sub: TF('t.z-grows-without-limit.6fea71', '(z grows without limit: {0})', '（z は限りなく{0}）', P.sense === 'max' ? T('t.large.5296d5', 'large', '大きくなる') : T('t.small.89f622', 'small', '小さくなる')), steps, blocks, answer: T('t.unbounded.6f890c', 'Unbounded', '有界でない') };
+        if (sol.unbounded) return { ans: T('t.unbounded.6f890c', 'Unbounded', '有界でない'), sub: P.sense === 'max' ? T('t.the-objective-grows-without.6ee42f', '(the objective grows without limit)', '（目的関数は限りなく大きくなる）') : T('t.the-objective-falls-without.bb2914', '(the objective falls without limit)', '（目的関数は限りなく小さくなる）'), steps, blocks, answer: T('t.unbounded.6f890c', 'Unbounded', '有界でない') };
         const tie = sol.ties.length > 1 ? TF('t.the-same-best-value-at.8fa602', 'The same best value at {0} corners (and on the edge between)', '最適値が {0} つの頂点（とその間の辺）で同じ', sol.ties.length) : '';
-        return { val: H.valueFor(sol.best.z), ans: (P.sense === 'max' ? 'max' : 'min') + ' z = ' + rs(sol.best.z), sub: '(' + nm(sol.best.x) + ')', note: [TF('t.checked-at-all-corners.087556', 'Checked at all {0} corners', '{0} 個の頂点すべてで確かめました', sol.vs.length), tie].filter(Boolean).join(' · '), steps, blocks,
-          answer: v.obj + ': z = ' + rs(sol.best.z) + ' at ' + nm(sol.best.x) };
+        const bestT = P.sense === 'max' ? TF('t.maximum.0c990c', 'Maximum {0}', '最大値 {0}', rs(sol.best.z)) : TF('t.minimum.3b7b3a', 'Minimum {0}', '最小値 {0}', rs(sol.best.z));
+        return { val: H.valueFor(sol.best.z), ans: bestT, sub: '(' + nm(sol.best.x) + ')', note: [TF('t.checked-at-all-corners.087556', 'Checked at all {0} corners', '{0} 個の頂点すべてで確かめました', sol.vs.length), tie].filter(Boolean).join(' · '), steps, blocks,
+          answer: v.obj + ': ' + bestT + ' (' + nm(sol.best.x) + ')' };
       } },
     { k: 'game', label: T('t.zero-sum-games.508b12', 'Zero-sum games', 'ゲーム理論'),
       fields: [['m', T('t.payoffs-to-the-row-player.f14940', 'Payoffs to the row player (rows: your moves)', '行のプレイヤーの利得（行：自分の手）'), '3 -1\n-2 4', { multi: true, rows: 3 }]],

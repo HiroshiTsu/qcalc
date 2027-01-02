@@ -24,7 +24,7 @@ const LONG = [
   ['graph', 'graph', null, { text: 'Tokyo - Shinagawa 7\nShinagawa - Kawasaki 11\nKawasaki - Yokohama 10\nYokohama - Ofuna 18\nOfuna - Fujisawa 5\nFujisawa - Odawara 33\nTokyo - Ueno 4\nUeno - Omiya 27\nShinagawa - Shibuya 8\nShibuya - Shinjuku 4\nShinjuku - Ueno 11\nShinjuku - Omiya 29\nShibuya - Yokohama 24', s: 'Tokyo', t: 'Odawara' }],
   ['graph-directed', 'graph', null, { text: 'A → B 4\nA → C 2\nB → C 5\nB → D 10\nC → E 3\nE → D 4\nD → F 11\nE → F 12\nC → F 20\nF → G 1\nG → A 9\nB → G 14', s: 'A', t: 'G' }],
   ['pert', 'pert', null, { text: '要件定義 10\n基本設計 15 要件定義\n詳細設計 20 基本設計\n画面の試作 12 要件定義\n製造A 25 詳細設計\n製造B 30 詳細設計, 画面の試作\n単体テスト 10 製造A\n結合テスト 15 製造B, 単体テスト\n手順書 8 基本設計\n移行リハーサル 6 手順書, 結合テスト\n本番移行 2 移行リハーサル', start: '2027-01-12' }],
-  ['pda', 'pda', null, { text: 'start q0\naccept q2\nq0 a,Z/AZ q0\nq0 a,A/AA q0\nq0 b,A/ε q1\nq1 b,A/ε q1\nq1 ε,Z/Z q2', w: 'aaaabbbb' }],
+  ['pda', 'pda', null, { text: 'start: q0\naccept: q3\nstack: Z\nq0, a, Z → q0, AZ\nq0, a, A → q0, AA\nq0, b, A → q1, ε\nq1, b, A → q1, ε\nq1, ε, Z → q3, Z', w: 'aaaabbbb' }],
   ['turing', 'turing', null, null],
   ['mgmt-lp', 'mgmt', 'lp', { obj: 'max 80x + 150y + 5z', cons: 'x <= 600\ny <= 420\n2x + 3y + z <= 2520\nx + y + z <= 1080\nz <= 400' }],
   ['mgmt-decide', 'mgmt', 'decide', { m: '1200000 300000 -450000 80000 -20000\n800000 450000 120000 60000 0\n500000 500000 500000 500000 500000\n-250000 90000 2400000 700000 310000', names: '新工場を建てる 今の工場を広げる 外注する 何もしない', p: '0.1 0.25 0.3 0.2 0.15' }],

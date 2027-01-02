@@ -3393,7 +3393,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-auto .it-a-head.on { fill: var(--accent); }
 .it-auto .it-a-t.on { fill: var(--accent); font-weight: 700; }
 .it-auto .it-a-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
-.it-log { margin-top: 6px; max-height: 15em; overflow-y: auto; }
+.it-log { margin-top: 6px; max-height: 24em; overflow-y: auto; }
+.it-log.cut-t { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px); mask-image: linear-gradient(to bottom, transparent, #000 22px); }
 .it-play[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 /* (2.0.0, the review of 12-06, 1) regular expressions: the railroad diagram, the parts in colours, the strings tried */
 .it-kindc.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -3430,7 +3431,11 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-rxempty { color: var(--muted); font-style: italic; }
 /* (2.0.0, the review of 12-06, 3) the answer used: Copy, Keep in the history, To the notes; a line of a tool in the history */
 .it-abar { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
-.it-abtn { font-size: 13px; }
+.it-abtn, .it-amoreb { font-size: 13px; }
+.it-amore { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; } .it-amore[hidden] { display: none; }
+.it-ans-cut { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.it-fix { margin-top: 8px; }
+.it-note, .it-def, .it-ans { overflow-wrap: anywhere; }
 .h-item.h-tool .h-tool-ico { display: inline-block; min-width: 1.4em; text-align: center; color: var(--accent); font-weight: 700; }
 .h-item.h-tool .h-tool-ans { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92em; }
 /* (2.0.0, the review of 12-06, 4) sets and logic in the input field: the band of signs, the small pictures in the history */
@@ -4211,3 +4216,6 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 :where(.side-key > table > * > tr) > :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background-color: var(--bg); box-shadow: inset -1px 0 0 var(--line); }
 :where(.side-key > table > thead > tr) > th:first-child { z-index: 2; background-color: var(--surface-2); }
 .side-tight > .tool-tbl :is(th, td) { padding-left: 4px; padding-right: 4px; }
+.it-td-names { margin: 2px 0 10px; padding: 0 0 0 2em; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5em, 100%), 1fr)); gap: 2px 1.6em; font-size: 13px; line-height: 1.5; }
+.it-td-names li { overflow-wrap: anywhere; cursor: pointer; } .it-td-names li.ng { color: var(--danger, #b91c1c); } .it-td-names li.lk-on { color: var(--pick); font-weight: 700; }
+.it-fold + :is(.it-tw, .tbl-wrap, .side-line) { margin-top: 10px; }

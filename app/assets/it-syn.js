@@ -187,16 +187,16 @@
     const walk = (n, d) => { n._d = d; all.push(n); const k = kids(n); if (!k.length) { n._x = leaves.length; leaves.push(n); } else { k.forEach((c) => walk(c, d + 1)); n._x = k.reduce((s, c) => s + c._x, 0) / k.length; } };
     walk(root, 0);
     const maxD = Math.max(...all.map((n) => n._d));
-    const nw = Math.max(30, ...all.map((n) => H.txtW(label(n), 13) + 14)), cw = nw + 8, rh = o.rh || 54;
+    const nw = Math.max(30, ...all.map((n) => H.txtW(label(n), 13) + 14)), kw = o.num ? Math.max(0, ...Array.from(o.num.values()).map((x) => H.txtW(String(x), 11))) + 3 : 0, cw = nw + 8 + kw, rh = o.rh || 54; // (kw: room for the number beside each node)
     const W = Math.max(1, leaves.length) * cw + 12, Hh = (maxD + 1) * rh + 16;
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-stree', role: 'img', 'aria-label': o.aria || T('t.tree.99f5ff', 'Tree', '木') });
-    const pos = (n) => [6 + n._x * cw + cw / 2, 20 + n._d * rh];
+    const pos = (n) => [6 + n._x * cw + (cw - kw) / 2, 20 + n._d * rh];
     for (const n of all) for (const c of kids(n)) { const [x1, y1] = pos(n), [x2, y2] = pos(c); s.append(svg('line', { x1, y1: y1 + 12, x2, y2: y2 - 12, class: 'it-st-e' })); }
     for (const n of all) {
       const [x, y] = pos(n), lb = label(n), w = H.txtW(lb, 13) + 14, leaf = !kids(n).length;
       const g = svg('g', { class: 'it-st-n' + (leaf ? ' leaf' : '') + (o.cls ? ' ' + o.cls(n) : '') });
       g.append(svg('rect', { x: x - Math.max(13, w / 2), y: y - 12, width: Math.max(26, w), height: 24, rx: leaf ? 6 : 12 }), svg('text', { x, y: y + 4, 'text-anchor': 'middle' }, lb));
-      if (o.num && o.num.has(n)) g.append(svg('text', { x: x + Math.max(13, w / 2) + 2, y: y - 8, class: 'it-st-k' }, String(o.num.get(n))));
+      if (o.num && o.num.has(n)) g.append(svg('text', { x: x + Math.max(13, w / 2) + 3, y: y + 4, class: 'it-st-k' }, String(o.num.get(n))));
       s.append(g);
     }
     return el('div', { class: 'it-tw it-scroll' }, s);

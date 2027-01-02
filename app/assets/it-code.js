@@ -14,6 +14,14 @@
   // example of the tool, had "no code" for its space)
   const seen = (c) => (c === ' ' ? '␣' : c === '\n' ? '↵' : c);
   // "A 0.5, B 0.25, C 0.25" or "A:5 B:3" or lines "A 0.5"; plain text (when no number is in it) is counted letter by letter
+  // ((2.6.0, SCREENS 26) a sentence typed where symbols and their numbers go: the error did not say that "Count a text" beside it takes it)
+  function weightsOf(v) {
+    try { return weights(v.p, v.src); } catch (e) {
+      const L = String(v.p).split(/\n|;/).filter((x) => x.trim());
+      if (e.user && v.src !== 'text' && L.filter((x) => /\S\s*[:=\s]\s*\d[\d.,/]*%?\s*$/.test(x)).length * 2 < L.length) e.fix = { text: T('t.count-it-as-a-text.ab6ef5', 'Count it as a text', '文章として数える'), set: { src: 'text' } };
+      throw e;
+    }
+  }
   function weights(t, mode) {
     const s = String(t || '').trim();
     if (!s) return null;
@@ -209,7 +217,7 @@
       hint: T('t.the-information-of-a-symbol.838bb6', 'The information of a symbol of probability p: I = log₂(1/p) bits (an unlikely symbol tells more). The entropy H = Σ p·log₂(1/p) is the average: no code can be shorter on average. Counts are turned into probabilities.', '確率 p の記号の情報量は I = log₂(1/p) ビット（起こりにくいほど大きい）。エントロピー H = Σ p・log₂(1/p) はその平均で、平均でこれより短い符号はありません。回数は確率に直します。'),
       input: (v) => H.oneLine(v.p),
       compute: async (v, ctx) => {
-        const W = weights(v.p, v.src);
+        const W = weightsOf(v);
         if (!W) return null;
         const n = W.list.length, h = entropy(W);
         // the engine: H exactly as far as it goes
@@ -235,7 +243,7 @@
         '一番小さい 2 つをつなぐことを繰り返し（小さい方が 0、もう一方が 1）、根から記号までのビットが符号になります。よく出る記号ほど短く、どの符号もほかの符号の先頭になりません（接頭符号）。同じ値があると、平均の長さが同じ別の符号になることがあります。'),
       input: (v) => H.oneLine(v.p),
       compute: async (v) => {
-        const W = weights(v.p, v.src);
+        const W = weightsOf(v);
         if (!W) return null;
         const h = huffman(W);
         const L = W.list.reduce((a, x) => a + (x.w / W.total) * (h.codes[x.k] ? h.codes[x.k].length : 0), 0), Hn = entropy(W);
