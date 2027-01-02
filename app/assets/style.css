@@ -792,7 +792,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .setting:has(> select) { flex-wrap: wrap; }
 .setting:has(> select) > .lbl { flex: 1 1 46%; }
 .setting .lbl .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.setting select, .setting input[type=number] {
+.setting select, .setting input[data-bk] {
   border: 1px solid var(--line);
   background: var(--surface-2);
   border-radius: 8px;
@@ -1050,7 +1050,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .digits-changed { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 9px; color: var(--accent); font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
 /* the precision with "Back to the default (10)" by it (under the field, so that the label keeps its width), while it is not 10 */
 .setting .precision-box { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: 0 0 auto; width: 10em; max-width: 48%; }
-.setting .precision-box input[type=number] { max-width: none; width: 100%; box-sizing: border-box; }
+.setting .precision-box input[data-bk] { max-width: none; width: 100%; box-sizing: border-box; }
 .setting .precision-back { min-height: 40px; padding: 4px 8px; font-size: 13px; line-height: 1.25; white-space: normal; }
 .setting .precision-back[hidden] { display: none; }
 .sheet button.danger { color: var(--danger); }

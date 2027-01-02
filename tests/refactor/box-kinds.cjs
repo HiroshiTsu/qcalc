@@ -10,13 +10,13 @@ let bad = 0; const check = (id, name, ok, d) => { if (!ok) bad++; console.log((o
 const window = {}; new Function('window', fs.readFileSync(path.join(A, 'qc-kinds.js'), 'utf8'))(window);
 const K = window.QC.kinds, files = fs.readdirSync(P).filter((f) => f.endsWith('.js')).map((f) => path.join(P, f)).concat(fs.readdirSync(A).filter((f) => f.endsWith('.js') && !/^(?:app(?:-\d)?|qalc-.*|i18n-.*|qc-kinds|qc-keys|licenses)\.js$/.test(f)).map((f) => path.join(A, f)));
 const used = new Map(), lost = [];
-for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { for (const m of line.matchAll(/(?:\bkeys: |\bbk: |'data-bk': |dataset\.bk = (?:f\.bk \|\| )?)'([a-z0-9]+)'/g)) { used.set(m[1], (used.get(m[1]) || 0) + 1); if (!K.is(m[1])) lost.push(path.basename(f) + ':' + (i + 1) + ' ' + m[1]); } });
+for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { for (const m of (/^\s*\/\* kinds \*\//.test(line) ? line.replace(/[?:] '/g, " bk: '") : line).matchAll(/(?:\bkeys: |\bbk: |'data-bk': |dataset\.bk = (?:f\.bk \|\| )?)'([a-z0-9]+)'/g)) { used.set(m[1], (used.get(m[1]) || 0) + 1); if (!K.is(m[1])) lost.push(path.basename(f) + ':' + (i + 1) + ' ' + m[1]); } });
 const idle = Object.keys(K.KINDS).filter((k) => !used.has(k));
 check('BT01', 'the kinds named are in the table, and those of the table are used', !lost.length && !idle.length && used.size > 2, { lost, idle, used: Object.fromEntries(used) });
 const wrong = [], F = [['.', ','], [',', '.'], [',', '\u202f']];
 for (const name of Object.keys(K.KINDS)) for (const lang of ['ja', 'en', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']) for (const [dec, group] of F) for (const tag of ['INPUT', 'TEXTAREA']) {
   const k = K.of({ dataset: { bk: name }, tagName: tag }, { lang, ja: lang === 'ja', cur: lang === 'ja' ? 'JPY' : 'EUR', dec, group }), all = k.signs.concat(k.low);
-  if (new Set(all).size !== all.length || (k.low.length !== 2 && all.length > 1) || all.some((t) => /^\d$/.test(t)) || !/^(?:decimal|numeric|email|url|text)$/.test(K.KINDS[name].im)) wrong.push([name, lang, tag, all]);
+  if (new Set(all).size !== all.length || (k.low.length !== 2 && all.length > 1 && !K.KINDS[name].calc && !K.KINDS[name].whole) || all.some((t) => /^\d$/.test(t)) || !/^(?:decimal|numeric|email|url|text)$/.test(K.KINDS[name].im)) wrong.push([name, lang, tag, all]);
 }
 check('BT02', 'each kind, in 10 languages', !wrong.length, wrong.length ? wrong.slice(0, 5) : undefined);
 const box = { dataset: { bk: 'money' } }, de = { dec: ',', group: '.' };

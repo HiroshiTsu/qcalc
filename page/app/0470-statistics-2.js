@@ -403,7 +403,7 @@
       const more = el('details', { class: 'sec-more stat-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }));
       const moreOut = el('div', { class: 'geo-out tool-out' });
       more.append(moreOut);
-      const pxIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.px, placeholder: tr('t.e-g-185.f1df53', 'e.g. 185', '例：185'), 'aria-label': tr('t.x-for-the-predicted-value.5f2ad6', 'x for the predicted value', '予測する x') });
+      const pxIn = el('input', { 'data-bk': 'value', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.px, placeholder: tr('t.e-g-185.f1df53', 'e.g. 185', '例：185'), 'aria-label': tr('t.x-for-the-predicted-value.5f2ad6', 'x for the predicted value', '予測する x') });
       const pxRow = el('label', { class: 'geo-size stat-px' }, el('span', { class: 'geo-lbl', text: tr('t.predict-at-x.d82675', 'Predict at x =', '予測：x =') }), pxIn);
       const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
@@ -425,7 +425,7 @@
       // one column: the histogram or the box plot
       const cHist = tapButton({ text: tr('t.histogram.f16459', 'Histogram', 'ヒストグラム') }, () => { D.chart = 'hist'; save(); run(); });
       const cBox = tapButton({ text: tr('t.box-plot.cf1e2c', 'Box plot', '箱ひげ図') }, () => { D.chart = 'box'; save(); run(); });
-      const bwIn = el('input', { inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', class: 'stat-bw', 'aria-label': tr('t.width-of-the-bins.a33655', 'Width of the bins', '階級の幅') });
+      const bwIn = el('input', { 'data-bk': 'pos', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', class: 'stat-bw', 'aria-label': tr('t.width-of-the-bins.a33655', 'Width of the bins', '階級の幅') });
       const bwMinus = tapButton({ class: 'btn stat-bw-btn', text: '−', 'aria-label': tr('t.narrower-bins.8fd681', 'Narrower bins', '階級の幅を狭く') }, () => stepBins(-1));
       const bwPlus = tapButton({ class: 'btn stat-bw-btn', text: '+', 'aria-label': tr('t.wider-bins.41282f', 'Wider bins', '階級の幅を広く') }, () => stepBins(1));
       const bwAuto = tapButton({ class: 'btn stat-bw-btn', text: tr('t.auto.c614ba', 'Auto', '自動') }, () => { D.bw = ''; save(); run(); });
@@ -439,7 +439,7 @@
       const stepBins = (dir) => { const w = binStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
-        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
+        const inp = el('input', { 'data-bk': 'cell', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', async (e) => { // await-ok(2): the table the user pasted, after the sheet
@@ -874,7 +874,7 @@
       // the quantile for a cumulative probability, the mean and the standard deviation
       const distSeg = el('div', { class: 'seg mini stat-dists', role: 'group', 'aria-label': tr('t.distribution.1d3c45', 'Distribution', '分布') });
       const distPars = el('div', { class: 'stat-dpars' });
-      const inBox = (ph, label) => el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label });
+      const inBox = (ph, label) => el('input', { 'data-bk': 'value', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label });
       const aIn = inBox('−∞', tr('t.from-a-empty-no-limit.389dd0', 'From a (empty: no limit)', '下限 a（空：なし）')), bIn = inBox('∞', tr('t.to-b-empty-no-limit.a2bf04', 'To b (empty: no limit)', '上限 b（空：なし）')), qIn = inBox('0.95', tr('t.cumulative-probability-for.e0e010', 'Cumulative probability for the quantile', '分位点の累積確率'));
       const rangeRow = el('div', { class: 'geo-size stat-range' }, el('span', { class: 'geo-lbl', text: tr('t.range-a-x-b.f1346a', 'Range a ≤ X ≤ b', '範囲 a ≤ X ≤ b') }), aIn, el('span', { class: 'stat-tilde', text: '〜' }), bIn);
       const qRow = el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.quantile-p-x-x.d3190d', 'Quantile: P(X ≤ x) =', '分位点：P(X ≤ x) =') }), qIn);
@@ -1232,8 +1232,8 @@
       // ((2.2.1, stage 3, K4) another number format: the value written in it, and converted again
       store.onFormat('qalc.conv', () => (C.from === 'b' ? { va: vA.value, vb: vB.value } : { va: vA.value }), (v) => { const b = C.from === 'b'; vA.value = v.va; if (b) vB.value = v.vb; (b ? vB : vA).dispatchEvent(new Event('input', { bubbles: true })); });
       const mode = pane ? 'none' : 'decimal';
-      const vA = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
-      const vB = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
+      const vA = el('input', { 'data-bk': 'conv', type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
+      const vB = el('input', { 'data-bk': 'conv', type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
       // ((2.3.1, D-180) a button in the place of each of the phone's lists: it opens the screen where a unit is found by its name or sign, and a currency by its country (pickUnit). The list
       // stays behind it, and holds what is chosen as before
