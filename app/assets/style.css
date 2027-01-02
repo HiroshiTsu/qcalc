@@ -606,6 +606,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 /* ((D-269, D-274) the keys of a kind of box (qc-kinds.js, bkPage of qc-keys.js): the digits with ⌫ ◀ ▶ and "Next" in one block at the bottom right, the signs at its left and over it, or, for a number,
    in the row of ⌨; 49 px from key to key, all of it to touch) */
 .fieldpad.fp-bk .grid { display: grid; gap: 5px; grid-template-rows: none; grid-auto-rows: 44px; padding: 3px 0; margin: -3px 0; max-height: none; overflow: visible; }
+.fieldpad.fp-bk .pages-row { min-height: 44px; } /* (a box without signs of its own, a number of people: ⌨ and "Hide" were 22 px high, 28 to touch; KH03) */
 .fieldpad.fp-bk .bk-r { display: grid; gap: 5px; grid-auto-rows: 44px; grid-template-columns: repeat(4, minmax(0, 1fr)); min-width: 0; }
 .fieldpad.fp-bk .grid.bk-num .bk-r { grid-auto-rows: 48px; }
 .fieldpad.fp-bk .grid.bk-num { grid-auto-rows: minmax(44px, auto); }
