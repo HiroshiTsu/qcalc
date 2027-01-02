@@ -68,18 +68,10 @@
 
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
-  let cancelTimer = null;
-  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
-  previewEl.addEventListener('click', () => {
-    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
-    if (!committing || !N || !N.cancel) return;
-    stopping = true; QC.turn.drop();
-    previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
-    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
-    stop();
-    clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
-  });
+  const STOP = QC.stop = QC.stops(Bridge, { now: () => clock.now(), busy: () => committing, stopping: () => stopping, tool: () => tgt() !== exprEl,
+    mark() { stopping = true; QC.turn.drop(); previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…'); },
+    say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
+  previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });
 
   // ===================================================== calculus forms
   // Derivatives, integrals, limits, sums, products, differential equations and substituting a value

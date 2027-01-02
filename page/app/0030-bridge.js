@@ -75,9 +75,49 @@
     let apart = false;
     const first = Bridge.send, unitNames = new Set(), OWN = QalcCore.vars.ownTyped; // cache-ok: state (the names the engine has under another one, as it told last)
     const back = (x) => (typeof x === 'string' ? OWN(x) : Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, back(v)])) : x);
+    // ((2.6.0, feature/ac-stop-260) the names made with := as the engine has them, for an engine that starts again (engine-bridge.js, lost): the variables with their values, from its
+    // last list of them, and each function with the line that it was given. They are in no file: after a stop, or a calculation past its time, f(3) + a was "not a valid variable"
+    const NM = {
+      vars: new Map(), funcs: new Map(), opts: undefined, // cache-ok: state (the names that the engine has)
+      keep() { try { sessionStorage.setItem('qalc.made', JSON.stringify(Array.from(NM.funcs))); } catch (e) { /* (then only until the page is loaded again) */ } }, // storage-ok: as long as the engine's session, as tempFuncs (0100)
+      seen(cmd, p, r) {
+        const makes = cmd === 'calc' && !!p && p.preview === false && !p.own;
+        if (makes && p.opts) NM.opts = p.opts;
+        if (!makes && !/^(?:user_defs|delete_def|define_func)$/.test(cmd)) return r;
+        return Promise.resolve(r).then((a) => {
+          if (!a || !a.ok) return a;
+          if (cmd === 'user_defs') { NM.vars.clear(); for (const v of a.variables || []) if (v.temporary) NM.vars.set(v.name, v.value); } // await-ok: the engine answers in order
+          else if (!makes) { if (p.kind === 'variable') NM.vars.delete(p.name); else if (NM.funcs.delete(p.name)) NM.keep(); } // await-ok: the engine answers in order
+          else if (/^save\(/.test(String(a.parsed)) && !a.restart) {
+            const f = /["']([^"'()\s]+)\([^"']*["'][^"']*\)$/.exec(a.parsed) || /^\s*([^\s():=]+)\s*\([^()]*\)\s*:?=/.exec(p.expr);
+            if (f) { NM.funcs.delete(f[1]); NM.funcs.set(f[1], { expr: p.expr, opts: p.opts }); NM.keep(); } // await-ok: the engine answers in order
+          }
+          return a;
+        });
+      },
+      once: function engineCommit(q) { return first('calc', Object.assign({ timeout: 3000, preview: false, store: false, own: true }, q)); },
+      // (one after the other; a name that the engine ends on again is left out, and the others are given once more)
+      give() {
+        if (!NM.vars.size && !NM.funcs.size) return null;
+        const list = Array.from(NM.vars, ([name, v]) => [name, { expr: name + ' := (' + v + ')', opts: NM.opts }]).concat(Array.from(NM.funcs));
+        return async (again) => {
+          const no = new Set();
+          for (let i = 0, rounds = 0; i < list.length; i++) {
+            if (no.has(list[i][0])) continue;
+            const a = await NM.once(list[i][1]);
+            const bad = !a || !a.ok || a.restart || (a.messages || []).some((m) => m.type === 'error');
+            if (bad && !(a && a.code === 'cancelled')) no.add(list[i][0]);
+            if (again() && rounds++ < 20) i = -1;
+          }
+          if (no.size) Bridge.namesGone(Array.from(no, OWN));
+        };
+      }
+    };
+    try { for (const [k, v] of JSON.parse(sessionStorage.getItem('qalc.made') || '[]')) NM.funcs.set(k, v); } catch (e) { /* (none) */ }
+    Bridge.setNames(NM.give); Bridge.namesGone = () => { }; // (said by 0380)
     const raw = (cmd, p) => {
       apart = apart || cmd === 'define_var' || Object.keys(p || {}).some((k) => [].concat(p[k]).some((t) => typeof t === 'string' && t.includes('__v')));
-      const r = first(cmd, p);
+      const r = NM.seen(cmd, p, first(cmd, p));
       return !apart || cmd === 'user_defs' ? r : Promise.resolve(r).then((a) => { if (!a || typeof a !== 'object') return a; for (const k of ['result', 'parsed', 'messages', 'error', 'items', 'names']) if (a[k]) a[k] = back(a[k]); return a; });
     };
     // ((2.3.1, D-189) the gate of the exit: what the tree refuses goes to no command of the engine, whoever asks. Until then its text went out as it was typed, and only the check of the line iv

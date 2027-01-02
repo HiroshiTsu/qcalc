@@ -341,6 +341,26 @@
     };
     return T;
   };
+  // ((2.6.0, feature/ac-stop-260) what is being worked out is stopped (engine-bridge.js, stop): by a tap on "Calculating…" (eq), and by AC, which is where the hand is (key). The expression
+  // stays; AC once more empties the field. AC stops = when it is shown as worked out (400 ms, when "Calculating…" comes): before that it empties the field as always, for one who types on
+  // fast, and the line is recorded. Besides =, in the field it is the preview that runs: it ends, with no word, and AC empties the field; in a box of a tool or a graph it is what that works out
+  QC.stops = (bridge, of) => {
+    const LONG = 400; let from = 0, again = null;
+    const S = {
+      begin: () => { from = of.now(); return from; }, done: () => { clearInterval(again); },
+      eq() { of.mark(); bridge.stop(); S.done(); again = setInterval(() => { if (of.busy()) bridge.stop(); else S.done(); }, 400); }, // (= may go on with another step: Giac, more digits)
+      // AC: true when it stopped something and is to do nothing else
+      key() {
+        if (of.busy()) { if (of.stopping()) return true; if (of.now() - from < LONG) return false; S.eq(); return true; }
+        const w = bridge.work(), tool = of.tool();
+        if (!w || w.ms < LONG) return false;
+        bridge.stop(tool); if (tool) of.say();
+        return tool;
+      }
+    };
+    for (const e of ['pointerdown', 'keydown', 'input', 'click']) window.addEventListener(e, () => bridge.touched(), true);
+    return S;
+  };
   // ((2.3.1, T-24) while the names of the user are being made, taken away or listed (user_defs, delete_def, define_…, and an Undo): = , M+ and the preview wait. An expression was written
   // with the names of before: a := √2 with 200,000 digits, whose ans the engine writes out before it lists the names, then a^2 at once was 10,000 m⁴ (the are), without a word; right
   // after the start too. Let go a moment after the answer, when whoever asked has read it, or has asked on

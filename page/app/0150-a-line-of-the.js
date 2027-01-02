@@ -467,7 +467,7 @@
     const j = late.job;
     if (!j) return;
     late.job = null; j.stop = true;
-    if (Bridge.giacBusy()) Bridge.giacCancel();
+    Bridge.stopGiac();
   },
   // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
   async soon(work, expr, opts, stopped) {
@@ -883,7 +883,7 @@
         // gone (a line deleted meanwhile shows its Undo for its whole time): until then that toast took Stop away for good. ((HV-5)) Stop
         // also stops the engine on the line it is working out, as the stop of = does (the engine is started again): until then that line
         // was waited for, up to the time limit; it keeps its answer with the note, as the lines not reached
-        const stopNow = () => { stop = true; const N = window.QalcNative || window.QalcDev; if (N && N.cancel) N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+        const stopNow = () => { stop = true; Bridge.stop(); };
         const workingText = tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…');
         const working = () => toast(workingText, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stopNow]);
         if (depLines.length > 1) { working(); loopToast = true; }

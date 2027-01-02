@@ -3653,6 +3653,7 @@
     "t.the-calculation-took-too.1405b8": "Il calcolo ha richiesto troppo tempo ed è stato fermato",
     "t.the-calculation-took-too.f10935": "Il calcolo ha richiesto troppo tempo: è stata calcolata solo una parte del grafico",
     "t.the-calculation-was-stopped.56d42a": "Il calcolo è stato fermato",
+    "t.no-longer-defined-work-out.5e9278": "Non più definito: {0}. Calcola di nuovo la riga che lo definisce",
     "t.the-calculus-keys-d-dx-lim.427072": "I tasti di analisi (d/dx, ∫, lim, Σ …) aprono un modulo con caselle dove la matematica è scritta: gli estremi sopra e sotto ∫, la variabile sotto lim. Tocca una casella (o «Casella successiva ▶») e scrivi con i tasti; il risultato appare subito. «Inserisci» mette l’espressione nel campo di inserimento.",
     "t.the-date-100-days-from-today.6548de": "La data tra 100 giorni da oggi",
     "t.the-definition-of-was-taken.6f83a1": "La definizione di {0} è stata ritirata",

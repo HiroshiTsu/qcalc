@@ -3648,6 +3648,7 @@
     "t.the-calculation-took-too.1405b8": "Perhitungan terlalu lama dan dihentikan",
     "t.the-calculation-took-too.f10935": "Perhitungan terlalu lama: hanya sebagian grafik yang dihitung",
     "t.the-calculation-was-stopped.56d42a": "Perhitungan dihentikan",
+    "t.no-longer-defined-work-out.5e9278": "Tidak terdefinisi lagi: {0}. Hitung lagi baris yang mendefinisikannya",
     "t.the-calculus-keys-d-dx-lim.427072": "Tombol kalkulus (d/dx, ∫, lim, Σ …) membuka formulir dengan kotak tempat matematika ditulis: batas di atas dan di bawah ∫, variabel di bawah lim. Ketuk kotak (atau “Kotak berikutnya ▶”) dan ketik dengan tombol; hasilnya langsung muncul. “Sisipkan” memasukkan ekspresi ke kolom input.",
     "t.the-date-100-days-from-today.6548de": "Tanggal 100 hari dari hari ini",
     "t.the-definition-of-was-taken.6f83a1": "Definisi {0} dibatalkan",

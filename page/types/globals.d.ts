@@ -72,6 +72,7 @@ declare const QC: {
     decText(a: QcDec): string;
   };
   inTurn(say: (text: string) => void): Turn; turn: Turn; // ((2.3.0, NG-659) one step at a time, the rest in its order
+  stops(bridge: any, of: { now(): number; busy(): boolean; stopping(): boolean; tool(): boolean; mark(): void; say(): void }): Stops; stop: Stops; // ((2.6.0, feature/ac-stop-260) what is being worked out is stopped
   names: Readonly<{ hold<T>(p: T): T; now(): boolean; done(): Promise<void> }>; // ((2.3.1, T-24) while the names of the user are being made or listed
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
@@ -98,6 +99,7 @@ declare const MathLive: any;
 declare const occtimportjs: any;
 declare const Filament: any;
 interface Window { [name: string]: any }
+interface Stops { begin(): number; done(): void; eq(): void; key(): boolean }
 // (2.3.0, NG-659, NG-376) the steps that wait for the engine, one at a time (QC.inTurn, qc-num.js)
 interface Turn {
   field: { is(): boolean; go(f: () => void): void } | null; type: ((k: string) => void) | null; aside: boolean;

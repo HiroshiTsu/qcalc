@@ -605,9 +605,49 @@
     let apart = false;
     const first = Bridge.send, unitNames = new Set(), OWN = QalcCore.vars.ownTyped; // cache-ok: state (the names the engine has under another one, as it told last)
     const back = (x) => (typeof x === 'string' ? OWN(x) : Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, back(v)])) : x);
+    // ((2.6.0, feature/ac-stop-260) the names made with := as the engine has them, for an engine that starts again (engine-bridge.js, lost): the variables with their values, from its
+    // last list of them, and each function with the line that it was given. They are in no file: after a stop, or a calculation past its time, f(3) + a was "not a valid variable"
+    const NM = {
+      vars: new Map(), funcs: new Map(), opts: undefined, // cache-ok: state (the names that the engine has)
+      keep() { try { sessionStorage.setItem('qalc.made', JSON.stringify(Array.from(NM.funcs))); } catch (e) { /* (then only until the page is loaded again) */ } }, // storage-ok: as long as the engine's session, as tempFuncs (0100)
+      seen(cmd, p, r) {
+        const makes = cmd === 'calc' && !!p && p.preview === false && !p.own;
+        if (makes && p.opts) NM.opts = p.opts;
+        if (!makes && !/^(?:user_defs|delete_def|define_func)$/.test(cmd)) return r;
+        return Promise.resolve(r).then((a) => {
+          if (!a || !a.ok) return a;
+          if (cmd === 'user_defs') { NM.vars.clear(); for (const v of a.variables || []) if (v.temporary) NM.vars.set(v.name, v.value); } // await-ok: the engine answers in order
+          else if (!makes) { if (p.kind === 'variable') NM.vars.delete(p.name); else if (NM.funcs.delete(p.name)) NM.keep(); } // await-ok: the engine answers in order
+          else if (/^save\(/.test(String(a.parsed)) && !a.restart) {
+            const f = /["']([^"'()\s]+)\([^"']*["'][^"']*\)$/.exec(a.parsed) || /^\s*([^\s():=]+)\s*\([^()]*\)\s*:?=/.exec(p.expr);
+            if (f) { NM.funcs.delete(f[1]); NM.funcs.set(f[1], { expr: p.expr, opts: p.opts }); NM.keep(); } // await-ok: the engine answers in order
+          }
+          return a;
+        });
+      },
+      once: function engineCommit(q) { return first('calc', Object.assign({ timeout: 3000, preview: false, store: false, own: true }, q)); },
+      // (one after the other; a name that the engine ends on again is left out, and the others are given once more)
+      give() {
+        if (!NM.vars.size && !NM.funcs.size) return null;
+        const list = Array.from(NM.vars, ([name, v]) => [name, { expr: name + ' := (' + v + ')', opts: NM.opts }]).concat(Array.from(NM.funcs));
+        return async (again) => {
+          const no = new Set();
+          for (let i = 0, rounds = 0; i < list.length; i++) {
+            if (no.has(list[i][0])) continue;
+            const a = await NM.once(list[i][1]);
+            const bad = !a || !a.ok || a.restart || (a.messages || []).some((m) => m.type === 'error');
+            if (bad && !(a && a.code === 'cancelled')) no.add(list[i][0]);
+            if (again() && rounds++ < 20) i = -1;
+          }
+          if (no.size) Bridge.namesGone(Array.from(no, OWN));
+        };
+      }
+    };
+    try { for (const [k, v] of JSON.parse(sessionStorage.getItem('qalc.made') || '[]')) NM.funcs.set(k, v); } catch (e) { /* (none) */ }
+    Bridge.setNames(NM.give); Bridge.namesGone = () => { }; // (said by 0380)
     const raw = (cmd, p) => {
       apart = apart || cmd === 'define_var' || Object.keys(p || {}).some((k) => [].concat(p[k]).some((t) => typeof t === 'string' && t.includes('__v')));
-      const r = first(cmd, p);
+      const r = NM.seen(cmd, p, first(cmd, p));
       return !apart || cmd === 'user_defs' ? r : Promise.resolve(r).then((a) => { if (!a || typeof a !== 'object') return a; for (const k of ['result', 'parsed', 'messages', 'error', 'items', 'names']) if (a[k]) a[k] = back(a[k]); return a; });
     };
     // ((2.3.1, D-189) the gate of the exit: what the tree refuses goes to no command of the engine, whoever asks. Until then its text went out as it was typed, and only the check of the line iv
@@ -2236,6 +2276,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
+      if (o.act === 'clear' && QC.stop.key()) { vibrate(); return; } // ((2.6.0) what is being worked out is stopped)
       if ((o.act !== 'clear' || keyTurn.asked() || keyTurn.shut()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
@@ -3202,7 +3243,7 @@
     const inField = e.target === exprEl || e.target === document.body || !e.target.closest || !e.target.closest('input, textarea, select, [contenteditable]');
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (window.qalcBack && window.qalcBack()) return;
+      if (QC.stop.key() || (window.qalcBack && window.qalcBack())) return;
       if (exprEl.value) action('clear');
       return;
     }
@@ -5901,7 +5942,7 @@
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
       committing = false; stopping = false; // await-ok: the busy state of this = let go after its exception
-      clearInterval(busyTimer); clearInterval(cancelTimer);
+      clearInterval(busyTimer); QC.stop.done();
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
@@ -5973,7 +6014,7 @@
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); }, 400);
     else previewEl.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
-    const limit = timeLimit(), started = clock.now();
+    const limit = timeLimit(), started = QC.stop.begin();
     busyTimer = setInterval(() => {
       if (!committing || stopping) return;
       const s = Math.floor((clock.now() - started) / 1000);
@@ -6075,7 +6116,7 @@
       r = { ok: false, code: 'cancelled' };
     }
     if (editing) {
-      committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
+      committing = false; clearInterval(busyTimer); QC.stop.done();
       await heldHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE); if (fn && fn.constant && !fn.known && raw !== asTyped && !histEdit && editing.expr === expr) asRead.said(fn);
       return;
@@ -6083,7 +6124,7 @@
     if (came(r)) await withNotes(r, again, casOpts || undefined, raw || true); // (raw: ans is put in in again, and 5 ans is told as it was typed)
     committing = false;
     clearInterval(busyTimer);
-    clearInterval(cancelTimer);
+    QC.stop.done();
     // (feature/ratings, In-App Review: no error just before)
     const hadCalcErr = REVIEW.calcErr; // ((1.19.0) the card of the themes: not just after an error)
     const got = kindOf(r);
@@ -6592,18 +6633,10 @@
 
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
-  let cancelTimer = null;
-  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
-  previewEl.addEventListener('click', () => {
-    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
-    if (!committing || !N || !N.cancel) return;
-    stopping = true; QC.turn.drop();
-    previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
-    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
-    stop();
-    clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
-  });
+  const STOP = QC.stop = QC.stops(Bridge, { now: () => clock.now(), busy: () => committing, stopping: () => stopping, tool: () => tgt() !== exprEl,
+    mark() { stopping = true; QC.turn.drop(); previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…'); },
+    say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
+  previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });
 
   // ===================================================== calculus forms
   // Derivatives, integrals, limits, sums, products, differential equations and substituting a value
@@ -12129,7 +12162,7 @@
     const j = late.job;
     if (!j) return;
     late.job = null; j.stop = true;
-    if (Bridge.giacBusy()) Bridge.giacCancel();
+    Bridge.stopGiac();
   },
   // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
   async soon(work, expr, opts, stopped) {
@@ -12545,7 +12578,7 @@
         // gone (a line deleted meanwhile shows its Undo for its whole time): until then that toast took Stop away for good. ((HV-5)) Stop
         // also stops the engine on the line it is working out, as the stop of = does (the engine is started again): until then that line
         // was waited for, up to the time limit; it keeps its answer with the note, as the lines not reached
-        const stopNow = () => { stop = true; const N = window.QalcNative || window.QalcDev; if (N && N.cancel) N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+        const stopNow = () => { stop = true; Bridge.stop(); };
         const workingText = tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…');
         const working = () => toast(workingText, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stopNow]);
         if (depLines.length > 1) { working(); loopToast = true; }
@@ -28334,6 +28367,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
     if (e) toast(e, 4000);
   }
+  // ((2.6.0) names that could not be given back to an engine that started again: said, and out of the lists of the page
+  Bridge.namesGone = (names) => {
+    toast(trf('t.no-longer-defined-work-out.5e9278', 'No longer defined: {0}. Work out the line that made it again', '{0} の定義が消えました。定義した行をもう一度計算してください', names.slice(0, 5).join(', ')), 6000);
+    Bridge.fresh.defsChanged(); setTimeout(refreshDefined, 0);
+  };
   // ((2.3.1, LB-3) which line of the history gave the engine the definition that it has of a name: { h, expr, fn, now }. now: the definition as the engine has it, read with the next
   // list of the names: another one since (typed, changed in Lists, gone with the engine), and it is no more the one of that line
   const lineDefs = definedVars.lines = {

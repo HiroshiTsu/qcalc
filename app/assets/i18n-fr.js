@@ -3657,6 +3657,7 @@
     "t.the-calculation-took-too.1405b8": "Le calcul a pris trop de temps et a été arrêté",
     "t.the-calculation-took-too.f10935": "Le calcul a pris trop de temps : seule une partie du graphique a été calculée",
     "t.the-calculation-was-stopped.56d42a": "Le calcul a été arrêté",
+    "t.no-longer-defined-work-out.5e9278": "N’est plus défini : {0}. Calculez de nouveau la ligne qui le définit",
     "t.the-calculus-keys-d-dx-lim.427072": "Les touches d’analyse (d/dx, ∫, lim, Σ…) ouvrent un formulaire dont les cases sont placées comme on écrit les mathématiques : les bornes au-dessus et au-dessous de ∫, la variable sous lim. Touchez une case (ou « Case suivante ▶ ») et saisissez avec les touches ; le résultat s’affiche aussitôt. « Insérer » met l’expression dans le champ de saisie.",
     "t.the-date-100-days-from-today.6548de": "La date dans 100 jours",
     "t.the-definition-of-was-taken.6f83a1": "La définition de {0} a été annulée",

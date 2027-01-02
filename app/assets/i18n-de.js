@@ -3657,6 +3657,7 @@
     "t.the-calculation-took-too.1405b8": "Die Rechnung dauerte zu lange und wurde abgebrochen",
     "t.the-calculation-took-too.f10935": "Die Rechnung dauerte zu lange: Nur ein Teil des Graphen wurde berechnet",
     "t.the-calculation-was-stopped.56d42a": "Die Rechnung wurde abgebrochen",
+    "t.no-longer-defined-work-out.5e9278": "Nicht mehr definiert: {0}. Berechne die Zeile, in der es definiert wurde, noch einmal",
     "t.the-calculus-keys-d-dx-lim.427072": "Die Analysis-Tasten (d/dx, ∫, lim, Σ …) öffnen ein Formular mit Feldern dort, wo die Mathematik geschrieben wird: die Grenzen über und unter ∫, die Variable unter lim. Tippe auf ein Feld (oder „Nächstes Feld ▶“) und tippe mit den Tasten; das Ergebnis erscheint sofort. „Einfügen“ setzt den Ausdruck ins Eingabefeld.",
     "t.the-date-100-days-from-today.6548de": "Das Datum in 100 Tagen",
     "t.the-definition-of-was-taken.6f83a1": "Die Definition von {0} wurde zurückgenommen",
