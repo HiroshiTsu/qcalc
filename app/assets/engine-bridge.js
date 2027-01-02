@@ -16,7 +16,8 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   // ((2.6.0, feature/ac-stop-260) the one place that stops what the engines are working out, for AC, a tap on "Calculating…" and the Stop of the lines worked out again. The
   // engine has no way to leave a calculation: the app ends its process (QalcNative.cancel), and a new one starts at the next request. So three things are kept here:
-  // 1. which request the engine is at: it takes them one after the other, so the oldest one that it was given (at). since: from when on
+  // 1. which request the engine is at: it takes them one after the other, so the oldest one that it was given (at). since: from when on, over all
+  //    that follow one another (a table of values sends one for each row)
   // 2. what a stop ends: the calculations and the graphs (SLOW) that it was given or that wait here. One that only asks (a tool, the preview) is answered at once as stopped,
   //    and the engine's own reply, if it comes, goes to nobody; one of = (preview false) gets the engine's reply: when it had just finished, the line is recorded as worked out.
   //    Anything else that the end of the process hits by chance (the definitions asked for, a calculation begun after the stop) is sent again
@@ -24,12 +25,17 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   //    else goes out, and what the new engine was given before them is asked again. Until 2.6.0 they were gone after a stop (or a calculation past its time), and f(3) was an error
   const SLOW = /^(?:calc|plot|plot3d)$/, native = () => window.QalcNative || window.QalcDev, STOPPED = { ok: false, code: 'cancelled', error: 'The calculation was stopped' };
   const now = () => (window.performance && window.performance.now ? window.performance.now() : 0);
-  let since = 0, struck = -Infinity, strikes = null, names = null, giving = null, calm = false;
+  let since = 0, free = 0, ran = false, struck = -Infinity, strikes = null, names = null, giving = null, calm = false, hushed = 0;
   const waiting = [];
+  // (long: told once a second while a calculation goes on, how long the engine has been at it, and null when it is over)
+  let long = null, beats = null, told = false;
+  const beat = () => { beats = pending.size ? setTimeout(beat, 1000) : null; const w = work(); if (w && w.ms >= 900) { told = true; long(w); } };
+  const over = () => { if (told && !work()) setTimeout(() => { if (told && !work()) { told = false; long(null); } }, 150); };
   const at = () => { for (const q of pending.values()) if (q.posted) return q; return null; };
   function post(q) {
-    if (!at()) since = now();
+    if (!at() && !(ran && now() - free < 100)) since = now();
     q.posted = true;
+    if (long && q.slow && !beats) beats = setTimeout(beat, 1000);
     if (window.QalcNative) window.QalcNative.send(q.line);
     else if (window.QalcDev) window.QalcDev.send(q.line);
     else setTimeout(() => receive({ id: q.id, ok: false, error: tr('t.cannot-connect-to-the.676f0d', 'Cannot connect to the calculation engine', '計算エンジンに接続できません') }), 0);
@@ -45,7 +51,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   function request(ms, dispatch) {
     return new Promise((resolve) => {
-      const id = seq++, q = { id, resolve, timer: null, posted: false, line: '', slow: false, asks: false, cut: false, early: false, again: 0, own: false };
+      const id = seq++, q = { id, resolve, timer: null, posted: false, line: '', slow: false, asks: false, cut: false, early: false, hit: false, again: 0, own: false };
       // Last resort if neither the app nor the engine responds.
       q.timer = setTimeout(() => done({ id, ok: false, code: 'timeout', error: tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
       pending.set(id, q);
@@ -64,12 +70,12 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     clearTimeout(strikes); strikes = null;
     const q = at(), n = native();
     if (!q || !q.cut || !n || !n.cancel) return;
-    struck = now(); n.cancel();
+    struck = now(); q.hit = true; n.cancel();
     strikes = setTimeout(strike, 300);
   }
   // quiet: the calculations that only ask are answered as stopped from now on too, until the user does something (touched): a tool that works out one value after the other ends
   function stop(quiet) {
-    if (quiet) calm = true;
+    if (quiet) { calm = true; hushed = now(); }
     for (const q of Array.from(pending.values())) {
       if (!q.slow || q.cut || q.own) continue;
       q.cut = true;
@@ -80,13 +86,14 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     }
     strike();
     stopGiac();
+    over();
   }
   function stopGiac() {
     if (!giacBusy()) return;
     for (const [id, p] of Array.from(gpending)) { gpending.delete(id); clearTimeout(p.timer); p.resolve(Object.assign({ id }, STOPPED)); }
     giacCancel();
   }
-  const touched = () => { calm = false; };
+  const touched = (e) => { if (!(e === 'click' && now() - hushed < 700)) calm = false; }; // (the click that comes after the touch on AC is that touch)
   // the calculation that the engines are at: { cmd, asks, ms } (asks: a tool, a graph or the preview, not =), or null
   function work() {
     const q = at();
@@ -140,11 +147,14 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     const q = r && pending.get(r.id);
     if (!q) return;
     if (!q.line) { done(r); return; }
-    since = now();
-    const ended = !r.refused && (r.restart === true || (r.ok === false && /^(?:cancelled|timeout|crash|engine)$/.test(r.code))), hit = r.code === 'cancelled' && !q.cut && !q.own && struck > now() - 5000 && q.again < 3;
+    // (hit: it was done just before its process was ended, and the new one has no names either)
+    const ended = !r.refused && (q.hit || r.restart === true || (r.ok === false && /^(?:cancelled|timeout|crash|engine)$/.test(r.code))), chance = r.code === 'cancelled' && !q.cut && !q.own && struck > now() - 5000 && q.again < 3;
     // (asked again: see stop and lost. A name taken away is gone: not once more)
-    if (hit || (q.early && !q.cut && !(q.cmd === 'delete_def' && r.ok))) { q.again++; if (ended) lost(); repeat(q); } else { const resolve = release(q.id); if (ended) lost(); resolve(r); }
+    if (chance || (q.early && !q.cut && !(q.cmd === 'delete_def' && r.ok))) { q.again++; if (ended) lost(); repeat(q); } else { const resolve = release(q.id); if (ended) lost(); resolve(r); }
     strike();
+    const next = at(), t = now();
+    if (next && !(q.slow && next.slow)) since = t; else if (!next) { free = t; ran = q.slow; }
+    over();
   }
   function receiveText(t) {
     let r = null;
@@ -202,5 +212,5 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   // ((2.1.0, B-10 M02) whether a request to Giac waits for its answer: the stop of = stops Giac only then (giacCancel ends its process,
   // which is started again at the next request)
   const giacBusy = () => gpending.size > 0;
-  return { MAX_RESULT, send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel, giacBusy, stop, stopGiac, touched, work, setNames: (f) => { names = f; } };
+  return { MAX_RESULT, send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel, giacBusy, stop, stopGiac, touched, work, setNames: (f) => { names = f; }, setLong: (f) => { long = f; } };
 };

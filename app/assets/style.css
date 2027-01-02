@@ -746,6 +746,9 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   user-select: text;
 }
 .form-row input:focus, .form-row textarea:focus, .form-row select:focus { border-color: var(--accent); }
+/* ((2.6.0) "Calculating… 3 s (tap here to stop)" of a tool or a graph: a tap a little above and below it counts, without moving what is under it) */
+[data-stop] { position: relative; cursor: pointer; }
+[data-stop]::after { content: ''; position: absolute; inset: -16px 0 -8px; }
 .form-hint { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
 /* the color of the solid that "Volume and surface" measures, as drawn in the 3D graph (1.8.4) */
 .vol-legend { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); margin: 6px 0 2px; line-height: 1.4; }

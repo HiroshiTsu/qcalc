@@ -115,6 +115,61 @@ test('NC08 a page loaded again does not take the answers of the page before it f
   for (const m of now.sent) if (typeof m.id === 'number') now.B.receive({ id: m.id, ok: true }); else now.B.receiveGiac(JSON.stringify({ id: m.id, ok: true }));
   for (const m of old.sent) if (typeof m.id === 'number') old.B.receive({ id: m.id, ok: true }); else old.B.receiveGiac(JSON.stringify({ id: m.id, ok: true }));
 });
+// (2.6.0, feature/ac-stop-260) engine-bridge.js with an app that takes one request after the other and ends its engine, as Engine.java: cancel ends the one at work
+const phone = () => {
+  const w = { setTimeout, clearTimeout, performance: { now: () => w.t }, t: 1000, sent: [], queue: [], kills: 0 }; w.window = w;
+  vm.runInNewContext(read('app', 'assets', 'engine-bridge.js'), w);
+  w.B = w.QalcEngineBridge((id, en) => en);
+  w.QalcNative = { send: (t) => { const q = JSON.parse(t); w.sent.push(q); w.queue.push(q); }, cancel: () => { w.kills++; w.killed = w.queue[0]; }, giacSend: (t) => w.sent.push(JSON.parse(t)), giacCancel: () => { w.giacKills = (w.giacKills || 0) + 1; } };
+  w.answer = (r) => { const q = w.queue.shift(), dead = w.killed === q; w.killed = null; w.B.receiveText(JSON.stringify(dead ? { id: q.id, ok: false, error: 'The calculation was stopped', code: 'cancelled' } : Object.assign({ id: q.id, ok: true, result: q.expr || q.cmd }, r))); return q; };
+  return w;
+};
+const soon = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r('waits'), 20))]), tick = () => new Promise((r) => setTimeout(r, 5));
+test('NC09 a stop: a tool is answered at once, its late answer goes to nobody, and what waits behind it is not worked out', async () => {
+  const w = phone(), one = w.B.send('calc', { expr: 'slow', preview: true }), two = w.B.send('plot', { exprs: ['x'] }), defs = w.B.send('user_defs');
+  w.t += 600; assert.deepEqual({ cmd: w.B.work().cmd, asks: w.B.work().asks, ms: w.B.work().ms }, { cmd: 'calc', asks: true, ms: 600 });
+  w.B.stop(true);
+  assert.equal((await soon(one)).code, 'cancelled'); assert.equal((await soon(two)).code, 'cancelled'); assert.equal(await soon(defs), 'waits');
+  assert.equal(w.kills, 1); assert.equal(w.B.work(), null);
+  w.answer(); assert.equal(w.kills, 2, 'the next one that was stopped too'); w.answer(); w.answer({ result: 'names' });
+  assert.equal((await soon(defs)).result, 'names', 'what is none of them is answered'); assert.equal(w.kills, 2);
+  const n = w.sent.length; assert.equal((await soon(w.B.send('calc', { expr: 'the next row' }))).code, 'cancelled'); assert.equal(w.sent.length, n, 'a tool that goes on is not worked out');
+  const eq = w.B.send('calc', { expr: '1+1', preview: false, store: true }); w.answer(); assert.equal((await soon(eq)).result, '1+1', '= is');
+  w.B.touched('click'); assert.equal((await soon(w.B.send('calc', { expr: '2' }))).code, 'cancelled', 'the click of the same touch');
+  w.B.touched('pointerdown'); const on = w.B.send('calc', { expr: '3' }); w.answer(); assert.equal((await soon(on)).result, '3');
+});
+test('NC10 a stop of =: the engine says how it ended, and what it hits by chance is asked again', async () => {
+  const w = phone(), eq = w.B.send('calc', { expr: 'slow', preview: false, store: true });
+  w.B.stop(); assert.equal(await soon(eq), 'waits'); w.answer(); assert.equal((await soon(eq)).code, 'cancelled');
+  const done = w.B.send('calc', { expr: '7', preview: false, store: true }); w.B.stop(); w.killed = null; w.answer(); assert.equal((await soon(done)).result, '7', 'just finished: recorded');
+  const defs = w.B.send('user_defs'), next = w.B.send('calc', { expr: '8' }); w.killed = w.queue[0]; w.answer(); assert.equal(await soon(defs), 'waits'); w.answer(); assert.equal((await soon(next)).result, '8');
+  w.answer({ result: 'names' }); assert.equal((await soon(defs)).result, 'names');
+  const g = w.B.giac('eval', { expr: 'x' }); assert.equal(w.B.work().cmd, 'giac'); w.B.stop(); assert.equal((await soon(g)).code, 'cancelled'); assert.equal(w.giacKills, 1);
+});
+test('NC11 the names made with := are given to an engine that starts again, before anything else, and what it was asked before them is asked again', async () => {
+  const w = phone(); let gone = null;
+  w.B.setNames(() => async (again) => { let r; do { r = await w.B.send('calc', { expr: 'a := 7', preview: false, own: true }); } while (again() || !r.ok); gone = 'given'; });
+  for (const how of [{ ok: false, code: 'crash' }, { ok: true, restart: true }, { ok: false, code: 'timeout' }, 'stop']) {
+    gone = null; w.sent.length = 0;
+    const slow = w.B.send('calc', { expr: 'slow' }), behind = w.B.send('calc', { expr: 'a+1' });
+    if (how === 'stop') { // (both are stopped: the second one is ended too, and the names, given after the first, are given once more)
+      w.B.stop(); assert.equal((await soon(slow)).code, 'cancelled'); assert.equal((await soon(behind)).code, 'cancelled');
+      while (w.queue.length) { w.answer(); await tick(); }
+      assert.equal(gone, 'given'); assert.ok(w.sent.filter((q) => q.expr === 'a := 7').length >= 2); assert.equal(w.B.work(), null);
+    } else {
+      w.answer(how); assert.equal((await soon(slow)).ok, how.ok);
+      const after = w.B.send('calc', { expr: 'a+2' });
+      assert.deepEqual(w.sent.map((q) => q.expr), ['slow', 'a+1', 'a := 7'], JSON.stringify(how) + ': the one after waits');
+      w.answer(); assert.equal(await soon(behind), 'waits', 'answered without the names: asked again');
+      w.answer(); await tick(); assert.equal(gone, 'given'); assert.deepEqual(w.sent.map((q) => q.expr).slice(3).sort(), ['a+1', 'a+2']);
+      w.answer(); w.answer(); assert.equal((await soon(behind)).result, 'a+1'); assert.equal((await soon(after)).result, 'a+2');
+    }
+  }
+  // (and an engine that ends again meanwhile is given them once more)
+  const x = w.B.send('calc', { expr: 'slow' }); w.sent.length = 0; w.answer({ ok: false, code: 'crash' }); w.answer({ ok: false, code: 'crash' }); await tick(); w.answer(); await tick(); assert.deepEqual(w.sent.map((q) => q.expr), ['a := 7', 'a := 7']); assert.equal((await soon(x)).ok, false);
+  // (a request refused because too many wait, or a page without names: nothing is given)
+  w.sent.length = 0; const y = w.B.send('calc', { expr: '1' }); w.answer({ ok: false, code: 'engine' }); await tick(); assert.equal(w.sent.length, 1); assert.equal((await soon(y)).ok, false);
+});
 test('NC06 the test finds what it is for', () => {
   const at = JAVA.indexOf('        @JavascriptInterface'), add = (t) => JAVA.slice(0, at) + t + JAVA.slice(at);
   assert.ok(methods(add('        @JavascriptInterface\n        public void more() {\n        }\n\n')).has('more'));

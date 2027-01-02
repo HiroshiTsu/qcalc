@@ -232,7 +232,8 @@
     // ((2.0.0, the review of 12-06, 5) after a row that took too long the engine starts again: the next row had no answer and showed "no
     // real value"; it is asked again a little later)
     let k = kindOf(r);
-    for (let n = 0; n < 3 && k.kind === 'absent' && k.why !== 'late'; n++) { await new Promise((res) => setTimeout(res, 400 * (n + 1))); r = await ask(); k = kindOf(r); }
+    for (let n = 0; n < 3 && k.kind === 'absent' && k.why !== 'late' && r.code !== 'cancelled'; n++) { await new Promise((res) => setTimeout(res, 400 * (n + 1))); r = await ask(); k = kindOf(r); }
+    if (r.code === 'cancelled') return { none: true, stopped: true }; // ((2.6.0) by the user: the rows after it are not asked for)
     // ((NG-304) nor when the engine did not come back: "—" says that there is no real value there)
     if (k.kind === 'absent') return { none: true, slow: true }; // ((2.0.0, 0-C) "…": it took too long, not "—" (no real value))
     // ((2.0.0, the review of 12-06, 5) the engine gave the expression back (3^1000000000, "Floating point overflow"): too large, "…" too)
@@ -335,6 +336,7 @@
           }
           const v = await vtValue(f, X.xs[i]);
           if (!live()) return;
+          if (v.stopped) { status.textContent = Bridge.noAnswer('stopped'); btns.hidden = !p.rows.length; return; }
           const row = { x: X.xs[i], x0: X.exact ? X.xs[i] : String(xNum), xNum, xCopy, v };
           p.rows.push(row);
           const slowT = v.big ? tr('t.too-large-to-work-out.f77a5b', 'Too large to work out', '大きすぎて計算できません') : tr('t.it-took-too-long-so-it-was.61629e', 'It took too long, so it was stopped', '時間がかかるので止めました');

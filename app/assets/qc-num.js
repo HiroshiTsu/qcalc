@@ -358,7 +358,25 @@
         return tool;
       }
     };
-    for (const e of ['pointerdown', 'keydown', 'input', 'click']) window.addEventListener(e, () => bridge.touched(), true);
+    for (const e of ['pointerdown', 'keydown', 'input', 'click']) window.addEventListener(e, () => bridge.touched(e), true);
+    // (a tool and a graph have a "Calculating…" of their own, and often no keys in sight: from the first second it says how long, and a tap on it stops, as under the field. In a part that
+    // is read out by itself the words change once only. A tool that says nothing while it works, with no AC in sight either: a toast with Stop, until it is over)
+    const inSight = (n) => { const r = n.getBoundingClientRect(), t = r.width ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null; return !!t && n.contains(t); };
+    bridge.setLong((w) => {
+      if (!w || of.busy()) { of.wait(null); return; }
+      let said = !document.querySelector('.panel.open') || Array.from(document.querySelectorAll('.key.ctl')).some((k) => k.textContent === 'AC' && inSight(k));
+      for (const n of document.querySelectorAll('.panel *')) {
+        const mine = n.dataset && n.dataset.stop === n.textContent;
+        if (n.childElementCount || !(mine || n.textContent === of.words()) || !n.getClientRects().length || (mine && n.closest('[aria-live], [role=status]'))) continue;
+        n.textContent = n.dataset.stop = of.words(Math.floor(w.ms / 1000)); said = said || inSight(n);
+      }
+      if (!said) of.wait(() => { bridge.stop(true); of.say(); });
+    });
+    document.addEventListener('click', (e) => {
+      const n = e.target instanceof Element ? e.target.closest('[data-stop]') : null;
+      if (!(n instanceof HTMLElement) || n.dataset.stop !== n.textContent || !bridge.work()) return;
+      e.preventDefault(); e.stopPropagation(); bridge.stop(true); of.say();
+    }, true);
     return S;
   };
   // ((2.3.1, T-24) while the names of the user are being made, taken away or listed (user_defs, delete_def, define_…, and an Undo): = , M+ and the preview wait. An expression was written
