@@ -1,6 +1,7 @@
 // Brazilian Portuguese texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-pt-BR.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["pt-BR"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "Os números do arquivo são lidos como {0} (sem conversão)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.range.a16c5b (values)": "Intervalo",
     "t.network.53ebc5 (IP)": "Rede",
@@ -2697,7 +2698,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "O que é colocado na tela",
     "t.the-size-on-the-screen.1fd655": "O tamanho na tela",
     "t.use-this-size.9cfc9b": "Usar este tamanho",
-    "t.or-the-length-of-the-line.856dd0": "Ou: o comprimento da linha abaixo, medido com uma régua real (mm)",
+    "t.or-the-length-of-the-line.856dd0": "Ou: a distância entre as pontas da linha azul, medida com uma régua real (mm)",
     "t.use-this-length.21814d": "Usar este comprimento",
     "t.a-length-from-5-to-1000-mm.68b2f5": "Um comprimento de 5 a 1000 mm",
     "t.lay-the-coin-in-the-circle.b71235": "Coloque a moeda no círculo da tela e mova o controle até o círculo ficar do tamanho da moeda.",

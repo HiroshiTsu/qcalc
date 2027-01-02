@@ -11948,19 +11948,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the picture of a tank with heads, filled to the level typed
   function tankHeadPic(lying, type, v) {
-    const num = (s) => { const m = /^\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(String(s || '')); return m ? Number(m[1]) / (m[2] ? Number(m[2]) : 1) : NaN; };
-    const V = v || {}, r = num(V.r), ratio = type === 'hemi' ? 1 : type === 'ell' ? 0.5 : type === 'fd' ? 0.339 : Math.min(1.2, num(V.a) / r) || 0.5;
+    const V = v || {}, r = V.r, ratio = type === 'hemi' ? 1 : type === 'ell' ? 0.5 : type === 'fd' ? 0.339 : Math.min(1.2, V.a / r) || 0.5;
     const id = 'qtkh-' + (lying ? 'h' : 'v') + type;
     if (lying) {
       const R = 34, d = +(R * ratio).toFixed(1), x0 = 40, x1 = 120, top = 21, bot = 89;
-      let f = num(V.h) / (2 * r); if (!(f >= 0 && f <= 1)) f = 0.5;
+      let f = V.h / (2 * r); if (!(f >= 0 && f <= 1)) f = 0.5;
       const y = +(bot - (bot - top) * f).toFixed(1), mid = +((bot + y) / 2 + 4).toFixed(1);
       const path = `M${x0} ${top}H${x1}A${d} ${R} 0 0 1 ${x1} ${bot}H${x0}A${d} ${R} 0 0 1 ${x0} ${top}Z`;
       return `<defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><path class="g" d="${path}"/><rect class="liq" x="0" y="${y}" width="160" height="${+(bot - y).toFixed(1)}" clip-path="url(#${id})"/>`
         + `<path class="e" d="M${x0} ${top}V${bot}M${x1} ${top}V${bot}"/><path class="d" d="M100 ${bot}V${y}"/><text x="104" y="${mid}">h</text><path class="d r" d="M${x0} 100H${x1}"/><text x="76" y="108">L</text>`;
     }
     const R = 26, d = +(R * ratio).toFixed(1), y0 = 22, y1 = 78, cx = 80;
-    const total = num(V.H) + 2 * r * ratio; let f = num(V.h) / total; if (!(f >= 0 && f <= 1)) f = 0.4;
+    const total = V.H + 2 * r * ratio; let f = V.h / total; if (!(f >= 0 && f <= 1)) f = 0.4;
     const yl = +((y1 + d) - ((y1 + d) - (y0 - d)) * f).toFixed(1), mid = +((y1 + d + yl) / 2 + 4).toFixed(1);
     const path = `M${cx - R} ${y0}A${R} ${d} 0 0 1 ${cx + R} ${y0}V${y1}A${R} ${d} 0 0 1 ${cx - R} ${y1}Z`;
     return `<defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><path class="g" d="${path}"/><rect class="liq" x="0" y="${yl}" width="160" height="${+(y1 + d - yl).toFixed(1)}" clip-path="url(#${id})"/>`
@@ -11971,9 +11970,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // s: a sphere, c: a cone with its point down); v: the sizes typed (the level is shown halfway when
   // they are not plain numbers)
   function tankPic(kind, v) {
-    const num = (s) => { const m = /^\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(String(s || '')); return m ? Number(m[1]) / (m[2] ? Number(m[2]) : 1) : NaN; };
     const V = v || {};
-    let f = kind === 'h' || kind === 's' ? num(V.h) / (2 * num(V.r)) : num(V.h) / num(V.H);
+    let f = kind === 'h' || kind === 's' ? V.h / (2 * V.r) : V.h / V.H;
     if (!(f >= 0 && f <= 1)) f = 0.5;
     const id = 'qtk-' + kind, y = +(95 - 80 * f).toFixed(1), mid = +((95 + y) / 2 + 4).toFixed(1);
     if (kind === 'h') {
@@ -12145,14 +12143,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const b = await val(`(${txt}) to m`);
     return b && b.gone ? b.gone : b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
   }
+  // the sizes that are plain numbers (radii, also where a diameter is typed): of the limits below and of the pictures of the tanks. ((fix/screens-words-260, 11) a picture read what was
+  // typed by itself, a diameter as the radius: a full tank was drawn half full beside "100 %")
+  function geoPlain(sh, v, dia) {
+    /** @type {Record<string, number>} */
+    const num = {};
+    for (const [n, , , , dl] of sh.p) {
+      const m = /^([\d.]+)(?:\/([\d.]+))?$/.exec(v[n]);
+      if (m) num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
+    }
+    return num;
+  }
   // what is wrong with the sizes that are plain numbers (the others: geoSizeProblem), or ''
   function geoProblem(sh, v, dia) {
-    const num = {};
-    for (const [n, , kind, , dl] of sh.p) {
-      const m = /^([\d.]+)(?:\/([\d.]+))?$/.exec(v[n]);
-      if (!m) continue;
-      num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
-      if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
+    const num = geoPlain(sh, v, dia);
+    for (const [n] of sh.p) {
+      if (n in num && !(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     }
     return geoLimits(sh, num, 0);
   }
@@ -12407,6 +12413,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const svg = (sh, v, small) => {
         let t = typeof sh.pic === 'function' ? sh.pic(v || {}) : sh.pic;
         if (small) t = t.replace(/<text[^>]*>[^<]*<\/text>/g, '').replace(/<path class="d[^>]*>/g, '').replace(/<circle class="c"[^>]*>/g, '');
+        // (fix/screens-words-260, 11: with "Diameter" the boxes say d, and the picture r: the line of the picture is half of it)
+        else if (G.dia) t = t.replace(/>([rR])<\/text>/g, (m, n) => (sh.p.some((q) => q[0] === n && q[4]) ? (n === 'R' ? '>D/2</text>' : '>d/2</text>') : m));
         return `<svg viewBox="0 0 160 110" ${small ? 'aria-hidden="true"' : 'role="img" aria-label="' + sh.name + '"'}>${t}</svg>`;
       };
       // the results: one request for each, in the order of the list; an older run is given up
@@ -12417,7 +12425,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         G.vals[sh.k] = sh.p.map(([n]) => inputs[n].value);
         exNote.hidden = !sh.p.some(([n]) => !inputs[n].value.trim());
         save();
-        if (typeof sh.pic === 'function') pic.innerHTML = svg(sh, v);
+        if (typeof sh.pic === 'function') pic.innerHTML = svg(sh, geoPlain(sh, v, G.dia));
         let problem = sh.p.some(([n]) => !v[n]) ? tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください') : geoProblem(sh, v, G.dia);
         if (!problem) {
           for (const [n, , kind] of sh.p) {
@@ -12431,6 +12439,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const s = await sizesNum(sh, v);
           if (!G.gen.current(seq)) return;
           problem = typeof s === 'string' ? s : geoLimits(sh, s, 1e-12);
+          if (!problem && typeof sh.pic === 'function') pic.innerHTML = svg(sh, s); // (the level of 1.2 m in a tank 120 cm wide)
         }
         outs.classList.toggle('bad', !!problem);
         msg.textContent = problem;
@@ -12530,7 +12539,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
             el('span', { class: 'geo-unit', text: kind === 'a2' ? (G.unit ? G.unit + '²' : '') : kind ? (kind === 'deg' ? '°' : '') : G.unit })));
         });
-        pic.innerHTML = svg(sh, values());
+        pic.innerHTML = svg(sh, geoPlain(sh, values(), G.dia));
         rows = sh.out.map((def) => {
           const val = el('span', { class: 'geo-val', text: '…' });
           const row = { def, val, expr: '', result: '' };
@@ -12920,10 +12929,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const quick = el('details', { class: 'sec-more quick-pf' }, el('summary', { text: tr('t.height-and-amount-quick.6b0881', 'Height and amount: quick-reference table ▾', '高さと量の早見表 ▾') }), quickBox);
       quick.addEventListener('toggle', () => { if (quick.open) run(); });
       const caution = cautionLine(tr('t.the-solid-is-round-about-its.d33404', 'The solid is round about its axis, between the points as chosen; weights with typical densities.', '前提：軸のまわりに丸い形で、点の間は選んだつなぎ方。重さは代表的な密度です。'));
-      const hint = el('div', { class: 'form-hint', text: tr('t.enter-the-positions-along.5a4881', 'Enter the positions along the axis from the bottom (or one end) and the diameters there; two rows at the same position make a step. Paste a table from a spreadsheet into the first box. Tap a result for the three actions.', '軸に沿った位置を下（または片方の端）から、その位置の直径といっしょに入れます。同じ位置を 2 行入れると段になります。表計算ソフトの表は最初の欄に貼り付けられます。結果をタップすると 3 つの操作ができます。') });
+      // ((fix/screens-words-260, 11) as the boxes are: with "Radius" chosen it still said the diameter)
+      const hint = el('div', { class: 'form-hint' }), hintText = () => (D.dia ? tr('t.enter-the-positions-along.5a4881', 'Enter the positions along the axis from the bottom (or one end) and the diameters there; two rows at the same position make a step. Paste a table from a spreadsheet into the first box. Tap a result for the three actions.', '軸に沿った位置を下（または片方の端）から、その位置の直径といっしょに入れます。同じ位置を 2 行入れると段になります。表計算ソフトの表は最初の欄に貼り付けられます。結果をタップすると 3 つの操作ができます。')
+        : tr('t.enter-the-positions-along.2087e2', 'Enter the positions along the axis from the bottom (or one end) and the radii there; two rows at the same position make a step. Paste a table from a spreadsheet into the first box. Tap a result for the three actions.', '軸に沿った位置を下（または片方の端）から、その位置の半径といっしょに入れます。同じ位置を 2 行入れると段になります。表計算ソフトの表は最初の欄に貼り付けられます。結果をタップすると 3 つの操作ができます。'));
       const sync = () => {
         for (const [b, on] of [[bD, D.dia], [bR, !D.dia], [bLine, !D.smooth], [bCurve, D.smooth]]) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
-        unitSel.value = D.unit; dens.value = D.dens; densIn.hidden = D.dens !== 'own';
+        unitSel.value = D.unit; dens.value = D.dens; densIn.hidden = D.dens !== 'own'; hint.textContent = hintText();
       };
       // the cells of a table (as in Statistics; a paste fills the table from there)
       // ((2.3.0, NG-636) the boxes and buttons of the inner profile say so: they had the names of those of the outer one)
@@ -12972,6 +12983,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return node;
       };
       const mark = (box, r, c) => { const ins = box.querySelectorAll('input'); if (ins[r * 2 + c]) ins[r * 2 + c].setAttribute('aria-invalid', 'true'); };
+      // ((fix/screens-words-260, 28) what is wrong in a box of "More ▾", with the way to it: "More" may be closed, and the message spoke of a table that was not there)
+      const sayAt = (text, box) => {
+        msg.textContent = text;
+        if (box) msg.append(el('div', { class: 'geo-msg-acts' }, tapButton({ class: 'btn', text: tr('t.go-to-that-field.7dd8ce', 'Go to that field', 'その欄を開く') }, () => { more.open = true; box.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); })));
+      };
       // the cm³ of a volume in the unit, shown as cm³ (mL) or L
       // (1.12.0, D7: the numbers after ≈ with the digits set for their kind; else the digits of the screen, 6 significant when recommended)
       const pv = (x) => fmtDigits('profile', x, null, 'len'), pk = (x, kind) => fmtDigits('profile', x, null, kind);
@@ -12995,7 +13011,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
         const hasInner = D.inner.some((r) => String(r[0] || '').trim() || String(r[1] || '').trim());
         const i = hasInner ? pfPoints(D.inner, D.dia, from) : null;
-        if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); msg.textContent = tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error; return; }
+        if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); sayAt(tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error, itable.querySelector('[aria-invalid]') || itable.querySelector('input')); return; }
         const so = pfShape(o, D.smooth), si = i ? pfShape(i, D.smooth) : null;
         drawPic(o, i, so, si);
         const u = D.unit, u3 = ' ' + u + '³';
@@ -13018,15 +13034,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const ml = cap * PF_CM3[u];
           row(tr('t.inner-capacity.032dfb', 'Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, (pfEx ? iV : approxExpr(cap)) + ' ' + u + '^3');
           const f = statVal(D.shrink);
-          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
+          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); sayAt(decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')), shrinkIn); }
           else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの容量', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
         } else {
           const f = statVal(D.shrink);
-          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
+          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); sayAt(decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')), shrinkIn); }
           else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの体積', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
         }
         const mat = so.volume - cap;
-        if (si && mat < 0) msg.textContent = tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください');
+        if (si && mat < 0) sayAt(tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください'), itable.querySelector('input'));
         const matE = pfEx ? (si ? '(' + oV + ' − ' + iV + ')' : oV) : approxExpr(mat);
         if (si) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
         const rho = pfDensity(D.dens, D.dv);

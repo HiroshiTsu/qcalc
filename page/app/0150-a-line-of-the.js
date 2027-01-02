@@ -315,7 +315,7 @@
   function endHistEdit(asNew) {
     if (!histEdit) return false;
     const { keep, steps } = histEdit;
-    histEdit = null;
+    histEdit = null; toast.leave();
     editBand.hidden = true;
     markEditing();
     refreshSteps();
@@ -865,7 +865,7 @@
     if (own) s.msgs = [own].concat(s.msgs || []);
     hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
-    histEdit = null; editBand.hidden = true;
+    histEdit = null; editBand.hidden = true; toast.leave();
     exprEl.value = ''; QC.steps.begin(true); showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
@@ -1206,6 +1206,7 @@
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
     const was = layer.on, back = was && layer.from.get(was);
+    if (top !== sh && was !== sh) toast.leave(); // (a sheet is a question over the same screen)
     if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
     layer.on = top;
     $('#app').inert = !!top;
