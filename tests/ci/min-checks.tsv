@@ -206,6 +206,7 @@ tests/refactor/hex-comma-221.cjs	4
 tests/refactor/hex-exp-221.cjs	3
 tests/refactor/history-csv.cjs .	7
 tests/refactor/history-doors-231.cjs	5
+tests/refactor/history-pairs-260.cjs .	164
 tests/refactor/history-review-220.cjs	41
 tests/refactor/i18n-forms.cjs .	1
 tests/refactor/i18n-ids-guard.mjs .	7

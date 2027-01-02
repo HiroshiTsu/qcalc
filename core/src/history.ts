@@ -185,9 +185,9 @@ export const EDIT_KEYS: readonly string[] = Object.freeze(Object.keys(ROW_FIELDS
 /** The kind of each part in the store (persist registers qalc.history with them). */
 export const ROW_KINDS: { readonly [part: string]: RowKind } = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {} as { [part: string]: RowKind }));
 /** The parts a file's line has only while it is read (renumberRead takes them away). */
-export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
+export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'fileKind', 'fileVal']);
 /** The columns compared before a file is written (saveChecked), with lossOf. */
-export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context'] as FileColumn[]);
+export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'kind', 'value', 'context'] as FileColumn[]);
 const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss as string));
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
@@ -204,15 +204,24 @@ export function lossOf(h: { readonly [part: string]: unknown; tool?: unknown; un
 }
 
 /** A line of the history or of a file, as sameRow compares them. */
-export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
-/** Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans. */
+export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; input?: unknown; fileKind?: unknown; contextKnown?: unknown; fileVal?: unknown };
+/** Of a kind (kindText) what changes what #n or ans gives: two lines that differ in it are two lines. (Not the rounding shown, the cut, "out of date" and the user's names: words that came in later versions; a file written before them would have every line twice.) */
+const heldOf = (kind: unknown): string => { const k = readKind(kind); return [k.noans, k.formula, k.isans, k.cmp, k.approx, k.about].map(Number).join(''); };
+/** The same of a line: one that would come back with another is said before the file is written (FILE_KEY). */
+export const heldKind = (h: SameLine): string => heldOf(kindText(h));
+/**
+ * Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans.
+ * file.fileKind: its kind as the file says it (a file before 2.1 has none: not compared); file.fileVal: its value, when it was taken; shown.value: the value the file would have of the line there.
+ * A value on one side only: of two lines of a tool, two lines (when the file has the columns of 2.1). Of a calculation, the file's must be what the line there has for #n (an older version wrote values that are not written now);
+ * none in the file is no difference (an older version did not write some that are written now).
+ */
 export function sameRow(there: SameLine, file: SameLine, shown: { answer: string; value: string; ans?: readonly [readonly number[] | null, readonly number[]] | null }): boolean {
   if ((there.tool !== undefined) !== (file.tool !== undefined)) return false;
   const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
   const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
-  if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans)) return false;
-  const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
-  if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-'))) return false;
+  if (!sameAns || (file.fileKind !== undefined && heldOf(file.fileKind) !== heldKind(there))) return false;
+  const fv = String(file.fileVal || ''), v = shown.value || (file.tool === undefined && typeof there.input === 'string' ? there.input : '');
+  if ((fv || (file.tool !== undefined && file.fileKind !== undefined)) && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-'))) return false;
   if (file.note && file.note !== (there.note || '')) return false;
   if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle) return false;
   if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1]))) return false;

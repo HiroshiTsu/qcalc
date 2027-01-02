@@ -17739,7 +17739,7 @@
   // ((2.2.1, stage 4, K6) the line of the file and the line there: one judgement in the core (QalcCore.history.sameRow: the answer, a value kept
   // from a tool, the value #n takes (A1), the memo (A2), the angle (QRF-54), ans (B-10 A02)); the page gives what it shows of the line there.
   // ★ only on the file's line is put on the line there when the file is added (readHistoryFile); ★ only on the line there stays
-  const histSameLine = (x, h, snapshot, present) => QalcCore.history.sameRow(x, h, { answer: histAnswerKey(x), value: h.fileVal ? histValueCell(x) : '',
+  const histSameLine = (x, h, snapshot, present) => QalcCore.history.sameRow(x, h, { answer: histAnswerKey(x), value: histValueCell(x),
     ans: snapshot ? [Array.isArray(x.ansAt) ? mapSnapshot(x.ansAt, present) : null, snapshot] : null });
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
@@ -17755,7 +17755,7 @@
       delete h.old;
       if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
       delete h.contextKnown;
-      delete h.kindKnown; // ((B-10 R6-03) only for the comparison
+      delete h.fileKind; // ((B-10 R6-03) only for the comparison
       delete h.fileVal; // ((2.2.1, A1) the same
     }
   }
@@ -17794,6 +17794,15 @@
     }
     const unguard =(c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
+    // what a line of a tool and a calculation have alike: ★, the memo and the number in the file (M3; 9 digits: B-10 A05)
+    const rest = (h, r) => {
+      if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+      const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+      if (note) h.note = note;
+      const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
+      if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old;
+      lines.push(h);
+    };
     let bad = 0;
     const now = clock.now();
     for (let i = 1; i < rows.length; i++) {
@@ -17806,15 +17815,11 @@
         if (!ans || ans.length > 4000) { bad++; continue; }
         const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
         const num = col.value >= 0 ? unguard(String(r[col.value] || '')).trim() : ''; // (−9, written so that a spreadsheet does not read a formula)
-        const kind = QalcCore.history.readKind(col.kind >= 0 ? r[col.kind] : ''); // ((2.5.0, T-3) kept with a button
+        if (col.kind >= 0) h.fileKind = String(r[col.kind] || '');
+        const kind = QalcCore.history.readKind(h.fileKind); // ((2.5.0, T-3) kept with a button
         if (kind.noans) h.noans = true;
         if (QalcCore.history.toolValue(Object.assign({}, h, { input: num }))) { h.input = h.fileVal = num; if (kind.noans && kind.approx) h.approx = true; if (kind.noans && kind.about) h.near = [num]; } else delete h.noans; // ((NG-735) fileVal: two lines that show the same with other values are two lines, histSameLine)
-        if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
-        const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
-        if (note) h.note = note;
-        const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
-        if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old;
-        lines.push(h);
+        rest(h, r);
         continue;
       }
       const expr = histExprFromFile(unguard(r[col.expr]), comma);
@@ -17841,8 +17846,8 @@
       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
       if (col.kind >= 0) {
-        h.kindKnown = true;
-        const kind = QalcCore.history.readKind(r[col.kind]);
+        h.fileKind = String(r[col.kind] || '');
+        const kind = QalcCore.history.readKind(h.fileKind);
         if (kind.noans) h.noans = true;
         if (kind.isans) h.isans = true; // ((2.3.0, NG-904) = of "Convert"
         // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
@@ -17860,12 +17865,7 @@
       if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
       if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histline ' + (i + 1) };
       if (col.context >= 0) h.contextKnown = true;
-      if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
-      const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
-      if (note) h.note = note;
-      const old = col.no >= 0 ? String(r[col.no] || '').trim() : '';
-      if (/^\d{1,9}$/.test(old) && +old > 0) h.old = +old; // (its number in the file, M3; 9 digits: B-10 A05)
-      lines.push(h);
+      rest(h, r);
     }
     return lines.length ? { lines, bad, numbered: col.no >= 0, form21: col.kind >= 0 } : { error: 'empty' };
   }
@@ -17891,6 +17891,7 @@
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),
     no: (h) => h.n || h.old || 0,
+    kind: (h) => QalcCore.history.heldKind(h),
     value: (h) => (h.tool ? histValueCell(h) : h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
     context: (h) => csvContext(h) + (QalcCore.history.isStale(h) ? '|stale' : '') + '|' + (h.tool ? '' : QalcCore.history.ownWord(h)) // ((R06) lost, it is said before the file is written
   });

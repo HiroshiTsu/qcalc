@@ -2850,8 +2850,8 @@ const f=(base)=>Object.freeze(Object.assign({},NEW,base));
 const ROW_FIELDS=Object.freeze({expr:f({file:'expr'}),result:f({file:'result'}),unc:f({edit:'keep',file:'lost',loss:'unc',why:'put on the edited expression again; lost (A5)'}),approx:f({kind:'flag',file:'result',why:'≈ before the answer'}),cmp:f({kind:'data',file:'kind'}),base:f({kind:'count',file:'result',loss:'base',why:'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)'}),angle:f({kind:'text',file:'context'}),msgs:f({kind:'data',file:'none',check:'list',why:'made again with the line; stale and notAgain as the word stale of the kind (R06)'}),cut:f({kind:'flag',file:'kind',loss:'cut',why:'comes back cut: not a value for #n (A6)'}),tail:f({file:'result',check:'text',why:'after " … " in the answer'}),input:f({file:'value',check:'text',why:'when it is the value #n takes'}),near:f({kind:'data',file:'lost',check:'list',why:'the long ones are known again by their digits (width.longIn)'}),big:f({kind:'flag',file:'none',why:'a mark, not a value'}),edited:f({kind:'count',file:'none',why:'a time, not a value'}),prec:f({kind:'count',file:'lost',why:'worked out again with the digits of now'}),cas:f({kind:'data',file:'lost',why:'the engine\'s answer as shown'}),ign:f({file:'lost',why:'made again with the line'}),units:f({kind:'data',file:'lost',why:'made again with the line'}),shownRound:f({kind:'flag',file:'context',why:'r of the context'}),shownHow:f({kind:'text',file:'kind',why:'down or up of the kind (QRF-30)'}),round:f({kind:'data',file:'lost',why:'the value and down or up are kept'}),formula:f({kind:'flag',file:'kind'}),uses:f({kind:'data',file:'lost',why:'asked of the engine again (T2b)'}),own:f({kind:'data',file:'kind',check:'list',why:'own:a:b of the kind; with uses.own'}),read:f({kind:'count',file:'lost',why:'the way of reading it was worked out with (READING); none: an older one, asked once (NG-323)'}),n:f({kind:'count',edit:'keep',file:'no',why:'given once; a new one when read back'}),t:f({kind:'count',edit:'keep',file:'date',why:'kept to the minute'}),ansAt:f({kind:'data',edit:'keep',file:'context',why:'the edited line is worked out with them'}),noans:f({kind:'flag',edit:'keep',file:'kind',why:'noans of the kind'}),isans:f({kind:'flag',edit:'keep',file:'kind',why:'ans beside noans of the kind (NG-904)'}),star:f({kind:'flag',edit:'keep',file:'star',why:'the user\'s mark'}),note:f({kind:'text',edit:'keep',file:'note',check:'text',why:'the user\'s memo'}),fs:f({kind:'count',edit:'keep',file:'none',why:'chosen by the user'}),tool:f({kind:'text',edit:'keep',file:'tool',why:'opened in its tool, not edited'}),icon:f({kind:'text',edit:'keep',file:'expr',why:'before the input'}),tin:f({kind:'text',edit:'keep',file:'expr',why:'the tool\'s input'}),state:f({kind:'data',edit:'keep',file:'lost',why:'lost: the tool opens empty'}),mini:f({kind:'data',edit:'keep',file:'none',why:'the small picture of a tool\'s answer: drawn again'})});
 const EDIT_KEYS=Object.freeze(Object.keys(ROW_FIELDS).filter((k)=>ROW_FIELDS[k].edit==='new'));
 const ROW_KINDS=Object.freeze(Object.keys(ROW_FIELDS).reduce((o,k)=>{o[k]=ROW_FIELDS[k].kind;return o},{}));
-const TRANSIENT=Object.freeze(['old','contextKnown','kindKnown','fileVal']);
-const FILE_KEY=Object.freeze(['tool','expr','result','star','note','no','value','context']);
+const TRANSIENT=Object.freeze(['old','contextKnown','fileKind','fileVal']);
+const FILE_KEY=Object.freeze(['tool','expr','result','star','note','no','kind','value','context']);
 const LOSSES=Object.freeze(Object.keys(ROW_FIELDS).filter((k)=>ROW_FIELDS[k].loss).map((k)=>ROW_FIELDS[k].loss));
 const CHECK_TEXT=Object.freeze(Object.keys(ROW_FIELDS).filter((k)=>ROW_FIELDS[k].check==='text'));
 const CHECK_LIST=Object.freeze(Object.keys(ROW_FIELDS).filter((k)=>ROW_FIELDS[k].check==='list'));
@@ -2860,12 +2860,14 @@ const one=(loss)=>{if(loss==='unc')return Array.isArray(h.unc)&&h.unc.length?'un
 if(loss==='base')return h.base!==undefined&&String(h.base)!=='10'&&!/^[−-]?0[xbo]/.test(String(h.result||''))?'base '+h.base:'';
 return h.cut?'cut':''};
 return LOSSES.map(one).join('|')}
+const heldOf=(kind)=>{const k=readKind(kind);return[k.noans,k.formula,k.isans,k.cmp,k.approx,k.about].map(Number).join('')};
+const heldKind=(h)=>heldOf(kindText(h));
 function sameRow(there,file,shown){if((there.tool!==undefined)!==(file.tool!==undefined))return false;
 const fa=file.tool!==undefined?'tool|'+String(file.result||''):(file.approx?'≈|':'=|')+String(file.result||'');
 const sameAns=shown.answer===fa||(file.tool===undefined&&String(there.result)===String(file.result)&&!!there.approx===!!file.approx);
-if(!sameAns||(file.kindKnown&&!!file.noans!==!!there.noans))return false;
-const v=file.fileVal?shown.value:'',fv=String(file.fileVal||'');
-if(v&&v!==fv&&!decEq(v.replace(/^−/,'-'),fv.replace(/^−/,'-')))return false;
+if(!sameAns||(file.fileKind!==undefined&&heldOf(file.fileKind)!==heldKind(there)))return false;
+const fv=String(file.fileVal||''),v=shown.value||(file.tool===undefined&&typeof there.input==='string'?there.input:'');
+if((fv||(file.tool!==undefined&&file.fileKind!==undefined))&&v!==fv&&!decEq(v.replace(/^−/,'-'),fv.replace(/^−/,'-')))return false;
 if(file.note&&file.note!==(there.note||''))return false;
 if(file.contextKnown&&file.angle&&!file.tool&&file.angle!==there.angle)return false;
 if(shown.ans&&(!shown.ans[0]||JSON.stringify(shown.ans[0])!==JSON.stringify(shown.ans[1])))return false;
@@ -2894,7 +2896,7 @@ if(typeof r.expr!=='string'||!r.expr.trim()||typeof r.result!=='string')return 0
 for(const k of CHECK_TEXT)if(k in r&&typeof r[k]!=='string'){delete r[k];fixed=true}
 for(const k of CHECK_LIST)if(k in r&&!Array.isArray(r[k])){delete r[k];fixed=true}
 return fixed?2:1}
-return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,sameRow,isToolNum,toolValue,isStale,ownWord,kindText,readKind,READING,FORMAT,checkRow})})();
+return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,heldKind,sameRow,isToolNum,toolValue,isStale,ownWord,kindText,readKind,READING,FORMAT,checkRow})})();
 // ---- core/src/linenames.ts
 core.linenames=(function(){var unitWord=core.asks.unitWord;
 var lineUses=core.lex.lineUses;
