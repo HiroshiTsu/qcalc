@@ -883,6 +883,8 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   resize: none;
   outline: none;
   font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace;
+  /* (2.6.0: as high as its lines, two to six: of four formulas the last two were seen, and half of the one before; an old WebView has the two rows) */
+  field-sizing: content; line-height: 1.3; min-height: calc(2.6em + 18px); max-height: calc(7.8em + 18px);
 }
 .plot-range { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
 .plot-range input {

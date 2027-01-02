@@ -3494,6 +3494,16 @@
     if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tabs-tight');
   }
   QC.give.tabs = fitKeyTabs;
+  // ------- ⤢ after =, at the end of the expression
+  // ((2.6.0) also when the row it is in gets lower afterwards (↶, the number and the notation go): it stayed 30 px lower, over the digits of the answer)
+  (() => {
+    const b = document.getElementById('wholebtn'), row = b && b.parentElement, field = document.getElementById('expr');
+    if (!b || !row || !field) return;
+    QC.give.whole = (kept) => { // (the expression is one line then)
+      if (kept || b.closest('.entry.kept')) b.style.top = Math.round(field.getBoundingClientRect().top - row.getBoundingClientRect().top + (field.offsetHeight - b.offsetHeight) / 2) + 'px'; // num-ok: draw
+    };
+    QC.ui.onSize(row, () => QC.give.whole());
+  })();
   (() => {
     const tabs = document.getElementById('pages');
     if (!tabs) return;
@@ -6409,7 +6419,7 @@
     exprEl.style.overflowY = 'hidden';
     const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
     keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
-    wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
+    QC.give.whole(true);
     exprEl.scrollLeft = 0;
     const sc = exprEl.parentNode;
     if (sc && sc.scrollLeft) sc.scrollLeft = 0;
@@ -8369,9 +8379,9 @@
     const row = lastNumEl.parentElement; if (!row) return; // (a page without its rows: the tests in Node)
     row.classList.remove('no-vars', 'num-short', 'num-none');
     for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => { const q = x.getBoundingClientRect(), w = row.getBoundingClientRect(); return q.width && (q.right > w.right + 1 || q.left < w.left - 1); })) row.classList.add(c);
-    // ((2.6.0) in the natural display the button took the place of the expression: 1234 + 5678 was seen as …8 at 360 px. The number alone; and where the expression is whole without it, no button: a tap on the number chooses it)
+    // ((2.6.0) in the natural display the button took the place of the expression: 1234 + 5678 was seen as …8 at 360 px. The number alone; and where the expression is whole without it, or has less than 130 px beside it ("……" of 123456789012.34 + …), no button: a tap on the number chooses it)
     const cut = () => !lastNumEl.hidden && !!lastNumEl.closest('.natural') && !mathEl.hidden && mathEl.scrollWidth > mathEl.clientWidth + 1;
-    if (cut()) { row.classList.add('num-short'); if (cut()) { row.classList.add('num-none'); if (cut()) row.classList.remove('num-none'); } }
+    if (cut()) { row.classList.add('num-short'); const w = mathEl.clientWidth; if (cut()) { row.classList.add('num-none'); if (w >= 130 && mathEl.scrollWidth > mathEl.clientWidth + 1) row.classList.remove('num-none'); } } // num-ok: draw
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
   onScreen(0.5, lastNumRoom); // (turned: the words of the button first, then the display (1) moves to its caret in the room that is left; the other way round its end was cut, SS03)
@@ -14199,7 +14209,7 @@
   // ((2.6.0, L05) no answer because of a unit where only a number can be: 2^kWh2, sin(5 kg), which was an answer (= sin(5 kg)). last: the answer, in which such a function is left as it was
   Bridge.unitWhy = (expr, last) => {
     const said = (x) => { const h = Bridge.rowNamed(x), v = h ? QalcCore.answer.lastForm(String(h.result)) : definedVars.values.get(x); return v && String(v).length < 300 ? String(v) : ''; }, of = (x) => { const v = said(x); return v ? QalcCore.tree.parse(v) : null; }; // (of ans, #n and a name)
-    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.measures.unitForNumber(n, of); if (!u || (u.of && u.of !== 'exp' && !QalcCore.answer.hasCall(last))) return '';
+    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), P = QalcCore.unitplace, u = !P || n.k === 'refused' || n.k === 'other' ? null : P.unitForNumber(n, of); if (!u || (u.of && u.of !== 'exp' && !QalcCore.answer.hasCall(last))) return '';
     const word = t.slice(u.a, u.b).replace(/^\((.*)\)$/, '$1').trim(), v = said(word), at = clip(toDisplay(v ? word + ' = ' + v : word), 24);
     return u.of ? trf('t.could-not-calculate-needs-a.a92a18', 'Could not calculate: {0} needs a plain number, and {1} has a unit', '計算できませんでした（{0} には数だけを入れます。{1} には単位が付いています）', u.of, at)
       : trf('t.could-not-calculate-the.722e6b', 'Could not calculate: the exponent has a unit ({0}). An exponent is a plain number', '計算できませんでした（指数に単位が付いています：{0}。指数は単位の無い数にしてください）', at);

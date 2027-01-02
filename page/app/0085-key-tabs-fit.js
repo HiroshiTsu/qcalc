@@ -32,6 +32,16 @@
     if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tabs-tight');
   }
   QC.give.tabs = fitKeyTabs;
+  // ------- ⤢ after =, at the end of the expression
+  // ((2.6.0) also when the row it is in gets lower afterwards (↶, the number and the notation go): it stayed 30 px lower, over the digits of the answer)
+  (() => {
+    const b = document.getElementById('wholebtn'), row = b && b.parentElement, field = document.getElementById('expr');
+    if (!b || !row || !field) return;
+    QC.give.whole = (kept) => { // (the expression is one line then)
+      if (kept || b.closest('.entry.kept')) b.style.top = Math.round(field.getBoundingClientRect().top - row.getBoundingClientRect().top + (field.offsetHeight - b.offsetHeight) / 2) + 'px'; // num-ok: draw
+    };
+    QC.ui.onSize(row, () => QC.give.whole());
+  })();
   (() => {
     const tabs = document.getElementById('pages');
     if (!tabs) return;

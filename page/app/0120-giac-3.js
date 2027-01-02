@@ -238,9 +238,9 @@
     const row = lastNumEl.parentElement; if (!row) return; // (a page without its rows: the tests in Node)
     row.classList.remove('no-vars', 'num-short', 'num-none');
     for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => { const q = x.getBoundingClientRect(), w = row.getBoundingClientRect(); return q.width && (q.right > w.right + 1 || q.left < w.left - 1); })) row.classList.add(c);
-    // ((2.6.0) in the natural display the button took the place of the expression: 1234 + 5678 was seen as …8 at 360 px. The number alone; and where the expression is whole without it, no button: a tap on the number chooses it)
+    // ((2.6.0) in the natural display the button took the place of the expression: 1234 + 5678 was seen as …8 at 360 px. The number alone; and where the expression is whole without it, or has less than 130 px beside it ("……" of 123456789012.34 + …), no button: a tap on the number chooses it)
     const cut = () => !lastNumEl.hidden && !!lastNumEl.closest('.natural') && !mathEl.hidden && mathEl.scrollWidth > mathEl.clientWidth + 1;
-    if (cut()) { row.classList.add('num-short'); if (cut()) { row.classList.add('num-none'); if (cut()) row.classList.remove('num-none'); } }
+    if (cut()) { row.classList.add('num-short'); const w = mathEl.clientWidth; if (cut()) { row.classList.add('num-none'); if (w >= 130 && mathEl.scrollWidth > mathEl.clientWidth + 1) row.classList.remove('num-none'); } } // num-ok: draw
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
   onScreen(0.5, lastNumRoom); // (turned: the words of the button first, then the display (1) moves to its caret in the room that is left; the other way round its end was cut, SS03)

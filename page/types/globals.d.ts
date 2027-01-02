@@ -11,6 +11,7 @@ declare const QalcCore: {
   numbers: typeof import('../../core/src/numbers.ts');
   measures: typeof import('../../core/src/measures.ts');
   answerunit: typeof import('../../core/src/answerunit.ts');
+  unitplace: typeof import('../../core/src/unitplace.ts');
   shop: typeof import('../../core/src/shop.ts'); fit: typeof import('../../core/src/fit.ts');
   vars: typeof import('../../core/src/vars.ts');
   words: typeof import('../../core/src/words.ts');
@@ -34,7 +35,7 @@ declare const QalcCore: {
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
-  voice: typeof import('../../core/src/voice.ts'); // (2.3.2; with spoken in qalc-voice.js, localwords and answerunit in qalc-words.js, asform and phrases in qalc-phrases.js, texread and evidence in qalc-tex.js: read after the first screen)
+  voice: typeof import('../../core/src/voice.ts'); // (2.3.2; with spoken in qalc-voice.js, localwords and answerunit in qalc-words.js, asform and phrases in qalc-phrases.js, texread, evidence and unitplace in qalc-tex.js: read after the first screen)
   sides: typeof import('../../core/src/sides.ts'); phrases: typeof import('../../core/src/phrases.ts'); // (2.3.2, PH-1)
   asform: typeof import('../../core/src/asform.ts'); // (2.3.2, AF-1)
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
@@ -90,7 +91,7 @@ declare const QC: {
   noteLines?(list: HTMLElement): void;
   now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
-  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; tabs(pad?: HTMLElement): void; fade(box: HTMLElement | null): void; sideways(body: HTMLElement): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
+  give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; tabs(pad?: HTMLElement): void; whole(kept?: boolean): void; fade(box: HTMLElement | null): void; sideways(body: HTMLElement): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
   toSight(node: Element, how: any): void; // (2.3.1, XB02: an answer that comes into sight by itself, not while a box is typed in)
   seen: { own(expr: string, own: string): string; line(h: any): string; reply(expr: string, r: any): string; show(text: string, value: string, msgs?: any): void; value(): string }; // (2.3.1, D-228: the answer of an equation as it is seen, x = 3, x = 2; the preview and the value it stands for)
   start: { building: boolean; engine: Promise<any> | null; lines(all: number): number; rest(): Promise<void> | null; mark(k: string): void; times(): { [k: string]: number } }; // ((2.3.2, item 46) the first screen and its times)

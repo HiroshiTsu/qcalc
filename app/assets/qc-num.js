@@ -332,7 +332,7 @@
   // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
   const steps = {};
   // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
-  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, fade: (box) => { }, sideways: (body) => { }, tabs: /** @type {(pad?: HTMLElement) => void} */ (() => { }) };
+  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, whole: (kept) => { }, fade: (box) => { }, sideways: (body) => { }, tabs: /** @type {(pad?: HTMLElement) => void} */ (() => { }) };
   QC.start = {
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)

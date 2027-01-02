@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { meantBefore, neverChanges, unitsKept } from '../src/vars.ts';
 import { ofRow, plainAnswer } from '../src/value.ts';
 import { inShare } from '../src/answer.ts';
-import { unitForNumber } from '../src/measures.ts';
+import { unitForNumber } from '../src/unitplace.ts';
 import { forEngine } from '../src/write.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { useDefined } from '../src/symbols.ts';

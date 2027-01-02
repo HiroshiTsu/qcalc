@@ -1276,7 +1276,7 @@
     exprEl.style.overflowY = 'hidden';
     const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
     keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
-    wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
+    QC.give.whole(true);
     exprEl.scrollLeft = 0;
     const sc = exprEl.parentNode;
     if (sc && sc.scrollLeft) sc.scrollLeft = 0;

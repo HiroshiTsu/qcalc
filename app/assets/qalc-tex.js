@@ -444,4 +444,23 @@ function apart(line,made,tex=true){const mark=differs(marksOf(line),marksOf(made
 return a!==null&&b!==null?(a===b?'':mark||made):mark}
 const stopAt=(name,made,look)=>gate(name,made,()=>{const w=look();return w?{what:w.length>40?w.slice(0,39)+'…':w}:null});
 const ofTeX=(latex,made,comma)=>stopAt('textbook',made,()=>apart(lineOfTeX(latex,comma),made));
-return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,stopAt,ofTeX})})()})();
+return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,stopAt,ofTeX})})();
+// ---- core/src/unitplace.ts
+core.unitplace=(function(){var BARE_NAMES=core.functions.BARE_NAMES;
+var isUnit=core.measures.isUnit,measureOf=core.measures.measureOf;
+var parts=core.tree.parts;
+const inside=(n)=>(n.k==='where'?[]:parts(n));
+const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
+function unitForNumber(n0,value=()=>null){const letter=(x)=>x.k==='name'&&x.as==='word'&&Array.from(x.name).length===1,core=(x)=>(x.k==='group'?core(x.x):x);
+const number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'},of=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)));
+const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&of(v)};
+const letters=(x)=>letter(x)||inside(x).some(letters),algebra=(x)=>letter(core(x))||(!of(x)&&letters(x));
+const look=(n,among)=>{const bound=n.k==='pow'&&algebra(n.base)?()=>true:among,within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
+const has=(x)=>known(x)||(!within(x)&&(of(x)||(x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&isUnit(x.name.slice(0,-1)))))||(x.k==='group'&&has(x.x)),plain=(x)=>has(x)&&!letter(core(x));
+const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&plain(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(plain))||null:null;
+const given=n.k==='define'?(/\(([^)]*)\)/.exec(n.head)||['',''])[1].split(/[,;]/).map((t)=>t.trim()):[];
+const then=n.k==='rel'||(n.k==='call'&&!NUMBERS_ONLY.has(n.name)&&!PLAIN_CALLS.has(n.name))?()=>true:given.length?(m)=>given.includes(m)||bound(m):bound;
+return here||inside(n).reduce((f,x)=>f||look(x,then),null)};
+return look(n0,()=>false)}
+const PLAIN_CALLS=new Set('sqrt cbrt root abs floor ceil round max min mean total re im arg conj norm'.split(' '));
+return Object.freeze({unitForNumber})})()})();

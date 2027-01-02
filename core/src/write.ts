@@ -503,7 +503,7 @@ function write1(n: Tree, w: Where): string {
       const sq = n.as === 'word' ? /^([kMGTmμµ]?(?:Wh|Ah|VA|VAh))([23])$/.exec(n.name) : null, alike = n.as === 'word' && /^(?:qts?|quarts?|pints?)$/.test(n.name) ? unitOf(n.name) : '';
       if (sq && !own(n.name)) return '(' + sentAs(sq[1]!, true) + '^' + sq[2] + ')';
       if (alike && !own(n.name)) return sentAs(alike, true);
-      return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name) ? longOf(n.name) : n.name, true); // (5 ys, a yoctosecond: read once more, ys after a sign would be y · s)
+      return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || !/^.(?:_[\p{L}\d_]?)?$/u.test(n.name) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name) ? longOf(n.name) : n.name, true); // (5 ys, a yoctosecond: read once more, ys after a sign would be y · s)
     }
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
