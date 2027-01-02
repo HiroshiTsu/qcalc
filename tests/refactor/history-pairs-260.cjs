@@ -6,7 +6,7 @@
 const { pageVm } = require('../lib/page-vm.cjs');
 const { treeOf } = require('../lib/tree.cjs');
 const root = treeOf().at('app', 'assets');
-const hook = `engineReady = true; editBand.querySelector = () => document.createElement('span'); renderHistory = () => numberLines(); toast = Object.assign(() => {}, { undo: toast.undo }); sheet = async () => 'add';
+const hook = `engineReady = true; editBand.querySelector = () => document.createElement('span'); renderHistory = () => numberLines(); toast = Object.assign(() => {}, toast); sheet = async () => 'add';
   Bridge.send = async () => ({ ok: false, error: 'probe' });
   window.qa = { set: (l) => histStore.set(l), get: () => history, csv: () => historyCsv(), read: (t) => parseHistoryFile(t).lines, add: (t) => readHistoryFile(t), of: (h) => QalcCore.value.ofRow(h) };`;
 const T = 1797303600000;

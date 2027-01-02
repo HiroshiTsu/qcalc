@@ -28,7 +28,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, toast);
 sheet = async () => data.choice;
 exprChanged = () => QC.steps.note();
 showPreview = () => {};

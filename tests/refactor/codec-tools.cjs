@@ -19,7 +19,7 @@ const APPROVED = path.join(__dirname, 'codec-tools.approved.json');
 
 const HOOK = [
   "window.qaSaved=[];window.qaSaid=[];QalcNative.saveFile=(n,m,t)=>{window.qaSaved.push({name:n,mime:m,text:t})};",
-  "proGate=()=>true;engineReady=true;toast=()=>{};renderHistory=()=>numberLines();",
+  "proGate=()=>true;engineReady=true;toast=Object.assign(()=>{},toast);renderHistory=()=>numberLines();",
   "messageSheet=(t)=>{window.qaSaid.push(String(t))};sheet=async(t,a)=>{window.qaSaid.push(String(t));return a&&a[0]?a[0][0]:null};",
   "userDefs=async()=>window.qaDefs||{ok:true,variables:[],functions:[]};",
   "window.qa={saveTableCsv,backupExport,store,S,histStore:typeof histStore==='undefined'?null:histStore,",

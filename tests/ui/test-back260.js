@@ -1,7 +1,7 @@
 // (2.6.0, feature/history-260, D-272) the way back in the history: H1 to H3 and the sum touched.
 //   B11 H1: the edit of #1 left by touching #2: one tap brings back the line, what was typed, its selection and the steps of ↶; what was being typed below before is there after Cancel   B12 also after = in #2; not after #1 was replaced; ✕ takes it away; the line deleted: a new line
 //   B21 H2: #2 of the field out of date: one tap shows that line among 300 and one brings back the place and the field as it was; ans too; a good line: nothing   B31 H3: after Select of the lines found, one tap for the same search; gone with the wide history and with other words
-//   B41 the sum touched puts it in, also of a number kept from a tool; units that do not match: the reason, nothing put in   B51 10 languages, 320 px and 360 px with letters of 200 %: nothing wider than the screen, buttons of 48 px
+//   B41 the sum touched puts it in, also of a number kept from a tool; units that do not match: the reason and the sum of each part (SCREENS 12), nothing put in   B51 10 languages, 320 px and 360 px with letters of 200 %: nothing wider than the screen, buttons of 48 px
 // Run: node tests/ui/test-back260.js http://127.0.0.1:PORT/   (SHOTS=folder: with pictures)
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877), SHOTS = process.env.SHOTS || '';
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -66,7 +66,7 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']
     const tool = { n: 3, tool: 'mc', icon: '🎲', tin: 'n', expr: '', result: 'about 3.5', input: '3.5', noans: true, state: null, t: now, base: 10, angle: 'rad', msgs: [] };
     await pick([row(1, '1+1', '2'), row(2, '2*5', '10'), tool]); await t.pic('sum'); const g0 = await t.p.evaluate(() => document.querySelector('.hs-total').textContent); await t.p.locator('.hs-total').tap(); await sleep(1200); const g1 = await t.see(), g2 = await t.p.evaluate(() => document.getElementById('preview').textContent); await t.H.ctx.close();
     await pick([row(1, '5 km', '5 km', { units: 'm', prec: 15 }), row(2, '3 kg', '3 kg', { units: 'kg', prec: 15 })]); const g3 = await t.p.evaluate(() => [!!document.querySelector('.hs-total'), document.querySelector('.hs-info').textContent, document.getElementById('expr').value]); await t.H.ctx.close();
-    C.check('B41', 'the sum touched is put in; its reason where it cannot', /15\.5/.test(g0) && g1.v === '#1 + #2 + #3' && /15\.5/.test(g2) && !g3[0] && /do not match/.test(g3[1]) && !g3[2], [g0, g1, g2, g3]);
+    C.check('B41', 'the sum touched is put in; its reason where it cannot', /15\.5/.test(g0) && g1.v === '#1 + #2 + #3' && /15\.5/.test(g2) && /do not match.*Sum= 5 km.*Sum= 3 kg/.test(g3[1].replace(/\s+/g, ' ')) && !g3[2], [g0, g1, g2, g3]);
     // ---- the languages
     const m = [], W = [row(1, '11+22', '33'), row(2, '#1+1', '30', { msgs: STALE }), row(3, '5*6', '30', { note: 'x' })];
     for (const lang of LANGS) for (const o of [{ w: 320, h: 640 }, { w: 360, h: 780, big: 2 }]) {
