@@ -149,12 +149,12 @@
           answer: 'P(' + na + '|' + nb + ') = ' + (post ? show(post.v, post.approx) : ''), table: { head: ['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows, title: 'Bayes' } };
       } },
     { k: 'exp', label: T('t.expected-value.7afd56', 'Expected value', '期待値'),
-      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4, keys: 'list' }]],
+      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4, keys: 'list', units: '%' }]],
       ex: [[T('t.a-lottery.222c1a', 'A lottery', 'くじ'), { x: '0 0.5\n100 0.3\n1000 0.15\n10000 0.05' }], [T('t.a-die.3c98d0', 'A die', 'さいころ'), { x: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6' }], [T('t.counts.35ecb6', 'Counts', '回数'), { x: '0 12\n1 25\n2 8\n3 5' }]],
       hint: T('t.e-x-x-p-v-x-x-e-p-e-x-e-x-v.5023c2', 'E[X] = Σ x·p; V[X] = Σ (x − E)²·p = E[X²] − E[X]²; σ = √V. Counts instead of probabilities are divided by their total.', 'E[X] = Σ x・p、V[X] = Σ (x − E)²・p = E[X²] − E[X]²、σ = √V。確率の代わりに回数を書くと、合計で割ります。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v, ctx) => {
-        const L = H.lines(v.x, 200).map((l, i) => { const p = l.split(/[\s;]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-value-and-its.ac63e1', 'Line {0}: a value and its probability', '{0} 行目：値と確率を書いてください', i + 1); const fr = /^(\d+)\/(\d+)$/.exec(p[1]), q = fr ? Number(fr[1]) / Number(fr[2]) : realIn(p[1], T('t.probability.d9fdae', 'Probability', '確率'), { min: 0 }); return [realIn(p[0], T('t.value.8dce17', 'Value', '値')), q, fr ? '(' + fr[1] + '/' + fr[2] + ')' : String(q)]; });
+        const L = H.lines(v.x, 200).map((l, i) => { const p = l.split(/[\s;]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-value-and-its.ac63e1', 'Line {0}: a value and its probability', '{0} 行目：値と確率を書いてください', i + 1); const pc = /^(.+)%$/.exec(p[1]), fr = pc ? null : /^(\d+)\/(\d+)$/.exec(p[1]), t = fr ? 0 : realIn(pc ? pc[1] : p[1], T('t.probability.d9fdae', 'Probability', '確率'), { min: 0 }), q = fr ? Number(fr[1]) / Number(fr[2]) : pc ? t / 100 : t; return [realIn(p[0], T('t.value.8dce17', 'Value', '値')), q, fr ? '(' + fr[1] + '/' + fr[2] + ')' : pc ? '(' + String(t) + '/100)' : String(q)]; });
         if (!L.length) return null;
         const tot = L.reduce((s, x) => s + x[1], 0);
         if (!(tot > 0)) throw SetErr('t.the-probabilities-add-up-to.237d32', 'The probabilities add up to 0', '確率の合計が 0 です');

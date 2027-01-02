@@ -33,6 +33,10 @@
   // a matrix typed: rows on lines, numbers with spaces (or ; with the decimal comma); a "|" before the right-hand side
   function matParse(text, o) {
     o = o || {};
+    // ([1 2; 3 4] and [[1, 2], [3, 4]], a matrix on one line: it was one row of four, with no word. With the decimal comma a ; between numbers with no space stays between numbers)
+    const one = /^\s*\[([^\n]*)\]\s*$/.exec(text), sq = one && /\]\s*[,;]?\s*\[/.test(one[1]);
+    if (one && sq) text = one[1].split(/\]\s*[,;]?\s*\[/).join('\n');
+    else if (one && (!A.commaMode() || /\S\s+[^\s;]/.test(one[1].trim()))) text = one[1].split(';').join('\n');
     const rows = H.lines(text, 8).map((l) => l.replace(/[[\]]/g, ' ').trim());
     if (!rows.length) return null;
     let aug = -1;
@@ -191,7 +195,7 @@
         return { ans, sub, note: check, steps, stepsTitle: TF('t.row-operations.7ff01f', 'Row operations ({0})', '行の基本変形（{0} 手）', g.steps.length), blocks: [block(T('t.reduced-row-echelon-form.308ff5', 'Reduced row echelon form', '簡約階段形'), el('pre', { class: 'it-mono it-mat', text: matText(M) }))], answer: H.oneLine(v.m) + ' → ' + ans };
       } },
     { k: 'mat', label: T('t.determinant-inverse.4fceb8', 'Determinant, inverse', '行列式・逆行列'),
-      fields: [['m', T('t.matrix-one-row-a-line.e70e76', 'Matrix (one row per line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3, keys: 'list' }], ['op', T('t.find.df251b', 'Find', '求めるもの'), 'det', { pick: [['det', T('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', T('t.inverse.bbe739', 'Inverse', '逆行列')], ['tr', T('t.transpose.fa2574', 'Transpose', '転置')], ['rank', T('t.rank.dd48a1', 'Rank', '階数')]] }]],
+      fields: [['m', T('t.matrix-one-row-a-line.e70e76', 'Matrix (one row per line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3, keys: 'list', units: '[] ;' }], ['op', T('t.find.df251b', 'Find', '求めるもの'), 'det', { pick: [['det', T('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', T('t.inverse.bbe739', 'Inverse', '逆行列')], ['tr', T('t.transpose.fa2574', 'Transpose', '転置')], ['rank', T('t.rank.dd48a1', 'Rank', '階数')]] }]],
       ex: [['3 × 3', { m: '2 1 3\n0 -1 4\n1 2 0' }], ['2 × 2', { m: '4 7\n2 6' }], [T('t.singular.bcdc15', 'Singular', '特異'), { m: '1 2 3\n4 5 6\n7 8 9' }], ['4 × 4', { m: '1 0 2 -1\n3 0 0 5\n2 1 4 -3\n1 0 5 0' }]],
       hint: T('t.2-2-ad-bc-3-3-sarrus-rule.43ad96', '2 × 2: ad − bc. 3 × 3: Sarrus’ rule (three products down minus three up). Larger: elimination to a triangle, the product of the diagonal (a swap changes the sign). The inverse: Gauss–Jordan on [A | I]; none when det = 0. The engine checks det and the inverse.', '2 × 2：ad − bc。3 × 3：サラスの方法（右下がりの 3 つの積 − 右上がりの 3 つの積）。それより大きいとき：掃き出しで三角行列にして対角の積（行を入れ替えると符号が変わる）。逆行列：[A | I] を掃き出し法で変形します。det = 0 なら逆行列はありません。行列式と逆行列はエンジンで確かめます。'),
       input: (v) => v.op + ': ' + H.oneLine(v.m),
