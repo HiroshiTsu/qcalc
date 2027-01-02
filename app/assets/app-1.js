@@ -13076,7 +13076,8 @@
         }
         target = row;
       }
-      if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
+      const atEnd = p.body.scrollTop > 0 && p.body.scrollHeight - p.body.clientHeight - p.body.scrollTop < 4; // ((2.6.0, L60) what is scrolled to its end stays there when the line comes and makes its room (as high as it is): it lay over the last words until one scrolled again)
+      if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); if (row) { p.node.style.setProperty('--pin-h', pin.offsetHeight + 'px'); if (atEnd) p.body.scrollTop = p.body.scrollHeight; } }
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;

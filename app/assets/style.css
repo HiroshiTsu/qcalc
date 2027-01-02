@@ -682,7 +682,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .pin-name { flex: 0 0 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
 .pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
-.panel.has-pin .panel-body { padding-bottom: 80px; }
+.panel.has-pin .panel-body { padding-bottom: calc(var(--pin-h, 56px) + 24px); }
 .panel-body {
   flex: 1 1 auto;
   overflow-y: auto;
