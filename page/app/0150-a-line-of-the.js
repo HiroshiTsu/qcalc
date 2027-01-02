@@ -1237,6 +1237,7 @@
       p = { node: el('section', { class: 'panel', 'data-panel': id, role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
+      QC.give.sideways(body); // ((2.6.0) what goes sideways says so)
       build(p);
       pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
       // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
@@ -1384,7 +1385,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open'); QC.now.touch();
+    p.node.classList.remove('open'); QC.now.touch(); QC.ui.leave();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);

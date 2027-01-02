@@ -5,6 +5,7 @@
 //   LM04 Edit   LM05 Copy: the answer   LM06 #n into the expression   LM07 Choose   LM08 Pin, then "Unpin" with the star filled   LM09 Delete and Undo   LM10 "Others" opens in place, and each of it works   LM11 a line of a tool   LM12 a definition, a matrix   LM-- no page errors
 // Usage: node tests/ui/test-linemenu240.js http://127.0.0.1:8787/
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');
 const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -21,7 +22,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     await p.goto(BASE + '?pro=all'); await p.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(500);
     return p;
   };
-  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await p.locator('#expr').press('Enter'); await sleep(500); } };
+  const calc = async (p, l) => { for (const x of l) { await p.locator('#expr').fill(x); await enter(p); } };
   const line = (p, n) => p.locator('#history .h-item').filter({ has: p.locator('.h-no', { hasText: new RegExp('^#' + n + '$') }) }).first();
   const menu = async (p, n) => { const m = line(p, n).locator('.h-more'); await m.scrollIntoViewIfNeeded(); await sleep(150); await m.tap(); await p.waitForSelector('#sheet.open'); await sleep(350); };
   const key = async (p, k) => { await p.locator('#sheet.open button[data-key="' + k + '"]').tap(); await sleep(600); };

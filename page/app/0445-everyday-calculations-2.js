@@ -145,8 +145,8 @@
   // ((2.6.0, T1, D-272) the buys as rows of two boxes, a price and the shares: in one box the "," of 1,250 and the space between the two numbers were hard to tell apart. The lines stay what
   // is read, kept and sent (the box of several lines, ta, now behind a name: several lines typed or pasted at once); a row writes its own line only, the others stay as they were typed.
   // A price alone is written without its groups ("1,250" alone is a price of 1 and 250 shares in a line)
-  // (io, given by the frame of the tools: its button, and a number in the form of the page)
-  /** @param {any} row @param {any} ta @param {{ button: any, dec: any }} io */
+  // (io, given by the frame of the tools: its button, a number in the form of the page, the one door of pasted tables)
+  /** @param {any} row @param {any} ta @param {{ button: any, dec: any, tableIn: any }} io */
   function buyPairs(row, ta, io) {
     const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs' })), body = el('div', { class: 'buy-rows' });
     wrap._f = row._f;
@@ -164,6 +164,26 @@
       return /^\s*×/.test(line) ? ['', q.join(' ')] : q.length === 2 ? q : q.length === 1 ? [q[0], ''] : [line, ''];
     };
     const write = () => { ta.value = seen = L.map((x) => x.line).filter(Boolean).join('\n'); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+    // ((E9) what is pasted, through the one door of tables (tableIn): 1.234,5 where the decimal sign is "." was a price of 1.234; what reads in two ways is asked. null: nothing goes in
+    const table = async (/** @type {string} */ t) => {
+      // ("1000 100; 900 200", or a line for each: two numbers with a space are a price and the shares. Not where every line could be one number, 1 250: asked)
+      const parts = t.split(/[;\n]/).map((l) => l.trim()).filter(Boolean), two = !t.includes('\t') && parts.every((l) => /^\S*\d\S*\s+\S*\d\S*$/.test(l)) && parts.some((l) => !/^\d{1,3}\s+\d{3}$/.test(l));
+      const lines = io.tableIn.rowsOf(two ? parts.map((l) => l.replace(/\s+/, '\t')).join('\n') : t);
+      if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift(); // (the headings)
+      const T = await io.tableIn.lines(lines, true);
+      if (T) io.tableIn.tell(T);
+      return T && T.rows.filter((r) => r.some((c) => c));
+    };
+    const lineOfRow = (/** @type {string[]} */ r) => (r.length > 2 ? r.join(' ').trim() : lineOf(r[0] || '', r[1] || ''));
+    // (the box of several lines: the same door, and the lines go in where the cursor is)
+    ta.addEventListener('paste', async (e) => { // await-ok(1): as above
+      const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
+      if (!io.tableIn.fits(t)) return;
+      e.preventDefault();
+      const a = ta.selectionStart, z = ta.selectionEnd, was = ta.value, rows = await table(t);
+      if (!rows || ta.value !== was || !ta.isConnected) return;
+      ta.setRangeText(rows.map(lineOfRow).join('\n'), a, z, 'end'); ta.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    });
     // the numbers of the rows (those of the lines), the button at the end of each, and an empty row after the last
     const paint = () => {
       let no = 0;
@@ -191,13 +211,17 @@
         // (the price and the shares in one box, "1000 100": each goes to its own when the box is left)
         b.addEventListener('change', () => { const q = pairOf(x.p.value.trim()); if (!x.n.value.trim() && !boxDec(x.p.value, FP.money) && q[1] && buyLine(x.p.value.trim())) { x.p.value = q[0]; x.n.value = q[1]; typed(); } });
         // (several lines, or cells of a table: each line a row)
-        b.addEventListener('paste', (e) => {
-          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text'), lines = t.split(/\r?\n|;/).map((s) => s.replace(/\t+/g, ' ').trim()).filter(Boolean);
-          if (!/[\n\t;]/.test(t.trim())) return;
+        b.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet of tableIn
+          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
+          if (!io.tableIn.fits(t)) return;
           e.preventDefault();
-          const k = L.indexOf(x), rest = L.map((y) => y.line);
-          rest.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...lines);
-          fill(rest.filter(Boolean)); write();
+          const rows = await table(t);
+          if (!rows || !L.includes(x) || !b.isConnected) return;
+          const k = L.indexOf(x), keep = L.map((y) => y.line);
+          if (rows.every((r) => r.length < 2)) { // (one number, or one column: into this column, from this row on)
+            rows.forEach((r, n) => { const q = pairOf(keep[k + n] || ''); q[b === x.p ? 0 : 1] = r[0] || ''; keep[k + n] = lineOf(q[0], q[1]); });
+          } else keep.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...rows.map(lineOfRow));
+          fill(keep.filter(Boolean)); write();
         });
       }
       x.row = el('div', { class: 'buy-row' }, x.no, x.p, x.n, el('span', { class: 'buy-end' }, x.lot, x.del));

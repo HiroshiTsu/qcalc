@@ -136,7 +136,7 @@
       const t = document.createElement('table'), wide = Math.min(6, Math.max(...w.map((r) => r.length)));
       t.className = 'way-tbl'; t.setAttribute('aria-hidden', 'true'); // (the name of the button says the rows)
       b.setAttribute('aria-label', b.textContent);
-      for (const j of rows) { const tr = t.insertRow(); for (let c = 0; c < wide; c++) tr.insertCell().textContent = clip(String((w[j] || [])[c] || ''), 14); }
+      for (const j of rows) { const tr = document.createElement('tr'); for (let c = 0; c < wide; c++) { const d = document.createElement('td'); d.textContent = clip(String((w[j] || [])[c] || ''), 14); tr.append(d); } t.append(tr); }
       b.textContent = b.textContent.replace(/\s*[:：].*$/s, ''); b.append(t);
     });
   }
@@ -283,6 +283,9 @@
   // ((2.3.0, NG-858) how much larger an element is drawn than its own pixels are (with large letters of the phone the panels are, up to 1.15 times): the place of a finger is in the pixels of the
   // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
   const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
+  // ((2.6.0, L70) is the user still where a tool was asked for? Its parts are read from files, and one who had gone back meanwhile was brought to it. here = stay() when it is asked for; here() when it is ready: false, a panel was closed since then. leave(): one is closed)
+  let gone = 0;
+  const leave = () => { gone++; }, stay = () => { const at = gone; return () => at === gone; };
   // ((2.6.0, L31) a row of buttons that scrolls sideways (the categories of a list, the groups of Tools, the samples of a graph) did not say that it goes on, nor what there is at its end: a button
   // stays at its end while it is wider than the screen, and opens it, the same buttons in lines under each other. One of them tapped, or the button again, or Back, and it is a row again.
   // words: the button's text, and the one of the open row. Gives the box with the row and its button, to be put in the place of the row
@@ -306,7 +309,7 @@
     box.append(strip, btn); onSize(box, fit, true, 'band');
     return box;
   }
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
+  QC.ui = Object.freeze({ leave, stay, wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
   // ((2.6.0) the name of a unit in the language, from the browser (Intl): foot, Fuß, フィート; '' for one it has no name for
   const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year',
     ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', kB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };
@@ -329,7 +332,7 @@
   // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
   const steps = {};
   // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
-  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { } };
+  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, fade: (box) => { }, sideways: (body) => { } };
   QC.start = {
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
@@ -386,13 +389,15 @@
   // stays; AC once more empties the field. AC stops = when it is shown as worked out (400 ms, when "Calculating…" comes): before that it empties the field as always, for one who types on
   // fast, and the line is recorded. Besides =, in the field it is the preview that runs: it ends, with no word, and AC empties the field; in a box of a tool or a graph it is what that works out
   QC.stops = (bridge, of) => {
-    const LONG = 400; let from = 0, again = null;
+    const LONG = 400; let from = 0, again = null, left = null;
     const S = {
       begin: () => { from = of.now(); return from; }, done: () => { clearInterval(again); },
       eq() { of.mark(); bridge.stop(); S.done(); again = setInterval(() => { if (of.busy()) bridge.stop(); else S.done(); }, 400); }, // (= may go on with another step: Giac, more digits)
+      // (AC and then 8 + 1: a new calculation, as on any calculator, though the one that was stopped is still to be seen. Asked at the next key, once: is the field as AC left it?)
+      fresh() { const was = left; left = null; return was !== null && was === of.typed(); },
       // AC: true when it stopped something and is to do nothing else
       key() {
-        if (of.busy()) { if (of.stopping()) return true; if (of.now() - from < LONG) return false; S.eq(); return true; }
+        if (of.busy()) { if (of.stopping() || of.now() - from < LONG) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
         if (!of.tool()) { bridge.leave(LONG); return false; }
         const w = bridge.work();
         if (!w || w.ms < LONG) return false;

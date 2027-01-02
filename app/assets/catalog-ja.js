@@ -1,6 +1,6 @@
 // The Japanese of the lists (fix/screens-words-260, item 32): what the functions do, which the engine has only in English (its functions.xml), and the names of the
 // constants it has only in English. Read by readCatalog (page/app/0170-catalogs.js) the first time a list is opened; without it the English is shown, as until then.
-// Not word for word: read the two together with tests/ui/test-screens260.js, which finds a description that has no Japanese (a new function of the engine).
+// Not word for word: read the two together with tests/ui/test-screenwords260.js, which finds a description that has no Japanese (a new function of the engine).
 (window.QCATALOG = window.QCATALOG || {}).ja = {
   // the functions, by the engine's first name
   functions: {

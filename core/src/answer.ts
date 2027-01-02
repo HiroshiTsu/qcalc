@@ -46,6 +46,9 @@ export function withoutPolar(t: string): string {
 /** Whether a function of the calculus is still there (the engine or Giac gave the question back): the answer cannot be used. */
 export const leftCall = (t: string): boolean => /∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:integrate|limit|solve|dsolve|desolve|diff|derivative|taylor|sum|product)\(/u.test(t);
 
+/** Whether the function of any name is still there with its bracket (sin(5 kg), sin²(5 kg)). */
+export const hasCall = (t: string): boolean => /[\p{L}²³]\(/u.test(t);
+
 const REAL = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
 const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL + ')\\) \\+ \\1i × sin\\(\\2\\)', 'gu');
 const ERROR_PER = /(?<![\p{L}\p{N}_.(])([−-]?\d[\d.]*(?:E[−+-]?\d+)?±\d[\d.]*(?:E[−+-]?\d+)?)(?=[%‰‱])/gu, TIMES_PER = /(^| = )([^=≈%‰‱"]+) × (?=[%‰‱](?: [=≈] |$))/g;
@@ -340,4 +343,16 @@ export function pastedAnswer(text: string, mark: string): string | null {
   // (−1 − 1/2 is written with its sign on both: the sign of the whole)
   const whole = BigInt(q[2] || '0') * den, part = BigInt(q[4]!), num = (q[1] ? -whole : whole) + (q[2] ? (q[3] === '+' ? part : -part) : q[1] ? -part : part), k = (c[3] || '').length;
   return num * 10n ** BigInt(k) === (c[1] ? -1n : 1n) * BigInt(c[2]! + (c[3] || '')) * den ? first : null;
+}
+/** The solutions of an equation or an inequality in per cent: x = 2 or x = −2 is x = 200% or x = −200%, (x > 1/8) = (x > 0.125) is x > 12.5%; '' where one is no number (x > 3 m). Only what is shown: #n of the line stays
+ * [2  −2], which is the same. (2.6.0, L04: "to %" after them was left out without a word) */
+export function inShare(result: string, sign: '%' | '‰'): string {
+  const all = result.split(/( (?:or|and) )/), out = all.map((t, i) => {
+    if (i % 2) return t;
+    const last = t.split(/\) = \(/).pop()!.replace(/^\(|\)$/g, ''), m = /^(\p{L}[\p{L}\p{N}_]*) ([=≈<>≤≥≠]) (.*)$/u.exec(last), d = m && /(?:^|^.* ([=≈]) )([−-]?)(\d+)(?:\.(\d+))?$/.exec(m[3]!);
+    if (!m || !d) return '';
+    const by = sign === '%' ? 2 : 3, part = (d[4] || '').padEnd(by, '0'), whole = (d[3]! + part.slice(0, by)).replace(/^0+(?=\d)/, ''), rest = d[4] && d[4].length > by ? '.' + d[4].slice(by) : '';
+    return m[1] + ' ' + (d[1] === '≈' && m[2] === '=' ? '≈' : m[2]) + ' ' + d[2] + whole + rest + sign;
+  });
+  return out.some((t) => !t) ? '' : out.join('');
 }

@@ -9,11 +9,12 @@
 //   TB02 another amount or rate: both conditions are written; "Stop comparing"; the history takes nothing by itself
 //   TC01 A and B change places with their texts as typed: +25 % and −20 %; from 0 to 5 is refused after it, as typed
 //   TD01 no break, 45 and 60 minutes, one tap each; the other boxes stay
+//   TA07 (E9) a table from elsewhere, 1.234,5 where the page has a point and the other way round, goes through the one door (tableIn)
 //   TE01 no box or button is out of the screen, and each is 48 px to tap (360×780, 320×640, letters of 200 %)
 // Usage: node tests/ui/test-tools260.js http://127.0.0.1:8787/
 'use strict';
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + (ok || more === undefined ? '' : '  ' + JSON.stringify(more))); };
 (async () => {
@@ -74,6 +75,27 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
       await p.context().close();
     }
     check('TA06', '300 pairs of a price and shares', !wrong.length, wrong.slice(0, 5));
+    // TA07 (E9) pasted from elsewhere: the one door of tables. Each: what is pasted into which box, in which format, the rows then
+    const bad7 = [], FT = '\t', read = async (numfmt, lang, at, t, want, before) => {
+      const q = await open('avgcost', { lang, numfmt }); if (before) { await P(q, '.buy-many summary').tap(); await P(q, '[data-k="buys"] textarea').fill(before); await sleep(300); }
+      await paste(q, at, t); await sleep(600); const asked = await q.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? s.textContent.slice(0, 60) : ''; }), got = (await pairs(q)).join();
+      if (want === 'ask' ? !asked : asked || got !== want) bad7.push([numfmt, t, want, got, asked]); await q.context().close();
+    };
+    await read('dot', 'en', 0, '1.234,5' + FT + '100\n2.000,25' + FT + '200', '1234.5|100,2000.25|200,|');
+    await read('comma', 'de', 0, '1,234.5' + FT + '100\n2,000.25' + FT + '200', '1234,5|100,2000,25|200,|');
+    await read('comma', 'de', 0, '1.234,5' + FT + '1.000', '1234,5|1000,|');
+    await read('dot', 'ja', 0, '株価' + FT + '株数\n1,250' + FT + '100\n900' + FT + '200', '1250|100,900|200,|');
+    await read('dot', 'en', 0, '1000 100; 900 200', '1000|100,900|200,|');
+    await read('dot', 'en', 0, '1.234,5', 'ask'); // (1234.5, or 1.234 and 5 shares)
+    await read('dot', 'en', 0, '1000 100\n900 200', '1000|100,900|200,|');
+    await read('dot', 'en', 0, '1 250\n2 000', 'ask');
+    await read('comma', 'de', 0, '1000.5', '1000,5|,|');
+    await read('dot', 'en', 1, '100\n200', '1000|100,900|200,|', '1000 50\n900 60');
+    await read('dot', 'en', 0, '1,5' + FT + '100\n2.25' + FT + '200', 'ask');
+    await read('dot', 'en', 2, '900' + FT + '200', '1000|100,900|200,|', '1000 100');
+    { const q = await open('avgcost', { lang: 'en', numfmt: 'dot' }); await P(q, '.buy-many summary').tap(); await P(q, '[data-k="buys"] textarea').evaluate((e) => { e.focus(); const d = new DataTransfer(); d.setData('text', '1.234,5 100\n2.000,25 200'); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await sleep(600);
+      const got = (await pairs(q)).join(); if (got !== '1234.5|100,2000.25|200,|') bad7.push(['several lines', got]); await q.context().close(); }
+    check('TA07', 'pasted with the other decimal sign, groups, headings, one column; two signs in one table: nothing goes in', !bad7.length, bad7);
 
     p = await open('loan'); for (const [k, v] of [['amount', '30000000'], ['rate', '1'], ['years', '35']]) await P(p, '[data-k="' + k + '"] input').fill(v);
     await sleep(500); const at35 = await rows(p), hist0 = await p.evaluate(() => document.querySelectorAll('#history .h-item').length);

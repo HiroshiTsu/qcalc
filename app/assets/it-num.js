@@ -490,16 +490,17 @@
         const rows = [2, 8, 10, 16].filter((k) => k !== B).map((k) => [String(k), ds(baseText(baseWrite(x.p, x.q, k), x.neg, { paren: true }))]);
         const notes = [];
         if (w.rep) notes.push(TF('t.recurring-digits-repeat.ef53d2', 'Recurring ({0} digits repeat): {1}', '循環小数（{0} 桁が繰り返す）：{1}', w.rep.length, ds(baseText(w, x.neg))));
-        if (w.cut) notes.push(TF('t.more-than-digits-cut.b08d1f', 'More than {0} digits: cut off', '{0} 桁を超えるので途中まで', B_FRAC));
+        // ((2.6.0, SCREENS 24) said over the answer: under thirty lines of digits it was read by no one)
+        const cut = w.cut ? TF('t.more-than-digits-cut.b08d1f', 'More than {0} digits: cut off', '{0} 桁を超えるので途中まで', B_FRAC) : '';
         if (!w.rep && !w.cut && (w.pre || x.q === 1n)) notes.push(T('t.exact-in-this-base-the.695f4e', 'Exact in this base (the fraction ends)', 'この基数で正確に表せます（小数が終わる）'));
         if (x.q !== 1n && B === 2) notes.push(T('t.a-fraction-ends-in-base-2.95a878', 'A fraction ends in base 2 only when its denominator is a power of 2 (0.5, 0.25, 0.625 …); 0.1 does not', '2 進数で小数が終わるのは、分母が 2 のべき乗のときだけです（0.5・0.25・0.625 など）。0.1 は終わりません'));
         const blocks = [table([TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.the-same-number.6b2a01', 'The same number', '同じ数')], rows)];
         if (x.q === 1n && x.p < (1n << 64n)) blocks.push(el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.on-the-bits-page.52b865', 'On the Bits page', 'ビットのページで') + ' ›' }, () => { A.setExpr((x.neg ? '-' : '') + x.p.toString()); A.openProgKeys(); })));
-        return { ans: ans + (B !== 10 ? ' ₍' + String(B).replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[c]) + '₎' : ''), note: notes.join(' · '), steps: sl, blocks, answer: ans + ' (' + TC('numeral', 't.base.1405df', 'base', '基数') + ' ' + B + ')', copy: ans,
+        return { ans: ans + (B !== 10 ? ' ₍' + String(B).replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[c]) + '₎' : ''), cut, note: notes.join(' · '), steps: sl, blocks, answer: ans + ' (' + TC('numeral', 't.base.1405df', 'base', '基数') + ' ' + B + ')', copy: ans,
           table: { head: [TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.number.b7baa1', 'Number', '数')], rows: [[String(B), ans]].concat(rows), title: T('t.bases.4994cc', 'Bases', '基数変換') } };
       } },
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
-      fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011', keys: 'base' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric', keys: 'count' }]],
+      fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011', keys: 'base', units: '0x 0b' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric', keys: 'count' }]],
       ex: [['−5, 8 bits', { x: '-5', n: '8' }], ['−128, 8 bits', { x: '-128', n: '8' }], ['200, 8 bits', { x: '200', n: '8' }], ['0b10000000', { x: '0b10000000', n: '8' }], ['0b1111', { x: '0b1111', n: '4' }], ['−1, 32 bits', { x: '-1', n: '32' }]],
       hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit inverted; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),

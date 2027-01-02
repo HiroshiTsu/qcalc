@@ -39,8 +39,8 @@ const close = (x, w, tol) => Math.abs(x - w) <= tol;
   const l5 = await H.set({ obj: 'max x + y', cons: 'x + y <= 4\nx + y >= 6' });
   const l6 = await H.set({ obj: 'max 2x + 2y', cons: 'x + y <= 4\nx <= 3' });
   check('MG01', 'LP: 11 at (3, 1), 4 corners, simplex (x in, s3 out), drawn; min 240 at (3, 2); 13 at (2, 0, 1); unbounded; infeasible; a tie of 2 corners',
-    sp(l1.ans) === 'max z = 11 (x = 3, y = 1)' && /all 4 corners/.test(l1.notes[0]) && /picks row s3/.test(l1.steps[0]) && JSON.stringify(draw) === '[1,4,1,3]' &&
-    sp(l2.ans) === 'min z = 240 (x = 3, y = 2)' && sp(l3.ans) === 'max z = 13 (a = 2, b = 0, c = 1)' && tabs3 === 3 && /best z = 13/.test(l3.steps.join(' ')) && /^Unbounded/.test(l4.ans) && /no positive number/.test(l4.steps.join(' ')) &&
+    sp(l1.ans) === 'Maximum 11 (x=3, y=1)' && /all 4 corners/.test(l1.notes[0]) && /picks row s3/.test(l1.steps[0]) && JSON.stringify(draw) === '[1,4,1,3]' &&
+    sp(l2.ans) === 'Minimum 240 (x=3, y=2)' && sp(l3.ans) === 'Maximum 13 (a=2, b=0, c=1)' && tabs3 === 3 && /the best value is 13/.test(l3.steps.join(' ')) && /^Unbounded/.test(l4.ans) && /no positive number/.test(l4.steps.join(' ')) &&
     l5.ansV === 'No feasible solution' && /same best value at 2 corners/.test(l6.notes[0]), [l1.ans, l1.notes, l1.steps, draw, l2.ans, l3.ans, tabs3, l4.ans, l4.steps, l5.ansV, l6.notes]);
   await H.mode('game');
   const g1 = await H.set({ m: '3 -1\n-2 4' });
@@ -117,7 +117,7 @@ const close = (x, w, tol) => Math.abs(x - w) <= tol;
   const gl = await G.set({ obj: 'max 0,5x + y', cons: 'x + y <= 4\nx <= 3' });
   const wd = [];
   for (const m of ['lp', 'game', 'decide', 'tree', 'eoq', 'abc', 'three', 'evm', 'fp', 'cocomo', 'bep', 'dep', 'npv', 'fin']) { await G.mode(m); await sleep(300); wd.push([m, await G.wide()]); }
-  check('MG12', 'German: max 0,5x + y → 4 at (x = 0; y = 4), "; " between numbers; 360 px, dark, text 200%: nothing wider; no page errors', /^max z = 4 \(x = 0; y = 4\)/.test(sp(gl.ans)) && wd.every(([m, w]) => !w.bad.length && w.sw <= w.W + 1) && C.errors.length === 0, [gl.ans, wd.filter(([m, w]) => w.bad.length || w.sw > w.W + 1), C.errors]);
+  check('MG12', 'German: max 0,5x + y → 4 at (x = 0; y = 4), "; " between numbers; 360 px, dark, text 200%: nothing wider; no page errors', /^Maximum 4 \(x=0; y=4\)/.test(sp(gl.ans)) && wd.every(([m, w]) => !w.bad.length && w.sw <= w.W + 1) && C.errors.length === 0, [gl.ans, wd.filter(([m, w]) => w.bad.length || w.sw > w.W + 1), C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');
   process.exit(C.failed ? 1 : 0);

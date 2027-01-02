@@ -6895,7 +6895,7 @@ window.QCALC_LATER = (function later(_$) {
       m.style.right = Math.max(4, Math.min(W - x + 6, W - m.offsetWidth - 4)) + 'px'; // num-ok: draw
       m.style.top = Math.max(4, Math.min((br.top - wr.top) / z, H - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph) num-ok: draw
     };
-    place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
+    place(); QC.ui.onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
     b.setAttribute('aria-expanded', 'true');
   }
@@ -14179,7 +14179,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (f.pick) row.append(tapButton({ class: 'area-chip tool-pick', 'data-pick': f.k, 'aria-haspopup': 'dialog', text: '🔍 ' + f.pick.name }, () => f.pick.open(inp.value, put)));
         row._f = f;
         // ((2.6.0, T1) f.pairs: the lines of the box as rows of two boxes, over it; the box itself, for several lines at once, behind a name)
-        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign }) : row;
+        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign, tableIn }) : row;
       };
       const swapBoxes = (a, b) => {
         const t = inputs[a].value;
@@ -15052,8 +15052,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.6.0, T1, D-272) the buys as rows of two boxes, a price and the shares: in one box the "," of 1,250 and the space between the two numbers were hard to tell apart. The lines stay what
   // is read, kept and sent (the box of several lines, ta, now behind a name: several lines typed or pasted at once); a row writes its own line only, the others stay as they were typed.
   // A price alone is written without its groups ("1,250" alone is a price of 1 and 250 shares in a line)
-  // (io, given by the frame of the tools: its button, and a number in the form of the page)
-  /** @param {any} row @param {any} ta @param {{ button: any, dec: any }} io */
+  // (io, given by the frame of the tools: its button, a number in the form of the page, the one door of pasted tables)
+  /** @param {any} row @param {any} ta @param {{ button: any, dec: any, tableIn: any }} io */
   function buyPairs(row, ta, io) {
     const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs' })), body = el('div', { class: 'buy-rows' });
     wrap._f = row._f;
@@ -15071,6 +15071,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return /^\s*×/.test(line) ? ['', q.join(' ')] : q.length === 2 ? q : q.length === 1 ? [q[0], ''] : [line, ''];
     };
     const write = () => { ta.value = seen = L.map((x) => x.line).filter(Boolean).join('\n'); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+    // ((E9) what is pasted, through the one door of tables (tableIn): 1.234,5 where the decimal sign is "." was a price of 1.234; what reads in two ways is asked. null: nothing goes in
+    const table = async (/** @type {string} */ t) => {
+      // ("1000 100; 900 200", or a line for each: two numbers with a space are a price and the shares. Not where every line could be one number, 1 250: asked)
+      const parts = t.split(/[;\n]/).map((l) => l.trim()).filter(Boolean), two = !t.includes('\t') && parts.every((l) => /^\S*\d\S*\s+\S*\d\S*$/.test(l)) && parts.some((l) => !/^\d{1,3}\s+\d{3}$/.test(l));
+      const lines = io.tableIn.rowsOf(two ? parts.map((l) => l.replace(/\s+/, '\t')).join('\n') : t);
+      if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift(); // (the headings)
+      const T = await io.tableIn.lines(lines, true);
+      if (T) io.tableIn.tell(T);
+      return T && T.rows.filter((r) => r.some((c) => c));
+    };
+    const lineOfRow = (/** @type {string[]} */ r) => (r.length > 2 ? r.join(' ').trim() : lineOf(r[0] || '', r[1] || ''));
+    // (the box of several lines: the same door, and the lines go in where the cursor is)
+    ta.addEventListener('paste', async (e) => { // await-ok(1): as above
+      const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
+      if (!io.tableIn.fits(t)) return;
+      e.preventDefault();
+      const a = ta.selectionStart, z = ta.selectionEnd, was = ta.value, rows = await table(t);
+      if (!rows || ta.value !== was || !ta.isConnected) return;
+      ta.setRangeText(rows.map(lineOfRow).join('\n'), a, z, 'end'); ta.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    });
     // the numbers of the rows (those of the lines), the button at the end of each, and an empty row after the last
     const paint = () => {
       let no = 0;
@@ -15098,13 +15118,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the price and the shares in one box, "1000 100": each goes to its own when the box is left)
         b.addEventListener('change', () => { const q = pairOf(x.p.value.trim()); if (!x.n.value.trim() && !boxDec(x.p.value, FP.money) && q[1] && buyLine(x.p.value.trim())) { x.p.value = q[0]; x.n.value = q[1]; typed(); } });
         // (several lines, or cells of a table: each line a row)
-        b.addEventListener('paste', (e) => {
-          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text'), lines = t.split(/\r?\n|;/).map((s) => s.replace(/\t+/g, ' ').trim()).filter(Boolean);
-          if (!/[\n\t;]/.test(t.trim())) return;
+        b.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet of tableIn
+          const t = (e.clipboardData || /** @type {any} */ (window).clipboardData).getData('text');
+          if (!io.tableIn.fits(t)) return;
           e.preventDefault();
-          const k = L.indexOf(x), rest = L.map((y) => y.line);
-          rest.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...lines);
-          fill(rest.filter(Boolean)); write();
+          const rows = await table(t);
+          if (!rows || !L.includes(x) || !b.isConnected) return;
+          const k = L.indexOf(x), keep = L.map((y) => y.line);
+          if (rows.every((r) => r.length < 2)) { // (one number, or one column: into this column, from this row on)
+            rows.forEach((r, n) => { const q = pairOf(keep[k + n] || ''); q[b === x.p ? 0 : 1] = r[0] || ''; keep[k + n] = lineOf(q[0], q[1]); });
+          } else keep.splice(x.line ? k + 1 : k, x.line ? 0 : 1, ...rows.map(lineOfRow));
+          fill(keep.filter(Boolean)); write();
         });
       }
       x.row = el('div', { class: 'buy-row' }, x.no, x.p, x.n, el('span', { class: 'buy-end' }, x.lot, x.del));
@@ -17579,13 +17603,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
           const body = headGuess ? cells.slice(1) : cells;
           const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));
-          if (wide > 2) toast(tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
-          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
+          const only = wide > 2 ? tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います') : ''; // (SCREENS 14: beside the button that pastes, or with what was pasted; on its own "Pasted 3 rows" came over it at once)
+          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', only, rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
           if (!vals || !vals.length) return;
           const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
           vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
           if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
-          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : ''));
+          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : '') + (only ? ' · ' + only : ''));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -17949,6 +17973,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
             else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
           }
+          if (o.only) lines.push(o.only);
           sum.textContent = lines.join('\n');
           go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Import {0} rows', '{0} 行を読み込む', groupedInt(use.length));
           go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
@@ -18879,7 +18904,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openCAD(arg) {
     if (!cadOk()) return Promise.resolve(null);
-    return loadCAD().then((Q) => Q.open(cadApi(), arg)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadCAD().then((Q) => (here() ? Q.open(cadApi(), arg) : null)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // a CAD file chosen: in the browser (and the test page) the browser's picker; the bytes go to cad.js
   let cadPicker = null;
@@ -18960,7 +18985,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       arDrawn: (d) => { if (d === 'filament' || d === 'gles') arDrawnLast = d; } };
   }
   function openAR() {
-    return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadAR().then((Q) => (here() ? Q.open(arApi()) : null)).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // ((2.1.0, feature/tech-status) the list "Technologies in use" (tech.js, read when it is opened, with the texts of the tools)
   // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
@@ -18994,7 +19019,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       now: () => fmtTime(clock.now() / 1000) };
   }
   function openTech() {
-    return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return toolTexts().then(loadTech).then((Q) => (here() ? Q.open(techApi()) : null)).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
   }
   // ((2.2.1, M4-7) what was put in, kept with its number format as the tool keeps it, read in that of now (a line of 2.2.0: as it was)
   function openToolLine(h) { openIT(h.tool, { state: store.saved.decode('qalc.it.' + h.tool, h.state, store.form()) }); }
@@ -19045,7 +19070,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }));
   }
   function openIT(id, arg) {
-    return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadIT().then((IT) => (here() ? IT.open(id, arg, Object.assign(itApi(), { here })) : null)) /* ((L70) not when the user has gone back meanwhile) */.catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   function useTool(t) {
     const gate = t[7] || t[0];
@@ -20698,6 +20723,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
+        it._own && it._enName && it._enName !== it._own ? el('div', { class: 'lc-en', lang: 'en', text: it._enName }) : null,
         cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));

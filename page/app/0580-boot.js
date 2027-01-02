@@ -106,8 +106,8 @@
   }
   window.addEventListener('resize', debounce(applyKeyHints, 120));
   function applyTheme() {
-    let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    try { if (window.QalcNative) dark = !!JSON.parse(QalcNative.appInfo()).dark; } catch (e) { }
+    let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches, tones = null;
+    try { if (window.QalcNative) { const i = JSON.parse(QalcNative.appInfo()); dark = !!i.dark; tones = i.wall; } } catch (e) { }
     if (S.appearance === 'dark') dark = true;
     else if (S.appearance === 'light') dark = false;
     const skin = activeSkin();
@@ -120,8 +120,11 @@
     const was = root.classList.contains('dark');
     root.classList.toggle('dark', dark);
     // the color theme (QCalc Pro); blue is the default of style.css. ((1.19.0) not with a theme, which has its own colors)
-    const theme = !skin && hasPro() && THEMES.some(([v]) => v === S.theme) && S.theme !== 'blue' ? S.theme : '';
-    if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+    const own = S.theme, theme = !skin && hasPro() && THEMES.some(([v]) => v === own) && own !== 'blue' ? own : '';
+    // ((2.6.0, L74) from the wallpaper: its colors come from the phone; where it has none (a backup of another phone), blue)
+    const wall = theme === 'wall' ? QalcCore.wall.wallTheme(tones, dark) : null;
+    for (const v of ['--accent', '--accent-text', '--accent-soft', '--key-op', '--key-op-text']) if (wall) root.style.setProperty(v, wall[v]); else root.style.removeProperty(v);
+    if (theme && (theme !== 'wall' || wall)) root.dataset.theme = theme; else delete root.dataset.theme;
     if (skin) root.dataset.skin = skin; else delete root.dataset.skin;
     if (was !== dark || skin !== skinShown) { skinShown = skin; draw(); draw3d(); } // graphs that are already drawn take the new colors
     root.classList.toggle('pro-locked', !hasPro()); // "PRO" marks on the locked features
@@ -159,6 +162,7 @@
   // tries, autoRatesAllowed). Nothing else of the start is done again.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && engineReady) autoUpdateRates();
+    if (document.visibilityState === 'visible' && S.theme === 'wall') applyTheme(); // (another wallpaper since then)
   });
   // the texts of index.html are in English; in the other languages they are replaced at start
   function localizeStatic() {

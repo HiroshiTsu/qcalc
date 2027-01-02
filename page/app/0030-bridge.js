@@ -26,7 +26,7 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, points: said.points || '', cut: n.cut || '' });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, points: said.points || '', share: said.share || '', cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     pass(expr);
     return { expr, said, cut: n.cut || '' };
@@ -140,6 +140,7 @@
       if (r && r.ok && w && w.per) r.messages = [{ type: 'warning', text: '“/' + w.per + '” divides by ' + w.per.split('·')[0] + ' only. To divide by all of it, type /(' + w.per + ')' }].concat(r.messages || []);
       if (r && r.ok && w && w.added) r.messages = [{ type: 'warning', text: 'The errors after a value are added up. For errors that are independent, type 5±1 + 0±2' }].concat(r.messages || []);
       if (r && r.ok && w && w.points) { const [a, b] = w.points.split('|').map(toDisplay); r.messages = [{ type: 'warning', text: `±${b}% is ${b}% of the ${a}%. For percentage points, type (${a}±${b})%` }].concat(r.messages || []); }
+      if (r && r.ok && w && w.share) { const t = QalcCore.answer.inShare(String(r.result || ''), w.share); if (t) { r.result = t; r.comparison = true; } else r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "to ' + w.share + '" ignored' }].concat(r.messages || []); } // (L04: x² = 4 to %)
       if (r && r.ok && w && w.percent && typeof r.parsed === 'string') r.parsed = QalcCore.write.hundreds(r.parsed); // (NG-240)
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
@@ -180,10 +181,22 @@
       if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       // (a := 70 kg to N, also of the list of variables: its value first, through the gate of every answer; when that stops, nothing is given a value)
-      const whole = p.store === false ? null : QalcCore.tree.parse(Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0'), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
+      // (x = 5 ft to cm, sent as x := …, too)
+      const typed = Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0', eq = cmd === 'calc' && p.preview === false && / (?:to|→|->) /.test(typed) && !typed.includes(':=') ? QalcCore.asks.definedAs(typed) : '', text = eq ? QalcCore.names.defines(typed).name + ' := ' + eq : typed;
+      const whole = p.store === false && p.preview !== false ? null : QalcCore.tree.parse(text), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
       if (of && of.k === 'to' && !p.passed) {
-        const t = Bridge.typedOf(cmd === 'calc' ? q.expr : q.value).slice(of.a, of.b);
-        return send('calc', Object.assign({}, p, { expr: t, store: false })).then((r) => (r && r.gate ? r : send(cmd, Object.assign({}, p, { passed: true }))));
+        const t = text.slice(of.a, of.b);
+        // ((2.6.0, L03) and the name gets what is said: x := 5 ft to cm is 152.4 cm, as #n of the line. The engine keeps the 5 ft of it, and x × 2 was 10 ft. An amount by a rate with its width, as #n has)
+        const given = (r, near) => {
+          const k = r && r.ok ? QalcCore.value.forName(r.input, !!r.approx, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
+          return k && (!k.near || near) ? k : null;
+        };
+        return send('calc', Object.assign({}, p, { expr: t, store: false, input: true })).then((r) => {
+          if (r && r.gate) return r;
+          const g = p.preview === false ? given(r, cmd === 'calc') : null;
+          return send(cmd, Object.assign({}, p, { passed: true }, cmd === 'define_var' && g && !g.near ? { value: g.expr } : {})).then((a) => (cmd !== 'calc' || !g || !a || !a.ok ? a
+            : send('calc', Object.assign({}, p, { expr: QalcCore.names.defines(text).name + ' := ' + g.expr, store: false, passed: true })).then((b) => (b && b.ok && g.near ? Object.assign(a, { nearValue: true }) : a))));
+        });
       }
       delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
@@ -262,7 +275,7 @@
           return asked(Object.assign({}, o, { expr: g.again, opts: Object.assign({}, O, { ungated: true }) })).then((x) => (x && x.ok ? priced(Object.assign(x, { parsed: g.read })) : asked(Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }))));
         });
       });
-      return (w && (w.ambiguous || w.per || w.percent || w.added || w.points || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+      return (w && (w.ambiguous || w.per || w.percent || w.added || w.points || w.share || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));

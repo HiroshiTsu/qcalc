@@ -49,6 +49,9 @@ exports.fast = (page, text) => page.evaluate((text) => {
   const same = (t) => t.replace(/[−–]/g, '-').replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/＋/g, '+').replace(/√/g, 'sqrt');
   const here = new Set(Array.from(pad.querySelectorAll(':is(.grid, .bk-quick) .key[data-t]')).filter((k) => k.offsetParent).map((k) => k.dataset.t)), letters = !pad.querySelector('.ptab[data-page="abc"]').closest('[hidden]');
   box.value = ''; box.setSelectionRange(0, 0);
+  // (with a decimal comma: the figures of the examples, 0.5, as they are typed then, and ; between the numbers of a list)
+  if (K.types(',', box) === ';') text = text.replace(/(?:(?<!\d),|,(?!\d)) ?/g, ';');
+  if (K.types('.', box) === ',') text = text.replace(/(\d)\.(?=\d)/g, '$1,');
   const want = same(text), signs = Array.from(here).filter((t) => !/^(?:[⌫◀▶]|\d|次へ|Next|Done)$/.test(t)).map((t) => [t, same(K.types(t, box))]);
   let taps = 0, abc = 0;
   const put = (t) => K.put(box, box.selectionStart, box.selectionEnd, t, 0);

@@ -52,7 +52,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   function request(ms, dispatch) {
     return new Promise((resolve) => {
-      const id = seq++, q = { id, resolve, timer: null, posted: false, line: '', slow: false, asks: false, cut: false, early: false, hit: false, keeps: false, told: false, auto: false, wait: 0, again: 0, own: false };
+      const id = seq++, q = { id, resolve, timer: null, posted: false, line: '', slow: false, asks: false, cut: false, early: false, hit: false, keeps: false, told: false, auto: false, wait: 0, again: 0, own: false, sent: now() };
       // Last resort if neither the app nor the engine responds.
       q.timer = setTimeout(() => done({ id, ok: false, code: 'timeout', error: tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
       pending.set(id, q);
@@ -105,10 +105,11 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     giacCancel();
   }
   const touched = (e) => { if (!(e === 'click' && now() - hushed < 700)) calm = false; }; // (the click that comes after the touch on AC is that touch)
-  // the calculation that the engines are at: { cmd, asks, ms } (asks: a tool, a graph or the preview, not =), or null
+  // the calculation that the engines are at, or that waits for them (behind the list of the functions, read the first time): { cmd, asks, ms } (asks: a tool, a graph or the preview, not =;
+  // ms: for how long it is waited for), or null
   function work() {
-    const q = at();
-    if (q && q.slow && !q.cut) return { cmd: q.cmd, asks: q.asks, ms: now() - since };
+    const first = at(), q = first && first.slow && !first.cut ? first : Array.from(pending.values()).find((x) => x.posted && x.slow && !x.cut && !x.own);
+    if (q) return { cmd: q.cmd, asks: q.asks, ms: Math.max(q === first ? now() - since : 0, now() - q.sent) };
     const g = gpending.values().next();
     return g.done ? null : { cmd: 'giac', asks: true, ms: now() - g.value.at };
   }

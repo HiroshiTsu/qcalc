@@ -26,4 +26,10 @@
 1. 発生原因：内側の体積が大きい時、誤りを出した後も、差をそのまま出した（0340 の run）。 2. 根本原因：誤りの知らせと答えの行が別々に決まっていた。 3. 理由：知らせの文だけを見ていた。 4. 暫定対策：無し。 5. 恒久対策：(a) sound（内側が外側に入っている時だけ真）を 1 つ決め、材料・重さ・STL がそれを使う。(c) LW06。 6. 横展開：タンク・図形は、誤りの時に答えを全部「—」にするので起きない。 7. LW06（正しい時は出る事も）。 8. −2,488,900 mm³・−19,537.8 g → 出ない。 9. 無し。
 
 ## 試験
-RESULTS
+画面の試験は x86 のエンジン（12-23 の物）、Giac 無し。
+
+- npm test 925・0（新しい french-spaces-260 の 5 つを含む）、money-tools 10,613 件・price-split 1,345 件（違い 0）、typecheck、ratchet、parts（cross 2443）、i18n-ids --check、説明書の build：合格。
+- 新しい test-left260 9 合格、test-screenwords260 18 合格。
+- 合格：toolsjump221、samples230、listing230、curfind232、unitpick231、unitlist231、last8231、similar5-231、toolvalues230、convwhole210、findall232、wordsfile232、emb200、fnnames230、ui230、shapesizes221、manual200、cadsize231、reviewgraph240。staleshape222 は、全部だと 25 分で終わらないので、触った 13 の画面だけで合格。
+- moneykept231 の 4 つ（MK02・06・07・08）は落ちる。この作業場所のエンジンが古い（12-23）ためで、この枝の前でも同じ結果。今のエンジンでは確かめていない。
+- 流していない：全体試験、20 万桁の回帰、実機。

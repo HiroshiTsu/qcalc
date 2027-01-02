@@ -5,6 +5,7 @@
 //   IN08 x = 5 ft to cm gives x its value, as k = 5 m to cm   IN09 5' 3" x 2 is times 2   IN--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-input250.js [--do 1,3,…]
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), taps = require('./lib-taps240.js');
 const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').split(','), C = counter('IN');
 (async () => {
@@ -14,7 +15,7 @@ const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').spl
   const val = (H) => H.page.evaluate(() => document.getElementById('expr').value.replace(/[()]/g, ''));
   const sheet = (H) => H.page.evaluate(() => Array.from(document.querySelectorAll('#sheet.open [data-key]')).map((x) => x.dataset.key));
   const last = async (H) => { const l = ((await H.kept(['history'])).history || []).sort((a, c) => a.n - c.n).pop(); return l ? [l.expr, l.result] : null; };
-  const eq = async (H, e) => { const n = async () => ((await H.kept(['history'])).history || []).length, was = await n(); await H.page.locator('#expr').fill(e); await sleep(250); await H.page.locator('#expr').press('Enter'); await sleep(1800); for (let i = 0; i < 12 && await n() === was && !(await sheet(H)).length && !await H.page.evaluate(() => document.getElementById('msg').className.includes('error')); i++) await sleep(500); }; // (a busy computer: until the line is there, a question is asked or something is said)
+  const eq = async (H, e) => { await H.page.locator('#expr').fill(e); await sleep(250); await enter(H.page, { after: 900 }); };
   const WAYS = { plain: { natural: false }, natural: { natural: true }, textbook: { natural: true, textbook: true } };
   await part('1', 'a fraction takes what is before it', async () => {
     const got = {};

@@ -7,7 +7,7 @@
 // node tests/regex/paste.cjs [--real]
 const { conv: C, rxb: R, bt: BT } = require('./load.cjs')(), { spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rxpaste-')), J = JSON.stringify; let failed = 0;
-const check = (id, n, ok, more) => { if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + id + ' ' + n + (ok ? '' : ' ' + J(more).slice(0, 2500))); };
+const check = (id, n, ok, more) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + ' ' + n + (ok ? '' : ' ' + J(more).slice(0, 2500))); };
 // whether a string matches, as the screen says it
 const tester = (src) => { const t = C.rxParse(src); if (t.own || t.js) { const M = BT.compile(t); return (s, whole) => { try { return BT.matches(M, s, whole, 1, 200000).list.length > 0; } catch (e) { if (e.steps) return null; throw e; } }; } const M = C.pikeCompile(t); return (s, whole) => C.rxMatches(M, s, whole, 1).list.length > 0; };
 const E = require('./common.cjs').concat(require('./owngen.cjs').X.map(([e, ch]) => [ch, e]), [['ab', '^ab$'], ['ab', '^ab'], ['ab', 'ab$'], ['a', '^a|b$'], ['a', 'a|b'], ['A', '(?i)a|b'], ['AB', '(?i)ab'], ['AB', '(?i)^ab$'], ['a\nb', '(?m)^b$'], ['a\nb', '(?m)a$\\n^b'], ['a\nb', '(?im)^B$'], ['b', '(?:a|b)'], ['ab', '(?:a|b)+'], ['ab', '(a|ab)(c|bcd)?'], ['aa', 'a+?'], ['a', '\\Aa\\z'], ['aa', '(a)\\1'], ['a1', '(a)\\g{1}?1'], ['1', '(?=.*\\d).{1,}'], ['ab', 'a(?#x)b'], ['', 'a*'], ['', '^$'], ['ab', '(?s)a.'], ['jpg', 'jpg|png|gif'], ['x.jpg', '\\.(?:jpg|png)'], ['¥12', '(?<=¥)\\d+'], ['a', '^|a'], ['ab', 'a\\bb?']]);

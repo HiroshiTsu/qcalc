@@ -97,7 +97,7 @@ const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse
     // TK05
     H = await open(browser, BASE, C, { numfmt: 'comma', store: {} });
     await H.tool('pcm'); await sleep(900); await fill(H, { 0: '22,05 kHz', 3: '2,5' });
-    await H.page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open button')).filter((x) => x.offsetParent && x.textContent.trim() === t)[0].click(), H.L('t.keep-in-the-history.6677fd')); await sleep(900); // text-ok: the page's own text by its id
+    await H.page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open button')).filter((x) => (x.closest('.it-abar') || x).offsetParent && x.textContent.trim() === t)[0].click(), H.L('t.keep-in-the-history.6677fd')); await sleep(900); // text-ok: the page's own text by its id
     await fill(H, { 0: '8 kHz' });
     await H.numfmt('dot'); await H.back(); await sleep(400);
     await H.page.evaluate(() => { for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) window.qalcBack(); }); await sleep(600);

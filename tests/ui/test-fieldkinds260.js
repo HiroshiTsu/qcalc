@@ -12,7 +12,7 @@ const BASE = ARGS.base(8765), C = counter('FD'), part = /^(\d+)\/(\d+)$/.exec(AR
   for (const e of LINES.slice(0, 3)) await H.calc(e);
   const tools = await P.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 600)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
   await home(P);
-  const list = screens(tools).filter((s) => !ONLY || s.id === ONLY).filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1);
+  const list = screens(tools).filter((s) => !ONLY || s.id === ONLY).filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1); // part-ok: the four parts are run each time (ui-walk.sh)
   const look = async (id) => {
     for (const x of await F.boxes(P)) {
       const key = x.name.replace(/\d+/g, '#') + '|' + x.bk + '|' + x.fk;

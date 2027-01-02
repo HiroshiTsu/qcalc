@@ -2,7 +2,7 @@
 //   U401 a phone as it is at first: one chip at the top with the angle and the digits (D-169); 48 px to touch
 //   U402 what is not as at first shows its chip: 16 as the base, 30 digits, always approximate; after a start too
 //   U403 a chip tapped through its values does not go away under the finger; after the next start it does
-//   U301 the list of functions: the name in the language first and bold, the English one after it (every function has one since docs/function-names-230); in Japanese the Japanese alone since 2.6.0 (the owner's review of the screens, SCREENS.md 32: fix/screens-words-260)
+//   U301 the list of functions: the name in the language first and bold, the English one after it (every function has one since docs/function-names-230); the one of the language alone since 2.6.0 (the owner's review of the screens, SCREENS.md 32: fix/screens-words-260)
 //   U302 found by that name, the function itself first
 //   U201 a text copied in another app: "Paste" over the empty field, 48 px, nothing moved, and the text not read before the tap
 //   U202 a tap puts it into the field (1,234.5 as pasted; full-width; a value from a list asked about); not offered again
@@ -61,13 +61,13 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     C.check('U405', m + ': the digits', s.join() === 'angle:15桁▾' && said === '有効桁数 15 桁' && rows.length === 3 && !rows.some((x) => /角度/.test(x)) && s2.join() === 'angle:50桁▾' && s3.join() === 'angle:DEG50桁▾', { s, said, rows, s2, s3 });
     await H.ctx.close();
   }
-  for (const [lang, name, en, word, fn] of [['ja', '最大公約数', null, '最大公約数', 'gcd'], ['de', 'Größter gemeinsamer Teiler', 'Greatest Common Divisor', 'quadratwurzel', 'sqrt'], ['zh-TW', '最大公因數', 'Greatest Common Divisor', '平方根', 'sqrt'], ['en', 'Greatest Common Divisor', null, 'square root', 'sqrt']]) {
+  for (const [lang, name, en, word, fn] of [['ja', '最大公約数', null, '最大公約数', 'gcd'], ['de', 'Größter gemeinsamer Teiler', null, 'quadratwurzel', 'sqrt'], ['zh-TW', '最大公因數', null, '平方根', 'sqrt'], ['en', 'Greatest Common Divisor', null, 'square root', 'sqrt']]) {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang, store: { 'lists.tab': 'functions' } }), p = H.page;
     await p.evaluate(async () => { document.getElementById('btn-menu').click(); await new Promise((r) => setTimeout(r, 400)); document.querySelector('#drawer [data-menu="lists"]').click(); });
     await p.waitForSelector('.panel.open .item', { timeout: 20000 });
     const rows = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item')).map((x) => { const t = x.querySelector('.t'), j = t.querySelector('.ja'); return { fn: x.querySelector('.n').textContent.split('(')[0], first: t.firstChild.textContent.trim(), second: j ? j.textContent : null }; }));
     const all = await rows(), g = all.find((x) => x.fn === 'gcd'), a2 = all.find((x) => x.fn === 'accrintm');
-    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && (lang === 'en' ? /^Accrued interest/.test(a2.first) && a2.second === null : !/^Accrued interest/.test(a2.first) && (lang === 'ja' ? a2.second === null : /^Accrued interest/.test(a2.second || ''))), { g, a2 });
+    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && (lang === 'en' ? /^Accrued interest/.test(a2.first) && a2.second === null : !/^Accrued interest/.test(a2.first) && a2.second === null), { g, a2 });
     await p.fill('.panel.open input.search', word); await sleep(700);
     const f = await rows();
     C.check('U302', lang + ' ' + word, f.length > 0 && f[0].fn === fn, f.slice(0, 3));
