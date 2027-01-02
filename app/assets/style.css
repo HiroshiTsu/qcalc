@@ -4474,7 +4474,7 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 .rxm-qb.ask { border-color: #f57c00; }
 .rxm-qt { margin: 4px 0 2px; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .rxm-qs + .rxm-qs { margin-top: 12px; }
-.rxm-ns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); gap: 6px 10px; margin: 6px 0 10px; }
+.rxm-ns { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 6px 0 10px; } .rxm-ns > * { flex: 1 1 8.5em; max-width: 100%; } .rxm-ns .it-in { width: 100%; min-width: 0; }
 .rxm-nl { overflow-wrap: anywhere; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .rxm-nl .it-in { flex: 0 0 auto; min-height: 48px; }
 .rxm-also { margin: 10px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
