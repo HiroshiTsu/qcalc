@@ -1,6 +1,27 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
+    "t.100-shares.d46657": "100주",
+    "t.buy-100-shares.401bdc": "{0}번째 줄의 주식 수를 100주로",
+    "t.buy-number-of-shares.588f00": "{0}번째 줄의 주식 수",
+    "t.buy-price-per-share.3b33a1": "{0}번째 줄의 주가",
+    "t.compare-with-a-year-term.88ef75": "{0}년과 비교",
+    "t.compare-with-another-term.879b71": "다른 기간과 비교",
+    "t.delete-buy.4edd4e": "{0}번째 줄 지우기",
+    "t.keep-this-year-term-to.e62e55": "{0}년을 고정하고 비교",
+    "t.kept.18e94c": "고정: {0}",
+    "t.line-enter-the-number-of.d17f7d": "{0}번째 줄: 주식 수를 입력하세요",
+    "t.line-enter-the-price.e485eb": "{0}번째 줄: 주가를 입력하세요",
+    "t.min.e802d4": "{0}분",
+    "t.no-break.829055": "없음",
+    "t.now.a139bc": "지금: {0}",
+    "t.stop-comparing.95fa7b": "비교 끝내기",
+    "t.swap-a-and-b.168313": "A와 B 바꾸기",
+    "t.terms-compared.5d7aaf": "기간 비교",
+    "t.the-differences-are-worked.037d3f": "차이는 반올림하기 전의 값으로 계산합니다.",
+    "t.type-or-paste-several-at.917113": "여러 줄을 한꺼번에 입력·붙여넣기 ▾",
+    "t.year-term.c027db": "{0}년",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
     "t.leave-box.35f736": "칸 밖으로 ▶",

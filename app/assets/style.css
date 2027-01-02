@@ -2558,6 +2558,31 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .ah-desc { color: var(--text); }
 .ah-ex { color: var(--muted); font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 12.5px; overflow-wrap: anywhere; }
 /* 1.16.0 (feature/trading-tools): a box of several lines in a tool (the buys of "Average cost"), under its label */
+/* ((2.6.0, T1) the buys, a row each: its number, the price, the shares, and "100 shares" or ✕ at the end, in a place that stays */
+.buy-row { display: grid; grid-template-columns: 1.4em minmax(0, 1.2fr) minmax(0, 1fr) 72px; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
+.buy-head { margin-bottom: -2px; font-size: 13px; color: var(--muted); }
+.buy-no { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.buy-row input { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
+.buy-row input::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
+.buy-row input[aria-invalid="true"] { border-color: var(--danger, #dc2626); }
+.buy-end { min-width: 0; }
+.buy-end .area-chip { width: 100%; min-height: 48px; padding: 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; line-height: 1.15; white-space: normal; }
+.buy-end .area-chip::before { content: none; }
+.buy-end .buy-del { width: 48px; border-color: transparent; background: none; color: var(--muted); }
+/* ((2.6.0, T2) two terms of a loan side by side */
+.loan-cmp { padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+.loan-cmp .section-title { margin-top: 4px; }
+.loan-cmp .btn { min-height: 48px; }
+.loan-said { margin: 4px 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.loan-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.loan-name { font-weight: 600; font-size: 14px; }
+.loan-diff { margin-left: auto; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.loan-two { flex: 1 1 100%; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.loan-two > span { white-space: nowrap; }
+.loan-terms, .loan-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.loan-terms .area-chip { min-width: 48px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; }
+.loan-terms .area-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--key-op-text); }
+.loan-terms .area-chip::before { content: none; }
 .geo-size.tool-area { flex-direction: column; align-items: stretch; }
 .geo-size.tool-area textarea { width: 100%; min-height: 104px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; font-family: inherit; line-height: 1.45; resize: vertical; box-sizing: border-box; }
 .geo-size.tool-area textarea::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
@@ -2571,6 +2596,20 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .note-line .note-no { flex: 0 0 auto; min-width: 44px; min-height: 48px; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; text-align: right; }
 .note-line .note-no:focus-visible, .note-tbl .note-no:focus-visible { outline: 2px solid var(--accent); }
 .note-line input { flex-basis: 8em; }
+/* (2.6.0, D-272, T-4) a line too long to be beside its result (qc-noteline.js): the result under it at the right; one longer than the whole width is written out in full in the place of
+   its box, and under the box while it is typed in */
+.note-in { flex: 1 1 8em; min-width: 0; display: grid; }
+.note-in > input { width: 100%; }
+.note-all { display: none; }
+/* (the rows of a line that has two are nearer to each other than two lines are) */
+.note-line.long { row-gap: 0; }
+.note-line.snug .note-res { flex: 0 0 auto; white-space: nowrap; }
+.note-line.long .note-in { flex-basis: calc(100% - 52px); }
+.note-line.long .note-res { flex: 1 1 100%; }
+.note-line.over .note-all { display: block; min-width: 0; padding: 7px 11px; align-self: center; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; pointer-events: none; }
+.note-line.over .note-in > :is(input, .note-all) { grid-area: 1 / 1; }
+.note-line.over .note-in > input:not(:focus) { color: transparent; }
+.note-line.over .note-in > input:focus + .note-all { grid-area: 2 / 1; padding-top: 4px; color: var(--muted); }
 .note-mode { display: flex; margin: 6px 0; }
 .note-mode button { flex: 1 1 0; min-height: 44px; }
 .note-table[hidden], .note-lines[hidden], .tool-chips[hidden] { display: none; }
