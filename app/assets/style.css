@@ -3352,7 +3352,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-auto { max-width: 420px; }
 .it-auto .it-a-e { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
 .it-auto .it-a-head { fill: var(--text); }
-.it-auto .it-a-t { fill: var(--accent); font: 600 13px sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.it-auto .it-a-t { fill: var(--accent); font: 600 13px sans-serif; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .it-auto .it-a-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
 .it-auto .it-a-c2 { fill: none; stroke: var(--text); stroke-width: 1.2; }
 .it-auto .it-a-n { fill: var(--text); font: 13px sans-serif; pointer-events: none; }
@@ -3473,7 +3473,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-graph .it-g-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
 .it-graph .it-g-head { fill: var(--text); }
 .it-graph .it-g-head.on { fill: var(--accent); }
-.it-graph .it-g-w { fill: var(--muted); font: 600 12px sans-serif; pointer-events: none; }
+.it-graph .it-g-w { fill: var(--text); font: 600 12px sans-serif; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .it-graph .it-g-w.on { fill: var(--accent); }
 .it-graph .it-g-v { cursor: grab; touch-action: none; }
 .it-graph .it-g-c { fill: var(--surface); stroke: var(--text); stroke-width: 1.8; }

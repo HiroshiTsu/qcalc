@@ -391,25 +391,33 @@
     return n.ev;
   }
   function treeDraw(root) {
-    const rowH = 30, leaves = [];
+    // ((2.6.0, SCREENS 05) each layer as wide as its words: with 120 px for all, "build a new factory (−50,000)" ran through the circle and the value of
+    // the root was cut at the edge. A branch: its name on the line, its share and its value under the line)
+    const rowH = 40, leaves = [], W1 = (t) => H.txtW(t, 11), wide = [], vals = [], name = (k) => H.clipT(k.name, 16), nums = (k) => [k.p ? rs(k.p) : '', isZ(k.v) ? '' : '(' + rs(k.v) + ')'].filter(Boolean).join(' ');
     let maxD = 0;
-    const lay = (n, d) => { n.d = d; maxD = Math.max(maxD, d); if (!n.kids.length) { n.y = leaves.length * rowH + 20; leaves.push(n); } else { n.kids.forEach((k) => lay(k, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } };
+    const lay = (n, d) => {
+      n.d = d; maxD = Math.max(maxD, d); vals[d] = Math.max(vals[d] || 0, n.kids.length ? W1(rs(n.ev)) * 1.1 : 0);
+      if (!n.kids.length) { n.y = leaves.length * rowH + 20; leaves.push(n); } else { n.kids.forEach((k) => { wide[d] = Math.max(wide[d] || 0, W1(name(k)), W1(nums(k))); lay(k, d + 1); }); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; }
+    };
     lay(root, 0);
-    const colW = 120, W = (maxD + 1) * colW + 40, Hh = leaves.length * rowH + 30;
+    const xs = [Math.max(16, vals[0])];
+    for (let d = 1; d <= maxD; d++) xs[d] = xs[d - 1] + 26 + wide[d - 1] + Math.max(12, vals[d]);
+    const W = Math.ceil(Math.max(...leaves.map((n) => xs[n.d] + 14 + W1(rs(n.ev)) * 1.1))), Hh = leaves.length * rowH + 20;
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-dtree', role: 'img', 'aria-label': T('t.decision-tree.14e5c3', 'Decision tree', 'デシジョンツリー') });
-    const X = (d) => 16 + d * colW;
+    const X = (d) => xs[d];
     const draw = (n, onBest) => {
       for (const k of n.kids) {
         const hot = onBest && (n.kind !== 'd' || n.best === k);
-        s.append(svg('path', { d: `M${X(n.d) + 8} ${n.y} L${X(n.d) + 30} ${k.y} L${X(k.d) - 8} ${k.y}`, class: 'it-dt-e' + (hot ? ' hot' : '') }));
-        s.append(svg('text', { x: X(n.d) + 32, y: k.y - 5, class: 'it-dt-l' }, H.clipT(k.name, 14) + (k.p ? ' ' + rs(k.p) : '') + (isZ(k.v) ? '' : ' (' + rs(k.v) + ')')));
+        s.append(svg('path', { d: `M${X(n.d) + 8} ${n.y} L${X(n.d) + 22} ${k.y} L${X(k.d) - 8} ${k.y}`, class: 'it-dt-e' + (hot ? ' hot' : '') }));
+        s.append(svg('text', { x: X(n.d) + 24, y: k.y - 5, class: 'it-dt-l' }, name(k)));
+        if (nums(k)) s.append(svg('text', { x: X(n.d) + 24, y: k.y + 13, class: 'it-dt-l' }, nums(k)));
         draw(k, hot);
       }
       const x = X(n.d), y = n.y;
       if (n.kids.length && n.kind === 'd') s.append(svg('rect', { x: x - 7, y: y - 7, width: 14, height: 14, class: 'it-dt-d' }));
       else if (n.kids.length) s.append(svg('circle', { cx: x, cy: y, r: 7, class: 'it-dt-c' }));
       else s.append(svg('path', { d: `M${x - 7} ${y} L${x + 3} ${y - 6} L${x + 3} ${y + 6}Z`, class: 'it-dt-f' }));
-      if (n.kids.length) s.append(svg('text', { x, y: y + 20, 'text-anchor': 'middle', class: 'it-dt-v' }, rs(n.ev)));
+      if (n.kids.length) s.append(svg('text', { x: x + 6, y: y + 19, 'text-anchor': 'end', class: 'it-dt-v' }, rs(n.ev)));
       else s.append(svg('text', { x: x + 8, y: y + 4, class: 'it-dt-v' }, rs(n.ev)));
     };
     draw(root, true);
