@@ -423,7 +423,7 @@
   // the definitions, one a line: "A = {1, 2, 3}", "U = {1..10}"
   function setDefs(text) {
     const defs = new Map(), order = [];
-    const lines = halfW(text).split(/\n|;/).map((l) => l.trim()).filter(Boolean);
+    const lines = halfW(text).split(/\n|;/).map((l) => l.trim().replace(/([=＝])\s*∅$/, '$1 {}')).filter(Boolean); // (S = ∅, D-278)
     for (const l of lines) {
       const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*[=＝]\s*\{(.*)\}\s*$/u.exec(l);
       if (!m) throw SetErr('t.write-a-set-as-a-1-2-3.723fc2', 'Write a set as A = {1, 2, 3}: {0}', '集合は A = {1, 2, 3} のように書いてください：{0}', l);
@@ -4652,7 +4652,7 @@
     }
     // lines of edges, or a CSV of edges (from,to[,weight]: directed; with the decimal comma ; or a tab between)
     const hasOp = (t) => /[^\s\-<]\s*(?:<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*[^\s\->]/.test(t);
-    let dirOps = 0, undOps = 0;
+    let dirOps = 0, undOps = 0, spaced = false;
     // the cells of a row of a CSV (with the decimal comma, or ; or a tab in the row: ; and tabs between)
     const cells = (l) => l.split(A.commaMode() || /[;\t]/.test(l) ? /\s*[;\t]\s*/ : /\s*,\s*/).filter((x) => x !== '').map((x) => x.replace(/^["']|["']$/g, ''));
     // ((2.1.0, R3-08) a row of a CSV whose weight is negative ("A,B,-2", "A;B;-2,5", tabs, quotes): its "-" is the sign of the weight,
@@ -4661,7 +4661,9 @@
     for (const l of lines) {
       if (/^(from|始点)\s*[,;\t]/i.test(l)) continue; // the head of a CSV
       if (!hasOp(l) || csvRow(l)) {
-        const parts = cells(l);
+        const parts = cells(l), bare = parts.length === 1 ? parts[0].split(/\s+/) : [];
+        // ((2.6.0, D-278) "A B 3", two names and a weight with spaces between: an edge without a direction, and it is said)
+        if (bare.length === 3 && isNum(bare[2])) { undOps++; edge(bare[0], bare[1], grWeightDec(bare[2])); if (!spaced) { spaced = true; notes.push(T('t.rows-like-a-b-5-are-read-as.aa01ee', 'Rows like “A B 5” are read as edges without a direction (A → B 5 has one)', '「A B 5」の形の行は、向きのない辺として読みました（向きがあれば A → B 5）')); } continue; }
         if (parts.length === 1) { vx(parts[0]); continue; }
         if (!parts.length || parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
@@ -6274,9 +6276,17 @@
   const toEng = (t) => A.toInternal(NUMS.withoutGroups(String(t), numFormat()));
   // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message; o: { empty, min, max, int }.
   // ((2.2.1, R20, NG-700, NG-701) read by the core as the boxes of the money tools are, and held against min, max and "a whole number" as the decimal typed)
+  // ((2.6.0, D-278) 10^8, 5 × 10^8 and 2^32, as people write a large number: exactly, 5e8 and 4294967296. Anything else is as it was typed)
+  function powersIn(t) {
+    const s = String(t == null ? '' : t).trim().replace(/[−–]/g, '-').replace(/\s+/g, ' ');
+    const ten = /^(?:(-?\d+(?:[.,]\d+)?) ?[×*] ?)?10 ?\^ ?\(?(-?\d{1,3})\)?$/.exec(s); // regex-ok: a number of a tool, no expression of the engine
+    if (ten) return (ten[1] === undefined ? '1' : ten[1]) + 'e' + ten[2];
+    const p = /^(\d{1,6}) ?\^ ?(\d{1,4})$/.exec(s); // regex-ok: a number of a tool, no expression of the engine
+    return p && p[1].length * p[2] <= 400 ? (BigInt(p[1]) ** BigInt(p[2])).toString() : t;
+  }
   function numIn(t, what, o) {
     o = o || {};
-    const r = NUMS.readField(t, numFormat(), o);
+    const r = NUMS.readField(powersIn(t), numFormat(), o);
     if (r.kind === 'num') return r.dec;
     if (r.kind === 'empty') { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
     if (r.why === 'size') throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);

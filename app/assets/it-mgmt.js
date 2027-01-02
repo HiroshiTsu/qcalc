@@ -117,10 +117,10 @@
     const obj = linParse(om[2], names);
     const cons = [];
     for (const [li, line] of H.lines(consT, 12).entries()) {
-      const m = /^(.*?)(<=|>=|≤|≥|=<|=>|<|>|=)(.*)$/.exec(line);
+      const m = /^(.*?)(<=|>=|[≤≥≦≧⩽⩾]|=<|=>|<|>|=)(.*)$/.exec(line);
       if (!m) throw SetErr('t.line-a-constraint-with-or.1ef644', 'Line {0}: a constraint with ≤, ≥ or =', '{0} 行目：≤ ≥ = を使った制約を書いてください', li + 1);
       const L = linParse(m[1], names), Rr = linParse(m[3], names);
-      const op = /<|≤/.test(m[2]) ? '<=' : />|≥/.test(m[2]) ? '>=' : '=';
+      const op = /[<≤≦⩽]/.test(m[2]) ? '<=' : /[>≥≧⩾]/.test(m[2]) ? '>=' : '=';
       cons.push({ L, Rr, op, src: line });
     }
     if (!names.length) throw SetErr('t.no-variables.80bece', 'No variables', '変数がありません');

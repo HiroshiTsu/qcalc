@@ -205,8 +205,13 @@
   // ------------------------------------------------------------ BNF: rules, Earley's parser, a derivation and its tree
   const G_RULES = 80, G_ALTS = 300, G_LEN = 60, G_ITEMS = 300000;
   function bnfParse(src) {
-    const lines = String(src).split(/\r?\n/).map((x) => x.trim()).filter((x) => x && !x.startsWith('#'));
+    let lines = String(src).split(/\r?\n/).map((x) => x.trim()).filter((x) => x && !x.startsWith('#'));
     if (!lines.length) return null;
+    // ((2.6.0, D-278) the rules of a textbook, S → aSb | ε: each name one capital letter at the head of a rule; the other letters are themselves)
+    if (lines.every((l) => /^[A-Z]\s*(?:::=|:=|→|->|=)/.test(l))) {
+      const heads = new Set(lines.map((l) => l[0]));
+      lines = lines.map((l) => l.replace(/"[^"]*"|'[^']*'|[A-Z]/g, (x) => (heads.has(x) ? '<' + x + '>' : x)));
+    }
     const rules = [], order = [];
     for (const ln of lines) {
       const m = /^<([^<>]+)>\s*(?:::=|:=|→|->|=)\s*(.*)$/.exec(ln);

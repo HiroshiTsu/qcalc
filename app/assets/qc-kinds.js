@@ -38,6 +38,8 @@
     span: { num: true, abc: true, im: 'text', low: '. ␣', keys: (f) => (f.ja ? '% h min s / 年 月' : '% h min s / year month') },
     // one value, which may be worked out: −2π, √(2)/2, 1e-10
     value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e × +' },
+    // a number that may be very large or very small: 1e-10, 10^8, 5 × 10^8
+    sci: { num: true, im: 'email', low: '. −', keys: 'e × ^' },
     // numbers one after the other, or a matrix, a row in a line; from … to
     list: { num: true, im: 'decimal', keys: (f) => '− / , ' + (f.many ? '␣ |' : ';'), low: (f) => (f.many ? '. ⏎' : '. ␣') },
     ratio: { plain: true, num: true, im: 'decimal', low: ': %', keys: '. /' },
@@ -71,27 +73,27 @@
     // times: one with its date and its zone; the zone
     stamp: { plain: true, num: true, im: 'email', low: '- ⏎', keys: ': T Z + / . ␣' },
     // names: letters before figures (A 0.5, K1); values of names; the words of an input; one name of a state
-    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F S T v , . / _ −' },
+    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F S T v , . / _ -' },
     flags: { plain: true, abc: true, im: 'email', keys: 'A E I N R W X = 0x 0b _ ,' },
-    vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . / _' },
+    vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E T F = . / _' },
     word: { abc: true, names: true, im: 'email', keys: 'a b c x y z A B S ( ) + -' },
     rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () / %' },
     // the machines and the graphs, one rule or one edge in a line
     states: { abc: true, names: true, im: 'email', keys: 'q a b c s t start accept → , ε : / - # _' },
     mealy: { abc: true, names: true, im: 'email', keys: 'S A B C q start / , → : - # _' },
-    graph: { abc: true, names: true, im: 'text', keys: 'A B C D S T v - → : , . − _' },
+    graph: { abc: true, names: true, im: 'text', keys: 'A B C D S T v - → : , . _' },
     pda: { abc: true, names: true, im: 'email', keys: 'q a b A Z start: accept: ε , → ( )' },
     turing: { abc: true, names: true, im: 'email', keys: 'q a b start: accept: reject: L R S , → _ * # - +' },
     // what a program or a structure of data does
     ops: { abc: true, im: 'email', keys: 'push pop enqueue dequeue append insert delete peek A B C' },
     call: { abc: true, im: 'email', keys: '() , { } " a b n − .' },
     code: { plain: true, phone: true, abc: true, im: 'text', keys: '← ○ ： : ( ) { } , + − × ÷ ≠ ≦ ≧ < > = [ ] /* //' },
-    bnf: { abc: true, im: 'email', keys: '<> ::= | S a b " ( ) + - * / \'' },
+    bnf: { abc: true, im: 'email', keys: '<> ::= → | S A a b ε " ( ) + - * / \'' },
     regex: { plain: true, abc: true, im: 'email', keys: '\\ [] () | * + ? . ^ $ {} - , \\d \\w \\s a b' },
     // an expression for all x, and where x runs; conditions with words; shapes moved
     pred: { abc: true, im: 'email', keys: 'x y ∀ ∃ () + − × ^ = ≠ < > ≤ ≥ ∧ ∨ ¬ →' },
     within: { plain: true, num: true, im: 'email', low: ', −', keys: '{} .. ∈' },
-    cond: { abc: true, im: 'email', keys: 'A B C D and or not () && || ! _' },
+    cond: { abc: true, im: 'email', keys: 'A B C x y and or not () && || ! > < ≥ ≤ == _' },
     move: { plain: true, num: true, im: 'email', low: '. ⏎', keys: 'T R S H F ␣ − / Rx Ry Rz x y z =' },
     // names in any language with figures or signs: the phone's keyboard first. Words alone
     named: { phone: true, names: true, abc: true, im: 'text', keys: ', : . .. / = → - ≥ ≤ < >' },
@@ -119,7 +121,7 @@
     cell: { calc: true, im: 'text', keys: '↑ ↓ ← → ,' },
     note: { calc: true, im: 'text', keys: (f) => '= # ' + f.cur + ' to' },
     // the sets, one in a line; an expression of sets
-    sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. a b c x y () . − …' },
+    sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. a b c x y () . − … ∅' },
     setx: { abc: true, im: 'email', keys: 'A B C U x ∪ ∩ − Aᶜ () Δ × {} , | ∈ ∉ ⊆ ⊂ P() = > < ≤ ≥ mod' },
     // a formula of logic; premises ⊢ conclusion; a Karnaugh map; the names of its variables
     logic: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () + \' ・ =' },
@@ -127,7 +129,7 @@
     kmap: { abc: true, im: 'email', keys: 'A B C D \' Ā + Σm() d() ¬ ∧ ∨ ⊕ () ΠM() ・ ,' },
     vars: { abc: true, im: 'email', keys: 'x y z A B C D P Q R S p q ,' }
   };
-  const TYPES = { mod: ' mod ', '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
+  const TYPES = { '==': ' == ', mod: ' mod ', '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
   const TODAY = { ja: '今日', de: 'heute', es: 'hoy', fr: "aujourd'hui", it: 'oggi', id: 'hari␣ini', ko: '오늘', 'pt-BR': 'hoje', 'zh-TW': '今天' }; // (as parseDate of the dates reads them)
   const AFTER = /^(?:円|万|億|千|%|割|分|厘|株|個|개|人|年|月|日|時|時間|半|00|000|[a-zA-Zµμ°²³/·]{1,7})$/;
   const cut = (t) => String(t || '').split(/\s+/).filter(Boolean);
