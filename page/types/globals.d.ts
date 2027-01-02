@@ -2,6 +2,7 @@
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
   offers: typeof import('../../core/src/offers.ts');
+  pieces: typeof import('../../core/src/pieces.ts');
   wall: typeof import('../../core/src/wall.ts');
   angles: typeof import('../../core/src/angles.ts');
   digits: typeof import('../../core/src/digits.ts'); gate: typeof import('../../core/src/gate.ts'); undo: typeof import('../../core/src/undo.ts');

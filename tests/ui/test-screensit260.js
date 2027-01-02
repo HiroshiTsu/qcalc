@@ -13,6 +13,10 @@
 //   SC11 the row of the step of an automaton is in sight; a number that is cut off says so over it
 //   SC12 the classes of a test: numbers in the picture, their names in full under it
 //   SC13 one more column: "1 more column" (the word after 1), in English and German
+//   SC14 a column that stays in sight is one column: its head and all its cells (the conclusion of an argument stood over the cells of two other columns)
+//   SC15 the words of every chart inside it and none on another; a curve that leaves it is not drawn along its edge
+//   SC16 no cell breaks between ≈ and its number, and no name of a box runs under the box (Japanese, and German at 200 %)
+//   SC17 exact: 18446744073709551615 B with all its digits; x = 0.15 in the third step of Euler; P(6.25) = 244.140625; the names of the rows and the last column of a parity block
 //   SC--  no page errors
 // Usage: node test-screensit260.js <url>
 const ARGS = require('../lib/testrun.cjs');
@@ -48,6 +52,25 @@ const sideways = (page) => page.evaluate(async () => {
     b.scrollLeft = b.scrollWidth; await wait(330); q.at2 = line(); q.first = cells.length ? Math.round(cells[0].getBoundingClientRect().left - X().left) : null; q.key = b.classList.contains('side-key');
     b.scrollLeft = 0; out.push(q);
   }
+  return out;
+});
+// what every screen of a tool has to keep: the column that stays, the words of the charts, the numbers of the cells, the names of the boxes
+const kept = (page) => page.evaluate(() => {
+  const P = Array.from(document.querySelectorAll('.panel.open')).pop(), F = P.querySelector('.it-form:not([hidden])') || P, out = { col: [], chart: [], cell: [], name: [], charts: 0 }, seen = (e) => e.getClientRects().length > 0;
+  for (const t of F.querySelectorAll('table')) if (seen(t) && t.rows.length > 1) {
+    const st = (c) => { const g = getComputedStyle(c); return g.position === 'sticky' ? (g.right !== 'auto' ? 'r' : g.left !== 'auto' ? 'l' : '') : ''; }, // (a head is sticky at the top in any case)
+      a = Array.from(t.rows[0].cells, st), b = Array.from(t.rows[1].cells, st);
+    if (a.length === b.length && a.join() !== b.join()) out.col.push(t.getAttribute('aria-label'));
+  }
+  for (const s of F.querySelectorAll('svg.it-chart')) if (seen(s)) {
+    out.charts++;
+    const R = s.getBoundingClientRect(), T = Array.from(s.querySelectorAll('text')).filter((x) => x.textContent.trim() && seen(x)).map((x) => ({ t: x.textContent, r: x.getBoundingClientRect() }));
+    for (const x of T) if (x.r.left < R.left - 1 || x.r.right > R.right + 1 || x.r.top < R.top - 2 || x.r.bottom > R.bottom + 2) out.chart.push(['out', x.t]);
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i].r, b = T[j].r; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 3 && b.top < a.bottom - 3) out.chart.push([T[i].t, 'on', T[j].t]); }
+    for (const l of s.querySelectorAll('path.it-ch-l')) { const m = Array.from((l.getAttribute('d') || '').matchAll(/[ML]([\d.-]+) ([\d.-]+)/g), (k) => [Number(k[1]), Number(k[2])]), top = Math.min(...m.map((q) => q[1])); let run = 0, best = 0; for (let k = 1; k < m.length; k++) { run = m[k][1] === top && m[k - 1][1] === top ? run + 1 : 0; best = Math.max(best, run); } if (best > 2 && top < 12 && m.some((q) => q[1] > top + 20)) out.chart.push(['along the edge', best]); }
+  }
+  for (const c of F.querySelectorAll('td')) if (seen(c) && /[≈±] ?[−\d]/.test(c.textContent)) for (const x of c.querySelectorAll('.it-pc')) if (new Set(Array.from(x.getClientRects(), (q) => Math.round(q.top / 6))).size > 1) out.cell.push(x.textContent);
+  for (const l of F.querySelectorAll('.it-lbl')) if (seen(l)) { const r = document.createRange(), i = l.parentElement.querySelector(l.parentElement.classList.contains('whole') ? '.it-whole' : '.it-in'); r.selectNodeContents(l); if (i && seen(i)) { const a = r.getBoundingClientRect(), b = i.getBoundingClientRect(); if (a.right > b.left + 1 && a.left < b.right && a.bottom > b.top + 2 && a.top < b.bottom - 2) out.name.push(l.textContent); } }
   return out;
 });
 // the words of a picture against its lines, its vertices and one another
@@ -92,6 +115,7 @@ const wide = (page) => page.evaluate(() => { const b = Array.from(document.query
   const modesOf = () => page.evaluate(() => { const q = Array.from(document.querySelectorAll('.panel.open')).pop(), s = q.querySelector('.it-mode-pick'); return s ? Array.from(s.options).map((o) => o.value) : Array.from(q.querySelectorAll('.it-modes [data-k]')).map((x) => x.dataset.k); });
   const PIC = ['graph', 'graph-directed', 'pert', 'automata', 'pda', 'turing', 'machines'], over = [], noHead = [];
   let nWords = 0;
+  const lost4 = { col: [], chart: [], cell: [], name: [] }; let charts = 0;
   for (const [name, tool, mode, v] of process.env.REST ? [] : LONG) { // (REST=1: the rest alone, while writing)
     await page.evaluate(([id, st]) => window.QalcLearn.it(id, st ? { state: st } : undefined), [tool, mode === null ? v : null]);
     await page.waitForSelector('.panel.open .it-tool', { timeout: 9000 }); await sleep(450);
@@ -100,6 +124,7 @@ const wide = (page) => page.evaluate(() => { const b = Array.from(document.query
       if (m !== null) { await H.mode(m); if (v) await H.set(v); }
       await sleep(650);
       const w = await wide(page); if (w) big.push([id, w]);
+      const k = await kept(page); charts += k.charts; for (const x of ['col', 'chart', 'cell', 'name']) if (k[x].length) lost4[x].push([id, k[x].slice(0, 4)]);
       for (const q of await sideways(page)) {
         boxes++;
         const num = (t, a) => { const k = (a === 'l' ? /← (\d+) 列/ : /あと (\d+) 列/).exec(t); return k ? Number(k[1]) : 0; };
@@ -115,6 +140,9 @@ const wide = (page) => page.evaluate(() => { const b = Array.from(document.query
     await home(H);
   }
   C.check('SC01', `each of the ${boxes} tables and pictures that go sideways says so, at the left, in the middle and at the right`, boxes > 25 && !mute.length, { boxes, mute });
+  C.check('SC14', 'the head of a column that stays and its cells are one column', !lost4.col.length, lost4.col);
+  C.check('SC15', `the words of ${charts} charts: inside, none on another; no line along the edge`, charts > 25 && !lost4.chart.length, lost4.chart);
+  C.check('SC16', 'no number broken from its ≈ in a cell, no name under its box', !lost4.cell.length && !lost4.name.length, { cell: lost4.cell, name: lost4.name });
   C.check('SC02', `no column half under one that stays; the names of the rows of ${seen.length} tables stay`, !half.length && !lost.length && seen.length > 5, { half, lost, seen });
   C.check('SC04', `${nWords} words of the pictures: none on another word, a vertex or another line; no line through a vertex`, nWords > 40 && !over.length, { nWords, over });
   C.check('SC05', 'the heads of the arrows belong to their own picture', !noHead.length, noHead);
@@ -156,10 +184,17 @@ const wide = (page) => page.evaluate(() => { const b = Array.from(document.query
   await show(H, 'testd-ep');
   const ep = await page.evaluate(() => { const Q = Array.from(document.querySelectorAll('.panel.open')).pop(), P = Q.querySelector('.it-form:not([hidden])') || Q; return { pic: Array.from(P.querySelectorAll('.it-td-segt')).map((x) => x.textContent), names: Array.from(P.querySelectorAll('.it-td-names li')).map((x) => x.textContent) }; });
   C.check('SC12', 'the numbers of the classes in the picture, the names and the values under it', ep.pic.join() === ep.names.map((x, i) => i + 1).join() && ep.names.length > 4 && !ep.names.some((x) => /…[^ ]/.test(x) || !/\d/.test(x)), ep);
+  // ---- exact values
+  const got = async (n) => { await show(H, n); const r = await page.evaluate(() => { const F = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-form:not([hidden])'), t = F.querySelector('table'); return { ans: F.querySelector('.it-ans-v').textContent, all: F.querySelector('.it-ans').textContent, rows: t ? Array.from(t.rows, (x) => Array.from(x.cells, (c) => c.textContent)) : [] }; }); await home(H); return r; };
+  const x1 = await got('prac-size'), x2 = await got('linalg-euler'), x3 = await got('linalg-interp'), x4 = await got('coding-parity'), x5 = await got('prob-xr'), plain = (t) => t.replace(/[\u2009\u202f]/g, '');
+  C.check('SC17', 'exact: 18,446,744,073,709,551,615 B; x = 0.15 in the third step of Euler, and no empty column; P(6.25) = 244.140625; R = 0.4; the rows of a parity block have names', x1.ans === '18,446,744,073,709,551,615 B' && x2.rows[4][1] === '0.15' && x2.rows[0].length === 4 && plain(x3.ans) === 'P(6.25) = 244.140625' && x4.rows[0].length === 18 && x4.rows[7][0] === 'P' && x5.rows[4][2] === '0.4', [x1.ans, x2.rows[4], x3.all, x4.rows[7], x5.rows[4]]);
   await H.ctx.close();
   // ---- German at 200 %: no panel goes sideways
   const G = await open(browser, BASE, C, { w: 360, h: 780, pro: true, lang: 'de', big: true });
   for (const n of ['logic', 'graph', 'pert', 'sets', 'mgmt-lp', 'mgmt-tree', 'numrep-base', 'algo-sort', 'testd-ep', 'coding-huff', 'turing', 'prac-text']) { await show(G, n); const w = await wide(G.page); if (w) big.push(['de 200 % ' + n, w]); await home(G); }
+  const de4 = [];
+  for (const n of ['prob-oc', 'prob-smooth', 'ml-perc', 'ml-reg', 'coding-ham', 'numrep-zoned', 'numrep-ieee', 'mgmt-npv', 'mgmt-eoq', 'mgmt-bep', 'mgmt-dep', 'sysperf-erl', 'sysperf-cache', 'sysperf-mm1', 'linalg-root', 'emb-pid', 'emb-adc', 'prac-v4s', 'prac-v6', 'prac-mmc']) { await show(G, n); const k = await kept(G.page), w = await wide(G.page); if (w) big.push(['de 200 % ' + n, w]); if (k.col.length || k.chart.length || k.cell.length || k.name.length) de4.push([n, k.col, k.chart, k.cell, k.name]); await home(G); }
+  C.check('SC16', 'the same in German at 200 %', !de4.length, de4);
   C.check('SC03', 'no panel goes sideways itself', !big.length, big);
   await show(G, 'graph'); await G.ctx.close();
   // ---- one column

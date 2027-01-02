@@ -135,29 +135,18 @@
   // ((2.6.0, the review on pictures with long examples, D-275) what belongs together stays on one line: "≈ 0.925" was "≈" on one line and the number on the next, "w = 2/49" broke before its =,
   // "51 s" before its s, and 1.07 × 10^−11 was shown as it is typed. Only how it is shown: the text of the nodes, which is copied, read aloud and looked at by the tests, is the same.
   // cells: in a table (never broken there; the table goes on sideways); else a piece that is wider than the line is broken as before
-  const PIECE_N = '[≈±<>≤≥]?\\s?[−+-]?\\d(?:[\\d.,/:\\u2009\\u202f\\u00a0]*\\d)?(?:(?:\\s?×\\s?10)?\\^[−-]?\\d+(?:[.,]\\d+)*)?(?:\\s×\\s\\d{1,6}(?![\\d.,^]))?(?:\\s?(?:%|°|(?:[kMGTPEmµn]i?)?(?:B|bit|bps|Hz|W|s|V|A)(?![\\p{L}\\d])|(?:min|h|d|dBm?|erl)(?![\\p{L}\\d])|[回個台人年日点件本行秒分倍組群](?![\\p{L}])))?';
-  const PIECES = new RegExp('\\d{4}-\\d\\d-\\d\\d(?:T[\\d:.]+(?:Z|[+−-]\\d\\d:\\d\\d)?)?|(?<![\\p{L}\\d.^(])[（(]?(?:[\\p{L}][^\\s,、。:：;()（）=≈]{0,9}\\s[=≈]\\s|≈\\s)\\([−+-]?\\d[^()]{1,44}\\)[)）]?[,;]?|(?<=^|\\s)(?:（[^（）]{1,20}）|\\([^()]{1,26}\\))(?=$|[\\s,、。·])|(?:(?<![\\p{L}\\d.^(])|(?=（))[（(]?(?:(?:\\p{L}\\s[·×]\\s)?[\\p{L}|][^\\s,、。:：;()（）=≈]{0,9}\\s[=≈]\\s)?' + PIECE_N + '[)）]{0,2}[,;:、。，；：]?', 'gu'), POWER = /(?<=[\p{L}\d)])\^([−-]?\d+(?:[.,\u2009\u202f\u00a0]\d+)*|[a-z])(?![\p{L}\d(^])/gu;
   function rich(root, cells) {
-    if (!document.createTreeWalker) return;
+    const P = window.QalcCore && window.QalcCore.pieces; // (core/src/pieces.ts; loaded after the first screen)
+    if (!P || !document.createTreeWalker) return;
     const list = [], w = document.createTreeWalker(root, 4); // 4: the texts
     while (w.nextNode()) list.push(w.currentNode);
-    // (an address of IPv6 is broken after a colon, not inside a group or its /56)
-    const plain = (box, t) => { for (const x of t.split(/((?:[\da-f]{0,4}:){3,}[\da-f.]*(?:\/\d+)?)/i)) if (/^[\da-f]{0,4}:/i.test(x)) for (const y of x.split(/(?<=:)(?!:)/)) box.append(y, el('wbr')); else if (x) box.append(x); };
-    const power = (box, t) => { let at = 0; for (const m of t.matchAll(POWER)) { plain(box, t.slice(at, m.index)); box.append( el('span', { class: 'it-caret', text: '^' }), el('sup', { class: 'it-sup', text: m[1] })); at = m.index + m[0].length; } plain(box, t.slice(at)); return box; };
+    const fill = (box, parts) => { for (const x of parts) { if (typeof x === 'string') box.append(x); else if (x.up) box.append(el('span', { class: 'it-caret', text: '^' }), el('sup', { class: 'it-sup', text: x.up })); else box.append(el('wbr')); } return box; };
     for (const n of list) {
       const up = n.parentElement;
       if (!up || n.data.length > 4000 || !/\d|\^|[(（]/.test(n.data) || up.closest('svg, pre, code, .katex, button, summary, .it-gx-sw, .it-mono, .sr-only, .it-pc' + (cells ? '' : ', .it-tbl'))) continue;
-      const t = tidyEq(n.data), box = document.createDocumentFragment(), whole = cells && up.matches('.it-nb');
-      let at = 0, any = false;
-      if (!whole) for (const m of t.matchAll(PIECES)) {
-        let p = m[0].trim();
-        const from = m.index + m[0].indexOf(p);
-        if (cells && p.length > 26 && /^[^(]*≈ \([^,;]+[,;]/.test(p)) p = /^[^(]*\([^,;]+[,;]/.exec(p)[0]; // (of a point in a narrow cell: its ≈ with its first number)
-        if (!/[\s^(（×/]|^\d{4}-\d/.test(p) || (cells && (p.length > 26 || !/\d/.test(p) || txtW(p, 13) > 150))) continue;
-        power(box, t.slice(at, from)); box.append(power(el('span', { class: 'it-pc' }), p)); at = from + p.length; any = true;
-      }
-      power(box, t.slice(at));
-      if (any || box.childNodes.length > 1 || t !== n.data) n.replaceWith(box);
+      const t = tidyEq(n.data), box = document.createDocumentFragment(), nb = cells && up.matches('.it-nb'); // (a cell that is not broken: its powers only)
+      for (const x of P.piecesOf(t, !!cells)) fill(x.keep && !nb ? box.appendChild(el('span', { class: 'it-pc' })) : box, x.parts);
+      if (box.firstElementChild || t !== n.data) n.replaceWith(box);
     }
   }
   function table(head, rows, o) {
@@ -1362,7 +1351,7 @@
           const tb = logTable(concl, vars);
           const bad = tb.rows.filter((r) => prem.every((x) => logEval(x, r.env)) && !r.y);
           const head = vars.map((v) => ({ text: v, class: 'num' })).concat(prem.map((x) => ({ text: logShow(x), class: 'num' })), [{ text: logShow(concl), class: 'num it-final' }]);
-          const rows = tb.rows.map((r) => { const ps = prem.map((x) => logEval(x, r.env)); const allP = ps.every(Boolean); return { cls: allP && !r.y ? 'bad' : allP ? 'on' : '', cells: vars.map((v) => ({ text: String(r.env[v]), class: 'num' })).concat(ps.map((x) => ({ text: String(x), class: 'num' })), [{ text: String(r.y), class: 'num' }]) }; });
+          const rows = tb.rows.map((r) => { const ps = prem.map((x) => logEval(x, r.env)); const allP = ps.every(Boolean); return { cls: allP && !r.y ? 'bad' : allP ? 'on' : '', cells: vars.map((v) => ({ text: String(r.env[v]), class: 'num' })).concat(ps.map((x) => ({ text: String(x), class: 'num' })), [{ text: String(r.y), class: 'num it-final' }]) }; });
           out.prepend(block(T('t.argument.ce5e57', 'Argument', '推論'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: bad.length ? T('t.not-valid-the-conclusion.f8fd94', 'Not valid: the conclusion does not follow', '妥当でない：結論は導けません') : T('t.valid-the-conclusion-follows.423476', 'Valid: the conclusion follows from the premises', '妥当：前提から結論が導けます') })),
             el('div', { class: 'it-note', text: bad.length ? TF('t.counterexample-every-premise.cd13c8', 'Counterexample: {0} (every premise true, the conclusion false; in red)', '反例：{0}（前提がすべて真で結論が偽の行。赤）', bad.map((r) => vars.map((v) => v + '=' + r.env[v]).join(', ')).slice(0, 3).join('; ')) : T('t.in-every-row-where-all-the.785369', 'In every row where all the premises are true, the conclusion is true (marked).', '前提がすべて真の行（色付き）では、結論もすべて真です。') }),
             table(head, rows, { cls: 'it-truth' })));
@@ -6663,7 +6652,7 @@
       // ((2.2.1, the owner's choice C) seven calculations or more in one choice: up to 15 chips took six rows, and the answer was out of sight
       const pick = modes.length >= 7 ? el('select', { class: 'it-in it-mode-pick', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') }, ...modes.map((m) => el('option', { value: m.k, text: m.label }))) : null;
       // (its letters as small as the longest name that is chosen needs, down to 70 %: "Gleitender Durchsc" at 200 %; a choice cannot be broken into two lines)
-      const fitPick = () => { pick.style.fontSize = ''; const o = pick.selectedOptions[0], c = getComputedStyle(pick), fs = parseFloat(c.fontSize), room = pick.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 22; if (!o || !(room > 0)) return; const g = document.createElement('canvas').getContext('2d'); g.font = c.fontWeight + ' ' + fs + 'px ' + c.fontFamily; const w = g.measureText(o.text).width; if (w > room) pick.style.fontSize = Math.max(0.7 * 100, Math.floor(room / w * 100)) + '%'; };
+      const fitPick = () => { pick.style.fontSize = ''; const o = pick.selectedOptions[0], c = getComputedStyle(pick), fs = parseFloat(c.fontSize), room = pick.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 22; if (!o || !(room > 0)) return; const g = document.createElement('canvas').getContext('2d'); g.font = c.fontWeight + ' ' + fs + 'px ' + c.fontFamily; const w = g.measureText(o.text).width; if (w > room) pick.style.fontSize = Math.max(0.7, Math.floor(room / w * 100) / 100) + 'em'; }; // num-ok: draw
       if (pick) { pick.addEventListener('change', () => { A.vibrate(); showMode(pick.value); }); window.QC.ui.onSize(pick, fitPick); }
       const area = el('div');
       const built = {};

@@ -2180,7 +2180,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .geo-size { flex-wrap: wrap; }
 .geo-row.tool-main .geo-val { font-size: 1.45em; font-weight: 700; }
 .tool-table .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.tool-tbl { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tool-tbl { border-collapse: collapse; width: 100%; hyphenate-limit-chars: 10 4 4; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tool-tbl th, .tool-tbl td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .tool-tbl th { background: var(--surface-2); position: sticky; top: 0; white-space: normal; word-break: keep-all; vertical-align: bottom; } /* (Total deposits in two lines when there is no room: 14 px too wide at 360 px, TT-1) */
 /* ((2.1.0, feature/table-months, J5-04) the last row of a table year by year ("1 J. 6 M. (18 Monate)"): breaks only before the "(…)",

@@ -326,7 +326,7 @@
         const given = String(v.ex || '').trim() ? fxParse(v.ex) : null, exact = given && ((at) => REAL.need(given(at), at.x));
         let x = x0, y = y0, yh = y0;
         // (x₀ + k·h is 0.15 at the third step, not 0.15000000000000002: no ≈. Without an exact solution there is no column for it)
-        const sx = (t) => S(Number(t.toPrecision(12)), 6), row = (k) => [String(k), sx(x), S(y, 8), S(yh, 8)].concat(exact ? [S(exact({ x }), 8)] : []);
+        const sx = (t) => S(Number(t.toPrecision(12)), 6), row = (k) => [String(k), sx(x), S(y, 8), S(yh, 8)].concat(exact ? [S(exact({ x }), 8)] : []); // num-ok: approx
         const rows = [row(0)];
         for (let k = 1; k <= N; k++) {
           const s = f({ x, y }); const yn = y + h * s;

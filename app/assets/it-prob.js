@@ -117,7 +117,7 @@
         ['na', T('t.a-is.7ea87b', 'A is', 'A は'), T('t.ill.e233f0', 'ill', '病気'), { keys: 'words' }], ['nb', T('t.b-is.fb4a22', 'B is', 'B は'), T('t.positive.c4c6c5', 'positive', '陽性'), { keys: 'words' }]],
       ex: [[T('t.a-test-1-ill.41f2d1', 'A test (1% ill)', '検査（1% が病気）'), { pa: '0.01', pba: '0.9', pbn: '0.05', na: T('t.ill.e233f0', 'ill', '病気'), nb: T('t.positive.c4c6c5', 'positive', '陽性') }], [T('t.spam-filter.523d16', 'Spam filter', '迷惑メール'), { pa: '0.4', pba: '0.7', pbn: '0.02', na: T('t.spam.ded982', 'spam', '迷惑'), nb: T('t.free.7cfd4d', '“free”', '「無料」') }],
         [T('t.faulty-machine.404258', 'Faulty machine', '不良の機械'), { pa: '0.3', pba: '0.04', pbn: '0.01', na: T('t.machine-2.56f188', 'machine 2', '機械 2'), nb: T('t.faulty.a10064', 'faulty', '不良') }]],
-      hint: T('t.p-a-b-p-b-a-p-a-p-b-with-p-b.32a2bb', 'P(A | B) = P(B | A)·P(A) ÷ P(B), with P(B) = P(B | A)·P(A) + P(B | not A)·P(not A). The table counts 10,000 cases: an unlikely A stays fairly unlikely after a positive result when false positives are common.', 'P(A | B) = P(B | A)・P(A) ÷ P(B)、P(B) = P(B | A)・P(A) ＋ P(B | A でない)・P(A でない)。表は 10,000 件で数えます：A がまれなら、誤って B になる人が多いので、B でも A の確率はそれほど高くなりません。'),
+      hint: T('t.p-a-b-p-b-a-p-a-p-b-with-p-b.32a2bb', 'P(A | B) = P(B | A)·P(A) ÷ P(B), with P(B) = P(B | A)·P(A) + P(B | not A)·P(not A). The table counts 10,000 cases (more when A is under 1%): an unlikely A stays fairly unlikely after a positive result when false positives are common.', 'P(A | B) = P(B | A)・P(A) ÷ P(B)、P(B) = P(B | A)・P(A) ＋ P(B | A でない)・P(A でない)。表は 10,000 件で数えます（A が 1% より少ないときは、もっと多い件数で）：A がまれなら、誤って B になる人が多いので、B でも A の確率はそれほど高くなりません。'),
       input: (v) => 'P(A)=' + v.pa + ', P(B|A)=' + v.pba + ', P(B|¬A)=' + v.pbn,
       compute: async (v, ctx) => {
         if (![v.pa, v.pba, v.pbn].every((x) => String(x).trim())) return null;
@@ -317,7 +317,7 @@
         if (G.length < 2) return null;
         const n = G[0].length;
         if (n < 2 || n > 10 || G.some((g) => g.length !== n)) throw SetErr('t.every-subgroup-the-same-size.62f0f5', 'Every subgroup: the same size, 2 to 10', 'どの群も同じ大きさ（2〜10）にしてください');
-        const xb = G.map(mean), R = G.map((g) => Number((Math.max(...g) - Math.min(...g)).toPrecision(12))), xbb = mean(xb), Rb = mean(R), [A2, D3, D4] = XR[n];
+        const xb = G.map(mean), R = G.map((g) => Number((Math.max(...g) - Math.min(...g)).toPrecision(12))), xbb = mean(xb), Rb = mean(R), [A2, D3, D4] = XR[n]; // num-ok: approx (the noise of the doubles taken off)
         const ucl = xbb + A2 * Rb, lcl = xbb - A2 * Rb, ru = D4 * Rb, rl = D3 * Rb;
         const outX = xb.map((x) => x > ucl || x < lcl), outR = R.map((r) => r > ru || r < rl);
         const rows = G.map((g, i) => ({ cells: [String(i + 1), S(xb[i], 5), S(R[i], 5), outX[i] || outR[i] ? '✗' : ''], cls: outX[i] || outR[i] ? 'it-bad-r' : '' }));

@@ -57,13 +57,15 @@ const CASES = [
       const W = document.documentElement.clientWidth, out = { svgs: svgs.length, texts: 0, cut: [], names: [], wide: [], page: document.documentElement.scrollWidth };
       for (const s of svgs) {
         s.scrollIntoView({ block: 'center' });
-        const box = s.parentNode.getBoundingClientRect();
-        if (box.right > W + 0.5 || box.left < -0.5) out.wide.push(Math.round(box.left) + '…' + Math.round(box.right));
+        const shown = s.parentNode.getBoundingClientRect(), mark = s.parentNode.previousElementSibling;
+        // (2.6.0: a diagram is not made smaller than 85 % by itself; a wider one is moved sideways, and says so: its words are whole in the whole of it)
+        const moved = s.parentNode.style.overflowX === 'auto' && !!mark && mark.matches('.side-line') && !mark.hidden, box = moved ? s.getBoundingClientRect() : shown;
+        if (shown.right > W + 0.5 || shown.left < -0.5) out.wide.push(Math.round(shown.left) + '…' + Math.round(shown.right));
         for (const t of s.querySelectorAll('text')) {
           if (!t.textContent.trim()) continue;
           out.texts++;
           const q = t.getBoundingClientRect();
-          if (q.left < box.left - 0.5 || q.right > box.right + 0.5 || q.top < box.top - 0.5 || q.bottom > box.bottom + 0.5 || q.left < -0.5 || q.right > W + 0.5) out.cut.push(t.textContent);
+          if (q.left < box.left - 0.5 || q.right > box.right + 0.5 || q.top < box.top - 0.5 || q.bottom > box.bottom + 0.5 || (!moved && (q.left < -0.5 || q.right > W + 0.5))) out.cut.push(t.textContent);
         }
         // the names of the nodes whole
         for (const g of s.querySelectorAll('.it-a-q, .it-g-v')) { const name = g.querySelector('title').textContent, tx = g.querySelector('text').textContent; if (tx !== name || /…/.test(tx)) out.names.push(name + '≠' + tx); }

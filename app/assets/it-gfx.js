@@ -102,11 +102,10 @@
       if (X(st) < X(x1) - 16) s.append(svg('text', { x: X(st), y: Math.min(Y(0) + 12, Hh - 3), 'text-anchor': 'middle', class: 'it-ch-t' }, SN(st)));
     }
     // a label kept inside the picture, and off the labels put before it in the same drawing (P1′ to P4′ of points near one another lay on one another): a line higher, lower, or to the side
-    let put = [], fresh = false;
+    const put = [];
     const lab = (x, y, t, cls, anchor) => {
       const w = txtW(t, 11), an = anchor || 'start', x0l = an === 'start' ? x : an === 'end' ? x - w : x - w / 2;
-      const at = (dx, dy) => [Math.max(2, Math.min(DW - 2 - w, x0l + dx)), Math.max(11, Math.min(Hh - 3, y + dy))], hit = ([a, b]) => put.some((q) => a < q[0] + q[2] && q[0] < a + w && Math.abs(b - q[1]) < 11);
-      if (!fresh) { fresh = true; put = []; Promise.resolve().then(() => { fresh = false; }); }
+      const at = (dx, dy) => [Math.max(2, Math.min(DW - 2 - w, x0l + dx)), Math.max(11, Math.min(Hh - 3, y + dy))], hit = ([a, b]) => !s.isConnected && put.some((q) => a < q[0] + q[2] && q[0] < a + w && Math.abs(b - q[1]) < 11);
       const spots = [[0, 0]]; for (const r of [12, 24, 36]) spots.push([0, -r], [0, r], [-w - 10, 0], [-w - 10, -r], [-w - 10, r], [w + 6, 0]);
       const [xl, yl] = spots.map(([dx, dy]) => at(dx, dy)).find((q) => !hit(q)) || at(0, 0);
       put.push([xl, yl, w]);
