@@ -53,7 +53,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     await p.evaluate(() => { const e = document.activeElement; e.value = 'A = '; e.setSelectionRange(4, 4); }); await K.key(p, '{}'); await K.key(p, ','); const typed = (await K.state(p)).v;
     await K.mark(p, '.it-in[data-bk]', 1); await K.tapBox(p); got.push(await im()); await p.reload(); await sleep(2500); await p.evaluate(() => window.QalcLearn.it('sets')); await sleep(1500);
     await K.mark(p, '.it-in[data-bk]', 0); await K.tapBox(p); got.push(await im()); await H.ctx.close();
-    return [JSON.stringify(got.map((x) => x.slice(0, 2))) === '[["none",true],["email",false],["none",true],["email",false]]' && got[1][2] > 10 && typed === 'A = {, }', { got, typed }];
+    return [JSON.stringify(got.map((x) => x.slice(0, 2))) === '[["none",true],["email",false],["none",true],["email",false]]' && got[1][2] >= 6 && /* (the signs of a set: { } , .. ( ) − …; until D-278 also those of an expression, which a set written there does not take) */ typed === 'A = {, }', { got, typed }];
   });
   await part('4', 'BK04', 'the signs of the tool, into the box that is typed in', async () => {
     const H = await tool('sets', { store: { boxkeys: { sets: 'phone', setx: 'phone' } } }), p = H.page;
