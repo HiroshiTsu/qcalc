@@ -59,6 +59,8 @@ run curfind232 node tests/ui/test-curfind232.js
 run findall232 node tests/ui/test-findall232.js
 run screens232 node tests/ui/test-screens232.js
 run first232 node tests/ui/test-first232.js
+# ((2.6.0, D-276) the row over the field and the ways of typing)
+ui typing260
 run manual232 node tests/ui/test-manual232.js
 # ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
 ui similar5-231

@@ -726,6 +726,7 @@ tests/ui/test-toolnumlines210.js	8
 tests/ui/test-toolopts221.js	4
 tests/ui/test-tools240.js	15
 tests/ui/test-tools260.js	12
+tests/ui/test-typing260.js	110
 tests/ui/test-toolsjump221.js	9
 tests/ui/test-tooltexts220.js	4
 tests/ui/test-toolunits250.js	5

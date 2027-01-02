@@ -1,6 +1,7 @@
 // The names the page's script app/assets/app.js takes from the other scripts of index.html and from the Android app (2.2.0, D-056
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
+  offers: typeof import('../../core/src/offers.ts');
   angles: typeof import('../../core/src/angles.ts');
   digits: typeof import('../../core/src/digits.ts'); gate: typeof import('../../core/src/gate.ts'); undo: typeof import('../../core/src/undo.ts');
   source: typeof import('../../core/src/source.ts');
@@ -51,6 +52,7 @@ declare const QalcCore: {
 type QcDec = { m: bigint; e: number };
 declare const QC: {
   wide: { on: boolean; menu: () => void; days(still?: boolean): void; open(): void; close(line?: any): boolean; toggle(): void; start(parts: any): void }; // ((2.4.0, K-4) the history over the whole screen: qc-wide.js)
+  offers: { io: any; readonly open: boolean; update(): void; after(f: any, text: string, op?: boolean): void; tapLine(f: any, x: number): void; tapMath(mf: any, x: number, y: number): void; afterMath(mf: any, text: string, op?: boolean): void; chosen(v: string, p: number, s: number, e: number): readonly [number, number] | null }; // ((2.6.0, D-276) the row over the field: qc-offers.js)
   signFind(): void; // ((2.5.1, D-250) every sign with its name, searched: 0080-elements-1.js)
   one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
   said: { keep<T>(t: T, w: unknown): T; mark(lines: any[]): void; again(m: any, trf: any, engine: (s: string) => string): string }; // ((2.4.0) what a text of the page was made of: qc-one.js)
@@ -69,7 +71,7 @@ declare const QC: {
     decNeg(a: QcDec): QcDec;
     decCmp(a: QcDec, b: QcDec): number;
     decDivText(a: QcDec, b: bigint | number | string, n: number): string;
-    decText(a: QcDec): string;
+    unitWord(u: string, lang: string): string; decText(a: QcDec): string;
   };
   inTurn(say: (text: string) => void): Turn; turn: Turn; // ((2.3.0, NG-659) one step at a time, the rest in its order
   stops(bridge: any, of: { now(): number; busy(): boolean; stopping(): boolean; tool(): boolean; mark(): void; say(): void; words(s?: number): string; wait(stop: (() => void) | null): void }): Stops; stop: Stops; // ((2.6.0, feature/ac-stop-260) what is being worked out is stopped

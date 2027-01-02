@@ -70,10 +70,10 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // (
             const b = Array.from(document.querySelectorAll('#grid .sym-key')).find((x) => x.textContent.trim() === k.label); if (!b) { out.push('no key ' + k.label); continue; }
             press(b); await wait(12);
             document.getElementById('tab-num').click(); await wait(8);
-            let line = '5' + k.ins, n = 1; const inside = k.back > 0;
+            let line = '5' + k.ins, n = 1; const nCr = QalcCore.typed.chosenFrom('5', k.ins), inside = k.back > 0 && !nCr; if (nCr) line = 'n' + (nCr.includes('C') ? 'comb' : 'perm'); // ((2.6.0, NG-1402) 5 ₙCᵣ 2, in the order it is said: of 5, 2)
             if (inside) line = '5' + k.ins.slice(0, k.ins.length - k.back) + '2' + k.ins.slice(k.ins.length - k.back).replace(/, (?=\))/, () => ', ' + (++n + 1));
             press(key('2')); await wait(12); for (let i = 1; i < n; i++) { mf.executeCommand('moveToNextPlaceholder'); press(key(String(i + 2))); await wait(12); }
-            if (!inside) line += '2';
+            if (nCr) line = line.slice(1) + '(5, 2)'; else if (!inside) line += '2';
             const got = ex.value, P = QalcCore.tree.parse(got);
             if (P.k === 'refused' || (P.k === 'other' && QalcCore.tree.parse(line).k !== 'other') || !(QalcCore.typed.sameText(got, line) || got.replace(/[\s·×\\]/g, '') === line.replace(/[\s·×\\]/g, ''))) out.push(k.label + ': ' + got + ' for ' + line);
           }

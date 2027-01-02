@@ -657,7 +657,7 @@
   function equationsLayout(body) {
     CF.nodes.eqs = el('div', { class: 'cf-eqs' });
     CF.nodes.eqBtns = el('div', { class: 'cf-size' },
-      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); formChanged(); } }),
+      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); const to = CF.order.find((k) => k !== 'v' && k[0] === 'l' && !CF.boxes[k].value); if (to) focusBox(CF.boxes[to]); formChanged(); } }), // ((2.6.0, NG-1403) the next key goes into the new equation; it went into the one before, x + y = 5x)
       CF.nodes.eqDel = tapButton({ class: 'cf-op-btn', text: tr('t.remove-the-last.56b1c0', '− Remove the last', '− 最後の式を消す') }, () => { if (CF.eq.n > 1) { saveEqCells(); CF.eq.n--; buildEquations(); formChanged(); } }));
     body.append(CF.nodes.eqs, CF.nodes.eqBtns);
     CF.nodes.vars = el('div', { class: 'cf-vars' });
