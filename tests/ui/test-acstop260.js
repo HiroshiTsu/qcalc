@@ -8,11 +8,12 @@
 //   AS09 a tool that says nothing while it works, with no AC: a toast with "Stop"; it goes by itself when the answer is there
 //   AS12 AC, 8 + 1 =: a new calculation, with no second AC (the textbook input too); AC and + goes on from what stayed
 //   AS10 an engine that the phone ended meanwhile: the names are there   AS11 in the 10 languages, and Esc of a keyboard   AS--  no page errors
+//   AS13 Stop while the lines below an edit are worked out again: they keep their answers, with the note, and the names are there
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const S = require('./lib-ui-screens.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12').split(','), C = counter('AS');
+const S = require('./lib-ui-screens.js'), { startLines } = require('./lib-histline.js');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -117,6 +118,12 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
       seen.add(then.msg); await H.ctx.close();
     }
     return [!bad.length && seen.size === 10, { bad, seen: Array.from(seen) }];
+  });
+  await part('13', 'Stop, while the lines below an edit are worked out again', async () => {
+    const L = await startLines(b, BASE, C); for (const t of ['3', 'k := 5', 'sum(1/x^3, 1, 1000 × #1)', '#3 + k', 'k × 2']) await L.line(t);
+    const was = await L.lines(), edited = L.edit(1, '9000'); await until(async () => (await now(L.H)).toast.includes('Working out the lines below again'), 15000); await sleep(1200); const t0 = Date.now(); await L.tap('^Stop$'); await until(async () => !(await now(L.H)).toast.includes('Working out the lines below again'), 15000); const ms = Date.now() - t0, said = (await now(L.H)).toast; await edited;
+    const is = await L.lines(), stale = ((await L.H.kept(['history'])).history || []).map((h) => (h.msgs || []).some((m) => m.stale)), k = await L.line('k + 1'); await L.H.ctx.close();
+    return [is[0][2] === '9000' && is[2][2] === was[2][2] && is[3][2] === was[3][2] && stale[2] && k === '6' && ms < 5000, { is, stale, k, ms, said }];
   });
   C.check('AS--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
