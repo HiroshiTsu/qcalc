@@ -19,7 +19,8 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']
       line: (n) => p.locator('#history .h-item').nth(n - 1),
       see: () => p.evaluate(() => { const r = document.getElementById('hist-back'), e = document.getElementById('expr'), E = document.getElementById('hist-edit'); return { row: r.hidden ? '' : r.querySelector('.hedit-t').textContent, go: r.hidden ? '' : r.querySelector('.hfrom-edit').textContent, v: e.value, s: e.selectionStart, e: e.selectionEnd, edit: E.hidden ? '' : E.querySelector('.hedit-t').textContent }; }),
       // touched: the expression of line n, until it is the one edited
-      edit: async (n) => { await T.line(n).locator('.h-expr').tap(); await p.waitForFunction((n) => { const E = document.getElementById('hist-edit'); return !E.hidden && E.querySelector('.hedit-t').textContent === '#' + n; }, n, { timeout: 15000 }); await sleep(300); },
+      // (again when it was missed: on a low screen with large letters the history has room for one line, and is still moving when it is touched)
+      edit: async (n) => { for (let k = 0; ; k++) { await T.line(n).locator('.h-expr').tap(); try { await p.waitForFunction((n) => { const E = document.getElementById('hist-edit'); return !E.hidden && E.querySelector('.hedit-t').textContent === '#' + n; }, n, { timeout: 3000 }); break; } catch (e) { if (k === 4) throw e; } } await sleep(300); },
       put: async () => { await p.locator('.hedit-put').tap(); await p.waitForFunction(() => document.getElementById('hist-edit').hidden, null, { timeout: 20000 }); await sleep(400); },
       go: async () => { await p.locator('#hist-back .hfrom-edit').tap(); await sleep(500); },
       pic: async (name) => { if (SHOTS) await p.screenshot({ path: SHOTS + '/' + name + '.png' }); } };
