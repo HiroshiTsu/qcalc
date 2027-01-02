@@ -63,13 +63,13 @@ function numberFrom(s: string, end: number, comma: boolean): number {
 // (digits right after one of these are of a name, a power, a time or an angle: x2, 2³4, 12:30, 5'3)
 const STUCK = /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
 // (a number of base 16, 2 or 8 with all its groups: 0x12 34 56 is one, as the engine joins them)
-const BASED = '(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*', basedAll = new RegExp(BASED, 'giu'), basedEnd = new RegExp(BASED + '$', 'iu');
+const BASED = '(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*', basedAll = new RegExp(BASED, 'giu'), basedEnd = [new RegExp(BASED + '(?:\\.[0-9a-f]+)?$', 'iu'), new RegExp(BASED + '(?:,[0-9a-f]+)?$', 'iu')] as const; // (0xA.8 is 10.5)
 /** Where the number of base 16, 2 or 8 that a text ends with begins (0xF 12: the 0 in front); −1: it ends with none. (2.6.0, L10) */
-export function basedAtEnd(s: string): number {
+export function basedAtEnd(s: string, comma: boolean): number {
   let a = s.length;
-  while (a > 0 && /[\da-fxo ]/i.test(s[a - 1]!)) a--;
+  while (a > 0 && /[\da-fxo .,]/i.test(s[a - 1]!)) a--;
   a = Math.max(0, a - 1); // (with the sign before it: of a name, x0b1, it is none)
-  const at = s.slice(a).search(basedEnd);
+  const at = s.slice(a).search(basedEnd[comma ? 1 : 0]);
   return at < 0 ? -1 : a + at;
 }
 /** Where the number that a text ends with begins, 1.2E−5 one number; −1: it ends with none. */

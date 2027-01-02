@@ -2,6 +2,7 @@
 //   SN03 an amount without a unit is said beside its box as the number of pieces it is taken for; with a unit nothing
 //   SN10 the amount with tax says what it is rounded to, and the currency where no 円 stands at it
 //   SN14 a pasted table with two readings: each choice shows its rows as a table; the one chosen goes in
+//   SN15 three columns pasted into two: said with the rows pasted, and beside the button that pastes them
 //   SN35 3割5分 is 35 %
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-screens260.js
 const ARGS = require('../lib/testrun.cjs');
@@ -27,6 +28,10 @@ const BASE = ARGS.base(8765), C = counter('SN');
   const ways = await P.evaluate(() => Array.from(document.querySelectorAll('#sheet.open [data-key^="w"]')).map((q) => Array.from(q.querySelectorAll('tr')).map((r) => Array.from(r.cells).map((x) => x.textContent))));
   await P.evaluate(() => document.querySelector('#sheet.open [data-key="w1"]').click()); await sleep(900);
   const cells = await P.evaluate(() => Array.from(document.querySelectorAll('.panel.open [data-cell]')).slice(0, 4).map((x) => x.value));
+  // (three columns into two: said with what was pasted, and in the sheet that asks)
+  const paste = async (t) => { await P.evaluate((t) => { const x = document.querySelector('.panel.open [data-cell="0,0"]'), d = new DataTransfer(); x.focus(); d.setData('text/plain', t); x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, t); await sleep(900); };
+  await paste('1\t5\t9\n2\t5\t9'); const told = await P.evaluate(() => Array.from(document.querySelectorAll('.toast, #toast')).map((x) => x.textContent).join()); await paste('a\tb\tc\n1\t5\t9'); const asked = await P.evaluate(() => { const s = document.querySelector('#sheet.open .stat-read-sum'); return s ? s.textContent : ''; });
+  C.check('SN15', 'columns that are not used are said where it is decided', /2 行/.test(told) && /2 列だけ/.test(asked), { told, asked });
   C.check('SN14', 'the ways to read a table, as tables', ways.length === 2 && ways.some((w) => JSON.stringify(w) === '[["1","5"],["2","5"],["3","5"]]') && ways.some((w) => w.every((r) => r.length === 1)) && cells.some((x) => x === '5'), { ways, cells });
   await H.ctx.close();
   C.check('SN--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));

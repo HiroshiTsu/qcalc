@@ -2365,11 +2365,11 @@ const sep=comma?'.':open?'':',';
 for(let len=digitsEnd(s,from)-from;len===3&&sep&&s[from-1]===sep;){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
 return from}
 const STUCK=/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
-const BASED='(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*',basedAll=new RegExp(BASED,'giu'),basedEnd=new RegExp(BASED+'$','iu');
-function basedAtEnd(s){let a=s.length;
-while(a>0&&/[\da-fxo ]/i.test(s[a-1]))a--;
+const BASED='(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*',basedAll=new RegExp(BASED,'giu'),basedEnd=[new RegExp(BASED+'(?:\\.[0-9a-f]+)?$','iu'),new RegExp(BASED+'(?:,[0-9a-f]+)?$','iu')];
+function basedAtEnd(s,comma){let a=s.length;
+while(a>0&&/[\da-fxo .,]/i.test(s[a-1]))a--;
 a=Math.max(0,a-1);
-const at=s.slice(a).search(basedEnd);
+const at=s.slice(a).search(basedEnd[comma?1:0]);
 return at<0? -1:a+at}
 function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
 const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
@@ -2480,14 +2480,14 @@ const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS
 function lastNumber(text,comma=false){let s=text.trimEnd();
 for(let k=0;k<9;k++){const end=s.length,e=/[²³]/.test(s[end-1]||'')?end-1:end;let a=e;while(a>0&&/\p{L}/u.test(s[a-1]))a--;if(a<e){if(s[a-1]==='°')a--;if(own(s.slice(a))||!unitAtEnd(s.slice(a,e)))break;}else if(e===end&&/[%°]/.test(s[end-1]||''))a=end-1;else
 break;s=s.slice(0,a).trimEnd();if(/[/·⋅*]/.test(s[s.length-1]||''))s=s.slice(0,-1).trimEnd();}
-const a=basedAtEnd(s)>=0? -1:numberAtEnd(s,comma);
+const a=basedAtEnd(s,comma)>=0? -1:numberAtEnd(s,comma);
 if(a<0||/[#.]/.test(s[a-1]||''))return null;
 return s[a-1]===','&&(comma||!openAt(s.slice(0,a),comma))?null:[a,s.length]}
 function topFrom(before,comma){const s=before.trimEnd(),end=s.length;
 const one=(e)=>{let p=e;
 while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
 if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
-const b=basedAtEnd(s.slice(0,p)),a=b>=0?b:numberAtEnd(s.slice(0,p),comma);
+const b=basedAtEnd(s.slice(0,p),comma),a=b>=0?b:numberAtEnd(s.slice(0,p),comma);
 return s[a-1]==='#'?a-1:a};
 let a=one(end);
 for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}

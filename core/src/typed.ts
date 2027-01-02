@@ -287,7 +287,7 @@ export function lastNumber(text: string, comma = false): readonly [number, numbe
     s = s.slice(0, a).trimEnd();
     if (/[/·⋅*]/.test(s[s.length - 1] || '')) s = s.slice(0, -1).trimEnd();
   }
-  const a = basedAtEnd(s) >= 0 ? -1 : numberAtEnd(s, comma);
+  const a = basedAtEnd(s, comma) >= 0 ? -1 : numberAtEnd(s, comma);
   if (a < 0 || /[#.]/.test(s[a - 1] || '')) return null;
   return s[a - 1] === ',' && (comma || !openAt(s.slice(0, a), comma)) ? null : [a, s.length]; // (max(900,500: the 500; 1234,567 is no number)
 }
@@ -304,7 +304,7 @@ function topFrom(before: string, comma: boolean): number {
       const at = nameAt(s, a), w = at + factors(s.slice(at, a)), name = s.slice(w, a);
       return !name ? a : ownFunction(name) || (!own(name) && name.length > 1) ? w : a;
     }
-    const b = basedAtEnd(s.slice(0, p)), a = b >= 0 ? b : numberAtEnd(s.slice(0, p), comma); // (0xF 12 is 0xF12: all of it, L10)
+    const b = basedAtEnd(s.slice(0, p), comma), a = b >= 0 ? b : numberAtEnd(s.slice(0, p), comma); // (0xF 12 is 0xF12: all of it, L10)
     return s[a - 1] === '#' ? a - 1 : a;
   };
   let a = one(end);
