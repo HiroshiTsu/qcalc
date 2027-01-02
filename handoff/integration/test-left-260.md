@@ -47,5 +47,8 @@
 
 ### 試験（流した物だけ）
 
-PINTESTS
+- test-lastline260：5 合格、0 不合格。直す前（stage/next-260-3）：1 合格、4 不合格。
+- test-walkfix221：21 合格、0 不合格。test-walklast221：9 合格、1 不合格（WL05 は Giac 入りのサーバーが要る試験で、Giac 無しで流したため）。
+- ratchet、parts（cross 2444）、check:types：合格。
+- test-everyscreen230：未実施（48 分かかるので、GitHub の invariants で見る）。
 
