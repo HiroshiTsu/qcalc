@@ -1384,7 +1384,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open'); QC.now.touch();
+    p.node.classList.remove('open'); QC.now.touch(); QC.ui.leave();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);

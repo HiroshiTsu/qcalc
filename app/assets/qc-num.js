@@ -283,6 +283,9 @@
   // ((2.3.0, NG-858) how much larger an element is drawn than its own pixels are (with large letters of the phone the panels are, up to 1.15 times): the place of a finger is in the pixels of the
   // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
   const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
+  // ((2.6.0, L70) is the user still where a tool was asked for? Its parts are read from files, and one who had gone back meanwhile was brought to it. here = stay() when it is asked for; here() when it is ready: false, a panel was closed since then. leave(): one is closed)
+  let gone = 0;
+  const leave = () => { gone++; }, stay = () => { const at = gone; return () => at === gone; };
   // ((2.6.0, L31) a row of buttons that scrolls sideways (the categories of a list, the groups of Tools, the samples of a graph) did not say that it goes on, nor what there is at its end: a button
   // stays at its end while it is wider than the screen, and opens it, the same buttons in lines under each other. One of them tapped, or the button again, or Back, and it is a row again.
   // words: the button's text, and the one of the open row. Gives the box with the row and its button, to be put in the place of the row
@@ -306,7 +309,7 @@
     box.append(strip, btn); onSize(box, fit, true, 'band');
     return box;
   }
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
+  QC.ui = Object.freeze({ leave, stay, wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
   // ((2.6.0) the name of a unit in the language, from the browser (Intl): foot, Fuß, フィート; '' for one it has no name for
   const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year',
     ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', kB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };

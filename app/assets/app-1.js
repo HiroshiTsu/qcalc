@@ -2321,7 +2321,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && backToDigits() && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && (page === 'fn' || page === 'calc') && backToDigits() && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null), o.wait);
@@ -13166,7 +13166,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open'); QC.now.touch();
+    p.node.classList.remove('open'); QC.now.touch(); QC.ui.leave();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
@@ -16656,6 +16656,8 @@
   // color themes (QCalc Pro): the colors of the keys and the highlights (style.css)
   const THEMES = [['blue', tr('t.blue.7d44bc', 'Blue', 'ブルー')], ['green', tr('t.green.933bf2', 'Green', 'グリーン')], ['teal', tr('t.teal.df0ad3', 'Teal', 'ティール')],
     ['purple', tr('t.purple.32576f', 'Purple', 'パープル')], ['rose', tr('t.rose.51ad0e', 'Rose', 'ローズ')], ['orange', tr('t.orange.09fb6a', 'Orange', 'オレンジ')], ['graphite', tr('t.graphite.220c98', 'Graphite', 'グラファイト')]];
+  // ((2.6.0, L74) the colors of the wallpaper: offered where the phone gives them, Android 12 and later)
+  try { if (S.theme === 'wall' || JSON.parse(window.QalcNative.appInfo()).wall) THEMES.push(['wall', tr('t.wallpaper-colors.1d2af8', 'Wallpaper colors', '壁紙の色')]); } catch (e) { /* quiet-ok: a browser has none */ }
   const SETTINGS = [
     [tr('t.language.89b86a', 'Language', '言語'), [
       ['lang', LANG_TITLE, [['auto', langAutoLabel()]].concat(LANG_NAMES), langAutoNote()]
@@ -16747,7 +16749,7 @@
         tr('t.over-the-field-units-and.36d136', 'Over the field: units and large numbers after a number, x² and = beside an x, nCr and mod on the Functions page', '入力欄の上に出します：数の後に単位や大きな数、x の後に x² や ＝、「関数」のページで nCr や mod など')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
-        tr('t.on-the-page-functions-after.3b7aeb', 'On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
+        tr('t.on-the-functions-and.dcb7b3', 'On the Functions and Calculus pages, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」と「解析」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
       ['auto_ans', tr('t.an-operator-in-an-empty.5845c7', 'An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('t.vibrate-when-a-key-is.386a5c', 'Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を表示'), 'bool'],
@@ -19158,8 +19160,8 @@
   }
   window.addEventListener('resize', debounce(applyKeyHints, 120));
   function applyTheme() {
-    let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    try { if (window.QalcNative) dark = !!JSON.parse(QalcNative.appInfo()).dark; } catch (e) { }
+    let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches, tones = null;
+    try { if (window.QalcNative) { const i = JSON.parse(QalcNative.appInfo()); dark = !!i.dark; tones = i.wall; } } catch (e) { }
     if (S.appearance === 'dark') dark = true;
     else if (S.appearance === 'light') dark = false;
     const skin = activeSkin();
@@ -19172,8 +19174,11 @@
     const was = root.classList.contains('dark');
     root.classList.toggle('dark', dark);
     // the color theme (QCalc Pro); blue is the default of style.css. ((1.19.0) not with a theme, which has its own colors)
-    const theme = !skin && hasPro() && THEMES.some(([v]) => v === S.theme) && S.theme !== 'blue' ? S.theme : '';
-    if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+    const own = S.theme, theme = !skin && hasPro() && THEMES.some(([v]) => v === own) && own !== 'blue' ? own : '';
+    // ((2.6.0, L74) from the wallpaper: its colors come from the phone; where it has none (a backup of another phone), blue)
+    const wall = theme === 'wall' ? QalcCore.wall.wallTheme(tones, dark) : null;
+    for (const v of ['--accent', '--accent-text', '--accent-soft', '--key-op', '--key-op-text']) if (wall) root.style.setProperty(v, wall[v]); else root.style.removeProperty(v);
+    if (theme && (theme !== 'wall' || wall)) root.dataset.theme = theme; else delete root.dataset.theme;
     if (skin) root.dataset.skin = skin; else delete root.dataset.skin;
     if (was !== dark || skin !== skinShown) { skinShown = skin; draw(); draw3d(); } // graphs that are already drawn take the new colors
     root.classList.toggle('pro-locked', !hasPro()); // "PRO" marks on the locked features
@@ -19211,6 +19216,7 @@
   // tries, autoRatesAllowed). Nothing else of the start is done again.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && engineReady) autoUpdateRates();
+    if (document.visibilityState === 'visible' && S.theme === 'wall') applyTheme(); // (another wallpaper since then)
   });
   // the texts of index.html are in English; in the other languages they are replaced at start
   function localizeStatic() {

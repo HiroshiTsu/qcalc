@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const QC = window.QC = window.QC || {};
-  let io = null, row = null, shown = '', set = '', list = [], pad = null, group = 'length';
+  let io = null, row = null, buttons = [], shown = '', set = '', list = [], pad = null, group = 'length';
   const same = (l) => l.map((o) => o.id + (o.on ? '+' : '-')).join('|');
   function make() {
     row = io.el('div', { class: 'offers', id: 'offers', role: 'group', 'aria-label': io.words().row, hidden: '' });
@@ -45,9 +45,9 @@
     if (row.hidden) row.hidden = false; else if (now === shown) return;
     const was = shown.split(':')[0], ids = list.map((o) => o.id).join('|');
     shown = now;
-    if (was === set && ids === row.dataset.ids) { list.forEach((o, i) => { row.children[i].disabled = !o.on; }); return; } // (only what is on and off: the buttons stay, and where the row is scrolled to)
+    if (was === set && ids === row.dataset.ids) { list.forEach((o, i) => { buttons[i].disabled = !o.on; }); return; } // (only what is on and off: the buttons stay, and where the row is scrolled to)
     row.dataset.ids = ids;
-    row.replaceChildren(...list.map(button)); row.scrollLeft = 0;
+    buttons = list.map(button); row.replaceChildren(...buttons); row.scrollLeft = 0;
   }
   // ---- the units, in the place of the keys: a tap puts one in and the keys are back
   function openPad() {

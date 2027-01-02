@@ -3586,6 +3586,20 @@ taken=true;
 try{if(c.now&&await left!==await seen(c.now))return{kind:'changed'};const why=await c.put(c.before);return typeof why==='string'&&why?{kind:'failed',why}:{kind:'back'}}catch(e){return{kind:'failed',why:e instanceof Error?e.message:String(e)}}};
 return Object.freeze({until:()=>until,take})}
 return Object.freeze({offer})})();
+// ---- core/src/wall.ts
+core.wall=(function(){const WALL_TONES=Object.freeze([50,100,200,300,400,500,600,700,800,900]);
+const WALL_ON=Object.freeze({light:['#ffffff','#f6f7f9','#eef1f5'],dark:['#1c1f26','#121418','#262a33']});
+const LEAST=4.5;
+const part=(v)=>{const c=v/255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4};
+const digit=(c)=>'0123456789abcdef'.indexOf((c||'0').toLowerCase()),byte=(hex,i)=>16*digit(hex[i])+digit(hex[i+1]);
+const light=(hex)=>0.2126*part(byte(hex,1))+0.7152*part(byte(hex,3))+0.0722*part(byte(hex,5));
+function contrast(a,b){const x=light(a),y=light(b);return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
+function wallTheme(tones,dark){if(!Array.isArray(tones)||tones.length!==WALL_TONES.length||!tones.every((t)=>typeof t==='string'&&/^#[\da-f]{6}$/i.test(t)))return null;
+const tone=(n)=>tones[WALL_TONES.indexOf(n)],first=(l,on)=>l.map(tone).find((t)=>on.every((o)=>contrast(t,o)>=LEAST));
+const soft=tone(dark?800:100),accent=first(dark?[200,100,50]:[600,700,800,900],[...WALL_ON[dark?'dark':'light'],soft,...(dark?[]:['#ffffff'])]),key=first(dark?[100,50]:[700,800,900],[soft]);
+const text=accent&&(dark?[tone(900),'#000000']:['#ffffff']).find((t)=>contrast(t,accent)>=LEAST);
+return accent&&key&&text?{'--accent':accent,'--accent-text':text,'--accent-soft':soft,'--key-op':soft,'--key-op-text':key}:null}
+return Object.freeze({WALL_TONES,WALL_ON,contrast,wallTheme})})();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
 var isBare=core.functions.isBare;

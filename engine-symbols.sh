@@ -10,6 +10,9 @@
 # the same objects, the same layout. It stops unless the stripped link gives app/jniLibs' engine byte for byte, and
 # unless the result has the same loadable segments and sections as it (only the ELF header's place and number of the
 # section headers differ). The engine has no GNU build ID (zig links with --build-id=none).
+# Or, so that nothing has to be uploaded by hand (2.6.0, L71): python3 tests/release/aab-symbols.py THE.aab OUT/arm64-v8a/libqalcengine.so puts
+# the names of the functions into the unsigned bundle, where Google Play looks for them; the app itself is not changed by a byte.
+# The sources have to be built in the folder they were shipped from (/home/claude/qalc-android): FLINT has its paths in its messages.
 # Usage: ./engine-symbols.sh [out-dir]   (PREFIX=… where build-engine.sh installed the static libraries; prefix by default)
 set -euo pipefail
 P=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +24,9 @@ T=$OUT/work
 mkdir -p "$OUT/arm64-v8a" "$T"
 
 # 1) the link of build-engine.sh (with -s), with its ld.lld command printed
-ZIG_VERBOSE_LINK=1 "$ZIG" c++ -target aarch64-linux-musl -O2 -std=c++17 -static -I"$PREFIX/include" -I"$PREFIX/include/libxml2" \
+# (the C++ version as in build-engine.sh, read from it: until 2.6.0 it was written here too, stayed at c++17, and the links differed)
+STD=$(sed -n 's/^"$T\/zcxx" -O2 \(-std=[^ ]*\) .*/\1/p' "$P/build-engine.sh"); [ -n "$STD" ] || { echo "no -std in build-engine.sh"; exit 1; }
+ZIG_VERBOSE_LINK=1 "$ZIG" c++ -target aarch64-linux-musl -O2 "$STD" -static -I"$PREFIX/include" -I"$PREFIX/include/libxml2" \
   -DQALC_ENGINE_VERSION='"5.13.2"' "$P/bridge/qalc-engine.cc" \
   -L"$PREFIX/lib" -lqalculate -lxml2 -lflint -lmpfr -lgmp -lpthread -lm \
   -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s -o "$T/engine-s" 2> "$T/link.txt"
