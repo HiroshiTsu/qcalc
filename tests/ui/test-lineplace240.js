@@ -67,10 +67,14 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   check('LP05', 'numbers of three and four digits', !wide.length, wide);
   const room = (q) => q.evaluate(() => { const H = document.querySelector('#history').getBoundingClientRect(), b = (s) => document.querySelector(s).getBoundingClientRect(), l = Array.from(document.querySelectorAll('#history .h-item')).map((x) => x.getBoundingClientRect()).filter((x) => x.height); return { entry: Math.round(b('.entry').height), expr: Math.round(b('#expr').height), whole: l.filter((x) => x.top >= H.top - 1 && x.bottom <= H.bottom + 1).length, last: l.length ? Math.round(l[l.length - 1].top) : null, lastIn: !!l.length && l[l.length - 1].top >= H.top - 1 && l[l.length - 1].bottom <= H.bottom + 1, keys: Math.round(b('#keypad').bottom) <= innerHeight + 1 }; });
   const SHORT = ['1980+10%', '7*8', '25*4', '100/4', '12+3', '3980-25%'];
-  p = await open(); await calc(p, SHORT); await clear(p); const empty = await room(p);
-  check('LP06', 'the empty field is one row, four lines in sight', empty.entry <= 64 && empty.expr >= 48 && empty.whole >= 4 && empty.keys, empty);
-  await p.locator('.key').filter({ hasText: /^7$/ }).first().tap(); await sleep(900); const typed = await room(p);
-  check('LP08', 'the first key: the last line stays', typed.lastIn && Math.abs(typed.last - empty.last) <= 12, { empty, typed }); await p.context().close();
+  // (2.6.0, D-276: with a number typed, the row of what can follow it stands over the box, in the place of the history; the box and the keys stay. So the last line goes up by that row, and by no more;
+  //  with the row switched off it stays where it was, as until now)
+  for (const offers of [true, false]) {
+    p = await open({ set: { offers } }); await calc(p, SHORT); await clear(p); const empty = await room(p);
+    if (offers) check('LP06', 'the empty field is one row, four lines in sight', empty.entry <= 64 && empty.expr >= 48 && empty.whole >= 4 && empty.keys, empty);
+    await p.locator('.key').filter({ hasText: /^7$/ }).first().tap(); await sleep(900); const typed = await room(p), row = await p.evaluate(() => { const r = document.getElementById('offers'); return r ? r.offsetHeight : 0; });
+    check('LP08', 'the first key: the last line stays' + (offers ? ', but for the row of what can follow' : ''), typed.lastIn && offers === row > 0 && row <= 52 && Math.abs(empty.last - row - typed.last) <= 12, { empty, typed, row }); await p.context().close();
+  }
   p = await open({ w: 320, h: 640 }); await calc(p, SHORT); await sleep(1700); const after = await room(p);
   check('LP07', '320 x 640 after =: the line before in sight', after.lastIn && after.whole >= 1 && after.keys, after); await p.context().close();
   const hints = [];

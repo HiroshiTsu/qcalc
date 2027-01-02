@@ -147,7 +147,7 @@ async function open(browser, o) {
   // SK06
   H = await open(browser);
   await H.type('β = 5'); await enter(H.page, { press: () => H.page.keyboard.press('Enter'), after: 700 });
-  await H.clear(); await H.type('β + 1');
+  await H.clear(); await H.type('β + 1'); await H.page.waitForFunction(() => document.getElementById('preview').textContent.trim() || document.getElementById('msg').textContent.trim(), null, { timeout: 30000 }).catch(() => {});
   const s6 = await H.state();
   await H.ctx.close();
   check('SK06', 'β = 5, then β + 1 = 6, β not said as an unknown', /= 6$/.test(s6.pv) && !/unknown/i.test(s6.msg), s6);

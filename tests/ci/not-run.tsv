@@ -3,6 +3,7 @@
 # as the old version beside itself, where nothing differs; OUT a file of its own). The others are read there: the syntax, and that the files they ask for are there.
 tests/cas-rules/check.py	With run.py (the PC build of Giac)
 tests/cas-rules/run.py	Asks the PC build of Giac for the rules of cas.js: by hand when a rule is added (there is no PC build in the CI)
+tests/ci/here.mjs	The steps of the job check on this computer, before a push: it runs what that job runs
 tests/compat/upgrade-2.2.0/make.cjs	Made the data of 2.2.0 kept beside it, with that version; not made again
 tests/compat/upgrade-2.2.1/make.cjs	Made the data of 2.2.1 kept beside it, with that version; not made again
 tests/compat/upgrade-2.3.0/make.cjs	Made the data of 2.3.0 kept beside it, with that version; not made again
