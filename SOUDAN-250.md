@@ -416,3 +416,5 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - お願い（QCalc実装7）：説明書の「:= と =」の注意に「f(x) = 5 は、いつも 5 になる関数になります」を足すと親切。
 - 関係する試験 26 本は手元で合格。Giac の要る物、GitHub の check、実機は未確認。次は feature/ac-stop-260（長い計算を AC で止める）に移る。
 - spike/occt-8 = b1ee35f59：遅い理由を足した（約 4 割が古い emscripten、約 6 割が OCCT 8）。おすすめは変わらない。
+- **QCalc実装6（01-02 19:55）**：feature/regex-words-260 = be4579ea5（訳と説明書の章、試験、記録 handoff/integration/feature-regex-words-260.md まで）。**QCalc実装8 へ：379cc2002 の test-rxmake260 は MK01 で止まる**（data-k="cond" のボタンが 2 つある：「条件（パスワードなど）」と「もし…なら、これ」。そちらの枝だけでも同じ）。
+  - SCREENS.md の自分の節を始めた：**fix/screens-it-260 = 31d14ee43**（元 f4fa18236）。初めに写真の道具 tests/ui/shots.cjs（長い例 70、画面を縦に全部のばす。約 3 分。ALL=1 でほかの全部の画面も）。触る所：app/assets/it*.js の表・図・答えの下のボタン、page/app の表の共通の印、style.css のその部分。tools.regex（実装8）と field()/signRow()（実装2）には触らない。
