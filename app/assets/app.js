@@ -2911,7 +2911,7 @@
     ncr: { say: tr('t.combinations.8f7f21', 'Combinations', '組合せ'), note: tr('t.combinations.8f7f21', 'Combinations', '組合せ') }, npr: { say: tr('t.permutations.62828b', 'Permutations', '順列'), note: tr('t.permutations.62828b', 'Permutations', '順列') }, mod: { say: tr('t.remainder.c20a10', 'Remainder', '余り'), note: tr('t.remainder.c20a10', 'Remainder', '余り') }, round: { say: tr('t.round-to-a-whole-number.0c4c40', 'Round to a whole number', '四捨五入'), note: JA ? '四捨五入' : '' },
     groups: { length: tr('t.length.3bade3', 'Length', '長さ'), mass: tr('t.weight.69c0b8', 'Weight', '重さ'), time: tr('t.time.6c82e6', 'Time', '時間'), area: tr('t.area.2745de', 'Area', '面積'), volume: tr('t.volume.3b18e8', 'Volume', '体積'), speed: tr('t.speed.2d2cb0', 'Speed', '速さ'), data: tr('t.data.e5e429', 'Data', 'データ'), electric: tr('t.electricity.925cf7', 'Electricity', '電気') } }; };
   const POWER = { p2: ['2', '2'], p3: ['3', '3'], 'p-1': ['−1', '-1'], 'p1/2': ['1/2', '\\frac12'] };
-  QC.offers.io = { el, vibrate, named: (t) => KEY_NAMES[t], press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (backToDigits()) setPage('num'); },
+  QC.offers.io = { el, vibrate, press: bindPress, entry: exprEl.closest('.entry'), words: offersWords, pad: () => $('#keypad'), insert: (t, back, op) => insert(t, back, op), digits: () => { if (backToDigits()) setPage('num'); },
     recent: () => store.get('qalc.units.typed', []), keepRecent: (l) => store.persist('qalc.units.typed', l), sign: (u) => u.replace('_', ' '), unitName: (u) => QC.num.unitWord(u, document.documentElement.lang),
     // the text on both sides of the caret; null: no row now
     typed: () => {
@@ -21176,7 +21176,7 @@
       row.append(b);
       try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる')]));
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる'), row.getAttribute('aria-label')]));
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }
