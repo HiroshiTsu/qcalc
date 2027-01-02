@@ -12,7 +12,7 @@
       // ((2.0.0, group 3) a tool in a file of its own (it-*.js), read when first opened
       if (!EXT[id]) throw new Error('no tool ' + id);
       // (a tool may need another file first: a list, read in order)
-      return [].concat(EXT[id]).reduce((p, f) => p.then(() => loadExt(f)), Promise.resolve()).then(() => { A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
+      return [].concat(EXT[id]).reduce((p, f) => p.then(() => loadExt(f)), Promise.resolve()).then(() => { if (api.here && !api.here()) return null; A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
     },
     add(id, f) { tools[id] = f; },
     // (for the tests: the pure parts, without a page)

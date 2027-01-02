@@ -18832,7 +18832,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openCAD(arg) {
     if (!cadOk()) return Promise.resolve(null);
-    return loadCAD().then((Q) => Q.open(cadApi(), arg)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadCAD().then((Q) => (here() ? Q.open(cadApi(), arg) : null)).catch((e) => { try { console.error('cad.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // a CAD file chosen: in the browser (and the test page) the browser's picker; the bytes go to cad.js
   let cadPicker = null;
@@ -18913,7 +18913,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       arDrawn: (d) => { if (d === 'filament' || d === 'gles') arDrawnLast = d; } };
   }
   function openAR() {
-    return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadAR().then((Q) => (here() ? Q.open(arApi()) : null)).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // ((2.1.0, feature/tech-status) the list "Technologies in use" (tech.js, read when it is opened, with the texts of the tools)
   // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
@@ -18947,7 +18947,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       now: () => fmtTime(clock.now() / 1000) };
   }
   function openTech() {
-    return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return toolTexts().then(loadTech).then((Q) => (here() ? Q.open(techApi()) : null)).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
   }
   // ((2.2.1, M4-7) what was put in, kept with its number format as the tool keeps it, read in that of now (a line of 2.2.0: as it was)
   function openToolLine(h) { openIT(h.tool, { state: store.saved.decode('qalc.it.' + h.tool, h.state, store.form()) }); }
@@ -18998,7 +18998,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }));
   }
   function openIT(id, arg) {
-    return loadIT().then((IT) => IT.open(id, arg, itApi())).catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
+    const here = QC.ui.stay(); return loadIT().then((IT) => (here() ? IT.open(id, arg, Object.assign(itApi(), { here })) : null)) /* ((L70) not when the user has gone back meanwhile) */.catch((e) => { try { console.error('it.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-tool.49e0c8', 'Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   function useTool(t) {
     const gate = t[7] || t[0];

@@ -1,6 +1,7 @@
-// (2.6.0, L73, L74) The blue = under a finger, and the colors of the wallpaper. Run: node tests/ui/test-pressed260.js http://127.0.0.1:8940/ [--only PW01,…]
+// (2.6.0, L70, L73, L74) The blue = under a finger, the colors of the wallpaper, and a tool left before it opened. Run: node tests/ui/test-pressed260.js http://127.0.0.1:8940/ [--only PW01,…]
 //   PW01  = goes down and darker while the finger is on it, and comes back; with less motion asked for it does not move
 //   PW02  the wallpaper's colors: offered where the phone gives them (Android 12), put on in light and dark, read again when the app is shown; another theme takes its own colors back; a phone without them stays blue
+//   PW03  a tool tapped and left at once, while its files are read (0.7 s here): it does not open afterwards; one that is waited for opens, and so does one asked for after going back
 const L = require('./lib-typing260.js'), { sleep } = L;
 const args = process.argv.slice(2), BASE = args.find((a) => /^http/.test(a)) || process.env.BASE || 'http://127.0.0.1:8940/', only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 let pass = 0, bad = 0;
@@ -29,5 +30,15 @@ const T = [['PW01', async (b) => {
     await ctx.close();
   }
   const { ctx, p } = await page(null), a = await vars(p); check('PW02', 'a phone without them: blue', a[0] === '' && a[1] === '#2563eb' && !p.errs.length, [a, p.errs]); await ctx.close();
+}], ['PW03', async (b) => {
+  for (const [kind, k] of [['tool', 'ml'], ['tool', 'sets'], ['tool', 'linalg'], ['tool', 'cad']]) for (const leave of [true, false]) {
+    const { ctx, p } = await L.open(b, BASE, { settings: { natural: true } }); await ctx.route(/\/(?:it[-\w]*|cad\w*|tech)\.js/, async (r) => { await sleep(700); await r.continue(); });
+    const got = await p.evaluate(async ([k, leave]) => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms)), on = () => [...document.querySelectorAll('.panel.open')].map((x) => x.dataset.panel).join(), io = window.QC.now.io;
+      io.open ? io.open('tools') : 0; document.getElementById('btn-menu').click(); await wait(400); [...document.querySelectorAll('#drawer button, #drawer [role=menuitem]')].find((x) => /道具/.test(x.textContent)).click(); await wait(600);
+      const at = on(); io.tool ? io.tool(k) : 0; await wait(150); if (leave) window.qalcBack(); const back = on(); await wait(leave ? 2600 : 3200); return [at, back, on()];
+    }, [k, leave]);
+    const want = leave ? got[2] === got[1] && got[1] !== got[0] : got[2] !== got[0] && got[2].startsWith(got[0]); check('PW03', k + (leave ? ', left at once' : ', waited for'), want && !p.errs.length, [got, p.errs]); await ctx.close();
+  }
 }]];
 (async () => { const b = await L.chromium.launch(); for (const [id, f] of T) if (!only || only.includes(id)) try { await f(b); } catch (e) { check(id, 'ran', false, String(e.message).slice(0, 300)); } await b.close(); console.log(pass + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0); })();
