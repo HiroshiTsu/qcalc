@@ -279,9 +279,9 @@
         return { ans, steps, blocks, answer: ans, table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows, title: 'A/D, D/A' } };
       } },
     { k: 'db', label: 'dB, dBm',
-      fields: [['x', T('t.a-power-2-w-500-mw-13-dbm-or.d7d2de', 'A power (2 W, 500 mW, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、500 mW、13 dBm）または比（100、20 dB）'), '20 dBm', { keys: 'amount', units: 'dBm dB W mW V' }],
+      fields: [['x', T('t.a-power-2-w-500-mw-13-dbm-or.d7d2de', 'A power (2 W, 500 mW, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、500 mW、13 dBm）または比（100、20 dB）'), '20 dBm', { keys: 'amount', units: 'dBm dB W mW V −' }],
         ['kind', T('t.a-ratio-of.a42cfe', 'A ratio of', '比の種類'), 'p', { pick: [['p', T('t.power-10-log.2202df', 'power (10 log)', '電力（10 log）')], ['v', T('t.voltage-20-log.f35f27', 'voltage (20 log)', '電圧（20 log）')]] }],
-        ['g', T('t.gains-and-losses-after-it-in.e20b94', 'Gains and losses after it, in dB (optional)', 'その後の利得と損失（dB、なくてもよい）'), '+15 −3 −2.5', { keys: 'list' }]],
+        ['g', T('t.gains-and-losses-after-it-in.e20b94', 'Gains and losses after it, in dB (optional)', 'その後の利得と損失（dB、なくてもよい）'), '+15 −3 −2.5', { keys: 'list', units: '+' }]],
       ex: [[T('t.wi-fi-20-dbm.a64625', 'Wi-Fi: 20 dBm', 'Wi-Fi：20 dBm'), { x: '20 dBm', kind: 'p', g: '+15 −3 −2.5' }], [T('t.2-w.282725', '2 W', '2 W'), { x: '2 W', kind: 'p', g: '' }], [T('t.a-voltage-ratio-of-10.78deaa', 'A voltage ratio of 10', '電圧比 10'), { x: '10', kind: 'v', g: '' }], [T('t.3-db-as-a-power.e5f54d', '−3 dB as a power', '−3 dB を電力比で'), { x: '-3 dB', kind: 'p', g: '' }]],
       hint: T('t.db-10-log-of-a-power-ratio.b5ec23', 'dB = 10 log₁₀ of a power ratio (20 log₁₀ of a voltage or current ratio, since power goes with its square). dBm is a power against 1 mW: 0 dBm = 1 mW, 30 dBm = 1 W; dBW against 1 W. Gains and losses in dB add up: a level in dBm plus the gains in dB gives the level in dBm. +3 dB ≈ twice the power, +10 dB = 10 times.', 'dB = 電力比の 10 log₁₀（電圧・電流の比なら 20 log₁₀。電力はその 2 乗に比例するため）。dBm は 1 mW に対する電力：0 dBm = 1 mW、30 dBm = 1 W。dBW は 1 W に対して。dB の利得と損失は足し算：dBm の値に dB の利得を足すと dBm の値になります。+3 dB ≈ 電力 2 倍、+10 dB = 10 倍。'),
       input: (v) => v.x + (opt(v.g) ? ' ' + v.g : ''),

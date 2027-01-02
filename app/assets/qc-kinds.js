@@ -30,12 +30,13 @@
     // a number with a unit: the units of the box in data-bk-more, those used most in front
     amount: { num: true, unit: true, im: 'email', low: '.', keys: '' },
     // one value, which may be worked out: −2π, √(2)/2, 1e-10
-    value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e' },
+    value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e pi' },
     // numbers one after the other, or a matrix, a row in a line; from … to
-    list: { num: true, im: 'decimal', keys: (f) => '− / , ' + (f.many ? '␣' : ''), low: (f) => (f.many ? '. ⏎' : '. ␣') },
+    list: { num: true, im: 'decimal', keys: (f) => '− / , ' + (f.many ? '␣ |' : ';'), low: (f) => (f.many ? '. ⏎' : '. ␣') },
     ratio: { plain: true, num: true, im: 'decimal', low: ': %', keys: '. /' },
     grid: { plain: true, num: true, im: 'email', low: '×', keys: ',' },
-    fpoints: { num: true, im: 'email', low: '␣ ⏎', keys: 'EI EO EQ ILF EIF' },
+    fpoints: { num: true, im: 'text', low: '␣ ⏎', keys: 'EI EO EQ ILF EIF' },
+    vector: { num: true, im: 'decimal', low: '. ␣', keys: '− # A B C D E F' },
     range: { plain: true, num: true, im: 'decimal', low: '. −', keys: '..' },
     // a date and several of them
     date: { plain: true, num: true, im: 'decimal', low: '- /', keys: 'today , ␣' },
@@ -50,29 +51,30 @@
     // the bases, the bits, bytes, a format of bits, colours, permissions
     base: { plain: true, num: true, hex: true, im: 'email', low: '. −', keys: '0x 0b' },
     ieee: { num: true, hex: true, im: 'email', low: '. −', keys: '0x / e inf nan' },
-    mask: { plain: true, num: true, hex: true, im: 'email', low: '_ ␣', keys: '0x 0b << >>' },
+    mask: { plain: true, num: true, hex: true, im: 'email', low: '_ −', keys: '0x 0b << >> ␣' },
     bits: { num: true, digits: '01', im: 'numeric', low: (f) => (f.many ? '␣ ⏎' : '␣'), keys: '' },
     hex: { plain: true, num: true, im: 'email', low: (f) => (f.many ? '␣ ⏎' : '␣ #'), keys: 'A B C D E F' },
-    color: { plain: true, num: true, im: 'email', low: '#', keys: 'a b c d e f' },
+    color: { plain: true, num: true, abc: true, im: 'email', low: '# ,', keys: 'a b c d e f rgb() hsl() %' },
+    bytes: { plain: true, num: true, abc: true, im: 'email', low: '␣ ⏎', keys: 'A B C D E F % +' },
     qformat: { plain: true, num: true, im: 'email', low: '.', keys: 'Q UQ' },
-    perm: { plain: true, num: true, im: 'email', low: ', -', keys: 'r w x u g o a = +' },
+    perm: { plain: true, num: true, im: 'email', low: ', -', keys: 'r w x s t u g o a = +' },
     // the addresses of a network
-    ip: { plain: true, num: true, im: 'decimal', low: (f) => (f.many ? '. ⏎' : '. /'), keys: (f) => (f.many ? '/ ␣ ' : '') + '/24 /16 /26 /30' },
-    ip6: { plain: true, num: true, im: 'email', low: ': /', keys: 'a b c d e f :: /64' },
+    ip: { plain: true, num: true, im: 'decimal', low: (f) => (f.many ? '. ⏎' : '. /'), keys: (f) => (f.many ? '/ ' : '') + '␣ /24 /16 /26 /30' },
+    ip6: { plain: true, num: true, abc: true, im: 'email', low: ': /', keys: 'a b c d e f :: /64 . %' },
     // times: one with its date and its zone; the zone
     stamp: { plain: true, num: true, im: 'email', low: '- ⏎', keys: ': T Z + / . ␣' },
     // names: letters before figures (A 0.5, K1); values of names; the words of an input; one name of a state
-    labels: { abc: true, im: 'email', keys: 'A B C D E F G H S T , . /' },
+    labels: { abc: true, im: 'text', keys: 'A B C D E F G H S T , . / _' },
     flags: { plain: true, abc: true, im: 'email', keys: 'R W X = 0x _ A B C D E F' },
-    vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . /' },
-    word: { abc: true, im: 'email', keys: 'a b c x y z A B C D S T' },
-    rel: { num: true, im: 'email', low: '. ␣', keys: 'A B C | () /' },
+    vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . / _' },
+    word: { abc: true, im: 'email', keys: 'a b c x y z A B C D S T ( ) -' },
+    rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () /' },
     // the machines and the graphs, one rule or one edge in a line
     states: { abc: true, im: 'email', keys: 'a b c d q start accept ε , → : - / # _' },
     mealy: { abc: true, im: 'email', keys: 'A B C D S start / , → : - # _' },
-    graph: { abc: true, im: 'email', keys: 'A B C D E R S T - → : , . −' },
-    pda: { abc: true, im: 'email', keys: 'q a b A Z start: accept: ε , → # ()' },
-    turing: { abc: true, im: 'email', keys: 'q start: accept: L R S , → _ # * -' },
+    graph: { abc: true, im: 'text', keys: 'A B C D E R S T - → : , . − _' },
+    pda: { abc: true, im: 'email', keys: 'q a b A Z start: accept: ε , → ( )' },
+    turing: { abc: true, im: 'email', keys: 'q start: accept: reject: L R S , → _ # * - +' },
     // what a program or a structure of data does
     ops: { abc: true, im: 'email', keys: 'push pop enqueue dequeue append insert delete peek A B C' },
     call: { abc: true, im: 'email', keys: '() , − . { } "' },
@@ -82,8 +84,8 @@
     // an expression for all x, and where x runs; conditions with words; shapes moved
     pred: { abc: true, im: 'email', keys: 'x y ∀ ∃ () + − × ^ = ≠ < > ≤ ≥ ∧ ∨ ¬ →' },
     within: { plain: true, num: true, im: 'email', low: ', −', keys: '{} .. ∈' },
-    cond: { abc: true, im: 'email', keys: 'A B C D and or not () && || !' },
-    move: { plain: true, num: true, im: 'email', low: '. ⏎', keys: 'T R S H F ␣ − / Rx Ry Rz' },
+    cond: { abc: true, im: 'email', keys: 'A B C D and or not () && || ! _' },
+    move: { plain: true, num: true, im: 'email', low: '. ⏎', keys: 'T R S H F ␣ − / Rx Ry Rz x y z =' },
     // names in any language with figures or signs: the phone's keyboard first. Words alone
     named: { phone: true, abc: true, im: 'text', keys: ', : . .. / = → - ≥ ≤ < >' },
     words: { words: true, im: 'text', keys: '' },
@@ -127,14 +129,14 @@
       if (t === '.' && f && !/^(?:ip|regex|code|labels|named)$/.test(box ? box.dataset.bk : '')) return f.dec;
       if (t === ',' && f && k.group) return f.group;
       if (t === ',' && f && (k.num || k.plain)) return f.dec === ',' && !k.plain ? ';' : ',';
-      if (t === '−' && k.num && box.dataset.bk !== 'int') return '-';
-      if (k.unit && !/^[./−%]/.test(t)) return ' ' + t;
+      if (/^[−+]$/.test(t) && k.num && box.dataset.bk !== 'int') return t === '+' ? t : '-';
+      if (k.unit && /^[a-zA-Zµ]/.test(t)) return t === 'year' ? ' a year' : ' ' + t;
       return k.plain || TYPES[t] === undefined ? t : TYPES[t];
     },
     after: (t) => AFTER.test(t),
     /** the text before the caret without the unit at its end, for a box of units: another one takes its place */
     bare(box, text) {
-      const k = kind(box), u = k && k.unit ? cut(box.dataset.bkMore).filter((t) => t !== '.' && t !== '−').sort((a, b) => b.length - a.length).find((t) => text.endsWith(t) && /[\d\s]$/.test(text.slice(0, -t.length))) : '';
+      const k = kind(box), u = k && k.unit ? cut(box.dataset.bkMore).filter((t) => /[a-zA-Z%]/.test(t)).sort((a, b) => b.length - a.length).find((t) => text.endsWith(t) && /[\d\s]$/.test(text.slice(0, -t.length))) : '';
       return u ? text.slice(0, -u.length).replace(/\s+$/, '') : text;
     }
   };
