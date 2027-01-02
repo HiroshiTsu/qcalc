@@ -94,6 +94,8 @@ def app_texts():
         src = open(os.path.join(ASSETS, name), encoding='utf-8').read()
         for m in re.finditer(r"\b(?:T|TF|SetErr|Err|E|tr)\(\s*" + sid + lit + r"\s*,\s*" + lit, src):
             en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
+        for m in re.finditer(r"\bTC\('[\w-]+',\s*" + sid + lit + r"\s*,\s*" + lit, src):  # (a word of two meanings, by where it is used)
+            en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
     out = {'en': en, 'ja': ja | {t for t in en if not re.search('[A-Za-z]{3}', t)}}
     maps = {}
     for l in ['de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']:

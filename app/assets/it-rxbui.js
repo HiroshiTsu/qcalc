@@ -8,13 +8,13 @@
 (function () {
   const Q = window.QIT, H = Q.h, C = Q._.conv, R = Q._.rxb;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, field, block, fold, answerBar, errText } = H;
+  const { T, TC, TF, el, field, block, fold, answerBar, errText } = H;
   const KEEP = 60, SHOWN = 40; // (steps back; example lines shown)
   const seen = (t) => t.replace(/ /g, '␣').replace(/\u3000/g, '⎵').replace(/\n/g, '↵').replace(/\t/g, '⇥');
 
   // ------------------------------------------------------------ the words
-  const andList = (l) => l.join(T('t.x.d3bc9a', ', ', '・'));
-  const cnt = (q) => (q.min === q.max ? TF('t.x.0b0c6f', '{0}', '{0} 個', q.min) : q.max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 個以上', q.min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
+  const andList = (l) => l.join(TC('list', 't.x.d3bc9a', ', ', '・'));
+  const cnt = (q) => (q.min === q.max ? TF('t.x.0b0c6f (count)', '{0}', '{0} 個', q.min) : q.max === Infinity ? TF(q.min === 1 ? 't.or-more.0ee405 (one)' : q.min === 0 ? 't.or-more.0ee405 (none)' : 't.or-more.0ee405 (count)', '{0} or more', '{0} 個以上', q.min) : TF('t.to.2e6026 (count)', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
   const tms = (q) => (q.min === q.max ? TF('t.times.72f0ed', '{0} times', '{0} 回', q.min) : q.max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', q.min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', q.min, q.max));
   const maybe = (q) => q.min === 0 && q.max === 1;
   const single = (q) => maybe(q) || q.min === 1 && q.max === 1;
@@ -23,7 +23,7 @@
   const sign = (c) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(c));
   const charsOf = (f) => { const a = Array.from(f), out = []; for (let i = 0; i < a.length; i++) { if (a[i + 1] === '-' && i + 2 < a.length && R.fromField(a.slice(i, i + 3).join('')).length === 1 && /[\p{L}\p{N}]/u.test(a[i])) { out.push(a[i] + '–' + a[i + 2]); i += 2; } else out.push(sign(a[i])); } return out; }; // regex-ok: one character of a field
   // (letters and digits by their names: A–Z a–z 0–9 _ . is letters, digits, “_”, “.”)
-  const charsL = (f) => { let g = f; const out = [], cut = (l, w) => { if (l.every((x) => g.indexOf(x) >= 0)) { for (const x of l) g = g.replace(x, ''); out.push(w); } }; cut(['A-Z', 'a-z'], T('t.letters.bef21e', 'letters', '英字')); cut(['0-9'], T('t.digits.1cc8d4', 'digits', '数字')); cut(['０-９'], T('t.full-width-digits.eee4eb', 'full-width digits', '全角の数字')); return out.concat(g ? charsOf(g) : []); };
+  const charsL = (f) => { let g = f; const out = [], cut = (l, w) => { if (l.every((x) => g.indexOf(x) >= 0)) { for (const x of l) g = g.replace(x, ''); out.push(w); } }; cut(['A-Z', 'a-z'], T('t.letters.bef21e', 'letters', '英字')); cut(['0-9'], TC('kind', 't.digits.1cc8d4', 'digits', '数字')); cut(['０-９'], T('t.full-width-digits.eee4eb', 'full-width digits', '全角の数字')); return out.concat(g ? charsOf(g) : []); };
   const chars = (f) => andList(charsL(f));
   // (no space between Japanese and Japanese)
   const near = (t) => t.replace(/([^\x00-\x7f]) (?=のどれ|以外の|の文字)/g, '$1');
@@ -37,7 +37,7 @@
   function noun(s, n) {
     const p = s.p;
     switch (s.k) {
-      case 'digit': return n ? TF('t.digits.bce715', '{0} digits', '数字 {0}', n) : T('t.a-digit.7d0468', 'a digit', '数字 1 個');
+      case 'digit': return n ? TF('t.digits.bce715 (count)', '{0} digits', '数字 {0}', n) : TC('count', 't.a-digit.7d0468', 'a digit', '数字 1 個');
       case 'letter': return p.how === 'up' ? (n ? TF('t.capital-letters.4f2a3d', '{0} capital letters', '英字の大文字 {0}', n) : T('t.a-capital-letter.b486f1', 'a capital letter', '英字の大文字 1 個')) : p.how === 'low' ? (n ? TF('t.small-letters.5f8223', '{0} small letters', '英字の小文字 {0}', n) : T('t.a-small-letter.e0380a', 'a small letter', '英字の小文字 1 個')) : n ? TF('t.letters-a-z-a-z.7f10f9', '{0} letters (A–Z, a–z)', '英字 {0}', n) : T('t.a-letter-a-z-a-z.dbae35', 'a letter (A–Z, a–z)', '英字 1 個');
       case 'alnum': return p.how === 'up' ? (n ? TF('t.capital-letters-or-digits.5d3a3d', '{0} capital letters or digits', '英字の大文字か数字 {0}', n) : T('t.a-capital-letter-or-a-digit.39897b', 'a capital letter or a digit', '英字の大文字か数字 1 個')) : p.how === 'low' ? (n ? TF('t.small-letters-or-digits.a6b15c', '{0} small letters or digits', '英字の小文字か数字 {0}', n) : T('t.a-small-letter-or-a-digit.80a401', 'a small letter or a digit', '英字の小文字か数字 1 個')) : n ? TF('t.letters-or-digits.1e659a', '{0} letters or digits', '英数字 {0}', n) : T('t.a-letter-or-a-digit.130ccd', 'a letter or a digit', '英数字 1 個');
       case 'space': return n ? TF('t.spaces.456509', '{0} spaces', '空白 {0}', n) : T('t.a-space.352988', 'a space', '空白 1 個');
@@ -46,13 +46,13 @@
       case 'oneof': return near(n ? TF('t.characters-each-one-of.5c18f6', '{0} characters, each one of {1}', '{1} のどれかの文字 {0}', n, chars(p.chars)) : TF('t.one-of-the-characters.8bd4e3', 'one of the characters {0}', '{0} のどれか 1 文字', chars(p.chars)));
       case 'notof': return near(n ? TF('t.characters-other-than.b3f68a', '{0} characters other than {1}', '{1} 以外の文字 {0}', n, chars(p.chars)) : TF('t.one-character-other-than.a12a81', 'one character other than {0}', '{0} 以外の 1 文字', chars(p.chars)));
       case 'fixed': return TF('t.x.3aa694', '“{0}”', '「{0}」', seen(p.text));
-      case 'words': return p.list.filter((w) => w !== '').map((w) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(w))).join(T('t.or.439ac6', ' or ', ' か '));
+      case 'words': return p.list.filter((w) => w !== '').map((w) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(w))).join(TC('words', 't.or.439ac6', ' or ', ' か '));
       case 'range': return rangeWords(p);
       case 'prop': return p.neg ? (n ? TF('t.characters-not-of.eab4a0', '{0} characters, not of: {1}', '{1}…ではない文字 {0}', n, propWords(p.name)) : TF('t.one-character-not-of.01f56f', 'one character, not of: {0}', '{0}…ではない 1 文字', propWords(p.name))) : n ? TF('t.characters-of.d22c19', '{0} characters of: {1}', '{1} {0}', n, propWords(p.name)) : TF('t.one-character-of.974a71', 'one character of: {0}', '{0} 1 文字', propWords(p.name));
       case 'gc': return n ? TF('t.characters-as-they-are-seen.407b83', '{0} characters as they are seen (an emoji is one)', '見た目の文字（絵文字も 1 つ） {0}', n) : T('t.one-character-as-it-is-seen.df103b', 'one character as it is seen (an emoji is one)', '見た目の 1 文字（絵文字も 1 つ）');
       case 'set': {
         // (one set cut by another: 英字の小文字のどれか、ただし「a」・「e」を除く)
-        if (p.cut && p.cut.length) { const a = setWords(p), b = p.cut.map((x) => { const y = setWords(x), less = (x.op === '--') !== !!x.neg; return less ? TF('t.without.070093', 'without {0}', '{0}を除く', y) : TF('t.and-also-in.74cfed', 'and also in {0}', '{0}にも入る物だけ', y); }).join(T('t.x.d3bc9a', ', ', '・')), t = TF('t.x.2bebb6', '{0}, {1}', '{0}（{1}）', a, b); return near(p.neg ? (n ? TF('t.characters-other-than.b3f68a', '{0} characters other than {1}', '{1} 以外の文字 {0}', n, t) : TF('t.one-character-other-than.a12a81', 'one character other than {0}', '{0} 以外の 1 文字', t)) : n ? TF('t.characters-each-one-of.5c18f6', '{0} characters, each one of {1}', '{1} のどれかの文字 {0}', n, t) : TF('t.one-character-of.974a71', 'one character of: {0}', '{0} のどれか 1 文字', t)); }
+        if (p.cut && p.cut.length) { const a = setWords(p), b = p.cut.map((x) => { const y = setWords(x), less = (x.op === '--') !== !!x.neg; return less ? TF('t.without.070093', 'without {0}', '{0}を除く', y) : TF('t.and-also-in.74cfed', 'and also in {0}', '{0}にも入る物だけ', y); }).join(TC('list', 't.x.d3bc9a', ', ', '・')), t = TF('t.x.2bebb6', '{0}, {1}', '{0}（{1}）', a, b); return near(p.neg ? (n ? TF('t.characters-other-than.b3f68a', '{0} characters other than {1}', '{1} 以外の文字 {0}', n, t) : TF('t.one-character-other-than.a12a81', 'one character other than {0}', '{0} 以外の 1 文字', t)) : n ? TF('t.characters-each-one-of.5c18f6', '{0} characters, each one of {1}', '{1} のどれかの文字 {0}', n, t) : TF('t.one-character-of.974a71', 'one character of: {0}', '{0} のどれか 1 文字', t)); }
         const c = p.cls || [], w = setWords(p), bare = !p.chars && !(p.codes || []).length;
         if (bare && !p.neg && /^\\([swdh])\\(?!\1)([SWDH])$/.test(c.join('')) && c[0].toUpperCase() === c[1]) return noun({ k: 'any', p: { nl: true } }, n); // regex-ok: [\s\S] of an expression
         if (bare && !p.neg && c.length === 1) return near(n ? TF('t.characters.c47483', '{0} characters: {1}', '{1} の文字 {0}', n, w) : TF('t.one-character.cb9e8a', 'one character: {0}', '{0} の文字 1 個', w));
@@ -67,18 +67,18 @@
   const PSAME = { Letter: 'L', Uppercase_Letter: 'Lu', Lowercase_Letter: 'Ll', Number: 'N', Decimal_Number: 'Nd', Punctuation: 'P', Symbol: 'S', Currency_Symbol: 'Sc', Math_Symbol: 'Sm', Mark: 'M', Separator: 'Z' };
   const propName = (n) => { const k = String(n).replace(/^(?:General_Category|gc)=/, '').replace(/^(?:sc|scx|Script_Extensions)=/, 'Script='); return PSAME[k] || k; };
   const propWords = (n) => { const k = propName(n), x = PROPS().find((y) => y[0] === k); return x ? x[1] : TF('t.characters-of-the-kind.031684', 'characters of the kind {0}', '「{0}」の種類の文字', k.replace(/^Script=/, '').replace(/_/g, ' ')); };
-  const CLASSES = () => [['\\d', T('t.digits.1cc8d4', 'digits', '数字')], ['\\D', T('t.all-but-digits.2728a4', 'all but digits', '数字以外')], ['\\w', T('t.letters-digits-and.fb71be', 'letters, digits and _', '英字・数字・_')], ['\\W', T('t.all-but-letters-digits-and.183344', 'all but letters, digits and _', '英字・数字・_ 以外')], ['\\s', T('t.spaces-and-new-lines.671db7', 'spaces and new lines', '空白と改行')], ['\\S', T('t.all-but-spaces.4c083b', 'all but spaces', '空白以外')], ['\\h', T('t.spaces-in-a-line.ab0eba', 'spaces in a line', '行の中の空白')], ['\\H', T('t.all-but-spaces-in-a-line.6363b5', 'all but spaces in a line', '行の中の空白以外')]];
-  const classWords = (c) => { const x = CLASSES().find((y) => y[0] === c); if (x) return x[1]; const m = /^\\([pP])(?:\{([^}]*)\}|(.))$/.exec(c); if (m) return m[1] === 'P' ? TF('t.all-but.00bf0c', 'all but {0}', '{0}以外', propWords(m[2] || m[3])) : propWords(m[2] || m[3]); const q = /^\[:(\^?)([a-z]+):\]$/.exec(c), N = { alpha: T('t.letters.bef21e', 'letters', '英字'), digit: T('t.digits.1cc8d4', 'digits', '数字'), alnum: T('t.letters-and-digits.89b1a1', 'letters and digits', '英数字'), upper: T('t.capital-letters.cf0b27', 'capital letters', '大文字'), lower: T('t.small-letters.511efa', 'small letters', '小文字'), space: T('t.spaces-and-new-lines.671db7', 'spaces and new lines', '空白と改行'), blank: T('t.spaces-and-tabs.96a1fc', 'spaces and tabs', '空白とタブ'), punct: T('t.signs.4144ef', 'signs', '記号'), print: T('t.all-that-can-be-seen-and-the.dbc402', 'all that can be seen, and the space', '見える文字と空白'), graph: T('t.all-that-can-be-seen.03c441', 'all that can be seen', '見える文字'), cntrl: T('t.control-characters.c2d0a1', 'control characters', '制御文字'), xdigit: T('t.digits-of-base-16.065948', 'digits of base 16', '16 進の数字'), word: T('t.letters-digits-and.fb71be', 'letters, digits and _', '英字・数字・_'), ascii: T('t.the-characters-of-ascii.5bc859', 'the characters of ASCII', 'ASCII の文字') }; return q ? (q[1] ? TF('t.all-but.00bf0c', 'all but {0}', '{0}以外', N[q[2]]) : N[q[2]]) : c; };
+  const CLASSES = () => [['\\d', TC('kind', 't.digits.1cc8d4', 'digits', '数字')], ['\\D', T('t.all-but-digits.2728a4', 'all but digits', '数字以外')], ['\\w', T('t.letters-digits-and.fb71be', 'letters, digits and _', '英字・数字・_')], ['\\W', T('t.all-but-letters-digits-and.183344', 'all but letters, digits and _', '英字・数字・_ 以外')], ['\\s', T('t.spaces-and-new-lines.671db7', 'spaces and new lines', '空白と改行')], ['\\S', T('t.all-but-spaces.4c083b', 'all but spaces', '空白以外')], ['\\h', T('t.spaces-in-a-line.ab0eba', 'spaces in a line', '行の中の空白')], ['\\H', T('t.all-but-spaces-in-a-line.6363b5', 'all but spaces in a line', '行の中の空白以外')]];
+  const classWords = (c) => { const x = CLASSES().find((y) => y[0] === c); if (x) return x[1]; const m = /^\\([pP])(?:\{([^}]*)\}|(.))$/.exec(c); if (m) return m[1] === 'P' ? TF('t.all-but.00bf0c', 'all but {0}', '{0}以外', propWords(m[2] || m[3])) : propWords(m[2] || m[3]); const q = /^\[:(\^?)([a-z]+):\]$/.exec(c), N = { alpha: T('t.letters.bef21e', 'letters', '英字'), digit: TC('kind', 't.digits.1cc8d4', 'digits', '数字'), alnum: T('t.letters-and-digits.89b1a1', 'letters and digits', '英数字'), upper: T('t.capital-letters.cf0b27', 'capital letters', '大文字'), lower: T('t.small-letters.511efa', 'small letters', '小文字'), space: T('t.spaces-and-new-lines.671db7', 'spaces and new lines', '空白と改行'), blank: T('t.spaces-and-tabs.96a1fc', 'spaces and tabs', '空白とタブ'), punct: T('t.signs.4144ef', 'signs', '記号'), print: T('t.all-that-can-be-seen-and-the.dbc402', 'all that can be seen, and the space', '見える文字と空白'), graph: T('t.all-that-can-be-seen.03c441', 'all that can be seen', '見える文字'), cntrl: T('t.control-characters.c2d0a1', 'control characters', '制御文字'), xdigit: T('t.digits-of-base-16.065948', 'digits of base 16', '16 進の数字'), word: T('t.letters-digits-and.fb71be', 'letters, digits and _', '英字・数字・_'), ascii: T('t.the-characters-of-ascii.5bc859', 'the characters of ASCII', 'ASCII の文字') }; return q ? (q[1] ? TF('t.all-but.00bf0c', 'all but {0}', '{0}以外', N[q[2]]) : N[q[2]]) : c; };
   const codeName = (c) => (c === 10 ? T('t.a-new-line.5edf57', 'a new line', '改行') : c === 9 ? T('t.a-tab.88bc4c', 'a tab', 'タブ') : c === 13 ? T('t.a-return-cr.37573f', 'a return (CR)', '復帰（CR）') : TF('t.the-character-no.3fb1aa', 'the character no. {0}', '番号 {0} の文字', 'U+' + c.toString(16).toUpperCase().padStart(4, '0')));
   function setWords(p) {
     const l = (p.chars ? charsL(p.chars) : []).concat((p.codes || []).map(([a, b]) => (a === b ? (a > 32 && a < 127 ? sign(String.fromCodePoint(a)) : codeName(a)) : 'U+' + a.toString(16).toUpperCase() + '–' + b.toString(16).toUpperCase())), (p.cls || []).map(classWords));
-    return l.join(T('t.x.d3bc9a', ', ', '・'));
+    return l.join(TC('list', 't.x.d3bc9a', ', ', '・'));
   }
   const inWords = (l, nums) => l.map((x) => words(x, nums)).filter((x) => x !== '');
   // parts side by side; after a condition that takes nothing: "and", not "then"
   function sideBySide(l, nums) {
     const z = l.length; if (z > 2 && l[z - 2].k === 'verb' && l[z - 2].p.v === 'SKIP' && l[z - 1].k === 'never') return TF('t.which-is-passed-over.4f0086', '{0}, which is passed over', '{0}は読み飛ばす', sideBySide(l.slice(0, -2), nums));
-    let out = ''; l.forEach((s, i) => { const w = words(s, nums); if (i) out += l[i - 1].k === 'look' ? T('t.and.2ef5e4', ', and ', '、しかも') : T('t.then.b4df91', ', then ', '、次に'); out += w; }); return out; }
+    let out = ''; l.forEach((s, i) => { const w = words(s, nums); if (i) out += l[i - 1].k === 'look' ? T('t.and.2ef5e4', ', and ', '、しかも') : TC('words', 't.then.b4df91', ', then ', '、次に'); out += w; }); return out; }
   // the words of a part that is no plain character or bracket; '' for the others
   function otherWords(s, nums) {
     const p = s.p;
@@ -119,7 +119,7 @@
         if (/s/.test(off)) l.push(T('t.from-here-any-character.c48533', 'from here: “any character” takes no new line', 'ここから、「何でも」に改行を入れない'));
         if (/m/.test(on)) l.push(T('t.from-here-start-and-end-are.b99aa9', 'from here: start and end are those of each line', 'ここから、最初と最後は各行の最初と最後'));
         if (/m/.test(off)) l.push(T('t.from-here-start-and-end-are.00ae38', 'from here: start and end are those of the string', 'ここから、最初と最後は文字列全体の最初と最後'));
-        return l.join(T('t.x.d3bc9a', ', ', '・')) || s.base;
+        return l.join(TC('list', 't.x.d3bc9a', ', ', '・')) || s.base;
       }
       case 'raw': return s.base;
     }
@@ -132,11 +132,11 @@
     const other = otherWords(s, nums);
     const q = s.q, byTimes = other !== '' || s.k === 'fixed' || s.k === 'words' || s.k === 'range' || s.k === 'group' || s.k === 'or';
     let t;
-    if (other !== '') t = other; else if (s.k === 'or') { t = s.alts.map((l) => (l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(T('t.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? sideBySide(s.inner, nums) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
+    if (other !== '') t = other; else if (s.k === 'or') { t = s.alts.map((l) => (l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(TC('words', 't.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? sideBySide(s.inner, nums) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
     if (byTimes && !single(q)) t = s.k === 'words' || s.k === 'or' ? TF('t.x.9aa5bb', '({0}) {1}', '（{0}）を {1}', t, tms(q)) : TF('t.x.b245f5', '{0} {1}', '{0}を {1}', t, tms(q));
     if (maybe(q)) t = TF('t.may-be-missing.767c71', '{0} (may be missing)', '{0}（なくてもよい）', t);
     if (q.poss) t += T('t.not-given-back-once-read.356d97', ' (not given back once read)', '（いったん読んだら戻さない）');
-    if (q.lazy && q.src) t += T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）');
+    if (q.lazy && q.src) t += TC('words', 't.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）');
     if (s.ci && lettersIn(s) || s.p.flags && /i/.test(s.open.split('-')[0])) { const w = T('t.ignoring-case.f92100', ' (ignoring case)', '（大文字・小文字を区別しない）'); t = t.split(w).join('') + w; }
     if (R.isCap(s.open)) { const n = nums[s.id], nm = R.nameOf(s.open); t = nm ? TF('t.kept-as.399064', '{0} (kept as “{1}”)', '{0}（「{1}」として取り出す）', t, nm) : TF('t.kept-no.c06ddf', '{0} (kept: no. {1})', '{0}（取り出す：{1} 番目）', t, n); }
     return t;
@@ -145,7 +145,7 @@
     // ((D-261) conditions on the whole are no order: "somewhere a digit and a small letter, 8 or more characters in all")
     const c = R.condOf(R.write(m));
     if (c) {
-      const l = [[c.d, T('t.a-digit.7d0468', 'a digit', '数字')], [c.l, T('t.a-small-letter.e0380a', 'a small letter', '小文字')], [c.u, T('t.a-capital-letter.b486f1', 'a capital letter', '大文字')], [c.s, T('t.a-sign.7289b1', 'a sign', '記号')]].filter((x) => x[0]).map((x) => x[1]).join(T('t.x.d3bc9a', ', ', '、'));
+      const l = [[c.d, TC('kind', 't.a-digit.7d0468', 'a digit', '数字')], [c.l, TC('kind', 't.a-small-letter.e0380a', 'a small letter', '小文字')], [c.u, TC('kind', 't.a-capital-letter.b486f1', 'a capital letter', '大文字')], [c.s, T('t.a-sign.7289b1', 'a sign', '記号')]].filter((x) => x[0]).map((x) => x[1]).join(TC('list', 't.x.d3bc9a', ', ', '、'));
       const n = c.max === Infinity ? TF('t.or-more-characters.8a8526', '{0} or more characters', '{0} 文字以上', c.min) : c.min === c.max ? TF('t.characters.b4592f', '{0} characters', '{0} 文字', c.min) : TF('t.to-characters.85a777', '{0} to {1} characters', '{0}〜{1} 文字', c.min, c.max), has = l;
       return (c.ascii ? TF('t.somewhere-there-must-be-in.6f54f9', 'Somewhere there must be: {0}. In all {1}, only letters, digits and signs.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。英字・数字・記号だけ。', has, n) : TF('t.somewhere-there-must-be-in.d2d47f', 'Somewhere there must be: {0}. In all {1}.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。', has, n));
     }
@@ -154,7 +154,7 @@
   }
 
   // ------------------------------------------------------------ the kinds, the counts, the samples
-  const KINDS = () => [['fixed', T('t.fixed-text.ab18dc', 'Fixed text', '決まった文字')], ['digit', T('t.digits.2260ce', 'Digits', '数字')], ['letter', T('t.letters.6a37a6', 'Letters', '英字')], ['alnum', T('t.letters-and-digits.8478fe', 'Letters and digits', '英数字')], ['oneof', T('t.one-of-these-characters.a0c7e7', 'One of these characters', 'どれか 1 文字')], ['notof', T('t.any-but-these.db6838', 'Any but these', 'これ以外の 1 文字')], ['words', T('t.one-of-these-words.bcb630', 'One of these words', 'どれかの言葉')], ['range', T('t.range-of-numbers.caef81', 'Range of numbers', '数の範囲')],
+  const KINDS = () => [['fixed', T('t.fixed-text.ab18dc', 'Fixed text', '決まった文字')], ['digit', T('t.digits.2260ce', 'Digits', '数字')], ['letter', TC('kind', 't.letters.6a37a6', 'Letters', '英字')], ['alnum', T('t.letters-and-digits.8478fe', 'Letters and digits', '英数字')], ['oneof', T('t.one-of-these-characters.a0c7e7', 'One of these characters', 'どれか 1 文字')], ['notof', T('t.any-but-these.db6838', 'Any but these', 'これ以外の 1 文字')], ['words', T('t.one-of-these-words.bcb630', 'One of these words', 'どれかの言葉')], ['range', T('t.range-of-numbers.caef81', 'Range of numbers', '数の範囲')],
     ['space', T('t.spaces.9b584b', 'Spaces', '空白')], ['any', T('t.any-character.a1d2a7', 'Any character', '何でも 1 文字')], ['ja', T('t.japanese-characters.7f59c7', 'Japanese characters', '日本語')], ['group', T('t.group.171a06', 'Group', 'まとまり')], ['or', T('t.one-of-some-forms.b122a5', 'One of some forms', 'どれかの形')]];
   const BASIC = { digit: 1, letter: 1, alnum: 1, space: 1, fixed: 1, oneof: 1, notof: 1, words: 1, range: 1, any: 1, ja: 1, group: 1, or: 1 };
   const START = { fixed: { text: '-' }, letter: { how: 'both' }, alnum: { how: 'both' }, oneof: { chars: '-/' }, notof: { chars: ',' }, words: { list: ['jpg', 'png'] }, range: { lo: 1, hi: 12, zero: 'no' }, ja: { kinds: ['hira', 'kata', 'kanji'] }, group: {}, or: {} };
@@ -164,7 +164,7 @@
   function samples() {
     const L = document.documentElement.lang || 'en', of = (k) => R.sample(k, L);
     return [[T('t.phone-number.8961d3', 'Phone number', '電話番号'), ...of('phone')], [T('t.postal-code.d7432c', 'Postal code', '郵便番号'), ...of('zip')], [T('t.date.eb9a4b', 'Date', '日付'), ...of('date'), T('t.the-numbers-of-the-month-and.ebac65', 'The numbers of the month and the day are checked, not whether the day exists (February 30).', '月と日の数の範囲だけを確かめます。2 月 30 日のような、ない日付にも合います。')],
-      [T('t.time.6c82e6', 'Time', '時刻'), ...of('time')], [T('t.ip-address.99a1ca', 'IP address', 'IP アドレス'), ...of('ip')], [T('t.amount-of-money.118b4c', 'Amount of money', '金額'), ...of('money')],
+      [TC('clock', 't.time.6c82e6', 'Time', '時刻'), ...of('time')], [T('t.ip-address.99a1ca', 'IP address', 'IP アドレス'), ...of('ip')], [T('t.amount-of-money.118b4c', 'Amount of money', '金額'), ...of('money')],
       [T('t.e-mail-address.394c80', 'E-mail address', 'メールアドレス'), ...of('mail'), T('t.this-checks-the-form-only.f7c538', 'This checks the form only: whether mail arrives there is not known.', '形だけの確かめです。届くかどうかは分かりません。')], [T('t.web-address.00cf69', 'Web address', 'ホームページのアドレス'), ...of('url')],
       [T('t.product-code.bdaed6', 'Product code', '商品コード'), ...of('code')], [T('t.password-rules.d116d8', 'Password rules', 'パスワードの条件'), '(?=.*\\d)(?=.*[a-z])(?=.*[A-Z]).{8,}', 'Abcdefg1', 'abcdefg1\nAbc1', T('t.at-least-8-characters-with-a.6d9c7d', 'At least 8 characters, with a digit, a small letter and a capital letter.', '8 文字以上で、数字・英字の小文字・英字の大文字を 1 つ以上ずつ含む。')]];
   }
@@ -321,7 +321,7 @@
             const a = whole(vals.lo), b = whole(vals.hi), bad = a === null || b === null ? T('t.type-whole-numbers-from-0-to.bb7f72', 'Type whole numbers from 0 to 99999', '0〜99999 の整数を入れてください') : a > 99999 || b > 99999 ? T('t.type-whole-numbers-from-0-to.bb7f72', 'Type whole numbers from 0 to 99999', '0〜99999 の整数を入れてください') : a > b ? T('t.the-first-number-is-larger.5fd87d', 'The first number is larger than the last', '始めの数が終わりの数より大きくなっています') : '';
             quiet(id, (x) => R.change(x, { p: bad ? { lo: 1, hi: 0 } : { lo: a, hi: b } }), inp); lack(bad);
           };
-          box.append(el('div', { class: 'rxb-two' }, text(T('t.from.3f6605', 'From', '始め'), vals.lo, (v, inp) => setR('lo', v, inp), { mode: 'numeric' }), text(T('t.to.ae79ea', 'To', '終わり'), vals.hi, (v, inp) => setR('hi', v, inp), { mode: 'numeric' })),
+          box.append(el('div', { class: 'rxb-two' }, text(TC('range', 't.from.3f6605', 'From', '始め'), vals.lo, (v, inp) => setR('lo', v, inp), { mode: 'numeric' }), text(TC('range', 't.to.ae79ea', 'To', '終わり'), vals.hi, (v, inp) => setR('hi', v, inp), { mode: 'numeric' })),
             pick(T('t.0-before-a-number.873ef4', '0 before a number', '前の 0'), [['no', T('t.none-1-12.d689e9', 'none: 1, 12', '付けない：1、12')], ['opt', T('t.may-be-there-1-or-01.247266', 'may be there: 1 or 01', 'あってもよい：1 か 01')], ['pad', T('t.always-01-12.aa861e', 'always: 01, 12', '必ず付ける：01、12')]], p.zero, (v) => chg(id, (x) => R.change(x, { p: { zero: v } }))));
         }
         const c = countOf(s.q), what = COUNTS();
@@ -346,7 +346,7 @@
         box.append(why);
       }
       const say = (t) => { const e = partBox.querySelector('[data-id="' + id + '"] > .rxb-head'); if (e) e.focus({ preventScroll: true }); A.toast(t, 900); };
-      box.append(el('div', { class: 'it-ex rxb-move' }, tap('chip', '↑ ' + T('t.up.2038bd', 'Up', '上へ'), () => { if (chg(id, (x, r) => { r.list.splice(r.i, 1); r.list.splice(r.i - 1, 0, x); })) say(T('t.moved-up.f1ad20', 'Moved up', '上へ移しました')); }, { disabled: i === 0 }), tap('chip', '↓ ' + T('t.down.bf93e5', 'Down', '下へ'), () => { if (chg(id, (x, r) => { r.list.splice(r.i, 1); r.list.splice(r.i + 1, 0, x); })) say(T('t.moved-down.35f50d', 'Moved down', '下へ移しました')); }, { disabled: i === segs.length - 1 }), tap('chip rxb-del', T('t.take-out.adb14a', 'Take out', '消す'), () => { open = null; chg(id, (x, r) => { r.list.splice(r.i, 1); }); })));
+      box.append(el('div', { class: 'it-ex rxb-move' }, tap('chip', '↑ ' + TC('place', 't.up.2038bd', 'Up', '上へ'), () => { if (chg(id, (x, r) => { r.list.splice(r.i, 1); r.list.splice(r.i - 1, 0, x); })) say(T('t.moved-up.f1ad20', 'Moved up', '上へ移しました')); }, { disabled: i === 0 }), tap('chip', '↓ ' + TC('place', 't.down.bf93e5', 'Down', '下へ'), () => { if (chg(id, (x, r) => { r.list.splice(r.i, 1); r.list.splice(r.i + 1, 0, x); })) say(T('t.moved-down.35f50d', 'Moved down', '下へ移しました')); }, { disabled: i === segs.length - 1 }), tap('chip rxb-del', T('t.take-out.adb14a', 'Take out', '消す'), () => { open = null; chg(id, (x, r) => { r.list.splice(r.i, 1); }); })));
       return box;
     }
     let adding = null;
@@ -367,7 +367,7 @@
       madeBox.textContent = '';
       const f = R.fromExamples(linesOf(inG));
       if (f.none) { madeBox.textContent = T('t.write-one-or-more-lines.9c716e', 'Write one or more lines under “Should match” first.', '先に「合ってほしい」に 1 行以上入れてください。'); return; }
-      const what = (r) => (r === null ? T('t.the-end.444978', 'the end', '終わり') : r.k === 'x' ? TF('t.x.3aa694', '“{0}”', '「{0}」', seen(r.t)) : TF('t.x.de21b7', '“{0}” ({1})', '「{0}」（{1}）', r.t, r.k === 'd' ? T('t.digits.1cc8d4', 'digits', '数字') : r.k === 'a' ? T('t.letters.bef21e', 'letters', '英字') : r.k === 'm' ? T('t.letters-and-digits.89b1a1', 'letters and digits', '英数字') : jaNames([{ h: 'hira', k: 'kata', j: 'kanji' }[r.k]])));
+      const what = (r) => (r === null ? T('t.the-end.444978', 'the end', '終わり') : r.k === 'x' ? TF('t.x.3aa694', '“{0}”', '「{0}」', seen(r.t)) : TF('t.x.de21b7', '“{0}” ({1})', '「{0}」（{1}）', r.t, r.k === 'd' ? TC('kind', 't.digits.1cc8d4', 'digits', '数字') : r.k === 'a' ? T('t.letters.bef21e', 'letters', '英字') : r.k === 'm' ? T('t.letters-and-digits.89b1a1', 'letters and digits', '英数字') : jaNames([{ h: 'hira', k: 'kata', j: 'kanji' }[r.k]])));
       if (f.odd) {
         madeBox.append(el('div', { text: TF('t.the-examples-have-different.70e415', 'The examples have different forms, so no parts were made. Most are like “{0}”.', '例の形がそろっていないので、部品を作っていません。多いのは「{0}」の形です。', seen(f.like)) }), el('ul', {}, ...f.odd.slice(0, 5).map((o) => el('li', { text: TF('t.at-character-there-is-where.7401cb', '“{0}”: at character {1} there is {2}, where {3} was expected', '「{0}」：{1} 文字目が {2} です（{3} のはずの所）', seen(o.line), o.at + 1, what(o.got), what(o.want)) }))));
         return;
