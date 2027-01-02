@@ -121,7 +121,7 @@
         if (/m/.test(off)) l.push(T('t.from-here-start-and-end-are.00ae38', 'from here: start and end are those of the string', 'ここから、最初と最後は文字列全体の最初と最後'));
         return l.join(T('t.x.d3bc9a', ', ', '・')) || s.base;
       }
-      case 'raw': return s.node ? C.rxMean(s.node) : s.base;
+      case 'raw': return s.base;
     }
     return '';
   }
@@ -190,7 +190,7 @@
     const outs = [sumBox, listBox, edgeBox, barBox, warnBox, lowBox];
 
     // ---- the expression and its edits
-    const snap = () => ({ m: m && R.clone(m), find: api.find() });
+    const snap = () => ({ m: m ? R.clone(m) : { lead: '', trail: '', segs: [], refs: [] }, find: api.find() });
     function edit(f, keepNote) {
       const was = snap(), next = R.clone(m);
       const r = f(next);
@@ -207,6 +207,8 @@
     }
     function put(next, c, how) {
       msgBox.textContent = '';
+      // ((REVIEW-2) no part left: the expression is empty too; until then the one before stayed in "Type")
+      if (c.why === 'none') { m = next; dirty = false; draw(how); api.set(''); return; }
       if (c.text !== undefined) { m = R.settle(next, c.text); dirty = false; } else { m = next; dirty = true; }
       draw(how);
       if (dirty) api.hold(); else api.set(R.write(m));
@@ -237,7 +239,7 @@
       put: (e, typed) => { if (load(e, 'edit', typed)) api.set(e); }, replace: (segs) => edit((x) => { x.segs = segs; }) });
 
     // ---- drawing
-    const color = () => { const o = {}; let j = 0; for (const s of m.segs) if (!(s.k === 'flags' || s.k === 'note' || s.k === 'none' || s.k === 'place' && /^(?:start|end|zend)$/.test(s.p.w))) o[s.id] = j++; return o; };
+    const color = () => R.colors(m);
     function draw(how) {
       easy.draw(how === 'typed');
       exprBox.textContent = ''; sayBox.textContent = ''; partBox.textContent = ''; noteBox.textContent = note;
@@ -247,7 +249,7 @@
       if (!m.segs.length) { sayBox.textContent = T('t.the-expression-will-be-shown.b7ee57', 'The expression will be shown here.', 'ここに式が出ます。'); }
       const nums = R.numbers(m);
       m.segs.forEach((s) => {
-        const src = s.bad || s.k === 'group' && !s.inner.length ? '…' : R.segSrc(s);
+        const src = s.bad || s.k === 'group' && !s.inner.length ? '□' : R.segSrc(s); // (□: an empty box; … would read as cut (REVIEW-2))
         exprBox.append(tap('rr-chip rxb-src' + cls(s) + (open === s.id ? ' on' : ''), seen(src), () => { open = s.id; draw(); show(s.id); }, { 'aria-label': words(s, nums) + ': ' + src }));
       });
       if (m.segs.length && !dirty) exprBox.append(tap('chip rxb-copy', T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(R.write(m)); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }));
@@ -384,7 +386,8 @@
     async function update(tree, live) {
       const find = api.find();
       for (const o of outs) o.textContent = '';
-      if (!m || !m.segs.length || dirty) return;
+      // (the one place where what is made of the expression is taken away: cleared, a field not filled in, another way in)
+      if (!m || !m.segs.length || dirty) { easy.blank(); return; }
       sayBox.textContent = sentence(m, find);
       easy.update(tree);
       const good = linesOf(inG), bad = linesOf(inN), all = good.concat(bad), cands = R.edges(m, tree);
@@ -456,6 +459,20 @@
     const node = el('div', { class: 'it-rxb' }, easy.node,
       block(T('t.the-expression-copy-it-and.ff392a', 'The expression (copy it and use it)', 'できた式（コピーして使えます）'), exprBox, sayBox, kindSlot, easy.useBox, noteBox, msgBox), easy.picBox, easy.lib.node, detail);
     return { node, kindSlot, outs, load, update, good: () => inG.value, bad: () => inN.value, lines: () => linesOf(inG).concat(linesOf(inN)), holding: () => dirty || !m || !m.segs.length, setLines: (g, b) => { inG.value = g; inN.value = b; }, clear: () => { m = { lead: '', trail: '', segs: [], refs: [] }; undo = []; open = null; dirty = false; inG.value = inN.value = ''; easy.reset(); draw(); } };
+  };
+  // the colour of each part of a model (^ $ and what matches nothing itself have none)
+  R.colors = function (m) { const o = {}; let j = 0; for (const s of m.segs) if (!(s.k === 'flags' || s.k === 'note' || s.k === 'none' || s.k === 'place' && /^(?:start|end|zend)$/.test(s.p.w))) o[s.id] = j++; return o; };
+  // the table "Part, Meaning" of an expression as it is typed: [text, colour, words]; null when its parts are not those of the diagram
+  R.rowsOf = function (src, n) {
+    let m; try { m = R.read(src); } catch (e) { return null; }
+    const col = R.colors(m), nums = R.numbers(m);
+    return Object.keys(col).length !== n ? null : m.segs.map((s) => [R.segSrc(s, m.segs.length === 1), col[s.id], words(s, nums)]);
+  };
+  // the words of some nodes of a tree (each group by the number it has in the whole)
+  R.meanOf = function (tree, nodes) {
+    const l = R.partsOf(tree, nodes), nums = {};
+    R.each(l, (s) => { if (R.isCap(s.open)) { let x = s.node; while (x && x.t !== 'grp') x = x.a; if (x) nums[s.id] = x.cap; } if (R.refers(s)) { s.p.key = '#' + s.p.g; nums[s.p.key] = s.p.g; } });
+    return l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない');
   };
   R.words = words; R.sentence = sentence; R.propList = PROPS; R.classList = CLASSES; R.propName = propName; R.classWords = classWords;
 })();

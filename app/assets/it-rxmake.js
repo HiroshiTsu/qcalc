@@ -90,10 +90,10 @@
         return;
       }
       const all = good.concat(good.indexOf(v) < 0 ? [v] : []), f = R.tester(R.write(m()));
-      if (f && f(v)) { const st = R.steady(n, all, calm); if (st) { calm.push(st.id); ctx.setGood(all); always = st; told = ''; ctx.replace(st.segs); return; } ctx.setGood(all); told = TF('t.matches-as-it-is.6ffb7b', '{0} matches as it is.', '{0}は、そのままで合います。', quoted(v)); drawWays(); drawBoxes(); ctx.rerun(); return; }
+      if (f && f(v)) { const st = R.steady(n, all, calm); if (st) { calm.push(st.id); ctx.setGood(all); byEx = true; always = st; told = ''; ctx.replace(st.segs); return; } ctx.setGood(all); told = TF('t.matches-as-it-is.6ffb7b', '{0} matches as it is.', '{0}は、そのままで合います。', quoted(v)); drawWays(); drawBoxes(); ctx.rerun(); return; }
       const w = R.widen(n, v);
       if (w) {
-        ctx.setGood(all);
+        ctx.setGood(all); byEx = true;
         const where = w.changed;
         ctx.replace(w.segs);
         const nums = R.numbers(m()), l = [];
@@ -117,7 +117,7 @@
       if (!segs.length) { if (way !== 'ask' && !adding) boxBox.append(tap('btn rxm-first', '＋ ' + T('t.first-part.46ee7b', 'First part', '最初の部品'), () => { way = 'ask'; adding = 'top'; drawWays(); drawBoxes(); })); drawQ(); return; }
       const good = ctx.good(), nums = R.numbers(m()), forms = R.formsOf(segs);
       texts = {};
-      const made = R.invent(segs, 3);
+      const made = R.egs(segs, 3);
       forms.forEach((l, j) => {
         const got = good.map((g) => R.pieces(l, g)).filter(Boolean), p = got[got.length - 1] || made.map((g) => R.pieces(l, g)).find(Boolean) || null;
         l.forEach((s, i) => { texts[s.id] = got.map((x) => x[i]).filter((x) => x); });
@@ -127,12 +127,27 @@
       if (!good.length && made.length) boxBox.append(el('div', { class: 'it-note rxm-made', text: TF('t.these-match-for-example.ff675f', 'These match, for example: {0}', 'この形に合うのは、たとえば：{0}', some(made)) }));
       drawQ();
     }
+    // ((REVIEW-2) two lines at most in a box: a long one is said by what it is; all of it is there when the box is opened)
+    const wideOf = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 2 : 1), 0);
+    const often = (s, t) => { const q = s.q; return !s.q.src ? t : q.min === 0 && q.max === 1 ? t + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : t + ' ' + (q.max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', q.min) : q.min === q.max ? TF('t.times.72f0ed', '{0} times', '{0} 回', q.min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', q.min, q.max)); };
+    function short(s0, nums, t) {
+      if (wideOf(t) <= 40) return t;
+      const c = R.core(s0), s = c.s, may = (x) => (c.may && c.out !== s ? x + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : x), n = (q) => (q.max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 個以上', q.min) : q.min === q.max ? TF('t.x.0b0c6f', '{0}', '{0} 個', q.min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
+      if (s.k === 'group') return may(often(s, TF('t.a-group-of-boxes.f2a40e', 'a group of {0} boxes', 'まとまり（箱 {0} 個）', s.inner.length)));
+      if (s.k === 'or') return may(often(s, TF('t.one-of-forms.4142bf', 'one of {0} forms', '{0} つの形のどれか', s.alts.length)));
+      if (s.k === 'words') return may(often(s, TF('t.or-one-of-more.b6b09c', '{0} or one of {1} more', '{0}か、ほか {1} 個のどれか', quoted(s.p.list[0]), s.p.list.length - 1)));
+      if (s.k === 'oneof' || s.k === 'set' && !s.p.neg) return may(TF('t.characters-of-this-kind.0fa65d', 'characters of this kind: {0}', 'この種類の文字：{0}', n(s.q)));
+      if (s.k === 'notof' || s.k === 'set') return may(TF('t.all-but-some-characters.d6295f', 'all but some characters: {0}', '決めた文字以外：{0}', n(s.q)));
+      if (s.k === 'look') return s.p.behind ? (s.p.neg ? T('t.only-where-this-is-not.affc54', 'only where this is not before', '前にこれがない所だけ') : T('t.only-where-this-is-before.a8cdac', 'only where this is before', '前にこれがある所だけ')) : s.p.neg ? T('t.only-where-this-does-not.d648e5', 'only where this does not follow', '後ろにこれがない所だけ') : T('t.only-where-this-follows.94a66c', 'only where this follows', '後ろにこれがある所だけ');
+      if (s.k === 'cond') return T('t.if-this-if-not-that.427c8f', 'if …, this; if not, that', 'もし…なら、これ。そうでなければ、これ');
+      return t;
+    }
     function row(l, p, real, col, nums) {
       const box = el('div', { class: 'rxm-row' }), cl = ctx.color();
       l.forEach((s, i) => {
-        const j = col >= 0 ? i : cl[s.id], t = p && p[i] ? p[i] : s.k === 'raw' ? '' : (R.anew(segsNow()), R.some(s)) || '', cap = s.bad ? T('t.not-filled-in-yet.37df4a', 'not filled in yet', 'まだ入れていません') : plain(s, nums);
+        const j = col >= 0 ? i : cl[s.id], t = p && p[i] ? p[i] : s.k === 'raw' ? '' : (R.anew(segsNow()), R.some(s)) || '', cap = s.bad ? T('t.not-filled-in-yet.37df4a', 'not filled in yet', 'まだ入れていません') : plain(s, nums), brief = s.bad ? cap : short(s, nums, cap);
         const b = tap('rxm-box' + (j === undefined ? '' : ' rr-chip rr-p' + j % 8) + (sel === s.id ? ' on' : '') + (mark.indexOf(s.id) >= 0 ? ' new' : ''), '', () => pick(s.id), { 'aria-label': (t ? quoted(t) + ', ' : '') + cap, 'aria-expanded': String(sel === s.id), 'data-id': String(s.id) });
-        b.append(el('span', { class: 'rxm-t' + (real ? '' : ' made'), text: t ? seen(t) : R.takesNothing(s) ? '◇' : '…' }), el('span', { class: 'rxm-c', text: cap }));
+        b.append(el('span', { class: 'rxm-t' + (real ? '' : ' made'), text: t ? seen(t) : R.takesNothing(s) ? '◇' : '□' }), el('span', { class: 'rxm-c', text: brief }));
         box.append(b);
       });
       return box;
@@ -318,7 +333,7 @@
       const d = el('details', { class: 'it-fold rxm-mk' }, el('summary', { text: T('t.more-kinds.3570e7', 'More kinds', 'ほかの種類') }), el('div', { class: 'it-ex' }, ...l.map(([k, t, f]) => tap('chip', t, () => add(f()), { 'data-k': k }))));
       d.open = kindsOpen; d.addEventListener('toggle', () => { kindsOpen = d.open; });
       // (D-265: what few languages have; what many have is asked for first)
-      const g = caps[caps.length - 1], few = [['call', T('t.the-same-form-again-brackets.cbc857', 'The same form again (brackets in brackets)', '同じ形をもう一度（かっこの中のかっこなど）'), () => R.make('call', g ? { key: String(g.id), g: 0, name: '' } : { whole: true })], ['cond', T('t.if-this-if-not-that.9aeff6', 'If …, this; if not, that', 'もし…なら、これ。そうでなければ、これ'), () => R.make('cond', g ? { w: 'g', key: String(g.id) } : { w: 'look', alts: [[R.make('look', { behind: false, neg: false, inner: [] })], [], []] })],
+      const g = caps[caps.length - 1], few = [['call', T('t.the-same-form-again-brackets.cbc857', 'The same form again (brackets in brackets)', '同じ形をもう一度（かっこの中のかっこなど）'), () => R.make('call', g ? { key: String(g.id), g: 0, name: '' } : { whole: true })], ['if', T('t.if-this-if-not-that.9aeff6', 'If …, this; if not, that', 'もし…なら、これ。そうでなければ、これ'), () => R.make('cond', g ? { w: 'g', key: String(g.id) } : { w: 'look', alts: [[R.make('look', { behind: false, neg: false, inner: [] })], [], []] })],
         ['cut', T('t.some-of-these-characters.b4798e', 'Some of these characters left out', 'この文字の中から、いくつか除く'), () => R.make('set', { chars: 'a-z', cls: [], neg: false, cut: [{ op: '&&', chars: 'aeiou', cls: [], neg: true }] })], ['keep', T('t.leave-out-what-came-before.640783', 'Leave out what came before', 'ここより前を結果に入れない'), () => R.make('keep', {})], ['gc', T('t.one-character-as-it-is-seen.b6cec4', 'One character as it is seen (emoji)', '見た目の 1 文字（絵文字など）'), () => R.make('gc', {})], ['gpos', T('t.go-on-from-the-last-match.ef4404', 'Go on from the last match', '前に見つかった所の続きから'), () => R.make('gpos', {})],
         ['verb', T('t.no-going-back-from-here.269dd7', 'No going back from here', 'ここからは戻らない'), () => R.make('verb', { v: 'SKIP' })], ['never', T('t.nothing-matches.17e7ae', 'Nothing matches', '何にも合わない'), () => R.make('never', {})], ['reset', T('t.one-of-some-forms-taken-out.b50011', 'One of some forms, taken out by the same number', 'どれかの形（どれも同じ番号で取り出す）'), () => R.make('or', { reset: true, alts: [[], []] })], ['define', T('t.a-form-kept-for-other-places.72ae35', 'A form kept for other places', 'ほかの所で使う形を決めておく'), () => R.make('define', {})]];
       const e = el('details', { class: 'it-fold rxm-few' }, el('summary', { text: T('t.kinds-that-few-languages.7b1d50', 'Kinds that few languages have', '使える言語が少ない物') }), el('div', { class: 'it-note', text: T('t.most-of-these-work-in-grep-p.99f61b', 'Most of these work in grep -P, PHP and Perl only. See first whether the kinds above will do.', 'ほとんどは、grep -P・PHP・Perl だけで使えます。まず、上の物でできないか見てください。') }), el('div', { class: 'it-ex' }, ...few.map(([k, t, f]) => tap('chip', t, () => add(f()), { 'data-k': k }))));
@@ -343,11 +358,14 @@
 
     // ------------------------------------------------------------ conditions, in words
     let condOpen = null, condErr = '';
+    // ((REVIEW-2) in four, each with an example; one open at a time)
     const CONDS = () => { const f = ctx.find(); return [
-      ['before', T('t.only-just-after.329e28', 'Only just after …', '前にこれがある所だけ')], ['after', T('t.only-just-before.085c3f', 'Only just before …', '後ろにこれがある所だけ')], ['notbefore', T('t.not-just-after.d50763', 'Not just after …', '前にこれがない所だけ')], ['notafter', T('t.not-just-before.3c6e97', 'Not just before …', '後ろにこれがない所だけ')],
-      ...(f ? [] : [['has', T('t.must-contain.a3ecf0', 'Must contain …', 'これを含む物だけ')], ['hasnot', T('t.must-not-contain.cde70f', 'Must not contain …', 'これを含まない物だけ')], ['starts', T('t.must-not-begin-with.5ec90e', 'Must not begin with …', 'これで始まる物は除く')], ['ends', T('t.must-not-end-with.1b3eee', 'Must not end with …', 'これで終わる物は除く')]]),
-      ['again', T('t.the-same-again.1a80e3', 'The same again', '同じ物がもう一度')], ['between', T('t.what-is-between-two-signs.972f44', 'What is between two signs', '区切りの間')], ['repeat', T('t.repeated-in-a-row.18ecf3', 'Repeated in a row', 'くり返しの並び')], ['form', T('t.another-form-too.0a92ee', 'Another form too', '別の形も合う')], ['date', T('t.only-dates-that-exist.7325a2', 'Only dates that exist', '本当にある日付だけ')], ['take', T('t.take-out-and-put-in-another.1c319f', 'Take out and put in another order', '取り出して並べ替える')],
-      ['ci', T('t.capital-and-small-letters.6cf98c', 'Capital and small letters are the same', '大文字と小文字を区別しない')], ['lines', T('t.line-by-line.31e9cf', 'Line by line', '行ごとに')], ['word', T('t.whole-words-only.79a1bf', 'Whole words only', '単語の切れ目で')]]; };
+      ['around', T('t.what-is-before-and-after.6a4d54', 'What is before and after', '前後にある物'), T('t.e-g-only-the-number-after.54a862', 'e.g. only the number after “¥”', '例：「¥」の後ろの数だけ'), [['before', T('t.only-just-after.329e28', 'Only just after …', '前にこれがある所だけ')], ['after', T('t.only-just-before.085c3f', 'Only just before …', '後ろにこれがある所だけ')], ['notbefore', T('t.not-just-after.d50763', 'Not just after …', '前にこれがない所だけ')], ['notafter', T('t.not-just-before.3c6e97', 'Not just before …', '後ろにこれがない所だけ')],
+        ['between', T('t.what-is-between-two-signs.972f44', 'What is between two signs', '区切りの間')], ['word', T('t.whole-words-only.79a1bf', 'Whole words only', '単語の切れ目で')], ['lines', T('t.line-by-line.31e9cf', 'Line by line', '行ごとに')]]],
+      ...(f ? [] : [['in', T('t.has-it-or-not.a1d8b4', 'Has it or not', '含む・含まない'), T('t.e-g-without-test.80b274', 'e.g. without “test”', '例：「test」を含まない'), [['has', T('t.must-contain.a3ecf0', 'Must contain …', 'これを含む物だけ')], ['hasnot', T('t.must-not-contain.cde70f', 'Must not contain …', 'これを含まない物だけ')], ['starts', T('t.must-not-begin-with.5ec90e', 'Must not begin with …', 'これで始まる物は除く')], ['ends', T('t.must-not-end-with.1b3eee', 'Must not end with …', 'これで終わる物は除く')]]]]),
+      ['more', T('t.more-than-once.dace38', 'More than once', 'くり返し'), T('t.e-g-the-same-word-twice.73bd47', 'e.g. the same word twice', '例：同じ言葉が 2 回'), [['again', T('t.the-same-again.1a80e3', 'The same again', '同じ物がもう一度')], ['repeat', T('t.repeated-in-a-row.18ecf3', 'Repeated in a row', 'くり返しの並び')]]],
+      ['shape', T('t.the-form-itself.83e932', 'The form itself', '形'), T('t.e-g-only-dates-that-exist.aa77df', 'e.g. only dates that exist', '例：本当にある日付だけ'), [['form', T('t.another-form-too.0a92ee', 'Another form too', '別の形も合う')], ['date', T('t.only-dates-that-exist.7325a2', 'Only dates that exist', '本当にある日付だけ')], ['take', T('t.take-out-and-put-in-another.1c319f', 'Take out and put in another order', '取り出して並べ替える')], ['ci', T('t.capital-and-small-letters.6cf98c', 'Capital and small letters are the same', '大文字と小文字を区別しない')]]]]; };
+    let condGroup = null;
     const condBox = el('div', { class: 'rxm-cond' });
     let condShown = false;
     function drawCond() {
@@ -357,8 +375,8 @@
       const d = el('details', { class: 'it-fold rxm-cd' }, el('summary', { text: T('t.add-a-condition.b9a65e', 'Add a condition', '条件を足す') }));
       d.open = condShown; d.addEventListener('toggle', () => { condShown = d.open; });
       condBox.append(d);
-      d.append(el('div', { class: 'it-ex rxm-cl' }, ...CONDS().filter(([k]) => segs.length || k === 'between').map(([k, t]) => tap('chip' + (condOpen === k ? ' on' : ''), t, () => { condOpen = condOpen === k ? null : k; condErr = ''; if (/^(?:ci|lines|word)$/.test(k)) { condOpen = null; apply(R.cond[k](clone())); return; } drawCond(); }, { 'data-k': k, 'aria-expanded': String(condOpen === k) }))));
-      if (condOpen) d.append(form(condOpen));
+      const chip1 = ([k, t]) => tap('chip' + (condOpen === k ? ' on' : ''), t, () => { condOpen = condOpen === k ? null : k; condErr = ''; if (/^(?:ci|lines|word)$/.test(k)) { condOpen = null; apply(R.cond[k](clone())); return; } drawCond(); }, { 'data-k': k, 'aria-expanded': String(condOpen === k) });
+      d.append(el('div', { class: 'rxm-cg' }, ...CONDS().filter((g) => segs.length || g[0] === 'around').map(([g, t, eg, l]) => { const on = condGroup === g, b = tap('rxm-cgb' + (on ? ' on' : ''), '', () => { condGroup = on ? null : g; condOpen = null; condErr = ''; drawCond(); }, { 'data-g': g, 'aria-expanded': String(on) }); b.append(el('b', { text: t }), el('span', { class: 'it-note', text: eg })); return el('div', {}, b, ...(on ? [el('div', { class: 'it-ex rxm-cl' }, ...l.filter(([k]) => segs.length || k === 'between').map(chip1)), ...(condOpen ? [form(condOpen)] : [])] : [])); })));
     }
     const clone = () => R.clone(m()).segs;
     function apply(segs, find) {
@@ -398,10 +416,11 @@
       return box;
     }
     // what the last change changed (three strings at most)
-    let was = null;
+    let was = null, byEx = false; // (byEx: changed by an example, not by hand: what no longer matches is not said, REVIEW-2)
     function difference() {
       const now = segsNow().length && !ctx.dirty() ? R.write(m()) : null, b = was;
       if (now !== null) was = now;
+      if (byEx) { if (now !== null) byEx = false; return ''; }
       if (now === null || b === null || b === now) return '';
       const d = R.diff(b, now, ctx.good().concat(ctx.bad()));
       if (!d) return '';
@@ -421,7 +440,7 @@
         if (!h || h.s.k !== 'fixed' || h.s.p.text !== a.text) always = null;
         else { q(TF('t.every-example-has-there-so.1b437c', 'Every example has {0} there, so it is always {0}. Should {1} match too?', 'どの例も{0}なので、いつも{0}にしました。{1}も合うようにしますか？', quoted(a.text), quoted(a.other)), tap('chip rxm-steady', TF('t.no-always.b9198f', 'No, always {0}', 'いいえ、いつも{0}', quoted(a.text)), () => { always = null; drawAsk(); }), tap('chip rxm-vary', T('t.yes-any-letters.032da0', 'Yes, any letters', 'はい、英字なら何でも'), () => { always = null; ctx.edit((x) => { const r = R.find(x.segs, a.id); if (!r) return false; r.list[r.i] = a.was; }); })); return; }
       }
-      if (ask) { const a = ask; q(TF('t.has-another-form-add-it-as.acc8c1', '{0} has another form. Add it as another form that matches?', '{0}は形が違います。別の形として足しますか？', quoted(a.v)), tap('chip', T('t.yes-add-it.f79ba3', 'Yes, add it', 'はい、足す'), () => { ask = null; ctx.setGood(a.all); ctx.replace(R.addForm(segsNow(), a.v)); told = T('t.another-form-was-added.a3447f', 'Another form was added.', '別の形を足しました。'); drawWays(); drawBoxes(); }), tap('chip', T('t.no.816c52', 'No', 'いいえ'), () => { ask = null; drawAsk(); })); return; }
+      if (ask) { const a = ask; q(TF('t.has-another-form-add-it-as.acc8c1', '{0} has another form. Add it as another form that matches?', '{0}は形が違います。別の形として足しますか？', quoted(a.v)), tap('chip', T('t.yes-add-it.f79ba3', 'Yes, add it', 'はい、足す'), () => { ask = null; ctx.setGood(a.all); byEx = true; ctx.replace(R.addForm(segsNow(), a.v)); told = T('t.another-form-was-added.a3447f', 'Another form was added.', '別の形を足しました。'); drawWays(); drawBoxes(); }), tap('chip', T('t.no.816c52', 'No', 'いいえ'), () => { ask = null; drawAsk(); })); return; }
       const segs = segsNow();
       if (!segs.length || ctx.dirty()) return;
       const text = R.write(m()), f = R.tester(text), good = ctx.good(), bad = ctx.bad();
@@ -454,19 +473,42 @@
       const segs = segsNow();
       if (!segs.length || ctx.dirty()) return;
       const nums = R.numbers(m()), col = ctx.color(), signs = kept('rxpic') === 's';
+      const show = (id) => { sel = id; adding = null; drawBoxes(); try { boxBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* (an old WebView) */ } };
       const open = (j) => { const s = segs.find((x) => col[x.id] === j); if (s) { sel = s.id; adding = null; drawBoxes(); try { boxBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* (an old WebView) */ } } };
+      // (of several forms: each box of a form in the colour it has above)
+      const forms = R.formsOf(segs), many = forms.length > 1, hue = (id) => { for (const l of forms) { const k = l.findIndex((x) => x.id === id); if (k >= 0) return k; } return undefined; };
       let dia;
-      if (signs) dia = C.rrBox(tree, C.rxParts(tree), ctx.panel);
+      if (signs && many) { const m2 = R.read(R.write(m())), parts = []; R.formsOf(m2.segs).forEach((l) => l.forEach((s, k) => { parts[k] = (parts[k] || []).concat(s.nodes && s.nodes.length ? s.nodes : s.node ? [s.node] : []); })); dia = C.rrBox(m2.tree, parts, ctx.panel); } else if (signs) dia = C.rrBox(tree, C.rxParts(tree), ctx.panel);
       else {
         // (the parts called by their words; branches as branches)
         const cat = (l, f) => (l.length ? l.map(f).reduce((a, b) => ({ t: 'cat', a, b })) : { t: 'word', text: T('t.nothing.0feca7', 'nothing', '何もない') }), parts = [];
-        const node = (s) => { let n; if (s.k === 'or' && !s.q.src) n = s.alts.map((l) => cat(l, (x) => ({ t: 'word', text: plain(x, nums) }))).reduce((a, b) => ({ t: 'or', a, b })); else n = { t: 'word', text: plain(s, nums) }; const j = col[s.id]; if (j !== undefined) (parts[j] = parts[j] || []).push(n); return n; };
+        // ((REVIEW-2) a group: each of its boxes one in the diagram, with what is said of the group around it; until then one long label cut with …)
+        const tint = (s, n) => { const k = many ? hue(s.id) : undefined; if (k !== undefined) (parts[k] = parts[k] || []).push(n); return n; };
+        const shape = (s) => {
+          const parted = s.k === 'or' || s.k === 'group' && (s.inner.length > 1 || s.inner.length === 1 && /^(?:group|or)$/.test(s.inner[0].k)); // regex-ok: the kinds of boxes
+          if (!parted) { const n = { t: 'word', text: plain(s, nums), id: s.id }; return tint(s, n); }
+          let n = s.k === 'or' ? s.alts.map((l) => cat(l, shape)).reduce((a, b) => ({ t: 'or', a, b })) : cat(s.inner, shape);
+          const say = [];
+          if (CAP(s)) say.push(R.nameOf(s.open) ? TF('t.taken-out-as.00b1ae', 'taken out as “{0}”', '「{0}」として取り出す', R.nameOf(s.open)) : TF('t.taken-out-no.1145f2', 'taken out: no. {0}', '取り出す：{0} 番目', nums[s.id]));
+          if (s.p.flags && /i/.test(s.open.split('-')[0])) say.push(T('t.ignoring-case.d01eae', 'ignoring case', '大文字・小文字を区別しない'));
+          if (s.q.poss) say.push(T('t.not-given-back-once-read.6203ef', 'not given back once read', 'いったん読んだら戻さない'));
+          if (say.length) n = { t: 'grp', tag: say.join(T('t.x.d3bc9a', ', ', '・')), a: n };
+          if (s.q.src) n = s.q.min === 0 && s.q.max === Infinity ? { t: 'star', a: n } : { t: 'rep', a: n, min: s.q.min, max: s.q.max };
+          return tint(s, n);
+        };
+        const node = (s) => { const n = shape(s), j = many ? undefined : col[s.id]; if (j !== undefined) (parts[j] = parts[j] || []).push(n); return n; };
         const t = cat(segs, node); for (let j = 0; j < parts.length; j++) parts[j] = parts[j] || [];
         dia = C.rrBox(t, parts, ctx.panel);
       }
-      dia.addEventListener('click', (e) => { const r = e.target.closest && (e.target.closest('[data-p]') || (e.target.previousElementSibling && e.target.previousElementSibling.closest('[data-p]'))); if (r) open(+r.getAttribute('data-p')); }); // num-ok: index
+      dia.addEventListener('click', (e) => {
+        const r = e.target.closest && (e.target.closest('[data-p], [data-id]') || (e.target.previousElementSibling && e.target.previousElementSibling.closest('[data-p], [data-id]')));
+        if (!r) return;
+        const id = Number(r.getAttribute('data-id')); // num-ok: index
+        if (r.hasAttribute('data-id') && R.find(segsNow(), id)) show(id); else if (r.hasAttribute('data-p')) open(+r.getAttribute('data-p')); // num-ok: index
+      });
       const look = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.diagram.df5415', 'Diagram', '図') }, ...[[false, T('t.in-words.93c5d2', 'in words', '言葉で')], [true, T('t.in-signs.0633e3', 'in signs', '記号で')]].map(([k, t]) => tap('chip' + (k === signs ? ' on' : ''), t, () => { keep('rxpic', k ? 's' : 'w'); drawPic(tree); }, { role: 'radio', 'aria-checked': String(k === signs) })));
-      const rows = segs.map((s) => { const j = col[s.id]; return [el('span', { class: 'rr-chip rxm-src' + (j === undefined ? '' : ' rr-p' + j % 8), text: seen(R.segSrc(s, segs.length === 1)) }), tap('linkish rxm-mean', plain(s, nums), () => (j === undefined ? null : open(j)))]; });
+      const rowOf = (s, j) => [el('span', { class: 'rr-chip rxm-src' + (j === undefined ? '' : ' rr-p' + j % 8), text: seen(R.segSrc(s, segs.length === 1 && !many)) }), tap('linkish rxm-mean', plain(s, nums), () => show(s.id))];
+      const rows = many ? [].concat(...forms.map((l, k) => [[el('b', { text: TF('t.form.3b1473', 'Form {0}', '形 {0}', k + 1) }), '']].concat(l.map(rowOf)))) : segs.map((s) => rowOf(s, col[s.id]));
       picBox.append(block(T('t.diagram.df5415', 'Diagram', '図'), look, dia), block(T('t.parts-and-what-they-mean.b60c4a', 'Parts and what they mean', '部品と意味'), table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], rows, { cls: 'it-mean' })));
       // the languages that have no such writing, and what to do instead
       const noL = {}; for (const [l, t] of [['js', 'JavaScript'], ['py', 'Python'], ['java', 'Java'], ['pcre', 'grep -P']]) { const r = C.rxLang(tree, l); for (const k of r.lacks || []) (noL[k] = noL[k] || []).push(t); }
@@ -490,6 +532,8 @@
       lib, node: top, picBox, useBox, pick: (id) => { sel = null; pick(id); },
       // (typed: from a field of the questions, which stay)
       draw: (typed) => { mark = typed ? mark : []; if (typed) { const old = Array.from(qBox.childNodes); drawBoxes(); qBox.textContent = ''; qBox.append(...old); } else { drawBoxes(); drawWays(); } askBox.textContent = ''; },
+      // (no expression: no diagram, no table, no code of the one before)
+      blank: () => { picBox.textContent = ''; useBox.textContent = ''; diffBox.textContent = ''; askBox.textContent = ''; lib.draw(); },
       update: (tree) => { R.search = ctx.find(); diffBox.textContent = difference(); if (R.nothing(R.write(m())) === true) diffBox.textContent = T('t.nothing-can-match-this-two.2b6c01', 'Nothing can match this: two conditions are against each other.', 'これには何も合いません。条件どうしが合っていません。'); drawAsk(); drawCond(); drawPic(tree); lib.draw(); },
       reset: () => { way = 'ex'; sel = null; adding = null; told = ''; okSeen = []; asked = 0; more = false; mended = null; known = null; ask = null; always = null; calm = []; saidText = ''; gap = null; was = null; condOpen = null; diffBox.textContent = ''; lib.reset(); }
     };

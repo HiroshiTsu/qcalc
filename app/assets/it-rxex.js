@@ -398,6 +398,17 @@
 
   // ------------------------------------------------------------ strings of QCalc's own, when there is no example
   // (the same each time: a box asked about does not change its string at each drawing)
+  // ((REVIEW-2) letters as words, letters and digits as abc12: a person sees what it is an example of; until then any of its characters, __A)
+  const WORDS = ['a', 'ab', 'cat', 'book', 'apple', 'orange', 'example', 'software'], UP = ['A', 'AB', 'ABC', 'ABCD', 'HELLO', 'ORANGE', 'EXAMPLE', 'SOFTWARE'], WORDS2 = ['b', 'to', 'dog', 'tree', 'hello', 'summer', 'student', 'notebook'], UP2 = ['B', 'XY', 'XYZ', 'WXYZ', 'APPLE', 'SUMMER', 'STUDENT', 'NOTEBOOK'];
+  const wordy = (s, m, rnd) => {
+    const has = (c) => (s.k === 'letter' || s.k === 'alnum' ? s.p.how === 'both' || (s.p.how === 'up') === (c < 'a') : s.k === 'oneof' && R.fromField(s.p.chars).some(([a, b]) => a <= c.charCodeAt(0) && c.charCodeAt(0) <= b));
+    const low = Array.from('abcxyz').every(has), up = Array.from('ABCXYZ').every(has), dig = s.k === 'alnum';
+    if (!low && !up || m < 1 || s.k === 'oneof' && m < 2) return null;
+    const L = low ? (rnd(2) ? WORDS : WORDS2) : rnd(2) ? UP : UP2, d = dig && m > 1 ? Math.max(1, Math.floor(m / 3)) : 0;
+    let t = ''; while (t.length < m - d) t += L[Math.min(8, m - d - t.length) - 1];
+    for (let j = 0; j < d; j++) t += rnd(10);
+    return t;
+  };
   R.invent = function (segs, n) {
     const f = testOf(R.joinSegs(segs)), out = [];
     let z = 7;
@@ -411,7 +422,8 @@
       if (s.k === 'raw') return R.some(s);
       if (s.k === 'range') { const v = s.p.lo + rnd(s.p.hi - s.p.lo + 1), w = String(s.p.hi).length; return s.q.src && !c.may ? R.some(s) : s.p.zero === 'pad' ? String(v).padStart(w, '0') : String(v); }
       if (s.k === 'words' && !(s.q.src && !c.may)) return s.p.list[rnd(s.p.list.length)];
-      const lo = c.may && c.out === s ? 1 : s.q.min, hi = s.q.max === Infinity ? Math.max(lo, 1) + 3 : s.q.max, m = Math.min(12, lo + rnd(hi - lo + 1));
+      const lo = c.may && c.out === s ? 1 : s.q.min, hi = s.q.max === Infinity ? Math.max(lo, 1) + 3 : s.q.max, m = s.q.max === Infinity && /^(?:letter|alnum|oneof)$/.test(s.k) ? Math.max(lo, 3) + rnd(4) : Math.min(12, lo + rnd(hi - lo + 1)); // regex-ok: the kinds of boxes
+      const w = wordy(s, m, rnd); if (w !== null) return w;
       let t = '';
       for (let j = 0; j < m; j++) { const u = s.k === 'group' || s.k === 'atom' ? s.inner.map(one).join('') : s.k === 'or' ? s.alts[rnd(s.alts.length)].map(one).join('') : s.k === 'oneof' ? String.fromCodePoint(R.fromField(s.p.chars)[rnd(R.fromField(s.p.chars).length)][0]) : s.k === 'any' ? 'aB3c-X7y k'[rnd(10)] : R.unit(s, s.k === 'fixed' ? 0 : rnd(9)); if (u === null) return ''; t += u; }
       return t;

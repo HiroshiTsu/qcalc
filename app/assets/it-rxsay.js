@@ -19,11 +19,20 @@
     money: { en: ['\\d{1,3}(?:,\\d{3})*\\.\\d{2}', '1,234.50\n0.99', '1234,50\n1,23.00'], ja: ['\\d{1,3}(?:,\\d{3})*円', '1,980円\n500円', '19,80円\n1980'], ko: ['\\d{1,3}(?:,\\d{3})*원', '12,000원\n500원', '12,00원'], zh: ['NT\\$\\d{1,3}(?:,\\d{3})*', 'NT$1,200\nNT$50', 'NT$12,00'], fr: ['\\d{1,3}(?: \\d{3})*,\\d{2}', '1 234,50\n0,99', '1.234,50'], de: ['\\d{1,3}(?:\\.\\d{3})*,\\d{2}', '1.234,50\n0,99', '1,234.50'], es: ['\\d{1,3}(?:\\.\\d{3})*,\\d{2}', '1.234,50\n0,99', '1,234.50'], it: ['\\d{1,3}(?:\\.\\d{3})*,\\d{2}', '1.234,50\n0,99', '1,234.50'], pt: ['\\d{1,3}(?:\\.\\d{3})*,\\d{2}', '1.234,50\n0,99', '1,234.50'], id: ['Rp\\d{1,3}(?:\\.\\d{3})*', 'Rp15.000\nRp500', 'Rp15.00'] },
     time: { en: ['(?:[01]\\d|2[0-3]):[0-5]\\d', '09:30\n23:59', '24:00\n9:30'] },
     ip: { en: ['(?:(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)', '192.168.0.1\n8.8.8.8', '256.1.1.1\n1.2.3'] },
-    mail: { en: ['[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', 'taro.yamada@example.com\nname+tag@mail.example.org', 'name@localhost\n@example.com'] },
-    url: { en: ['https?://[\\w.-]+(?::\\d+)?(?:/\\S*)?', 'https://www.example.com/a?b=1\nhttp://localhost:8080', 'www.example.com\nhttps:/example.com'] },
+    mail: { en: ['[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', 'name@example.com\ntaro.yamada@mail.example.org', 'name@localhost\n@example.com'] },
+    url: { en: ['https?://[\\w.-]+(?::\\d+)?(?:/\\S*)?', 'https://example.com:8080/docs\nhttps://www.example.com/\nhttp://example.com/a?b=1', 'www.example.com\nhttps:/example.com'] },
     code: { en: ['[A-Z]{2}-\\d{4}', 'AB-0123', 'ab-0123\nAB-123'] }
   };
   R.sample = (k, lang) => { const o = SAMPLE[k]; return o[lang] || o[String(lang || 'en').split('-')[0]] || o.en; };
+
+  // strings that match, to show what it is an example of: those of a form with a name first; of each of several forms by turns
+  R.egs = function (segs, n) {
+    const f = R.tester(R.joinSegs(segs)), or = segs.length === 1 && segs[0].k === 'or' && !segs[0].q.src, out = [];
+    const known = (l) => { const t = R.joinSegs(l); for (const k of Object.keys(SAMPLE)) for (const x of Object.values(SAMPLE[k])) if (x[0] === t) return x[1].split('\n'); return null; };
+    const lists = (or ? segs[0].alts : [segs]).map((l) => known(l) || R.invent(l, n));
+    for (let i = 0; i < n; i++) for (const l of lists) if (out.length < n && l[i] !== undefined && out.indexOf(l[i]) < 0 && (!f || f(l[i]))) out.push(l[i]);
+    return out.length ? out : R.invent(segs, n);
+  };
 
   // ------------------------------------------------------------ what a phrase is made of
   const fx = (t) => R.make('fixed', { text: t }), look = (behind, neg, inner) => R.make('look', { behind, neg, inner });

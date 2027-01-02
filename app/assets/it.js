@@ -719,7 +719,7 @@
     // the elements: the place of each region
     const P2 = { 1: [95, 100], 2: [225, 100], 3: [160, 100], 0: [160, 186] };
     const P3 = { 1: [92, 82], 2: [228, 82], 4: [160, 200], 3: [160, 72], 5: [122, 145], 6: [198, 145], 7: [160, 120], 0: [290, 220] };
-    const P = names.length === 3 ? P3 : P2;
+    const P = names.length === 3 ? P3 : P2, V3 = names.length === 3 ? { 1: 64, 2: 64, 4: 78, 0: 60 } : { 0: 280 }; // (V3: the room for the elements of a region)
     const byMask = new Map();
     const all = sortElems(Array.from(uni.u.set.values()));
     for (const e of all) {
@@ -731,12 +731,15 @@
     const inRes = (e) => isSet(result) && result.set.has(e.k);
     for (const [mask, list] of byMask) {
       const [x, y] = P[mask];
-      const shown = list.slice(0, 6), more = list.length - shown.length;
-      const lines = [];
-      for (let k = 0; k < shown.length; k += 3) lines.push(shown.slice(k, k + 3));
+      // ((REVIEW-2) each element in full, as many on a line as there is room for; those that do not fit are counted (+n) and are in the list below.
+      // Until then an element of more than 6 letters ended with …)
+      const roomW = V3[mask] || (names.length === 3 ? 54 : mask === 3 ? 66 : 88), lines = [[]], fsOf = (e) => (txtW(e.t, 12) > roomW ? 10 : 12); let used = 0, shown = 0;
+      const put = (e, t) => { const w = txtW(t, fsOf(e)); if (used && used + 4 + w > roomW) { lines.push([]); used = 0; } lines[lines.length - 1].push({ e, t }); used += (used ? 4 : 0) + w; };
+      for (const e of list) { const parts = wrapT(e.t, roomW, (x) => txtW(x, fsOf(e))), at = lines.length, u0 = used; parts.forEach((t) => put(e, t)); if (shown && (lines.length > 4 || shown >= 12)) { lines.length = at; used = u0; lines[at - 1] = lines[at - 1].filter((x) => x.e !== e); break; } shown++; }
+      const more = list.length - shown;
       lines.forEach((ln, li) => {
         const t = svg('text', { x, y: y - (lines.length - 1) * 7 + li * 14, 'text-anchor': mask === 0 && names.length === 3 ? 'end' : 'middle', class: 'it-v-e' });
-        ln.forEach((e, k) => { if (k) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k }, clipT(e.t, 6))); });
+        ln.forEach(({ e, t: part }, k) => { if (k) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k, 'font-size': fsOf(e) < 12 ? 10 : undefined }, part)); });
         s.append(t);
       });
       if (more > 0) s.append(svg('text', { x, y: y + lines.length * 7 + 6, 'text-anchor': 'middle', class: 'it-v-more' }, '+' + more));
@@ -1824,19 +1827,28 @@
   // (the review of 12-06 14:37) a diagram fits the width of the screen (never larger than drawn), every label inside: its view is the
   // box of all it draws (measured once it is on the page); two fingers zoom it (up to ×6) and move it, one finger moves it when zoomed,
   // and + − ⤢ do the same with taps and keys
+  // ((REVIEW-2) never drawn smaller than DIA_LEAST by itself: what is wider than the room then is moved sideways, as a table is; until then a
+  // wide one was made as small as 34 % and could not be read. Only − and ⤢ show the whole of it smaller (s._fit))
+  const DIA_LEAST = 0.85;
+  const diaSize = (s) => { const b = s._base, box = s.parentNode, cw = box && box.clientWidth ? box.clientWidth : b[2], k = Math.max(s._fit ? 0 : DIA_LEAST, Math.min(1, cw / b[2])), z = s._z || 1; return { cw, k, z, over: b[2] * k > cw + 1, zoomed: z > 1.01 }; };
+  // the middle of what is seen of it
+  const diaSeen = (s) => { const b = s._base, q = diaSize(s), c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2]; return q.over && !q.zoomed ? [b[0] + (s.parentNode.scrollLeft + q.cw / 2) / q.k, c[1]] : c.slice(); };
   function diaView(s) {
     const b = s._base;
     if (!b) return;
-    const z = s._z || 1, w = b[2] / z, h = b[3] / z, c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2];
+    const { cw, k, z, over, zoomed } = diaSize(s), box = s.parentNode, part = over && zoomed, moves = over && !zoomed;
+    const dw = part ? cw : Math.max(40, b[2] * k), w = part ? cw / (k * z) : b[2] / z, h = b[3] / z, c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2];
     const x = Math.max(b[0], Math.min(b[0] + b[2] - w, c[0] - w / 2)), y = Math.max(b[1], Math.min(b[1] + b[3] - h, c[1] - h / 2));
-    s._c = [x + w / 2, y + h / 2];
     s.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
-    const box = s.parentNode, cw = box && box.clientWidth ? box.clientWidth : b[2];
-    const dw = Math.max(40, Math.min(b[2], cw));
-    s.style.width = dw + 'px'; s.style.height = (dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
-    s.style.touchAction = z > 1.01 ? 'none' : 'pan-y';
+    s.style.width = dw + 'px'; s.style.height = (part ? b[3] * k : dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
+    s.style.touchAction = zoomed ? 'none' : moves ? 'pan-x pan-y' : 'pan-y';
+    if (box && moves !== !!box._moves) {
+      box._moves = moves; box.style.overflowX = moves ? 'auto' : '';
+      if (moves) { box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T('t.diagram-to-be-moved-sideways.907858', 'Diagram, to be moved sideways', '図（横に動かせます）')); if (s._c) box.scrollLeft = (s._c[0] - b[0]) * k - cw / 2; } else { box.removeAttribute('tabindex'); box.removeAttribute('role'); box.removeAttribute('aria-label'); box.scrollLeft = 0; }
+    }
+    s._c = moves ? null : [x + w / 2, y + h / 2];
     const zc = box && box.querySelector(':scope > .it-zoom');
-    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(dw / b[2] * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
+    if (zc) { zc.hidden = !(b[2] > cw + 1 || zoomed || s._zoom); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(k * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
   }
   // the box of what is drawn (fb: the box worked out while drawing, used when the page cannot measure yet); redrawn while a node is
   // moved, the view only grows
@@ -1857,12 +1869,12 @@
   function diaZoomCtl(s) {
     const box = s.parentNode;
     if (!box || box.querySelector(':scope > .it-zoom')) return;
-    const zoom = (f, c) => { const b = s._base; if (!b) return; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); if (c) s._c = c; diaView(s); };
+    const zoom = (f) => { if (!s._base) return; const c = diaSeen(s), q = diaSize(s); if (f < 1 && q.over && !q.zoomed) s._fit = true; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); s._c = c; diaView(s); };
     const zc = el('div', { class: 'it-zoom it-signs', role: 'group', 'aria-label': T('t.zoom-of-the-diagram.215d9c', 'Zoom of the diagram', '図の拡大') },
       A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('t.smaller.302190', 'Smaller', '小さく') }, () => zoom(1 / 1.5)),
       el('span', { class: 'it-zoom-l' }),
       A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('t.larger.84ed58', 'Larger', '大きく') }, () => zoom(1.5)),
-      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('t.the-whole-diagram.3cbbe3', 'The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; diaView(s); }));
+      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('t.the-whole-diagram.3cbbe3', 'The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; s._fit = true; diaView(s); }));
     box.append(zc);
     // two fingers: zoom about their middle and move with it; one finger on the background moves the view when zoomed
     const pts = new Map();
@@ -1872,12 +1884,12 @@
     s.addEventListener('pointerdown', (e) => {
       if (node(e) && !pts.size) return;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2 || (pts.size === 1 && (s._z || 1) > 1.01)) { const a = Array.from(pts.values()); g0 = { z: s._z || 1, c: s._c.slice(), d: a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0, m: a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] : a[0], vw: Number(s.getAttribute('viewBox').split(' ')[2]) }; try { s.setPointerCapture(e.pointerId); } catch (x) { } }
+      if (pts.size === 2 || (pts.size === 1 && (s._z || 1) > 1.01)) { const a = Array.from(pts.values()); g0 = { z: s._z || 1, c: diaSeen(s), d: a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0, m: a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] : a[0], u: Number(s.getAttribute('viewBox').split(' ')[2]) / s.getBoundingClientRect().width }; try { s.setPointerCapture(e.pointerId); } catch (x) { } }
     });
     s.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId) || !g0) return;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
-      const a = Array.from(pts.values()), r = s.getBoundingClientRect(), k = g0.vw / r.width;
+      const a = Array.from(pts.values()), k = g0.u;
       if (a.length > 1 && g0.d) { const d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; s._z = Math.max(1, Math.min(6, g0.z * d / g0.d)); s._c = [g0.c[0] - (m[0] - g0.m[0]) * k, g0.c[1] - (m[1] - g0.m[1]) * k]; }
       else if (a.length === 1) s._c = [g0.c[0] - (a[0][0] - g0.m[0]) * k, g0.c[1] - (a[0][1] - g0.m[1]) * k];
       diaView(s); e.preventDefault();
@@ -2533,7 +2545,7 @@
         let cap = true, nm = null, m;
         if (peek() === '*') {
           m = /^\*(ACCEPT|FAIL|F|SKIP|PRUNE|COMMIT)\)/.exec(txt(i, i + 12)); // regex-ok: a verb of PCRE
-          if (!m) throw nope(txt(st, Math.min(end, i + 12)));
+          if (!m) throw nope('(' + /^\*[^)]{0,20}\)?/.exec(txt(i, i + 22))[0]); // regex-ok: a verb of PCRE
           i += m[0].length;
           if (m[1] === 'F' || m[1] === 'FAIL') return { t: 'empty', v: 'FAIL', p0: st, p1: i };
           return mine({ t: 'verb', v: m[1], p0: st, p1: i });
@@ -3460,106 +3472,107 @@
   }
   // (the same expression, its groups only to hold together)
   function rxUncap(n) { if (!n || typeof n !== 'object') return n; const o = Object.assign({}, n); if (o.t === 'grp') o.cap = 0; if (o.a) o.a = rxUncap(o.a); if (o.b && typeof o.b === 'object' && o.b.t) o.b = rxUncap(o.b); if (o.c && o.c.look) o.c = Object.assign({}, o.c, { look: rxUncap(o.c.look) }); return o; }
-  // ---- the meaning of each part in words ("a digit, 3 times")
-  function rxMean(n) {
-    // ((2.6.0) the ranges first and up to 20 of them: [A-Za-z0-9._%+-] was “%, +, -, ., 0–9, A–Z, _, …”, its a–z left out)
-    const many = 20, wide1 = ([a, b]) => b > a + 1;
-    const lst = (rs) => [...rs.filter(wide1), ...rs.filter((r) => !wide1(r))].slice(0, many).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > many ? ', …' : '');
-    switch (n.t) {
-      case 'set': {
-        if (n.ch !== undefined) return TF('t.x.3aa694', '“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '');
-        if (n.prop) return TF('t.a-character-of.9033c3', 'a character of {0}', '{0} の 1 文字', (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}');
-        const sh = { '\\d': T('t.a-digit-0-9.38ba33', 'a digit (0–9)', '数字 1 文字（0〜9）'), '\\D': T('t.a-character-that-is-not-a.24057d', 'a character that is not a digit', '数字以外の 1 文字'), '\\w': T('t.a-letter-a-digit-or.732f52', 'a letter, a digit or _', '英字・数字・_ の 1 文字'), '\\W': T('t.a-character-that-is-not-a.2c4f51', 'a character that is not a letter, a digit or _', '英字・数字・_ 以外の 1 文字'),
-          '\\s': T('t.a-space-a-tab-or-a-new-line.dd65bf', 'a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('t.a-character-that-is-not-a.70c69b', 'a character that is not a space', '空白以外の 1 文字'), '.': T('t.any-character-but-a-new-line.0ebe0a', 'any character but a new line', '改行以外の 1 文字'),
-          '\\h': T('t.a-space-on-the-line-not-a.c41647', 'a space on the line (not a new line)', '行の中の空白 1 文字（改行でない）'), '\\H': T('t.a-character-that-is-not-a.1282c4', 'a character that is not a space on the line', '行の中の空白以外の 1 文字') };
-        if (n.kind === '.' && csEq(n.s, CS.all)) return T('t.any-character-a-new-line-too.6fd8f1', 'any character (a new line too: (?s))', '任意の 1 文字（(?s) で改行も）');
-        if (sh[n.kind]) return sh[n.kind];
-        return n.neg ? TF('t.a-character-other-than.02443d', 'a character other than {0}', '{0} 以外の 1 文字', lst(csNot(n.s))) : TF('t.one-of.0856a8', 'one of {0}', '{0} のどれか 1 文字', lst(n.s));
-      }
-      case 'eps': return T('t.nothing-the-empty-string.766043', 'nothing (the empty string)', '何もない（空文字列）');
-      case 'empty': return T('t.nothing-matches.02323c', 'nothing matches (∅)', '何にも合わない（∅）');
-      case 'bol': return n.m ? T('t.the-start-of-a-line-m.a6eaf1', 'the start of a line ((?m))', '行の最初（(?m)）') : T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初');
-      case 'eol': return n.m ? T('t.the-end-of-a-line-m.7b9fcf', 'the end of a line ((?m))', '行の最後（(?m)）') : T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後');
-      case 'wb': return T('t.a-word-boundary-b-a-word.6c8693', 'a word boundary (\\b: a word character on one side only)', '単語の境目（\\b：片側だけが単語の文字）');
-      case 'nwb': return T('t.not-a-word-boundary-b.616904', 'not a word boundary (\\B)', '単語の境目でない所（\\B）');
-      case 'bref': return TF('t.the-same-string-as-again.8b3e24', 'the same string as {0} again', '{0} と同じ文字列をもう一度', n.name ? '(?<' + n.name + '>…) ($' + n.g + ')' : '$' + n.g);
-      // ((2.2.0, D-060【１】) the four sentences' IDs, chosen as the English is)
-      case 'look': return TF(n.behind ? (n.neg ? 't.where-is-not-just-before.aee049' : 't.where-is-just-before-nothing.d9aacd') : (n.neg ? 't.where-does-not-follow.98d042' : 't.where-follows-nothing-taken.b9e53e'), n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
-        n.behind ? (n.neg ? '直前が {0} でない所（読み進めない）' : '直前が {0} である所（読み進めない）') : (n.neg ? 'あとに {0} が続かない所（読み進めない）' : 'あとに {0} が続く所（読み進めない）'), rxMean(n.a));
-      case 'atom': return TF('t.never-given-back-once-read.3086b6', '{0}, never given back once read', '{0}（いったん読んだら戻さない）', rxMean(n.a));
-      case 'grp':
-        if (n.kind === '\\R') return T('t.a-new-line-r-n-or-one.444132', 'a new line (\\r\\n, or one character of a new line)', '改行 1 つ（\\r\\n か、改行の文字 1 つ）');
-        return n.cap ? TF('t.kept-as.2fd17b', '{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
-      // ((D-265))
-      case 'call': return n.g ? TF('t.the-form-of-again.642a65', 'the form of ${0} again', '${0} と同じ形をもう一度', n.g) : T('t.the-whole-form-again-inside.e53ec6', 'the whole form again, inside itself', '全体と同じ形を、この中でもう一度');
-      case 'cond': { const c = n.c, q = c.look ? rxMean(c.look) : c.rec ? T('t.inside-a-form-used-again.031888', 'inside a form used again', '形をもう一度使っている中') : TF('t.was-there.d38e85', '${0} was there', '${0} があった時', c.g); return TF('t.if-else.18f4fe', 'if {0}: {1}; else: {2}', '{0}なら：{1}、そうでなければ：{2}', q, rxMean(n.a), n.b ? rxMean(n.b) : T('t.nothing-the-empty-string.766043', 'nothing (the empty string)', '何もない（空文字列）')); }
-      case 'define': return TF('t.only-to-be-used-elsewhere.183b7b', 'only to be used elsewhere: {0}', 'ほかで使うためだけの形：{0}', rxMean(n.a));
-      case 'keep': return T('t.the-match-begins-here-what.2406b2', 'the match begins here: what was read before is left out', 'ここから結果に入る（前に読んだ所は入れない）');
-      case 'gc': return T('t.one-character-as-it-is-seen.85175b', 'one character as it is seen (an emoji, a letter with its marks)', '見た目の 1 文字（絵文字・記号の付いた文字も 1 つ）');
-      case 'gpos': return T('t.where-the-match-before-ended.64afc4', 'where the match before ended', '前の一致の終わり');
-      case 'verb': return { SKIP: T('t.going-back-past-here-is-not.7a1e70', 'going back past here is not allowed: the search goes on from here', 'ここより前へは戻らない：ここから探し直す'), PRUNE: T('t.going-back-past-here-is-not.378632', 'going back past here is not allowed: the search begins again one character on', 'ここより前へは戻らない：次の文字から探し直す'), COMMIT: T('t.going-back-past-here-is-not.4c74ac', 'going back past here is not allowed: the search ends', 'ここより前へは戻らない：探すのをやめる'), ACCEPT: T('t.it-matches-at-once-whatever.79f853', 'it matches at once, whatever follows', '続きを見ずに、ここで合った事にする') }[n.v];
-      case 'cat': {
-        const out = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else out.push(m); };
-        flat(n);
-        const words = [];
-        for (const m of out) {
-          if (m.t === 'set' && m.ch !== undefined && words.length && words[words.length - 1].lit !== undefined) words[words.length - 1].lit += String.fromCodePoint(m.s[0][0]);
-          else words.push(m.t === 'set' && m.ch !== undefined ? { lit: String.fromCodePoint(m.s[0][0]) } : { m });
-        }
-        return words.map((w) => (w.lit !== undefined ? TF('t.x.3aa694', '“{0}”', '「{0}」', w.lit) : rxMean(w.m))).join(T('t.then.b4df91', ', then ', '、続けて'));
-      }
-      case 'or': { const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); }; flat(n); return bs.map((b) => { const t = rxMean(b); return (b.t === 'cat' || (b.t === 'grp' && b.a.t === 'cat')) && bs.length > 1 ? TF('t.x.62c02d', '({0})', '（{0}）', t) : t; }).join(T('t.or.439ac6', ' or ', ' か ')); }
-      case 'star': return TF('t.0-or-more-times.6621c9', '{0}, 0 or more times', '{0}を 0 回以上', rxMean(n.a)) + (n.lazy ? T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）') : '');
-      case 'rep': {
-        const a = rxMean(n.a);
-        const t = n.min === 1 && n.max === Infinity ? TF('t.1-or-more-times.25536f', '{0}, 1 or more times', '{0}を 1 回以上', a) : n.min === 0 && n.max === 1 ? TF('t.or-nothing.4529aa', '{0}, or nothing', '{0}（なくてもよい）', a)
-          : n.min === n.max ? TF('t.times.0f8a1d', '{0}, {1} times', '{0}を {1} 回', a, n.min) : n.max === Infinity ? TF('t.or-more-times.5aadba', '{0}, {1} or more times', '{0}を {1} 回以上', a, n.min) : TF('t.to-times.2e1f6d', '{0}, {1} to {2} times', '{0}を {1}〜{2} 回', a, n.min, n.max);
-        return t + (n.lazy ? T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）') : '');
-      }
-    }
-    return '';
-  }
+  // ---- the meaning of parts in words: those of the screen "Build" (R.meanOf of it-rxbui.js), the one place where they are made. ((REVIEW-2) until then
+  // the screen "Type" had words of its own, which said [^\s?#] by the spaces of every script, one after another)
+  const rxSay = (tree, nodes) => { const R = window.QIT._.rxb; return R && R.meanOf && tree.chars ? R.meanOf(tree, nodes) : ''; };
+  // the files of the screen "Build", one after another
+  let rxLoad = null;
+  const rxFiles = () => rxLoad || (rxLoad = ['it-rxbt.js', 'it-rxb.js', 'it-rxex.js', 'it-rxsay.js', 'it-rxkeep.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).catch((e) => { rxLoad = null; throw e; })); // cache-ok: the files, read once
   // ---- the railroad diagram: left to right, | as branches, * + as lines back, ? and * as a line over, the counts under; the parts in colours
   const rrW = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 13 : 7.6), 0);
+  // a label in lines no wider than w: broken between words and between characters of Japanese and Chinese, no line beginning with 」 、 or ）
+  const rrLines = (t, w) => wrapT(t, w, rrW);
+  // ((REVIEW-2) a label of a picture in as many lines as it needs, never cut with …; wide: the width of a text)
+  function wrapT(t, w, wide) {
+    const out = []; let cur = '';
+    const put = (x) => { if (cur && wide((cur + x).trimEnd()) > w) { out.push(cur.trimEnd()); cur = ''; } cur += cur ? x : x.trimStart(); };
+    for (const k of t.match(/[「『（“(]*(?:[0-9〜–]+ (?:個|回|番目|文字|けた)(?:以上|：[0-9]+)?|として|取り出す|なくてもよい|のどれか|の文字|と改行|以外|と同じ形を|もう一度|[一-鿿]{2,4}|[ァ-ヶー]+|[\p{Script=Latin}\p{N}_]+|[^])[」』）”)、。・,.;: ]*/gu) || []) {
+      const tw = wide(k.trimEnd()); if (tw <= w) { put(k); continue; }
+      // (a word wider than a line: in pieces of about the same width, not one letter alone in the last line)
+      const part = Math.min(w, tw / Math.ceil(tw / w) * 1.08); let p = ''; for (const c of Array.from(k)) { if (p && wide(p + c) > part) { put(p); p = ''; } p += c; } if (p) put(p);
+    }
+    if (cur.trim() || !out.length) out.push(cur.trimEnd());
+    return out;
+  }
   // ((2.6.0, the owner's phone of 12-31 13:21) a diagram wider than the room goes on in the next row, as a line of text does: until 2.5.1
-  // what was past the edge was cut off and could not be reached. What is still wider (one long [ ]) is fitted and zoomed as the others are)
+  // what was past the edge was cut off and could not be reached. ((REVIEW-2) inside a branch, a bracket and a loop too, each in the room that is
+  // left to it; a long label goes on in the next line of its box. Until then a | made the whole of it smaller, and a label ended with …)
+  // n.tag: the words of a bracket in the diagram in words
   function rrDiagram(tree, parts, room) {
     const color = new Map();
     parts.forEach((pt, j) => pt.forEach((n) => color.set(n, j)));
     const src = (n) => (tree.chars ? tree.chars.slice(n.p0, n.p1).join('') : rxShow(n));
-    const GAP = 10, ARC = 10, LEFT = 24, most = Math.max(120, (room || 340) - 60); // (most: the widest row)
-    const box = (label, col, round, title) => { const w = Math.max(26, rrW(label) + 16); return { w, up: 13, down: 13, draw: (g, x, y) => { g.append(svg('rect', { x, y: y - 12, width: w, height: 24, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : ''), 'data-p': col >= 0 ? String(col) : undefined }, title ? svg('title', {}, title) : null)); g.append(svg('text', { x: x + w / 2, y: y + 5, class: 'rr-t', 'text-anchor': 'middle' }, label)); } }; };
+    const GAP = 10, ARC = 10, LEFT = 24, NARROW = 84, most = Math.max(120, (room || 340) - 60); // (most: the widest row)
     const line = (g, d) => g.append(svg('path', { d, class: 'rr-l' }));
-    const lay = (n, col) => {
+    const litT = (m) => { const c = String.fromCodePoint(m.s[0][0]); return m.ch === ' ' ? '␣' : /[\p{C}\p{Z}]/u.test(c) ? rxShow(m) : c; }; // (a tab as \t: until 2.5.1 an empty box)
+    const box = (label, col, round, title, W, id) => { // (id: the box of the screen "Build" that it is)
+      const l = rrLines(label, Math.max(NARROW, W) - 16), w = Math.max(26, ...l.map((x) => rrW(x) + 16)), h = 24 + 16 * (l.length - 1);
+      return { w, up: h / 2 + 1, down: h / 2 + 1, draw: (g, x, y) => {
+        g.append(svg('rect', { x, y: y - h / 2, width: w, height: h, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : ''), 'data-p': col >= 0 ? String(col) : undefined, 'data-id': id === undefined ? undefined : String(id) }, title ? svg('title', {}, title) : null));
+        const y0 = y + 5 - 8 * (l.length - 1);
+        g.append(l.length === 1 ? svg('text', { x: x + w / 2, y: y0, class: 'rr-t', 'text-anchor': 'middle' }, label) : svg('text', { x: x + w / 2, y: y0, class: 'rr-t', 'text-anchor': 'middle' }, ...l.map((t, k) => svg('tspan', { x: x + w / 2, y: y0 + 16 * k }, t))));
+      } };
+    };
+    const wide = (r) => r.reduce((n, l) => n + l.w, 0) + GAP * (r.length - 1), top = (r) => Math.max(13, ...r.map((l) => l.up)), under = (r) => Math.max(13, ...r.map((l) => l.down));
+    const rowsOf = (L, W) => { const rows = [[]]; for (const l of L) { const r = rows[rows.length - 1]; if (r.length && wide(r.concat(l)) > W) rows.push([l]); else r.push(l); } return rows; };
+    const drawRow = (g, r, x, y) => { r.forEach((l, i) => { if (i) { line(g, `M${x},${y} H${x + GAP}`); x += GAP; } l.draw(g, x, y); x += l.w; }); return x; };
+    // the rows one under another: each goes on from the right edge X back to the left one (x0) and into the next; the place of the last one
+    const drawRows = (g, rows, x0, left, X, y) => {
+      let x = left;
+      rows.forEach((r, k) => {
+        x = drawRow(g, r, left, y);
+        if (k === rows.length - 1) return;
+        // the way to the next row: right, down, back under this row (with an arrow) and down again
+        const at = y + under(r) + ARC, next = at + ARC + Math.max(ARC, top(rows[k + 1]));
+        line(g, `M${x},${y} H${X - ARC} Q${X},${y} ${X},${y + ARC} V${at - ARC} Q${X},${at} ${X - ARC},${at} H${x0 + ARC} Q${x0},${at} ${x0},${at + ARC} V${next - ARC} Q${x0},${next} ${x0 + ARC},${next} H${left}`);
+        const m = (X + x0) / 2;
+        g.append(svg('path', { d: `M${m + 4},${at - 4} L${m - 1},${at} L${m + 4},${at + 4}`, class: 'rr-l' }));
+        y = next;
+      });
+      return [x, y];
+    };
+    const highOf = (rows) => rows.reduce((h, r, k) => h + (k ? 2 * ARC + Math.max(ARC, top(r)) : 0) + (k < rows.length - 1 ? under(r) : 0), 0); // (from the first line to the last)
+    // the parts one after another, the characters side by side in one box
+    const items = (n, col) => {
+      const all = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else all.push(m); };
+      flat(n);
+      const ls = [];
+      for (const m of all) {
+        const c2 = color.has(m) ? color.get(m) : col, last = ls[ls.length - 1];
+        if (m.t === 'set' && m.ch !== undefined && last && last.lit !== undefined && last.col === c2) { last.lit += litT(m); continue; }
+        ls.push(m.t === 'set' && m.ch !== undefined ? { lit: litT(m), col: c2 } : { m, col: c2 });
+      }
+      return ls.map((x) => (W) => (x.lit !== undefined ? box(x.lit, x.col, false, null, W) : lay(x.m, x.col, W)));
+    };
+    const TAG = (n) => (n.tag !== undefined ? n.tag : n.t === 'cond' ? '(?' + (n.c.look ? src(n.c.look) : '(' + src(n.c).replace(/^\(|\)$/g, '') + ')') + ')' : n.t === 'define' ? 'DEFINE' : n.reset ? '(?|)' : n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('t.possessive.5888d8', 'possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null);
+    const tagW = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 10.5 : 6), 0);
+    // W: the room there is for it
+    const lay = (n, col, W) => {
       if (color.has(n)) col = color.get(n);
       switch (n.t) {
-        case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxMean(n));
+        case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxSay(tree, [n]), W);
         // ((D-263) a part as a whole, called by its words: the diagram of the screen "Build")
-        case 'word': { const most1 = most - 8, l = Array.from(n.text); let t = n.text; while (rrW(t) + 16 > most1 && l.length > 4) { l.pop(); t = l.join('') + '…'; } return box(t, col, true, n.text); }
-        case 'eps': return box('ε', col, true);
-        case 'empty': return box('∅', col, true);
-        case 'bol': case 'eol': case 'wb': case 'nwb': case 'bref': case 'call': case 'keep': case 'gc': case 'gpos': case 'verb': return box(src(n), col, true, rxMean(n));
+        case 'word': return box(n.text, col, true, n.text, W, n.id);
+        case 'eps': return box('ε', col, true, null, W);
+        case 'empty': return box('∅', col, true, null, W);
+        case 'bol': case 'eol': case 'wb': case 'nwb': case 'bref': case 'call': case 'keep': case 'gc': case 'gpos': case 'verb': return box(src(n), col, true, rxSay(tree, [n]), W);
         case 'cat': {
-          const items = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else items.push(m); };
-          flat(n);
-          // (the characters side by side in one box)
-          const ls = [];
-          for (const m of items) {
-            const c2 = color.has(m) ? color.get(m) : col;
-            const last = ls[ls.length - 1];
-            if (m.t === 'set' && m.ch !== undefined && last && last.lit !== undefined && last.col === c2) { last.lit += m.ch === ' ' ? '␣' : String.fromCodePoint(m.s[0][0]); continue; }
-            ls.push(m.t === 'set' && m.ch !== undefined ? { lit: m.ch === ' ' ? '␣' : String.fromCodePoint(m.s[0][0]), col: c2 } : { m, col: c2 });
-          }
-          // (a string of characters wider than a row: several boxes of its colour)
-          const cut = (x) => { const c = Array.from(x.lit), n = Math.max(4, Math.floor((most - 16) / (rrW(x.lit) / c.length))), out = []; for (let k = 0; k < c.length; k += n) out.push(box(c.slice(k, k + n).join(''), x.col, false)); return out; };
-          const L = ls.flatMap((x) => (x.lit !== undefined ? cut(x) : [lay(x.m, x.col)]));
-          const w = L.reduce((t, l) => t + l.w, 0) + GAP * (L.length - 1);
-          return { w, up: Math.max(...L.map((l) => l.up)), down: Math.max(...L.map((l) => l.down)), row: L, draw: (g, x, y) => { let x0 = x; L.forEach((l, k) => { l.draw(g, x0, y); if (k < L.length - 1) line(g, `M${x0 + l.w},${y} H${x0 + l.w + GAP}`); x0 += l.w + GAP; }); } };
+          const f = items(n, col);
+          let L = f.map((x) => x(W));
+          if (wide(L) <= W || L.length === 1) return { w: wide(L), up: top(L), down: under(L), draw: (g, x, y) => { drawRow(g, L, x, y); } };
+          // (several rows inside a branch, a bracket or a loop: in at the left of the first, out at the right of it, back up from the last)
+          const inW = Math.max(NARROW, W - 46); L = f.map((x) => x(inW));
+          const rows = rowsOf(L, inW), R = Math.max(...rows.map(wide)), h = highOf(rows);
+          return { w: R + 46, up: top(rows[0]), down: h + under(rows[rows.length - 1]), draw: (g, x, y) => {
+            line(g, `M${x},${y} H${x + 16}`);
+            const X = x + 16 + R + ARC, [x1, y1] = drawRows(g, rows, x + 4, x + 16, X, y), Z = X + 12;
+            if (rows.length === 1) line(g, `M${x1},${y1} H${x + R + 46}`); else line(g, `M${x1},${y1} H${Z - ARC} Q${Z},${y1} ${Z},${y1 - ARC} V${y + ARC} Q${Z},${y} ${Math.min(Z + ARC, x + R + 46)},${y} H${x + R + 46}`);
+          } };
         }
         case 'or': {
           const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); };
           flat(n);
-          const L = bs.map((b) => lay(b, col)), inner = Math.max(...L.map((l) => l.w)), w = inner + 4 * ARC;
+          const L = bs.map((b) => lay(b, col, Math.max(NARROW, W - 4 * ARC))), inner = Math.max(...L.map((l) => l.w)), w = inner + 4 * ARC;
           const ys = [0];
           for (let k = 1; k < L.length; k++) ys.push(ys[k - 1] + L[k - 1].down + 8 + L[k].up);
           return { w, up: L[0].up, down: ys[ys.length - 1] + L[L.length - 1].down, draw: (g, x, y) => {
@@ -3573,14 +3586,14 @@
           } };
         }
         case 'grp': case 'look': case 'atom': case 'cond': case 'define': {
-          if (n.kind === '\\R') return box('\\R', col, true, rxMean(n));
-          const L = lay(n.t === 'cond' ? { t: 'or', a: n.a, b: n.b || { t: 'eps' } } : n.a, col);
-          const tag = n.t === 'cond' ? '(?' + (n.c.look ? src(n.c.look) : '(' + src(n.c).replace(/^\(|\)$/g, '') + ')') + ')' : n.t === 'define' ? 'DEFINE' : n.reset ? '(?|)' : n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('t.possessive.5888d8', 'possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null;
-          if (!tag) return L;
-          return { w: L.w + 12, up: L.up + 10, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + 6}`); L.draw(g, x + 6, y); line(g, `M${x + 6 + L.w},${y} H${x + 12 + L.w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 6, width: L.w + 8, height: L.up + L.down + 10, rx: 6, class: 'rr-grp' + (n.t !== 'grp' ? ' rr-look' : '') })); g.append(svg('text', { x: x + 6, y: y - L.up - 8, class: 'rr-gn' }, tag)); } };
+          if (n.kind === '\\R') return box('\\R', col, true, rxSay(tree, [n]), W);
+          const tag = TAG(n), a = n.t === 'cond' ? { t: 'or', a: n.a, b: n.b || { t: 'eps' } } : n.a;
+          if (!tag) return lay(a, col, W);
+          const L = lay(a, col, Math.max(NARROW, W - 12)), tl = rrLines(tag, Math.max(L.w, W - 20, NARROW)), w = Math.max(L.w + 12, ...tl.map((t) => tagW(t) + 14)), th = 11 * (tl.length - 1), x1 = 6 + (w - 12 - L.w) / 2;
+          return { w, up: L.up + 17 + th, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + x1}`); L.draw(g, x + x1, y); line(g, `M${x + x1 + L.w},${y} H${x + w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 5, width: w - 4, height: L.up + L.down + 9, rx: 6, class: 'rr-grp' + (n.t !== 'grp' ? ' rr-look' : '') })); tl.forEach((t, k) => g.append(svg('text', { x: x + 6, y: y - L.up - 8 - 11 * (tl.length - 1 - k), class: 'rr-gn' }, t))); } };
         }
         case 'star': case 'rep': {
-          const L = lay(n.a, col);
+          const L = lay(n.a, col, Math.max(NARROW, W - 4 * ARC));
           const min = n.t === 'star' ? 0 : n.min, max = n.t === 'star' ? Infinity : n.max;
           const loop = max > 1, skip = min === 0;
           const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('t.times.72f0ed', '{0} times', '{0} 回', min) : max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 回以上', min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 回', min, max);
@@ -3593,38 +3606,21 @@
           } };
         }
       }
-      return box('?', col, false);
+      return box('?', col, false, null, W);
     };
-    const root = lay(tree, -1);
-    const pre = tree.anchS ? box('^', -1, true, T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初')) : null, post = tree.anchE ? box('$', -1, true, T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後')) : null;
-    const all = [pre, ...(root.row || [root]), post].filter(Boolean), rows = [[]];
-    let used = 0;
-    for (const l of all) {
-      const r = rows[rows.length - 1];
-      if (r.length && used + GAP + l.w > most) { rows.push([l]); used = l.w; } else { used += (r.length ? GAP : 0) + l.w; r.push(l); }
-    }
-    const wide = (r) => r.reduce((n, l) => n + l.w, 0) + GAP * (r.length - 1), top = (r) => Math.max(13, ...r.map((l) => l.up)), under = (r) => Math.max(13, ...r.map((l) => l.down));
+    const pre = tree.anchS ? box('^', -1, true, T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初'), most) : null, post = tree.anchE ? box('$', -1, true, T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後'), most) : null;
+    const rows = rowsOf([pre, ...(tree.t === 'cat' ? items(tree, -1).map((x) => x(most)) : [lay(tree, -1, most)]), post].filter(Boolean), most);
     const X = LEFT + Math.max(...rows.map(wide)) + 2 * ARC; // (where a row turns back)
     const s = svg('svg', { class: 'it-rr', role: 'img', 'aria-label': T('t.railroad-diagram-of-the.48fb47', 'Railroad diagram of the expression', '式の構文図（線路図）') });
     const g = svg('g');
     s.append(g);
-    let y = top(rows[0]) + 10, x = 12;
+    const y = top(rows[0]) + 10;
     g.append(svg('circle', { cx: 8, cy: y, r: 4, class: 'rr-end' }));
-    line(g, `M${x},${y} H${LEFT}`);
-    rows.forEach((r, k) => {
-      x = LEFT;
-      r.forEach((l, i) => { if (i) { line(g, `M${x},${y} H${x + GAP}`); x += GAP; } l.draw(g, x, y); x += l.w; });
-      if (k === rows.length - 1) return;
-      // the way to the next row: right, down, back under this row (with an arrow) and down again
-      const back = y + under(r) + ARC, next = back + ARC + Math.max(ARC, top(rows[k + 1]));
-      line(g, `M${x},${y} H${X - ARC} Q${X},${y} ${X},${y + ARC} V${back - ARC} Q${X},${back} ${X - ARC},${back} H${4 + ARC} Q4,${back} 4,${back + ARC} V${next - ARC} Q4,${next} ${4 + ARC},${next} H${LEFT}`);
-      const m = (X + 4) / 2;
-      g.append(svg('path', { d: `M${m + 4},${back - 4} L${m - 1},${back} L${m + 4},${back + 4}`, class: 'rr-l' }));
-      y = next;
-    });
-    line(g, `M${x},${y} H${x + 8}`);
-    g.append(svg('circle', { cx: x + 12, cy: y, r: 4, class: 'rr-end' }));
-    const W = rows.length > 1 ? X + 4 : x + 20, H = y + under(rows[rows.length - 1]) + 10;
+    line(g, `M12,${y} H${LEFT}`);
+    const [x, yz] = drawRows(g, rows, 4, LEFT, X, y);
+    line(g, `M${x},${yz} H${x + 8}`);
+    g.append(svg('circle', { cx: x + 12, cy: yz, r: 4, class: 'rr-end' }));
+    const W = rows.length > 1 ? X + 4 : x + 20, H = yz + under(rows[rows.length - 1]) + 10;
     s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     s._all = [0, 0, W, H];
     return s;
@@ -3638,7 +3634,7 @@
     draw();
     return dia;
   }
-  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, rxLang, rxWhyNot, csAnd, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
+  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, rxLang, rxWhyNot, csAnd, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, csText,
     rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP, rrBox };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
@@ -3726,7 +3722,7 @@
           buildBox.append(bld.node); outs.push(...bld.outs);
           putBuild();
         };
-        ['it-rxbt.js', 'it-rxb.js', 'it-rxex.js', 'it-rxsay.js', 'it-rxkeep.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).then(make).catch((e) => { msg.textContent = errText(e); });
+        rxFiles().then(make).catch((e) => { msg.textContent = errText(e); });
       }
       let rxGen = 0;
       const outs = [readOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut];
@@ -3749,7 +3745,7 @@
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), rrBox(tree, parts, p),
-              table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('t.x.3aa694', '“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
+              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)), text: t }), w]), { cls: 'it-mean' })] : []),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);
@@ -3878,6 +3874,8 @@
       kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true;
       p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, kindAt, msg, buildBox, lowAt, moreFold));
       p.run = run;
+      // (the words of the parts: read once, then said)
+      if (!(window.QIT._.rxb && window.QIT._.rxb.meanOf)) rxFiles().then(() => { if (!build) run(); }).catch(() => { /* (without them: the diagram alone) */ });
       if (sv.build) setBuild(true);
     });
     if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
@@ -5458,26 +5456,32 @@
       out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }
     // the Gantt chart: a bar from ES to EF, the float after it (light)
-    const dayW = Math.max(6, Math.min(28, 300 / Math.max(1, R.end))), rowH = 22, lw = 92;
-    const W = lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Hh = 26 + n * rowH + 8;
-    const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート') });
-    const step = Math.max(1, Math.ceil(30 / dayW));
-    for (let k = 0; k <= Math.ceil(R.end); k += step) {
-      g.append(svg('line', { x1: lw + k * dayW, y1: 20, x2: lw + k * dayW, y2: Hh - 4, class: 'it-gt-grid' }));
-      const d = wd ? wd(k) : null;
-      g.append(svg('text', { x: lw + k * dayW + 2, y: 14, class: 'it-gt-ax' }, wd && d && k < Math.ceil(R.end) ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : String(k)));
-    }
-    tasks.forEach((t, i) => {
-      const y = 26 + i * rowH;
-      g.append(svg('text', { x: lw - 6, y: y + 14, class: 'it-gt-n', 'text-anchor': 'end' }, clipT(t.name, 10)));
-      if (R.TF[i] > 0) g.append(svg('rect', { x: lw + R.EF[i] * dayW, y: y + 5, width: R.TF[i] * dayW, height: rowH - 10, class: 'it-gt-fl' }));
-      g.append(svg('rect', { x: lw + R.ES[i] * dayW, y: y + 3, width: Math.max(2, t.dur * dayW), height: rowH - 6, rx: 3, class: 'it-gt-b' + (R.crit[i] ? ' crit' : ''), 'data-i': i }));
-    });
+    // ((REVIEW-2) as wide as the room there is, the names in full, in as many lines as they need; until then a name of more than 10 letters ended
+    // with … and the chart was made smaller to fit)
+    const gd = el('div', { class: 'it-dia' });
+    const gantt = () => {
+      const room = Math.max(240, diaCW(gd, p)), FS = 12, wN = (x) => txtW(x, FS) * 1.06, lw = Math.ceil(Math.min(room * 0.36, 170, Math.max(40, ...tasks.map((t) => wN(t.name)))) + 12), names = tasks.map((t) => wrapT(t.name, lw - 10, wN));
+      const dayW = Math.max(1.2, Math.min(28, (room - lw - 18) / Math.max(1, R.end))), W = Math.min(lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Math.max(room, lw + R.end * 1.2 + 16));
+      const tops = []; let Hh = 26; for (const l of names) { tops.push(Hh); Hh += Math.max(22, l.length * 14 + 8); } Hh += 8;
+      const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート') });
+      const step = Math.max(1, Math.ceil(30 / dayW));
+      for (let k = 0; k <= Math.ceil(R.end); k += step) {
+        g.append(svg('line', { x1: lw + k * dayW, y1: 20, x2: lw + k * dayW, y2: Hh - 4, class: 'it-gt-grid' }));
+        const d = wd ? wd(k) : null;
+        g.append(svg('text', { x: lw + k * dayW + 2, y: 14, class: 'it-gt-ax' }, wd && d && k < Math.ceil(R.end) ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : String(k)));
+      }
+      tasks.forEach((t, i) => {
+        const y = tops[i], h = Math.max(22, names[i].length * 14 + 8), yb = y + (h - 16) / 2;
+        names[i].forEach((l, j) => g.append(svg('text', { x: lw - 6, y: y + h / 2 + 4 - (names[i].length - 1) * 7 + j * 14, class: 'it-gt-n', 'text-anchor': 'end' }, l)));
+        if (R.TF[i] > 0) g.append(svg('rect', { x: lw + R.EF[i] * dayW, y: yb + 2, width: R.TF[i] * dayW, height: 12, class: 'it-gt-fl' }));
+        g.append(svg('rect', { x: lw + R.ES[i] * dayW, y: yb, width: Math.max(2, t.dur * dayW), height: 16, rx: 3, class: 'it-gt-b' + (R.crit[i] ? ' crit' : ''), 'data-i': i }));
+      });
+      g._zoom = dayW < 6; gd.textContent = ''; gd.append(g); diaFit(g, [0, 0, W, Hh]);
+    };
+    let ganttW = 0; gd._turned = () => { const w = diaCW(gd, p); if (w !== ganttW) { ganttW = w; gantt(); } };
+    ganttW = diaCW(gd, p); gantt();
     const tw = table(head, rows.map((r, i) => ({ cls: R.crit[i] ? 'it-crit' : '', cells: r })), { cls: 'it-ptbl' });
     const lightRow = rowPick(tw, (i) => { lightRow(i); });
-    // ((2.6.0, the same as the diagram of a regular expression) fitted to the screen and zoomed: until 2.5.1 a chart wider than the screen was cut)
-    const gd = el('div', { class: 'it-dia' }, g);
-    diaFit(g, [0, 0, W, Hh]);
     out.append(block(T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート'), gd, el('div', { class: 'it-note', text: T('t.bar-the-task-from-its.acfd7f', 'Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('t.working-days.df8e47', 'Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T('t.x.d3bc9a', ', ', '・'))) + (o.hol.size ? T('t.holidays-left-out.e4d893', '; holidays left out', '。休日を除く') : '') : '') })));
     out.append(block(T('t.times-and-floats.b1bd94', 'Times and floats', '日程と余裕'), tw, el('div', { class: 'it-note', text: T('t.es-ef-the-earliest-start-and.9f1582', 'ES/EF: the earliest start and finish (forward from the start); LS/LF: the latest (backward from the end). Total float = LS − ES; free float: how late a task can be without making the next one late.', 'ES/EF は最早開始・最早終了（始めから前向きに）、LS/LF は最遅開始・最遅終了（終わりから後ろ向きに）。全余裕 = LS − ES、自由余裕は次の作業を遅らせずに遅れてよい日数。') })));
   }
@@ -6379,7 +6383,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, valueFor, oneLine, svg, num, keep, kept,
-    toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
+    toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, wrapT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)

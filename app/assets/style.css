@@ -4310,3 +4310,8 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .rxm-cmp { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
 .it-cuts { gap: 4px; }
 .it-cut { padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rxm-cg { display: grid; gap: 8px; }
+.rxm-cgb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; overflow-wrap: anywhere; }
+.rxm-cgb.on { border-color: var(--accent); }
+.rxm-cg .rxm-cl { margin-top: 8px; }
+.it-dia > .it-zoom { position: sticky; left: 0; }

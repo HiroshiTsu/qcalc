@@ -349,6 +349,15 @@
     if (a.a.t === 'or') { const w = orSeg(ch, a.a, x, y, open); return w.k === 'raw' ? raw('or') : Object.assign(w, { q, node: n, p: { flags } }); }
     return seg('group', '', { p: { flags }, q, open, inner: readList(ch, a.a, x, y), node: n });
   }
+  // the boxes of some nodes of a tree that stand one after another (a part of the table of the screen "Type")
+  R.partsOf = function (tree, nodes) {
+    const out = [];
+    for (const n of nodes) {
+      if (n.t === 'eps' && n.p0 === n.p1) continue;
+      for (const s of n.t === 'cat' || n.t === 'or' ? readList(tree.chars, n, n.p0, n.p1) : [readOne(tree.chars, n)]) { const last = out[out.length - 1]; if (s.k === 'fixed' && !s.q.src && !s.open && last && last.k === 'fixed' && !last.q.src && !last.open) { last.p.text += s.p.text; last.base += s.base; } else out.push(s); }
+    }
+    return out;
+  };
   // \Q…\E at the top (a text as it is), the rest read around it; null when one is inside a bracket
   function quoted(src) {
     const out = [], marks = [];
@@ -407,6 +416,25 @@
     return out;
   }
   R.write = (m) => m.lead + joinSegs(m.segs) + m.trail;
+  // ((SCREENS 01) what is shown and copied, piece by piece: [{ t, s }] (s: the part it is, none for what is put around). find: as it is; else the
+  // whole text has the form wherever it is pasted: ^ and $ around it, not twice, after a (?i) at the start (Python reads it only there), with
+  // (?: ) around forms side by side. A (?m) at the start, where ^ and $ are those of a line, holds only inside: ^(?m: )$. (?R) becomes the
+  // number of a group around it, or it would read ^ again)
+  R.shown = function (m, find) {
+    const l = m.segs;
+    if (!l.length) return [];
+    if (find) { const P = R.places(m), out = []; let at = 0; for (const x of P.l) { if (x.a > at) out.push({ t: P.text.slice(at, x.a) }); out.push({ t: P.text.slice(x.a, x.b), s: x.s }); at = x.b; } if (at < P.text.length) out.push({ t: P.text.slice(at) }); return out; }
+    let self = false; R.each(l, (s) => { if (s.k === 'call' && s.p.whole || s.k === 'cond' && s.p.w === 'rec') self = true; });
+    if (self) { const t = C.rxParse(R.write(m)), x = C.rxLang(t, 'pcre', true); if (x.src) return [{ t: x.src }]; }
+    const i0 = l.findIndex((s) => s.k !== 'flags'), i = i0 < 0 ? l.length : i0, head = l.slice(0, i), rest = l.slice(i), lines = head.some((s) => s.p.on.includes('m')) && !head.some((s) => s.p.off.includes('m'));
+    const P = R.places(Object.assign({}, m, { lead: '', trail: '', segs: rest })), body = P.l.map((x, j) => ({ t: P.text.slice(j ? P.l[j - 1].b : 0, x.b), s: x.s }));
+    const is = (s, w) => !!s && !lines && s.k === 'place' && !s.q.src && w.includes(s.p.w), a = is(rest[0], ['start']) ? '' : '^', b = is(rest[rest.length - 1], ['end', 'zend']) && rest.length > (a ? 0 : 1) ? '' : '$';
+    if (lines) { const on = Array.from(new Set(head.map((s) => s.p.on).join(''))).join(''), off = Array.from(new Set(head.map((s) => s.p.off).join(''))).join(''); return [{ t: '^' }, { t: '(?' + on + (off ? '-' + off : '') + ':', s: head[0] }].concat(body, { t: ')$' }); }
+    const one = rest.length === 1 && /^(?:or|words)$/.test(rest[0].k) && !rest[0].open && !rest[0].q.src; // regex-ok: the kinds of parts
+    if (one) { const f = /^\(\?[a-zA-Z^-]+\)/.exec(body[0].t), h = f && !/m/.test(f[0].split('-')[0]) ? f[0] : ''; return head.map((s) => ({ t: segSrc(s), s })).concat(h ? { t: h } : [], { t: '^(?:' }, { t: body[0].t.slice(h.length), s: rest[0] }, { t: ')$' }); } // regex-ok: (?i) at the start
+    return head.map((s) => ({ t: segSrc(s), s })).concat(a ? { t: a } : [], body, b ? { t: b } : []);
+  };
+  R.copied = (m, find) => R.shown(m, find).map((x) => x.t).join('');
   // the place of each part in the text of R.write (UTF-16), for its colour: [{ s, a, b }], the top ones
   R.places = function (m) {
     let out = m.lead, l = [];

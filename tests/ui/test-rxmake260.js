@@ -35,6 +35,9 @@ const T = [
     await p.locator('.panel.open .it-multi').first().fill(''); await sleep(350); await p.locator('.panel.open .it-look').first().click(); await p.waitForSelector('.panel.open .rxm-ways'); await sleep(450);
     X.tap = async (sel) => { try { await p.locator('.panel.open ' + sel).first().click({ timeout: 6000 }); } catch (e) { await p.screenshot({ path: '/tmp/stuck.png' }); throw e; } X.taps++; await sleep(70); };
     X.wait = () => sleep(420);
+    // a condition: its part of the four opened first
+    const GR = { before: 'around', after: 'around', notbefore: 'around', notafter: 'around', between: 'around', word: 'around', lines: 'around', has: 'in', hasnot: 'in', starts: 'in', ends: 'in', again: 'more', repeat: 'more', form: 'shape', date: 'shape', take: 'shape', ci: 'shape' };
+    X.cond = async (k) => { if (!await p.locator('.panel.open .rxm-cl [data-k="' + k + '"]').count()) await X.tap('.rxm-cgb[data-g="' + GR[k] + '"]'); await X.tap('.rxm-cl [data-k="' + k + '"]'); };
     X.way = async (k) => { if (!await p.locator('.panel.open .rxm-way.on[data-k="' + k + '"]').count()) await X.tap('.rxm-way[data-k="' + k + '"]'); };
     X.put = async (v) => { await p.locator('.panel.open .rxm-in .it-in').first().fill(v); X.taps++; await X.tap('.rxm-in .btn'); await X.wait(); };
     X.asked = async () => p.evaluate(() => { const q = document.querySelector('.panel.open .rxm-ask .rxm-qt'); return q ? q.textContent : ''; });
@@ -119,7 +122,7 @@ const T = [
   if (want('MK03')) {
     const X = await start(), bad = []; await X.way('say'); await X.put('大文字 2 つ、ハイフン、1〜12 の数、（「,」、次に数字 3 個）を 0 回以上'); await X.wait();
     const r = await X.p.evaluate(() => { const q = document.querySelector('.panel.open'), c = (e) => (/rr-p(\d)/.exec(e.getAttribute('class')) || [])[1], all = (s) => [...q.querySelectorAll(s)].map((e) => c(e) + ':' + e.textContent); return { box: all('.rxm-box').map((x) => x[0]), exp: all('.rxb-src').map((x) => x[0]), row: all('.rxm-src').map((x) => x[0]), dia: [...q.querySelectorAll('.rxm-pic .rr-box')].map((e) => c(e)), cap: [...q.querySelectorAll('.rxm-boxes .rxm-c')].map((e) => e.textContent), mean: [...q.querySelectorAll('.rxm-mean')].map((e) => e.textContent), lab: [...q.querySelectorAll('.rxm-pic .rr-t')].map((e) => e.textContent) }; });
-    if (new Set([r.box, r.exp, r.row, r.dia].map((x) => x.join())).size !== 1 || r.box.length !== 4 || r.cap.join() !== r.mean.join()) bad.push(r);
+    if (new Set([r.box, r.exp, r.row, r.dia.filter((x, i) => x !== r.dia[i - 1])].map((x) => x.join())).size !== 1 || r.box.length !== 4 || r.cap.join() !== r.mean.join()) bad.push(r); // (REVIEW-2: a group is drawn with its parts inside, all in its colour)
     await X.p.locator('.panel.open .rxm-pic .rr-box').nth(2).click(); await sleep(400); if (await X.p.locator('.rxm-q .rxm-nl .it-in').count() !== 2) bad.push('diagram tap');
     await X.p.locator('.panel.open .rxm-mean').nth(0).click(); await sleep(300); if (!await X.p.locator('.rxm-q [data-k="up"].on').count()) bad.push('row tap');
     await X.p.locator('.rxm-pic .chip', { hasText: '記号で' }).click(); await sleep(300); if (!(await X.p.locator('.rxm-pic .it-rr').innerHTML()).includes('[A-Z]')) bad.push('signs');
@@ -154,7 +157,7 @@ const T = [
       for (const k of ['words', 'oneof', 'any', 'alnum', 'range', 'digit']) { await X.p.locator('.panel.open .rxm-boxes .rxm-box').last().click(); await sleep(150); if (!await X.p.locator('.panel.open .rxm-q [data-k="' + k + '"]').count()) { await X.p.locator('.panel.open .rxm-boxes .rxm-box').last().click(); await sleep(150); } const c = X.p.locator('.panel.open .rxm-q [data-k="' + k + '"]'); if (await c.count()) { await c.first().click(); await sleep(200); await look('kind ' + k); } }
       await X.way('say'); await X.put(o.lang === 'ja' ? '数字 3 個、3 の倍数、ハイフン' : '3 digits, a multiple of 3, a hyphen'); await look('words not understood');
       await X.way('smp'); await X.p.locator('.panel.open .rxb-samples .it-ex-b').nth(2).click(); await X.wait(); await X.p.locator('.panel.open .rxm-cd > summary').click(); await sleep(100); await look('conditions list');
-      for (const k of ['before', 'again', 'between', 'repeat', 'form', 'date', 'take']) { await X.p.locator('.panel.open .rxm-cl [data-k="' + k + '"]').click(); await sleep(80); await look('condition ' + k); }
+      for (const k of ['before', 'again', 'between', 'repeat', 'form', 'date', 'take']) { await X.cond(k); await sleep(80); await look('condition ' + k); }
       await X.p.locator('.panel.open .rxm-boxes .rxm-box').first().click(); await sleep(100); for (const d of await X.p.locator('.panel.open .rxm-q details > summary').all()) await d.click(); await sleep(100); await look('box settings');
       await X.close();
     }
@@ -198,7 +201,7 @@ const T = [
     const fresh = async () => { await L('.it-look').nth(1).click(); await L('.it-multi').first().fill(''); await sleep(380); await L('.it-look').first().click(); await sleep(430); X.taps = 0; };
     const say = async (t) => { await X.way('say'); await X.put(t); };
     const smp = async (t) => { await X.way('smp'); await L('.rxm-in .it-ex-b').filter({ hasText: new RegExp('^' + t + '$') }).click(); X.taps++; await X.wait(); };
-    const cond = async (k, f) => { if (!await L('.rxm-cd[open]').count()) await X.tap('.rxm-cd > summary'); await X.tap('.rxm-cl [data-k="' + k + '"]'); if (f) { await f(); await X.tap('.rxm-cgo'); } await X.wait(); };
+    const cond = async (k, f) => { if (!await L('.rxm-cd[open]').count()) await X.tap('.rxm-cd > summary'); await X.cond(k); if (f) { await f(); await X.tap('.rxm-cgo'); } await X.wait(); };
     const fill = async (label, v) => { await L('.rxm-cd [aria-label="' + label + '"]').fill(v); X.taps++; };
     const all = (src, t) => [...t.matchAll(new RegExp(src.replace(/^\(\?i\)/, ''), /^\(\?i\)/.test(src) ? 'giu' : 'gu'))].map((m) => m[0]);
     const end = async (k, ok) => { const s = await X.src(); taps[k] = X.taps; const r = ok(s); if (r !== true) bad.push([k, s, r]); };
@@ -295,7 +298,7 @@ const T = [
     const field = async (label, v) => { await p.locator('.panel.open [aria-label="' + label + '"]').last().fill(v); X.taps++; await sleep(420); }, more = async (k) => { if (!await p.locator('.panel.open .rxm-kinds').count()) await t('.rxm-acts .chip:has-text("次の部品"), .panel.open .rxm-next, .panel.open .rxm-first'); if (!await p.locator('.panel.open .rxm-mk[open]').count()) await t('.rxm-mk > summary'); if (!await p.locator('.panel.open .rxm-few[open]').count()) await t('.rxm-few > summary'); await t('.rxm-few [data-k="' + k + '"]'); };
     const same = async (n, want) => { const s = await X.src(); if (s !== want) bad.push([n, s, want]); };
     // pairs in pairs
-    await p.locator('.panel.open .rxm-cd > summary').click(); await sleep(100); await t('.rxm-cl [data-k="between"]'); await p.locator('.panel.open .rxm-cd .it-in').nth(0).fill('('); await p.locator('.panel.open .rxm-cd .it-in').nth(1).fill(')'); await sleep(380); await t('.rxm-cd [data-k="p"]'); await t('.rxm-cgo');
+    await p.locator('.panel.open .rxm-cd > summary').click(); await sleep(100); await X.cond('between'); await p.locator('.panel.open .rxm-cd .it-in').nth(0).fill('('); await p.locator('.panel.open .rxm-cd .it-in').nth(1).fill(')'); await sleep(380); await t('.rxm-cd [data-k="p"]'); await t('.rxm-cgo');
     await same('pairs', '(\\((?:[^()]++|(?1))*\\))'); if (!/JavaScript・Python・Java では使えません/.test(await note())) bad.push(['note', await note()]);
     await p.evaluate(() => { const s = document.querySelector('.panel.open .rxm-made'); if (!s) throw new Error('no strings'); });
     // the lines of a text, matched by the matcher of its own
@@ -310,7 +313,7 @@ const T = [
     // a condition by what comes next
     for (let j = 0; j < 9 && await X.src(); j++) await p.evaluate(() => { const b = document.querySelector('.panel.open .rxb-undo'); if (b && !b.disabled) b.click(); }); await sleep(450);
     await p.locator('.panel.open .it-look').nth(1).click(); await p.locator('.panel.open .it-multi').first().fill('(<)?a'); await sleep(450); await p.locator('.panel.open .it-look').first().click(); await sleep(450); await X.way('ask');
-    await more('cond'); await t('.rxm-kinds [data-k="fixed"]'); await field('文字', '>'); await same('if it was there', '(<)?a(?(1)>)'); if (!/JavaScript・Java では使えません/.test(await note())) bad.push(['note of a condition', await note()]);
+    await more('if'); await t('.rxm-kinds [data-k="fixed"]'); await field('文字', '>'); await same('if it was there', '(<)?a(?(1)>)'); if (!/JavaScript・Java では使えません/.test(await note())) bad.push(['note of a condition', await note()]);
     check('MK13', 'made by taps (D-265): pairs in pairs, letters without some, \\\\K, \\\\X, a condition; the languages that cannot are said, with what to do instead', !bad.length, bad); await X.close();
   }
   check('MK06', 'no error of the page', !C.errors.length, C.errors.slice(0, 5));

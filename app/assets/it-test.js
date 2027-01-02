@@ -156,12 +156,13 @@
         const segX = []; let x0 = PL;
         all.forEach((c, i) => { const w = i === 0 || i === parts - 1 ? wEnd : wMid; segX.push([x0, x0 + w]); x0 += w; });
         const by = (n, d) => H.FR.num(H.FR.R(n, d)), pos = (x) => { const k = clsOf(x), c = all[k], [l, r] = segX[k]; if (c.a === -Infinity) return r - 6 - Math.min(3, by(c.b - x, s)) * 7; if (c.b === Infinity) return l + 6 + Math.min(3, by(x - c.a, s)) * 7; return c.b === c.a ? (l + r) / 2 : l + 6 + by(x - c.a, c.b - c.a) * (r - l - 12); };
-        const base = 58, sv = svg('svg', { viewBox: `0 0 ${DW} 120`, width: DW, height: 120, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('t.number-line-of-the-classes.bcea6b', 'Number line of the classes', 'クラスの数直線') });
+        // ((REVIEW-2) the name of a class in full, in as many lines as it needs; until then it ended with … where its part of the line is narrow)
+        const labs = all.map((c, i) => H.wrapT(c.name, segX[i][1] - segX[i][0] - 5, (x) => txtW(x, 10))), dh = 12 * (Math.max(...labs.map((l) => l.length)) - 1);
+        const base = 58, sv = svg('svg', { viewBox: `0 0 ${DW} ${120 + dh}`, width: DW, height: 120 + dh, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('t.number-line-of-the-classes.bcea6b', 'Number line of the classes', 'クラスの数直線') });
         all.forEach((c, i) => {
           const [l, r] = segX[i], g = svg('g', { 'data-lk': 'k' + i, tabindex: '0' }, svg('title', {}, c.name));
-          g.append(svg('rect', { x: l + 0.5, y: base - 12, width: r - l - 1, height: 24, rx: 3, class: 'it-td-seg ' + (c.valid ? 'ok' : 'ng') }));
-          let lab = c.name; const room = r - l - 5; while (lab.length > 1 && txtW(lab, 10) > room) lab = lab.slice(0, -2) + '…'; if (txtW(lab, 10) > room) lab = '';
-          g.append(svg('text', { x: (l + r) / 2, y: base + 4, 'text-anchor': 'middle', class: 'it-td-segt' }, lab));
+          g.append(svg('rect', { x: l + 0.5, y: base - 12, width: r - l - 1, height: 24 + dh, rx: 3, class: 'it-td-seg ' + (c.valid ? 'ok' : 'ng') }));
+          labs[i].forEach((t, j) => g.append(svg('text', { x: (l + r) / 2, y: base + 4 + dh / 2 - 6 * (labs[i].length - 1) + 12 * j, 'text-anchor': 'middle', class: 'it-td-segt' }, t)));
           sv.append(g);
         });
         // edge values above, alternating rows so they do not run into each other
@@ -169,10 +170,10 @@
         for (const e of edges) {
           const k = clsOf(e), xx = segX[k][0], t = fmt(e);
           row = xx - lastX < txtW(t, 10) + 4 ? 1 - row : 0; lastX = xx;
-          sv.append(svg('line', { x1: xx, x2: xx, y1: base - 14, y2: base + 14, class: 'it-td-edge' }), svg('text', { x: Math.max(PL + txtW(t, 10) / 2, Math.min(PR - txtW(t, 10) / 2, xx)), y: row ? base - 30 : base - 18, 'text-anchor': 'middle', class: 'it-ch-t' }, t));
+          sv.append(svg('line', { x1: xx, x2: xx, y1: base - 14, y2: base + 14 + dh, class: 'it-td-edge' }), svg('text', { x: Math.max(PL + txtW(t, 10) / 2, Math.min(PR - txtW(t, 10) / 2, xx)), y: row ? base - 30 : base - 18, 'text-anchor': 'middle', class: 'it-ch-t' }, t));
         }
-        rows.forEach((r, i) => { const g = svg('g', { 'data-lk': 'v' + i, tabindex: '0' }, svg('title', {}, r.cells[1] + ' — ' + r.cells[2])); g.append(svg('circle', { cx: pos(r.x), cy: base + 22 + (i % 2) * 7, r: 3.2, class: 'it-td-dot ' + (all[r.k].valid ? 'ok' : 'ng') })); sv.append(g); });
-        sv.append(svg('text', { x: PL, y: 112, class: 'it-ch-t' }, T('t.a-test-value-valid-invalid.a4cbd5', '● a test value · ✓ valid, ✗ invalid', '● テストする値・✓ 有効、✗ 無効')));
+        rows.forEach((r, i) => { const g = svg('g', { 'data-lk': 'v' + i, tabindex: '0' }, svg('title', {}, r.cells[1] + ' — ' + r.cells[2])); g.append(svg('circle', { cx: pos(r.x), cy: base + 22 + dh + (i % 2) * 7, r: 3.2, class: 'it-td-dot ' + (all[r.k].valid ? 'ok' : 'ng') })); sv.append(g); });
+        sv.append(svg('text', { x: PL, y: 112 + dh, class: 'it-ch-t' }, T('t.a-test-value-valid-invalid.a4cbd5', '● a test value · ✓ valid, ✗ invalid', '● テストする値・✓ 有効、✗ 無効')));
         const ans = TF('t.test-values-classes.0a91f0', '{0} test values: {1} classes, {2} boundaries', 'テストする値 {0} 個：クラス {1} 個、境界 {2} か所', list.length, all.length, edges.length);
         return { ans, sub: TF('t.valid-invalid-classes.4a0fdb', '({0} valid, {1} invalid classes)', '（有効 {0}、無効 {1} クラス）', all.filter((c) => c.valid).length, all.filter((c) => !c.valid).length), steps,
           note: TF('t.also-invalid.1a50d3', 'Also invalid: {0}', 'ほかにも無効：{0}', extra.map((e) => e[0] + ' (' + e[1] + ')').join(LJ())),
@@ -226,7 +227,7 @@
         }
         let lx = 8, ly = Hh - 20;
         const leg = acts.map((a, i) => ['a' + (i % 6), a]).concat(missing.length ? [['miss', T('t.missing.5a013c', 'missing', '抜け')]] : [], clash.length ? [['clash', T('t.contradiction.7c0f68', 'contradiction', '矛盾')]] : []);
-        for (const [c, t] of leg) { const w = 16 + txtW(t, 10) + 10; if (lx + w > DW - 4 && lx > 8) { lx = 8; ly += 14; } sv.append(svg('rect', { x: lx, y: ly - 9, width: 11, height: 10, rx: 2, class: 'it-td-c ' + c }), svg('text', { x: lx + 15, y: ly, class: 'it-ch-t' }, H.clipT(t, 30))); lx += w; }
+        for (const [c, t] of leg) { const ls = H.wrapT(t, DW - 36, (x) => txtW(x, 10)), w = 16 + Math.max(...ls.map((x) => txtW(x, 10))) + 10; if (lx + w > DW - 4 && lx > 8) { lx = 8; ly += 14; } sv.append(svg('rect', { x: lx, y: ly - 9, width: 11, height: 10, rx: 2, class: 'it-td-c ' + c }), ...ls.map((x, j) => svg('text', { x: lx + 15, y: ly + 13 * j, class: 'it-ch-t' }, x))); ly += 13 * (ls.length - 1); lx += ls.length > 1 ? DW : w; }
         if (ly + 8 > Hh) { sv.setAttribute('viewBox', `0 0 ${DW} ${ly + 8}`); sv.setAttribute('height', ly + 8); }
         const notes = [];
         if (missing.length) notes.push(TF('t.missing.e0d2de', 'Missing ({0}): {1}', '抜け（{0}）：{1}', missing.length, missing.slice(0, 8).map(combo).join(LJ()) + (missing.length > 8 ? ' …' : '')));
