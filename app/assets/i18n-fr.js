@@ -1,6 +1,13 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    "t.as-you-type-buttons-for-what.52f584": "Pendant la saisie, des boutons pour la suite apparaissent au-dessus du champ : les unités après 120, x² après x",
+    "t.tap-a-number-in-an.1a8453": "Touchez un nombre de l’expression et saisissez-en un autre : lui seul est remplacé. Dans 120 + 35, touchez 35 et saisissez 50",
+    "t.a-long-calculation-press-ac.05ba94": "Un calcul trop long ? Appuyez sur AC pendant « Calcul en cours… » et il s’arrête. L’expression reste",
+    "t.tap-a-box-in-a-tool-and-the.40d949": "Touchez une case d’un outil : les touches adaptées apparaissent, 000 pour un prix, % pour un taux, kg et g pour une quantité",
+    "t.need-a-regular-expression.12c060": "Besoin d’une expression régulière ? Donnez un exemple comme AB-0123 et répondez à quelques questions. QCalc l’écrit pour vous",
+    "t.what-is-new-in-2-6-user.3e3eee": "Nouveautés de la 2.6 (manuel) ›",
+    "t.also-new-in-2-5-1.535dec": "Aussi nouveau dans la 2.5.1",
     "t.all-categories.060be0": "Toutes les catégories",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100 actions",

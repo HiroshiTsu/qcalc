@@ -1,6 +1,13 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    "t.as-you-type-buttons-for-what.52f584": "Saat Anda mengetik, tombol untuk langkah berikutnya muncul di atas kolom: satuan setelah 120, x² setelah x",
+    "t.tap-a-number-in-an.1a8453": "Ketuk sebuah angka dalam ekspresi lalu ketik yang baru: hanya angka itu yang diganti. Pada 120 + 35, ketuk 35 lalu ketik 50",
+    "t.a-long-calculation-press-ac.05ba94": "Perhitungan terlalu lama? Tekan AC selama “Menghitung…” tampil, dan perhitungan berhenti. Ekspresinya tetap ada",
+    "t.tap-a-box-in-a-tool-and-the.40d949": "Ketuk kotak di sebuah alat, dan tombol yang cocok muncul: 000 untuk harga, % untuk persentase, kg dan g untuk jumlah",
+    "t.need-a-regular-expression.12c060": "Perlu ekspresi reguler? Beri contoh seperti AB-0123 dan jawab beberapa pertanyaan. QCalc menuliskan ekspresinya",
+    "t.what-is-new-in-2-6-user.3e3eee": "Yang baru di 2.6 (panduan) ›",
+    "t.also-new-in-2-5-1.535dec": "Juga baru di 2.5.1",
     "t.all-categories.060be0": "Semua kategori",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100 lembar",

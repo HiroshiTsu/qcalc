@@ -1,6 +1,13 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    "t.as-you-type-buttons-for-what.52f584": "식을 입력하면 다음에 쓸 만한 버튼이 입력란 위에 나옵니다. 120 뒤에는 단위, x 뒤에는 x²입니다",
+    "t.tap-a-number-in-an.1a8453": "식 안의 수를 탭하면 그 수만 다시 입력할 수 있습니다. 120 + 35에서 35를 탭하고 50을 입력해 보세요",
+    "t.a-long-calculation-press-ac.05ba94": "계산이 오래 걸리면 “계산 중…”이 나오는 동안 AC를 누르세요. 계산이 멈추고 식은 남습니다",
+    "t.tap-a-box-in-a-tool-and-the.40d949": "도구의 칸을 탭하면 그 칸에 맞는 키가 나옵니다. 가격이면 000, 비율이면 %, 양이면 kg와 g입니다",
+    "t.need-a-regular-expression.12c060": "정규식이 필요한가요? AB-0123 같은 예를 넣고 질문에 답하면 QCalc가 식을 만들어 줍니다",
+    "t.what-is-new-in-2-6-user.3e3eee": "2.6의 새 기능(사용 설명서) ›",
+    "t.also-new-in-2-5-1.535dec": "2.5.1의 새 기능도",
     "t.all-categories.060be0": "전체 분류",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100주",

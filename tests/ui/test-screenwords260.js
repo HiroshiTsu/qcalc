@@ -6,7 +6,7 @@
 //   SC07 (32) the lists in Japanese: the names, what the functions do and the categories all in Japanese, the whole of a long text at a tap, and the English still finds them
 //   SC08 (32) the categories in the nine other languages: none of the parts is left in English (as it is in the engine)
 //   SC09 (09) CAD: another unit chosen is said to be another reading of the numbers, for a drawing with and without units and for a mesh   SC10 (30) the ruler: "the blue line", ten languages
-// Usage: node tests/ui/test-screens260.js http://127.0.0.1:8787/ [SC07 …]
+// Usage: node tests/ui/test-screenwords260.js http://127.0.0.1:8787/ [SC07 …]
 const ARGS = require('../lib/testrun.cjs');
 const { enter } = require('./lib-enter.js');
 const { chromium } = require('playwright');

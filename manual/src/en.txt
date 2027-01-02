@@ -28,6 +28,18 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-2-6 | What is new in 2.6
+With QCalc 2.6, expressions and the boxes of the tools take fewer taps, and you can make a regular expression without knowing its signs.
+- **Buttons that fit**: as you type, buttons for what may come next appear above the input field, such as units after a number or ² after xʸ ([Buttons for what you type](#offers)).
+- **Change one number**: tap a number in an expression and type; only that number is replaced ([Deleting and undoing](#undo)).
+- **As a percentage**: under the answer of a division, [[In %]] shows it as a percentage. 3 ÷ 8 becomes 37.5%.
+- **Stop a long calculation**: press AC while “Calculating…” is shown ([The time limit of a calculation](#time-limit)).
+- **Keys for each box**: tap a box in a tool and the keys that fit it appear ([Keys for the box of a formula](#field-keys)).
+- **Make a regular expression**: give an example of the text to find and answer the questions ([Building a regular expression without knowing its signs](#regex-build)).
+- **A function with one value**: `f(x) = 5` defines a function that is always 5 ([Your variables and functions](#variables)).
+- **Compare in the tools**: put two terms of a [loan](#loan) side by side, or exchange A and B in [Percentages](#percent). In [Average cost](#avg-cost) the price and the shares have a box each.
+- **Lists**: [[All categories]] ▾ shows every category at once, and the search at the top still finds a function by its name ([Lists: functions, units, constants, your definitions](#lists)).
+
 ## new-2-5 | What is new in 2.5
 With QCalc 2.5 you can put the keys away on every screen and have more room. Fractions, functions and long numbers also take less typing.
 - **Less typing (2.5.1)**: touch and hold x for f(x) =, and for f( ) once f is defined. The 🔍 next to them lists every symbol with its name; type a word, such as root or at least, to find one. Touch and hold the blue = key to type the = of an equation. Above the phone's keyboard (⌨) there are now ^ ( ) = √ π ÷ ×. Tap the number of a line, such as #12, to use its value in an expression; this now works for the answers of tools too. The box at the top of [[Settings]] finds a setting.
@@ -281,6 +293,15 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: A `=` typed first, as in a spreadsheet, is left out: `=2+3` → `= 5`
 :tip: When you copy text in another app and come back to QCalc, [[Paste]] appears under the field if it is empty (for 10 minutes after copying, on Android 8 or later). Press it to put in the number or expression you copied. QCalc does not read what you copied until you press it.
 
+## offers | Buttons for what you type
+:what: On the scientific screen, a row of buttons for what may come next appears above the input field as you type.
+- After a number: [[Unit…]], and words for large numbers such as thousand and million
+- After xʸ: ² ³ ⁻¹ and ¹⁄₂. One tap puts the exponent in, and you go on behind the power
+- After a letter such as x: x², =, [[Solve]] and [[Graph]]
+- On the page [[Functions]]: nCr, nPr, mod, gcd and rounding
+:step: Tap [[Unit…]]: the units appear in place of the keys, in groups such as length and weight. Choose one and the keys are back. After a unit there are buttons to convert it, such as → cm.
+:tip: A button that cannot be used just now is pale. To do without the row, turn off [[Buttons for what is being typed]] in [[Settings]].
+
 ## reading | How expressions are read
 :what: Where calculators read an expression in different ways, QCalc follows the rules below. The way it was read is shown small above the field (as the engine reads it) and under the answer.
 - **log**: `log(x)` without a base is the natural logarithm ln, as in upper secondary and university textbooks. The common logarithm is the log₁₀ key on the functions page, `lg(x)` or `log₁₀(x)`; the logarithm to base 2 is `lb(x)` or `log₂ x`. lb after a number is the pound: `5 lb to kg`. Without brackets, what log takes ends at + or −: `log x + 1` is log(x) + 1.
@@ -330,6 +351,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: If you went back too far, press ↷.
 :step: AC empties the input field, and [[Undo]] shows above it: press it and the expression is back.
 :tip: On a keyboard, Ctrl+Z and Ctrl+Y do the same. After [[!=]] the steps start anew.
+:tip: Tap a number in an expression: all of it is selected, and what you type takes its place. + or × goes after it. Tap the number again to put the cursor inside it.
 :tip: When an expression ends with a number of three digits or more, such as `250 + 12345`, [[Last number]] shows above the input field. A tap selects the number, without its sign or unit, and what you type takes its place.
 :tip: A line deleted from the history can also be brought back for a few seconds with [[Undo]] at the bottom of the screen.
 
@@ -587,7 +609,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: [[All categories]] ▾ at the end of the row of categories shows them all; choose one and it is a single row again. The row of groups in Tools works the same way.
 :tip: The tab of your own definitions is the list of your variables and functions ([Your variables and functions](#variables)). Variables (r = 5 cm) and functions saved with the fields at its bottom are kept for the next time.
 :tip: 📖 at a row opens the card of that function, unit or variable ([Learn: the math of each calculation](#learn)).
-:tip: The name in your language comes first where there is one, then the English name used in expressions. You can search for either.
+:tip: The names are in your language where there is one. Tap a row to see the English name too. You can search for either.
 
 ## variables | Your variables and functions
 :what: The variables you set with `k := 2` or `r = 5 cm` and the functions you set with `f(x) := x^2 + 1`, with their values, on one screen. When you have at least one, a button such as [[!Variables 2]] (the number of variables and functions) is above the input field.
@@ -1648,7 +1670,7 @@ The price is shown on the Google Play purchase screen.
 
 ## time-limit | The time limit of a calculation
 :what: A very long calculation stops after [[Time limit (seconds)]] (20 seconds by default, 1 to 3600).
-:step: "Calculating…" shows while it runs; tap it to stop.
+:step: While “Calculating…” is shown, press AC or tap the words to stop. The expression stays; press AC once more to clear it.
 :step: To allow longer, change [[Time limit (seconds)]] in [[More settings]] in [[Settings]].
 
 ## caution | Notes of caution: using the results

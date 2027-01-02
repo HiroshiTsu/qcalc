@@ -2,6 +2,13 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    "t.as-you-type-buttons-for-what.52f584": "輸入算式時，接下來可能用到的按鈕會出現在輸入欄上方：120 後面是單位，x 後面是 x²",
+    "t.tap-a-number-in-an.1a8453": "點一下算式中的數字，就能只改那個數字。在 120 + 35 中點 35，再輸入 50 試試",
+    "t.a-long-calculation-press-ac.05ba94": "計算太久時，在顯示「計算中…」時按 AC 就會停止，算式會保留",
+    "t.tap-a-box-in-a-tool-and-the.40d949": "點一下工具的欄位，就會出現適合該欄位的按鍵：價格有 000，比率有 %，份量有 kg 和 g",
+    "t.need-a-regular-expression.12c060": "需要正規表示式嗎？輸入 AB-0123 這樣的例子，回答幾個問題，QCalc 就會寫出來",
+    "t.what-is-new-in-2-6-user.3e3eee": "2.6 的新功能（使用說明書）›",
+    "t.also-new-in-2-5-1.535dec": "2.5.1 的新功能",
     "t.all-categories.060be0": "全部分類",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100 股",

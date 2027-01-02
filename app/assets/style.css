@@ -755,6 +755,8 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   white-space: pre-wrap;
 }
+.item .e { display: none; }
+.item.expanded .e, .lc-en { display: block; margin-top: 5px; font-size: 13px; color: var(--muted); overflow-wrap: break-word; }
 .item.expanded .d { -webkit-line-clamp: unset; display: block; }
 .item .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: 0 0 auto; max-width: 100%; margin-left: auto; }
 .btn {
@@ -1630,6 +1632,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .lc-top { padding: 10px 14px 0; }
 .lc-lv { display: inline-block; font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 1px 8px; }
 .lc-one { font-size: 18px; line-height: 1.5; padding: 8px 14px 4px; }
+.lc-en { padding: 0 14px; }
 .lc-sec { padding: 6px 14px; }
 .lc-h { font-size: 13px; color: var(--muted); font-weight: 700; margin: 8px 0 4px; }
 .lc-text { font-size: 15px; line-height: 1.55; }

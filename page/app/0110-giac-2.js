@@ -1107,6 +1107,7 @@
   };
   // the lines of a pasted text; whole: how the place cuts a line of what is no table; seps: the signs that may stand between its cells
   tableIn.lines = (lines, units, whole = splitRow, seps = ['\t', '', ';', ',', ' ']) => tableIn((sep) => lines.map((l) => (sep === null ? whole(l) : sep === '' ? [l] : sep === ' ' ? l.trim().split(/\s+/) : l.split(sep))), seps, units);
+  tableIn.tell = (T) => { if (T.said) toast(T.said, 3500); };
   // a text pasted into a box of a table that is more than a value of the page's own form: several cells, or a number with the other sign (1,234 where the page has a decimal point)
   tableIn.fits = (t) => /[\t\n;]/.test(t.trim()) || t.includes(commaMode ? '.' : ',');
   // (P1) a pasted cell as a value in the engine's form, or null for a word (a heading, the name of an item): the groups of

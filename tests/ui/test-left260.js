@@ -79,6 +79,9 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     for (const lang of ['ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
       const p = await open({ lang }); await lists(p); const now = await all(p), left = names.filter((k) => k in now && (!now[k] || now[k] === en[k]));
       await p.locator('.panel.open .search').fill('annuity'); await sleep(700); const f = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item .n')).map((x) => x.textContent.split('(')[0]));
+      // ((2.6.0, the owner's answer of 01-02) the English name is not beside the name any more, in any of the nine; the row opened has it, and the search above finds it)
+      const row = await p.evaluate(async () => { const r = Array.from(document.querySelectorAll('.panel.open .item')).find((x) => x.querySelector('.n').textContent.startsWith('ipmt')); if (!r) return null; const shown = (x) => !!x && x.offsetHeight > 0, was = shown(r.querySelector('.e')); (r.querySelector('.n')).click(); await new Promise((g) => setTimeout(g, 300)); const e = document.querySelector('.panel.open .item.expanded .e'); return { was, e: shown(e) ? e.textContent : '', lang: e && e.lang }; });
+      if (!row || row.was || !/[a-z]{4}/i.test(row.e) || row.lang !== 'en') bad.push([lang, 'the English name', row]);
       if (left.length || Object.values(now).filter(Boolean).length < 200 || !f.includes('ipmt')) bad.push([lang, left.slice(0, 8), Object.values(now).filter(Boolean).length, f]); await p.context().close();
     }
     check('LW05', 'what the functions do, in nine languages', names.length >= 200 && !bad.length, [names.length, bad]);
