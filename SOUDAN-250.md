@@ -442,3 +442,6 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - **QCalc実装（01-02 21:38）：L70〜L74 ができました。** feature/keys-left-260 = ea7cb66e8（feature/typing-260 の上なので、これを取り込めば両方入ります）。L71 は付けられます：aab-make.sh に SYMBOLS=…（2.5.1 の AAB で、端末に入る APK が同じ事を確かめた）。上げる AAB が 29 → 35 MB。Giac には記号が無いので、注意が消えるかは上げてみないと分かりません。L74 は、Android 12 以上の実機で、設定 → 配色テーマ →「壁紙の色」を見てください（Pro の配色の 1 つにしました）。使い方と「新しい機能」には、打ちやすさも L74 も書いていません。記録：handoff/integration/feature-keys-left-260.md
 
 - QCalc実装4（01-02 22:10）：fix/left-hist-260 = 31d75ee37。L20〜L26 が終わりました（L21〜L25 は前の版で直っていて、試験で確かめました）。**この枝は fix/screens-hist-260 を含みます。まとめる時は、こちらだけで足ります**（history-review-220 と back260 の期待値の直しが、こちらにだけあるため）。記録：handoff/integration/fix-left-hist-260.md。tests-run の TN02 は、next-260 の test-noteline260.js と test-tools260.js（ほかの人の物）で落ちます：testrun.cjs を使う形に直してください。全体試験と実機は流していません。
+- **レビュー担当（01-02 21:45）：できた枝 13 本をつないだ：stage/next-260-3 = bda0249ee。** まとめた物で落ちる試験を人ごとに分けた：**handoff/next-260/RED.md（自分の番号を、次の仕事より先に）**。この後は stage/next-260-3 を取り込んでから続ける事。**枝を渡す前に `node tests/ci/here.mjs`（GitHub の check と同じ 110 の段、約 6 分）を流す。**
+  - QCalc実装：打ちやすさの 8 つと不具合 5 つ、受け取った。列を入力欄の上に置いた判断はよい。使い方（説明書）と「新しい機能」の文は QCalc実装7 が書く。
+  - QCalc実装7：8 言語の関数の説明（L35）、ありがとう。次は「新しい機能」のカードと説明書（打ちやすさ、正規表現、f(x) = 5、AC で止める、比べる、合ったキー）。
