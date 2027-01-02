@@ -154,7 +154,7 @@
       const table = el('div', { class: 'sec-table sec-2 pf-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') }), tools = el('div', { class: 'sec-tools' });
       const itable = el('div', { class: 'sec-table sec-2 pf-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') }), itools = el('div', { class: 'sec-tools' });
       const bLine = tapButton({ text: tr('t.straight-frustums.b5a804', 'Straight (frustums)', '直線（円錐台）') }, () => { D.smooth = false; sync(); save(); run(); }), bCurve = tapButton({ text: tr('t.smooth-monotone-cubic.0653a4', 'Smooth (monotone cubic)', 'なめらか（単調な 3 次）') }, () => { D.smooth = true; sync(); save(); run(); });
-      const shrinkIn = el('input', { 'data-bk': 'value', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
+      const shrinkIn = el('input', { 'data-bk': 'cval', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
       shrinkIn.addEventListener('input', () => { D.shrink = shrinkIn.value; shrinkIn.removeAttribute('aria-invalid'); save(); run(); });
       const more = el('details', { class: 'sec-more pf-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }),
         el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.inner-profile-the-inside-of.cba322', 'Inner profile (the inside of a container)', '内側の輪郭（容器の内側）') }), itable, itools,
@@ -166,7 +166,7 @@
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       QC.ui.wholeChoice(dens); // (UL-02)
-      const densIn = el('input', { 'data-bk': 'valueu', 'data-bk-more': 'g/cm³ kg/m³', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.dv, placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
+      const densIn = el('input', { 'data-bk': 'cunit', 'data-bk-more': 'g/cm³ kg/m³', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.dv, placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       dens.addEventListener('change', () => { D.dens = dens.value; sync(); save(); run(); });
       densIn.addEventListener('input', () => { D.dv = densIn.value; save(); run(); });
       const pic = el('div', { class: 'pf-pic' });

@@ -186,9 +186,9 @@
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
       const list = el('div', { class: 'dv-list' });
       const vName = el('input', { 'data-bk': 'ident', placeholder: tr('t.e-g-r.68ee7c', 'e.g. r', '例：r'), autocapitalize: 'off' });
-      const vVal = el('input', { 'data-bk': 'valueu', 'data-bk-more': 'cm m mm kg g s e', placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off', 'data-fk': '' });
+      const vVal = el('input', { 'data-bk': 'cunit', 'data-bk-more': 'cm m mm kg g s e', placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off', 'data-fk': '' });
       const fName = el('input', { 'data-bk': 'ident', placeholder: tr('t.e-g-hyp.69195d', 'e.g. hyp', '例：hyp'), autocapitalize: 'off' });
-      const fExpr = el('input', { 'data-bk': 'fx', placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off', 'data-fk': 'x y z' });
+      const fExpr = el('input', { 'data-bk': 'cfx', placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off', 'data-fk': 'x y z' });
       const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       p.body.append(listTabs('defs'), list,
@@ -220,7 +220,7 @@
         }
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
-          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '', fn ? 'fx' : 'value');
+          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '', fn ? 'cfx' : 'cval');
           if (nv === null || !nv.trim() || normalizeExpr.typed(nv) === old) return;
           const e = (fn && !d.temporary && noArgument(normalizeExpr.typed(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr.typed(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }

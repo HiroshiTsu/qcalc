@@ -436,7 +436,7 @@
   const baseRx = (t) => { const b = Number(String(t).trim()); if (!Number.isInteger(b) || b < 2 || b > 36) throw SetErr('t.a-base-is-a-whole-number.78e68e', 'A base is a whole number from 2 to 36', '基数は 2〜36 の整数です'); return b; };
   const MODES = () => [
     { k: 'base', label: T('t.bases-2-36.300418', 'Bases 2–36', '基数変換'),
-      fields: [['x', T('t.number.b7baa1', 'Number', '数'), '0.1', { ph: '0.1, 1A.8, −13' }], ['from', T('t.from-base.2e0ba7', 'From base', '元の基数'), '10', { mode: 'numeric' }], ['to', T('t.to-base.ee0d9f', 'To base', '変換先の基数'), '2', { mode: 'numeric' }]],
+      fields: [['x', T('t.number.b7baa1', 'Number', '数'), '0.1', { ph: '0.1, 1A.8, −13', keys: 'base', units: '( )', baseIn: 'from' }], ['from', T('t.from-base.2e0ba7', 'From base', '元の基数'), '10', { mode: 'numeric', keys: 'count' }], ['to', T('t.to-base.ee0d9f', 'To base', '変換先の基数'), '2', { mode: 'numeric', keys: 'count' }]],
       ex: [[T('t.0-1-in-binary.c5efb7', '0.1 in binary', '0.1 を 2 進数'), { x: '0.1', from: '10', to: '2' }], [T('t.0-625-in-binary.2b75e1', '0.625 in binary', '0.625 を 2 進数'), { x: '0.625', from: '10', to: '2' }], ['1A.8₁₆ → 10', { x: '1A.8', from: '16', to: '10' }],
         ['255 → 16', { x: '255', from: '10', to: '16' }], ['1/3 → 3', { x: '0.(3)', from: '10', to: '3' }], ['ZZ₃₆ → 10', { x: 'ZZ', from: '36', to: '10' }]],
       hint: T('t.digits-0-9-and-a-z-base-36.504d73', 'Digits 0–9 and A–Z (base 36). The fraction after “.”; a recurring part is written in ( ): 0.0(0011). In base 10 a recurring part can be typed: 0.(3). The steps: the whole part divided by the base again and again (the remainders read from the bottom), the fraction multiplied by the base (the whole parts read from the top).',
@@ -499,7 +499,7 @@
           table: { head: [TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.number.b7baa1', 'Number', '数')], rows: [[String(B), ans]].concat(rows), title: T('t.bases.4994cc', 'Bases', '基数変換') } };
       } },
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
-      fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric' }]],
+      fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011', keys: 'base' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric', keys: 'count' }]],
       ex: [['−5, 8 bits', { x: '-5', n: '8' }], ['−128, 8 bits', { x: '-128', n: '8' }], ['200, 8 bits', { x: '200', n: '8' }], ['0b10000000', { x: '0b10000000', n: '8' }], ['0b1111', { x: '0b1111', n: '4' }], ['−1, 32 bits', { x: '-1', n: '32' }]],
       hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit inverted; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),
@@ -546,7 +546,7 @@
           table: { head: [T('t.way.1b4a70', 'Method', '表し方'), T('t.bits.a36a25', 'Bits', 'ビット'), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows, title: big(x) + ' (' + n + ' bit)' } };
       } },
     { k: 'ieee', label: 'IEEE 754', nonFinite: true,
-      fields: [['x', T('t.decimal-number-or-0x-bits.702a41', 'Decimal number (or 0x… bits)', '10 進数（または 0x… のビット）'), '0.1', { ph: '0.1, −2.5e-3, 1/3, inf, nan, 0x3DCCCCCD' }],
+      fields: [['x', T('t.decimal-number-or-0x-bits.702a41', 'Decimal number (or 0x… bits)', '10 進数（または 0x… のビット）'), '0.1', { ph: '0.1, −2.5e-3, 1/3, inf, nan, 0x3DCCCCCD', keys: 'ieee' }],
         ['f', T('t.format.041a5d', 'Format', '形式'), 'single', { pick: [['half', T('t.half.45d312', 'Half', '半精度')], ['single', T('t.single.dd1186', 'Single', '単精度')], ['double', T('t.double.815815', 'Double', '倍精度')]] }]],
       ex: [['0.1', { x: '0.1' }], ['−118.625', { x: '-118.625' }], ['1/3', { x: '1/3' }], ['−0', { x: '-0' }], ['∞', { x: 'inf' }], ['NaN', { x: 'nan' }],
         [T('t.smallest-subnormal.e4c40e', 'Smallest subnormal', '最小の非正規化数'), { x: '0x00000001', f: 'single' }], [T('t.largest.7cf7e8', 'Largest', '最大'), { x: '0x7F7FFFFF', f: 'single' }], ['0x3C00', { x: '0x3C00', f: 'half' }]],
@@ -623,7 +623,7 @@
         table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((rr) => [rr[0], rr[0] === T('t.value-kept.822377', 'Stored value', '記憶される値') ? valT : rr[1]]), title: 'IEEE 754 ' + v.f + ': ' + raw } };
       } },
     { k: 'zoned', label: T('t.zoned-and-packed.2e6194', 'Zoned and packed', 'ゾーン・パック 10 進数'),
-      fields: [['x', T('t.number-or-bytes-in-hex.15021d', 'Number (or bytes in hex)', '数（または 16 進数のバイト）'), '-123', { ph: '−123, F1 F2 D3' }], ['sg', T('t.sign.8b3d8d', 'Sign', '符号'), 'yes', { pick: [['yes', T('t.with-a-sign-c-d.1e57f2', 'With a sign (C/D)', '符号あり（C/D）')], ['no', T('t.without-f.872023', 'Without (F)', 'なし（F）')]] }],
+      fields: [['x', T('t.number-or-bytes-in-hex.15021d', 'Number (or bytes in hex)', '数（または 16 進数のバイト）'), '-123', { ph: '−123, F1 F2 D3', keys: 'hex', units: '−' }], ['sg', T('t.sign.8b3d8d', 'Sign', '符号'), 'yes', { pick: [['yes', T('t.with-a-sign-c-d.1e57f2', 'With a sign (C/D)', '符号あり（C/D）')], ['no', T('t.without-f.872023', 'Without (F)', 'なし（F）')]] }],
         ['k', T('t.bytes-are.0bcb1c', 'Bytes are', 'バイトの形式'), 'zoned', { pick: [['zoned', T('t.zoned.3cc722', 'Zoned', 'ゾーン')], ['packed', T('t.packed.ac9f7c', 'Packed', 'パック')]] }]],
       ex: [['−123', { x: '-123', sg: 'yes' }], ['+4096', { x: '4096', sg: 'yes' }], ['F1 F2 D3', { x: 'F1 F2 D3', k: 'zoned' }], ['12 3C', { x: '12 3C', k: 'packed' }], ['00 12 5D', { x: '00125D', k: 'packed' }]],
       hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: one byte per digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits per byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
@@ -648,7 +648,7 @@
           answer: raw + ' → ' + z.zoned.join(' ') + ' / ' + z.packed.join(' '), table: { head: [TC('format', 't.form.804463', 'Form', '形式'), T('t.bytes.8e5fda', 'Bytes', 'バイト'), T('t.size.b71523', 'Size', '大きさ')], rows, title: raw } };
       } },
     { k: 'err', label: T('t.errors-of-floating-point.47f356', 'Errors of floating point', '浮動小数点の誤差'), nonFinite: true,
-      fields: [['x', T('t.expression.97b695', 'Expression', '式'), 'sqrt(1000001) - sqrt(1000000)', { ph: '0.1 + 0.2' }], ['k', T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), '4', { mode: 'numeric' }]],
+      fields: [['x', T('t.expression.97b695', 'Expression', '式'), 'sqrt(1000001) - sqrt(1000000)', { ph: '0.1 + 0.2', keys: 'value' }], ['k', T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), '4', { mode: 'numeric', keys: 'count' }]],
       ex: [[T('t.cancellation.319aaa', 'Cancellation', '桁落ち'), { x: 'sqrt(1000001) - sqrt(1000000)' }], [T('t.better-form.b48149', 'Better form', '式を変える'), { x: '1 / (sqrt(1000001) + sqrt(1000000))' }], [T('t.loss-of-information.255b92', 'Loss of information', '情報落ち'), { x: '1e16 + 1 - 1e16' }],
         [T('t.rounding.905cc3', 'Rounding', '丸め'), { x: '0.1 + 0.2' }], [T('t.truncation.59f6a9', 'Truncation', '打切り'), { x: '1 + 1 + 1/2 + 1/6 + 1/24' }], [T('t.overflow.4da7bc', 'Overflow', 'あふれ'), { x: '1e308 * 10' }], [T('t.underflow.befde3', 'Underflow', 'アンダーフロー'), { x: '1e-200 * 1e-200' }]],
       hint: T('t.the-same-expression-worked.415a97', 'The same expression worked out exactly (the engine), in double and single precision, and with a few decimal digits (rounded, or cut, after every step). What happened on the way is said: cancellation (two near numbers subtracted), loss of information (a small number added to a large one), rounding, overflow. Truncation: a calculation stopped early (5 terms of the series of e).',
@@ -706,7 +706,7 @@
           answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [TC('method', 't.way.1b4a70', 'Method', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
       } },
     { k: 'abs', label: T('t.absolute-and-relative-error.cf024c', 'Absolute and relative error', '絶対誤差・相対誤差'),
-      fields: [['t', T('t.true-value.2740ad', 'True value', '真の値'), 'pi', { ph: 'pi, 1/3, 2.5' }], ['a', T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), '3.14', { ph: '3.14' }]],
+      fields: [['t', T('t.true-value.2740ad', 'True value', '真の値'), 'pi', { ph: 'pi, 1/3, 2.5', keys: 'value' }], ['a', T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), '3.14', { ph: '3.14', keys: 'value' }]],
       ex: [['π ≈ 3.14', { t: 'pi', a: '3.14' }], ['π ≈ 22/7', { t: 'pi', a: '22/7' }], ['√2 ≈ 1.414', { t: 'sqrt(2)', a: '1.414' }], ['1/3 ≈ 0.33', { t: '1/3', a: '0.33' }]],
       hint: T('t.absolute-error-approximate.eac9e4', 'Absolute error = |approximate − true|; relative error = absolute error ÷ |true|. Expressions are worked out by the engine.', '絶対誤差 = |近似値 − 真の値|、相対誤差 = 絶対誤差 ÷ |真の値|。式はエンジンで計算します。'),
       input: (v) => v.a + ' ≈ ' + v.t,

@@ -599,7 +599,7 @@
   /** @param {any} f */
   function kindOfRead(f) {
     const P = QalcCore.numbers.POLICY;
-    /* kinds */ return f.kind === 'date' ? 'date' : f.kind === 'time' ? 'time' : f.read === P.rate ? 'percent' : f.read === P.count ? 'count' : f.read === P.shares ? 'shares' : f.read === P.fee ? 'fee' : 'money';
+    /* kinds */ return f.kind === 'date' ? 'day' : f.kind === 'time' ? 'time' : f.read === P.rate ? 'percent' : f.read === P.count ? 'count' : f.read === P.shares ? 'shares' : f.read === P.fee ? 'fee' : 'money';
   }
   function unitButtons(policy) {
     if (!policy) return [];
@@ -724,15 +724,16 @@
   // ((2.1.0, B-10 R6-15) the words of pieces of the 10 languages: at the end of a count (UP_PIECES), or anywhere (UP_PIECE)
   const UP_WORDS = '個|pcs?\\.?|pieces?|Stück|Stk\\.?|piezas?|pièces?|buah|pezz[oi]|peças?|개';
   const UP_PIECES = new RegExp('^(.*?)\\s*(?:' + UP_WORDS + ')$', 'i'), UP_PIECE = new RegExp('(?:' + UP_WORDS + ')', 'i');
+  const PIECE = () => ({ ja: '個', 'zh-TW': '個', ko: '개', de: 'Stück' })[LANG] || 'pcs';
   function openUnitPriceTool() {
     return simpleTool('unitprice', tr('t.unit-price-which-is-cheaper.5580c5', 'Unit price: which is cheaper', '単価の比較'), {
       chips: [[tr('t.298-for-500-g-498-for-1-kg.6b26a6', '298 for 500 g / 498 for 1 kg', '298 円で 500 g と 498 円で 1 kg'), { p1: '298', q1: '500 g', p2: '498', q2: '1 kg' }],
         [tr('t.158-for-1-l-98-for-500-ml.c31a55', '158 for 1 L / 98 for 500 mL', '158 円で 1 L と 98 円で 500 mL'), { p1: '158', q1: '1 L', p2: '98', q2: '500 mL' }]],
       fields: [
         { k: 'p1', read: FP.money, label: tr('t.price-a.09310f', 'Price A', 'A の値段'), def: '', ph: tr('t.e-g-298.d9869a', 'e.g. 298', '例：298') },
-        { k: 'q1', bk: 'amount', label: tr('t.amount-a.f7f585', 'Amount A', 'A の量'), def: '', ph: tr('t.e-g-500-g.657ce5', 'e.g. 500 g', '例：500 g、6 個') },
+        { k: 'q1', bk: 'amount', more1: 'g kg mg mL L ' + PIECE(), label: tr('t.amount-a.f7f585', 'Amount A', 'A の量'), def: '', ph: tr('t.e-g-500-g.657ce5', 'e.g. 500 g', '例：500 g、6 個') },
         { k: 'p2', read: FP.money, label: tr('t.price-b.0ded44', 'Price B', 'B の値段'), def: '', ph: tr('t.e-g-498.faad70', 'e.g. 498', '例：498') },
-        { k: 'q2', bk: 'amount', label: tr('t.amount-b.0f14e7', 'Amount B', 'B の量'), def: '', ph: tr('t.e-g-1-kg.463f81', 'e.g. 1 kg', '例：1 kg') }
+        { k: 'q2', bk: 'amount', more1: 'g kg mg mL L ' + PIECE(), label: tr('t.amount-b.0f14e7', 'Amount B', 'B の量'), def: '', ph: tr('t.e-g-1-kg.463f81', 'e.g. 1 kg', '例：1 kg') }
       ],
       hint: tr('t.amounts-with-units-g-kg-ml-l.d5794c', 'Amounts with units (g, kg, mL, L, oz, lb) are compared in the same unit; a number alone is a count of pieces.', '量は単位付き（g、kg、mL、L など）なら同じ単位にそろえて比べます。数だけなら個数として比べます。'),
       caution: tr('t.the-price-per-unit-is.523abd', 'The price per unit is rounded for showing; the comparison uses the exact values.', '前提：単価は表示のため丸めています（比べるときは丸める前の値）。'),

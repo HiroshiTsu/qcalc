@@ -20,7 +20,7 @@ const BASE = ARGS.base(8765), C = counter('FD'), part = /^(\d+)\/(\d+)$/.exec(AR
       seen.set(key, id);
       if (x.type === 'search') continue;
       if (!x.known) { none.push([id, x.name, x.bk]); continue; }
-      if (x.bk === 'words' || x.bk === 'note') continue; // (words: the phone's keyboard)
+      if (x.bk === 'words' || x.bk === 'latin' || x.bk === 'note') continue; // (words: the phone's keyboard)
       const ex = [x.value].concat(x.ph.replace(/^(?:例：|e\.g\. )/, '').split(/、| or |（/)).map((t) => t.trim()).filter((t, i, l) => t && !/^\p{L}$|行に|変数|最大|なし|y）|∞|〜|[₀-₉]/u.test(t) && l.indexOf(t) === i && !/アプリ|引数|自動|単位|数$|なら|関数|[ぁ-ん]{2}/.test(t) && t.length < 40);
       for (const t of ex) {
         try { const n = await F.type(P, x.i, t); rows.push([id, x.name, x.bk, t, n]); if (n > Math.max(2, Array.from(t).length + 1)) long.push([id, x.name, t, n]); } catch (e) { not.push([id, x.name, x.bk, t, String(e.message).slice(0, 80)]); }

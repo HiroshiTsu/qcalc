@@ -7,11 +7,12 @@
 //   BK06 brackets that were typed are in the answer's line, for sets and for logic
 //   BK07 sizes, a turned phone, letters 200 %, dark, languages: every key 48 px to touch and whole, the box and the answer (or its line) in sight
 //   BK08 a sum of money (the price of the tool Price): 1500, 1億2000万 and 1500円 with the keys; 万 after a box selected as a whole goes behind the figure; the decimal sign of the format
+//   BK09 the names already typed in the tool stand above the keys, those that go on with the letters typed; a tap puts the name in; a long expression is seen whole while it is not typed in
 //   BK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-boxkeys260.js [--do 1,2,…] [--only <tool>]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), K = require('./lib-boxkeys.js');
-const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8').split(','), ONLY = ARGS.opt('only', ''), C = counter('BK');
+const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9').split(','), ONLY = ARGS.opt('only', ''), C = counter('BK');
 const TOOLS = ['sets', 'logic', 'simplify'].filter((t) => !ONLY || t === ONLY);
 const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.it-ans')).filter((x) => x.offsetParent && !x.closest('.fieldpad')).map((x) => x.textContent).join(' / '); };
 (async () => {
@@ -78,12 +79,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
   });
   await part('7', 'BK07', 'sizes and languages', async () => {
     const bad = []; let n = 0;
-    const see = () => { const pad = document.querySelector('.fieldpad:not([hidden])'), box = document.activeElement.getBoundingClientRect(), top = pad.getBoundingClientRect().top, out = [], a = Array.from(document.querySelectorAll('.panel.open .it-ans, .fp-ans')).find((x) => { if (!x.offsetParent) return false; const r = x.getBoundingClientRect(); return x.closest('.fieldpad') ? true : r.top >= 0 && r.top + 20 <= top; });
-      if (!a) out.push('no answer'); if (box.bottom > top + 1 && box.height < top) out.push('box under the keys ' + Math.round(box.bottom - top)); if (box.bottom < 20) out.push('box away');
-      for (const k of pad.querySelectorAll('.grid .key')) { const r = k.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === k || k.contains(t); }; const grow = (dx, dy) => { let i = 0; while (i < 60 && hit(dx * (i + 1), dy * (i + 1))) i++; return i; };
-        const w = grow(1, 0) + grow(-1, 0) + 1, h = grow(0, 1) + grow(0, -1) + 1; if (w < 47 || h < 47) out.push(k.textContent + ' ' + w + 'x' + h); if (r.right > innerWidth || r.bottom > innerHeight + 0.5) out.push(k.textContent + ' out'); const g = document.createRange(); g.selectNodeContents(k); if (g.getBoundingClientRect().width > r.width) out.push(k.textContent + ' cut'); }
-      for (const t of pad.querySelectorAll('.ptab-t')) if (t.offsetParent && t.scrollWidth > t.clientWidth + 1) out.push('tab ' + t.textContent);
-      return out; };
+    const see = K.look;
     const L = ['ja', 'de', 'fr', 'es', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
     for (const [i, o] of [{ w: 320, h: 640 }, { w: 360, h: 780 }, { w: 740, h: 360 }, { w: 360, h: 780, fs: 2 }, { w: 320, h: 640, fs: 2, dark: true }, { w: 411, h: 891, dark: true }, ...L.map((lang) => ({ w: 320, h: 640, lang })), ...L.map((lang) => ({ w: 360, h: 780, lang, fs: 2 }))].entries()) for (const id of i < 6 ? TOOLS : TOOLS.slice(0, 1)) {
       const H = await tool(id, { w: o.w, h: o.h, lang: o.lang || 'en', big: o.fs === 2, dark: !!o.dark }), p = H.page, many = (await boxes(p)).length;
@@ -96,6 +92,14 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     const got = [], run = async (o, list) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 780 }, o)), p = H.page; await H.tool('price'); await sleep(700); await K.mark(p, '[data-bk="money"]', 0); await K.tapBox(p); for (const t of list) { if (!await K.key(p, t)) got.push('no key ' + t); await sleep(60); if (t === '000') { await p.evaluate(() => document.querySelector('[data-kb]').select()); } } got.push((await K.state(p)).v); await H.ctx.close(); };
     await run({ lang: 'ja', locale: 'ja-JP' }, ['1', '億', '2', '0', '0', '0', '万']); await run({ lang: 'ja', locale: 'ja-JP' }, ['2', '000', '万', '円']); await run({ lang: 'de', locale: 'de-DE', numfmt: 'comma' }, ['1', ',', '5', '0', '0', '.', '5']); await run({ lang: 'en' }, ['1', '9', '.', '9', '9', '⌫', '8']);
     return [JSON.stringify(got) === '["1億2000万","2000万円","1.500,5","19.98"]', got];
+  });
+  await part('9', 'BK09', 'names already typed; a long box seen whole', async () => {
+    const H = await tool('graph'), p = H.page, names = () => p.evaluate(() => { const n = document.querySelector('.fieldpad .bk-names'); return n.offsetParent ? Array.from(n.children, (x) => x.dataset.t) : []; }), got = [];
+    await K.mark(p, '.it-in[data-bk]', 0); await p.evaluate(() => { const e = document.querySelector('[data-kb]'); e.value = 'Tokyo - Osaka 5\nOsaka - Nagoya 3\n'; e.focus(); e.setSelectionRange(e.value.length, e.value.length); e.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(500);
+    got.push(await names()); await K.key(p, 'T'); await sleep(100); got.push(await names()); const q = await p.evaluate(() => { const r = document.querySelector('.fieldpad .bk-names .key').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.height]; }); await p.touchscreen.tap(q[0], q[1]); await sleep(150); got.push((await K.state(p)).v.split('\n')[2], await names()); await H.ctx.close();
+    const G = await tool('logic'), g = G.page, long = '(p → q) ∧ (q → r) ∧ (r → s) ∧ (s → p) → (p ↔ s)', see = () => g.evaluate(() => { const r = document.querySelector('[data-kb]').closest('.it-field'), w = r.querySelector('.it-whole'); return [w.offsetHeight > 30 && w.scrollWidth <= w.clientWidth + 1 ? w.textContent : '', document.activeElement === document.querySelector('[data-kb]')]; });
+    await K.mark(g, '.it-in[data-bk]', 0); await g.evaluate((t) => { document.querySelector('[data-kb]').value = t; }, long); await sleep(300); const a = await see(); await K.tapBox(g); const c = await see(); await G.ctx.close();
+    return [JSON.stringify(got) === '[["Nagoya","Osaka","Tokyo"],["Tokyo"],"Tokyo",[]]' && a[0] === long && c[0] === '' && c[1], { got, a, c }];
   });
   C.check('BK--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();

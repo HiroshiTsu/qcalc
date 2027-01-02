@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from '../tools/ts.mjs';
-import { ROW_FIELDS, EDIT_KEYS, FILE_COLUMNS, FILE_KEY, TRANSIENT, ROW_KINDS, checkRow, lossOf, sameRow } from '../src/history.ts';
+import { ROW_FIELDS, EDIT_KEYS, FILE_COLUMNS, FILE_KEY, TRANSIENT, ROW_KINDS, checkRow, lossOf, sameRow, kindText, readKind, toolValue } from '../src/history.ts';
 import { PAGE_KEYS } from '../src/persist.ts';
 
 // the parts of the type HistoryRow (read from core/src/history.ts)
@@ -85,19 +85,23 @@ test('K6 sameRow: the line of a file and the line there of the same minute and e
   assert.equal(sameRow({ tool: 'bin', expr: '', result: '10' }, { expr: '', result: '10' }, shown('tool|10')), false);
   assert.equal(sameRow({ expr: 'x', result: '10' }, { tool: 'bin', expr: '', result: '10' }, shown('=|10')), false);
   // a file of the form of 2.1 says whether a value is kept from a tool
-  assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1', kindKnown: true }, shown('=|1')), false);
+  assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1', fileKind: '' }, shown('=|1')), false);
   assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1' }, shown('=|1')), true);
   // (the mutation test of 12-21 20:45: a value kept from a tool on both, on neither, a file's noans false)
-  assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1', kindKnown: true, noans: true }, shown('=|1')), true);
-  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', kindKnown: true }, shown('=|1')), true);
-  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', kindKnown: true, noans: false }, shown('=|1')), true);
-  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', kindKnown: true, noans: true }, shown('=|1')), false);
-  assert.equal(sameRow({ expr: '1', result: '1', noans: false }, { expr: '1', result: '1', kindKnown: true }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1', fileKind: 'noans', noans: true }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', fileKind: '' }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', fileKind: '', noans: false }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', fileKind: 'noans', noans: true }, shown('=|1')), false);
+  assert.equal(sameRow({ expr: '1', result: '1', noans: false }, { expr: '1', result: '1', fileKind: '' }, shown('=|1')), true);
   // the value #n takes (A1): two prices shown 1,600 of 1,648 and 1,649 are two lines; 1.50E+2 is 150
   assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '1649')), false);
   assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '1648')), true);
   assert.equal(sameRow({ expr: 'p', result: '150' }, { expr: 'p', result: '150', fileVal: '1.50E+2' }, shown('=|150', '150')), true);
-  assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '')), true);
+  // (2.6.0: a value in the file and none there that could be written: the same only when it is what the line there has (an older version wrote it); until then any value was the same, and #n of the file took the other)
+  assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '')), false);
+  assert.equal(sameRow({ expr: 'p', result: '1600', input: '1649 + 0' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '')), false);
+  assert.equal(sameRow({ expr: 'p', result: '1600', input: 'sqrt(2)' }, { expr: 'p', result: '1600', fileVal: 'sqrt(2)' }, shown('=|1600', '')), true);
+  assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600' }, shown('=|1600', '1648')), true);
   assert.equal(sameRow({ expr: 'p', result: '−5' }, { expr: 'p', result: '−5', fileVal: '−5.0' }, shown('=|−5', '−5')), true);
   // the memo (A2): none in the file, or the same; another memo is a line of its own
   assert.equal(sameRow({ expr: '1', result: '1', note: 'a' }, { expr: '1', result: '1' }, shown('=|1')), true);
@@ -120,7 +124,26 @@ test('K6 sameRow: the line of a file and the line there of the same minute and e
   assert.equal(sameRow(there, { expr: '#1 + 1', result: '1650' }, shown('=|1650', '', [[1, 2], [1]])), false);
 });
 test('two lines of a tool that show the same with other values are two lines (ChatGPT 12-30: the Monte Carlo of seed 51 and of 55 were one, and #n of the file took the other value)', () => {
-  const there = { tool: 'mc', result: 'π ≈ 3.14', noans: true }, file = { tool: 'mc', result: 'π ≈ 3.14', noans: true, kindKnown: true };
+  const there = { tool: 'mc', result: 'π ≈ 3.14', input: '1.569574', noans: true }, file = { tool: 'mc', result: 'π ≈ 3.14', noans: true, fileKind: 'noans' };
   assert.equal(sameRow(there, { ...file, fileVal: '1.569576' }, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), false);
   assert.equal(sameRow(there, { ...file, fileVal: '1.569574' }, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), true);
+  // (2.6.0: a value on one side only, an estimate or a count beside an exact value)
+  assert.equal(sameRow(there, file, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), false);
+  assert.equal(sameRow({ tool: 'mc', result: 'π ≈ 3.14' }, { ...file, fileKind: undefined, fileVal: '1.569574' }, { answer: 'tool|π ≈ 3.14', value: '' }), false);
+  assert.equal(sameRow({ tool: 'mc', result: 'π ≈ 3.14' }, { ...file, fileKind: '' }, { answer: 'tool|π ≈ 3.14', value: '' }), true);
+  assert.equal(sameRow(there, { tool: 'mc', result: 'π ≈ 3.14' }, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), true); // (a file before 2.1, or with its last columns cut off)
+  for (const k of ['', 'noans near', 'noans about']) assert.equal(sameRow(there, { ...file, fileKind: k, fileVal: '1.569574' }, { answer: 'tool|π ≈ 3.14', value: '1.569574' }), false);
+});
+test('the kind of a line: what kindText writes, readKind reads; the words of each version', () => {
+  const kinds = ['', 'noans', 'noans ans', 'formula', 'cmp', 'down', 'up', 'cut', 'stale', 'own:a:b', 'noans down stale own:a', 'cmp up cut stale own:a:β'];
+  for (const k of kinds) {
+    const r = readKind(k);
+    assert.equal(kindText({ noans: r.noans, formula: r.formula, isans: r.isans, cmp: r.cmp, shownHow: r.shownHow, cut: r.cut, msgs: r.stale ? [{ stale: true }] : [], own: r.own || [] }), k);
+  }
+  for (const k of ['', 'noans', 'noans near', 'noans about']) { const r = readKind(k); assert.equal(kindText({ tool: 'mc', input: '3.5', noans: r.noans, approx: r.approx, near: r.about ? ['3.5'] : undefined }), k); }
+  assert.equal(kindText({ tool: 'mc', input: 'x', noans: true }), '');
+  assert.equal(readKind('ans').isans, false);
+  assert.equal(readKind(undefined).noans, false);
+  assert.equal(readKind(' later  noans ').noans, true); // (a word of a later version)
+  assert.deepEqual([toolValue({ tool: 'mc', input: '3.5' }), toolValue({ tool: 'mc', input: '3' }), toolValue({ tool: 'mc', input: '3 byte', noans: true }), toolValue({ tool: 'mc' })], ['', '3', '3 byte', '']);
 });

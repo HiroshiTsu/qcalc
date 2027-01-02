@@ -984,7 +984,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :step: 按 [[Box and axes]] 可隱藏或再顯示外框、格線與刻度。
 :shot: graph3d | 3D 圖形（範例的球）
 :tip: 3D 由裝置的 GPU（WebGL 2）繪製，有接近真實的光線與陰影；依高度的顏色不變。較慢時，旋轉中會畫得稍粗，放開手指後再畫清楚。
-:tip: 在沒有 WebGL 2 的裝置上，3D 照以前的方式繪製；此時 [[Transparent]] 無法按下，並顯示「[[Not available on this device]]」。
+:tip: 在不支援 WebGL 2 的裝置上，3D 照以前的方式繪製；此時 [[Transparent]] 無法按下，並顯示「[[Not available on this device]]」。
 :tip: [[Partial derivatives ▾]] 會畫出 ∂f/∂x 和 ∂f/∂y。
 :tip: 在 3D 圖形中，運算式的字母也會有滑桿（QCalc Pro）。
 :tip: 圖形下方的 [[Work and daily life]] 一列有 [[Best price]]、[[Box with least material]]、[[Heat in a plate]]。x、y 和高度的意思寫在圖形下方。

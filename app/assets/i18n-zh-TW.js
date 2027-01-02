@@ -3,6 +3,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "已輸入的名稱",
     "t.capital-letters.f04fd8": "大寫字母",
     "t.a-new-line.19b4f3": "換行",
     "t.space.6d8c9b": "空格",
@@ -257,7 +258,7 @@
     "t.used-when-the-engine-cannot.4ccaf8": "引擎求不出積分、極限、和或方程式時，以及特徵值、拉普拉斯轉換、部分分式時使用",
     // 2.1.0 feature/filament-viewer: the realistic view of a model of the 3D view (D-026, D-027): its button, its texts, its two settings, its row in "Technologies in use"
     "t.realistic-view-draw-with.4fdc37": "擬真顯示：以 Vulkan 繪製",
-    "t.off-drawn-with-opengl-es-a.095b49": "關閉時以 OpenGL ES 繪製。沒有 Vulkan 的裝置一律以 OpenGL ES 繪製",
+    "t.off-drawn-with-opengl-es-a.095b49": "關閉時以 OpenGL ES 繪製。不支援 Vulkan 的裝置一律以 OpenGL ES 繪製",
     "t.realistic-view-show-the.28a7a5": "擬真顯示：顯示每秒影格數（FPS）",
     "t.in-the-label-in-the-corner.63ebeb": "在擬真顯示角落的標籤中，以及關閉後的 3D 顯示下方，顯示每秒繪製的畫面數與開啟所需時間",
     "t.realistic-view.51bad7": "擬真顯示",
@@ -273,7 +274,7 @@
     "t.the-last-realistic-view-was.68011a": "上一次的擬真顯示是以 {0} 繪製",
     "t.used-when-realistic-view-is.c652a0": "在 3D 顯示的模型下方點「擬真顯示」時使用",
     "t.vulkan-turned-off-in.80955a": "已在設定中關閉 Vulkan（「{0}」）",
-    "t.this-phone-has-no-vulkan-1-1.2c91b9": "這部裝置沒有 Vulkan 1.1 以上，以 OpenGL ES 繪製",
+    "t.this-phone-has-no-vulkan-1-1.2c91b9": "這部裝置不支援 Vulkan 1.1 以上，以 OpenGL ES 繪製",
     // 2.1.0 feature/ar-filament: the AR screen drawn with Filament (D-026): its two settings, the label in its corner, its row in "Technologies in use"
     "t.ar-measuring-draw-the-camera.89c680": "AR 測量：以 Filament 繪製相機畫面",
     "t.off-drawn-with-opengl-es-2-0.aef599": "關閉時，會像 2.0.1 版以前一樣以 OpenGL ES 2.0 繪製。兩種方式的測量都相同",
@@ -287,9 +288,9 @@
     "t.in-use.20716e": "使用中",
     "t.available.7c62a1": "可使用",
     "t.not-available.d1a17a": "無法使用",
-    "t.this-webview-has-no-webgpu.dd749b": "這個 WebView 沒有 WebGPU",
+    "t.this-webview-has-no-webgpu.dd749b": "這個 WebView 不支援 WebGPU",
     "t.no-answer-from-the-gpu.6b6159": "GPU 在 3 秒內沒有回應",
-    "t.webgpu-is-there-but-no-gpu.594e5e": "有 WebGPU，但取得不到 GPU 介面卡",
+    "t.webgpu-is-there-but-no-gpu.594e5e": "支援 WebGPU，但找不到 GPU 介面卡",
     "t.not-used-by-qcalc-yet.e880ba": "QCalc 尚未使用",
     "t.the-gpu-adapter-could-not-be.6a9b86": "無法取得 GPU 介面卡",
     "t.calculation-engine.9331ef": "計算引擎",
@@ -315,7 +316,7 @@
     "t.not-in-this-version-of-the.91c943": "這個版本的 App 沒有包含",
     "t.could-not-be-checked.15db10": "無法確認",
     "t.step-and-iges-files.edf642": "STEP 與 IGES 檔案",
-    "t.this-webview-has-no.09fa66": "這個 WebView 沒有 WebAssembly",
+    "t.this-webview-has-no.09fa66": "這個 WebView 不支援 WebAssembly",
     "t.loaded-for-a-file-opened-in.8abccc": "已為 CAD 工具開啟的檔案載入",
     "t.loaded-when-a-step-or-iges.068e15": "開啟 STEP 或 IGES 檔案時載入",
     "t.level.78f814": "等級 {0}",
@@ -4243,8 +4244,8 @@
     "t.free.75f527": "免費",
     "t.same-as-device.13cf93": "與裝置相同",
     "t.now.e2a4ff": "（目前為 {0}）",
-    "t.when-qcalc-does-not-have-the.99a33d": "若 QCalc 沒有裝置的語言，會以英文顯示",
-    "t.language-in-the-menu-or-the.1adb9a": "語言（選單或設定）：選「與裝置相同」會跟隨手機的語言（變更時也一樣）；若 QCalc 沒有該語言，會以英文顯示。從清單選擇語言後，即使變更手機的語言也會維持該語言。",
+    "t.when-qcalc-does-not-have-the.99a33d": "若 QCalc 不支援裝置的語言，會以英文顯示",
+    "t.language-in-the-menu-or-the.1adb9a": "語言（選單或設定）：選「與裝置相同」會跟隨手機的語言（變更時也一樣）；若 QCalc 不支援該語言，會以英文顯示。從清單選擇語言後，即使變更手機的語言也會維持該語言。",
     "t.for-reference-only-not-for.d8ce5d": "僅供參考（不可用於交易、證明、設計、施工或稅務）。",
     "t.assumes-the-ideal-shape-of.181fb1": "前提：依圖所示的理想形狀（不含傾斜、凹陷或附屬物）。",
     "t.the-densities-of-the-list.e6ad59": "前提：清單中的密度為代表值。",

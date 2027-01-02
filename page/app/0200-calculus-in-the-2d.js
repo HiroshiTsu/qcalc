@@ -3,7 +3,7 @@
   // mark its zeros and extrema (found in the drawn values, made precise by the engine).
   function buildCalc2d() {
     const f = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') });
-    const at = el('input', { 'data-bk': 'value', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
+    const at = el('input', { 'data-bk': 'cval', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
     const out = el('div', { class: 'area-cross' });
     const sel = () => P.series[Number(f.value)];
     // ((1.18.1, the review of 11-30) with no line y = f(x) (parametric, polar or implicit lines alone) the four buttons below did

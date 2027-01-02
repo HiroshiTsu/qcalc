@@ -465,8 +465,8 @@
   const sym = () => exam();
   const MODES = () => [
     { k: 'pred', label: T('t.and.bb6396', '∀ and ∃', '∀ と ∃（述語論理）'),
-      fields: [['f', TC('logic', 't.formula.720f58', 'Formula', '論理式'), '∀x (x^2 ≥ x)', { ph: '∀x ∃y (x + y = 10)', signs: [['∀', T('t.for-all.878a10', 'for all', 'すべての')], ['∃', T('t.there-is.aa37b7', 'there is', 'ある')], ['¬', T('t.not.557f25', 'not', '否定')], ['∧', TC('logic', 't.and.cffa50', 'and', 'かつ')], ['∨', T('t.or.175835', 'or', 'または')], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['≤'], ['≥'], ['≠'], ['( )']] }],
-        ['d', T('t.range-of-the-names.526e3a', 'Range of the names', '変数の範囲'), '{1..10}', { ph: '{1..10}, {−3..3}, {2, 3, 5}' }]],
+      fields: [['f', TC('logic', 't.formula.720f58', 'Formula', '論理式'), '∀x (x^2 ≥ x)', { ph: '∀x ∃y (x + y = 10)', signs: [['∀', T('t.for-all.878a10', 'for all', 'すべての')], ['∃', T('t.there-is.aa37b7', 'there is', 'ある')], ['¬', T('t.not.557f25', 'not', '否定')], ['∧', TC('logic', 't.and.cffa50', 'and', 'かつ')], ['∨', T('t.or.175835', 'or', 'または')], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['≤'], ['≥'], ['≠'], ['( )']], keys: 'pred' }],
+        ['d', T('t.range-of-the-names.526e3a', 'Range of the names', '変数の範囲'), '{1..10}', { ph: '{1..10}, {−3..3}, {2, 3, 5}', keys: 'within' }]],
       ex: [['∀x (x² ≥ x)', { f: '∀x (x^2 ≥ x)', d: '{1..10}' }], ['∃x (x mod 7 = 0 ∧ x > 10)', { f: '∃x (x mod 7 = 0 ∧ x > 10)', d: '{1..20}' }], ['∀x ∃y (x + y = 10)', { f: '∀x ∃y (x + y = 10)', d: '{0..10}' }],
         ['∃y ∀x (x + y = 10)', { f: '∃y ∀x (x + y = 10)', d: '{0..10}' }], ['∀x (prime(x) → odd(x))', { f: '∀x (prime(x) → odd(x))', d: '{1..30}' }], ['∀x ∀y (x < y → x² < y²)', { f: '∀x ∀y (x < y → x^2 < y^2)', d: '{−3..3}' }]],
       hint: T('t.x-for-every-x-in-the-range-x.a1363e', '∀x: for every x in the range; ∃x: for at least one x. A range for one name: ∀x ∈ {1..5} (…). Comparisons = ≠ < > ≤ ≥, a | b (a divides b: b = a×k for some integer k, so 0 | 0 is true), + − × ÷ ^ mod div, |x|, even(x), odd(x), prime(x), gcd(a, b). ∀ and ∃ take the part after them (use parentheses). The order of ∀ and ∃ matters: ∀x ∃y is not ∃y ∀x.',
@@ -531,7 +531,7 @@
           answer: GNAME()[v.g] + ': Y = ' + expr, table: { head: names.concat(['Y']), rows: rows.map((r) => r.map(String)), title: GNAME()[v.g] } };
       } },
     { k: 'circuit', label: T('t.circuit-from-an-expression.95ee32', 'Circuit from an expression', '論理式から回路'),
-      fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A ∧ B) ∨ ¬C', { ph: 'A・B ＋ C̄', signs: [['¬'], ['∧'], ['∨'], ['⊕'], ['↑', 'NAND'], ['↓', 'NOR'], ['( )']] }], ['in', T('t.inputs-tap-the-switches-too.2bd069', 'Inputs (tap the switches too)', '入力（スイッチをタップしても）'), '', { ph: 'A=1 B=0 C=1' }]],
+      fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A ∧ B) ∨ ¬C', { ph: 'A・B ＋ C̄', signs: [['¬'], ['∧'], ['∨'], ['⊕'], ['↑', 'NAND'], ['↓', 'NOR'], ['( )']], keys: 'logic' }], ['in', T('t.inputs-tap-the-switches-too.2bd069', 'Inputs (tap the switches too)', '入力（スイッチをタップしても）'), '', { ph: 'A=1 B=0 C=1', keys: 'vals' }]],
       ex: [['A・B ＋ C̄', { x: 'A・B ＋ C̄', in: '' }], [T('t.majority-of-3.8371f1', 'Majority of 3', '3 入力の多数決'), { x: 'AB + BC + CA', in: '' }], ['A ⊕ B', { x: 'A ⊕ B', in: '' }], ['(A ↑ B) ↑ C', { x: '(A ↑ B) ↑ C', in: '' }], [T('t.multiplexer.c807c9', 'Multiplexer', 'マルチプレクサ'), { x: '(¬S ∧ A) ∨ (S ∧ B)', in: '' }]],
       hint: T('t.the-gates-are-drawn-from-the.e8074d', 'The gates are drawn from the expression (the inputs on the left, the output on the right; X1, X2 … are the gates’ outputs, also in the table). Tap a switch to change an input: the wires that are 1 light up. → is drawn as ¬a ∨ b, ↔ as XNOR.',
         '式からゲートの回路を描きます（左が入力、右が出力。X1・X2 … は各ゲートの出力で、表にもあります）。スイッチをタップすると入力が反転し、1 の線が光ります。→ は ¬a ∨ b、↔ は XNOR として描きます。'),
@@ -567,7 +567,7 @@
           answer: 'Y = ' + L().logShow(tree) + ' (' + lay.gates.length + ' ' + T('t.gates.742998', 'gates', 'ゲート') + ')', table: { head, rows: rows.map((r) => r.map(String)), title: L().logShow(tree) } };
       } },
     { k: 'adder', label: T('t.adders.c41f09', 'Adders', '加算器'),
-      fields: [['a', 'A', '1011', { ph: '1011 (0b) / 11' }], ['b', 'B', '0110', { ph: '0110' }], ['base', T('t.written-in.1d73e9', 'Written in', '入力の形'), '2', { pick: [['2', T('t.binary.66639f', 'Binary', '2 進数')], ['10', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進数')]] }]],
+      fields: [['a', 'A', '1011', { ph: '1011 (0b) / 11', keys: 'bits' }], ['b', 'B', '0110', { ph: '0110', keys: 'bits' }], ['base', T('t.written-in.1d73e9', 'Written in', '入力の形'), '2', { pick: [['2', T('t.binary.66639f', 'Binary', '2 進数')], ['10', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進数')]] }]],
       ex: [['1 + 1', { a: '1', b: '1', base: '2' }], ['1011 + 0110', { a: '1011', b: '0110', base: '2' }], ['1111 + 0001', { a: '1111', b: '0001', base: '2' }], ['200 + 100', { a: '200', b: '100', base: '10' }]],
       hint: T('t.half-adder-s-a-b-c-a-b-full.abfae2', 'Half adder: S = A ⊕ B, C = A·B. Full adder: S = A ⊕ B ⊕ Cin, Cout = A·B + Cin·(A ⊕ B). n full adders in a row add n bits (a ripple-carry adder); a carry out of the top bit is an overflow of n bits (unsigned).',
         '半加算器：S = A ⊕ B、C = A・B。全加算器：S = A ⊕ B ⊕ Cin、Cout = A・B ＋ Cin・(A ⊕ B)。全加算器を n 個つなぐと n ビットの加算（リプルキャリー加算器）。最上位からの桁上がりは、n ビット（符号なし）のあふれです。'),
@@ -592,7 +592,7 @@
           answer: r.A2 + ' + ' + r.B2 + ' = ' + (r.carry ? '1' : '') + r.sum, table: { head: [T('t.bit.e8835c', 'Bit', 'ビット'), 'A', 'B', 'Cin', 'S', 'Cout'], rows: rows.map((x) => x.cells), title: r.A2 + ' + ' + r.B2 } };
       } },
     { k: 'ff', label: T('t.flip-flops.0316ed', 'Flip-flops', 'フリップフロップ'),
-      fields: [['t', T('t.kind.e00ac2', 'Kind', '種類'), 'jk', { pick: [['sr', 'SR'], ['d', 'D'], ['jk', 'JK'], ['t', 'T']] }], ['s', T('t.inputs-at-each-clock-pulse.1fbd55', 'Inputs at each clock pulse', 'クロックごとの入力'), '10 00 11 11 01 00', { ph: 'JK: 10 00 11 01' }],
+      fields: [['t', T('t.kind.e00ac2', 'Kind', '種類'), 'jk', { pick: [['sr', 'SR'], ['d', 'D'], ['jk', 'JK'], ['t', 'T']] }], ['s', T('t.inputs-at-each-clock-pulse.1fbd55', 'Inputs at each clock pulse', 'クロックごとの入力'), '10 00 11 11 01 00', { ph: 'JK: 10 00 11 01', keys: 'bits' }],
         ['q', T('t.q-at-the-start.e3bb8a', 'Q at the start', '最初の Q'), '0', { pick: [['0', '0'], ['1', '1']] }]],
       ex: [['SR', { t: 'sr', s: '10 00 01 00 11', q: '0' }], ['D', { t: 'd', s: '1 0 0 1 1 0', q: '0' }], ['JK', { t: 'jk', s: '10 00 11 11 01 00', q: '0' }], ['T', { t: 't', s: '1 1 0 1 0 1', q: '0' }]],
       hint: T('t.at-each-rising-edge-of-the.ca01b8', 'At each rising edge of the clock Q takes its next value. SR: S sets, R resets, S = R = 1 is not allowed. D: Q takes D. JK: like SR, J = K = 1 toggles Q. T: T = 1 toggles Q (a counter halves the frequency).',

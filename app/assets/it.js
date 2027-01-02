@@ -56,16 +56,27 @@
   }
 
   // ------------------------------------------------------------ shared parts of the panels
+  // (a box of one line that is longer than it is wide: seen whole, in lines, while it is not typed in; style.css, .it-whole)
+  function allSeen(row, inp) {
+    const all = el('div', { class: 'it-whole', 'aria-hidden': 'true' }), P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); let due = 0;
+    row.append(all);
+    const look = () => { due = 0; row.classList.remove('whole'); if (document.activeElement === inp || !inp.clientWidth || inp.scrollWidth <= inp.clientWidth + 1) return; all.textContent = P.get.call(inp); row.classList.add('whole'); };
+    const soon = () => { if (!due) due = requestAnimationFrame(look); };
+    Object.defineProperty(inp, 'value', { configurable: true, get() { return P.get.call(inp); }, set(v) { P.set.call(inp, v); soon(); } }); // (an example puts its text in with no event)
+    inp.addEventListener('focus', () => row.classList.remove('whole')); inp.addEventListener('blur', soon); inp.addEventListener('input', soon);
+    if (typeof ResizeObserver === 'function') { let w = 0; new ResizeObserver(() => { if (row.clientWidth !== w) { w = row.clientWidth; soon(); } }).observe(row); }
+  }
   // a field: [label row, input]; multi: a textarea; keys: what goes into it, its kind in the table of qc-kinds.js (D-269), whose keys come up for it
   function field(label, value, o) {
     o = o || {};
     const set = o.keys && window.QC && QC.kinds ? QC.kinds.KINDS[o.keys] : null;
     const inp = el(o.multi ? 'textarea' : 'input', { class: 'it-in' + (o.multi ? ' it-multi' : ''), autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
-      inputmode: o.mode || (set ? set.im : 'text'), 'data-bk': set ? o.keys : undefined, placeholder: o.ph || '', 'aria-label': label, rows: o.multi ? String(o.rows || 3) : undefined });
+      inputmode: o.mode || (set ? set.im : 'text'), 'data-bk': set ? o.keys : undefined, 'data-bk-more': o.units, 'data-bk-base': o.base, placeholder: o.ph || '', 'aria-label': label, rows: o.multi ? String(o.rows || 3) : undefined });
     inp.value = value || '';
     // (as high as its lines, up to 40 % of the screen: style.css, .it-multi; here for a WebView older than field-sizing)
     if (o.multi && !(window.CSS && CSS.supports('field-sizing', 'content'))) { const fit = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 2 + 'px'; }; inp.addEventListener('input', fit); inp.addEventListener('focus', fit); requestAnimationFrame(fit); }
     const row = el('label', { class: 'it-field' + (o.multi ? ' it-field-multi' : '') }, el('span', { class: 'it-lbl', text: label }), inp);
+    if (set && !o.multi) allSeen(row, inp);
     return [row, inp];
   }
   // a row of buttons that put a sign into an input (at the caret)
@@ -2212,7 +2223,7 @@
       A0.cond ? el('div', { class: 'it-note it-cond', text: T('t.b-and-b-are-that-hold-only.aa1705', '^, $, \\b and \\B are ε that hold only somewhere: ^ before the first character, $ when the end is checked for accepting, \\b where the characters on its two sides are of different kinds (a word character \\w or not; the start and the end count as not), \\B where they are of the same kind.', '^ $ \\b \\B は、通れる所が決まった ε です。^ は最初の文字の前だけ、$ は受理を調べるとき（文字列の終わり）だけ、\\b は前後の文字の種類（単語の文字 \\w かどうか。最初と最後は \\w でない側）が違う所だけ、\\B は同じ所だけ通れます。') }) : '',
       tFold);
     // the tape: one symbol a step
-    const [rw, inW] = field(isWords(A0.S) ? T('t.input-events-between-spaces.1a7d85', 'Input (events between spaces)', '入力（イベントを空白で区切る）') : T('t.input-string.219441', 'Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
+    const [rw, inW] = field(isWords(A0.S) ? T('t.input-events-between-spaces.1a7d85', 'Input (events between spaces)', '入力（イベントを空白で区切る）') : T('t.input-string.219441', 'Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)), keys: 'word' });
     const tape = el('div', { class: 'it-tape' });
     const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
     const log = el('div', { class: 'it-log' });
@@ -2274,7 +2285,7 @@
   tools.automata = function (arg) {
     const p = toolPanel('automata', T('t.finite-automata-dfa-nfa.7343ea', 'Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
       const sv = kept('automata') || {};
-      const [rT, inT] = field(T('t.transitions-one-a-line.00dfdf', 'Transitions (one per line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.transitions-one-a-line.00dfdf', 'Transitions (one per line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6, keys: 'states' });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
@@ -3943,7 +3954,7 @@
       el('div', { class: 'it-note', text: mealy ? TF('t.each-cell-the-next-state-and.2fb5ab', 'Each cell: the next state and the output ({0}).', 'マスは次の状態と出力（{0}）。', ex) + (missing ? ' ' + T('t.no-transition-the-machine.8c7acf', '−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') : T('t.the-cells-the-next-state-the.fb5426', 'The cells: the next state; the last column: the output of the state.', 'マスは次の状態、最後の列は状態の出力。') + (missing ? ' ' + T('t.no-transition-the-machine.8c7acf', '−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') }),
       fold(T('t.next-states-and-outputs.d0c5d9', 'Next states δ and outputs λ apart', '次の状態 δ と出力 λ を分けた表'), false, table(def.dHead, def.dRows), table(def.lHead, def.lRows))));
     // the run on an input string: the input tape, the output tape, the table of the states
-    const [rw, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: M.S.slice(0, 2).concat(M.S.slice(0, 2)).join(isWords(M.S) ? ' ' : '') });
+    const [rw, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: M.S.slice(0, 2).concat(M.S.slice(0, 2)).join(isWords(M.S) ? ' ' : ''), keys: 'word' });
     const tapeI = el('div', { class: 'it-tape', 'aria-label': T('t.input.b568d4', 'Input', '入力') });
     const tapeO = el('div', { class: 'it-tape it-tape-o', 'aria-label': T('t.output.4bed33', 'Output', '出力') });
     const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
@@ -4014,7 +4025,7 @@
   tools.machines = function (arg) {
     const p = toolPanel('machines', T('t.sequential-machines-mealy.d971dd', 'Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
       const sv = kept('machines') || {};
-      const [rT, inT] = field(T('t.the-machine-one-a-line-or-a.e670ae', 'The machine (one per line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.the-machine-one-a-line-or-a.e670ae', 'The machine (one per line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6, keys: 'mealy' });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.mealy-a-0-1-b-from-a-the.0536f2', 'Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
@@ -4092,11 +4103,11 @@
   tools.pcm = function (arg) {
     const p = toolPanel('pcm', T('t.pcm-the-amount-of-data-of.bf6519', 'PCM: the amount of data of sound', 'PCM（音のデータ量）'), (p) => {
       const sv = Object.assign({}, PCM_EX.cd, kept('pcm') || {});
-      const [rF, inF] = field(T('t.sampling-frequency-fs.2bb56c', 'Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz' });
-      const [rN, inN] = field(T('t.bits-a-sample-quantization.e3929f', 'Bits per sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16' });
-      const [rC, inC] = field(T('t.channels-1-mono-2-stereo.1bcf9b', 'Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2' });
-      const [rT, inT] = field(T('t.time.6c82e6', 'Time', '時間'), sv.t, { ph: '1 min' });
-      const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz' });
+      const [rF, inF] = field(T('t.sampling-frequency-fs.2bb56c', 'Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz', keys: 'amount', units: 'kHz Hz MHz' });
+      const [rN, inN] = field(T('t.bits-a-sample-quantization.e3929f', 'Bits per sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16', keys: 'count' });
+      const [rC, inC] = field(T('t.channels-1-mono-2-stereo.1bcf9b', 'Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2', keys: 'count' });
+      const [rT, inT] = field(T('t.time.6c82e6', 'Time', '時間'), sv.t, { ph: '1 min', keys: 'amount', units: 'min s h ms' });
+      const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz', keys: 'amount', units: 'kHz Hz MHz' });
       const msg = msgEl();
       const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.a-frequency-in-hz-or-with.457db3', 'A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
@@ -4787,12 +4798,12 @@
   tools.graph = function (arg) {
     const p = toolPanel('graph', T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論'), (p) => {
       const sv = kept('graph') || {};
-      const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one per line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
-      const [rS, inS] = field(TC('place', 't.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
-      const [rG, inG] = field(TC('place', 't.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
-      const [rK, inK] = field(T('t.k-of-m.774a8e', 'k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
-      const [rW, inW] = field(T('t.a-walk-to-check-vertices.cbec2a', 'A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4' });
-      const [rM, inM] = field(T('t.make-a-graph-n-or-m-n.506898', 'Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4' });
+      const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one per line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { keys: 'graph', multi: true, rows: 6 });
+      const [rS, inS] = field(TC('place', 't.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初'), keys: 'labels' });
+      const [rG, inG] = field(TC('place', 't.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後'), keys: 'labels' });
+      const [rK, inK] = field(T('t.k-of-m.774a8e', 'k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2', keys: 'count' });
+      const [rW, inW] = field(T('t.a-walk-to-check-vertices.cbec2a', 'A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4', keys: 'labels' });
+      const [rM, inM] = field(T('t.make-a-graph-n-or-m-n.506898', 'Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4', keys: 'grid' });
       const mk = (kind) => () => { try { inT.value = grMake(kind, inM.value); inS.value = ''; inG.value = ''; inW.value = ''; p.graphPos = new Map(); run(); } catch (e) { msg.textContent = errText(e); } };
       const makeRow = el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('t.complete-k.85197a', 'Complete Kₙ', '完全グラフ Kₙ') }, mk('K')), A.tapButton({ class: 'chip', type: 'button', text: T('t.cycle-c.55338a', 'Cycle Cₙ', '閉路 Cₙ') }, mk('C')), A.tapButton({ class: 'chip', type: 'button', text: T('t.grid-m-n.11970c', 'Grid m×n', '格子 m×n') }, mk('grid')));
       const msg = msgEl();
@@ -5177,9 +5188,9 @@
     const p = toolPanel('pert', T('t.pert-the-critical-path-on.54513c', 'PERT: the critical path on working days', 'PERT：稼働日でクリティカルパス'), (p) => {
       const sv = kept('pert') || {};
       const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-      const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one per line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
-      const [rD, inD] = field(T('t.start-date.ff99f5', 'Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD' });
-      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, …' });
+      const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one per line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6, keys: 'named' });
+      const [rD, inD] = field(T('t.start-date.ff99f5', 'Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD', keys: 'date' });
+      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, …', keys: 'date' });
       let days = new Set(sv.days || [1, 2, 3, 4, 5]);
       const dayNames = [T('t.sun.48c98c', 'Sun', '日'), T('t.mon.24b2a0', 'Mon', '月'), T('t.tue.529541', 'Tue', '火'), T('t.wed.23408b', 'Wed', '水'), T('t.thu.3593cc', 'Thu', '木'), T('t.fri.bbd6e3', 'Fri', '金'), T('t.sat.6b782d', 'Sat', '土')];
       const dayRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.working-days-of-the-week.6cd6ad', 'Working days of the week', '稼働する曜日') }, ...[1, 2, 3, 4, 5, 6, 0].map((k) => {
@@ -5437,8 +5448,8 @@
   tools.pda = function (arg) {
     const p = toolPanel('pda', T('t.pushdown-automata-pda.816568', 'Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), (p) => {
       const sv = kept('pda') || {};
-      const [rT, inT] = field(T('t.rules-q0-a-z-q1-az-nothing.65b21a', 'Rules (q0, a, Z → q1, AZ; ε: nothing read or pushed)', '規則（q0, a, Z → q1, AZ。ε は読まない・積まない）'), sv.text !== undefined ? sv.text : PDA_EX().anbn, { multi: true, rows: 6 });
-      const [rW, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), sv.w !== undefined ? sv.w : 'aaabbb', { ph: 'aabb' });
+      const [rT, inT] = field(T('t.rules-q0-a-z-q1-az-nothing.65b21a', 'Rules (q0, a, Z → q1, AZ; ε: nothing read or pushed)', '規則（q0, a, Z → q1, AZ。ε は読まない・積まない）'), sv.text !== undefined ? sv.text : PDA_EX().anbn, { multi: true, rows: 6, keys: 'pda' });
+      const [rW, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), sv.w !== undefined ? sv.w : 'aaabbb', { ph: 'aabb', keys: 'word' });
       let byEmpty = !!sv.empty;
       const modeRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.accepted-by.3b493e', 'Accepted by', '受理の決め方') });
       const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('t.by-an-accepting-state.d42a49', 'Accepting state', '受理状態で')], [true, T('t.by-the-empty-stack.0ba644', 'Empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
@@ -5508,9 +5519,9 @@
   tools.turing = function (arg) {
     const p = toolPanel('turing', T('t.turing-machines.dfd94c', 'Turing machines', 'チューリング機械'), (p) => {
       const sv = kept('turing') || {};
-      const [rT, inT] = field(T('t.rules-q0-1-q1-0-r-the-blank.b16721', 'Rules (q0, 1 → q1, 0, R; _ the blank)', '規則（q0, 1 → q1, 0, R。_ は空白）'), sv.text !== undefined ? sv.text : TM_EX().inc, { multi: true, rows: 6 });
-      const [rW, inW] = field(T('t.tape-at-the-start.e1f6db', 'Tape at the start', '最初のテープ'), sv.w !== undefined ? sv.w : '1011', { ph: '1011' });
-      const [rL, inL] = field(T('t.steps-at-most.c476f1', 'Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000' });
+      const [rT, inT] = field(T('t.rules-q0-1-q1-0-r-the-blank.b16721', 'Rules (q0, 1 → q1, 0, R; _ the blank)', '規則（q0, 1 → q1, 0, R。_ は空白）'), sv.text !== undefined ? sv.text : TM_EX().inc, { multi: true, rows: 6, keys: 'turing' });
+      const [rW, inW] = field(T('t.tape-at-the-start.e1f6db', 'Tape at the start', '最初のテープ'), sv.w !== undefined ? sv.w : '1011', { ph: '1011', keys: 'word' });
+      const [rL, inL] = field(T('t.steps-at-most.c476f1', 'Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000', keys: 'count' });
       const msg = msgEl(), out = outBox();
       const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q.2644d9', 'Lines “start: q0”, “accept: q”, “reject: q” and “blank: _”. A move: L, R or S (stay). The machine stops in an accepting or rejecting state, or when no rule fits. The head starts on the first symbol. Up to {0} steps ({1} kept for stepping back), a tape of {2} cells.', '「start: q0」「accept: q」「reject: q」「blank: _」の行も書けます。動きは L・R・S（とどまる）。受理・拒否の状態に入るか、合う規則がないと止まります。ヘッドは最初の記号から。{0} 手まで（戻れるのは {1} 手まで）、テープは {2} マスまで。', TM_RUN, TM_REC, TM_TAPE) });
       const run = A.answersOf([out], () => {
@@ -5660,7 +5671,7 @@
             ppm = Number(slider.value) / cur[2]; sv.ref = cur[0]; sv.refName = cur[1]; sv.at = Date.now(); save(); state.size = null; showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('t.set.448ab7', 'Set', '合わせました'), 1500);
           });
           // or a line measured with a real ruler
-          const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
+          const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50', keys: 'dec' });
           const line = svg('svg', { class: 'it-ruler-svg', 'aria-hidden': 'true', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
           const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
             const len = NUMS.readField(inReal.value, numFormat()), mm = len.kind === 'num' ? Number(len.dec) : 0; // num-ok: draw
@@ -5995,7 +6006,9 @@
     const lightUp = (k) => { for (const x of out.querySelectorAll('.lk-on')) x.classList.remove('lk-on'); lk = k; if (k) for (const x of lkAll(k)) x.classList.add('lk-on'); };
     out.addEventListener('click', (e) => { if (e.target.closest('button, a, input, .it-abar')) return; const t = e.target.closest('[data-lk]'); if (t && out.contains(t)) lightUp(lk === t.dataset.lk ? '' : t.dataset.lk); });
     out.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target; if (t && t.dataset && t.dataset.lk && t.getAttribute('role') !== 'slider') { e.preventDefault(); lightUp(lk === t.dataset.lk ? '' : t.dataset.lk); } });
-    const get = () => { const v = {}; for (const k of Object.keys(ins)) v[k] = ins[k].get(); return v; };
+    // (a number in a base that another box of the form says: the keys of its figures)
+    const baseOf = () => { for (const f of m.fields) if (f[3] && f[3].baseIn && ins[f[0]]) ins[f[0]].inp.dataset.bkBase = ins[f[3].baseIn].get(); };
+    const get = () => { const v = {}; for (const k of Object.keys(ins)) v[k] = ins[k].get(); baseOf(); return v; };
     const set = (v) => { for (const k of Object.keys(v || {})) if (ins[k]) ins[k].set(v[k]); };
     let seq = 0;
     const gen = { next: () => ++seq };
