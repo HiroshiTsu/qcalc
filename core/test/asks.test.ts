@@ -150,7 +150,7 @@ test('AS-D the value of a definition, as = answers it: with x defined too (NG-56
   for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', 'd = 5 km to m': '5 km to m', 'v = 2x where x = 3': '2x where x = 3', '(d = 5 km) to m': '', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
 });
 test('AS-B a function that is defined answers its body as typed (NG-584)', () => {
-  assert.deepEqual([['f(t) := t^2 × 110%', '"\\x^2*(110*(10^2)^-1)"'], ['"a\\x"', '"a\\x"'], ['f(2)', '4'], ['x := 3', '3']].map(([t, a]) => bodyShown(t, a)), ['t^2 × 110%', '', '', '']);
+  assert.deepEqual([['f(t) := t^2 × 110%', '"\\x^2*(110*(10^2)^-1)"'], ['"a\\x"', '"a\\x"'], ['f(2)', '4'], ['x := 3', '3'], ['f(x) := 5', "'5'"], ['f(x) := 1/3', '"−0001-03-01"'], ['d := 2030-01-01', '"2030-01-01"']].map(([t, a]) => bodyShown(t, a)), ['t^2 × 110%', '', '', '', '5', '1/3', '']); // (FD-E4: 1/3 as a date)
 });
 test('AS-I "in" read as "to" is said with both texts, the "in" that was meant (D-181); not with "to", nor of the inch', () => {
   const said = (t: string): string => readings(t).filter((r) => r.kind === 'in-to').map((r) => r.part + ' | ' + r.name).join('; ');

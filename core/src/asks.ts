@@ -104,9 +104,9 @@ export function definedAs(t: string): string {
   const h = defines(t), all = h && h.args === null && h.body.trim() ? parse(t) : null, n = all && (all.k === 'to' || all.k === 'where') ? all.x : all; // (d = 5 km to m, v = 2x where x = 3: NG-167)
   return h && n && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(h.body, h.name)) || n.k === 'define') ? h.body.trim() : '';
 }
-/** What a function that is defined answers: its body as it was typed; '': no such line. The engine answers "\\x^2" to f(t) := t², its own text with its names (NG-584). */
+/** What a function that is defined answers: its body as it was typed; '': no such line. The engine answers "\\x^2" to f(t) := t², its own text with its names (NG-584), '5' to f(x) := 5 and a date, "−0001-03-01", to f(x) := 1/3 (FD-E4). */
 export function bodyShown(t: string, answer: unknown): string {
-  const h = /^".*\\[xyz]/.test(String(answer)) ? defines(t) : null;
+  const h = /^["']/.test(String(answer)) ? defines(t) : null;
   return h && h.args !== null ? h.body.trim() : '';
 }
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
