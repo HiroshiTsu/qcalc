@@ -251,3 +251,31 @@ test('TD09 ¬ and not, and ° alone, as MathLive may write them (S5: until then 
   const { alike, read } = require('../lib/alike.cjs')(W);
   for (const [tex, want] of [['\\neg\\left(1>2\\right)', '¬(1>2)'], ['\\lnot 5', '¬5'], ['\\neg x\\land y', '¬x and y'], ['\\text{¬}\\,2x+1', '¬2x+1'], ['\\mathrm{not}\\,1>2', 'not 1>2'], ['\\mathrm{not}\\,x', 'not x'], ['2\\circ x', '2° x'], ['30\\circ+1', '30°+1']]) alike(read(tex), want, tex);
 });
+// (2.6.0, NG-1401) √(3^(2)|) was no place of ◀ ▶: from the exponent the caret went out of the root at once, and √ 3 xʸ 2 ▶ + 4 xʸ 2 was √3² + 4² = 19. The rule, for every
+// structure in every other: where a sign typed means something else than at the places beside it, the arrows stop. (Not inside a name, nor at a box still empty.)
+test('TD10 no place is stepped over where a character typed would mean something else', () => {
+  const parts = ['3', 'x', '(3)^(2)', '3^(2)', '√(3)', '√(□)', 'cbrt(8)', 'abs(−5)', 'exp(2)', '(1)/(2)', '1/2', '(□)/(2)', '2^(□)', 'x²', 'sin(3)', 'log(8, 2)', 'integrate(x, 0, 1)', 'sum(x, 1, 10)', '[1, 2; 3, 4]'];
+  const into = [(a) => `√(${a})`, (a) => `cbrt(${a})`, (a) => `abs(${a})`, (a) => `exp(${a})`, (a) => `(${a})/(7)`, (a) => `(7)/(${a})`, (a) => `7^(${a})`, (a) => `(${a})^(7)`, (a) => `(${a})`, (a) => `sin(${a})`, (a) => `${a}/7`, (a) => `7/${a}`, (a) => `5+${a}`, (a) => `${a}×5`,
+    (a) => `integrate(${a}, 0, 1)`, (a) => `integrate(x, 0, ${a})`, (a) => `sum(${a}, 1, 5)`, (a) => `diff(${a})`, (a) => `log(8, ${a})`, (a) => `[${a}, 1; 2, 3]`];
+  const texts = new Set(parts);
+  for (const a of parts) for (const f of into) { texts.add(f(a)); for (const g of into) texts.add(g(f(a))); }
+  const means = (t) => { const r = parse(t.replaceAll('□', '77')); return r && r.ok !== false ? JSON.stringify(r, (k, v) => (['i', 'j', 'at', 'from', 'to', 'pos'].includes(k) ? undefined : v)) : null; };
+  // (between the signs of one structure there is no place: after √ and ^, and beside the bar between brackets that are a whole part of the fraction or the whole base)
+  const group = (s, p) => { let d = 0, k = p; do { d += s[k] === ')' ? 1 : s[k] === '(' ? -1 : 0; k--; } while (d && k >= 0); return !/[√^\p{L}\d]/u.test(s[k] || ''); }; // (the brackets that close at p are not those of a power, a root or a name)
+  const signs = (s, p) => /[√^]/.test(s[p - 1] || '') || (s[p - 1] === '/' && s[p] === '(') || (s[p - 1] === ')' && /[/^]/.test(s[p] || '') && group(s, p - 1)) || (s[p] === '^' && s[p - 1] !== ')');
+  const wrong = []; let places = 0;
+  for (const s of texts) {
+    const stops = QMath.stops(s); if (!stops) continue;
+    const put = (a, b) => s.slice(0, a) + '+9+' + s.slice(b === undefined ? a : b), at = new Set(stops.filter(([a, b]) => a === b).map(([a]) => means(put(a))));
+    for (let p = 0; p <= s.length; p++) {
+      if (s[p] === '□' || s[p - 1] === '□' || (/[a-z]/i.test(s[p - 1] || '') && /[a-z(]/i.test(s[p] || '')) || signs(s, p) || stops.some(([a, b]) => a === p && b === p)) { places++; continue; }
+      const m = means(put(p)); places++;
+      if (m && !at.has(m)) wrong.push(s.slice(0, p) + '|' + s.slice(p));
+    }
+  }
+  assert.equal(wrong.length, 0, wrong.length + ' of ' + places + ': ' + wrong.slice(0, 40).join('   '));
+  // the owner's way: √ 3 xʸ 2 ▶ + 4 xʸ 2
+  const next = (t, p) => QMath.stops(t).find(([a]) => a > p)[0];
+  assert.equal(next('√(3^(2))', 6), 7);
+  assert.ok(places > 2000, places);
+});

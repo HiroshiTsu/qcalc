@@ -5,7 +5,7 @@
 //        accepts (the whole string and "found in"), 260 expressions on the strings of a b space , K up to length 4
 //   RX03 each writing of the review in the tool: the lines ✓/✗ and the note of the automata ((^|,)a, a$|c, \b, \B drawn with their ε;
 //        (?= (?<= (?<! "Not drawn"; \1 \k<q> (?P=y) "No finite automaton"; \p{L} (?i) (?i: ) [[:alpha:]] \Q…\E \x{61} \R {,2} a++ (?>…));
-//        (a+)+b with a look-ahead stopped after 2 seconds and said; \p{Foo}, \p{InGreek}, \2(a), \K said
+//        (a+)+b with a look-ahead stopped after 2 seconds and said; \p{Foo}, \p{InGreek}, \2(a), (*UTF8) said (\K is read since 2.6.0, D-265)
 //   RX04 the code: grep -P for look-behind, (?=( ))\N for (?> ) in JavaScript, (?i) back reference as /…/ui
 //   RX05 German, 360 px, dark, large text: the notes in German, nothing wider than the screen
 const ARGS = require('../lib/testrun.cjs');
@@ -111,9 +111,9 @@ const C = counter(), check = C.check;
   }
   const slow = await tryIt('(?:(a+)+)b(?!c)', 'a'.repeat(36) + '!', false);
   const said = [];
-  for (const a of ['\\p{Foo}', '\\p{InGreek}', '\\2(a)', 'x\\Ky']) said.push((await tryIt(a, 'a', false)).msg);
-  check('RX03', 'each writing of the review: lines and the note of the automata (20); (a+)+b stopped after 2 s and said; \\p{Foo} \\p{InGreek} \\2(a) \\K said',
-    r3.every((x) => x[1] === 'ok') && slow.stop && /^Stopped after 2 seconds/.test(slow.msg) && /No such class of Unicode: \\p\{Foo\}/.test(said[0]) && /blocks of Unicode/.test(said[1]) && /there is no group 2 \(the groups: 1\)/.test(said[2]) && /\\K is not supported/.test(said[3]),
+  for (const a of ['\\p{Foo}', '\\p{InGreek}', '\\2(a)', '(*UTF8)x']) said.push((await tryIt(a, 'a', false)).msg);
+  check('RX03', 'each writing of the review: lines and the note of the automata (20); (a+)+b stopped after 2 s and said; \\p{Foo} \\p{InGreek} \\2(a) (*UTF8) said',
+    r3.every((x) => x[1] === 'ok') && slow.stop && /^Stopped after 2 seconds/.test(slow.msg) && /No such class of Unicode: \\p\{Foo\}/.test(said[0]) && /blocks of Unicode/.test(said[1]) && /there is no group 2 \(the groups: 1\)/.test(said[2]) && /\(\*UTF8\) is not supported/.test(said[3]),
     { bad: r3.filter((x) => x[1] !== 'ok'), slow, said });
   // RX04
   const code = await page.evaluate(() => {

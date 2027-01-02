@@ -344,7 +344,18 @@
   function vibrate() { if (S.haptics && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { } } }
 
   let toastTimer;
+  // ((2.6.0) where a message is: over the bar of the screen in front (half of a phone on its side: the keys are beside it), from the button at its left on; one that would be more than two lines
+  // takes the whole width of the bar, in smaller letters, so that it ends over the first line under it at most)
+  function placeToast() {
+    const t = $('#toast'), open = document.querySelectorAll('.panel.open > .panel-bar'), b = (open[open.length - 1] || $('.bar')).getBoundingClientRect();
+    if (!b.width) return;
+    t.style.right = Math.max(8, innerWidth - b.right + 8) + 'px';
+    t.classList.remove('long'); t.style.left = b.left + 56 + 'px';
+    if (t.offsetHeight > b.height + 12) { t.classList.add('long'); t.style.left = b.left + 8 + 'px'; }
+  }
+  addEventListener('resize', () => { if ($('#toast').classList.contains('show')) placeToast(); });
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
+  let toastAt = 0;
   let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
@@ -352,10 +363,14 @@
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
-    t.classList.add('show');
+    placeToast();
+    t.classList.add('show'); toastAt = clock.now();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
   }
+  // ((2.6.0) another screen (layers, 0150): a message of the screen before goes with it. Not one said by the same tap ("Kept in the history", and the tool closed), nor one with a button: its
+  // Undo is wanted on the next screen too
+  toast.leave = () => { const t = $('#toast'); if (t.classList.contains('show') && !t.classList.contains('with-action') && clock.now() - toastAt > 400) hideToast(); };
   // ((2.2.1, R14) a change said with its "Undo": the one form of it (core/src/undo.ts). c: { before, put, now }: put back once, in its time, only when what
   // the change was about is as the change left it (now; without it, put keeps by itself what was done meanwhile). undone: said when it is back;
   // changed: said when it was changed since. The offer is given back, for a second message with the same Undo

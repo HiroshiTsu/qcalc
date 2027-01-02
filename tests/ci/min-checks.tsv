@@ -168,6 +168,7 @@ tests/refactor/async-lanes.cjs	5
 tests/refactor/backup-symbols.cjs .	5
 tests/refactor/bars-221.cjs	4
 tests/refactor/before-note.cjs .	2
+tests/refactor/box-kinds.cjs	4
 tests/refactor/brackets-221.cjs	3
 tests/refactor/build-app-guard.mjs .	7
 tests/refactor/build-core-guard.mjs .	12
@@ -191,7 +192,6 @@ tests/refactor/engine-names.cjs .	54
 tests/refactor/engine-tools.cjs .	32
 tests/refactor/engineform-long.cjs .	18000
 tests/refactor/expr-keys-230.cjs	2
-tests/refactor/box-kinds.cjs	4
 tests/refactor/fold-why-260.cjs	4
 tests/refactor/failed-not-kept-221.cjs	7
 tests/refactor/form-preview-221.cjs	5
@@ -301,6 +301,7 @@ tests/retention/review-rules.cjs .	15
 tests/review6/check6-strict.cjs .	2
 tests/stats/quantile-check.cjs	4
 tests/ui/test-about220.js	10
+tests/ui/test-acstop260.js	12
 tests/ui/test-algo200.js	10
 tests/ui/test-algo232.js	7
 tests/ui/test-all3-232.js	8
@@ -333,6 +334,7 @@ tests/ui/test-basedigits-n44.js	13
 tests/ui/test-bigicons231.js	3
 tests/ui/test-bits200.js	4
 tests/ui/test-boot200.js	7
+tests/ui/test-boxkeys260.js	10
 tests/ui/test-boxtap230.js	5
 tests/ui/test-cad200.js	6
 tests/ui/test-cad3d200.js	6
@@ -488,6 +490,8 @@ tests/ui/test-intervalanswer210.js	13
 tests/ui/test-intfields210.js	7
 tests/ui/test-intwords221.js	5
 tests/ui/test-itexact232.js	5
+tests/ui/test-itfields260.js	2
+tests/ui/test-itfields260.js --part 1/2	5
 tests/ui/test-itfix200.js	7
 tests/ui/test-itlast200.js	10
 tests/ui/test-itmath200.js	6
@@ -505,9 +509,6 @@ tests/ui/test-keptunit231.js	4
 tests/ui/test-keptvalues230.js	9
 tests/ui/test-keyhints250.js	7
 tests/ui/test-keys251.js	8
-tests/ui/test-boxkeys260.js	10
-tests/ui/test-itfields260.js	2
-tests/ui/test-itfields260.js --part 1/2	5
 tests/ui/test-keyshide250.js	2
 tests/ui/test-keyshide250.js --part 1/4	10
 tests/ui/test-known230.js	9
@@ -522,6 +523,8 @@ tests/ui/test-lastmem232.js	11
 tests/ui/test-latex122.js en	10
 tests/ui/test-latex122.js ja	10
 tests/ui/test-latex200.js	4
+tests/ui/test-left260.js	9
+tests/ui/test-lefthist260.js	4
 tests/ui/test-leftover231.js	4
 tests/ui/test-letternotice221.js	8
 tests/ui/test-lexkinds221.js	46
@@ -658,6 +661,9 @@ tests/ui/test-savedwhat231.js	5
 tests/ui/test-scales231.js	34
 tests/ui/test-schoolnames.js	17
 tests/ui/test-screens232.js	9
+tests/ui/test-screens260.js	18
+tests/ui/test-screenshist260.js	7
+tests/ui/test-screenstools260.js	5
 tests/ui/test-selunits232.js	4
 tests/ui/test-sets200.js	9
 tests/ui/test-shadow3d230.js	7
@@ -737,6 +743,7 @@ tests/ui/test-turn230.js	2
 tests/ui/test-twomeanings232.js	6
 tests/ui/test-typedforms250.js	5
 tests/ui/test-typing221.js	1
+tests/ui/test-typing260.js	110
 tests/ui/test-ui230-doors.js	7
 tests/ui/test-ui230-modes.js	59
 tests/ui/test-ui230.js	25
@@ -774,3 +781,4 @@ tests/ui/test-widehist240.js	14
 tests/ui/test-wordsfile232.js	6
 tests/ui/test-wordslang231.js	9
 tests/ui/test-wordssaid221.js	7
+tests/ui/test-rxwords260.js	41

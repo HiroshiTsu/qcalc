@@ -747,7 +747,7 @@
     // the elements: the place of each region
     const P2 = { 1: [95, 100], 2: [225, 100], 3: [160, 100], 0: [160, 186] };
     const P3 = { 1: [92, 82], 2: [228, 82], 4: [160, 200], 3: [160, 72], 5: [122, 145], 6: [198, 145], 7: [160, 120], 0: [290, 220] };
-    const P = names.length === 3 ? P3 : P2;
+    const P = names.length === 3 ? P3 : P2, V3 = names.length === 3 ? { 1: 64, 2: 64, 4: 78, 0: 60 } : { 0: 280 }; // (V3: the room for the elements of a region)
     const byMask = new Map();
     const all = sortElems(Array.from(uni.u.set.values()));
     for (const e of all) {
@@ -759,12 +759,15 @@
     const inRes = (e) => isSet(result) && result.set.has(e.k);
     for (const [mask, list] of byMask) {
       const [x, y] = P[mask];
-      const shown = list.slice(0, 6), more = list.length - shown.length;
-      const lines = [];
-      for (let k = 0; k < shown.length; k += 3) lines.push(shown.slice(k, k + 3));
+      // ((REVIEW-2) each element in full, as many on a line as there is room for; those that do not fit are counted (+n) and are in the list below.
+      // Until then an element of more than 6 letters ended with …)
+      const roomW = V3[mask] || (names.length === 3 ? 54 : mask === 3 ? 66 : 88), lines = [[]], fsOf = (e) => (txtW(e.t, 12) > roomW ? 10 : 12); let used = 0, shown = 0;
+      const put = (e, t) => { const w = txtW(t, fsOf(e)); if (used && used + 4 + w > roomW) { lines.push([]); used = 0; } lines[lines.length - 1].push({ e, t }); used += (used ? 4 : 0) + w; };
+      for (const e of list) { const parts = wrapT(e.t, roomW, (x) => txtW(x, fsOf(e))), at = lines.length, u0 = used; parts.forEach((t) => put(e, t)); if (shown && (lines.length > 4 || shown >= 12)) { lines.length = at; used = u0; lines[at - 1] = lines[at - 1].filter((x) => x.e !== e); break; } shown++; }
+      const more = list.length - shown;
       lines.forEach((ln, li) => {
         const t = svg('text', { x, y: y - (lines.length - 1) * 7 + li * 14, 'text-anchor': mask === 0 && names.length === 3 ? 'end' : 'middle', class: 'it-v-e' });
-        ln.forEach((e, k) => { if (k) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k }, clipT(e.t, 6))); });
+        ln.forEach(({ e, t: part }, k) => { if (k) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k, 'font-size': fsOf(e) < 12 ? 10 : undefined }, part)); });
         s.append(t);
       });
       if (more > 0) s.append(svg('text', { x, y: y + lines.length * 7 + 6, 'text-anchor': 'middle', class: 'it-v-more' }, '+' + more));
@@ -1852,19 +1855,28 @@
   // (the review of 12-06 14:37) a diagram fits the width of the screen (never larger than drawn), every label inside: its view is the
   // box of all it draws (measured once it is on the page); two fingers zoom it (up to ×6) and move it, one finger moves it when zoomed,
   // and + − ⤢ do the same with taps and keys
+  // ((REVIEW-2) never drawn smaller than DIA_LEAST by itself: what is wider than the room then is moved sideways, as a table is; until then a
+  // wide one was made as small as 34 % and could not be read. Only − and ⤢ show the whole of it smaller (s._fit))
+  const DIA_LEAST = 0.85;
+  const diaSize = (s) => { const b = s._base, box = s.parentNode, cw = box && box.clientWidth ? box.clientWidth : b[2], k = Math.max(s._fit ? 0 : DIA_LEAST, Math.min(1, cw / b[2])), z = s._z || 1; return { cw, k, z, over: b[2] * k > cw + 1, zoomed: z > 1.01 }; };
+  // the middle of what is seen of it
+  const diaSeen = (s) => { const b = s._base, q = diaSize(s), c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2]; return q.over && !q.zoomed ? [b[0] + (s.parentNode.scrollLeft + q.cw / 2) / q.k, c[1]] : c.slice(); };
   function diaView(s) {
     const b = s._base;
     if (!b) return;
-    const z = s._z || 1, w = b[2] / z, h = b[3] / z, c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2];
+    const { cw, k, z, over, zoomed } = diaSize(s), box = s.parentNode, part = over && zoomed, moves = over && !zoomed;
+    const dw = part ? cw : Math.max(40, b[2] * k), w = part ? cw / (k * z) : b[2] / z, h = b[3] / z, c = s._c || [b[0] + b[2] / 2, b[1] + b[3] / 2];
     const x = Math.max(b[0], Math.min(b[0] + b[2] - w, c[0] - w / 2)), y = Math.max(b[1], Math.min(b[1] + b[3] - h, c[1] - h / 2));
-    s._c = [x + w / 2, y + h / 2];
     s.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
-    const box = s.parentNode, cw = box && box.clientWidth ? box.clientWidth : b[2];
-    const dw = Math.max(40, Math.min(b[2], cw));
-    s.style.width = dw + 'px'; s.style.height = (dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
-    s.style.touchAction = z > 1.01 ? 'none' : 'pan-y';
+    s.style.width = dw + 'px'; s.style.height = (part ? b[3] * k : dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
+    s.style.touchAction = zoomed ? 'none' : moves ? 'pan-x pan-y' : 'pan-y';
+    if (box && moves !== !!box._moves) {
+      box._moves = moves; box.style.overflowX = moves ? 'auto' : '';
+      if (moves) { box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T('t.diagram-to-be-moved-sideways.907858', 'Diagram, to be moved sideways', '図（横に動かせます）')); if (s._c) box.scrollLeft = (s._c[0] - b[0]) * k - cw / 2; } else { box.removeAttribute('tabindex'); box.removeAttribute('role'); box.removeAttribute('aria-label'); box.scrollLeft = 0; }
+    }
+    s._c = moves ? null : [x + w / 2, y + h / 2];
     const zc = box && box.querySelector(':scope > .it-zoom');
-    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(dw / b[2] * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
+    if (zc) { zc.hidden = !(b[2] > cw + 1 || zoomed || s._zoom); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(k * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
   }
   // the box of what is drawn (fb: the box worked out while drawing, used when the page cannot measure yet); redrawn while a node is
   // moved, the view only grows
@@ -1885,12 +1897,12 @@
   function diaZoomCtl(s) {
     const box = s.parentNode;
     if (!box || box.querySelector(':scope > .it-zoom')) return;
-    const zoom = (f, c) => { const b = s._base; if (!b) return; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); if (c) s._c = c; diaView(s); };
+    const zoom = (f) => { if (!s._base) return; const c = diaSeen(s), q = diaSize(s); if (f < 1 && q.over && !q.zoomed) s._fit = true; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); s._c = c; diaView(s); };
     const zc = el('div', { class: 'it-zoom it-signs', role: 'group', 'aria-label': T('t.zoom-of-the-diagram.215d9c', 'Zoom of the diagram', '図の拡大') },
       A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('t.smaller.302190', 'Smaller', '小さく') }, () => zoom(1 / 1.5)),
       el('span', { class: 'it-zoom-l' }),
       A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('t.larger.84ed58', 'Larger', '大きく') }, () => zoom(1.5)),
-      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('t.the-whole-diagram.3cbbe3', 'The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; diaView(s); }));
+      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('t.the-whole-diagram.3cbbe3', 'The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; s._fit = true; diaView(s); }));
     box.append(zc);
     // two fingers: zoom about their middle and move with it; one finger on the background moves the view when zoomed
     const pts = new Map();
@@ -1900,12 +1912,12 @@
     s.addEventListener('pointerdown', (e) => {
       if (node(e) && !pts.size) return;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2 || (pts.size === 1 && (s._z || 1) > 1.01)) { const a = Array.from(pts.values()); g0 = { z: s._z || 1, c: s._c.slice(), d: a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0, m: a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] : a[0], vw: Number(s.getAttribute('viewBox').split(' ')[2]) }; try { s.setPointerCapture(e.pointerId); } catch (x) { } }
+      if (pts.size === 2 || (pts.size === 1 && (s._z || 1) > 1.01)) { const a = Array.from(pts.values()); g0 = { z: s._z || 1, c: diaSeen(s), d: a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0, m: a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] : a[0], u: Number(s.getAttribute('viewBox').split(' ')[2]) / s.getBoundingClientRect().width }; try { s.setPointerCapture(e.pointerId); } catch (x) { } }
     });
     s.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId) || !g0) return;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
-      const a = Array.from(pts.values()), r = s.getBoundingClientRect(), k = g0.vw / r.width;
+      const a = Array.from(pts.values()), k = g0.u;
       if (a.length > 1 && g0.d) { const d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; s._z = Math.max(1, Math.min(6, g0.z * d / g0.d)); s._c = [g0.c[0] - (m[0] - g0.m[0]) * k, g0.c[1] - (m[1] - g0.m[1]) * k]; }
       else if (a.length === 1) s._c = [g0.c[0] - (a[0][0] - g0.m[0]) * k, g0.c[1] - (a[0][1] - g0.m[1]) * k];
       diaView(s); e.preventDefault();
@@ -2324,6 +2336,7 @@
   const MAXCP = 0x10FFFF;
   // a set of characters: sorted ranges [lo, hi] of code points
   function csNorm(rs) { const a = rs.map((r) => [r[0], r[1]]).sort((x, y) => x[0] - y[0]); const out = []; for (const r of a) { const l = out[out.length - 1]; if (l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else out.push(r); } return out; }
+  const csAnd = (a, b) => csNot(csNorm(csNot(a).concat(csNot(b))));
   function csNot(rs) { const out = []; let lo = 0; for (const [a, b] of csNorm(rs)) { if (a > lo) out.push([lo, a - 1]); lo = b + 1; } if (lo <= MAXCP) out.push([lo, MAXCP]); return out; }
   function csHas(rs, c) { let lo = 0, hi = rs.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (c < rs[m][0]) hi = m - 1; else if (c > rs[m][1]) lo = m + 1; else return true; } return false; }
   const csEq = (a, b) => JSON.stringify(csNorm(a)) === JSON.stringify(csNorm(b));
@@ -2428,19 +2441,53 @@
     }
     return out;
   }
+  // ((2.6.0) an expression written over lines, (?x): outside [ ] the spaces and what is after a # mean nothing (Python, PCRE, Java, Perl); the same
+  // without them. (?a) of Python (\w and \d of ASCII) and (?J) of PCRE (one name twice) too: it is so here. Nothing to take out: the text as it is)
+  function rxUnspace(src) {
+    if (!/\(\?\^?[a-zA-Z-]*[xaJ]/.test(src)) return src; // regex-ok: (?x) somewhere
+    const s = Array.from(src), stack = []; let out = '', x = false, gap = false, was = false;
+    // (\1 2 is not \12: (?:) between them)
+    const put = (t) => { if (gap && /\\\d+$/.test(out) && /^\d/.test(t)) out += '(?:)'; gap = false; out += t; };
+    for (let i = 0; i < s.length;) {
+      const c = s[i], rest = () => s.slice(i, i + 24).join('');
+      if (c === '\\') {
+        if (s[i + 1] === 'Q') { let j = i + 2; while (j < s.length && !(s[j] === '\\' && s[j + 1] === 'E')) j++; put(s.slice(i, j + 2).join('')); i = j + 2; continue; }
+        put(x && /[\s#]/.test(s[i + 1] || '') ? s[i + 1] : c + (s[i + 1] || '')); i += 2; continue;
+      }
+      if (c === '[') { let j = i + 1, d = 1; if (s[j] === '^') j++; for (; j < s.length && d; j++) { if (s[j] === '\\') j++; else if (s[j] === '[' && s[j + 1] === ':') { while (j < s.length && !(s[j] === ':' && s[j + 1] === ']')) j++; if (s[j + 1] === ']') j++; } else if (s[j] === '[') d++; else if (s[j] === ']') d--; } put(s.slice(i, j).join('')); i = j; continue; }
+      if (c === '(') {
+        const n = /^\(\?#/.test(rest()) ? s.indexOf(')', i) : -1; if (n > 0) { put(s.slice(i, n + 1).join('')); i = n + 1; continue; }
+        const m = /^\(\?(\^?)([a-zA-Z]*)(?:-([a-zA-Z]*))?([:)])/.exec(rest()); // regex-ok: the letters of (?ix-s: )
+        if (m && /[xaJ]/.test(m[2] + (m[3] || ''))) {
+          const nx = (x || m[2].includes('x')) && !(m[3] || '').includes('x'), on = m[2].replace(/[xaJ]/g, ''), off = (m[3] || '').replace(/[xaJ]/g, ''), f = m[1] + on + (off ? '-' + off : ''); was = true;
+          if (m[4] === ':') { stack.push(x); put('(?' + f + ':'); } else if (f) put('(?' + f + ')');
+          x = nx; i += m[0].length; continue;
+        }
+        if (!(m && m[4] === ')')) stack.push(x);
+        else { put(m[0]); i += m[0].length; continue; }
+      } else if (c === ')') { if (stack.length) x = stack.pop(); }
+      else if (x && c === '#') { while (i < s.length && s[i] !== '\n') i++; gap = true; continue; } else if (x && /\s/.test(c)) { gap = true; i++; continue; }
+      put(c); i++;
+    }
+    return was ? out : src;
+  }
   function rxParse(src0) {
-    let src = String(src0).replace(/^[\r\n]+|[\r\n]+$/g, ''); // (a space is a character: only the ends of lines are left out)
+    let src = rxUnspace(String(src0)).replace(/^[\r\n]+|[\r\n]+$/g, ''); // (a space is a character: only the ends of lines are left out)
     if (/\\[QE]/.test(src)) src = rxUnquote(src);
     const s = Array.from(src);
     if (!s.length) throw SetErr('t.type-a-regular-expression.612b3b', 'Type a regular expression', '正規表現を入れてください');
     if (s.length > RX_MAX) throw SetErr('t.up-to-characters.8d9770', 'Up to {0} characters', '{0} 文字までです', RX_MAX);
     const nope = (what) => SetErr('t.is-not-supported.beb563', '{0} is not supported', '{0} は使えません', what);
+    const path = [], at = [], dup = new Set(), sameName = (nm) => SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); let alts = 0; // (path: the form of each | that is being read; at: that of each named group)
     const odd = (what) => SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', what);
     // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
     // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of
     // the whole (anchS, anchE), as before; others stay in the tree (bol, eol), matched as JavaScript does, drawn as ε that holds only there.
     // (25) The flags (?i) (?s) (?m) to the end of their group, (?i: ) inside; why: what only the RegExp of the page matches (a look-ahead or
     // look-behind, a back reference, an atomic group or a possessive count)
+    // ((2.6.0, D-265) also read, in the meaning of PCRE: a form inside itself (?R) (?1) (?&name) \g<1>; a condition (?(1)…|…) (?(?=…)…|…);
+    // (?(DEFINE)…); branches with the same numbers (?|…|…); \K \X \N \G; (*SKIP) (*FAIL) (*ACCEPT) (*PRUNE) (*COMMIT). own: what only the
+    // matcher of it-rxbt.js matches)
     let i = 0, groups = 0, F = { i: false, s: false, m: false }, anyCs = false;
     const end = s.length, names = [], refs = [], why = new Set();
     const txt = (a, b) => s.slice(a, b).join('');
@@ -2482,6 +2529,8 @@
       if (s[i] === '^') { neg = true; i++; }
       if (s[i] === ']') throw SetErr('t.write-in-as.8fef6b', 'Write ] in [ ] as \\]', '[ ] の中の ] は \\] と書いてください');
       const rs = [];
+      // ((D-265) what both have, [a-z&&[^aeiou]], and what the second has not, [a-z--[aeiou]], as Java and JavaScript of 2024 (v) write them)
+      let cut = null;
       const item = () => {
         const c = s[i];
         if (c === '\\') { i++; return escape(true); }
@@ -2497,6 +2546,14 @@
       for (;;) {
         if (i >= s.length) throw SetErr('t.a-is-not-closed.d56978', 'A “[” is not closed', '「[」が閉じていません');
         if (s[i] === ']') { i++; break; }
+        if (rs.length && (s[i] === '&' && s[i + 1] === '&' || s[i] === '-' && s[i + 1] === '-') && s[i + 2] === '[' && s[i + 3] !== ':') {
+          const op = s[i] + s[i + 1], at = i, a = fold(csNorm(rs)), k = (i += 2), b = cls();
+          cut = { at: cut ? cut.at : at, op: cut ? null : op, p0: k, p1: i };
+          rs.length = 0; rs.push(...csAnd(a, op === '&&' ? b.s : csNot(b.s)));
+          if (s[i] !== ']' && !(/^(?:&&|--)$/.test(txt(i, i + 2)) && s[i + 2] === '[')) throw odd(txt(i, i + 1) || '['); // regex-ok: what goes on after a [ ] in a [ ]
+          if (!rs.length) break;
+          continue;
+        }
         const lo = item();
         if (lo.set) { rs.push(...lo.set); continue; }
         if (s[i] === '-' && s[i + 1] !== ']' && i + 1 < s.length) {
@@ -2512,9 +2569,30 @@
       leaf();
       const set = fold(csNorm(rs)), fin = neg ? csNot(set) : set;
       if (!fin.length) throw SetErr('t.this-matches-no-character.868d5e', 'This [ ] matches no character', 'この [ ] に合う文字はありません');
-      return { t: 'set', s: fin, p0: st, p1: i, kind: 'class', neg, ci: F.i || undefined };
+      return { t: 'set', s: fin, p0: st, p1: i, kind: 'class', neg, ci: F.i || undefined, cut: cut || undefined };
     }
     const anchor = (t, st, abs) => ({ t, p0: st, p1: i, m: (!abs && F.m) || undefined });
+    // ((D-265) a part that only the matcher of it-rxbt.js matches)
+    let own = false;
+    const mine = (n) => { own = true; why.add('own'); leaf(); return n; };
+    // the form of a group again, here ((?1); g 0: the whole)
+    const call = (st, n, sg, name) => { if (sg) { n = sg === '-' ? groups + 1 - n : groups + n; if (n < 1) throw odd(txt(st, i)); } const b = mine({ t: 'call', n, name: name || undefined, p0: st, p1: i }); refs.push(b); return b; };
+    // (?(…)yes|no): a group that matched, the inside of a call, what comes next; (?(DEFINE)…): forms only to be called
+    const condition = (st) => {
+      i++;
+      const q = i; let c = null, def = false, m;
+      if ((m = /^\((?:(DEFINE)|(R)(?:(\d{1,3})|&([A-Za-z_]\w*))?|([+-]?)(\d{1,3})|<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)'|([A-Za-z_]\w*))\)/.exec(txt(i, i + 70)))) { // regex-ok: what a condition asks
+        i += m[0].length;
+        if (m[1]) def = true; else if (m[2]) { c = { rec: true, n: m[3] === undefined ? undefined : +m[3], name: m[4] }; if (m[3] !== undefined || m[4]) refs.push(Object.assign(c, { p0: q, p1: i })); } else { c = { n: m[6] === undefined ? undefined : m[5] === '-' ? groups + 1 - m[6] : m[5] === '+' ? groups + +m[6] : +m[6], name: m[7] || m[8] || m[9], p0: q, p1: i }; refs.push(c); } // num-ok: index
+      } else { const l = peek() === '(' ? atom() : null; if (!l || l.t !== 'look') throw odd(txt(st, Math.min(end, i + 1))); c = { look: l }; }
+      const keep = F, a = cat(); let b = null;
+      if (peek() === '|') { i++; if (def) throw odd('|'); b = cat(); }
+      F = keep;
+      if (peek() === '|') throw SetErr('t.a-condition-has-two-forms-at.e639bd', 'A condition has two forms at most: {0}', '条件の後ろに書ける形は 2 つまでです：{0}', txt(st, i));
+      if (peek() !== ')') throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません');
+      i++;
+      return mine(def ? { t: 'define', a, p0: st, p1: i } : { t: 'cond', c, a, b: b || undefined, p0: st, p1: i });
+    };
     const bref = (st, n, name) => { leaf(); why.add('bref'); const b = { t: 'bref', n, name: name || undefined, ci: F.i || undefined, p0: st, p1: i }; refs.push(b); return b; };
     // the inside of a group (its flags end with it) and its )
     const inner = () => { const keep = F; const a = alt(); F = keep; if (peek() !== ')') throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); i++; return a; };
@@ -2524,6 +2602,13 @@
       if (c === '(') {
         i++;
         let cap = true, nm = null, m;
+        if (peek() === '*') {
+          m = /^\*(ACCEPT|FAIL|F|SKIP|PRUNE|COMMIT)\)/.exec(txt(i, i + 12)); // regex-ok: a verb of PCRE
+          if (!m) throw nope('(' + /^\*[^)]{0,20}\)?/.exec(txt(i, i + 22))[0]); // regex-ok: a verb of PCRE
+          i += m[0].length;
+          if (m[1] === 'F' || m[1] === 'FAIL') return { t: 'empty', v: 'FAIL', p0: st, p1: i };
+          return mine({ t: 'verb', v: m[1], p0: st, p1: i });
+        }
         if (peek() === '?') {
           const r = txt(i, i + 4);
           if (r.startsWith('?#')) { const k = s.indexOf(')', i); if (k < 0) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); i = k + 1; return null; }
@@ -2546,11 +2631,24 @@
             i++;
             return { t: 'grp', a, cap: 0, p0: st, p1: i, flags: true };
           }
-          else if (r.startsWith('?(')) throw nope(T('t.a-condition.d81f08', 'A condition (?(…)…)', '条件つきのかっこ（(?(…)…)）'));
+          else if ((m = /^\?(?:(R)|([+-]?)(\d{1,3})|(?:&|P>)([A-Za-z_]\w*))\)/.exec(txt(i, i + 70)))) { i += m[0].length; return call(st, m[1] ? 0 : +m[3], m[2] || '', m[4]); } // num-ok: index // regex-ok: a call of a group
+          else if (r.startsWith('?|')) {
+            // (each branch numbered from the same number)
+            i += 2;
+            const g0 = groups, keep = F; let top = groups, a = null, b0 = i;
+            for (;;) { groups = g0; const b = cat(); top = Math.max(top, groups); a = a ? { t: 'or', a, b, p0: b0, p1: i } : b; if (peek() !== '|') break; i++; }
+            F = keep; groups = top;
+            if (peek() !== ')') throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません');
+            i++;
+            return mine({ t: 'grp', a, cap: 0, reset: true, p0: st, p1: i });
+          }
+          else if (r.startsWith('?(')) return condition(st);
           else throw nope(T('t.a-special-group.521e41', 'A special group (?…)', '特別なかっこ（(?…)）'));
         }
         const g = cap ? ++groups : 0;
-        if (nm) { if (names.indexOf(nm) >= 0) throw SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); names[g] = nm; }
+        if (nm) {
+          // (the same name again: only in another form of the same |, as JavaScript of 2025 and the (?J) of PCRE have it)
+          names.forEach((x, k) => { if (x === nm && k !== g) { if (!at[k].some(([o, j]) => path.some(([p, q]) => p === o && q !== j))) throw sameName(nm); dup.add(nm); } }); at[g] = path.slice(); names[g] = nm; }
         const a = inner();
         return { t: 'grp', a, cap: g, name: nm || undefined, p0: st, p1: i };
       }
@@ -2571,6 +2669,9 @@
         if (d === 'R') { i++; const crlf = { t: 'cat', a: { t: 'set', s: [[13, 13]], ch: '\r', p0: st, p1: st }, b: { t: 'set', s: [[10, 10]], ch: '\n', p0: st, p1: st }, p0: st, p1: st }; return { t: 'grp', cap: 0, a: { t: 'or', a: crlf, b: { t: 'set', s: NEWLINES, p0: st, p1: st }, p0: st, p1: st }, p0: st, p1: i, kind: '\\R' }; }
         if (d && /[1-9]/.test(d)) { const m = /^\d+/.exec(txt(i, i + 6))[0]; i += m.length; return bref(st, +m, null); }
         if (d === 'k') { const m = /^k(?:<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)'|\{([A-Za-z_]\w*)\})/.exec(txt(i, i + 70)); if (!m) throw odd('\\k'); i += m[0].length; return bref(st, null, m[1] || m[2] || m[3]); }
+        if (d === 'g' && /^g[<']/.test(txt(i, i + 2))) { const m = /^g(?:<(?:([+-]?)(\d{1,3})|([A-Za-z_]\w*))>|'(?:([+-]?)(\d{1,3})|([A-Za-z_]\w*))')/.exec(txt(i, i + 70)); if (!m) throw odd('\\g'); i += m[0].length; return call(st, +(m[2] || m[5] || 0), m[1] || m[4] || '', m[3] || m[6]); } // num-ok: index // regex-ok: a call of a group
+        if (d === 'K' || d === 'X' || d === 'G') { i++; return mine({ t: { K: 'keep', X: 'gc', G: 'gpos' }[d], p0: st, p1: i }); }
+        if (d === 'N' && s[i + 1] !== '{') { i++; leaf(); return { t: 'set', s: csNot([[10, 10]]), p0: st, p1: i, kind: '\\N' }; }
         if (d === 'g') {
           const m = /^g(?:\{(-?\d+)\}|(-?\d+)|\{([A-Za-z_]\w*)\})/.exec(txt(i, i + 70));
           if (!m) throw nope('\\g');
@@ -2581,7 +2682,7 @@
           if (n < 1) throw SetErr('t.there-is-no-group-before-it.4473eb', '{0}: there is no group before it', '{0}：その前にかっこがありません', '\\' + m[0]);
           return bref(st, n, null);
         }
-        if (d && /[KGXNC]/.test(d)) throw nope('\\' + d);
+        if (d && /[NC]/.test(d)) throw nope('\\' + d);
         const e = escape(false);
         if (e.set) { leaf(); return { t: 'set', s: fold(e.set), p0: st, p1: i, kind: e.kind, prop: e.prop && !F.i ? e.prop : undefined, ci: F.i || undefined }; }
         return lit(e.cp, st, e.ch);
@@ -2606,7 +2707,7 @@
           q = [lo, hi, m[0].length];
         }
         if (!q) break;
-        if (a.t === 'bol' || a.t === 'eol' || a.t === 'wb' || a.t === 'nwb' || a.t === 'look') throw odd(c);
+        if (a.t === 'bol' || a.t === 'eol' || a.t === 'wb' || a.t === 'nwb' || a.t === 'look' || /^(?:keep|gpos|verb|define)$/.test(a.t)) throw odd(c); // regex-ok: the kinds of parts
         i += q[2];
         let lazy = false, poss = false;
         if (peek() === '?') { lazy = true; i++; } else if (peek() === '+') { poss = true; i++; }
@@ -2616,13 +2717,13 @@
       return a;
     }
     function cat() { const st = i; let a = null; while (i < end && peek() !== '|' && peek() !== ')') { const b = post(); if (b) a = a ? { t: 'cat', a, b, p0: st, p1: i } : b; } return a || { t: 'eps', p0: st, p1: i }; }
-    function alt() { const st = i; let a = cat(); while (peek() === '|') { i++; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } return a; }
+    function alt() { const st = i, me = [++alts, 0]; path.push(me); let a = cat(); while (peek() === '|') { i++; path[path.length - 1] = [me[0], path[path.length - 1][1] + 1]; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } path.pop(); return a; }
     let tree = alt();
     if (i < end) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
     // the back references: to a group there is (by its number or its name)
     for (const b of refs) {
-      if (b.name !== undefined) { b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('t.no-group-is-named.dcec1d', 'No group is named {0}', '名前 {0} のかっこはありません', b.name); }
-      else { b.g = b.n; if (b.n > groups) throw SetErr('t.there-is-no-group-the-groups.7c7dd4', '{0}: there is no group {1} (the groups: {2})', '{0}：{1} 番目のかっこはありません（かっこは {2} 個）', txt(b.p0, b.p1), b.n, groups); }
+      if (b.name !== undefined) { if (dup.has(b.name)) throw sameName(b.name); b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('t.no-group-is-named.dcec1d', 'No group is named {0}', '名前 {0} のかっこはありません', b.name); }
+      else { b.g = b.n; if (b.n > groups || b.n === 0 && !b.rec && b.t !== 'call') throw SetErr('t.there-is-no-group-the-groups.7c7dd4', '{0}: there is no group {1} (the groups: {2})', '{0}：{1} 番目のかっこはありません（かっこは {2} 個）', txt(b.p0, b.p1), b.n, groups); }
     }
     const flatT = (n, op, out) => { if (n.t === op) { flatT(n.a, op, out); flatT(n.b, op, out); } else out.push(n); return out; };
     const brs = flatT(tree, 'or', []).map((b) => flatT(b, 'cat', []));
@@ -2634,12 +2735,12 @@
     }
     const hasAnch = (n) => !!n && (n.t === 'bol' || n.t === 'eol' || hasAnch(n.a) || hasAnch(n.b));
     tree.mixedAnch = hasAnch(tree);
-    tree.anchS = anchS; tree.anchE = anchE; tree.groups = groups; tree.names = names; tree.src = s.join(''); tree.chars = s;
-    tree.why = Array.from(why); tree.js = why.size > 0; tree.allCi = !anyCs;
+    tree.anchS = anchS; tree.anchE = anchE; tree.groups = groups; tree.names = names; if (dup.size) tree.dup = true; tree.src = s.join(''); tree.chars = s;
+    tree.why = Array.from(why); tree.js = why.size > 0; tree.own = own; tree.allCi = !anyCs;
     return tree;
   }
   // the sets of a tree, in the order written (and as written: the names of the classes)
-  function rxSetNodes(n, out) { out = out || []; if (!n) return out; if (n.t === 'set') out.push(n); else { rxSetNodes(n.a, out); rxSetNodes(n.b, out); } return out; }
+  function rxSetNodes(n, out) { out = out || []; if (!n) return out; if (n.t === 'set') out.push(n); else { if (n.c && n.c.look) rxSetNodes(n.c.look, out); rxSetNodes(n.a, out); rxSetNodes(n.b, out); } return out; }
   const rxSets = (n) => rxSetNodes(n).map((x) => x.s);
   const rxSrcs = (tree) => rxSetNodes(tree).map((x) => { if (!tree.chars || (x.ci && x.s.length > 1) || x.p1 <= x.p0) return null; const t = tree.chars.slice(x.p0, x.p1).join(''); return /^(\\[dDwWsS]|\.|\[[^\]]*\]|[^\\]|\\.)$/.test(t) ? t : null; });
   // a character written in an expression (outside or inside [ ])
@@ -2753,10 +2854,13 @@
     rxWS(n.a, o); rxWS(n.b, o);
     return o.ws;
   }
+  const OWN = /^(?:call|cond|define|keep|gc|gpos|verb)$/; // regex-ok: the kinds of parts
   // why a tree is not drawn (null: it is): a back reference (not regular), look-around or an atomic group (not made), ^ $ of (?m)
   function rxNoAuto(tree) {
     const has = (n, f) => !!n && (f(n) || has(n.a, f) || has(n.b, f));
     const src = (f) => { const out = []; const go = (n) => { if (!n) return; if (f(n) && tree.chars) out.push(tree.chars.slice(n.p0, n.p1).join('')); go(n.a); go(n.b); }; go(tree); return Array.from(new Set(out)).slice(0, 3).join(' '); };
+    if (has(tree, (n) => n.t === 'call')) return { kind: 'call', text: TF('t.no-finite-automaton-can-be.74590d', 'No finite automaton can be made: {0} uses a form inside itself, and a language such as “as many ) as (” is not regular. The matches above are right.', '有限オートマトンは作れません：{0} は、同じ形を自分の中でもう一度使います。「( と ) が同じ数」のような言語は正規言語ではありません。上の照合の答えは正しく出しています。', src((n) => n.t === 'call')) };
+    if (tree.own) return { kind: 'own', text: TF('t.not-drawn-is-not-made-into.7b99a4', 'Not drawn: {0} is not made into an automaton here. The matches above are right.', '図にはしていません：{0} はオートマトンにしていません。上の照合の答えは正しく出しています。', src((n) => OWN.test(n.t) || n.reset)) };
     if (has(tree, (n) => n.t === 'bref')) return { kind: 'bref', text: TF('t.no-finite-automaton-can-be.e28135', 'No finite automaton can be made: a back reference ({0}) asks for the same string as one read before, and a language such as “a string written twice” is not regular. The matches above are those of JavaScript.', '有限オートマトンは作れません：後方参照（{0}）は、前に読んだのと同じ文字列をもう一度求めます。「同じ文字列を 2 回」のような言語は正規言語ではないからです。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'bref')) };
     if (has(tree, (n) => n.t === 'look')) return { kind: 'look', text: TF('t.not-drawn-look-ahead-and.3c8a71', 'Not drawn: look-ahead and look-behind ({0}) are not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：先読み・後読み（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'look')) };
     if (has(tree, (n) => n.t === 'atom')) return { kind: 'atom', text: TF('t.not-drawn-an-atomic-group-or.be551e', 'Not drawn: an atomic group or a possessive count ({0}) is not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：アトミックグループ・強欲な量指定子（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'atom')) };
@@ -3094,7 +3198,7 @@
       out += str(last, m.s);
       out += repl.replace(/\$(\$|&|`|'|\d{1,2}|<[^>]*>)/g, (all, k) => {
         if (k === '$') return '$'; if (k === '&') return str(m.s, m.e); if (k === '`') return str(0, m.s); if (k === "'") return str(m.e, cps.length);
-        if (k[0] === '<') { const g = (names || []).indexOf(k.slice(1, -1)); return g > 0 ? str(m.caps[2 * g], m.caps[2 * g + 1]) : all; }
+        if (k[0] === '<') { const nm = k.slice(1, -1), l = (names || []).map((x, j) => (x === nm ? j : 0)).filter(Boolean), g = l.find((j) => m.caps[2 * j] >= 0) || l[0]; return g > 0 ? str(m.caps[2 * g], m.caps[2 * g + 1]) : all; } // (of two with the name, the one that took part)
         let g = Number(k);
         if (g > M.G && k.length === 2 && Number(k[0]) <= M.G) return str(m.caps[2 * Number(k[0])], m.caps[2 * Number(k[0]) + 1]) + k[1];
         return g >= 1 && g <= M.G ? str(m.caps[2 * g], m.caps[2 * g + 1]) : all;
@@ -3136,10 +3240,32 @@
       w.postMessage({ id, jobs });
     });
   }
+  // ((2.6.0, D-265) what only the matcher of it-rxbt.js matches: a line after another, the page free in between; each with a limit of steps)
+  let ownJob = null; // (the newest one: another asked for since stops it)
+  async function rxOwnJobs(tree, jobs) {
+    const me = {}, slow = () => Object.assign(SetErr('t.stopped-this-expression.625ec4', 'Stopped: this expression takes too long on these strings.', '時間がかかるので止めました。この式は、この文字列では手間がかかりすぎます。'), { timeout: true }), now = () => performance.now();
+    ownJob = me;
+    if (!window.QIT._.rxbt) await loadExt('it-rxbt.js');
+    const BT = window.QIT._.rxbt, parts = rxParts(tree), G = tree.groups || 0;
+    // (the parts, each a group after those written: where each part is in a match)
+    const wrapped = parts.map((pt, j) => ({ t: 'grp', cap: G + 1 + j, a: pt.slice(0).reduce((a, b) => ({ t: 'cat', a, b })) })).reduce((a, b) => ({ t: tree.t === 'or' ? 'or' : 'cat', a, b }));
+    const M = BT.compile(Object.assign({}, wrapped, { anchS: tree.anchS, anchE: tree.anchE, groups: G + parts.length })), out = [], t0 = now();
+    let t1 = t0;
+    for (const j of jobs) {
+      const l = [];
+      for (const x of j.texts) {
+        try { l.push(BT.matches(M, x, j.whole, j.lim, 400000)); } catch (e) { if (!e.steps) throw e; throw slow(); }
+        if (now() - t1 > 40) { await new Promise((r) => setTimeout(r)); t1 = now(); if (me !== ownJob) throw Object.assign(new Error('stale'), { stale: true }); if (t1 - t0 > RXW_MS) { throw slow(); } } // await-ok(1): the page free between the lines
+      }
+      out.push(l);
+    }
+    return out;
+  }
   // the matches of lines as rxMatches gives them ({ list: [{ s, e, caps }], cps } a line; caps: the match, the groups, then the parts),
   // for jobs [{ texts, whole, lim }]: by the Pike machine (at once), or by the RegExp of the page (in the worker)
   async function rxMatchJobs(tree, jobs) {
     if (!tree.js) { const M = pikeCompile(tree); return jobs.map((j) => j.texts.map((x) => rxMatches(M, x, j.whole, j.lim))); }
+    if (tree.own) return rxOwnJobs(tree, jobs);
     const o = { wrap: true }, body = rxSource(tree, 'js', o), P = rxParts(tree).length, G = tree.groups || 0, base = 2 * (G + 1);
     const anch = tree.anchS || tree.anchE ? (tree.anchS ? '^' : '') + '(?:' + body + ')' + (tree.anchE ? '$' : '') : body;
     const out = await rxwRun(jobs.map((j) => ({ src: j.whole ? '^(?:' + body + ')$' : anch, flags: 'd' + (j.whole ? '' : 'g') + 'u' + (o.flags || ''), lines: j.texts, whole: !!j.whole, lim: j.lim || 1000 })));
@@ -3159,7 +3285,28 @@
       return { list, cps };
     }));
   }
+  // how many characters a part takes: [least, most]
+  function rxWidth(n) {
+    if (!n) return [0, 0];
+    switch (n.t) {
+      case 'set': case 'sym': return [1, 1];
+      case 'cat': { const a = rxWidth(n.a), b = rxWidth(n.b); return [a[0] + b[0], a[1] + b[1]]; }
+      case 'or': { const a = rxWidth(n.a), b = rxWidth(n.b); return [Math.min(a[0], b[0]), Math.max(a[1], b[1])]; }
+      case 'grp': case 'atom': return rxWidth(n.a);
+      case 'star': return [0, rxWidth(n.a)[1] ? Infinity : 0];
+      case 'rep': { const a = rxWidth(n.a); return [a[0] * n.min, a[1] ? a[1] * n.max : 0]; }
+      case 'cond': { const a = rxWidth(n.a), b = rxWidth(n.b); return [Math.min(a[0], b[0]), Math.max(a[1], b[1])]; }
+      case 'bref': case 'call': case 'gc': return [0, Infinity];
+      default: return [0, 0];
+    }
+  }
   // ---- the expression in the languages of programs
+  // the expression in a language: { src, o }, or { no }: why it cannot be written there. whole: of a text as a whole ((?R) is then the form, not ^ and $)
+  function rxLang(tree, lang, whole) {
+    const o = {}, a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
+    if (lang === 'pcre' && whole) { const self = (n) => !!n && (n.t === 'call' && !n.g || n.t === 'cond' && !!n.c.rec || self(n.a) || self(n.b)); if (self(tree)) o.shift = 1; }
+    try { const s = (lang === 'pcre' && tree.dup ? '(?J)' : '') + rxSource(tree, lang, o); return { src: whole ? (o.shift ? '^(' + a0 + s + a1 + ')$' : '^(?:' + s + ')$') : a0 + s + a1, body: s, o }; } catch (e) { if (!e.no) throw e; const l = { lacks: [] }; rxSource(tree, lang, l); return { no: e.no, lacks: l.lacks, o }; }
+  }
   // ((2.0.0, 25) JavaScript of 2025 reads (?i: ) inside an expression; older browsers do not)
   let MODS = null;
   const rxMods = () => { if (MODS === null) { try { new RegExp('(?i:a)', 'u'); MODS = true; } catch (e) { MODS = false; } } return MODS; };
@@ -3172,12 +3319,12 @@
     const special = lang === 'posix' ? /[\\^$.|?*+()[\]{}]/ : /[\\^$.|?*+()[\]{}\/]/;
     const ch = (cp, inside) => {
       const c = String.fromCodePoint(cp);
-      const ctl = { 9: '\\t', 10: '\\n', 13: '\\r', 12: '\\f', 11: lang === 'java' ? '\\x0B' : '\\v' };
+      const ctl = { 9: '\\t', 10: '\\n', 13: '\\r', 12: '\\f', 11: lang === 'java' ? '\\x0B' : lang === 'pcre' ? '\\x{b}' : '\\v' };
       if (ctl[cp] && lang !== 'posix') return ctl[cp];
       if (cp >= 32 && cp < 127) return (inside ? (lang === 'posix' ? /[\\\]^-]/ : /[\\\]\[^-]/) : special).test(c) && !(lang === 'posix' && inside) ? '\\' + c : c;
       if (lang === 'posix') return c;
       if (lang === 'js') return '\\u{' + cp.toString(16) + '}';
-      if (lang === 'java') return '\\x{' + cp.toString(16) + '}';
+      if (lang === 'java' || lang === 'pcre') return '\\x{' + cp.toString(16) + '}';
       return cp > 0xffff ? '\\U' + cp.toString(16).padStart(8, '0') : '\\u' + cp.toString(16).padStart(4, '0');
     };
     const set = (rs, n) => {
@@ -3186,6 +3333,8 @@
       if (lang === 'js' && n && n.prop) return (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}';
       if (lang === 'js') for (const [k, v] of SHORT) if (csEq(rs, v)) return k;
       if (lang === 'py' || lang === 'java') for (const [k, v] of SHORT) if (/^\\[dDwW]$/.test(k) && csEq(rs, v)) return k;
+      // (grep -P reads a line, and a \x{2028} only where the letters are UTF-8: “.” and \s as they are)
+      if (lang === 'pcre') for (const [k, v] of SHORT) if (csEq(rs, v)) return k;
       if (lang === 'posix') {
         const P = [[CS.d, '[0-9]'], [csNot(CS.d), '[^0-9]'], [CS.w, '[A-Za-z0-9_]'], [csNot(CS.w), '[^A-Za-z0-9_]'], [CS.dot, '.'], [CS.s, '[[:space:]]'], [csNot(CS.s), '[^[:space:]]']];
         for (const [v, k] of P) if (csEq(rs, v)) return k;
@@ -3210,6 +3359,21 @@
       const pos = part(rs), negr = csNot(rs), neg = part(negr);
       return neg.length < pos.length && negr.length ? '[^' + neg + ']' : '[' + pos + ']';
     };
+    // (what the language has not: known by rxLang)
+    const no = (why) => { if (o.lacks) { if (o.lacks.indexOf(why) < 0) o.lacks.push(why); return ''; } if (lang === 'posix') { o.pcre = true; return ''; } throw Object.assign(new Error('not in ' + lang), { no: why }); };
+    const hasCap = (n) => !!n && (n.t === 'grp' && !!n.cap || hasCap(n.a) || hasCap(n.b));
+    // a look behind: of a length that is known in Python (the same for all its branches: else one look each) and in PCRE (of each branch), with an
+    // end in Java. What repeats at its beginning is asked for as few times as it may be: (?<=a+) and (?<=a) hold in the same places
+    const behind = (n) => {
+      const bare = (x) => (x.t === 'grp' && !x.cap && !x.reset ? bare(x.a) : x), fl = (x, op) => (x.t === op ? fl(x.a, op).concat(fl(x.b, op)) : [x]);
+      const few = (l) => { while (l.length && !hasCap(l[0]) && (l[0].t === 'star' || l[0].t === 'rep')) { const r = l[0], m = r.t === 'star' ? 0 : r.min; if (m) { if (r.max !== m) l = [Object.assign({}, r, { max: m })].concat(l.slice(1)); break; } l = l.slice(1); } return l; };
+      const B = fl(bare(n.a), 'or').map((x) => { const l = few(fl(bare(x), 'cat')); return l.length ? l.reduce((a, b) => ({ t: 'cat', a, b })) : { t: 'eps' }; }), W = B.map(rxWidth), one = (l) => '(?<' + (n.neg ? '!' : '=') + l.map((x) => (x.t === 'eps' ? '' : go(x, 'or'))).join('|') + ')';
+      if (lang === 'java') { if (W.some((w) => w[1] === Infinity)) no('behind'); return one(B); }
+      if (W.some((w) => w[0] !== w[1])) no('behind');
+      if (lang === 'pcre' || W.every((w) => w[0] === W[0][0])) return one(B);
+      if (hasCap(n.a)) no('behind');
+      return n.neg ? B.map((x) => one([x])).join('') : '(?:' + B.map((x) => one([x])).join('|') + ')';
+    };
     const par = lang === 'posix' ? '(' : '(?:';
     const gmap = o.gmap || [], pmap = [];
     let jn = 0;
@@ -3220,8 +3384,9 @@
         case 'sym': return n.a;
         case 'eps': return lang === 'posix' ? '()' : '(?:)';
         case 'empty': return lang === 'posix' ? 'a^' : '(?!)';
-        case 'bol': return n.m && lang === 'js' ? '(?<![^\\n\\r\\u2028\\u2029])' : '^';
-        case 'eol': return n.m && lang === 'js' ? '(?![^\\n\\r\\u2028\\u2029])' : '$';
+        // ((2.6.0) Python, Java: (?m:^), the lines of ^ inside the expression; it was ^ alone, the start of the string)
+        case 'bol': return !n.m || lang === 'posix' ? '^' : lang === 'js' ? '(?<![^\\n\\r\\u2028\\u2029])' : '(?m:^)';
+        case 'eol': return !n.m || lang === 'posix' ? '$' : lang === 'js' ? '(?![^\\n\\r\\u2028\\u2029])' : '(?m:$)';
         case 'wb': case 'nwb': {
           if (lang !== 'js' || csEq(n.ws, CS.w)) return n.t === 'wb' ? '\\b' : '\\B';
           // ((?i): the word characters of JavaScript's "iu", ſ and K too)
@@ -3230,14 +3395,15 @@
         }
         case 'bref': {
           let r;
-          if (lang === 'js') r = n.name ? '\\k<' + n.name + '>' : '\\' + (gmap[n.g] || n.g);
+          if (lang === 'pcre') r = n.name ? '\\k<' + n.name + '>' : '\\' + (n.g + (o.shift || 0));
+          else if (lang === 'js') r = n.name ? '\\k<' + n.name + '>' : '\\' + (gmap[n.g] || n.g);
           else if (lang === 'py') r = n.name ? '(?P=' + n.name + ')' : '\\' + n.g;
           else r = n.name && lang === 'java' ? '\\k<' + n.name + '>' : '\\' + n.g;
           if (!n.ci || lang === 'posix') return r;
           if (lang === 'js') { if (tree.allCi) { o.flags = 'i'; return r; } if (!rxMods()) throw SetErr('t.this-phone-s-browser-cannot.183679', 'This phone’s browser cannot match a back reference inside (?i)', 'この端末のブラウザは、(?i) の中の後方参照に対応していません'); }
           return '(?i:' + r + ')';
         }
-        case 'look': if (lang === 'posix') o.pcre = true; return '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + go(n.a) + ')';
+        case 'look': if (lang === 'posix') o.pcre = true; if (n.behind && lang !== 'js' && lang !== 'posix') return behind(n); return '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + go(n.a) + ')';
         case 'atom': {
           if (lang !== 'js') { if (lang === 'posix') o.pcre = true; return n.poss ? go(n.a, 'star') + '+' : '(?>' + go(n.a) + ')'; }
           // (JavaScript has none: (?=(X))\N, the group N taken whole and never given back)
@@ -3245,14 +3411,31 @@
           return '(?=(' + go(n.a) + '))\\' + k;
         }
         case 'grp': {
-          const nm = n.cap && names[n.cap];
+          let nm = n.cap && names[n.cap];
+          // (two of the same name in two forms: in JavaScript of 2025 and PCRE; the matching here goes by the numbers)
+          if (nm && tree.dup && names.indexOf(nm) !== names.lastIndexOf(nm)) { if (lang === 'py' || lang === 'java') no('dupname'); if (o.wrap) nm = ''; }
           if (n.cap && lang === 'js') gmap[n.cap] = ++jn;
+          if (n.reset) { if (lang !== 'pcre') no('reset'); return '(?|' + go(n.a) + ')'; }
           return (nm && lang !== 'posix' ? (lang === 'py' ? '(?P<' : '(?<') + nm + '>' : n.cap || lang === 'posix' ? '(' : '(?:') + go(n.a) + ')';
         }
+        // ((D-265) a form inside itself, a condition …: in PCRE as they are, in the others what they have, or what says the same)
+        case 'call': if (lang !== 'pcre') no('call'); return n.name ? '(?&' + n.name + ')' : n.g + (o.shift || 0) ? '(?' + (n.g + (o.shift || 0)) + ')' : '(?R)';
+        case 'cond': {
+          const c = n.c, yes = go(n.a), els = n.b ? go(n.b) : '';
+          if (lang === 'pcre') return '(?(' + (c.look ? go(c.look).slice(1, -1) : c.rec ? 'R' + (c.name ? '&' + c.name : c.n === undefined ? '' : c.n + (o.shift || 0)) : c.name ? '<' + c.name + '>' : c.g + (o.shift || 0)) + ')' + yes + (n.b ? '|' + els : '') + ')';
+          if (c.look && !hasCap(c.look)) { const l = c.look, w = (neg) => go(Object.assign({}, l, { neg })); return '(?:' + w(!!l.neg) + yes + '|' + w(!l.neg) + els + ')'; }
+          if (lang === 'py' && !c.look && !c.rec) return '(?(' + (c.name || c.g) + ')' + yes + (n.b ? '|' + els : '') + ')';
+          return no('cond');
+        }
+        case 'define': if (lang !== 'pcre') no('define'); return '(?(DEFINE)' + go(n.a) + ')';
+        case 'keep': if (lang !== 'pcre') no('keep'); return '\\K';
+        case 'gc': if (lang !== 'pcre' && lang !== 'java') no('gc'); return '\\X';
+        case 'gpos': if (lang !== 'pcre' && lang !== 'java') no('gpos'); return '\\G';
+        case 'verb': if (lang !== 'pcre') no('verb'); return '(*' + n.v + ')';
         case 'or': t = go(n.a, 'or') + '|' + go(n.b, 'or'); break;
         case 'cat': { const A = go(n.a, 'cat'), B = go(n.b, 'cat'); t = A + (/\\\d+$/.test(A) && /^\d/.test(B) ? (lang === 'posix' ? '()' : '(?:)') : '') + B; break; }
         case 'star': case 'rep': {
-          const a = go(n.a, 'star'), atomic = n.a.t === 'set' || n.a.t === 'sym' || n.a.t === 'grp' || n.a.t === 'eps' || n.a.t === 'empty' || n.a.t === 'bref' || (n.a.t === 'atom' && !n.a.poss);
+          const a = go(n.a, 'star'), atomic = n.a.t === 'set' || n.a.t === 'sym' || n.a.t === 'grp' || n.a.t === 'eps' || n.a.t === 'empty' || n.a.t === 'bref' || (n.a.t === 'atom' && !n.a.poss && lang !== 'js'); // ((2.6.0) (?>a+)? was (?=(a+))\1? for JavaScript: the count was of the \1 alone)
           const q = n.t === 'star' ? '*' : n.min === 1 && n.max === Infinity ? '+' : n.min === 0 && n.max === 1 ? '?' : '{' + n.min + (n.max === n.min ? '' : ',' + (n.max === Infinity ? '' : n.max)) + '}';
           return (atomic ? a : par + a + ')') + q + (n.lazy && lang !== 'posix' ? '?' : '');
         }
@@ -3275,37 +3458,54 @@
   // the code of the languages: the whole string, or the matches found in it
   // ((2.0.0, 25) the notes of the forms that are newer or missing somewhere: (?>…) and a++ from Python 3.11; JavaScript has none (written
   // with a look-ahead); look-around and atomic groups need grep -P)
+  // ((D-265) what a language has not, in words, and what can be written instead)
+  const rxWhyNot = (k) => ({
+    call: () => [T('t.a-form-inside-itself.e097cf', 'a form inside itself (recursion)', '自分の形を中でもう一度使う書き方（再帰）'), T('t.write-the-form-out-as-many.05079c', 'Write the form out as many levels deep as you need.', '代わりに、要る深さの分だけ、形をならべて書きます。')],
+    cond: () => [T('t.a-condition-if-this-was.557132', 'a condition (if this was there …)', '条件（これがあった時は…）'), T('t.write-the-two-cases-as-two.ebf803', 'Write the two cases as two forms, one or the other.', '代わりに、2 つの場合を「どれかの形」として書きます。')],
+    define: () => [T('t.a-form-only-to-be-used.e33f83', 'a form only to be used elsewhere', '使う形だけを先に決める書き方'), T('t.write-the-form-where-it-is.46b406', 'Write the form where it is used.', '代わりに、使う所に形をそのまま書きます。')],
+    dupname: () => [T('t.two-groups-of-the-same-name.97ad04', 'two groups of the same name', '同じ名前の取り出しが 2 つ'), T('t.give-each-its-own-name-year1.e3b181', 'Give each its own name (year1, year2).', '代わりに、名前を別にします（year1 と year2 など）。')],
+    keep: () => [T('t.leaving-out-what-was-read-so.6b2262', 'leaving out what was read so far', 'ここまでを結果に入れない書き方'), T('t.use-only-just-after-or-take.753f08', 'Use “only just after …”, or take the part out and use it alone.', '代わりに「前にこれがある所だけ」を使うか、要る所を取り出して使います。')],
+    gc: () => [T('t.one-character-as-it-is-seen.b4c18f', 'one character as it is seen', '見た目の 1 文字'), T('t.use-any-character-an-emoji.daa3b8', 'Use “any character”; an emoji of several characters counts as several.', '代わりに「何でも 1 文字」を使います（いくつかの文字でできた絵文字は、その数になります）。')],
+    gpos: () => [T('t.going-on-from-the-match.d1dec0', 'going on from the match before', '前の一致の続きから'), T('t.look-for-all-of-it-as-one.3fe336', 'Look for all of it as one repeated form.', '代わりに、全体を 1 つのくり返しの形で探します。')],
+    verb: () => [T('t.an-order-for-the-search-no.f4bf0b', 'an order for the search: no going back from here', '探し方の指示（ここからは戻らない、など）'), T('t.take-out-the-part-you-want.e55c04', 'Take out the part you want, and use only that.', '代わりに、要る所を取り出して、それだけを使います。')],
+    reset: () => [T('t.branches-with-the-same.8e387e', 'branches with the same numbers', 'どの枝も同じ番号で取り出す書き方'), T('t.use-ordinary-branches-each.aa68d6', 'Use ordinary branches; each has numbers of its own.', '代わりに、ふつうの「どれかの形」を使います（番号は枝ごとに変わります）。')],
+    behind: () => [T('t.a-look-behind-whose-length.f29c73', 'a look behind whose length is not known', '長さの決まらない「前にこれがある所」'), T('t.give-it-a-fixed-length-or.188c91', 'Give it a fixed length, or take out the part you want.', '代わりに、長さを決めるか、要る所を取り出して使います。')]
+  }[k])();
+  const rxNot = (mark, l) => l.map((k) => { const w = rxWhyNot(k); return mark + ' ' + TF('t.this-cannot-be-written-in.a1dd4d', 'This cannot be written in this language: {0}', 'この言語では使えません：{0}', w[0]) + '\n' + mark + ' ' + w[1]; }).join('\n');
   function rxCodeNotes(tree, oj) {
     const w = tree.why || [];
-    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers shift', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
+    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers shift', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : tree.dup ? '  // ' + T('t.javascript-of-2025-or-later.7fbe80', 'JavaScript of 2025 or later (one name in two forms)', '2025 年からの JavaScript（同じ名前が 2 つの形にあるため）') : '', fl: (oj.flags || '') };
   }
   function rxCode(tree, find) {
-    const oj = {}, op = {};
-    const js = rxSource(tree, 'js', oj), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix', op);
-    const nt = rxCodeNotes(tree, oj);
+    const J = rxLang(tree, 'js'), Y = rxLang(tree, 'py'), V = rxLang(tree, 'java'), op = {};
+    const js = J.body, py = Y.body, jv = V.body, oj = J.o, px = rxSource(tree, 'posix', op), G = op.pcre ? rxLang(tree, 'pcre', !find) : null;
+    const nt = rxCodeNotes(tree, oj), or = (L, mark, f) => (L.no ? rxNot(mark, L.lacks) : f());
     const a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     const jstr = (x) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
     const pyr = (x) => (x.indexOf('"') < 0 && !/\\$/.test(x) ? 'r"' + x + '"' : JSON.stringify(x));
     const sh = (x) => "'" + x.replace(/'/g, "'\\''") + "'";
     if (!find) return [
-      ['js', 'JavaScript', '// ' + T('t.the-whole-string-and-u-a.d60bff', 'the whole string: ^ and $; u: a character is one code point', '文字列全体：^ と $。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /^(?:' + js + ')$/u' + nt.fl + ';\nre.test("…");'],
-      ['py', 'Python', '# ' + T('t.fullmatch-the-whole-string.79b004', 'fullmatch: the whole string; re.ASCII: \\d and \\w as in JavaScript', 'fullmatch で文字列全体。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\nre.fullmatch(' + pyr(py) + ', "…", flags=re.ASCII)'],
-      ['java', 'Java', '// ' + T('t.matches-the-whole-string-is.c92236', 'matches(): the whole string; \\ is written \\\\ in a string', 'matches() は文字列全体。文字列の中では \\ を \\\\ と書く') + '\njava.util.regex.Pattern.matches(' + jstr(jv) + ', "…");'],
-      op.pcre ? ['posix', 'grep -P', '# ' + T('t.the-whole-line-and-p-pcre.f95439', 'the whole line: ^ and $; -P (PCRE) for look-around and (?> )', '行全体：^ と $。先読み・後読みと (?> ) には -P（PCRE）') + '\ngrep -P ' + sh('^(?:' + jv + ')$')]
+      ['js', 'JavaScript', or(J, '//', () => '// ' + T('t.the-whole-string-and-u-a.d60bff', 'the whole string: ^ and $; u: a character is one code point', '文字列全体：^ と $。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /^(?:' + js + ')$/u' + nt.fl + ';\nre.test("…");')],
+      ['py', 'Python', or(Y, '#', () => '# ' + T('t.fullmatch-the-whole-string.79b004', 'fullmatch: the whole string; re.ASCII: \\d and \\w as in JavaScript', 'fullmatch で文字列全体。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\nre.fullmatch(' + pyr(py) + ', "…", flags=re.ASCII)')],
+      ['java', 'Java', or(V, '//', () => '// ' + T('t.matches-the-whole-string-is.c92236', 'matches(): the whole string; \\ is written \\\\ in a string', 'matches() は文字列全体。文字列の中では \\ を \\\\ と書く') + '\njava.util.regex.Pattern.matches(' + jstr(jv) + ', "…");')],
+      op.pcre ? ['posix', 'grep -P', or(G, '#', () => '# ' + T('t.the-whole-line-and-p-pcre.f95439', 'the whole line: ^ and $; -P (PCRE) for look-around and (?> )', '行全体：^ と $。先読み・後読みと (?> ) には -P（PCRE）') + '\ngrep -P ' + sh(G.src))]
         : ['posix', 'POSIX ERE (grep -E)', '# ' + T('t.the-whole-line-and.594bc0', 'the whole line: ^ and $', '行全体：^ と $') + (/\*\?|\+\?|\?\?|\}\?/.test(js) ? '; ' + T('t.no-lazy-in-grep-the-lines.a05aab', 'no lazy *? in grep (the lines found are the same)', 'grep には *? がない（見つかる行は同じ）') : '') + '\ngrep -E ' + sh('^(' + px + ')$')]
     ];
     return [
-      ['js', 'JavaScript', '// ' + T('t.every-match-g-u-a-character.4e4d52', 'every match: g; u: a character is one code point', 'すべての一致：g。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /' + a0 + js + a1 + '/gu' + nt.fl + ';\n[..."…".matchAll(re)].map((m) => m[0]);'],
-      ['py', 'Python', '# ' + T('t.finditer-every-match-re.52971a', 'finditer: every match; re.ASCII: \\d and \\w as in JavaScript', 'finditer ですべての一致。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\n[m.group(0) for m in re.finditer(' + pyr(a0 + py + a1) + ', "…", flags=re.ASCII)]'],
-      ['java', 'Java', '// ' + T('t.find-one-match-after-another.a64da3', 'find(): one match after another', 'find() で一致を順に') + '\njava.util.regex.Matcher m = java.util.regex.Pattern.compile(' + jstr(a0 + jv + a1) + ').matcher("…");\nwhile (m.find()) System.out.println(m.group());'],
-      op.pcre ? ['posix', 'grep -oP', '# ' + T('t.o-each-match-on-its-own-line.44aeae', '-o: each match on its own line; -P (PCRE)', '-o で一致ごとに 1 行。-P（PCRE）') + '\ngrep -oP ' + sh(a0 + jv + a1)]
+      ['js', 'JavaScript', or(J, '//', () => '// ' + T('t.every-match-g-u-a-character.4e4d52', 'every match: g; u: a character is one code point', 'すべての一致：g。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /' + a0 + js + a1 + '/gu' + nt.fl + ';\n[..."…".matchAll(re)].map((m) => m[0]);')],
+      ['py', 'Python', or(Y, '#', () => '# ' + T('t.finditer-every-match-re.52971a', 'finditer: every match; re.ASCII: \\d and \\w as in JavaScript', 'finditer ですべての一致。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\n[m.group(0) for m in re.finditer(' + pyr(a0 + py + a1) + ', "…", flags=re.ASCII)]')],
+      ['java', 'Java', or(V, '//', () => '// ' + T('t.find-one-match-after-another.a64da3', 'find(): one match after another', 'find() で一致を順に') + '\njava.util.regex.Matcher m = java.util.regex.Pattern.compile(' + jstr(a0 + jv + a1) + ').matcher("…");\nwhile (m.find()) System.out.println(m.group());')],
+      op.pcre ? ['posix', 'grep -oP', or(G, '#', () => '# ' + T('t.o-each-match-on-its-own-line.44aeae', '-o: each match on its own line; -P (PCRE)', '-o で一致ごとに 1 行。-P（PCRE）') + '\ngrep -oP ' + sh(G.src))]
         : ['posix', 'POSIX ERE (grep -oE)', '# ' + T('t.o-each-match-on-its-own-line.acaf47', '-o: each match on its own line', '-o で一致ごとに 1 行') + '\ngrep -oE ' + sh(a0 + px + a1)]
     ];
   }
   // the code of a replacement ($1 … of JavaScript in the forms of the others)
+  // (in Perl, / ends the expression and @example is a list: written \/ and \@, each once. (2.6.0) until then a / was written \\/ (an error
+  // of Perl), and @ as it is (an empty list))
+  const perlRx = (src) => src.replace(/\\[^]|[\/@]/g, (m) => (m.length > 1 ? m : '\\' + m)).replace(/'/g, "'\\''");
   function rxReplaceCode(tree, repl) {
-    const oj = {}, op = {};
-    const js = rxSource(tree, 'js', oj), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix', op);
+    const J = rxLang(tree, 'js'), Y = rxLang(tree, 'py'), V = rxLang(tree, 'java'), op = {};
+    const js = J.body, py = Y.body, jv = V.body, oj = J.o, px = rxSource(tree, 'posix', op), G = op.pcre ? rxLang(tree, 'pcre') : null, or = (L, mark, f) => (L.no ? rxNot(mark, L.lacks) : f());
     const a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     const conv = (to) => repl.replace(/\$(\$|&|\d{1,2}|<[^>]*>)|\\/g, (all, k) => {
       if (all === '\\') return to === 'py' || to === 'sed' ? '\\\\' : to === 'java' ? '\\\\' : '\\';
@@ -3316,102 +3516,128 @@
     });
     const jstr = (x) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
     return [
-      ['js', 'JavaScript', '"…".replace(/' + a0 + js + a1 + '/gu' + (oj.flags || '') + ', ' + JSON.stringify(repl) + ');'],
-      ['py', 'Python', 'import re\nre.sub(' + JSON.stringify(a0 + py + a1) + ', ' + JSON.stringify(conv('py')) + ', "…", flags=re.ASCII)'],
-      ['java', 'Java', '"…".replaceAll(' + jstr(a0 + jv + a1) + ', ' + jstr(conv('java')) + ');'],
-      op.pcre ? ['posix', 'perl', "perl -pe 's/" + (a0 + jv + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + repl.replace(/\$\$|\$<([^>]*)>|[\/@\\]/g, (all, nm) => (all === '$$' ? '\\$' : nm !== undefined ? '$+{' + nm + '}' : '\\' + all)).replace(/'/g, "'\\''") + "/g'"] : ['posix', 'sed -E', "sed -E 's/" + (a0 + px + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + conv('sed').replace(/\//g, '\\/').replace(/'/g, "'\\''") + "/g'"]
+      ['js', 'JavaScript', or(J, '//', () => '"…".replace(/' + a0 + js + a1 + '/gu' + (oj.flags || '') + ', ' + JSON.stringify(repl) + ');')],
+      ['py', 'Python', or(Y, '#', () => 'import re\nre.sub(' + JSON.stringify(a0 + py + a1) + ', ' + JSON.stringify(conv('py')) + ', "…", flags=re.ASCII)')],
+      ['java', 'Java', or(V, '//', () => '"…".replaceAll(' + jstr(a0 + jv + a1) + ', ' + jstr(conv('java')) + ');')],
+      op.pcre ? ['posix', 'perl', or(G, '#', () => "perl -pe 's/" + perlRx(G.src) + '/' + repl.replace(/\$\$|\$<([^>]*)>|[\/@\\]/g, (all, nm) => (all === '$$' ? '\\$' : nm !== undefined ? '$+{' + nm + '}' : '\\' + all)).replace(/'/g, "'\\''") + "/g'")] : ['posix', 'sed -E', "sed -E 's/" + (a0 + px + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + conv('sed').replace(/\//g, '\\/').replace(/'/g, "'\\''") + "/g'"]
     ];
   }
-  // ---- the meaning of each part in words ("a digit, 3 times")
-  function rxMean(n) {
-    // ((2.6.0) the ranges first and up to 20 of them: [A-Za-z0-9._%+-] was “%, +, -, ., 0–9, A–Z, _, …”, its a–z left out)
-    const many = 20, wide1 = ([a, b]) => b > a + 1;
-    const lst = (rs) => [...rs.filter(wide1), ...rs.filter((r) => !wide1(r))].slice(0, many).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > many ? ', …' : '');
-    switch (n.t) {
-      case 'set': {
-        if (n.ch !== undefined) return TF('t.x.3aa694', '“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '');
-        if (n.prop) return TF('t.a-character-of.9033c3', 'a character of {0}', '{0} の 1 文字', (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}');
-        const sh = { '\\d': T('t.a-digit-0-9.38ba33', 'a digit (0–9)', '数字 1 文字（0〜9）'), '\\D': T('t.a-character-that-is-not-a.24057d', 'a character that is not a digit', '数字以外の 1 文字'), '\\w': T('t.a-letter-a-digit-or.732f52', 'a letter, a digit or _', '英字・数字・_ の 1 文字'), '\\W': T('t.a-character-that-is-not-a.2c4f51', 'a character that is not a letter, a digit or _', '英字・数字・_ 以外の 1 文字'),
-          '\\s': T('t.a-space-a-tab-or-a-new-line.dd65bf', 'a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('t.a-character-that-is-not-a.70c69b', 'a character that is not a space', '空白以外の 1 文字'), '.': T('t.any-character-but-a-new-line.0ebe0a', 'any character but a new line', '改行以外の 1 文字'),
-          '\\h': T('t.a-space-on-the-line-not-a.c41647', 'a space on the line (not a new line)', '行の中の空白 1 文字（改行でない）'), '\\H': T('t.a-character-that-is-not-a.1282c4', 'a character that is not a space on the line', '行の中の空白以外の 1 文字') };
-        if (n.kind === '.' && csEq(n.s, CS.all)) return T('t.any-character-a-new-line-too.6fd8f1', 'any character (a new line too: (?s))', '任意の 1 文字（(?s) で改行も）');
-        if (sh[n.kind]) return sh[n.kind];
-        return n.neg ? TF('t.a-character-other-than.02443d', 'a character other than {0}', '{0} 以外の 1 文字', lst(csNot(n.s))) : TF('t.one-of.0856a8', 'one of {0}', '{0} のどれか 1 文字', lst(n.s));
-      }
-      case 'eps': return T('t.nothing-the-empty-string.766043', 'nothing (the empty string)', '何もない（空文字列）');
-      case 'empty': return T('t.nothing-matches.02323c', 'nothing matches (∅)', '何にも合わない（∅）');
-      case 'bol': return n.m ? T('t.the-start-of-a-line-m.a6eaf1', 'the start of a line ((?m))', '行の最初（(?m)）') : T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初');
-      case 'eol': return n.m ? T('t.the-end-of-a-line-m.7b9fcf', 'the end of a line ((?m))', '行の最後（(?m)）') : T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後');
-      case 'wb': return T('t.a-word-boundary-b-a-word.6c8693', 'a word boundary (\\b: a word character on one side only)', '単語の境目（\\b：片側だけが単語の文字）');
-      case 'nwb': return T('t.not-a-word-boundary-b.616904', 'not a word boundary (\\B)', '単語の境目でない所（\\B）');
-      case 'bref': return TF('t.the-same-string-as-again.8b3e24', 'the same string as {0} again', '{0} と同じ文字列をもう一度', n.name ? '(?<' + n.name + '>…) ($' + n.g + ')' : '$' + n.g);
-      // ((2.2.0, D-060【１】) the four sentences' IDs, chosen as the English is)
-      case 'look': return TF(n.behind ? (n.neg ? 't.where-is-not-just-before.aee049' : 't.where-is-just-before-nothing.d9aacd') : (n.neg ? 't.where-does-not-follow.98d042' : 't.where-follows-nothing-taken.b9e53e'), n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
-        n.behind ? (n.neg ? '直前が {0} でない所（読み進めない）' : '直前が {0} である所（読み進めない）') : (n.neg ? 'あとに {0} が続かない所（読み進めない）' : 'あとに {0} が続く所（読み進めない）'), rxMean(n.a));
-      case 'atom': return TF('t.never-given-back-once-read.3086b6', '{0}, never given back once read', '{0}（いったん読んだら戻さない）', rxMean(n.a));
-      case 'grp':
-        if (n.kind === '\\R') return T('t.a-new-line-r-n-or-one.444132', 'a new line (\\r\\n, or one character of a new line)', '改行 1 つ（\\r\\n か、改行の文字 1 つ）');
-        return n.cap ? TF('t.kept-as.2fd17b', '{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
-      case 'cat': {
-        const out = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else out.push(m); };
-        flat(n);
-        const words = [];
-        for (const m of out) {
-          if (m.t === 'set' && m.ch !== undefined && words.length && words[words.length - 1].lit !== undefined) words[words.length - 1].lit += String.fromCodePoint(m.s[0][0]);
-          else words.push(m.t === 'set' && m.ch !== undefined ? { lit: String.fromCodePoint(m.s[0][0]) } : { m });
-        }
-        return words.map((w) => (w.lit !== undefined ? TF('t.x.3aa694', '“{0}”', '「{0}」', w.lit) : rxMean(w.m))).join(T('t.then.b4df91', ', then ', '、続けて'));
-      }
-      case 'or': { const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); }; flat(n); return bs.map((b) => { const t = rxMean(b); return (b.t === 'cat' || (b.t === 'grp' && b.a.t === 'cat')) && bs.length > 1 ? TF('t.x.62c02d', '({0})', '（{0}）', t) : t; }).join(T('t.or.439ac6', ' or ', ' か ')); }
-      case 'star': return TF('t.0-or-more-times.6621c9', '{0}, 0 or more times', '{0}を 0 回以上', rxMean(n.a)) + (n.lazy ? T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）') : '');
-      case 'rep': {
-        const a = rxMean(n.a);
-        const t = n.min === 1 && n.max === Infinity ? TF('t.1-or-more-times.25536f', '{0}, 1 or more times', '{0}を 1 回以上', a) : n.min === 0 && n.max === 1 ? TF('t.or-nothing.4529aa', '{0}, or nothing', '{0}（なくてもよい）', a)
-          : n.min === n.max ? TF('t.times.0f8a1d', '{0}, {1} times', '{0}を {1} 回', a, n.min) : n.max === Infinity ? TF('t.or-more-times.5aadba', '{0}, {1} or more times', '{0}を {1} 回以上', a, n.min) : TF('t.to-times.2e1f6d', '{0}, {1} to {2} times', '{0}を {1}〜{2} 回', a, n.min, n.max);
-        return t + (n.lazy ? T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）') : '');
-      }
-    }
-    return '';
+  // ((2.6.0, D-264) the code that splits a text where the expression matches. The groups only hold together there; where \1 asks for one, what
+  // JavaScript, Python and Perl put between the pieces (each group of the match) is left out again
+  function rxSplitCode(tree) {
+    let back = false; const look = (n) => { if (!n) return; if (/^(?:bref|call|cond)$/.test(n.t)) back = true; look(n.a); look(n.b); look(n.c); }; look(tree); // regex-ok: the kinds of parts
+    const t = back ? tree : rxUncap(tree), L = (l) => rxLang(t, l), [J, Y, V, X] = ['js', 'py', 'java', 'pcre'].map(L), G = (back ? tree.groups || 0 : 0) + 1, or = (x, mark, f) => (x.no ? rxNot(mark, x.lacks) : f());
+    let n = G; try { n = new RegExp(J.body + '|', 'u' + (J.o.flags || '')).exec('').length; } catch (e) { /* (not read by this browser: the groups written) */ }
+    return [
+      ['js', 'JavaScript', or(J, '//', () => '"…".split(/' + J.src + '/u' + (J.o.flags || '') + ')' + (n > 1 ? '.filter((x, i) => i % ' + n + ' === 0)' : '') + ';')],
+      ['py', 'Python', or(Y, '#', () => 'import re\nre.split(' + JSON.stringify(Y.src) + ', "…", flags=re.ASCII)' + (G > 1 ? '[::' + G + ']' : ''))],
+      ['java', 'Java', or(V, '//', () => '"…".split("' + V.src.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '", -1);')],
+      ['posix', 'perl', or(X, '#', () => "perl -ne 'chomp; print join(\"\\n\", " + (G > 1 ? 'grep { $i++ % ' + G + ' == 0 } ' : '') + 'split /' + perlRx(X.src) + '/, $_, -1), "\\n"' + (G > 1 ? '; $i = 0' : '') + "'")]
+    ];
   }
+  // (the same expression, its groups only to hold together)
+  function rxUncap(n) { if (!n || typeof n !== 'object') return n; const o = Object.assign({}, n); if (o.t === 'grp') o.cap = 0; if (o.a) o.a = rxUncap(o.a); if (o.b && typeof o.b === 'object' && o.b.t) o.b = rxUncap(o.b); if (o.c && o.c.look) o.c = Object.assign({}, o.c, { look: rxUncap(o.c.look) }); return o; }
+  // ---- the meaning of parts in words: those of the screen "Build" (R.meanOf of it-rxbui.js), the one place where they are made. ((REVIEW-2) until then
+  // the screen "Type" had words of its own, which said [^\s?#] by the spaces of every script, one after another)
+  const rxSay = (tree, nodes) => { const R = window.QIT._.rxb; return R && R.meanOf && tree.chars ? R.meanOf(tree, nodes) : ''; };
+  // the files of the screen "Build", one after another
+  let rxLoad = null;
+  const rxFiles = () => rxLoad || (rxLoad = ['it-rxbt.js', 'it-rxb.js', 'it-rxex.js', 'it-rxsay.js', 'it-rxkeep.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).catch((e) => { rxLoad = null; throw e; })); // cache-ok: the files, read once
   // ---- the railroad diagram: left to right, | as branches, * + as lines back, ? and * as a line over, the counts under; the parts in colours
   const rrW = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 13 : 7.6), 0);
+  // a label in lines no wider than w: broken between words and between characters of Japanese and Chinese, no line beginning with 」 、 or ）
+  const rrLines = (t, w) => wrapT(t, w, rrW);
+  // ((REVIEW-2) a label of a picture in as many lines as it needs, never cut with …; wide: the width of a text)
+  function wrapT(t, w, wide) {
+    const out = []; let cur = '';
+    const put = (x) => { if (cur && wide((cur + x).trimEnd()) > w) { out.push(cur.trimEnd()); cur = ''; } cur += cur ? x : x.trimStart(); };
+    for (const k of t.match(/[「『（“(]*(?:[0-9〜–]+ (?:個|回|番目|文字|けた)(?:以上|：[0-9]+)?|として|取り出す|なくてもよい|のどれか|の文字|と改行|以外|と同じ形を|もう一度|[一-鿿]{2,4}|[ァ-ヶー]+|[\p{Script=Latin}\p{N}_]+|[^])[」』）”)、。・,.;: ]*/gu) || []) {
+      const tw = wide(k.trimEnd()); if (tw <= w) { put(k); continue; }
+      // (a word wider than a line: in pieces of about the same width, not one letter alone in the last line)
+      const part = Math.min(w, tw / Math.ceil(tw / w) * 1.08); let p = ''; for (const c of Array.from(k)) { if (p && wide(p + c) > part) { put(p); p = ''; } p += c; } if (p) put(p);
+    }
+    if (cur.trim() || !out.length) out.push(cur.trimEnd());
+    return out;
+  }
   // ((2.6.0, the owner's phone of 12-31 13:21) a diagram wider than the room goes on in the next row, as a line of text does: until 2.5.1
-  // what was past the edge was cut off and could not be reached. What is still wider (one long [ ]) is fitted and zoomed as the others are)
+  // what was past the edge was cut off and could not be reached. ((REVIEW-2) inside a branch, a bracket and a loop too, each in the room that is
+  // left to it; a long label goes on in the next line of its box. Until then a | made the whole of it smaller, and a label ended with …)
+  // n.tag: the words of a bracket in the diagram in words
   function rrDiagram(tree, parts, room) {
     const color = new Map();
     parts.forEach((pt, j) => pt.forEach((n) => color.set(n, j)));
     const src = (n) => (tree.chars ? tree.chars.slice(n.p0, n.p1).join('') : rxShow(n));
-    const GAP = 10, ARC = 10, LEFT = 24, most = Math.max(120, (room || 340) - 60); // (most: the widest row)
-    const box = (label, col, round, title) => { const w = Math.max(26, rrW(label) + 16); return { w, up: 13, down: 13, draw: (g, x, y) => { g.append(svg('rect', { x, y: y - 12, width: w, height: 24, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : '') }, title ? svg('title', {}, title) : null)); g.append(svg('text', { x: x + w / 2, y: y + 5, class: 'rr-t', 'text-anchor': 'middle' }, label)); } }; };
+    const GAP = 10, ARC = 10, LEFT = 24, NARROW = 84, most = Math.max(120, (room || 340) - 60); // (most: the widest row)
     const line = (g, d) => g.append(svg('path', { d, class: 'rr-l' }));
-    const lay = (n, col) => {
+    const litT = (m) => { const c = String.fromCodePoint(m.s[0][0]); return m.ch === ' ' ? '␣' : /[\p{C}\p{Z}]/u.test(c) ? rxShow(m) : c; }; // (a tab as \t: until 2.5.1 an empty box)
+    const box = (label, col, round, title, W, id) => { // (id: the box of the screen "Build" that it is)
+      const l = rrLines(label, Math.max(NARROW, W) - 16), w = Math.max(26, ...l.map((x) => rrW(x) + 16)), h = 24 + 16 * (l.length - 1);
+      return { w, up: h / 2 + 1, down: h / 2 + 1, draw: (g, x, y) => {
+        g.append(svg('rect', { x, y: y - h / 2, width: w, height: h, rx: round ? 12 : 4, class: 'rr-box' + (col >= 0 ? ' rr-p' + (col % 8) : ''), 'data-p': col >= 0 ? String(col) : undefined, 'data-id': id === undefined ? undefined : String(id) }, title ? svg('title', {}, title) : null));
+        const y0 = y + 5 - 8 * (l.length - 1);
+        g.append(l.length === 1 ? svg('text', { x: x + w / 2, y: y0, class: 'rr-t', 'text-anchor': 'middle' }, label) : svg('text', { x: x + w / 2, y: y0, class: 'rr-t', 'text-anchor': 'middle' }, ...l.map((t, k) => svg('tspan', { x: x + w / 2, y: y0 + 16 * k }, t))));
+      } };
+    };
+    const wide = (r) => r.reduce((n, l) => n + l.w, 0) + GAP * (r.length - 1), top = (r) => Math.max(13, ...r.map((l) => l.up)), under = (r) => Math.max(13, ...r.map((l) => l.down));
+    const rowsOf = (L, W) => { const rows = [[]]; for (const l of L) { const r = rows[rows.length - 1]; if (r.length && wide(r.concat(l)) > W) rows.push([l]); else r.push(l); } return rows; };
+    const drawRow = (g, r, x, y) => { r.forEach((l, i) => { if (i) { line(g, `M${x},${y} H${x + GAP}`); x += GAP; } l.draw(g, x, y); x += l.w; }); return x; };
+    // the rows one under another: each goes on from the right edge X back to the left one (x0) and into the next; the place of the last one
+    const drawRows = (g, rows, x0, left, X, y) => {
+      let x = left;
+      rows.forEach((r, k) => {
+        x = drawRow(g, r, left, y);
+        if (k === rows.length - 1) return;
+        // the way to the next row: right, down, back under this row (with an arrow) and down again
+        const at = y + under(r) + ARC, next = at + ARC + Math.max(ARC, top(rows[k + 1]));
+        line(g, `M${x},${y} H${X - ARC} Q${X},${y} ${X},${y + ARC} V${at - ARC} Q${X},${at} ${X - ARC},${at} H${x0 + ARC} Q${x0},${at} ${x0},${at + ARC} V${next - ARC} Q${x0},${next} ${x0 + ARC},${next} H${left}`);
+        const m = (X + x0) / 2;
+        g.append(svg('path', { d: `M${m + 4},${at - 4} L${m - 1},${at} L${m + 4},${at + 4}`, class: 'rr-l' }));
+        y = next;
+      });
+      return [x, y];
+    };
+    const highOf = (rows) => rows.reduce((h, r, k) => h + (k ? 2 * ARC + Math.max(ARC, top(r)) : 0) + (k < rows.length - 1 ? under(r) : 0), 0); // (from the first line to the last)
+    // the parts one after another, the characters side by side in one box
+    const items = (n, col) => {
+      const all = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else all.push(m); };
+      flat(n);
+      const ls = [];
+      for (const m of all) {
+        const c2 = color.has(m) ? color.get(m) : col, last = ls[ls.length - 1];
+        if (m.t === 'set' && m.ch !== undefined && last && last.lit !== undefined && last.col === c2) { last.lit += litT(m); continue; }
+        ls.push(m.t === 'set' && m.ch !== undefined ? { lit: litT(m), col: c2 } : { m, col: c2 });
+      }
+      return ls.map((x) => (W) => (x.lit !== undefined ? box(x.lit, x.col, false, null, W) : lay(x.m, x.col, W)));
+    };
+    const TAG = (n) => (n.tag !== undefined ? n.tag : n.t === 'cond' ? '(?' + (n.c.look ? src(n.c.look) : '(' + src(n.c).replace(/^\(|\)$/g, '') + ')') + ')' : n.t === 'define' ? 'DEFINE' : n.reset ? '(?|)' : n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('t.possessive.5888d8', 'possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null);
+    const tagW = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 10.5 : 6), 0);
+    // W: the room there is for it
+    const lay = (n, col, W) => {
       if (color.has(n)) col = color.get(n);
       switch (n.t) {
-        case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxMean(n));
-        case 'eps': return box('ε', col, true);
-        case 'empty': return box('∅', col, true);
-        case 'bol': case 'eol': case 'wb': case 'nwb': case 'bref': return box(src(n), col, true, rxMean(n));
+        case 'set': return box(n.ch !== undefined ? (n.ch === ' ' ? '␣' : String.fromCodePoint(n.s[0][0])) : src(n), col, n.ch === undefined, rxSay(tree, [n]), W);
+        // ((D-263) a part as a whole, called by its words: the diagram of the screen "Build")
+        case 'word': return box(n.text, col, true, n.text, W, n.id);
+        case 'eps': return box('ε', col, true, null, W);
+        case 'empty': return box('∅', col, true, null, W);
+        case 'bol': case 'eol': case 'wb': case 'nwb': case 'bref': case 'call': case 'keep': case 'gc': case 'gpos': case 'verb': return box(src(n), col, true, rxSay(tree, [n]), W);
         case 'cat': {
-          const items = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else items.push(m); };
-          flat(n);
-          // (the characters side by side in one box)
-          const ls = [];
-          for (const m of items) {
-            const c2 = color.has(m) ? color.get(m) : col;
-            const last = ls[ls.length - 1];
-            if (m.t === 'set' && m.ch !== undefined && last && last.lit !== undefined && last.col === c2) { last.lit += m.ch === ' ' ? '␣' : String.fromCodePoint(m.s[0][0]); continue; }
-            ls.push(m.t === 'set' && m.ch !== undefined ? { lit: m.ch === ' ' ? '␣' : String.fromCodePoint(m.s[0][0]), col: c2 } : { m, col: c2 });
-          }
-          // (a string of characters wider than a row: several boxes of its colour)
-          const cut = (x) => { const c = Array.from(x.lit), n = Math.max(4, Math.floor((most - 16) / (rrW(x.lit) / c.length))), out = []; for (let k = 0; k < c.length; k += n) out.push(box(c.slice(k, k + n).join(''), x.col, false)); return out; };
-          const L = ls.flatMap((x) => (x.lit !== undefined ? cut(x) : [lay(x.m, x.col)]));
-          const w = L.reduce((t, l) => t + l.w, 0) + GAP * (L.length - 1);
-          return { w, up: Math.max(...L.map((l) => l.up)), down: Math.max(...L.map((l) => l.down)), row: L, draw: (g, x, y) => { let x0 = x; L.forEach((l, k) => { l.draw(g, x0, y); if (k < L.length - 1) line(g, `M${x0 + l.w},${y} H${x0 + l.w + GAP}`); x0 += l.w + GAP; }); } };
+          const f = items(n, col);
+          let L = f.map((x) => x(W));
+          if (wide(L) <= W || L.length === 1) return { w: wide(L), up: top(L), down: under(L), draw: (g, x, y) => { drawRow(g, L, x, y); } };
+          // (several rows inside a branch, a bracket or a loop: in at the left of the first, out at the right of it, back up from the last)
+          const inW = Math.max(NARROW, W - 46); L = f.map((x) => x(inW));
+          const rows = rowsOf(L, inW), R = Math.max(...rows.map(wide)), h = highOf(rows);
+          return { w: R + 46, up: top(rows[0]), down: h + under(rows[rows.length - 1]), draw: (g, x, y) => {
+            line(g, `M${x},${y} H${x + 16}`);
+            const X = x + 16 + R + ARC, [x1, y1] = drawRows(g, rows, x + 4, x + 16, X, y), Z = X + 12;
+            if (rows.length === 1) line(g, `M${x1},${y1} H${x + R + 46}`); else line(g, `M${x1},${y1} H${Z - ARC} Q${Z},${y1} ${Z},${y1 - ARC} V${y + ARC} Q${Z},${y} ${Math.min(Z + ARC, x + R + 46)},${y} H${x + R + 46}`);
+          } };
         }
         case 'or': {
           const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); };
           flat(n);
-          const L = bs.map((b) => lay(b, col)), inner = Math.max(...L.map((l) => l.w)), w = inner + 4 * ARC;
+          const L = bs.map((b) => lay(b, col, Math.max(NARROW, W - 4 * ARC))), inner = Math.max(...L.map((l) => l.w)), w = inner + 4 * ARC;
           const ys = [0];
           for (let k = 1; k < L.length; k++) ys.push(ys[k - 1] + L[k - 1].down + 8 + L[k].up);
           return { w, up: L[0].up, down: ys[ys.length - 1] + L[L.length - 1].down, draw: (g, x, y) => {
@@ -3424,18 +3650,18 @@
             });
           } };
         }
-        case 'grp': case 'look': case 'atom': {
-          if (n.kind === '\\R') return box('\\R', col, true, rxMean(n));
-          const L = lay(n.a, col);
-          const tag = n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('t.possessive.5888d8', 'possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null;
-          if (!tag) return L;
-          return { w: L.w + 12, up: L.up + 10, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + 6}`); L.draw(g, x + 6, y); line(g, `M${x + 6 + L.w},${y} H${x + 12 + L.w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 6, width: L.w + 8, height: L.up + L.down + 10, rx: 6, class: 'rr-grp' + (n.t !== 'grp' ? ' rr-look' : '') })); g.append(svg('text', { x: x + 6, y: y - L.up - 8, class: 'rr-gn' }, tag)); } };
+        case 'grp': case 'look': case 'atom': case 'cond': case 'define': {
+          if (n.kind === '\\R') return box('\\R', col, true, rxSay(tree, [n]), W);
+          const tag = TAG(n), a = n.t === 'cond' ? { t: 'or', a: n.a, b: n.b || { t: 'eps' } } : n.a;
+          if (!tag) return lay(a, col, W);
+          const L = lay(a, col, Math.max(NARROW, W - 12)), tl = rrLines(tag, Math.max(L.w, W - 20, NARROW)), w = Math.max(L.w + 12, ...tl.map((t) => tagW(t) + 14)), th = 11 * (tl.length - 1), x1 = 6 + (w - 12 - L.w) / 2;
+          return { w, up: L.up + 17 + th, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + x1}`); L.draw(g, x + x1, y); line(g, `M${x + x1 + L.w},${y} H${x + w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 5, width: w - 4, height: L.up + L.down + 9, rx: 6, class: 'rr-grp' + (n.t !== 'grp' ? ' rr-look' : '') })); tl.forEach((t, k) => g.append(svg('text', { x: x + 6, y: y - L.up - 8 - 11 * (tl.length - 1 - k), class: 'rr-gn' }, t))); } };
         }
         case 'star': case 'rep': {
-          const L = lay(n.a, col);
+          const L = lay(n.a, col, Math.max(NARROW, W - 4 * ARC));
           const min = n.t === 'star' ? 0 : n.min, max = n.t === 'star' ? Infinity : n.max;
           const loop = max > 1, skip = min === 0;
-          const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('t.times.72f0ed', '{0} times', '{0} 回', min) : max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 回以上', min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 回', min, max);
+          const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('t.times.72f0ed', '{0} times', '{0} 回', min) : max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', min, max);
           const w = L.w + 4 * ARC + Math.max(0, rrW(label) - L.w);
           const bx = (w - L.w) / 2;
           return { w, up: L.up + (skip ? 16 : 0), down: L.down + (loop ? 16 : 0) + (label ? 14 : 0), draw: (g, x, y) => {
@@ -3445,38 +3671,21 @@
           } };
         }
       }
-      return box('?', col, false);
+      return box('?', col, false, null, W);
     };
-    const root = lay(tree, -1);
-    const pre = tree.anchS ? box('^', -1, true, T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初')) : null, post = tree.anchE ? box('$', -1, true, T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後')) : null;
-    const all = [pre, ...(root.row || [root]), post].filter(Boolean), rows = [[]];
-    let used = 0;
-    for (const l of all) {
-      const r = rows[rows.length - 1];
-      if (r.length && used + GAP + l.w > most) { rows.push([l]); used = l.w; } else { used += (r.length ? GAP : 0) + l.w; r.push(l); }
-    }
-    const wide = (r) => r.reduce((n, l) => n + l.w, 0) + GAP * (r.length - 1), top = (r) => Math.max(13, ...r.map((l) => l.up)), under = (r) => Math.max(13, ...r.map((l) => l.down));
+    const pre = tree.anchS ? box('^', -1, true, T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初'), most) : null, post = tree.anchE ? box('$', -1, true, T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後'), most) : null;
+    const rows = rowsOf([pre, ...(tree.t === 'cat' ? items(tree, -1).map((x) => x(most)) : [lay(tree, -1, most)]), post].filter(Boolean), most);
     const X = LEFT + Math.max(...rows.map(wide)) + 2 * ARC; // (where a row turns back)
     const s = svg('svg', { class: 'it-rr', role: 'img', 'aria-label': T('t.railroad-diagram-of-the.48fb47', 'Railroad diagram of the expression', '式の構文図（線路図）') });
     const g = svg('g');
     s.append(g);
-    let y = top(rows[0]) + 10, x = 12;
+    const y = top(rows[0]) + 10;
     g.append(svg('circle', { cx: 8, cy: y, r: 4, class: 'rr-end' }));
-    line(g, `M${x},${y} H${LEFT}`);
-    rows.forEach((r, k) => {
-      x = LEFT;
-      r.forEach((l, i) => { if (i) { line(g, `M${x},${y} H${x + GAP}`); x += GAP; } l.draw(g, x, y); x += l.w; });
-      if (k === rows.length - 1) return;
-      // the way to the next row: right, down, back under this row (with an arrow) and down again
-      const back = y + under(r) + ARC, next = back + ARC + Math.max(ARC, top(rows[k + 1]));
-      line(g, `M${x},${y} H${X - ARC} Q${X},${y} ${X},${y + ARC} V${back - ARC} Q${X},${back} ${X - ARC},${back} H${4 + ARC} Q4,${back} 4,${back + ARC} V${next - ARC} Q4,${next} ${4 + ARC},${next} H${LEFT}`);
-      const m = (X + 4) / 2;
-      g.append(svg('path', { d: `M${m + 4},${back - 4} L${m - 1},${back} L${m + 4},${back + 4}`, class: 'rr-l' }));
-      y = next;
-    });
-    line(g, `M${x},${y} H${x + 8}`);
-    g.append(svg('circle', { cx: x + 12, cy: y, r: 4, class: 'rr-end' }));
-    const W = rows.length > 1 ? X + 4 : x + 20, H = y + under(rows[rows.length - 1]) + 10;
+    line(g, `M12,${y} H${LEFT}`);
+    const [x, yz] = drawRows(g, rows, 4, LEFT, X, y);
+    line(g, `M${x},${yz} H${x + 8}`);
+    g.append(svg('circle', { cx: x + 12, cy: yz, r: 4, class: 'rr-end' }));
+    const W = rows.length > 1 ? X + 4 : x + 20, H = yz + under(rows[rows.length - 1]) + 10;
     s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     s._all = [0, 0, W, H];
     return s;
@@ -3490,13 +3699,13 @@
     draw();
     return dia;
   }
-  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
-    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop };
+  window.QIT._.conv = { rxParse, rxUnspace, rxWidth, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, rxLang, rxWhyNot, csAnd, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, csText,
+    rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP, rrBox };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
     const x = String(t).replace(/^[\r\n]+|[\r\n]+$/g, '');
     if (!x.trim()) throw SetErr('t.type-a-regular-expression-or.ea2729', 'Type a regular expression or an automaton', '正規表現かオートマトンを入れてください');
-    if (/\n/.test(x) || /^(start|accept|δ|delta)\b/i.test(x) || /^[\p{L}\p{N}_]+\s+\S+\s+[\p{L}\p{N}_]+$/u.test(x) && !/[[\\(){}*+?|.]/.test(x) || /^\S+\s*-\S*->\s*\S+$/.test(x)) return { kind: 'auto', A: autoParse(x) };
+    if (!/^\s*\(\?[a-zA-Z]*x/.test(x) && (/\n/.test(x) || /^(start|accept|δ|delta)\b/i.test(x) || /^[\p{L}\p{N}_]+\s+\S+\s+[\p{L}\p{N}_]+$/u.test(x) && !/[[\\(){}*+?|.]/.test(x) || /^\S+\s*-\S*->\s*\S+$/.test(x))) return { kind: 'auto', A: autoParse(x) };
     return { kind: 'rx', tree: rxParse(x) };
   }
   // two languages over the same classes of characters (an automaton's symbols are then characters)
@@ -3526,7 +3735,7 @@
     ['(a|b)*abb', { a: '(a|b)*abb', t: 'abb\naabb\nbabb\nabab\nab', find: false }]
   ];
   tools.regex = function (arg) {
-    const p = toolPanel('regex', T('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), (p) => {
+    const p = toolPanel('regex', T('t.regular-expressions.3172c4', 'Regular expressions', '正規表現'), (p) => {
       const sv = kept('regex') || {};
       const ex0 = RX_EX()[0][1];
       const [rA, inA] = field(T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), sv.a !== undefined ? sv.a : ex0.a, { multi: true, rows: 2, ph: '\\d{3}-\\d{4}' });
@@ -3534,15 +3743,17 @@
         ['[ ]', T('t.one-of-the-characters.dd63c2', 'one of the characters', 'どれか 1 文字')], ['\\d', T('t.a-digit.7d0468', 'a digit', '数字')], ['.', T('t.any-character.5959d2', 'any character', '任意の 1 文字')], ['{ }', T('t.a-count.aba0b4', 'a count', '回数')], ['ε', T('t.the-empty-string.13e46a', 'the empty string', '空文字列')]]);
       let find = sv.find !== undefined ? !!sv.find : !!ex0.find;
       const kindRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-match.a418b3', 'How to match', '合わせ方') });
-      const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
+      const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, build ? T('t.all-of-it-has-this-form.1feb2a', 'All of it has this form', '全部がこの形') : T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, build ? T('t.look-for-it-in-a-text.8d5663', 'Look for it in a text', '文章の中から探す') : T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
       const msg = msgEl();
-      const readOut = el('div', { class: 'it-live' });
+      const readOut = el('div', { class: 'it-live' }), pasteOut = el('div', { class: 'it-rxpaste' });
       // the strings to try (one a line): ✓ or ✗ and the parts in their colours; a tap runs the automaton on the line
       const [rT, inT] = field(T('t.strings-to-try-one-a-line.04516b', 'Strings to try (one per line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
       const linesOut = el('div', { class: 'it-rxlines it-live', 'aria-live': 'polite' });
       const matchOut = el('div', { class: 'it-live' });
       const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
       const replOut = el('div', { class: 'it-live' });
+      const splitOut = el('div', { class: 'it-live' });
+      const splitFold = fold(T('t.split.fc8230', 'Split', '分ける'), false, el('div', { class: 'it-note', text: T('t.each-line-is-cut-where-the.c5550e', 'Each line is cut where the expression matches; what matches is left out.', '合った所で 1 行ずつ切り分けます。合った所の文字は入りません。') }), splitOut);
       const codeOut = el('div', { class: 'it-live' });
       const steps = el('div', { class: 'it-ex', role: 'tablist', 'aria-label': T('t.finite-automaton.87c731', 'Finite automaton', '有限オートマトン') });
       const autoOut = el('div', { class: 'it-live' });
@@ -3554,24 +3765,55 @@
       const MODES = [['nfa', T('t.nfa-thompson.aa2702', '→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('t.nfa-dfa-subsets.f3c94d', 'NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('t.smallest-dfa.05bcf1', 'Smallest DFA', '最小の DFA')], ['rx', T('t.regular-expression.25c05a', '→ regular expression', '→ 正規表現')]];
       const chips = () => { steps.textContent = ''; for (const [k, label] of MODES) steps.append(A.tapButton({ class: 'chip it-mode' + (k === mode ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === mode), text: label }, () => { mode = k; chips(); run(); })); };
       let view = null, word = sv.word || '';
-      const save = () => keep('regex', { a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word });
+      const save = () => keep('regex', Object.assign({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word }, bld ? { build, good: bld.good(), bad: bld.bad(), tried: bld.tried() } : null, build ? { rx: rxText } : null));
+      // ((2.6.0, D-260) the screen "Build": the parts and the examples (it-rxb.js, it-rxbui.js, read when it is first chosen); the same expression,
+      // the same matching and all that is below for both. rxText: an expression that the parts wrote, read as one whatever its characters)
+      let bld = null, build = false, rxText = null;
+      const buildBox = el('div'), kindAt = el('div'), lowAt = el('div'), low = el('div'), typeRow = el('div'), typeTests = el('div'), typeRow2 = el('div');
+      const lookRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-write-it.341711', 'How to write it', '書き方') });
+      const moreFold = fold(T('t.other-tools-replace-compare.125778', 'Other tools (replace, compare, automata)', 'ほかの道具（置き換え・比べる・図など）'), false);
+      const looks = () => { lookRow.textContent = ''; for (const [k, label] of [[true, T('t.build.bbd80c', 'Build', '組み立てる')], [false, TC('write', 't.type.3deb74', 'Type', '文字で打つ')]]) lookRow.append(A.tapButton({ class: 'chip it-look' + (k === build ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === build), text: label }, () => setBuild(k))); };
+      const putBuild = (g, b) => { build = true; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = true; buildBox.hidden = false; bld.kindSlot.append(kindRow); moreFold.append(low); if (g !== undefined) bld.setLines(g, b); if (/^\s*$/.test(inA.value)) bld.clear(); else bld.load(inA.value); run(); };
+      function setBuild(on, g, b) {
+        if (!on) { build = false; looks(); kinds(); for (const x of [typeRow, typeTests, typeRow2, readOut]) x.hidden = false; buildBox.hidden = true; kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true; run(); return; }
+        if (bld) { putBuild(g, b); return; }
+        // (the strings tried so far: those that match now should, the others should not)
+        const now = () => { try { const t = rxParse(inA.value); if (t.js) return null; const M = pikeCompile(t), l = inT.value.split('\n').filter((x) => x !== ''), y = l.map((x) => rxMatches(M, x, !find, 1).list.length > 0); return [l.filter((x, j) => y[j]).join('\n'), l.filter((x, j) => !y[j]).join('\n')]; } catch (e) { return null; } };
+        // (chosen twice while the files are read: made once)
+        const make = () => {
+          if (bld) { putBuild(g, b); return; }
+          const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
+          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; window.QIT._.rxb.search = find; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, setRepl: (t) => { inR.value = t; run(); }, repl: () => inR.value, hold: () => run(), rerun: () => run(), save: () => save(), empty: (none) => { moreFold.hidden = none || !build; } }, { good: ex[0], bad: ex[1], tried: sv.tried });
+          buildBox.append(bld.node); outs.push(...bld.outs);
+          putBuild();
+        };
+        rxFiles().then(make).catch((e) => { msg.textContent = errText(e); });
+      }
       let rxGen = 0;
-      const run = A.answersOf([readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut], () => {
+      const outs = [readOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut];
+      const run = A.answersOf(() => outs, () => {
+        if (build) inT.value = bld.lines().join('\n');
         save();
         const gen = ++rxGen;
         if (rxwJob) rxwStop();
         msg.textContent = '';
-        for (const o of [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut]) o.textContent = '';
+        for (const o of [readOut, pasteOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut]) o.textContent = '';
         let L;
-        try { L = readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
+        if (build && bld.holding()) { bld.update(null); return; }
+        try { L = build || rxText === inA.value ? { kind: 'rx', tree: rxParse(inA.value) } : readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
+        // (what only the RegExp of the page matches: one job at a time, the builder's after the lines')
+        if (build && !L.tree.js) bld.update(L.tree, () => gen === rxGen);
         try {
           if (L.kind === 'rx') {
             const tree = L.tree, parts = rxParts(tree), M = { G: tree.groups || 0, base: 2 * ((tree.groups || 0) + 1) };
             const partSrc = (pt) => tree.chars.slice(pt[0].p0, pt[pt.length - 1].p1).join('');
+            // ((SCREENS 01) "the whole string": what to paste elsewhere so that it means the same there)
+            const RB = window.QIT._.rxb; let put = ''; if (!build && !find && RB && RB.copied) try { put = RB.copied(RB.read(tree.src), false); } catch (e) { put = ''; }
+            if (put && put !== tree.src) pasteOut.append(el('span', { text: T('t.to-paste-it-elsewhere.c3ba22', 'To paste it elsewhere:', 'ほかへ貼る時の式：') }), el('code', { text: put }), A.tapButton({ class: 'chip', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': T('t.copy.af74f7', 'Copy', 'コピー') + ': ' + put }, () => { A.copyText(put); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }));
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), rrBox(tree, parts, p),
-              table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('t.x.3aa694', '“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
+              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)) + (Array.from(t).length <= 7 ? ' rxm-nb' : ''), text: t }), w]), { cls: 'it-mean' })] : []),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);
@@ -3625,13 +3867,19 @@
                 const rows = lines.slice(0, 200).map((line, li) => { const r = rxReplaceList(reps[li].list, reps[li].cps, inR.value, tree.names, M.G); return [String(li + 1), line, r.text, String(r.n)]; });
                 replOut.append(table([T('t.line.ea9676', 'Line', '行'), T('t.before.74f396', 'Before', '前'), T('t.after.79ba5e', 'After', '後'), T('t.replaced.05033a', 'Replaced', '置換数')], rows, { cls: 'it-repl' }), fold(T('t.in-programs.24ed31', 'In programs', 'プログラムで'), false, codeBlock(rxReplaceCode(tree, inR.value))));
               }
+              // cut where it matches
+              if (reps && lines.length) {
+                const rows = lines.slice(0, 200).map((line, li) => { const c = reps[li].cps, out = []; let at = 0; for (const m of reps[li].list) { if (m.e === m.s && (m.s === 0 || m.s === c.length)) continue; out.push(String.fromCodePoint(...c.slice(at, m.s))); at = m.e; } out.push(String.fromCodePoint(...c.slice(at))); return [String(li + 1), el('span', { class: 'it-ex it-cuts' }, ...out.slice(0, 200).map((t) => el('span', { class: 'it-cut' + (t ? '' : ' it-rxempty'), text: t || T('t.empty.48b2f0', '(empty)', '（空）') }))), String(out.length)]; });
+                splitOut.append(table([T('t.line.ea9676', 'Line', '行'), T('t.the-pieces.e59531', 'The pieces', '分けた物'), T('t.how-many.503ce8', 'How many', '個数')], rows, { cls: 'it-split' }), fold(T('t.in-programs.24ed31', 'In programs', 'プログラムで'), false, codeBlock(rxSplitCode(tree))));
+              }
             };
-            const jobs = [{ texts, whole: !find, lim: 1000 }].concat(inR.value !== '' && lines.length ? [{ texts: lines.slice(0, 200), whole: false, lim: 5000 }] : []);
+            const jobs = [{ texts, whole: !find, lim: 1000 }].concat(lines.length ? [{ texts: lines.slice(0, 200), whole: false, lim: 5000 }] : []);
             if (!tree.js) { const Mp = pikeCompile(tree); render(jobs[0].texts.map((x) => rxMatches(Mp, x, !find, 1000)), jobs[1] ? jobs[1].texts.map((x) => rxMatches(Mp, x, false, 5000)) : null); }
             else {
               const wait = el('div', { class: 'it-note it-rxwait', text: T('t.matching-with-the-regexp-of.2a9dec', 'Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
               linesOut.append(wait);
-              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); }, (e) => {
+              rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); if (build) bld.update(tree, () => gen === rxGen); }, (e) => {
+                if (gen === rxGen && !e.stale && build) bld.update(tree, () => gen === rxGen);
                 if (gen !== rxGen || e.stale) return;
                 wait.remove();
                 linesOut.append(el('div', { class: 'it-note it-warn' + (e.timeout ? ' it-rxstop' : ''), role: 'alert', text: errText(e) }));
@@ -3684,11 +3932,19 @@
       inA.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       for (const i of [inT, inR, inB]) i.addEventListener('input', run);
       kinds(); chips();
-      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); run(); };
-      p.body.append(el('div', { class: 'it-tool' }, exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs, kindRow, msg, readOut,
-        block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut), matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
-        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), hint));
+      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
+      if (sv.rx !== undefined && sv.rx === inA.value) rxText = sv.rx;
+      looks(); buildBox.hidden = true;
+      typeRow.append(exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs);
+      typeTests.append(block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut)); typeRow2.append(hint);
+      low.append(readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), splitFold, codeOut,
+        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), typeRow2);
+      kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true;
+      p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, kindAt, pasteOut, msg, buildBox, lowAt, moreFold));
       p.run = run;
+      // (the words of the parts: read once, then said)
+      if (!(window.QIT._.rxb && window.QIT._.rxb.meanOf)) rxFiles().then(() => { if (!build) run(); }).catch(() => { /* (without them: the diagram alone) */ });
+      if (sv.build) setBuild(true);
     });
     if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
     return p;
@@ -5268,26 +5524,32 @@
       out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }
     // the Gantt chart: a bar from ES to EF, the float after it (light)
-    const dayW = Math.max(6, Math.min(28, 300 / Math.max(1, R.end))), rowH = 22, lw = 92;
-    const W = lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Hh = 26 + n * rowH + 8;
-    const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート') });
-    const step = Math.max(1, Math.ceil(30 / dayW));
-    for (let k = 0; k <= Math.ceil(R.end); k += step) {
-      g.append(svg('line', { x1: lw + k * dayW, y1: 20, x2: lw + k * dayW, y2: Hh - 4, class: 'it-gt-grid' }));
-      const d = wd ? wd(k) : null;
-      g.append(svg('text', { x: lw + k * dayW + 2, y: 14, class: 'it-gt-ax' }, wd && d && k < Math.ceil(R.end) ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : String(k)));
-    }
-    tasks.forEach((t, i) => {
-      const y = 26 + i * rowH;
-      g.append(svg('text', { x: lw - 6, y: y + 14, class: 'it-gt-n', 'text-anchor': 'end' }, clipT(t.name, 10)));
-      if (R.TF[i] > 0) g.append(svg('rect', { x: lw + R.EF[i] * dayW, y: y + 5, width: R.TF[i] * dayW, height: rowH - 10, class: 'it-gt-fl' }));
-      g.append(svg('rect', { x: lw + R.ES[i] * dayW, y: y + 3, width: Math.max(2, t.dur * dayW), height: rowH - 6, rx: 3, class: 'it-gt-b' + (R.crit[i] ? ' crit' : ''), 'data-i': i }));
-    });
+    // ((REVIEW-2) as wide as the room there is, the names in full, in as many lines as they need; until then a name of more than 10 letters ended
+    // with … and the chart was made smaller to fit)
+    const gd = el('div', { class: 'it-dia' });
+    const gantt = () => {
+      const room = Math.max(240, diaCW(gd, p)), FS = 12, wN = (x) => txtW(x, FS) * 1.06, lw = Math.ceil(Math.min(room * 0.36, 170, Math.max(40, ...tasks.map((t) => wN(t.name)))) + 12), names = tasks.map((t) => wrapT(t.name, lw - 10, wN));
+      const dayW = Math.max(1.2, Math.min(28, (room - lw - 18) / Math.max(1, R.end))), W = Math.min(lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Math.max(room, lw + R.end * 1.2 + 16));
+      const tops = []; let Hh = 26; for (const l of names) { tops.push(Hh); Hh += Math.max(22, l.length * 14 + 8); } Hh += 8;
+      const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート') });
+      const step = Math.max(1, Math.ceil(30 / dayW));
+      for (let k = 0; k <= Math.ceil(R.end); k += step) {
+        g.append(svg('line', { x1: lw + k * dayW, y1: 20, x2: lw + k * dayW, y2: Hh - 4, class: 'it-gt-grid' }));
+        const d = wd ? wd(k) : null;
+        g.append(svg('text', { x: lw + k * dayW + 2, y: 14, class: 'it-gt-ax' }, wd && d && k < Math.ceil(R.end) ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : String(k)));
+      }
+      tasks.forEach((t, i) => {
+        const y = tops[i], h = Math.max(22, names[i].length * 14 + 8), yb = y + (h - 16) / 2;
+        names[i].forEach((l, j) => g.append(svg('text', { x: lw - 6, y: y + h / 2 + 4 - (names[i].length - 1) * 7 + j * 14, class: 'it-gt-n', 'text-anchor': 'end' }, l)));
+        if (R.TF[i] > 0) g.append(svg('rect', { x: lw + R.EF[i] * dayW, y: yb + 2, width: R.TF[i] * dayW, height: 12, class: 'it-gt-fl' }));
+        g.append(svg('rect', { x: lw + R.ES[i] * dayW, y: yb, width: Math.max(2, t.dur * dayW), height: 16, rx: 3, class: 'it-gt-b' + (R.crit[i] ? ' crit' : ''), 'data-i': i }));
+      });
+      g._zoom = dayW < 6; gd.textContent = ''; gd.append(g); diaFit(g, [0, 0, W, Hh]);
+    };
+    let ganttW = 0; gd._turned = () => { const w = diaCW(gd, p); if (w !== ganttW) { ganttW = w; gantt(); } };
+    ganttW = diaCW(gd, p); gantt();
     const tw = table(head, rows.map((r, i) => ({ cls: R.crit[i] ? 'it-crit' : '', cells: r })), { cls: 'it-ptbl' });
     const lightRow = rowPick(tw, (i) => { lightRow(i); });
-    // ((2.6.0, the same as the diagram of a regular expression) fitted to the screen and zoomed: until 2.5.1 a chart wider than the screen was cut)
-    const gd = el('div', { class: 'it-dia' }, g);
-    diaFit(g, [0, 0, W, Hh]);
     out.append(block(T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート'), gd, el('div', { class: 'it-note', text: T('t.bar-the-task-from-its.acfd7f', 'Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('t.working-days.df8e47', 'Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T('t.x.d3bc9a', ', ', '・'))) + (o.hol.size ? T('t.holidays-left-out.e4d893', '; holidays left out', '。休日を除く') : '') : '') })));
     out.append(block(T('t.times-and-floats.b1bd94', 'Times and floats', '日程と余裕'), tw, el('div', { class: 'it-note', text: T('t.es-ef-the-earliest-start-and.9f1582', 'ES/EF: the earliest start and finish (forward from the start); LS/LF: the latest (backward from the end). Total float = LS − ES; free float: how late a task can be without making the next one late.', 'ES/EF は最早開始・最早終了（始めから前向きに）、LS/LF は最遅開始・最遅終了（終わりから後ろ向きに）。全余裕 = LS − ES、自由余裕は次の作業を遅らせずに遅れてよい日数。') })));
   }
@@ -5672,7 +5934,7 @@
             ppm = Number(slider.value) / cur[2]; sv.ref = cur[0]; sv.refName = cur[1]; sv.at = Date.now(); save(); state.size = null; showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('t.set.448ab7', 'Set', '合わせました'), 1500);
           });
           // or a line measured with a real ruler
-          const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50', keys: 'dec' });
+          const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: from one end of the blue line to the other, measured with a real ruler (mm)', 'または：青い線の両端の間を、本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50', keys: 'dec' });
           const line = svg('svg', { class: 'it-ruler-svg', 'aria-hidden': 'true', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
           const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
             const len = NUMS.readField(inReal.value, numFormat()), mm = len.kind === 'num' ? Number(len.dec) : 0; // num-ok: draw
@@ -6191,7 +6453,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, valueFor, oneLine, svg, num, keep, kept,
-    toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
+    toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, wrapT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)

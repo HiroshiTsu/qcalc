@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path');
 const { treeOf } = require('../lib/tree.cjs'), root = treeOf().root, A = path.join(root, 'app/assets'), P = path.join(root, 'page/app');
 let bad = 0; const check = (id, name, ok, d) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok && d === undefined ? '' : '  | ' + JSON.stringify(d).slice(0, 600))); };
 const window = {}; new Function('window', fs.readFileSync(path.join(A, 'qc-kinds.js'), 'utf8'))(window);
-const K = window.QC.kinds, files = fs.readdirSync(P).filter((f) => f.endsWith('.js')).map((f) => path.join(P, f)).concat(fs.readdirSync(A).filter((f) => f.endsWith('.js') && !/^(?:app(?:-\d)?|qalc-.*|i18n-.*|qc-kinds|qc-keys|licenses)\.js$/.test(f)).map((f) => path.join(A, f)));
+const K = window.QC.kinds, files = fs.readdirSync(P).filter((f) => f.endsWith('.js')).map((f) => path.join(P, f)).concat(fs.readdirSync(A).filter((f) => f.endsWith('.js') && !/^(?:app(?:-\d)?|qalc-.*|i18n-.*|qc-kinds|qc-keys|qc-fold|licenses)\.js$/.test(f)).map((f) => path.join(A, f)));
 const used = new Map(), lost = [];
 for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { for (const m of (/^\s*\/\* kinds \*\//.test(line) ? line.replace(/[?:] '/g, " bk: '") : line).matchAll(/(?:\bkeys: |\bbk: |'data-bk': |dataset\.bk = (?:f\.bk \|\| )?)'([a-z0-9]+)'/g)) { used.set(m[1], (used.get(m[1]) || 0) + 1); if (!K.is(m[1])) lost.push(path.basename(f) + ':' + (i + 1) + ' ' + m[1]); } });
 const idle = Object.keys(K.KINDS).filter((k) => !used.has(k));

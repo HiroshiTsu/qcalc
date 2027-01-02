@@ -1109,12 +1109,12 @@ window.QCALC_LATER = (function later(_$) {
     if (o.zeros && f) {
       const zs = await findCrossings(f, null);
       if (!live()) return;
-      for (const z of zs) if (!z.jump) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
+      for (const z of zs) if (!z.jump) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x, 'x')) });
     }
     if (o.roots && P.series.length >= 2) {
       const ps = await findCrossings(P.series[0], P.series[1]);
       if (!live()) return;
-      for (const p of ps) if (!p.jump) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
+      for (const p of ps) if (!p.jump) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x, 'x')) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));
@@ -1291,13 +1291,21 @@ window.QCALC_LATER = (function later(_$) {
     }
     let x0 = P.dataX[0], x1 = P.dataX[1];
     const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-    if (P.equal && W > 0 && H > 0) {
-      // the same length for one unit on both axes: the narrower range is widened
-      const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
-      if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; }
-      else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
-    }
-    return { x0, x1, y0, y1 };
+    const fit = (w) => { // w: the width that the range of x is given
+      const v = { x0, x1, y0, y1 };
+      if (P.equal && w > 0 && H > 0) {
+        // the same length for one unit on both axes: the narrower range is widened
+        const ux = (x1 - x0) / w, uy = (y1 - y0) / H;
+        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; v.y0 = c - h; v.y1 = c + h; }
+        else { const c = (x0 + x1) / 2, h = uy * w / 2; v.x0 = c - h; v.x1 = c + h; }
+      }
+      if (w < W) v.x1 = v.x0 + (v.x1 - v.x0) * W / w;
+      return v;
+    };
+    // ((2.6.0, SCREENS 08) where a line of a function would go under the column of the round buttons, that column is left free on the right, as for the parametric lines above: x² from −10 to 10 had its last
+    // tenth under + − ⟲. The line ends at the range that was typed. Not where the buttons take more than a quarter of the width (two columns on a low screen))
+    const v = fit(W), R = P.noRoom ? 0 : ctlRoom(), low = R && R <= W / 4 ? P.wrap.querySelector('.plot-ctl') : null, yb = low ? v.y1 - (low.offsetTop + low.offsetHeight) / H * (v.y1 - v.y0) : 0, xb = v.x1 - R / W * (v.x1 - v.x0);
+    return low && scaled.some((s) => s.y.some((y, i) => y !== null && y > yb && y < v.y1 && s.x[i] > xb)) ? fit(W - R) : v; // num-ok: draw
   }
   // ((1.18.3) the width on the right of the 2D graph taken by the column of its round buttons, with their margin and a little more)
   function ctlRoom() {
@@ -1455,7 +1463,7 @@ window.QCALC_LATER = (function later(_$) {
   }
   // The two edges of the shaded area, each with a grip to drag (setupPlotGestures), and the value
   // of the area (and of the length, when it was asked for) in the corner of the graph.
-  const GRIP_Y = 0.62;
+  const GRIP_Y = 0.62, gripX = (px, W) => (px < -20 || px > W + 20 ? px : Math.max(11, Math.min(W - 11, px)));
   function drawAreaEdges(g, sx, W, H, css) {
     const A = P.area, bg = css.getPropertyValue('--plot-bg').trim() || '#fff';
     g.save();
@@ -1465,9 +1473,10 @@ window.QCALC_LATER = (function later(_$) {
       g.strokeStyle = A.f.color; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.setLineDash([5, 4]);
       g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
       g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = bg; g.lineWidth = 2;
-      g.beginPath(); g.arc(px, H * GRIP_Y, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+      const gx = gripX(px, W), b = gx > W - ctlRoom() - 11 ? P.wrap.querySelector('.plot-ctl') : null, gy = Math.max(H * GRIP_Y, b ? Math.min(H - 11, b.offsetTop + b.offsetHeight + 14) : 0); // ((2.6.0, SCREENS 08) whole at the edge of the graph, where half of it was cut off, and under the round buttons)
+      g.beginPath(); g.arc(gx, gy, 9, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = A.f.color; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('↔', px, H * GRIP_Y + 0.5);
+      g.fillText('↔', gx, gy + 0.5);
     }
     // the value the switch shows (1.12.0); with only the solid open, its volume (B0)
     const lines = P.areaUI && !P.areaUI.areaOpen ? [revOpen() ? P.revVolText : ''].filter(Boolean) : [P.areaUI && P.areaUI.mode === 'len' ? A.lenText : A.text].filter(Boolean);
@@ -1538,7 +1547,7 @@ window.QCALC_LATER = (function later(_$) {
     const edgeAt = (cx) => {
       if (!P.area || !P.areaUI || P.areaUI.box.hidden) return '';
       const r = P.canvas.getBoundingClientRect(), v = P.view;
-      const px = (x) => r.left + (x - v.x0) / (v.x1 - v.x0) * r.width;
+      const px = (x) => r.left + gripX((x - v.x0) / (v.x1 - v.x0) * r.width, r.width);
       const da = Math.abs(cx - px(P.area.a)), db = Math.abs(cx - px(P.area.b));
       return Math.min(da, db) > 22 ? '' : (da <= db ? 'a' : 'b');
     };
@@ -1917,9 +1926,9 @@ window.QCALC_LATER = (function later(_$) {
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
     if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
-    const nice = (v) => niceNumber(v) || short(v);
-    const pair = (x, y) => pairText(nice(x), nice(y));
-    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
+    const nice = (v, axis) => niceNumber(v) || short(v, axis);
+    const pair = (x, y) => pairText(nice(x, 'x'), nice(y, 'y'));
+    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x, 'x')) })); }
     ext.forEach((e, k) => {
       const yy = ys[k];
       P.marks.push({ x: e.x, y: yy, label: e.max ? tr('t.max.070602', 'max', '極大') : tr('t.min.b6c935', 'min', '極小') });
@@ -3028,9 +3037,9 @@ window.QCALC_LATER = (function later(_$) {
     }
     P.areaCross = pts;
     if (pts.length) {
-      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x)).join(', ')) }));
+      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x, 'x')).join(', ')) }));
       const range = (i, j) => {
-        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x)) + ' 〜 ' + toDisplay(short(pts[j].x)) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
+        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x, 'x')) + ' 〜 ' + toDisplay(short(pts[j].x, 'x')) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
         U.cross.append(c);
       };
       for (let i = 0; i + 1 < pts.length && i < 6; i++) range(i, i + 1);
@@ -6607,7 +6616,7 @@ window.QCALC_LATER = (function later(_$) {
       row.append(b);
       try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる')]));
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }
@@ -10778,7 +10787,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the scale: the box fits (across: its floor turned about z, as until 1.13.0; up: its height and floor as seen)
     const hx = EZ * Math.abs(RV[2]) + EH * Math.hypot(RV[0], RV[1]), vy = EZ * Math.abs(RV[5]) + EH * Math.hypot(RV[3], RV[4]);
     const S = Math.min(W / (3.3 * hx / Math.SQRT2), H / (2 * vy + 0.75)) * Q3.zoom;
-    const cx = W / 2 + PAN[0], cy = H / 2 + PAN[1];
+    // ((2.6.0, SCREENS 08) on a narrow screen the box goes as far to the right as the numbers of z need at its left: the minus of −0.4 was cut off. The same however it is turned
+    g.font = '11px system-ui, sans-serif'; const zs = niceStep(z1 - z0, 4), zw = D.model || (Q3.see && Q3.see.box === false) ? 0 : Math.max(0, ...gridValues(z0, z1, zs, 40).map((z) => g.measureText(fmt(z, zs)).width));
+    const cx = W / 2 + PAN[0] + Math.max(0, Math.min(W * 0.07, zw + 10 - W * 0.0715)), cy = H / 2 + PAN[1];
     // (u, v, w) -> screen x, screen y and depth (larger is farther away)
     const T = [0, 0, 0];
     const proj = (u, v, w) => {
@@ -11773,7 +11784,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { k: 'cap', d: 3, name: tr('t.spherical-cap.1a4491', 'Spherical cap', '球欠'), p: [['r', tr('t.radius-of-the-sphere.10cdf1', 'Radius of the sphere', '球の半径'), '', 'r', tr('t.diameter-of-the-sphere.dc4e06', 'Diameter of the sphere', '球の直径')], ['h', tr('t.height.3f608b', 'Height', '高さ')]], def: ['5', '2'],
       out: [[tr('t.volume.3b18e8', 'Volume', '体積'), 'π h² (3r − h) / 3', 'π × {h}^2 × (3 × {r} − {h}) / 3', 3], [tr('t.curved-surface.e93a50', 'Curved surface', '曲面の面積'), '2π r h', '2π × {r} × {h}', 2],
         [tr('t.radius-of-the-base-a.9ca9ad', 'Radius of the base a', '底面の半径 a'), '√(h (2r − h))', '√({h} × (2 × {r} − {h}))', 1], [tr('t.whole-surface.25ba87', 'Whole surface', '表面積（全体）'), '2π r h + π a²', '2π × {r} × {h} + π × {h} × (2 × {r} − {h})', 2]],
-      pic: '<path class="e h" d="M22 80A58 58 0 0 1 138 80"/><path class="g" d="M40 52A58 58 0 0 1 120 52A40 9 0 0 1 40 52"/><path class="e h" d="M40 52A40 9 0 0 1 120 52"/><path class="d" d="M80 23V52H120"/><text x="85" y="42">h</text><text x="98" y="66">a</text>' },
+      pic: '<path class="e h" d="M22 80A58 58 0 0 1 138 80"/><path class="g" d="M40 52A58 58 0 0 1 120 52A40 9 0 0 1 40 52"/><path class="e h" d="M40 52A40 9 0 0 1 120 52"/><path class="d" d="M80 23V52H120"/><path class="d r" d="M80 81H138"/><circle class="c" cx="80" cy="81" r="2.5"/><text x="85" y="42">h</text><text x="98" y="66">a</text><text x="104" y="97">r</text>' },
     { k: 'ellipsoid', d: 3, name: tr('t.ellipsoid.4e8a87', 'Ellipsoid', '楕円体'), p: [['a', tr('t.half-axis.8bcbea', 'Half axis', '半軸')], ['b', tr('t.half-axis.8bcbea', 'Half axis', '半軸')], ['c', tr('t.half-axis.8bcbea', 'Half axis', '半軸')]], def: ['3', '2', '1'],
       out: [[tr('t.volume.3b18e8', 'Volume', '体積'), '4/3 π a b c', '4/3 × π × {a} × {b} × {c}', 3], [tr('t.surface-area.412007', 'Surface area', '表面積'), tr('t.no-exact-formula-by-a-double.c09ae7', 'no exact formula: by a double integral', '厳密な公式がないため数値で計算'), ellipsoidArea, 2, true]],
       pic: '<ellipse class="g" cx="80" cy="55" rx="62" ry="38"/><path class="e" d="M18 55A62 12 0 0 0 142 55"/><path class="e h" d="M18 55A62 12 0 0 1 142 55"/><path class="d" d="M80 55H142M80 55V17M80 55L62 66"/><text x="108" y="50">a</text><text x="66" y="36">c</text><text x="58" y="80">b</text>' },
@@ -11938,19 +11949,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the picture of a tank with heads, filled to the level typed
   function tankHeadPic(lying, type, v) {
-    const num = (s) => { const m = /^\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(String(s || '')); return m ? Number(m[1]) / (m[2] ? Number(m[2]) : 1) : NaN; };
-    const V = v || {}, r = num(V.r), ratio = type === 'hemi' ? 1 : type === 'ell' ? 0.5 : type === 'fd' ? 0.339 : Math.min(1.2, num(V.a) / r) || 0.5;
+    const V = v || {}, r = V.r, ratio = type === 'hemi' ? 1 : type === 'ell' ? 0.5 : type === 'fd' ? 0.339 : Math.min(1.2, V.a / r) || 0.5;
     const id = 'qtkh-' + (lying ? 'h' : 'v') + type;
     if (lying) {
       const R = 34, d = +(R * ratio).toFixed(1), x0 = 40, x1 = 120, top = 21, bot = 89;
-      let f = num(V.h) / (2 * r); if (!(f >= 0 && f <= 1)) f = 0.5;
+      let f = V.h / (2 * r); if (!(f >= 0 && f <= 1)) f = 0.5;
       const y = +(bot - (bot - top) * f).toFixed(1), mid = +((bot + y) / 2 + 4).toFixed(1);
       const path = `M${x0} ${top}H${x1}A${d} ${R} 0 0 1 ${x1} ${bot}H${x0}A${d} ${R} 0 0 1 ${x0} ${top}Z`;
       return `<defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><path class="g" d="${path}"/><rect class="liq" x="0" y="${y}" width="160" height="${+(bot - y).toFixed(1)}" clip-path="url(#${id})"/>`
         + `<path class="e" d="M${x0} ${top}V${bot}M${x1} ${top}V${bot}"/><path class="d" d="M100 ${bot}V${y}"/><text x="104" y="${mid}">h</text><path class="d r" d="M${x0} 100H${x1}"/><text x="76" y="108">L</text>`;
     }
     const R = 26, d = +(R * ratio).toFixed(1), y0 = 22, y1 = 78, cx = 80;
-    const total = num(V.H) + 2 * r * ratio; let f = num(V.h) / total; if (!(f >= 0 && f <= 1)) f = 0.4;
+    const total = V.H + 2 * r * ratio; let f = V.h / total; if (!(f >= 0 && f <= 1)) f = 0.4;
     const yl = +((y1 + d) - ((y1 + d) - (y0 - d)) * f).toFixed(1), mid = +((y1 + d + yl) / 2 + 4).toFixed(1);
     const path = `M${cx - R} ${y0}A${R} ${d} 0 0 1 ${cx + R} ${y0}V${y1}A${R} ${d} 0 0 1 ${cx - R} ${y1}Z`;
     return `<defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><path class="g" d="${path}"/><rect class="liq" x="0" y="${yl}" width="160" height="${+(y1 + d - yl).toFixed(1)}" clip-path="url(#${id})"/>`
@@ -11961,9 +11971,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // s: a sphere, c: a cone with its point down); v: the sizes typed (the level is shown halfway when
   // they are not plain numbers)
   function tankPic(kind, v) {
-    const num = (s) => { const m = /^\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(String(s || '')); return m ? Number(m[1]) / (m[2] ? Number(m[2]) : 1) : NaN; };
     const V = v || {};
-    let f = kind === 'h' || kind === 's' ? num(V.h) / (2 * num(V.r)) : num(V.h) / num(V.H);
+    let f = kind === 'h' || kind === 's' ? V.h / (2 * V.r) : V.h / V.H;
     if (!(f >= 0 && f <= 1)) f = 0.5;
     const id = 'qtk-' + kind, y = +(95 - 80 * f).toFixed(1), mid = +((95 + y) / 2 + 4).toFixed(1);
     if (kind === 'h') {
@@ -12135,14 +12144,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const b = await val(`(${txt}) to m`);
     return b && b.gone ? b.gone : b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
   }
+  // the sizes that are plain numbers (radii, also where a diameter is typed): of the limits below and of the pictures of the tanks. ((fix/screens-words-260, 11) a picture read what was
+  // typed by itself, a diameter as the radius: a full tank was drawn half full beside "100 %")
+  function geoPlain(sh, v, dia) {
+    /** @type {Record<string, number>} */
+    const num = {};
+    for (const [n, , , , dl] of sh.p) {
+      const m = /^([\d.]+)(?:\/([\d.]+))?$/.exec(v[n]);
+      if (m) num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
+    }
+    return num;
+  }
   // what is wrong with the sizes that are plain numbers (the others: geoSizeProblem), or ''
   function geoProblem(sh, v, dia) {
-    const num = {};
-    for (const [n, , kind, , dl] of sh.p) {
-      const m = /^([\d.]+)(?:\/([\d.]+))?$/.exec(v[n]);
-      if (!m) continue;
-      num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
-      if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
+    const num = geoPlain(sh, v, dia);
+    for (const [n] of sh.p) {
+      if (n in num && !(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     }
     return geoLimits(sh, num, 0);
   }
@@ -12397,6 +12414,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const svg = (sh, v, small) => {
         let t = typeof sh.pic === 'function' ? sh.pic(v || {}) : sh.pic;
         if (small) t = t.replace(/<text[^>]*>[^<]*<\/text>/g, '').replace(/<path class="d[^>]*>/g, '').replace(/<circle class="c"[^>]*>/g, '');
+        // (fix/screens-words-260, 11: with "Diameter" the boxes say d, and the picture r: the line of the picture is half of it)
+        else if (G.dia) t = t.replace(/>([rR])<\/text>/g, (m, n) => (sh.p.some((q) => q[0] === n && q[4]) ? (n === 'R' ? '>D/2</text>' : '>d/2</text>') : m));
         return `<svg viewBox="0 0 160 110" ${small ? 'aria-hidden="true"' : 'role="img" aria-label="' + sh.name + '"'}>${t}</svg>`;
       };
       // the results: one request for each, in the order of the list; an older run is given up
@@ -12407,7 +12426,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         G.vals[sh.k] = sh.p.map(([n]) => inputs[n].value);
         exNote.hidden = !sh.p.some(([n]) => !inputs[n].value.trim());
         save();
-        if (typeof sh.pic === 'function') pic.innerHTML = svg(sh, v);
+        if (typeof sh.pic === 'function') pic.innerHTML = svg(sh, geoPlain(sh, v, G.dia));
         let problem = sh.p.some(([n]) => !v[n]) ? tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください') : geoProblem(sh, v, G.dia);
         if (!problem) {
           for (const [n, , kind] of sh.p) {
@@ -12421,6 +12440,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const s = await sizesNum(sh, v);
           if (!G.gen.current(seq)) return;
           problem = typeof s === 'string' ? s : geoLimits(sh, s, 1e-12);
+          if (!problem && typeof sh.pic === 'function') pic.innerHTML = svg(sh, s); // (the level of 1.2 m in a tank 120 cm wide)
         }
         outs.classList.toggle('bad', !!problem);
         msg.textContent = problem;
@@ -12520,7 +12540,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
             el('span', { class: 'geo-unit', text: kind === 'a2' ? (G.unit ? G.unit + '²' : '') : kind ? (kind === 'deg' ? '°' : '') : G.unit })));
         });
-        pic.innerHTML = svg(sh, values());
+        pic.innerHTML = svg(sh, geoPlain(sh, values(), G.dia));
         rows = sh.out.map((def) => {
           const val = el('span', { class: 'geo-val', text: '…' });
           const row = { def, val, expr: '', result: '' };
@@ -12910,10 +12930,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const quick = el('details', { class: 'sec-more quick-pf' }, el('summary', { text: tr('t.height-and-amount-quick.6b0881', 'Height and amount: quick-reference table ▾', '高さと量の早見表 ▾') }), quickBox);
       quick.addEventListener('toggle', () => { if (quick.open) run(); });
       const caution = cautionLine(tr('t.the-solid-is-round-about-its.d33404', 'The solid is round about its axis, between the points as chosen; weights with typical densities.', '前提：軸のまわりに丸い形で、点の間は選んだつなぎ方。重さは代表的な密度です。'));
-      const hint = el('div', { class: 'form-hint', text: tr('t.enter-the-positions-along.5a4881', 'Enter the positions along the axis from the bottom (or one end) and the diameters there; two rows at the same position make a step. Paste a table from a spreadsheet into the first box. Tap a result for the three actions.', '軸に沿った位置を下（または片方の端）から、その位置の直径といっしょに入れます。同じ位置を 2 行入れると段になります。表計算ソフトの表は最初の欄に貼り付けられます。結果をタップすると 3 つの操作ができます。') });
+      // ((fix/screens-words-260, 11) as the boxes are: with "Radius" chosen it still said the diameter)
+      const hint = el('div', { class: 'form-hint' }), hintText = () => (D.dia ? tr('t.enter-the-positions-along.5a4881', 'Enter the positions along the axis from the bottom (or one end) and the diameters there; two rows at the same position make a step. Paste a table from a spreadsheet into the first box. Tap a result for the three actions.', '軸に沿った位置を下（または片方の端）から、その位置の直径といっしょに入れます。同じ位置を 2 行入れると段になります。表計算ソフトの表は最初の欄に貼り付けられます。結果をタップすると 3 つの操作ができます。')
+        : tr('t.enter-the-positions-along.2087e2', 'Enter the positions along the axis from the bottom (or one end) and the radii there; two rows at the same position make a step. Paste a table from a spreadsheet into the first box. Tap a result for the three actions.', '軸に沿った位置を下（または片方の端）から、その位置の半径といっしょに入れます。同じ位置を 2 行入れると段になります。表計算ソフトの表は最初の欄に貼り付けられます。結果をタップすると 3 つの操作ができます。'));
       const sync = () => {
         for (const [b, on] of [[bD, D.dia], [bR, !D.dia], [bLine, !D.smooth], [bCurve, D.smooth]]) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
-        unitSel.value = D.unit; dens.value = D.dens; densIn.hidden = D.dens !== 'own';
+        unitSel.value = D.unit; dens.value = D.dens; densIn.hidden = D.dens !== 'own'; hint.textContent = hintText();
       };
       // the cells of a table (as in Statistics; a paste fills the table from there)
       // ((2.3.0, NG-636) the boxes and buttons of the inner profile say so: they had the names of those of the outer one)
@@ -12962,6 +12984,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return node;
       };
       const mark = (box, r, c) => { const ins = box.querySelectorAll('input'); if (ins[r * 2 + c]) ins[r * 2 + c].setAttribute('aria-invalid', 'true'); };
+      // ((fix/screens-words-260, 28) what is wrong in a box of "More ▾", with the way to it: "More" may be closed, and the message spoke of a table that was not there)
+      const sayAt = (text, box) => {
+        msg.textContent = text;
+        if (box) msg.append(el('div', { class: 'geo-msg-acts' }, tapButton({ class: 'btn', text: tr('t.go-to-that-field.7dd8ce', 'Go to that field', 'その欄を開く') }, () => { more.open = true; box.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); })));
+      };
       // the cm³ of a volume in the unit, shown as cm³ (mL) or L
       // (1.12.0, D7: the numbers after ≈ with the digits set for their kind; else the digits of the screen, 6 significant when recommended)
       const pv = (x) => fmtDigits('profile', x, null, 'len'), pk = (x, kind) => fmtDigits('profile', x, null, kind);
@@ -12985,7 +13012,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
         const hasInner = D.inner.some((r) => String(r[0] || '').trim() || String(r[1] || '').trim());
         const i = hasInner ? pfPoints(D.inner, D.dia, from) : null;
-        if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); msg.textContent = tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error; return; }
+        if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); sayAt(tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error, itable.querySelector('[aria-invalid]') || itable.querySelector('input')); return; }
         const so = pfShape(o, D.smooth), si = i ? pfShape(i, D.smooth) : null;
         drawPic(o, i, so, si);
         const u = D.unit, u3 = ' ' + u + '³';
@@ -13008,19 +13035,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const ml = cap * PF_CM3[u];
           row(tr('t.inner-capacity.032dfb', 'Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, (pfEx ? iV : approxExpr(cap)) + ' ' + u + '^3');
           const f = statVal(D.shrink);
-          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
+          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); sayAt(decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')), shrinkIn); }
           else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの容量', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
         } else {
           const f = statVal(D.shrink);
-          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
+          if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); sayAt(decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')), shrinkIn); }
           else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの体積', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
         }
         const mat = so.volume - cap;
-        if (si && mat < 0) msg.textContent = tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください');
+        if (si && mat < 0) sayAt(tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください'), itable.querySelector('input'));
         const matE = pfEx ? (si ? '(' + oV + ' − ' + iV + ')' : oV) : approxExpr(mat);
-        if (si) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
+        const sound = !(si && mat < 0); // ((L36) no material and no weight below 0 beside the message)
+        if (si && sound) row(tr('t.material.d81697', 'Material', '材料の体積'), tr('t.outer-inner.6d1435', 'outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
         const rho = pfDensity(D.dens, D.dv);
-        if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('t.weight.69c0b8', 'Weight', '重さ'), '', decSign(tr('t.check-the-density-for.7a2d8d', 'check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
+        if (!sound) densIn.removeAttribute('aria-invalid');
+        else if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('t.weight.69c0b8', 'Weight', '重さ'), '', decSign(tr('t.check-the-density-for.7a2d8d', 'check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
         else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('t.weight.69c0b8', 'Weight', '重さ'), trf('t.g-cm.157d13', '{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr('t.typical.ef0c1b', ' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', (pfEx && pfDensityText(D.dens, D.dv) ? matE + ' × ' + PF_CM3T[u] + ' × ' + pfDensityText(D.dens, D.dv) : approxExpr(g)) + ' g'); }
         row(tr('t.surface-area.412007', 'Surface area', '表面積'), tr('t.outside-the-side-the-steps.7a2e41', 'outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', (pfEx ? '(' + pfSurfaceExact(o) + ')' : approxExpr(so.surface)) + ' ' + u + '^2');
         const oPts = /** @type {Array<{ zs: string }>} */ (o); // (the points: o.error returned above)
@@ -13028,7 +13057,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // 3D (QCalc Pro): the points of the profile, turned about the axis by profileModel
         D.three = { o, i: si ? i : null, smooth: D.smooth };
         view.hidden = false;
-        if (!(si && mat < 0)) { D.stl = { kind: 'profile', o, i, smooth: D.smooth, volume: so.volume - cap }; stlShow(stlBtn); }
+        if (sound) { D.stl = { kind: 'profile', o, i, smooth: D.smooth, volume: so.volume - cap }; stlShow(stlBtn); }
         // the quick-reference table: the height and the amount inside (or of the whole solid)
         if (quick.open) {
           const sh = si || so, total = sh.volume, top = sh.height, inMl = (v) => v * PF_CM3[u];
@@ -18256,7 +18285,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
         placeholder: money ? tr('t.search-country-name-or-code.2ad3fe', 'Search: country, name or code', '検索（国・通貨の名前・記号）') : tr('t.search-all-units-name-or.5b1cb5', 'Search all units: name or sign', '全部の単位から検索（名前・記号）') });
       const cats = el('div', { class: 'cats', role: 'group', 'aria-label': tr('t.go-to-a-part-of-the-list.d7f11e', 'Go to a part of the list', '一覧の場所へ移動') }), list = el('div', { class: 'cur-list' });
-      p.body.append(el('div', { class: 'cur-head' }, search, cats), list);
+      p.body.append(el('div', { class: 'cur-head' }, search, QC.ui.band(cats, [tr('t.all-categories.060be0', 'All categories', '全分類'), tr('t.close.bbfa77', 'Close', '閉じる')])), list);
       const row = ([it, by]) => { const on = it.name === p.o.now; return el('button', { class: 'cur-row' + (on ? ' on' : ''), 'data-code': it.name, 'aria-current': on ? 'true' : null, onclick: () => { vibrate(); p.choose(it); } },
         ...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: unitShort(it) }), el('span', { class: 'cur-name' }, unitName(it), by ? el('small', { text: by }) : null)); };
       p.render = () => {
@@ -18355,7 +18384,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const rowA = el('div', { class: 'conv-row' }, vA, uA, faces[0].btn), rowB = el('div', { class: 'conv-row' }, vB, uB, faces[1].btn);
       if (pane) {
         kinds.append(other);
-        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, faces[0].btn, vA), el('div', { class: 'cp-row' }, uB, faces[1].btn, vB), swap), msg, rates);
+        p.body.append(QC.ui.band(kinds, [tr('t.all-categories.060be0', 'All categories', '全分類'), tr('t.close.bbfa77', 'Close', '閉じる')]), el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, faces[0].btn, vA), el('div', { class: 'cp-row' }, uB, faces[1].btn, vB), swap), msg, rates);
       } else p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
         rowA, el('div', { class: 'conv-mid' }, swap), rowB, msg, outs, rates, recentRow,
         el('div', { class: 'form-hint', text: tr('t.type-in-either-box-the-other.7ad83a', 'Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));
@@ -18698,7 +18727,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['automata', 'it', '◎', tr('t.finite-automata-dfa-nfa.7343ea', 'Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), tr('t.a-k-q-f-the-state-diagram.ad86dc', 'A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time', 'A = ⟨K, Σ, δ, q₀, F⟩、状態遷移図、文字列を 1 文字ずつ動かす'),
       'automaton automata finite state machine dfa nfa epsilon transition diagram state accept reject tape alphabet delta regular language オートマトン 有限オートマトン 状態遷移図 状態遷移表 決定性 非決定性 受理 状態 遷移 初期状態 受理状態 テープ 正規言語 おーとまとん じょうたいせんいず Automat endlicher Automat Zustandsdiagramm Übergang akzeptieren autómata finito diagrama de estados transición aceptar automate fini diagramme d’états transition accepter 오토마타 유한 오토마톤 상태 전이도 수락 自動機 有限自動機 狀態轉移圖 接受 automa a stati finiti diagramma degli stati transizione autômato finito diagrama de estados transição aceitar automata hingga diagram keadaan transisi diterima',
       () => openIT('automata')],
-    ['regex', 'it', '⇆', tr('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), tr('t.test-strings-with-the-parts.99cd14', 'Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA', '文字列を試す（部品ごとに色）、構文図と意味、すべての一致、置換、NFA・DFA・最小 DFA'),
+    ['regex', 'it', '⇆', tr('t.regular-expressions.3172c4', 'Regular expressions', '正規表現'), tr('t.test-strings-with-the-parts.99cd14', 'Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA', '文字列を試す（部品ごとに色）、構文図と意味、すべての一致、置換、NFA・DFA・最小 DFA'),
       'regular expression regex tester test match matches replace extract grep pattern railroad syntax diagram capture group digit phone postal code date email 正規表現 テスト 試す 一致 置換 抽出 パターン 構文図 線路図 グループ 電話番号 郵便番号 日付 メール regex tester expresión regular probar coincidencia reemplazar expression régulière tester correspondance remplacer regulärer Ausdruck testen Treffer ersetzen 정규식 테스트 일치 치환 正規表示式 測試 比對 取代 regular expression thompson nfa dfa subset construction powerset minimize minimization state elimination equivalent language grep 正規表現 トンプソン 部分集合構成法 最小化 状態消去 同値 言語 せいきひょうげん regulärer Ausdruck Teilmengenkonstruktion Minimierung expresión regular construcción de subconjuntos minimización expression régulière construction des sous-ensembles minimisation 정규 표현식 부분집합 구성 최소화 正規表示式 子集構造 最小化 espressione regolare costruzione dei sottoinsiemi minimizzazione expressão regular construção de subconjuntos minimização ekspresi reguler konstruksi subhimpunan minimisasi',
       () => openIT('regex')],
     ['machines', 'it', '↻', tr('t.sequential-machines-mealy.d971dd', 'Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), tr('t.the-state-table-b-1-the.a9d0cd', 'The state table (B/1), the diagram (1/0), the outputs of an input string step by step', '状態遷移表（B/1）、状態遷移図（1/0）、入力の列から出力の列を 1 手ずつ'),
@@ -19064,7 +19093,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       let due = 0;
       p.body.addEventListener('scroll', () => { if (!due) due = requestAnimationFrame(() => { due = 0; mark(); }); }, { passive: true });
-      p.body.append(search, el('div', { class: 'form-hint tool-eg', text: tr('t.for-example-tax-loan-days.575c55', 'For example: tax, loan, days, tank, volume', '例：消費税、ローン、日数、タンク、体積') }), jump, found, lists);
+      p.body.append(search, el('div', { class: 'form-hint tool-eg', text: tr('t.for-example-tax-loan-days.575c55', 'For example: tax, loan, days, tank, volume', '例：消費税、ローン、日数、タンク、体積') }), QC.ui.band(jump, [tr('t.all-categories.060be0', 'All categories', '全分類'), tr('t.close.bbfa77', 'Close', '閉じる')]), found, lists);
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);

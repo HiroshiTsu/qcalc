@@ -27,7 +27,9 @@
   function nextSteps(h) {
     // ((1.18 ①) an equation the steps can be written for: Steps only; a derivative: Steps after Details, in place of Integral)
     const sj = stepJob(h), STEP = { id: 'steps', label: tr('t.steps.cdde4f', 'Steps', '途中式') };
-    if (sj && sj.kind !== 'diff') return [STEP];
+    // ((2.6.0, D-276) a quotient below 10, 3200 ÷ 4800: in per cent, first in the row; × 100 need not be typed)
+    const pc = percentStep(h);
+    if (sj && sj.kind !== 'diff') return pc ? [pc, STEP] : [STEP];
     if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return []; // num-ok: count
     let t = insertText(h);
     if (!t) return [];
@@ -64,22 +66,27 @@
     const SCI = { id: 'sci', label: tr('t.scientific.f828e4', 'Scientific', '指数表記'), expr: t, opts: { notation: 'pure', approx: 'approx', fraction: 'decimal' }, note: tr('t.scientific.f828e4', 'Scientific', '指数表記') };
     if (num) {
       if (/^-?\d+$/.test(num) && !h.approx) {
-        const out = [D];
+        const out = pc ? [pc, D] : [D];
         if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), expr: `${t} to factors` });
         out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16 進で'), expr: `${t} to hex` });
         return out;
       }
-      const out = [D];
+      const out = pc ? [pc, D] : [D];
       // (1.16.0, R6: also for a decimal that was approximated when its value is a fraction, 2/3 ≈ 0.666…, h.input "2/3")
       if ((h.result.indexOf(' ≈ ') < 0 && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') }); // reply-ok: how a line kept is written, for its other forms
       // (the scientific notation only where it changes something: from 10 000, and below 0.001)
       const v = Math.abs(Number(num));
-      if (v >= 1e4 || (v > 0 && v < 1e-3)) out.push(SCI);
+      if ((v >= 1e4 || (v > 0 && v < 1e-3)) && !/E[−-]?\d+$/.test(h.result)) out.push(SCI); // reply-ok: the answer as it is written (2²⁰⁰ has its × 10⁶⁰ already)
       return out;
     }
     // an exact value without a decimal shown (1/3 with "Always exact", √2, 2π): the decimal
     if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で') }]; // reply-ok: as above
     return [];
+  }
+  function percentStep(h) {
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
+    return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }
   // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null
   const MONEY_SYM = { '¥': ['JPY', 'CNY'], $: ['USD', 'CAD', 'AUD', 'NZD', 'TWD', 'HKD', 'SGD', 'MXN'], '€': ['EUR'], '£': ['GBP'], '₩': ['KRW'], '₹': ['INR'] };
@@ -232,7 +239,8 @@
     // ((2.0.0, the review of 12-06, 5) after a row that took too long the engine starts again: the next row had no answer and showed "no
     // real value"; it is asked again a little later)
     let k = kindOf(r);
-    for (let n = 0; n < 3 && k.kind === 'absent' && k.why !== 'late'; n++) { await new Promise((res) => setTimeout(res, 400 * (n + 1))); r = await ask(); k = kindOf(r); }
+    for (let n = 0; n < 3 && k.kind === 'absent' && k.why !== 'late' && r.code !== 'cancelled'; n++) { await new Promise((res) => setTimeout(res, 400 * (n + 1))); r = await ask(); k = kindOf(r); }
+    if (r.code === 'cancelled') return { none: true, stopped: true }; // ((2.6.0) by the user: the rows after it are not asked for)
     // ((NG-304) nor when the engine did not come back: "—" says that there is no real value there)
     if (k.kind === 'absent') return { none: true, slow: true }; // ((2.0.0, 0-C) "…": it took too long, not "—" (no real value))
     // ((2.0.0, the review of 12-06, 5) the engine gave the expression back (3^1000000000, "Floating point overflow"): too large, "…" too)
@@ -335,6 +343,7 @@
           }
           const v = await vtValue(f, X.xs[i]);
           if (!live()) return;
+          if (v.stopped) { status.textContent = Bridge.noAnswer('stopped'); btns.hidden = !p.rows.length; return; }
           const row = { x: X.xs[i], x0: X.exact ? X.xs[i] : String(xNum), xNum, xCopy, v };
           p.rows.push(row);
           const slowT = v.big ? tr('t.too-large-to-work-out.f77a5b', 'Too large to work out', '大きすぎて計算できません') : tr('t.it-took-too-long-so-it-was.61629e', 'It took too long, so it was stopped', '時間がかかるので止めました');
@@ -410,7 +419,7 @@
   // screen (not under a readable size: then it scrolls both ways, as it does when larger); two fingers make it larger or
   // smaller, one finger scrolls. Copy the expression, Copy the answer, Edit this line (a line), ✕; Back closes it.
   let wvCancel = null; const wholeGen = QalcCore.async.latest('wholeAnswer');
-  function openWhole(h) {
+  function openWhole(h, waited = 0) {
     if (wvCancel) wvCancel(); // (1.16.3, W3: an editing left open)
     // ((1.16.3, E1, the review of 11-25 07:40) the line being edited in its place: what is being typed for it (the field) and its
     // answer as it is now, not the line as it was; "Done" puts the expression back into that editing, which goes on (it
@@ -419,8 +428,9 @@
     const hh0 = editing ? null : h; // (the line as it is kept, when it is not being edited)
     const expr = hh0 ? hh0.expr : toInternal(exprEl.value);
     if (!String(expr || '').trim()) return;
-    const seq = wholeGen.next(), live = () => wholeGen.current(seq);
-    const r0 = hh0 ? null : liveRes;
+    const late = !hh0 && !!liveRes && liveRes.of !== exprEl.value, seq = wholeGen.next(), live = () => wholeGen.current(seq);
+    if (late && waited < 10) { setTimeout(() => { if (live()) openWhole(h, waited + 1); }, 200); return; } // (the answer under the field is still that of the expression before)
+    const r0 = hh0 || late ? null : liveRes;
     const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
@@ -618,6 +628,8 @@
     const live = () => detailGen.current(seq);
     const shownOf = (r) => resultText(r).replace(/^= /, '');
     const same = (a, b) => toDisplay(String(a || '')).replace(/\s+/g, '') === toDisplay(String(b || '')).replace(/\s+/g, '');
+    // ((2.6.0, SCREENS 39) the forms of the answer at the top: 1.606… × 10⁶⁰ was there again as "Scientific", and $20,000 as "Exact")
+    const top = String(QC.seen.line(h)).split(/\s*(?:^|\n|\s)[=≈]\s*/).map((x) => x.trim()).filter(Boolean);
     const nodes = rows.map((row) => {
       const val = el('div', { class: 'dt-val', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
       const n = tapButton({ class: 'dt-row', 'data-row': row.id }, () => rowActions(row));
@@ -652,7 +664,7 @@
         // (left out: what could not be had, what says nothing new, and a value of the engine that is not a value)
         const prev = nodes.slice(0, nodes.indexOf(it)).map((q) => q.row.shown).filter(Boolean);
         if (!shown || !formSays(row.id, k, r) || prev.some((q) => same(q, shown)) || (row.id === 'exact' && same(r.result, plainNumber(h))) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
-          || (row.id === 'dec' && same(r.result, h.result))) { n.remove(); continue; }
+          || (row.id === 'dec' && same(r.result, h.result)) || ((row.id === 'sci' || (row.id === 'exact' && top.length === 1)) && top.some((q) => same(q, shown.replace(/^≈ /, ''))))) { n.remove(); continue; }
         row.shown = shown;
         val.textContent = '';
         showResult(val, resultText(r));

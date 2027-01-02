@@ -288,9 +288,9 @@
     }
     P.areaCross = pts;
     if (pts.length) {
-      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x)).join(', ')) }));
+      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x, 'x')).join(', ')) }));
       const range = (i, j) => {
-        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x)) + ' 〜 ' + toDisplay(short(pts[j].x)) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
+        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x, 'x')) + ' 〜 ' + toDisplay(short(pts[j].x, 'x')) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
         U.cross.append(c);
       };
       for (let i = 0; i + 1 < pts.length && i < 6; i++) range(i, i + 1);
@@ -401,7 +401,10 @@
     return pts && !pts.steep ? pts : null;
   }
   // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
-  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
+  // ((2.6.0, L20) digits: 'x' or 'y', a place in the graph: 5, and more where the graph is far from 0 and the 5 do not tell the place (the maximum at 1000000.25 of a graph 4 wide was "1000000"):
+  // to about a ten-thousandth of what is drawn
+  const placeDigits = (v, axis) => { const w = axis === 'x' ? P.dataX && P.dataX[1] - P.dataX[0] : P.view && P.view.y1 - P.view.y0; return w > 0 && v ? Math.max(5, Math.min(15, Math.ceil(Math.log10(Math.abs(v) / w)) + 4)) : 5; }; // num-ok: draw
+  const short = (v, digits) => String(+(+v).toPrecision(typeof digits === 'string' ? placeDigits(v, digits) : digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');

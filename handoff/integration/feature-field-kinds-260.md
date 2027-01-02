@@ -28,7 +28,7 @@
 
 - tests/ui/test-fieldkinds260.js（新、4 分割）：全部の画面のタブと選択と「詳しく」を開き、種類のない欄 0、例をキーだけで打てない欄 0、手数は文字数＋1 以下（日本語、360×780）。**前の版（21161edad）では FD01 が落ちる**（値段の 3 つの欄に種類が無い）。
 - tests/refactor/box-kinds.cjs：BT04 を足した（10 言語 × 3 つの数の書き方で、出るキーは全部その欄で読める）。
-- tests/ui/test-screens260.js（新）5、test-textends260.js 33 合格。money-tools 10,613 件 違い 0。expr-keys-230 合格。npm test 925 合格。
+- tests/ui/test-screenstools260.js（新。合流の時に test-screens260.js から名前を変えた）5、test-textends260.js 33 合格。money-tools 10,613 件 違い 0。expr-keys-230 合格。npm test 925 合格。
 - test-exprkeys230.js：EK01〜06・11〜13 合格。EK03 は「3 つ目のキー」を ⏎ と決めていたので、⏎ を字で探す様に変えた（sin などが並ぶ様になったため）。
 - 絵で見た：ja 360×780、de・it・pt-BR・fr 320×640、ja 740×360、ja 360×780 文字 200 % と暗い画面。
 

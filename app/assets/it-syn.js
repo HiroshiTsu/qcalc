@@ -405,7 +405,7 @@
         const res = (await C.rxMatchJobs(tree, [{ texts: ls, whole: true, lim: 1 }]))[0];
         const rows = ls.map((l, k) => { const ok = res[k].list.length > 0; return { cells: [ok ? '✓' : '✗', l === '' ? 'ε' : l], cls: ok ? 'it-one' : 'it-bad-r' }; });
         const n = rows.filter((r) => r.cells[0] === '✓').length;
-        return { ans: TF('t.of-lines-match.5d13f7', '{0} of {1} lines match', '{1} 行のうち {0} 行が一致', n, rows.length), blocks: [table(null, rows), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する') + ' ›' }, () => Q.open('regex', { state: { a: v.a, t: v.t } }, H.A())))],
+        return { ans: TF('t.of-lines-match.5d13f7', '{0} of {1} lines match', '{1} 行のうち {0} 行が一致', n, rows.length), blocks: [table(null, rows), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.regular-expressions.3172c4', 'Regular expressions', '正規表現') + ' ›' }, () => Q.open('regex', { state: { a: v.a, t: v.t } }, H.A())))],
           answer: v.a + ': ' + n + '/' + rows.length };
       } }
   ];
