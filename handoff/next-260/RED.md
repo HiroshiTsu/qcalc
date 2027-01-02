@@ -47,3 +47,14 @@
 | E33 | 実装5 | 株の損益、信用取引 | 名前と説明が、語の途中で折れる（「手取／り」「引いたあ／と」「損／失」）。IT の道具では `word-break: auto-phrase`（日本語だけ。古い WebView では今まで通り）で直った |
 | E34 | 実装4 | 物理の公式 | 公式を選ぶ所が「等加速度運動：時間を使わない式　v² −」で切れる。IT の道具では、選んだ名前が入る大きさまで字を小さくした（it.js の fitPick） |
 | E35 | 実装4 | test-staleshape222 | `--only` の graph-2d-calculus と graph-sliders が違う。直す前の f4fa18236 でも同じ |
+
+## 2 回目の check（run 53315301139、0246c307c、レビュー担当 01-03 01:36）。1 回目の 20 余りから減って、残りは下だけ
+
+| 番号 | 担当 | 試験 | 中身 |
+|---|---|---|---|
+| E13・E15 | 実装3 | reading 1・2（tree-oracle forms、leftover-231、against-old の表） | 残り：`sinh(2 m)` とその形 10（ln・cos と同じ決まりなら理由を書く）、`(47 593.372 593)^(11:42:35)`（11:42:35 は時間の単位の付いた数か。今までは答えが出た）、`2^((8° − 18′) / (1°))` の答えの間違い |
+| E14 | 実装3 | changed | REASON と出た物は理由がある（不合格ではない）。終わり方だけ見る |
+| E19 | 実装4 | shape 1〜3：SS01、ES01（line-details-row）、ES02、ES03 | そのまま残っている。見直しより先に |
+| E20 | 実装5 | walk 5：TU02・TU03 | そのまま残っている。E30〜E33 と一緒に |
+| E36 | 実装 | mutate：digits.ts（`a > 0` の後の `s[a − 1]` の所 2 つ）、numbers.ts（`bigWords` の `&&`）、measures.ts／unitwhy.ts（`inside`・`known`・`has`・`number` の 5 つ） | 生き残った変え方。試験を足すか、同じ意味なら理由を書く。unitForNumber は core/src/unitwhy.ts に 1 つにした（実装3 の unitplace.ts は入れていない：中身は unitwhy.ts が全部持つ） |
+
