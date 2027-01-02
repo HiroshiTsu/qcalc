@@ -80,6 +80,7 @@ UI-test-deflimit220	16
 UI-test-degree221	41
 UI-test-diacut260	90
 UI-test-diafit200	35
+UI-test-drawings260	710
 UI-test-dsolve221	150
 UI-test-emb200	39
 UI-test-engineuses221	158
@@ -220,6 +221,10 @@ UI-test-rpn122	98
 UI-test-rpn200	42
 UI-test-rpnedit200	6
 UI-test-rxall200	34
+UI-test-rxbuild260	400
+UI-test-rxmake260	420
+UI-test-rxpics260	520
+UI-test-rxscreens260	210
 UI-test-sets200	19
 UI-test-shapesizes221	64
 UI-test-sharemark122-en	51

@@ -77,7 +77,7 @@ async function open(browser, o) {
   // CV01
   const s1 = await H.state();
   const l2 = s1.lines[1] ? s1.lines[1].segs.map((x) => x.join(':')).join(' ') : '';
-  check('CV01', 'the phone number: ✓ ✓ ✓ ✗ ✗; 090-1234-5678 in the colours of its 6 parts; a railroad diagram; 6 meanings', s1.lines.map((l) => (l.ok ? '✓' : '✗')).join('') === '✓✓✓✗✗' && l2 === '0:0 1:90 2:- 3:1234 4:- 5:5678' && s1.rr >= 6 && s1.mean.length === 7 && s1.mean[2][1] === '1 to 4 digits' && s1.rrN.indexOf('1 to 4') >= 0 && !s1.msg, { lines: s1.lines.map((l) => l.ok), l2, rr: s1.rr, mean: s1.mean, rrN: s1.rrN });
+  check('CV01', 'the phone number: ✓ ✓ ✓ ✗ ✗; 090-1234-5678 in the colours of its 6 parts; a railroad diagram; 6 meanings', s1.lines.map((l) => (l.ok ? '✓' : '✗')).join('') === '✓✓✓✗✗' && l2 === '0:0 1:90 2:- 3:1234 4:- 5:5678' && s1.rr >= 6 && s1.mean.length === 7 && s1.mean[2][1] === '1 to 4 digits' && s1.rrN.indexOf('1 to 4 times') >= 0 && !s1.msg, { lines: s1.lines.map((l) => l.ok), l2, rr: s1.rr, mean: s1.mean, rrN: s1.rrN });
   // CV02
   await H.fill({ a: '(a|b)*abb', t: 'aabb\nabab' });
   const n1 = await H.state(), d1 = await H.mode(1), m1 = await H.mode(2), x1 = await H.mode(3);

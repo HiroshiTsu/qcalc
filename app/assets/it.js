@@ -2450,7 +2450,7 @@
     if (!s.length) throw SetErr('t.type-a-regular-expression.612b3b', 'Type a regular expression', '正規表現を入れてください');
     if (s.length > RX_MAX) throw SetErr('t.up-to-characters.8d9770', 'Up to {0} characters', '{0} 文字までです', RX_MAX);
     const nope = (what) => SetErr('t.is-not-supported.beb563', '{0} is not supported', '{0} は使えません', what);
-    const path = [], at = [], dup = new Set(), sameName = (nm) => SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); let alts = 0; // (path: the form of each | that is being read; at: that of each named group)
+    const path = [], at = [], dup = new Set(), sameName = (nm) => SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); let alts = 0; // cache-ok: of the expression that is being read (path: the form of each | we are in; at: that of each named group; dup: the names twice)
     const odd = (what) => SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', what);
     // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
     // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of

@@ -4328,7 +4328,9 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .rxm-t.made { opacity: .6; font-weight: 400; }
 .rxm-c { font-size: 13px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; max-width: 13em; }
 .rxm-start .rxm-line .rxm-lab { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
-.rxm-start .rxm-lr .it-in { min-height: 60px; font-size: 20px; }
+.rxm-start .rxm-lr { flex-wrap: wrap; }
+.rxm-start .rxm-lr .it-in { min-height: 60px; font-size: 20px; flex: 1 1 10em; }
+.rxm-start .rxm-lr .it-in::placeholder { font-size: .8em; }
 .rxm-start .rxm-lr .btn { min-height: 60px; font-size: 17px; }
 .rxm-in.say .rxm-lr { flex-wrap: wrap; } /* (a sentence: the whole width) */
 .rxm-in.say .rxm-lr .it-in { flex: 1 1 100%; }
@@ -4352,7 +4354,7 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .rxm-hits { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rxm-hits mark { background: var(--pick); color: var(--pick-text); border-radius: 4px; padding: 0 2px; }
 .rxm-cprow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: flex-start; }
-.rxm-cprow > .btn { min-height: 48px; }
+.rxm-cprow > .btn { min-height: 48px; margin: 0; }
 .rxm-nb { white-space: nowrap; }
 .it-rxpaste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 2px; font-size: 14px; }
 .it-rxpaste code { font: 15px ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; overflow-wrap: anywhere; min-width: 0; }
