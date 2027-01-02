@@ -13180,8 +13180,8 @@
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;
-        const [n, v, d] = Array.from(pin.children); n.style.maxWidth = '';
-        if (n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
+        const [n, v, d] = Array.from(pin.children); n.style.maxWidth = ''; const two = QC.text.fitPin(pin, v);
+        if (!two && n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
       }
     };
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
@@ -30743,6 +30743,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!gen.current(my)) return;
         if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
+        fit();
         const reads = Object.assign({}, spec.reads ? spec.reads(values()) : null, r && r.reads);
         for (const row of rows) { const t = reads[row._f.k] || '', s = row.querySelector('.tool-read'); if (s) s.textContent = t; else if (t) row.append(el('small', { class: 'tool-read', text: t })); } // (SCREENS 03: what a box without a unit is taken for)
         stale(false);
@@ -30767,7 +30768,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return;
         }
         outs.hidden = false;
-        if (spec.fields.some((f) => f.read === QalcCore.numbers.POLICY.money) && !unitWord() && !/^(?:percent|fxstock)$/.test(id)) outs.append(el('small', { class: 'tool-cur', text: trf('t.amounts-in.5de2f4', 'Amounts in {0}', '金額は {0}', MONEY().cur) })); // (SCREENS 10: 円 stands at the amount itself)
+        if (spec.fields.some((f) => f.read === QalcCore.numbers.POLICY.money && inputs[f.k].value.trim() && (!f.when || f.when(values()))) && !unitWord() && !/^(?:percent|fxstock)$/.test(id)) outs.append(el('small', { class: 'tool-cur', text: trf('t.amounts-in.5de2f4', 'Amounts in {0}', '金額は {0}', MONEY().cur) })); // (SCREENS 10: 円 stands at the amount itself)
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
@@ -30789,10 +30790,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': trf('t.copy.af6367', 'Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (!gen.current(my)) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
+        fit();
         if (r.after) outs.append(r.after());
         if (r.table) showTable(tableBox, r.table);
       }, 120);
       const run = () => { showNames(values()); gen.next(); stale(true); calc(); };
+      const fit = QC.text.fitting(p.body); p.body.addEventListener('input', fit); p.body.addEventListener('change', fit); if (more) more.addEventListener('toggle', fit); // (after the values of an example too: run)
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
       chips.after(tryNote);
       outs.before(extraEl);
@@ -31054,7 +31057,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             return decIs(boxDec(num, FP.count), '>', 0) ? { kind: 'pc', t: boxExpr(num, FP.count) } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
-          const t = QalcCore.vars.unitsBeside(normalizeExpr.typed(s)); // (NG-364)
+          // ((2.6.0, D-275) 12,345.678 kg: the figure read as in every box, with its thousands; with the decimal point the engine was given two values)
+          const q0 = /^([\d.,\s\u00a0\u202f]*\d)\s*([^\d.,\s][^\d]*)$/.exec(s), d0 = q0 && boxDec(q0[1], FP.count) ? boxExpr(q0[1], FP.count) + ' ' + q0[2] : '';
+          const t = d0 || QalcCore.vars.unitsBeside(normalizeExpr.typed(s)); // (NG-364)
           // (converted by the engine: "500 g", "1 kg to g" = "1000 g"; a volume to mL)
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
@@ -31124,7 +31129,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const D = MONEY().dec, big = e.total, N = e.people, q = e.share, r = e.more;
     const amt = (a) => groupedNum(QalcCore.shop.unitsText(a, coreMoney())) + unitWord();
     // (a share does not break inside, "3.333,33 ×" over "2 Personen": its spaces no-break ones; a line breaks between the shares)
-    const part = (a, k) => (k === 1n ? trf('t.1-person.e574d7', '{0} × 1 person', '{0} × 1 人', amt(a)) : trf('t.people.3d8eb9', '{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0');
+    const part = (a, k) => (k === 1n ? trf('t.1-person.e574d7', '{0} × 1 person', '{0} × 1 人', amt(a)) : trf('t.people.3d8eb9', '{0} × {1} people', '{0} × {1} 人', amt(a), String(k))).replace(/ /g, '\u00a0').replace('×\u00a0', '× ');
     const value = (r ? [part(q + 1n, r), part(q, N - r)] : [part(q, N)]).join(JA ? '、' : ', '), small = trf('t.adds-up-to.ad7c6a', 'adds up to {0}', '合計 {0}', amt(big));
     const step = (D ? decSign('0.' + '0'.repeat(D - 1) + '1') : '1') + (unitWord() ? ' ' + unitWord() : '');
     return [{ name: trf('t.exact-in-steps-of.081478', 'Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value.replace(/\u00a0/g, ' ') + (JA ? '（' + small + '）' : ' (' + small + ')') }];
@@ -31173,7 +31178,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         return { rows: [
           { name: tr('t.each-rounded-up.a30e0a', 'Each (rounded up)', '1 人（切り上げ）'), value: fmtDigitsDec('split', s.up) + unitWord(), expr: s.upExpr, exact: kept(s.up, 'up') },
           { name: tr('t.paid-too-much.005686', 'Extra collected', '集めすぎ'), value: fmtDigitsDec('split', s.over) + unitWord(), expr: '' },
-          { name: tr('t.rounded-down-each.2170f8', 'Rounded down: each', '切り捨て：1 人'), small: trf('t.one-person-pays-more.a55896', 'one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short)), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr, exact: kept(s.down, 'down') }].concat(splitExact(T.dec, P.dec)) };
+          { name: tr('t.rounded-down-each.2170f8', 'Rounded down: each', '切り捨て：1 人'), small: trf('t.one-person-pays-more.a55896', 'one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short) + unitWord()), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr, exact: kept(s.down, 'down') }].concat(splitExact(T.dec, P.dec)) };
       }
     });
   }

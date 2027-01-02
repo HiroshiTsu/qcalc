@@ -685,7 +685,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .pin-ans[hidden] { display: none; }
 .pin-ans:active { background: var(--surface-2); }
 .pin-name { flex: 0 0 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
-.pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1) * var(--fit, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
 .panel.has-pin .panel-body { padding-bottom: 80px; }
 .panel-body {
@@ -2614,7 +2614,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .buy-row { display: grid; grid-template-columns: 1.4em minmax(0, 1.2fr) minmax(0, 1fr) 72px; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
 .buy-head { margin-bottom: -2px; font-size: 13px; color: var(--muted); }
 .buy-no { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
-.buy-row input { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
+.buy-row input { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px min(8px, 2vw); border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
 .buy-row input::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
 .buy-row input[aria-invalid="true"] { border-color: var(--danger, #dc2626); }
 .buy-end { min-width: 0; }
@@ -4510,3 +4510,10 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 .rxm-cgb.on { border-color: var(--accent); }
 .rxm-cg .rxm-cl { margin-top: 8px; }
 .it-dia > .it-zoom { position: sticky; left: 0; }
+/* (2.6.0, D-275: long values; QC.text.fitting, qc-num.js) */
+.geo-size.long > .geo-lbl { flex: 1 0 100%; max-width: 100%; } .geo-size.long > :is(input, .seg) { flex: 1 0 100%; } .tool-fields .geo-size > input { font-size: calc(16px * var(--fit, 1)); }
+.tool-out .geo-row.under > .geo-name { flex: 1 0 100%; max-width: 100%; }
+.buy-two .buy-row { grid-template-columns: 1.6em minmax(0, 1fr) 72px; margin: 10px 0; } .buy-two .buy-row > :nth-child(3) { grid-column: 2; grid-row: 2; }
+.loan-keep.loan-keep { white-space: normal; max-width: 100%; height: auto; }
+.tool-out .geo-val { font-size: calc(17px * var(--fs) * var(--fit, 1)); } .tool-out .geo-row.tool-main .geo-val { font-size: calc(1.45em * var(--fit, 1)); }
+.pin-ans.two { flex-wrap: wrap; row-gap: 0; } .pin-ans.two > .pin-name { flex: 1 1 0; max-width: none; -webkit-line-clamp: 1; line-clamp: 1; } .pin-ans.two > .pin-val { order: 3; flex: 1 0 100%; white-space: normal; }

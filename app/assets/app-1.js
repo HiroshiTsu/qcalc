@@ -13181,8 +13181,8 @@
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;
-        const [n, v, d] = Array.from(pin.children); n.style.maxWidth = '';
-        if (n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
+        const [n, v, d] = Array.from(pin.children); n.style.maxWidth = ''; const two = QC.text.fitPin(pin, v);
+        if (!two && n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
       }
     };
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)

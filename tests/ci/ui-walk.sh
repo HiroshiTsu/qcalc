@@ -82,6 +82,7 @@ ui boxkeys260
 ui screens260
 ui screenstools260
 ui left5-260
+ui longtools260
 ui fieldkinds260 --part 1/4
 run fieldkinds260-2 node tests/ui/test-fieldkinds260.js "$BASE" --part 2/4
 run fieldkinds260-3 node tests/ui/test-fieldkinds260.js "$BASE" --part 3/4

@@ -140,7 +140,47 @@
       b.textContent = b.textContent.replace(/\s*[:：].*$/s, ''); b.append(t);
     });
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays, wayTables });
+  const small = (x, by, least = 0.6) => x.style.setProperty('--fit', String(Math.max(least, Math.floor(by * 98) / 100))), whole = (x) => x.style.removeProperty('--fit'); // (a share of the size in style.css: a size in px would be made larger again by the letters of the phone)
+  // the line at the bottom with the main answer: its value under its name when it does not fit beside it ("13,5…" with letters at 200 %). → under it
+  function fitPin(pin, v) {
+    pin.classList.remove('two'); whole(v);
+    if (v.scrollWidth <= v.clientWidth + 1) return false;
+    pin.classList.add('two');
+    if (v.scrollWidth > v.clientWidth + 1) small(v, v.clientWidth / v.scrollWidth);
+    return true;
+  }
+  // (2.6.0, D-275: twelve digits, letters at 200 %, 320 px) a tool with long values. What is typed has the whole width when it does not fit beside its name ("123,456,7" of 123,456,789,012 was
+  // in sight); an answer is written smaller, down to 60 %, before a number is broken in two ("1,694,958,83 / 2円"), and its name has the whole width when the answer stands under it
+  function fitValues(body) {
+    if (!body || !body.isConnected || !body.clientWidth) return;
+    const words = (x) => { const w = x.offsetWidth, s = getComputedStyle(x), pad = parseFloat(s.paddingLeft) + parseFloat(s.paddingRight), t = document.createRange(); x.style.overflowWrap = 'normal'; t.selectNodeContents(x); const n = x.offsetWidth > w + 1 || t.getBoundingClientRect().width > w - pad + 1; x.style.overflowWrap = ''; return n; }; // num-ok: draw (a word that is broken inside)
+    for (const r of body.querySelectorAll('.geo-size')) {
+      if (!r.offsetParent) continue;
+      const i = r.querySelector(':scope > input'), name = r.querySelector(':scope > .geo-lbl');
+      r.classList.remove('long'); if (i) whole(i);
+      if ((i && i.scrollWidth > i.clientWidth + 1) || (name && words(name)) || Array.from(r.querySelectorAll(':scope > .seg button')).some(words)) r.classList.add('long');
+      if (i && i.scrollWidth > i.clientWidth + 1) small(i, i.clientWidth / i.scrollWidth);
+    }
+    // (the price and the shares of the buys: under each other when one of them does not fit)
+    const buys = body.querySelector('.buy-row') && body.querySelector('.buy-row').parentElement;
+    if (buys) { buys.classList.remove('buy-two'); if (Array.from(buys.querySelectorAll('.buy-row input')).some((i) => i.scrollWidth > i.clientWidth + 1)) buys.classList.add('buy-two'); }
+    for (const v of body.querySelectorAll('.tool-out .geo-val')) {
+      const row = v.parentElement, name = row.querySelector('.geo-name');
+      row.classList.remove('under'); whole(v);
+      const room = row.clientWidth - 24;
+      v.style.overflowWrap = 'normal'; v.style.flex = '0 0 min-content'; const need = v.offsetWidth; v.style.overflowWrap = v.style.flex = '';
+      if (need > room && room > 0) small(v, room / need, row.classList.contains('tool-main') ? 0.5 : 0.6);
+      if (name && v.offsetTop >= name.offsetTop + name.offsetHeight - 1) row.classList.add('under');
+    }
+  }
+  // (body: looked at again when its width or the letters change)
+  function fitting(body) {
+    if (typeof ResizeObserver !== 'function') return () => {};
+    let w = 0;
+    new ResizeObserver(() => { if (body.clientWidth !== w) { w = body.clientWidth; fitValues(body); } }).observe(body);
+    return () => fitValues(body);
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays, wayTables, fitting, fitPin });
   // ((2.3.1, T-09) the answers of a tool that works out only when it is told to (Draw, a box left): they are of the texts that the boxes had when made(i) was
   // said, and while the boxes have others they do nothing (inert). boxes: the boxes, one function for each part that is worked out for itself (the graph,
   // the area under it); see(): asked at each change of a box
