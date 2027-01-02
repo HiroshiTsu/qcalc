@@ -4005,7 +4005,7 @@
     "t.javascript-of-2025-or-later.7fbe80": "JavaScript ab 2025 (ein Name in zwei Varianten)",
     "t.to-paste-it-elsewhere.c3ba22": "Zum Einfügen anderswo:",
     "t.e-g.fb5c7b": "z. B. {0}",
-    "t.try-a-text-this-does-not.80209b": "Text ausprobieren (der Aufbau ändert sich dadurch nicht)"
+    "t.try-a-text-this-does-not.80209b": "Text ausprobieren (der Aufbau ändert sich dadurch nicht)",
     "t.or-more.0ee405 (one)": "{0} oder mehr",
     "t.or-more.0ee405 (none)": "{0} oder mehr",
     "t.or-more.0ee405 (count)": "{0} oder mehr"
