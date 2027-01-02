@@ -68,4 +68,9 @@ test('LC-9 an angle in an exponent is a number: e^(i 30°)', () => {
 test('LC-11 log_3(x) = 2 is an equation, x = 9, and no function log_3', () => {
   for (const t of ['log_3(x) = 2', 'log_e(x) = 2', 'log_a(x) = 2', 'log_10(x) = 2', 'log_2(x) = x - 1', 'log3(x) = 2', 'log₃(x) = 2', 'ln(x) = 1']) assert.equal(functionLine(t), null, t);
   for (const t of ['f(x) = 5', 'logo(x) = 5', 'f_3(x) = 5']) assert.ok(functionLine(t), t);
+  // (a power of a function before the bracket, typed with the ² key)
+  for (const [t, want] of [['sin²(x) = 1/4', '(sin(x)^2) = (1/4)'], ['tan²(x) = 3', '(tan(x)^2) = 3'], ['cos³(x) = 1/8', '(cos(x)^3) = (1/8)'], ['x² = 4', '(x^2) = 4']] as const) { assert.equal(functionLine(t), null, t); assert.equal(engine(t), want, t); }
+  // (the s of m/s is a second in s(t) = …; in s(t) = s(t − 1) and h(t) = 2 h it is the function)
+  for (const t of ['s(t) = 3 m + 2 m/s × t', 'h(t) = 20 m − 4.9 m/s² × t^2', 's(t) = 1/2 × 9.8 m/s² × t^2', 'm(t) = 2 kg/m × t']) assert.ok(functionLine(t), t);
+  for (const t of ['s(t) = s(t − 1) + 1', 'h(t) = 2 h', 'f(x) = f × x']) assert.equal(functionLine(t), null, t);
 });

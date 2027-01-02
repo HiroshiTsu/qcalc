@@ -351,11 +351,13 @@ export type FunctionLine = { readonly text: string; readonly name: string; reado
 export function functionLine(s: string): FunctionLine | null {
   const h = headOf(s), l = h && h.sign === '=' && h.args !== null ? argsOf(h.args) : [];
   if (!h || !l.length || !l.every((v, i) => isTypedName(v) && l.indexOf(v) === i && !isBuiltIn(v))) return null;
-  if (isBuiltIn(h.name) || /^[xyz]$/.test(h.name) || own(h.name) || withFunction(h.name) || /[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body) || nameWords(h.body).includes(h.name)) return null;
+  if (isBuiltIn(h.name) || /^[xyz]$/.test(h.name) || own(h.name) || withFunction(h.name) || /[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body) || nameWords(h.body.replace(PER_UNIT, '$1')).includes(h.name)) return null;
   const constant = !l.some((v) => uses(h.body, v)), known = ownFunction(h.name);
   if (constant && (l.includes(h.name) || hasMeaning(h.name) || !isValue(h.body) || (known && !isConstantFunction(h.name)))) return null;
   return { text: h.head.slice(0, -1) + ':=' + h.body, name: h.name, known, constant };
 }
+// (the s of m/s, of 9.8 m/s², is the second, not the function of s(t) = 3 m + 2 m/s × t, which was "false")
+const PER_UNIT = /((?<![\p{L}\p{N}_])(?:km|cm|mm|m|rad|L|mL|g|kg|J|kJ|W|N|V|A|C|Mbit|MB|GB|bit)²?[/·⋅] ?)(?:s|h|min|m|K|L|g|kg)(?![\p{L}\p{N}_(])[²³]?/gu;
 /** Has the function n of the user's one value, whatever it is given (f(x) := 5)? */
 export const isConstantFunction = (n: string): boolean => { const b = bodyOf(n); return !!b && !b.params.some((v) => uses(b.expr, v)); };
 // xln, nsin, pisin: factors and a function; log3, ln₂, sin2: a function and a number (an equation with x on the right as well: xln(x) = x + 1 made a function xln, until 2.5.1)

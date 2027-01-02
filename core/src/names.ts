@@ -9,6 +9,7 @@ const HEAD = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
 /** The beginning of s, where it is one (x == 5 is none; sin(x) = 1 and ans = 5 have the form of one: who asks decides). */
 export function headOf(s: string): Head | null {
   const m = HEAD.exec(s);
+  if (m && m[2] !== undefined && /[²³¹⁰⁴-⁹]$/.test(m[1])) return null; // (sin²(x) = 1/4, f²(x) = 4: a power of a function, no name: it was "Invalid function name (sin^)")
   return m && { head: m[0], name: m[1], args: m[2] === undefined ? null : m[2], sign: m[3] as '=' | ':=', body: s.slice(m[0].length) };
 }
 /** The arguments in the brackets of a definition, p and q of f(p; q), as they were typed; [''] when there is nothing in them, [] without brackets (null). */

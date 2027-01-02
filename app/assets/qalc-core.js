@@ -5,6 +5,7 @@ var core=window.QalcCore=window.QalcCore||{};
 core.names=(function(){const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const HEAD=/^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
 function headOf(s){const m=HEAD.exec(s);
+if(m&&m[2]!==undefined&&/[²³¹⁰⁴-⁹]$/.test(m[1]))return null;
 return m&&{head:m[0],name:m[1],args:m[2]===undefined?null:m[2],sign:m[3],body:s.slice(m[0].length)}}
 const argsOf=(args)=>(args===null?[]:args.split(/[,;]/).map((v)=>v.trim()));
 const inBrackets=(sig)=>(/\(([^()]*)\)/.exec(sig)||['',''])[1];
@@ -630,10 +631,11 @@ return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a-1]=
 const functionOfX=(t)=>t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu,' × x × ');
 function functionLine(s){const h=headOf(s),l=h&&h.sign==='='&&h.args!==null?argsOf(h.args):[];
 if(!h||!l.length||!l.every((v,i)=>isTypedName(v)&&l.indexOf(v)===i&&!isBuiltIn(v)))return null;
-if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||withFunction(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||nameWords(h.body).includes(h.name))return null;
+if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||withFunction(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||nameWords(h.body.replace(PER_UNIT,'$1')).includes(h.name))return null;
 const constant=!l.some((v)=>uses(h.body,v)),known=ownFunction(h.name);
 if(constant&&(l.includes(h.name)||hasMeaning(h.name)||!isValue(h.body)||(known&&!isConstantFunction(h.name))))return null;
 return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known,constant}}
+const PER_UNIT=/((?<![\p{L}\p{N}_])(?:km|cm|mm|m|rad|L|mL|g|kg|J|kJ|W|N|V|A|C|Mbit|MB|GB|bit)²?[/·⋅] ?)(?:s|h|min|m|K|L|g|kg)(?![\p{L}\p{N}_(])[²³]?/gu;
 const isConstantFunction=(n)=>{const b=bodyOf(n);return!!b&&!b.params.some((v)=>uses(b.expr,v))};
 const withFunction=(w)=>{if(/^log_/.test(w))return true;let e=w.length;while(e&&/[\d₀-₉]/.test(w[e-1]))e--;const k=valuesThen(w)||lettersBefore(w,'('),f=w.slice(0,e);return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
 const hasMeaning=(w)=>Array.from(w).length>1&&(isEngineWord(w)||unitOf(w)!==''||/^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w)||everyOwn(w));
