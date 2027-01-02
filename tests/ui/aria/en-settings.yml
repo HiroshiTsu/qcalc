@@ -7,7 +7,7 @@
   - searchbox "Search the settings"
   - status
   - heading "Language" [level=2]
-  - text: Language If QCalc does not have the language of the device, it is shown in English
+  - text: Language If QCalc does not support the language of your device, it is shown in English
   - combobox "Language":
     - option "Same as device (now English)"
     - option "English" [selected]
