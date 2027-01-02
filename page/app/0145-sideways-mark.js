@@ -2,7 +2,7 @@
   // ((2.6.0, fix/screens-it-260, the review on pictures of 2027-01-02, no. 04) a truth table of 15 columns showed seven and its answer, and
   // nothing said that eight more were there; the adjacency matrix, the loan, the notes the same. Every table and picture that goes sideways in
   // a panel has the soft edge of the long answers (edgeFade) and a line over it: "← 3 columns", "→ 8 more columns", and for a picture of
-  // things in a row (data-side="things step") "1–13 of 16". One place for all: what is put into a panel is looked at when it comes (sideWatch),
+  // things in a row (data-side="things step") "1–13 of 16". One place for all: what is put into a panel is looked at when it comes (give.sideways),
   // and measured when its size changes or it is moved. A column kept in sight at the right (.it-final: the answer of a truth table) is made so
   // wide that no column is half under it.
   const SIDE_SEL = '.tbl-wrap, .it-tw, .note-tbl-wrap, .m-tw, .it-tm-tape', SIDE_QUIET = '.it-code, .it-mono, .it-dump, .it-bits';
@@ -46,7 +46,7 @@
         if (s + W < box.scrollWidth - 2) say.r = rightMore();
       }
     } else if (!more) box.style.removeProperty('--side-fix');
-    QC.edgeFade(box);
+    QC.give.fade(box);
     const any = say.l || say.r;
     if (any && !m.line) { m.line = document.createElement('div'); m.line.className = 'side-line'; m.line.setAttribute('aria-hidden', 'true'); m.line.append(document.createElement('span'), document.createElement('span')); }
     if (m.line) {
@@ -74,7 +74,7 @@
       sideSoon(box);
     }
   }
-  QC.sideWatch = (body) => {
+  QC.give.sideways = (body) => {
     if (typeof MutationObserver !== 'function') return;
     let wait = 0;
     new MutationObserver((l) => {

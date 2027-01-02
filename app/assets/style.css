@@ -3435,7 +3435,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-amore { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; } .it-amore[hidden] { display: none; }
 .it-ans-cut { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
 .it-fix { margin-top: 8px; }
-.it-note, .it-def, .it-ans { overflow-wrap: anywhere; }
+.it-note, .it-def, .it-ans, .form-hint { overflow-wrap: break-word; }
 .h-item.h-tool .h-tool-ico { display: inline-block; min-width: 1.4em; text-align: center; color: var(--accent); font-weight: 700; }
 .h-item.h-tool .h-tool-ans { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92em; }
 /* (2.0.0, the review of 12-06, 4) sets and logic in the input field: the band of signs, the small pictures in the history */

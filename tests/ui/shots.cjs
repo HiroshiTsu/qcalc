@@ -11,7 +11,8 @@ const fs = require('node:fs'), path = require('node:path');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const BASE = process.argv[2], OUT = process.argv[3], ONLY = process.argv.slice(4);
 const W = Number(process.env.W || 360), HT = Number(process.env.H || 800), LANG = process.env.LANG1 || 'ja';
-if (!/^https?:/.test(BASE || '') || !OUT) { console.error('node tests/ui/shots.cjs <address> <folder> [name …]'); process.exit(2); }
+const RUN = require.main === module; // (LONG is taken by test-screensit260.js too)
+if (RUN && (!/^https?:/.test(BASE || '') || !OUT)) { console.error('node tests/ui/shots.cjs <address> <folder> [name …]'); process.exit(2); }
 // name, tool, mode (null: a tool without modes, its state), what is put in
 const LONG = [
   ['logic', 'logic', null, { ex: '(p → q) ∧ (q → r) ∧ (r → s) → (¬s → ¬p)' }],
@@ -96,7 +97,8 @@ async function shoot(page, name, title) {
   for (let y = 0, k = 1; y < h; y += 2400, k++) { const f = name + (k > 1 ? '-' + k : '') + '.png'; await page.screenshot({ path: path.join(OUT, f), clip: { x: 0, y, width: W, height: Math.min(2400, h - y) } }); rows.push([f, title, String(h), k > 1 ? '' : side]); }
   await page.setViewportSize({ width: W, height: HT }); await sleep(150);
 }
-(async () => {
+module.exports = { LONG };
+if (RUN) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch(), C = counter(), wanted = (n) => !ONLY.length || ONLY.some((x) => n.startsWith(x));
   const H = await open(browser, BASE, C, { w: W, h: HT, pro: true, lang: LANG, big: !!process.env.BIG, dark: !!process.env.DARK }), page = H.page, bad = [];
