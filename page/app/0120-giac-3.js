@@ -413,7 +413,8 @@
   {
     const send = Bridge.send, field = { calc: 'expr', define_func: 'expr', define_var: 'value' };
     Bridge.send = (cmd, p) => {
-      const k = field[cmd], t = k && p ? p[k] : null;
+      const k = field[cmd]; let t = k && p ? p[k] : null;
+      if (typeof t === 'string' && t.length > 9000 && (cmd === 'define_func' || (cmd === 'calc' && madeFunction({ expr: t })))) { const d = QalcCore.vars.digitsKept(t); if (d !== t) p = Object.assign({}, p, { [k]: t = d }); } // (FD-E6)
       if (typeof t !== 'string' || !(cmd === 'calc' ? Bridge.definesAns(t) : ansUses(ansApart(t)).length)) return send(cmd, p);
       const own = cmd === 'calc' ? '' : putAns(ansApart(t), ansNowAt, curPrecision(), [], true), f = cmd === 'calc' ? ansFixed(t) : ansUses(own).length ? ansNot(ansApart(t)) : { expr: own };
       return f.error ? Promise.resolve({ ok: false, code: 'ref', error: f.error, messages: [] }) : send(cmd, Object.assign({}, p, { [k]: f.expr }));

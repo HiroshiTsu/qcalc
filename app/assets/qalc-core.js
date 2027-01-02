@@ -632,8 +632,12 @@ const isConstantFunction=(n)=>{const b=bodyOf(n);return!!b&&!b.params.some((v)=>
 const withFunction=(w)=>{const k=valuesThen(w)||lettersBefore(w,'('),f=w.replace(/[\d₀-₉]+$/,'');return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
 const hasMeaning=(w)=>Array.from(w).length>1&&(isEngineWord(w)||unitOf(w)!==''||/^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w)||everyOwn(w));
 const isValue=(s)=>!['x','y','z'].some((v)=>uses(s,v))&&!/(?<!\p{L})(?:or|and)(?!\p{L})/u.test(s)&&scan(s).some((k)=>{const w=s.slice(k.a,k.b);return k.k==='num'||(k.k==='name'?given(w)||ownFunction(w)||CONSTANT.test(w)||isConstant(w):w.startsWith('#'))});
+function digitsKept(s){const most=9000;
+return s.length<=most?s:scan(s).reduceRight((t,k)=>{const m=k.k==='num'&&k.b-k.a>most? /^(\d*)(?:\.(\d*))?(?:[eE]([+−-]?\d+))?$/.exec(s.slice(k.a,k.b)):null,d=m?m[1]+(m[2]||''):'',parts=[];
+for(let to=d.length;to>0;to-=most)parts.unshift(d.slice(Math.max(0,to-most),to)+(to<d.length?'*10^'+(d.length-to):''));
+return m?t.slice(0,k.a)+'(('+parts.join('+')+')'+(m[2]?'/10^'+m[2].length:'')+(m[3]?'*10^('+m[3]+')':'')+')'+t.slice(k.b):t},s)}
 const isBuiltIn=(w)=>/^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w)||/^(?:lim|choose)$/i.test(w)||isConstant(w)||SPELT.has(w.toLowerCase())||(Array.from(w).length>1?[w,w.toLowerCase()]:[w]).some((x)=>isFunction(x)||CALL_NAMES.includes(x)||REST_NAMES.includes(x));
-return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine,isConstantFunction})})();
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine,isConstantFunction,digitsKept})})();
 // ---- core/src/gate.ts
 core.gate=(function(){var isBare=core.functions.isBare;
 var hasKey=core.vars.hasKey;

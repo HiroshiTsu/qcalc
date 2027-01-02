@@ -349,5 +349,15 @@ const withFunction = (w: string): boolean => { const k = valuesThen(w) || letter
 const hasMeaning = (w: string): boolean => Array.from(w).length > 1 && (isEngineWord(w) || unitOf(w) !== '' || /^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w) || everyOwn(w));
 // a right side that has a value: a number, #3, ans, π or a name of the user's in it, and no unknown of its own
 const isValue = (s: string): boolean => !['x', 'y', 'z'].some((v) => uses(s, v)) && !/(?<!\p{L})(?:or|and)(?!\p{L})/u.test(s) && scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'num' || (k.k === 'name' ? given(w) || ownFunction(w) || CONSTANT.test(w) || isConstant(w) : w.startsWith('#')); });
+/** ((2.6.0, FD-E6) the text of a function as the engine is given it, a number of more than 9,000 digits as the sum of its parts: the engine keeps a function as a text, and writes one of more than
+ * 10,000 digits with some 45 of them: h(x) := 1234567890… (12,000 digits), and h(1) mod 1000007 was 242791, not 679112. */
+export function digitsKept(s: string): string {
+  const most = 9000;
+  return s.length <= most ? s : scan(s).reduceRight((t, k) => {
+    const m = k.k === 'num' && k.b - k.a > most ? /^(\d*)(?:\.(\d*))?(?:[eE]([+−-]?\d+))?$/.exec(s.slice(k.a, k.b)) : null, d = m ? m[1] + (m[2] || '') : '', parts: string[] = [];
+    for (let to = d.length; to > 0; to -= most) parts.unshift(d.slice(Math.max(0, to - most), to) + (to < d.length ? '*10^' + (d.length - to) : ''));
+    return m ? t.slice(0, k.a) + '((' + parts.join('+') + ')' + (m[2] ? '/10^' + m[2].length : '') + (m[3] ? '*10^(' + m[3] + ')' : '') + ')' + t.slice(k.b) : t;
+  }, s);
+}
 // (as the reader takes the name: Cos(x) = x, SIN(x) = x and Γ(x) = x are equations, as cos(x) = x is, ChatGPT 12-30)
 const isBuiltIn = (w: string): boolean => /^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w) || /^(?:lim|choose)$/i.test(w) || isConstant(w) || SPELT.has(w.toLowerCase()) || (Array.from(w).length > 1 ? [w, w.toLowerCase()] : [w]).some((x) => isFunction(x) || CALL_NAMES.includes(x) || REST_NAMES.includes(x));

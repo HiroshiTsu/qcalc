@@ -3,11 +3,12 @@
 //   DF02 a line of the history changed to g(x) = x^3: the line is g(x) := x^3, in place, and g is there
 //   DF03 f(x) = 5 with no f yet: f is 5 whatever x is; how it was read is said under the answer, and "Undo" once takes it back; in the textbook input and in Japanese too
 //   DF04 f(x) = 6 after it is asked (solved, or given again); with an f of x f(x) = 5 is solved for x, with no question; what stays an equation: sin(x) = 1, xln(x) = 2, log3(x) = 2, km(x) = 10
-//   DF05 f(x) := 1/3 answers 1/3, not a date   DF06 a line that defines a function is no value: #1 + 1, ans + 1 and + after its = say so   DF--  no page errors
+//   DF05 f(x) := 1/3 answers 1/3, not a date   DF06 a line that defines a function is no value: #1 + 1, ans + 1 and + after its = say so
+//   DF07 the value to all its digits (f(x) = 1/3 to 60, 10⁻⁹⁰, 19,000 digits); too long (200,000) is said and stays as typed; a decimal comma   DF--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-define260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6').split(','), C = counter('DF');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7').split(','), C = counter('DF');
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('DF' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('DF' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 700)); } };
   const page = async (o) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 740 }, o)); await sleep(700); return H; };
@@ -16,7 +17,8 @@ const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6').split(','), C =
   // = on e in the field (or the cell of the line being edited): until a line more, an error, or a question
   const eq = async (H, e) => {
     const cell = await H.page.evaluate(() => !!document.querySelector('.h-live-e')), f = H.page.locator(cell ? '.h-live-e' : '#expr'), was = JSON.stringify(await lines(H));
-    await f.fill(e); await sleep(300); await f.press('Enter');
+    if (e.length > 5000) await f.evaluate((x, v) => { x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new Event('input', { bubbles: true })); }, e); else await f.fill(e);
+    await sleep(300); await f.press('Enter');
     for (let i = 0; i < 40; i++) { await sleep(200); const s = await now(H); if (s.error || s.sheet.length || JSON.stringify(await lines(H)) !== was) break; }
     await sleep(500); return now(H);
   };
@@ -58,6 +60,13 @@ const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6').split(','), C =
     const H = await page({}), l = []; await eq(H, 'f(x) := x^2'); for (const t of ['#1 + 1', 'ans + 1']) { const r = await eq(H, t); l.push([r.error, r.msg]); } await eq(H, 'f(x) = x^3'); await H.page.locator('#sheet.open [data-key="define"]').tap(); await sleep(1800);
     await H.page.keyboard.press('+'); await H.page.keyboard.type('1'); await sleep(1200); const k = await now(H); l.push([k.v, k.msg]); await eq(H, '7'); const n = (await lines(H)).pop()[0]; await eq(H, '#' + n + ' + ans'); l.push((await lines(H)).pop()[2]); await H.ctx.close();
     return [l[0][0] && l[1][0] && /#1 defines a function, not a value. Type f\(3\), for example/.test(l[0][1]) && l[0][1] === l[1][1] && /defines a function/.test(l[2][1]) && l[3] === '14', l];
+  });
+  await part('7', 'every digit, and a decimal comma', async () => {
+    const l = {}, H = await page({ settings: { natural: false, precision: 60 } }), P = H.page, D = '1234567890'.repeat(1900);
+    await eq(H, 'f(x) = 1/3'); await eq(H, 'f(2) × 3 − 1'); l.third = (await lines(H)).pop()[2]; await eq(H, 'g(x) = 1e-90'); await eq(H, 'g(1) × 1e90'); l.small = (await lines(H)).pop()[2];
+    await eq(H, 'h(x) = ' + D); await eq(H, 'h(1) − ' + D); l.long = (await lines(H)).pop()[2]; await eq(H, 'k(x) := x + ' + D); await eq(H, 'k(1) mod 1000007 − mod(' + D + ' + 1, 1000007)'); l.x = (await lines(H)).pop()[2]; const T = 'p(x) = ' + '7'.repeat(200000), t = await eq(H, T); l.tooLong = [t.error, t.msg, t.v === T]; await H.ctx.close();
+    const G = await page({ lang: 'de', settings: { natural: false, numfmt: 'comma' } }), a = await eq(G, 'f(x) = 1,5'); await eq(G, 'f(2) × 2'); l.comma = [a.v, a.answer, a.msg, (await lines(G)).pop()[2]]; await G.ctx.close();
+    return [l.third === '0' && l.small === '1' && l.long === '0' && l.x === '0' && l.tooLong[0] && /20,000/.test(l.tooLong[1]) && l.tooLong[2] && l.comma[0] === 'f(x) := 1,5' && /1,5$/.test(l.comma[1]) && /f\(x\) ist immer 1,5$/.test(l.comma[2]) && l.comma[3] === '3', l];
   });
   C.check('DF--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { functionLine } from '../src/vars.ts';
+import { digitsKept, functionLine } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { ALIAS, meaningOf } from '../src/meaning.ts';
 import { CALL_NAMES, REST_NAMES } from '../src/functions.ts';
@@ -45,4 +45,15 @@ test('FD-4 f(x) = 5: one value, whatever x is', () => {
 test('FD-5 a factor or a base and a function before the bracket: an equation, also with x on the right (xln(x) = x + 1 made a function xln, 2.5.1)', () => {
   for (const w of ['xln', 'xlog', 'xsin', 'esin', 'pisin', 'πsin', 'nsin', 'log3', 'log12', 'log₃', 'ln2', 'sin2', 'Sin2']) for (const r of ['2', 'x', 'x + 1']) assert.equal(made(w + '(x) = ' + r), '', w + ' ' + r);
   for (const w of ['vmax', 'xmax', 'fsum', 'f1', 'rate2', 'f_1', 'cost']) for (const r of ['2', 'x + 1']) assert.ok(functionLine(w + '(x) = ' + r), w + ' ' + r);
+});
+test('FD-6 a number of more than 9,000 digits in a function, as the sum of its parts: every digit kept', () => {
+  const D = '1234567890'.repeat(1900), value = (t: string): [bigint, bigint] => {
+    // (((a*10^18000+b*10^9000+c)/10^f)*10^(e)) as a fraction
+    const m = /^\(\(([^()]*)\)(?:\/10\^(\d+))?(?:\*10\^\(([+−-]?\d+)\))?\)$/.exec(t); assert.ok(m, t.slice(0, 60));
+    const e = Number((m[3] || '0').replace('−', '-')) - Number(m[2] || 0), n = m[1]!.split('+').reduce((a, x) => { const [d, p] = x.split('*10^'); return a + BigInt(d!) * 10n ** BigInt(p || 0); }, 0n);
+    return e < 0 ? [n, 10n ** BigInt(-e)] : [n * 10n ** BigInt(e), 1n];
+  };
+  assert.deepEqual(value(digitsKept(D)), [BigInt(D), 1n]); assert.deepEqual(value(digitsKept('3.' + D)), [BigInt('3' + D), 10n ** 19000n]); assert.deepEqual(value(digitsKept('.' + D + 'E−3')), [BigInt(D), 10n ** 19003n]); assert.deepEqual(value(digitsKept(D + 'e5')), [BigInt(D) * 100000n, 1n]);
+  const f = digitsKept('f(x) := 2x + ' + D + ' km'); assert.ok(f.startsWith('f(x) := 2x + ((1234') && f.endsWith(') km')); assert.ok(f.length < 20000);
+  for (const t of ['f(x) := x^2', 'f(x) := ' + '7'.repeat(9000), 'f(x) := ' + 'x + '.repeat(4000) + '1']) assert.equal(digitsKept(t), t);
 });
