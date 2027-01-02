@@ -36,6 +36,9 @@ test('LC-5 (L05) a unit where only a number can be, and where it stands', () => 
   const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
   for (const [t, want] of [['2^kWh2', '|kWh2'], ['2^kWh', '|kWh'], ['2^(3 m)', '|(3 m)'], ['1 + 3 × 2^(5 kg)', '|(5 kg)'], ['(3 m)^(2 s)', '|(2 s)'], ['sin(5 kg)', 'sin|5 kg'], ['(5 m)!', '!|(5 m)'], ['ln(5 m) + 1', 'ln|5 m'], ['x^(3 m)', '|(3 m)']]) assert.equal(at(t!), want, t);
   for (const t of ['2^3 m', '5 m^2', 'x^m', 'e^(3 s/2 s)', 'sin(30°)', 'sin(30 deg)', '2^(50%)', '10^(3 dB)', 'atan(3 m/4 m)', 'e^(i 30°)', 'sqrt(4 m^2)', 'max(3 m, 2 m)', '5!', 'x^n']) assert.equal(at(t), '', t);
+  // (a unit in the value of a name, of ans and of #n)
+  const values: Record<string, string> = { w: '5 kg', r: '3', v: '30°', ans: '2 m', '#2': '[1 m  2 m]' }, of = (t: string): string => { const u = unitForNumber(parse(t) as Tree, (n) => (values[n] ? parse(values[n]!) : null)); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
+  withNames(['w', 'r', 'v'], () => { for (const [t, want] of [['2^w', '|w'], ['e^w', '|w'], ['x^w', '|w'], ['2^(w)', '|(w)'], ['sin(w)', 'sin|w'], ['2^ans', '|ans'], ['ans!', '!|ans'], ['2^r', ''], ['w^r', ''], ['sin(v)', ''], ['2^(w/w)', ''], ['2^#2', '']]) assert.equal(of(t!), want, t); });
 });
 test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {
   for (const [names, want] of [[['m'], '5 meter'], [['m', 'meter'], '5 meters'], [['m', 'meter', 'meters'], '5 metre'], [['m', 'meter', 'meters', 'metre', 'metres'], '5 (kilometer/1000)'],

@@ -42,7 +42,8 @@ const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7').split(','), C
   });
   await part('5', 'why there is no answer', async () => {
     const H = await page({}), no = (w) => new RegExp('^Could not calculate: .*' + w), bad = await all(H, [['2^kWh2', '', no('exponent has a unit \\(kWh2\\)')], ['2^(3 m)', '', no('exponent has a unit \\(3 m\\)')], ['sin(5 kg)', '', no('sin needs a plain number, and 5 kg has a unit')], ['(5 m)!', '', no('! needs')], ['2^100000000000', '', no('too large')],
-      ['2^3 m', '8 m', ''], ['atan(3 m/4 m)', /0\.6435/], ['sin(30°)', /0\.5/], ['x^m', 'x^m'], ['e^(i 30°)', /^0\.866025403784439 \+ 0\.5i$/], ['e^(30°)', /^1\.68809/]]);
+      ['2^3 m', '8 m', ''], ['atan(3 m/4 m)', /0\.6435/], ['sin(30°)', /0\.5/], ['x^m', 'x^m'], ['e^(i 30°)', /^0\.866025403784439 \+ 0\.5i$/], ['e^(30°)', /^1\.68809/],
+      ['w := 5 kg', '5 kg'], ['2^w', '', no('exponent has a unit \\(w = 5 kg\\)')], ['e^w', '', no('exponent has a unit')], ['sin(w)', '', no('w = 5 kg has a unit')], ['6 m', '6 m'], ['2^ans', '', no('exponent has a unit \\(ans = 6 m\\)')], ['2^(w/w)', '2']]);
     await H.ctx.close(); return [!bad.length, bad];
   });
   await part('6', 'five metres', async () => {

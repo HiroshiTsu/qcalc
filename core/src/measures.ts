@@ -40,14 +40,16 @@ const inside = (n: Tree): readonly Tree[] => (n.k === 'call' ? n.args : n.k === 
 const NUMBERS_ONLY: ReadonlySet<string> = new Set(BARE_NAMES.filter((f) => !/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
 /**
  * A unit where only a number can be: the exponent of 2^kWh2, 2^(3 m), the 5 kg of sin(5 kg), (5 m)!; where it stands in the text, and of what: '' the exponent, else the name of the function. null: none that is known. (2.6.0,
- * L05: 2^kWh2 was "the number is too large", and = sin(5 kg) an answer.) Not an angle, nor what cancels, e^(3 s/2 s); x^m with a letter, m of a formula.
+ * L05: 2^kWh2 was "the number is too large", and = sin(5 kg) an answer.) Not an angle, nor what cancels, e^(3 s/2 s); x^m with a letter, m of a formula. value: of ans, #n and a name of the user's (2^w of w := 5 kg was
+ * 1.4E1505^g).
  */
-export function unitForNumber(n: Tree): { readonly a: number; readonly b: number; readonly of: string } | null {
+export function unitForNumber(n: Tree, value: Value = () => null): { readonly a: number; readonly b: number; readonly of: string } | null {
   // (kWh2, s2: a unit and its power in one word)
-  const has = (x: Tree): boolean => !/^(?:A?|null)$/.test(String(measureOf(x))) || (x.k === 'group' ? has(x.x) : x.k === 'name' && x.as === 'word' && /^.+[23]$/.test(x.name) && OF.has(x.name.slice(0, -1))), core = (x: Tree): Tree => (x.k === 'group' ? core(x.x) : x), number = (x: Tree): boolean => { const c = core(x); return c.k === 'num' || (c.k === 'neg' && number(c.x)) || c.k === 'matrix'; };
-  const here = n.k === 'pow' && has(n.exp) && (number(n.base) || core(n.exp).k !== 'name') ? { a: n.exp.a, b: n.exp.b, of: '' }
+  const known = (x: Tree): boolean => { const v = x.k === 'name' && (x.as === 'own' || x.as === 'ans') ? value(x.name) : null; return !!v && v.k !== 'other' && v.k !== 'refused' && !/^(?:A?|null)$/.test(String(measureOf(v))); };
+  const has = (x: Tree): boolean => !/^(?:A?|null)$/.test(String(measureOf(x))) || known(x) || (x.k === 'group' ? has(x.x) : x.k === 'name' && x.as === 'word' && /^.+[23]$/.test(x.name) && OF.has(x.name.slice(0, -1))), core = (x: Tree): Tree => (x.k === 'group' ? core(x.x) : x), number = (x: Tree): boolean => { const c = core(x); return c.k === 'num' || (c.k === 'neg' && number(c.x)) || c.k === 'matrix'; };
+  const here = n.k === 'pow' && has(n.exp) && (number(n.base) || core(n.exp).k !== 'name' || known(core(n.exp))) ? { a: n.exp.a, b: n.exp.b, of: '' }
     : n.k === 'post' && /^!+$/.test(n.op) && has(n.x) ? { a: n.x.a, b: n.x.b, of: n.op } : n.k === 'call' && NUMBERS_ONLY.has(n.name) ? ((x) => x && { a: x.a, b: x.b, of: n.name })(n.args.find(has)) || null : null;
-  return here || inside(n).reduce<{ readonly a: number; readonly b: number; readonly of: string } | null>((f, x) => f || unitForNumber(x), null);
+  return here || inside(n).reduce<{ readonly a: number; readonly b: number; readonly of: string } | null>((f, x) => f || unitForNumber(x, value), null);
 }
 /** No number stands in it but as a power: ft^2, km/h; a target, as after "to". */
 export const isUnits = (n: Tree): boolean => n.k === 'name' || (n.k === 'group' && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));
