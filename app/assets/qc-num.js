@@ -288,7 +288,7 @@
   const leave = () => { gone++; }, stay = () => { const at = gone; return () => at === gone; };
   // ((2.6.0, L31) a row of buttons that scrolls sideways (the categories of a list, the groups of Tools, the samples of a graph) did not say that it goes on, nor what there is at its end: a button
   // stays at its end while it is wider than the screen, and opens it, the same buttons in lines under each other. One of them tapped, or the button again, or Back, and it is a row again.
-  // words: the button's text, and the one of the open row. Gives the box with the row and its button, to be put in the place of the row
+  // words: the button's text, the one of the open row, and what the row is when a screen has more than one (read aloud: three buttons were called "Show all"). Gives the box with the row and its button, to be put in the place of the row
   let openBand = null;
   onBack(() => { if (!openBand || !openBand.isConnected || !openBand.offsetWidth) return false; openBand.shut(); return true; });
   function band(strip, words) {
@@ -296,7 +296,7 @@
     box.className = 'band ' + strip.classList[strip.classList.length - 1] + '-band'; btn.type = 'button'; btn.className = 'band-all';
     const fit = () => { const on = box.classList.contains('band-open'); box.hidden = strip.hidden; btn.hidden = strip.hidden || !on && strip.scrollWidth <= strip.clientWidth + btn.offsetWidth + (btn.hidden ? 1 : 0); };
     const set = (on) => {
-      box.classList.toggle('band-open', on); btn.textContent = words[on ? 1 : 0] + (on ? ' ▴' : ' ▾'); btn.setAttribute('aria-expanded', String(on));
+      box.classList.toggle('band-open', on); const say = words[on ? 1 : 0]; btn.textContent = say + (/ /.test(say) ? '\u00a0' : ' ') + (on ? '▴' : '▾'); btn.setAttribute('aria-expanded', String(on)); if (words[2]) btn.setAttribute('aria-label', say + ' – ' + words[2]);
       if (on) { if (openBand && openBand !== box) openBand.shut(); openBand = box; strip.scrollLeft = 0; } else if (openBand === box) openBand = null;
       const it = on ? null : strip.querySelector('.on'); if (it) strip.scrollLeft = it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2;
       fit();
@@ -311,7 +311,7 @@
   }
   QC.ui = Object.freeze({ leave, stay, wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
   // ((2.6.0) the name of a unit in the language, from the browser (Intl): foot, Fuß, フィート; '' for one it has no name for
-  const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year',
+  const UNIT_ID = { m: 'meter', km: 'kilometer', cm: 'centimeter', mm: 'millimeter', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', kg: 'kilogram', g: 'gram', lb: 'pound', oz: 'ounce', h: 'hour', min: 'minute', s: 'second', ms: 'millisecond', d: 'day', week: 'week', month: 'month', year: 'year', '°': 'degree',
     ha: 'hectare', acre: 'acre', L: 'liter', mL: 'milliliter', gal: 'gallon', fl_oz: 'fluid-ounce', GB: 'gigabyte', MB: 'megabyte', kB: 'kilobyte', TB: 'terabyte', bit: 'bit', byte: 'byte' };
   const unitWord = (u, lang) => { const id = Object.prototype.hasOwnProperty.call(UNIT_ID, u) ? UNIT_ID[u] : ''; if (!id) return ''; try { const p = new Intl.NumberFormat(lang, { style: 'unit', unit: id, unitDisplay: 'long' }).formatToParts(2).filter((x) => x.type === 'unit').map((x) => x.value).join(' ').trim(); return p === u ? '' : p; } catch (e) { return ''; } };
   QC.num = Object.freeze({ unitWord, decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
@@ -332,7 +332,7 @@
   // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
   const steps = {};
   // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
-  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, fade: (box) => { }, sideways: (body) => { } };
+  QC.give = { failed: false, notes: () => { }, mine: () => 'USD', words: () => Promise.resolve(true), tools: () => { }, lifted: () => { }, kept: () => { }, fade: (box) => { }, sideways: (body) => { }, tabs: /** @type {(pad?: HTMLElement) => void} */ (() => { }) };
   QC.start = {
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
@@ -397,9 +397,10 @@
       fresh() { const was = left; left = null; return was !== null && was === of.typed(); },
       // AC: true when it stopped something and is to do nothing else
       key() {
-        if (of.busy()) { if (of.stopping() || of.now() - from < LONG) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
-        if (!of.tool()) { bridge.leave(LONG); return false; }
         const w = bridge.work();
+        // (!w: = is worked out and looks for its notes only: it is there in a moment; AC empties the field as always, and the line is recorded)
+        if (of.busy()) { if (of.stopping() || of.now() - from < LONG || !w) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
+        if (!of.tool()) { bridge.leave(LONG); return false; }
         if (!w || w.ms < LONG) return false;
         bridge.stop(true); of.say();
         return true;

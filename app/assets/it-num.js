@@ -509,7 +509,7 @@
         const n = countIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: C_MAX });
         const raw = String(v.x).trim().replace(/[\s_]/g, '');
         if (!raw) return null;
-        const bm = /^0b([01]+)$/i.exec(raw);
+        const hm = /^0x([0-9a-f]{1,300})$/i.exec(raw), bm = hm ? [raw, BigInt('0x' + hm[1]).toString(2)] : /^0b([01]+)$/i.exec(raw); // (0xFB: its bits; D-278)
         if (bm) {
           const bits = bm[1].padStart(n, '0');
           if (bits.length > n) throw SetErr('t.more-than-bits.964b02', 'More than {0} bits', '{0} ビットを超えています', n);

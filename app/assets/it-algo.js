@@ -497,7 +497,7 @@
         return { val: H.valueFor(f), ans: n + '! = ' + clipT(A.groupText(f.toString()), 300), steps: st.concat(['0! = 1']), answer: n + '! = ' + f.toString(), copy: f.toString() };
       } },
     { k: 'big', label: T('t.o-and-time.e88a54', 'O( ) and time', '計算量と時間'),
-      fields: [['n', 'n', '1000', { mode: 'numeric', keys: 'count' }], ['s', T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), '1e9', { ph: '1e9', keys: 'value' }]],
+      fields: [['n', 'n', '1000', { mode: 'numeric', keys: 'count' }], ['s', T('t.steps-a-second.b20cb2', 'Steps per second', '1 秒の処理回数'), '1e9', { ph: '1e9', keys: 'sci' }]],
       ex: [['n = 10', { n: '10' }], ['n = 1000', { n: '1000' }], ['n = 10⁶', { n: '1000000' }], ['n = 30', { n: '30' }]],
       hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps per second: roughly what a computer of today does). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
       input: (v) => 'n = ' + v.n,

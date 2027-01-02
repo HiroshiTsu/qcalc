@@ -79,7 +79,9 @@ ui keyhints250
 ui keys251
 # ((2.6.0, D-274) the keys of each kind of box; every box of the IT tools typed again with them, and each kind at the smallest sizes)
 ui boxkeys260
-ui screens260
+run boxkeys260-f1 node tests/ui/test-boxkeys260.js "$BASE" --do 10 --part 1/3
+run boxkeys260-f2 node tests/ui/test-boxkeys260.js "$BASE" --do 10 --part 2/3
+run boxkeys260-f3 node tests/ui/test-boxkeys260.js "$BASE" --do 10 --part 3/3
 ui screenstools260
 ui left5-260
 ui fieldkinds260 --part 1/4
@@ -99,6 +101,7 @@ ui define260
 ui acstop260
 ui left260
 ui leftcalc260
+ui keycols260
 ui keyshide250 --part 1/4
 run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/4
 run keyshide250-3 node tests/ui/test-keyshide250.js "$BASE" --part 3/4

@@ -16,6 +16,7 @@
     - button "Data"
     - button "Study"
     - button "IT and computing"
+  - button "All categories ▾"
   - heading "Shopping" [level=2]
   - 'button "🏷 Price: discount and tax Tax included or not, a discount (also two), rounding"'
   - button "% Percentages A is what % of B, the change from A to B"
@@ -64,7 +65,7 @@
   - button "∧ Logic and truth tables Truth tables with the columns between, tautologies, arguments, converse and contrapositive"
   - 'button "▦ Simplifying logic: Karnaugh map The smallest sum of products (Quine–McCluskey), steps with the laws, canonical forms"'
   - button "◎ Finite automata (DFA, NFA) A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time"
-  - 'button "⇆ Regular expressions Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA"'
+  - button "⇆ Regular expressions Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA"
   - button "↻ Sequential machines (Mealy, Moore) The state table (B/1), the diagram (1/0), the outputs of an input string step by step"
   - 'button "∿ PCM: the amount of data of sound Sampling frequency, bits and channels: the amount of data, the bit rate, 2ⁿ, the sampling theorem"'
   - button "⬡ Graph theory Kinds with reasons, four representations, walks by Mᵏ, Dijkstra step by step, Euler and Hamilton played"

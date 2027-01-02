@@ -1,6 +1,7 @@
 // Traditional Chinese texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-zh-TW.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["zh-TW"] = () => ({
+    "t.rows-like-a-b-5-are-read-as.aa01ee": "「A B 5」這種列會讀作沒有方向的邊（A → B 5 則有方向）",
     "t.the-numbers-in-the-file-are.1d2404": "將檔案中的數字視為 {0}（不換算）",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.braces.25c132": "大括號",
