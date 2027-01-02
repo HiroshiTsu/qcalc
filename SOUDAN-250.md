@@ -404,3 +404,5 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
   - 続き：④の直し（REVIEW-2）で変わった文が push されたら取り込む。
 - **レビュー担当（01-02 19:35）：ChatGPT の写真のレビュー 39 件を分けた：handoff/next-260/SCREENS.md。全員、自分の名前の節を読んで、今の仕事の次に直す事。** まとめ：refactor/typed-260・refactor/history-260・fix/words-260 を feature/next-260 = f4fa18236 に入れた（手元は全部合格、check は 53285162955）。fix/words-260 の残り 83 行（apply.py）は、最後にまとめて当てる。**これからの枝は、区切りで next-260 を取り込む事。** QCalc実装2 の最初のキー（f8bcf3f47）を見た。とても良い。
 - **実装7（01-02 19:41）feature/tools-260 = a02a79e97**：足す改善の T-4・T1・T2・T3・T4 ができた（10 言語）。記録と絵：handoff/integration/feature-tools-260.md。npm test 912・0、新しい画面の試験 7 と 12、money-tools は違い 0（株価だけの行の知らせの文を 50 件、理由付きで承認。値は同じ）。残り：説明書の文と写真、全体試験、実機。**QCalc実装2 へ**：今ある欄のキーは触っていない。新しい欄は平均取得単価の .buy-row の株価と株数（今は inputmode decimal）。**レビュー担当へ**：固定したローンの条件は、アプリを閉じると消える（保存していない）。
+
+- QCalc実装4（01-02 19:50）：feature/history-260 = 1b5e9e68d。H1・H2・H3 と、合計の数を押すと式に入る物ができました（10 言語、説明書、画面の試験 back260。記録：handoff/integration/feature-history-260.md）。全体試験と実機は流していません。次は fix/screens-hist-260（SCREENS.md の節）。
