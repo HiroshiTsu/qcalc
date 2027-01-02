@@ -8343,6 +8343,7 @@
     const row = lastNumEl.parentElement; if (!row) return; // (a page without its rows: the tests in Node)
     row.classList.remove('no-vars', 'num-short');
     for (const c of ['no-vars', 'num-short']) if (!lastNumEl.hidden && Array.from(row.children).some((x) => { const q = x.getBoundingClientRect(), w = row.getBoundingClientRect(); return q.width && (q.right > w.right + 1 || q.left < w.left - 1); })) row.classList.add(c);
+    if (!lastNumEl.hidden && S.natural && !mathEl.hidden && mathEl.scrollWidth > mathEl.clientWidth + 1) row.classList.add('num-short'); // ((2.6.0) its words took the place of the expression: 1234 + 5678 was seen as …8 at 360 px. The number alone says which)
   }
   if (typeof MutationObserver === 'function') new MutationObserver(lastNumRoom).observe(lastNumEl.parentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // (a button of the row comes or goes)
   onScreen(0.5, lastNumRoom); // (turned: the words of the button first, then the display (1) moves to its caret in the room that is left; the other way round its end was cut, SS03)
