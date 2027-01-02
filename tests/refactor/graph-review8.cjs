@@ -30,7 +30,7 @@ const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWit
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 // (the harness of tests/refactor/refine-221.cjs: the stock fake DOM, the source parts instead of the generated bundle)
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','qc-one.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:require('../lib/page-scripts.cjs').sourceScripts}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});

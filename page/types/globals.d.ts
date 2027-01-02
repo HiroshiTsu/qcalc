@@ -76,9 +76,13 @@ declare const QC: {
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
   fold: { io: any; readonly on: boolean; readonly by: '' | 'hand' | 'scroll'; set(on: boolean, why?: 'hand' | 'scroll'): void; scrolled(down: boolean, end: number, high: number): void; atEnd(): void; screen(): void; grip(): HTMLElement; button(run: () => void, id?: string): HTMLElement; bar(run: () => void, id?: string): HTMLElement; swipes(pad: HTMLElement | null, at: string, hidden: () => boolean, go: (hide: boolean) => void): void }; // ((2.5.0, K-8) the keys hidden and shown: qc-fold.js)
-  steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; leave(f: () => void): void; take(): any; give(x: any): void; show(): boolean; caret(): void; each(f: (v: string) => string, aside?: any): void }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
+  caretKept(): void; sheet: (title: any, actions: any, long?: boolean, name?: string) => Promise<any>; // ((2.6.0) the sheet of choices, for a script of its own)
+  textEnds: (p: any) => QCEnds; ends: QCEnds; // ((2.6.0, D-272) ⇤ ⇥, ↶ held, 1.234 pasted: qc-steps.js)
+  steps: { io: any; state: any; note(): void; apart(): void; step(back: boolean): boolean; key(e: KeyboardEvent): boolean; begin(empty?: boolean): void; before(v: string): void; leave(f: () => void): void; take(): any; give(x: any): void; show(): boolean; caret(): void; each(f: (v: string) => string, aside?: any): void; texts(): string[]; to(n: number): boolean }; // ((2.4.0, K-1) ↶ and ↷ of the field: qc-steps.js)
   back: { all(): void; start(parts: any): void; leave(d: { h: any; v: string; s: number; e: number; steps: any }): void; drop(h: any): void; note(): void; each(f: (v: string) => string): void; readonly drafts: any[] }; // ((2.6.0, H1, H2) the row with the way back: qc-back.js)
   lineMenu?(sh: any, words: Record<string, string>, no: string, pinned: boolean): void; // ((2.4.0, K-2) the menu of a line arranged: qc-linemenu.js)
+  noteRow?(row: HTMLElement, inp: HTMLElement): HTMLElement; // ((2.6.0, T-4) a line of the notes, its result under it when it is long: qc-noteline.js)
+  noteLines?(list: HTMLElement): void;
   now: { io: any; way(kind: string, id: string): void; made(p: any): void; touch(): void; begin(): void; edit(): void; back(): Promise<void>; leave(): void }; // ((2.3.2) what comes back when the page's process was gone: qc-gone.js)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
   give: { failed: boolean; notes(was?: any): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void; oldRates(m: any, whole?: boolean): HTMLElement | null }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
@@ -106,3 +110,4 @@ interface Turn {
   start(): void; wait(f: () => void, name: string, own?: boolean, first?: boolean): boolean; drop(): void; end(): void;
   shut(): boolean; until(p: Promise<any>): Promise<void>; hold(p: Promise<any>): void;
 }
+interface QCEnds { show(): void; held(): boolean; unsure(t: string): boolean; put(t: string): void; asked(): [any, any] | null }
