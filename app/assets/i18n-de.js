@@ -2308,6 +2308,7 @@
     "t.a-new-definition-of.d1a1ac": "Eine neue Definition von {0}",
     "t.select-the-last-number.9d8c44": "Die letzte Zahl auswählen",
     "t.last-number.62c271": "Letzte Zahl",
+    "t.minutes.24a671": "{0} Minuten",
     "t.amounts-in.5de2f4": "Beträge in {0}",
     "t.rounded-to.8ea01a": "gerundet auf {0}",
     "t.rounded-up-to.004cbc": "aufgerundet auf {0}",

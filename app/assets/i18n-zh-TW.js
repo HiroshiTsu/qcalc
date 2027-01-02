@@ -2309,6 +2309,7 @@
     "t.a-new-definition-of.d1a1ac": "重新定義 {0}",
     "t.select-the-last-number.9d8c44": "選取最後一個數",
     "t.last-number.62c271": "選取最後的數",
+    "t.minutes.24a671": "{0} 分鐘",
     "t.amounts-in.5de2f4": "金額單位：{0}",
     "t.rounded-to.8ea01a": "四捨五入至 {0}",
     "t.rounded-up-to.004cbc": "無條件進位至 {0}",

@@ -2301,6 +2301,7 @@
     "t.a-new-definition-of.d1a1ac": "Definisi baru untuk {0}",
     "t.select-the-last-number.9d8c44": "Pilih angka terakhir",
     "t.last-number.62c271": "Angka terakhir",
+    "t.minutes.24a671": "{0} menit",
     "t.amounts-in.5de2f4": "Jumlah dalam {0}",
     "t.rounded-to.8ea01a": "dibulatkan ke {0}",
     "t.rounded-up-to.004cbc": "dibulatkan ke atas ke {0}",
