@@ -487,6 +487,7 @@ core.vars=(function(){var scan=core.lex.scan;
 var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets,isTypedName=core.names.isTypedName,nameWords=core.names.nameWords;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,ownFunction=core.symbols.ownFunction,twinOf=core.symbols.twinOf;
 var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
+var bodyOf=core.forms.bodyOf;
 var anyCase=core.unitcase.anyCase,isCode=core.unitcase.isCode,isLined=core.unitcase.isLined;
 var unitOf=core.spellings.unitOf;
 var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,REST_NAMES=core.functions.REST_NAMES,SPELT=core.functions.SPELT,isBare=core.functions.isBare,isOther=core.functions.isOther;
@@ -623,10 +624,20 @@ return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a-1]=
 const functionOfX=(t)=>t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu,' × x × ');
 function functionLine(s){const h=headOf(s),l=h&&h.sign==='='&&h.args!==null?argsOf(h.args):[];
 if(!h||!l.length||!l.every((v,i)=>isTypedName(v)&&l.indexOf(v)===i&&!isBuiltIn(v)))return null;
-if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||!l.some((v)=>uses(h.body,v))||nameWords(h.body).includes(h.name))return null;
-return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known:ownFunction(h.name)}}
+if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||withFunction(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||nameWords(h.body).includes(h.name))return null;
+const constant=!l.some((v)=>uses(h.body,v)),known=ownFunction(h.name);
+if(constant&&(l.includes(h.name)||hasMeaning(h.name)||!isValue(h.body)||(known&&!isConstantFunction(h.name))))return null;
+return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known,constant}}
+const isConstantFunction=(n)=>{const b=bodyOf(n);return!!b&&!b.params.some((v)=>uses(b.expr,v))};
+const withFunction=(w)=>{const k=valuesThen(w)||lettersBefore(w,'('),f=w.replace(/[\d₀-₉]+$/,'');return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
+const hasMeaning=(w)=>Array.from(w).length>1&&(isEngineWord(w)||unitOf(w)!==''||/^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w)||everyOwn(w));
+const isValue=(s)=>!['x','y','z'].some((v)=>uses(s,v))&&!/(?<!\p{L})(?:or|and)(?!\p{L})/u.test(s)&&scan(s).some((k)=>{const w=s.slice(k.a,k.b);return k.k==='num'||(k.k==='name'?given(w)||ownFunction(w)||CONSTANT.test(w)||isConstant(w):w.startsWith('#'))});
+function digitsKept(s){const most=9000;
+return s.length<=most?s:scan(s).reduceRight((t,k)=>{const m=k.k==='num'&&k.b-k.a>most? /^(\d*)(?:\.(\d*))?(?:[eE]([+−-]?\d+))?$/.exec(s.slice(k.a,k.b)):null,d=m?m[1]+(m[2]||''):'',parts=[];
+for(let to=d.length;to>0;to-=most)parts.unshift(d.slice(Math.max(0,to-most),to)+(to<d.length?'*10^'+(d.length-to):''));
+return m?t.slice(0,k.a)+'(('+parts.join('+')+')'+(m[2]?'/10^'+m[2].length:'')+(m[3]?'*10^('+m[3]+')':'')+')'+t.slice(k.b):t},s)}
 const isBuiltIn=(w)=>/^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w)||/^(?:lim|choose)$/i.test(w)||isConstant(w)||SPELT.has(w.toLowerCase())||(Array.from(w).length>1?[w,w.toLowerCase()]:[w]).some((x)=>isFunction(x)||CALL_NAMES.includes(x)||REST_NAMES.includes(x));
-return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine})})();
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead,functionOfX,functionLine,isConstantFunction,digitsKept})})();
 // ---- core/src/gate.ts
 core.gate=(function(){var isBare=core.functions.isBare;
 var hasKey=core.vars.hasKey;
@@ -2332,6 +2343,7 @@ core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.f
 var outsideTexts=core.lex.outsideTexts;
 const joins=(n,decimals)=>(decimals?n<=3:n===3);
 const regular=(before,n,decimals)=>joins(n,decimals)&&(decimals?before===3:before<=3);
+const DIGIT_AT=(s,i)=>s[i]>='0'&&s[i]<='9';
 const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
 const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
 const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
@@ -2356,6 +2368,10 @@ const STUCK=/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
 function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
 const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
 return a<0||STUCK.test(s[a-1]||'')? -1:a}
+function numberAround(s,at,comma){const m=/^(?:[\d.,]|[ \u00a0\u2009\u202f](?=\d))*(?:[eEᴇ][+\-−]?\d+)?/.exec(s.slice(at));
+let end=at+(m?m[0].length:0);
+for(let k=0;k<12&&end>=at;k++){const a=numberAtEnd(s.slice(0,end),comma);if(a>=0&&a<=at&&s[a-1]!=='#')return[a,end];let e=end;while(e>at&&DIGIT_AT(s,e-1))e--;if(e===end)e--;else if(e>at&&!DIGIT_AT(s,e-1))e--;if(e>=end)break;end=e}
+return null}
 function digitSpaces(raw,nf){let t=outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g,' '),'§');
 t=t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu,(w,f)=>(Array.from(f).some((c,k,l)=>(!k||/^(?:[xyzeiπ]|pi)+$/.test(l.slice(0,k).join('')))&&((n)=>isBare(n)||SPELT.has(n))(l.slice(k).join('')))?w+'§':w));
 t=outsideTextCalls(t,'§');
@@ -2371,7 +2387,7 @@ function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
 let k=i,frac=-1;
 for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?d.length===1&&regular(frac,x.length,true):regular(first,d[0].length,false)))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
 return k-i}
-return Object.freeze({openAt,numberAtEnd,digitSpaces})})();
+return Object.freeze({openAt,numberAtEnd,numberAround,digitSpaces})})();
 // ---- core/src/typed.ts
 core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
 var forEngine=core.write.forEngine,ordered=core.write.ordered;
@@ -2530,7 +2546,7 @@ if(word.test(t)&&(!a||a.calls.some((c)=>/^de?solve$/.test(c.name)||(c.name==='in
 return word.test(withOwn(t).slice(t.length))}
 function definedAs(t){const h=defines(t),all=h&&h.args===null&&h.body.trim()?parse(t):null,n=all&&(all.k==='to'||all.k==='where')?all.x:all;
 return h&&n&&((n.k==='rel'&&n.op==='='&&n.l.k==='name'&&!uses(h.body,h.name))||n.k==='define')?h.body.trim():''}
-function bodyShown(t,answer){const h=/^".*\\[xyz]/.test(String(answer))?defines(t):null;
+function bodyShown(t,answer){const h=/^["']/.test(String(answer))?defines(t):null;
 return h&&h.args!==null?h.body.trim():''}
 function integral(t,first=false){const c=calls(t,'integrate').find((x)=>(first?x.first:x.whole));
 return c?{f:c.args[0],v:c.args[3]||'x',from:c.args[1]||'',to:c.args[2]||'',definite:c.args.length>2&&c.args[1]!=='undefined',text:c.text}:null}

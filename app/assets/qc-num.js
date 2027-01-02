@@ -322,6 +322,7 @@
     }
   };
   QC.fold = { io: null, on: false, by: '', set() { }, scrolled() { }, atEnd() { }, screen() { }, swipes() { }, grip: () => document.createElement('span'), button: () => document.createElement('button'), bar: () => document.createElement('button') }; // (the keys hidden and shown: qc-fold.js puts its own here)
+  QC.back = { all() { }, start() { }, leave() { }, drop() { }, note() { }, each() { }, drafts: [] }; // (the row with the way back above the field, 2.6.0: qc-back.js)
   QC.steps = { io: null, note() { }, step: () => false, key: () => false, begin() { }, before() { }, take: () => null, give() { }, each() { } }; // (↶ and ↷ of the field: qc-steps.js puts its own here)
   QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, edit() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
   QC.wide = { on: false, menu() { }, days() { }, open() { }, close: () => false, toggle() { }, start() { } }; // (the history over the whole screen: qc-wide.js)

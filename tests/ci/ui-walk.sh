@@ -80,6 +80,7 @@ run fieldkinds260-2 node tests/ui/test-fieldkinds260.js "$BASE" --part 2/4
 run fieldkinds260-3 node tests/ui/test-fieldkinds260.js "$BASE" --part 3/4
 run fieldkinds260-4 node tests/ui/test-fieldkinds260.js "$BASE" --part 4/4
 ui input250
+ui define260
 ui keyshide250 --part 1/4
 run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/4
 run keyshide250-3 node tests/ui/test-keyshide250.js "$BASE" --part 3/4
