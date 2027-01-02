@@ -1224,7 +1224,7 @@
     [/^The function name contains characters that cannot be used$/, () => '関数名に使えない文字が含まれています', 'function-name-characters'],
     [/^The variable name contains characters that cannot be used$/, () => '変数名に使えない文字が含まれています', 'variable-name-characters'],
     [/^"(.+)" is a built-in name and cannot be used$/, (m, n) => '「' + n + '」は組み込みの名前なので使えません', 'built-in-name'],
-    [/^The definition of "(.+)" uses itself$/, (m, n) => '「' + n + '」の定義が、めぐって自分自身を使っています。ユーザー定義で直してください', 'definition-uses-itself'], // ((2.2.1, BR-2)
+    [/^The definition of "(.+)" uses itself$/, (m, n) => '「' + n + '」の定義が循環しています（自分自身を使っています）。ユーザー定義で直してください', 'definition-uses-itself'], // ((2.2.1, BR-2)
     [/^"to" cannot be used in the expression of a function$/, () => '関数の式に「to」は使えません', 'to-in-function'],
     [/^There is no user definition "(.+)"$/, (m, n) => 'ユーザー定義の「' + n + '」が見つかりません', 'no-user-definition'],
     [/^Google Play is not available on this device$/, () => 'この端末では Google Play を利用できません', 'no-google-play'],
@@ -1306,7 +1306,7 @@
     [/^Parsing of command output failed: ([\s\S]*)$/, (m, p1) => 'コマンドの出力を読めませんでした（' + p1 + '）', 'command-not-read'],
     [/^(?:Gnuplot was not found|Failed to invoke gnuplot|Could not create temporary file)[\s\S]*$/, () => 'plot() はこのアプリでは描けません。グラフのページを使ってください', 'plot-not-here'],
     [/^Illegal value: ([\s\S]*?)\.?$/, (m, p1) => '使えない値です：' + p1, 'plot-value'],
-    [/^Unrecognized option: ([\s\S]*?)\.?$/, (m, p1) => '知らない指定です：' + p1, 'plot-option'],
+    [/^Unrecognized option: ([\s\S]*?)\.?$/, (m, p1) => '指定が正しくありません：' + p1, 'plot-option'],
     [/^(?:Unable to generate plot data with current min, max and (?:step size|sampling rate)|The selected min(?:, max and step size| and max) do not result in a positive, finite number of data points)\.?$/, () => 'この最小値・最大値・刻みでは、点を作れません', 'points-range'],
     [/^Sampling rate must be a positive integer\.?$/, () => '点の数は、1 以上の整数にしてください', 'points-count'],
     [/^Too many data points\.?$/, () => '点の数が多すぎます', 'points-too-many'],

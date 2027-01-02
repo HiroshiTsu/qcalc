@@ -622,7 +622,7 @@
         // JavaScript: the line, the curves, r and R² worked out with those numbers would be wrong ("every x is the same" for 9007199254740993
         // and …992), so "—" and why; the means worked out in decimals (statOneDec)
         if (tx.length === xs.length && ty.length === ys.length && (clashed(tx, xs) || clashed(ty, ys))) {
-          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算が使う 15〜17 桁より後でしか違わないため、区別できません。直線・r・R² は出しません（—）');
+          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算で使う 15〜17 桁では同じになるため、区別できません。直線・r・R² は出しません（—）');
           row(outs, tr('t.regression-line.85336d', 'Regression line', '回帰直線'), '', '—', '');
           row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), 'r', '—', '');
           row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), 'R²', '—', '');

@@ -237,7 +237,7 @@
       } },
     { k: 'huff', label: T('t.huffman-code.ee3a2d', 'Huffman code', 'ハフマン符号'),
       fields: [['p', T('t.symbols-and-probabilities-or.a17b4b', 'Symbols and probabilities (or counts)', '記号と確率（または回数）'), 'A 0.4\nB 0.2\nC 0.2\nD 0.1\nE 0.1', { multi: true, rows: 4, keys: 'labels' }], ['src', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'list', { pick: [['list', T('t.symbol-and-number.b1c4a3', 'Symbol and number', '記号と数')], ['text', T('t.count-a-text.f114d0', 'Count a text', '文章を数える')]] }],
-        ['msg', T('t.a-message-to-encode-optional.bad15c', 'A message to encode (optional)', '符号化する文（なくてもよい）'), '', { ph: 'ABAC', keys: 'latin' }]],
+        ['msg', T('t.a-message-to-encode-optional.bad15c', 'A message to encode (optional)', '符号化する文（省略可）'), '', { ph: 'ABAC', keys: 'latin' }]],
       ex: [[T('t.5-symbols.b774f6', '5 symbols', '記号 5 つ'), { p: 'A 0.4\nB 0.2\nC 0.2\nD 0.1\nE 0.1', src: 'list', msg: 'ABACDE' }], [T('t.a-text.d7a39f', 'A text', '文章'), { p: 'TOMATO POTATO', src: 'text', msg: 'TOMATO POTATO' }], [T('t.weather.284af3', 'Weather', '天気'), { p: '晴 0.6\n曇 0.3\n雨 0.1', src: 'list', msg: '晴晴曇雨晴' }]],
       hint: T('t.the-two-smallest-are-joined.ac2815', 'The two smallest are joined again and again (the smaller one gets 0, the other 1); the code of a symbol is the bits on the way from the top. A likely symbol gets a short code; no code is the start of another (a prefix code). Ties may give other codes of the same average length.',
         '一番小さい 2 つをつなぐことを繰り返し（小さい方が 0、もう一方が 1）、根から記号までのビットが符号になります。よく出る記号ほど短く、どの符号もほかの符号の先頭になりません（接頭符号）。同じ値があると、平均の長さが同じ別の符号になることがあります。'),

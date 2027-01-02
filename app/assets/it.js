@@ -1573,7 +1573,7 @@
       const msg = msgEl();
       const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.the-smallest-sum-of-products.06c810', 'The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 8 variables; the map for 2 to 4.',
-        'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 8 個まで、カルノー図は 2〜4 個。') });
+        'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から作ります。途中の行と答えは真理値表のすべての行で確かめます。変数は 8 個まで、カルノー図は 2〜4 個。') });
       const run = A.answersOf([out], () => {
         keep('simplify', { ex: inEx.value, vars: inV.value });
         msg.textContent = ''; out.textContent = '';
@@ -4494,7 +4494,7 @@
       const [rN, inN] = field(T('t.bits-a-sample-quantization.e3929f', 'Bits per sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16', keys: 'count' });
       const [rC, inC] = field(T('t.channels-1-mono-2-stereo.1bcf9b', 'Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2', keys: 'count' });
       const [rT, inT] = field(T('t.time.6c82e6', 'Time', '時間'), sv.t, { ph: '1 min', keys: 'amount', units: 'min s h ms' });
-      const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz', keys: 'amount', units: 'kHz Hz MHz' });
+      const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（省略可）'), sv.fm, { ph: '20 kHz', keys: 'amount', units: 'kHz Hz MHz' });
       const msg = msgEl();
       const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.a-frequency-in-hz-or-with.457db3', 'A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
@@ -5643,7 +5643,7 @@
       const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
       const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one per line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6, keys: 'named' });
       const [rD, inD] = field(T('t.start-date.ff99f5', 'Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD', keys: 'date' });
-      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, …', keys: 'date' });
+      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、省略可）'), sv.hol || '', { ph: 'YYYY-MM-DD, …', keys: 'date' });
       let days = new Set(sv.days || [1, 2, 3, 4, 5]);
       const dayNames = [T('t.sun.48c98c', 'Sun', '日'), T('t.mon.24b2a0', 'Mon', '月'), T('t.tue.529541', 'Tue', '火'), T('t.wed.23408b', 'Wed', '水'), T('t.thu.3593cc', 'Thu', '木'), T('t.fri.bbd6e3', 'Fri', '金'), T('t.sat.6b782d', 'Sat', '土')];
       const dayRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.working-days-of-the-week.6cd6ad', 'Working days of the week', '稼働する曜日') }, ...[1, 2, 3, 4, 5, 6, 0].map((k) => {
@@ -5702,7 +5702,7 @@
     const rows = tasks.map((t, i) => [t.name, f(t.dur), f(R.ES[i]), f(R.EF[i]), f(R.LS[i]), f(R.LF[i]), f(R.TF[i]), f(R.FF[i])].concat(wd ? [dt(sDay(i)), dt(fDay(i))] : []));
     const csvRows = tasks.map((t, i) => [t.name, String(Math.round(t.dur * 1e6) / 1e6), String(R.ES[i]), String(R.EF[i]), String(R.LS[i]), String(R.LF[i]), String(R.TF[i]), String(R.FF[i])].concat(wd ? [isoD(sDay(i)), isoD(fDay(i))] : []));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
-      three ? el('div', { class: 'it-note', text: R.paths.length > 1 ? TF('t.three-point-estimates-the.83295a', 'Three-point estimates: the expected days (a + 4m + b) / 6. The standard deviation of each critical path is in the answer; with the largest, σ = {0} days, about 95%: {1} ± {2}', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスごとの標準偏差は答えの行に。いちばん大きい σ = {0} 日で、約 95%：{1} ± {2}', f(sigma), f(R.end), f(2 * sigma))
+      three ? el('div', { class: 'it-note', text: R.paths.length > 1 ? TF('t.three-point-estimates-the.83295a', 'Three-point estimates: the expected days (a + 4m + b) / 6. The standard deviation of each critical path is in the answer; with the largest, σ = {0} days, about 95%: {1} ± {2}', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスごとの標準偏差は答えの行に出します。いちばん大きい σ = {0} 日で、約 95%：{1} ± {2}', f(sigma), f(R.end), f(2 * sigma))
         : TF('t.three-point-estimates-the.75755f', 'Three-point estimates: the expected days (a + 4m + b) / 6; the standard deviation of the critical path σ = {0} days (about 95%: {1} ± {2})', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスの標準偏差 σ = {0} 日（約 95%：{1} ± {2}）', f(sigma), f(R.end), f(2 * sigma)) }) : null,
       !whole && wd ? el('div', { class: 'it-note', text: T('t.the-dates-count-whole.9332d2', 'The dates count whole working days (a part of a day: that day).', '日付は稼働日の単位で数えます（1 日に満たない分もその日）。') }) : null,
       answerBar({ tool: 'pert', input: () => oneLine(tasks.map((t) => t.name + ' ' + f(t.dur) + (t.preN.length ? ' ' + t.preN.join(',') : '')).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, start: o.start ? isoD(o.start) : '', days: Array.from(o.days) }), title: 'PERT',

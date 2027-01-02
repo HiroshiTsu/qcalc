@@ -4005,5 +4005,8 @@
     "t.javascript-of-2025-or-later.7fbe80": "JavaScript de 2025 ou mais recente (um nome em duas formas)",
     "t.to-paste-it-elsewhere.c3ba22": "Para colar em outro lugar:",
     "t.e-g.fb5c7b": "ex.: {0}",
-    "t.try-a-text-this-does-not.80209b": "Testar um texto (isto não muda a forma)"
+    "t.try-a-text-this-does-not.80209b": "Testar um texto (isto não muda a forma)",
+    "t.or-more.0ee405 (one)": "{0} ou mais",
+    "t.or-more.0ee405 (none)": "{0} ou mais",
+    "t.or-more.0ee405 (count)": "{0} ou mais"
 });

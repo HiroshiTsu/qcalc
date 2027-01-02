@@ -568,7 +568,7 @@
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
     if (r.result && !r.comparison && QalcCore.engine.pmLost(String(r.result)) && !/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(String(shownExpr || ''))) {
       const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
-      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと言える桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
+      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと確かめられる桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
     }
     const right = typeof r.result === 'string' ? settlePM(QalcCore.value.moneySpread(r.result)) : r.result; // (with every digit that is right, a 0 too)
     // (an amount by a rate as money is shown; a typed one, €12345.678 × 1.2345678, with every digit)
@@ -662,7 +662,7 @@
       if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
       return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
         ? tr('t.could-not-calculate-exactly.84072e', 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
-        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、正しいと言える桁が残りませんでした）', P) }] };
+        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、正しいと確かめられる桁が残りませんでした）', P) }] };
     }
     const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;

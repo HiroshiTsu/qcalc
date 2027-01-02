@@ -189,7 +189,7 @@
       } },
     { k: 'z', label: T('t.z-test-and-power.74ee8b', 'z-test and power', 'z 検定と検出力'),
       fields: [['m', T('t.sample-mean-x.d26b37', 'Sample mean x̄', '標本平均 x̄'), '52.1', { keys: 'dec' }], ['mu', T('t.mean-of-the-hypothesis.703e89', 'Mean of the hypothesis μ₀', '仮説の平均 μ₀'), '50', { keys: 'dec' }], ['s', T('t.known.91faab', 'σ (known)', 'σ（既知）'), '6', { keys: 'dec' }], ['n', 'n', '36', { mode: 'numeric', keys: 'count' }],
-        ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', { keys: 'percent' }], ['mu1', T('t.a-true-mean-for-the-power.98e932', 'A true mean μ₁ for the power (optional)', '検出力の真の平均 μ₁（なくてもよい）'), '53', { keys: 'dec' }]],
+        ['a', T('t.significance-level.d52029', 'Significance level α', '有意水準 α'), '0.05', { keys: 'percent' }], ['mu1', T('t.a-true-mean-for-the-power.98e932', 'A true mean μ₁ for the power (optional)', '検出力の真の平均 μ₁（省略可）'), '53', { keys: 'dec' }]],
       ex: [[T('t.fill-weight.6867ab', 'Fill weight', '充てん量'), { m: '52.1', mu: '50', s: '6', n: '36', a: '0.05', mu1: '53' }], [T('t.not-significant.a6ec3e', 'Not significant', '有意でない'), { m: '50.8', mu: '50', s: '6', n: '36', a: '0.05', mu1: '' }]],
       hint: T('t.z-x-n-two-sided-p-value-p-z.555105', 'z = (x̄ − μ₀) ÷ (σ/√n); two-sided p-value = P(|Z| ≥ |z|) by the engine. p < α: reject H₀. Type I error: rejecting a true H₀ (probability α); type II error β: keeping a false H₀; the power 1 − β grows with n and with |μ₁ − μ₀|.', 'z = (x̄ − μ₀) ÷ (σ/√n)、両側 p 値 = P(|Z| ≥ |z|)（エンジン）。p < α なら H₀ を棄却。第 1 種の誤り：正しい H₀ を棄却（確率 α）、第 2 種の誤り β：誤った H₀ を採択。検出力 1 − β は n と |μ₁ − μ₀| が大きいほど大きい。'),
       input: (v) => 'x̄=' + v.m + ', μ0=' + v.mu + ', σ=' + v.s + ', n=' + v.n,

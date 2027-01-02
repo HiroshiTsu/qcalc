@@ -174,7 +174,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   }
   check('AF05', 'the 10 languages: ' + (bad.length ? bad.join(' / ') : 'nothing left in English') + '; Japanese: ' + (ja.names || []).join(' / ') + ' — ' + ja.why,
     bad.length === 0 && (ja.names || []).join('|') === 'AR 計測：カメラの映像を Filament で描く|AR 計測：1 秒あたりのコマ数（FPS）を表示' &&
-    /設定（「AR 計測：カメラの映像を Filament で描く」）で Filament を切ってあります。最後の AR の画面は Filament 1\.82\.0 · OpenGL ES で描きました$/.test(ja.why || ''), { bad, ja });
+    /設定（「AR 計測：カメラの映像を Filament で描く」）で Filament がオフになっています。最後の AR の画面は Filament 1\.82\.0 · OpenGL ES で描きました$/.test(ja.why || ''), { bad, ja });
   check('AF--', 'no page errors', C.errors.length === 0, C.errors);
   await browser.close();
   console.log('passed', C.passed, 'failed', C.failed);

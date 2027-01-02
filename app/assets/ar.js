@@ -193,14 +193,14 @@
     const d = data();
     if (ev.error) {
       const m = {
-        camera: T('t.the-camera-was-not-allowed.158bfc', 'The camera was not allowed, so AR cannot measure. Start again to be asked again.', 'カメラが許可されなかったため、AR で測れません。もう一度開始すると、また確認されます。'),
-        'camera-never': T('t.the-camera-is-not-allowed.bac5b7', 'The camera is not allowed for QCalc. To measure with AR, allow the camera in the app’s settings (Permissions → Camera).', 'QCalc にカメラが許可されていません。AR で測るには、アプリの設定（権限 → カメラ）で許可してください。'),
+        camera: T('t.the-camera-was-not-allowed.158bfc', 'Access to the camera was not allowed, so AR cannot measure. Start again to be asked again.', 'カメラの使用が許可されなかったため、AR で測れません。もう一度開始すると、また確認されます。'),
+        'camera-never': T('t.the-camera-is-not-allowed.bac5b7', 'QCalc is not allowed to use the camera. To measure with AR, allow the camera in the app’s settings (Permissions → Camera).', 'QCalc にカメラの使用が許可されていません。AR で測るには、アプリの設定（権限 → カメラ）で許可してください。'),
         'camera-busy': T('t.the-camera-is-used-by.341c38', 'Another app is using the camera. Close it and start again.', 'カメラをほかのアプリが使っています。そのアプリを閉じてから、もう一度開始してください。'),
         declined: T('t.google-play-services-for-ar.b546d9', 'Google Play Services for AR was not installed, so AR cannot measure.', 'Google Play Services for AR がインストールされなかったため、AR で測れません。'),
         unsupported: T('t.this-phone-does-not-support.399314', 'This phone does not support ARCore, so it cannot measure with AR.', 'この端末は ARCore に対応していないため、AR で測ることはできません。'),
-        old: T('t.google-play-services-for-ar.d01dee', 'Google Play Services for AR is too old: update it in Google Play and start again.', 'Google Play Services for AR が古すぎます。Google Play で更新してから、もう一度開始してください。'),
+        old: T('t.google-play-services-for-ar.d01dee', 'Google Play Services for AR is too old: update it in Google Play and start again.', 'Google Play Services for AR の版が古いため、AR で測れません。Google Play で更新してから、もう一度開始してください。'),
         notinstalled: T('t.google-play-services-for-ar.f98c1a', 'Google Play Services for AR is not installed: install it from Google Play and start again.', 'Google Play Services for AR がインストールされていません。Google Play からインストールして、もう一度開始してください。'),
-        sdk: T('t.this-version-of-qcalc-is-too.74f950', 'This version of QCalc is too old for the installed Google Play Services for AR: update QCalc.', 'この版の QCalc は、入っている Google Play Services for AR に対して古すぎます。QCalc を更新してください。'),
+        sdk: T('t.this-version-of-qcalc-is-too.74f950', 'This version of QCalc is too old for the installed Google Play Services for AR: update QCalc.', 'QCalc の版が古いため、この端末の Google Play Services for AR を使えません。QCalc を更新してください。'),
         absent: T('t.this-version-of-qcalc-is.a08233', 'This version of QCalc is built without ARCore (Google’s AR library), so it cannot measure with AR.', 'この版の QCalc は ARCore（Google の AR のライブラリー）なしで作られているため、AR で測ることはできません。')
       }[ev.error] || T('t.ar-could-not-be-started-on.7d5b8a', 'AR could not be started on this phone.', 'この端末で AR を開始できませんでした。');
       if (S.ui) {
@@ -309,7 +309,7 @@
       modes, how, units, st, startB, msg, res,
       A.cautionLine(T('t.ar-values-are-approximate.c33f50', 'AR values are approximate (≈): errors of a few cm are common, and larger on plain, shiny or dark surfaces, in poor light and far away. Check important sizes with a tape measure.', 'AR の値は目安（≈）です。数 cm の誤差はよくあり、無地・光る面・暗い面、暗い所、遠い所ではもっと大きくなります。大事な寸法は巻き尺で確かめてください。')),
       notice,
-      el('div', { class: 'form-hint ar-tips', text: T('t.tips-move-the-phone-slowly.329ebb', 'Tips: move the phone slowly at first so that it finds the floor; good light and surfaces with some pattern help; stay about 0.5 to 3 m away.', 'コツ：最初は端末をゆっくり動かして床を見つけさせます。明るさと、模様のある面が助けになります。0.5〜3 m くらい離れて測ります。') }));
+      el('div', { class: 'form-hint ar-tips', text: T('t.tips-move-the-phone-slowly.329ebb', 'Tips: move the phone slowly at first so that it finds the floor; good light and surfaces with some pattern help; stay about 0.5 to 3 m away.', 'コツ：最初は端末をゆっくり動かして床を認識させます。明るい場所で、模様のある面に向けると見つかりやすくなります。0.5〜3 m くらい離れて測ります。') }));
     S.ui = { modes, units, how, state: st, start: startB, msg, res };
     drawMode();
     drawResult();

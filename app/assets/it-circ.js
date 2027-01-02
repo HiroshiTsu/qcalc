@@ -183,7 +183,7 @@
         return false;
       }
       case 'pred': {
-        if (!f.args.length) throw SetErr('t.not-known-write-a-comparison.824d69', 'Not known: {0} (write a comparison, or even(x), odd(x), prime(x))', '知らない述語：{0}（比較か even(x)・odd(x)・prime(x) で書いてください）', f.name);
+        if (!f.args.length) throw SetErr('t.not-known-write-a-comparison.824d69', 'Not known: {0} (write a comparison, or even(x), odd(x), prime(x))', '使えない述語です：{0}（比較か even(x)・odd(x)・prime(x) で書いてください）', f.name);
         const x = numEval(f.args[0], env);
         if (REAL.isNone(x)) return REAL.NONE;
         return f.name === 'even' ? Number.isInteger(x) && x % 2 === 0 : f.name === 'odd' ? Number.isInteger(x) && Math.abs(x % 2) === 1 : isPrime(x);
