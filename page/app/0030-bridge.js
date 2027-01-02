@@ -76,21 +76,21 @@
     const first = Bridge.send, unitNames = new Set(), OWN = QalcCore.vars.ownTyped; // cache-ok: state (the names the engine has under another one, as it told last)
     const back = (x) => (typeof x === 'string' ? OWN(x) : Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, back(v)])) : x);
     // ((2.6.0, feature/ac-stop-260) the names made with := as the engine has them, for an engine that starts again (engine-bridge.js, lost): the variables with their values, from its
-    // last list of them, and each function with the line that it was given. They are in no file: after a stop, or a calculation past its time, f(3) + a was "not a valid variable"
+    // last list of them, and the functions (Bridge.ownFunctions: tempFuncs, 0380), each with the line that it was given. They are in no file: after a stop, or a calculation past its
+    // time, f(3) + a was "not a valid variable"
     const NM = {
-      vars: new Map(), funcs: new Map(), opts: undefined, // cache-ok: state (the names that the engine has)
-      keep() { try { sessionStorage.setItem('qalc.made', JSON.stringify(Array.from(NM.funcs))); } catch (e) { /* (then only until the page is loaded again) */ } }, // storage-ok: as long as the engine's session, as tempFuncs (0100)
+      vars: new Map(), lines: new Map(), opts: undefined, // cache-ok: state (the names that the engine has)
       seen(cmd, p, r) {
         const makes = cmd === 'calc' && !!p && p.preview === false && !p.own;
         if (makes && p.opts) NM.opts = p.opts;
-        if (!makes && !/^(?:user_defs|delete_def|define_func)$/.test(cmd)) return r;
+        if (!makes && cmd !== 'user_defs' && cmd !== 'delete_def') return r;
         return Promise.resolve(r).then((a) => {
           if (!a || !a.ok) return a;
           if (cmd === 'user_defs') { NM.vars.clear(); for (const v of a.variables || []) if (v.temporary) NM.vars.set(v.name, v.value); } // await-ok: the engine answers in order
-          else if (!makes) { if (p.kind === 'variable') NM.vars.delete(p.name); else if (NM.funcs.delete(p.name)) NM.keep(); } // await-ok: the engine answers in order
+          else if (!makes) { if (p.kind === 'variable') NM.vars.delete(p.name); } // await-ok: the engine answers in order
           else if (/^save\(/.test(String(a.parsed)) && !a.restart) {
             const f = /["']([^"'()\s]+)\([^"']*["'][^"']*\)$/.exec(a.parsed) || /^\s*([^\s():=]+)\s*\([^()]*\)\s*:?=/.exec(p.expr);
-            if (f) { NM.funcs.delete(f[1]); NM.funcs.set(f[1], { expr: p.expr, opts: p.opts }); NM.keep(); } // await-ok: the engine answers in order
+            if (f) NM.lines.set(f[1], { expr: p.expr, opts: p.opts }); // await-ok: the engine answers in order
           }
           return a;
         });
@@ -98,9 +98,9 @@
       once: function engineCommit(q) { return first('calc', Object.assign({ timeout: 3000, preview: false, store: false, own: true }, q)); },
       // (one after the other; a name that the engine ends on again is left out, and the others are given once more)
       give() {
-        if (!NM.vars.size && !NM.funcs.size) return null;
-        const list = Array.from(NM.vars, ([name, v]) => [name, { expr: name + ' := (' + v + ')', opts: NM.opts }]).concat(Array.from(NM.funcs));
-        return async (again) => {
+        const made = Bridge.ownFunctions().map(([name, d]) => { const t = d.sig + ' := (' + d.expr + ')', T = NM.lines.has(name) ? null : treeForm(t, false); return [name, NM.lines.get(name) || { expr: (T && T.expr) || t, opts: NM.opts }]; });
+        const list = Array.from(NM.vars, ([name, v]) => [name, { expr: name + ' := (' + v + ')', opts: NM.opts }]).concat(made);
+        return !list.length ? null : async (again) => {
           const no = new Set();
           for (let i = 0, rounds = 0; i < list.length; i++) {
             if (no.has(list[i][0])) continue;
@@ -113,8 +113,7 @@
         };
       }
     };
-    try { for (const [k, v] of JSON.parse(sessionStorage.getItem('qalc.made') || '[]')) NM.funcs.set(k, v); } catch (e) { /* (none) */ }
-    Bridge.setNames(NM.give); Bridge.namesGone = () => { }; // (said by 0380)
+    Bridge.setNames(NM.give); Bridge.namesGone = () => { }; Bridge.ownFunctions = () => []; // (given by 0380)
     const raw = (cmd, p) => {
       apart = apart || cmd === 'define_var' || Object.keys(p || {}).some((k) => [].concat(p[k]).some((t) => typeof t === 'string' && t.includes('__v')));
       const r = NM.seen(cmd, p, first(cmd, p));

@@ -260,7 +260,7 @@ class Session:
         self.todo = collections.deque()
         self.todo_cond = threading.Condition()
         self.stopped = False
-        self.busy = self.cancelled = False
+        self.busy = self.cancelled = self.started = False
         # the engine's lines for the page: only the newest connection of the tab takes them (a page loaded again opens a new one
         # while the old one may still be open: the old one must not take the replies of the new page)
         self.out = collections.deque()
@@ -345,6 +345,9 @@ class Session:
         else:
             self.proc = engine_process(self.home)
         threading.Thread(target=self.read, args=(self.proc, self.replies), daemon=True).start()
+        if self.started:  # (2.6.0, as Engine.java: a new engine has none of the names made with :=)
+            self.to_page('{"event":"engine"}')
+        self.started = True
         ans = self.saved_answer()
         if ans:
             reply = None

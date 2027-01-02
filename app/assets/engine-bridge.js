@@ -25,7 +25,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   //    else goes out, and what the new engine was given before them is asked again. Until 2.6.0 they were gone after a stop (or a calculation past its time), and f(3) was an error
   const SLOW = /^(?:calc|plot|plot3d)$/, native = () => window.QalcNative || window.QalcDev, STOPPED = { ok: false, code: 'cancelled', error: 'The calculation was stopped' };
   const now = () => (window.performance && window.performance.now ? window.performance.now() : 0);
-  let since = 0, free = 0, ran = false, struck = -Infinity, strikes = null, names = null, giving = null, calm = false, hushed = 0;
+  let since = 0, free = 0, ran = false, struck = -Infinity, strikes = null, names = null, giving = null, calm = false, hushed = 0, met = false;
   const waiting = [];
   // (long: told once a second while a calculation goes on, how long the engine has been at it, and null when it is over)
   let long = null, beats = null, told = false;
@@ -51,7 +51,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   function request(ms, dispatch) {
     return new Promise((resolve) => {
-      const id = seq++, q = { id, resolve, timer: null, posted: false, line: '', slow: false, asks: false, cut: false, early: false, hit: false, again: 0, own: false };
+      const id = seq++, q = { id, resolve, timer: null, posted: false, line: '', slow: false, asks: false, cut: false, early: false, hit: false, keeps: false, again: 0, own: false };
       // Last resort if neither the app nor the engine responds.
       q.timer = setTimeout(() => done({ id, ok: false, code: 'timeout', error: tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
       pending.set(id, q);
@@ -101,12 +101,14 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     const g = gpending.values().next();
     return g.done ? null : { cmd: 'giac', asks: true, ms: now() - g.value.at };
   }
-  // the engine ended (stopped, past its time, crashed): the next one starts without the names of the page
-  function lost() {
-    if (giving) { giving.lost = true; return; }
+  // the engine ended (stopped, past its time, crashed): the next one starts without the names of the page. started: a new one has started (the app's event "engine"), told for each: one
+  // that the phone ended while the app was not in use was not seen to end, and what it is asked now is asked again. (Before the page had any answer, it is the start of the app)
+  function lost(started) {
+    if (started && !met) return;
+    if (giving) { if (!started || giving.any) giving.lost = true; return; }
     const give = names && names();
     if (!give) return; // (there is none)
-    giving = { lost: false };
+    giving = { lost: false, any: false };
     for (const q of pending.values()) if (q.posted) q.early = true;
     (async () => {
       try { await give(() => { const l = giving.lost; giving.lost = false; return l; }); } catch (e) { try { console.error('names', e); } catch (e2) { /* (none) */ } }
@@ -125,7 +127,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     const { own, ...given } = params || {}, asks = SLOW.test(cmd) && given.preview !== false && !given.store;
     if (calm && asks) return Promise.resolve(Object.assign({ id: 0 }, STOPPED));
     return request(Math.max(120000, 2 * t * n + 60000), (id, q) => {
-      Object.assign(q, { cmd, slow: SLOW.test(cmd), asks, own: !!own, line: line(Object.assign({ id, cmd }, given)) });
+      Object.assign(q, { cmd, slow: SLOW.test(cmd), asks, keeps: !!given.store, own: !!own, line: line(Object.assign({ id, cmd }, given)) });
       if (giving && !own) waiting.push(q); else post(q);
     });
   }
@@ -146,11 +148,16 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function receive(r) {
     const q = r && pending.get(r.id);
     if (!q) return;
+    met = true;
+    if (q.own && giving) giving.any = true;
     if (!q.line) { done(r); return; }
     // (hit: it was done just before its process was ended, and the new one has no names either)
     const ended = !r.refused && (q.hit || r.restart === true || (r.ok === false && /^(?:cancelled|timeout|crash|engine)$/.test(r.code))), chance = r.code === 'cancelled' && !q.cut && !q.own && struck > now() - 5000 && q.again < 3;
     // (asked again: see stop and lost. A name taken away is gone: not once more)
-    if (chance || (q.early && !q.cut && !(q.cmd === 'delete_def' && r.ok))) { q.again++; if (ended) lost(); repeat(q); } else { const resolve = release(q.id); if (ended) lost(); resolve(r); }
+    if (chance || (q.early && !q.cut && !(q.cmd === 'delete_def' && r.ok))) {
+      if (q.keeps && r.ok) send('unstore', { own: true }); // (its answer is not to be ans twice)
+      q.again++; if (ended) lost(); repeat(q);
+    } else { const resolve = release(q.id); if (ended) lost(); resolve(r); }
     strike();
     const next = at(), t = now();
     if (next && !(q.slow && next.slow)) since = t; else if (!next) { free = t; ran = q.slow; }
@@ -175,7 +182,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function receiveEvent(t) {
     let ev = null;
     try { ev = JSON.parse(t); } catch (e) { return; }
-    if (ev && onEvent) onEvent(ev);
+    if (ev && ev.event === 'engine') lost(true); else if (ev && onEvent) onEvent(ev);
   }
   // ((2.1.0, feature/cas-giac) Giac, the symbolic calculations: a program of its own (GiacEngine.java; giac-engine on the test server),
   // with requests of its own ids ("g1", "g2" …). Without it (a browser, a build without it): { ok: false, code: "absent" } at once)

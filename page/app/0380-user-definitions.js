@@ -115,6 +115,7 @@
     if (e) toast(e, 4000);
   }
   // ((2.6.0) names that could not be given back to an engine that started again: said, and out of the lists of the page
+  Bridge.ownFunctions = () => tempFuncs.entries();
   Bridge.namesGone = (names) => {
     toast(trf('t.no-longer-defined-work-out.5e9278', 'No longer defined: {0}. Work out the line that made it again', '{0} の定義が消えました。定義した行をもう一度計算してください', names.slice(0, 5).join(', ')), 6000);
     Bridge.fresh.defsChanged(); setTimeout(refreshDefined, 0);

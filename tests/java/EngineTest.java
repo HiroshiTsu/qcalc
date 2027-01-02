@@ -169,6 +169,26 @@ public class EngineTest {
             g.cancel();
             has(g.call(calc(2, "6+6")), "\"result\":\"6+6\"");
         });
+        test("JE-09", "the page is told of each new engine but the first, before the answer of what it asks (2.6.0: the names made with := are given back)", () -> {
+            Context c = app();
+            Engine e = make(Engine.class, c);
+            List<String> said = java.util.Collections.synchronizedList(new ArrayList<>());
+            e.setEventListener(said::add);
+            has(e.call(calc(1, "1+1")), "\"result\":\"1+1\"");
+            same(said, "[]");
+            has(e.call(calc(2, "restart")), "\"restart\":true");
+            has(e.call(calc(3, "2+2")), "\"result\":\"2+2\"");
+            same(said, "[{\"event\":\"engine\"}]");
+            has(e.call(calc(4, "die")), "\"code\":\"crash\"");
+            e.call(calc(5, "3+3"));
+            same(said.size(), 2);
+            e.cancel(); // (nothing is worked out: the process is ended all the same, as when the phone ends it)
+            Thread.sleep(300);
+            has(e.call(calc(6, "4+4")), "\"result\":\"4+4\"");
+            same(said.size(), 3);
+            e.call(calc(7, "5+5"));
+            same(said.size(), 3);
+        });
         test("JB-01", "Restore without Google Play: said once; the next look at the purchases (the app shown again) says nothing", () -> {
             List<String> said = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
@@ -222,6 +242,6 @@ public class EngineTest {
             same(said.size(), 2);
         });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 11 ? 0 : 1);
+        System.exit(failed == 0 && passed == 12 ? 0 : 1);
     }
 }
