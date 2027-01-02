@@ -7,7 +7,7 @@
   - searchbox "設定を検索"
   - status
   - heading "言語" [level=2]
-  - text: 言語 / Language 端末の言語に QCalc がないときは英語になります
+  - text: 言語 / Language 端末の言語に QCalc が対応していないときは、英語で表示します
   - combobox "言語 / Language":
     - option "端末の設定に合わせる / Same as device（今は 日本語）"
     - option "English"
