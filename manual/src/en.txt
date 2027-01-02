@@ -1209,7 +1209,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 ### regex-build | Building a regular expression without knowing its signs
 :what: Give examples of what you want to find and answer a few questions: QCalc makes the regular expression, with a sentence that says what it means, a diagram, the meaning of each part and the code for your program.
 :step: Open [[Regular expressions]] and choose [[Build]] ([[Type]] is the screen where the expression is written).
-:step: In [[By an example]], type what you want to find just as it is and press [[Enter this]]. With more examples, the boxes widen until all of them match. You can also start with [[One by one]] (choose the parts from the first), [[From a sample]] (postal code, date …) or [[In words]] ("3 digits, a hyphen, 4 digits").
+:step: In [[Type one example]], type what you want to find just as it is and press [[Enter this]]. With more examples, the boxes widen until all of them match. You can also start with [[One by one]] (choose the parts from the first), [[From a sample]] (postal code, date …) or [[In words]] ("3 digits, a hyphen, 4 digits").
 :step: When QCalc asks whether another string may match too, answer [[Yes]] or [[No, it must not]]. After [[No, it must not]] you choose how the expression should change.
 :step: Tap a colored box to change it by questions: what goes in, how many, whether it may be missing. [[Undo]] goes back.
 :step: [[Add a condition]] adds what must or must not stand just before or after, what the text must or must not contain, the same thing again, a repeat, and more.
