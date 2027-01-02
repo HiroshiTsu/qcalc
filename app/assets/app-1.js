@@ -9587,7 +9587,7 @@
       if ((h.result.indexOf(' ≈ ') < 0 && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') }); // reply-ok: how a line kept is written, for its other forms
       // (the scientific notation only where it changes something: from 10 000, and below 0.001)
       const v = Math.abs(Number(num));
-      if (v >= 1e4 || (v > 0 && v < 1e-3)) out.push(SCI);
+      if ((v >= 1e4 || (v > 0 && v < 1e-3)) && !/E[−-]?\d+$/.test(h.result)) out.push(SCI); // (written so already: 2²⁰⁰)
       return out;
     }
     // an exact value without a decimal shown (1/3 with "Always exact", √2, 2π): the decimal
@@ -10131,6 +10131,8 @@
     const live = () => detailGen.current(seq);
     const shownOf = (r) => resultText(r).replace(/^= /, '');
     const same = (a, b) => toDisplay(String(a || '')).replace(/\s+/g, '') === toDisplay(String(b || '')).replace(/\s+/g, '');
+    // ((2.6.0, SCREENS 39) the forms of the answer at the top: 1.606… × 10⁶⁰ was there again as "Scientific", and $20,000 as "Exact")
+    const top = String(QC.seen.line(h)).split(/\s*(?:^|\n|\s)[=≈]\s*/).map((x) => x.trim()).filter(Boolean);
     const nodes = rows.map((row) => {
       const val = el('div', { class: 'dt-val', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
       const n = tapButton({ class: 'dt-row', 'data-row': row.id }, () => rowActions(row));
@@ -10165,7 +10167,7 @@
         // (left out: what could not be had, what says nothing new, and a value of the engine that is not a value)
         const prev = nodes.slice(0, nodes.indexOf(it)).map((q) => q.row.shown).filter(Boolean);
         if (!shown || !formSays(row.id, k, r) || prev.some((q) => same(q, shown)) || (row.id === 'exact' && same(r.result, plainNumber(h))) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
-          || (row.id === 'dec' && same(r.result, h.result))) { n.remove(); continue; }
+          || (row.id === 'dec' && same(r.result, h.result)) || ((row.id === 'sci' || (row.id === 'exact' && top.length === 1)) && top.some((q) => same(q, shown.replace(/^≈ /, ''))))) { n.remove(); continue; }
         row.shown = shown;
         val.textContent = '';
         showResult(val, resultText(r));

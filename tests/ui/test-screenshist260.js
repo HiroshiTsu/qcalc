@@ -2,6 +2,7 @@
 //   S12 lines of units that do not match: the reason, and the sum and the average of each part, touched as the whole is; lines of one kind as before
 //   S02 another CAD file chosen: nothing of the one before can be touched while it is read; it comes back when the new one cannot be read. AR: values of before are called so, and under another mode too
 //   S08 x² from −10 to 10: no part of the line under the round buttons, the grips of the area whole and beside them, not under; a line that does not go there keeps the whole width; the numbers of z whole on a narrow screen
+//   S39 Details: the form at the top of the sheet is not there again below (2²⁰⁰, 2²⁰⁰ m, $20,000); another form still is (3E8 m/s, 1/7000)
 // Run: node tests/ui/test-screenshist260.js http://127.0.0.1:PORT/   (SHOTS=folder: with pictures)
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877), SHOTS = process.env.SHOTS || '';
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -64,6 +65,16 @@ const C = counter('S0');
       await p.evaluate(() => { Array.from(document.querySelectorAll('.panel.open .seg button')).find((x) => /^3D/.test(x.textContent)).click(); const e = Array.from(document.querySelectorAll('.panel.open textarea')).find((x) => x.offsetParent); e.value = 'sin(x)*cos(y)/2'; e.dispatchEvent(new InputEvent('input', { bubbles: true })); window.__texts.length = 0; Array.from(document.querySelectorAll('.panel.open .btn.primary')).find((x) => x.offsetParent).click(); }); await sleep(3500); // text-ok: the switch 3D
       const z = await p.evaluate(() => window.__texts.filter((x) => /^[−-]/.test(x[0]))); await pic(p, 'graph-3d');
       C.check('S08', 'the line, the grips and the numbers of z are whole', !a.blue && arcs.length === 2 && whole && z.length > 0 && z.every((x) => x[1] >= 0), [a, arcs, whole, c, z.slice(0, 4)]); await H.ctx.close();
+    }
+    // ---- 39
+    {
+      const H = await start(), p = H.page, m = [];
+      for (const [e, want] of [['2^200', ''], ['2^200 m', ''], ['20000 USD', 'sci'], ['3E8 m/s', 'sci,unit'], ['1/7000', 'exact,sci'], ['12345678.9', 'exact,mixed,sci']]) {
+        await H.calc(e); await p.evaluate(() => Array.from(document.querySelectorAll('#history .h-item .h-more')).pop().click()); await sleep(400); await p.evaluate(() => document.querySelector('#sheet.open [data-key="details"]').click());
+        await p.waitForFunction(() => !Array.from(document.querySelectorAll('#sheet .dt-val')).some((x) => x.textContent === 'Calculating…'), null, { timeout: 30000 }); await sleep(300);
+        const got = await p.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll('#sheet .dt-row')).map((r) => r.dataset.row))).join()); m.push([e, got === want, got]); await p.evaluate(() => window.qalcBack()); await sleep(250);
+      }
+      C.check('S39', 'the answer at the top is not there twice', m.every((x) => x[1]), m); await H.ctx.close();
     }
   } catch (e) { C.check('S99', 'the test ran to its end', false, String(e && e.stack || e).slice(0, 900)); }
   C.check('S98', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
