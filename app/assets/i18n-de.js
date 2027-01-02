@@ -3457,7 +3457,7 @@
     "t.the-way-back.bbeb87": "Der Weg zurück",
     "t.show-the-line.fa7f91": "Zeile zeigen",
     "t.draft-of.b68944": "Entwurf für #{0}: {1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ Das Ergebnis von #{0} ({1}) ist vielleicht veraltet",
+    "t.may-be-out-of-date.15296f": "⚠ #{0} ({1}) ist vielleicht veraltet",
     "t.back-to-the-search.4a17f8": "Zurück zur Suche „{0}“",
     "t.lines-of-tools-were-left-out.13c15f": "Zeilen von Werkzeugen wurden ausgelassen (ihr Ergebnis ist Text): {0}",
     "t.working-out-the-lines-below.af032d": "Die Zeilen darunter werden neu berechnet…",

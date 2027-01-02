@@ -89,10 +89,10 @@
   function backToDraft(d) { QC.back.drop(d.h); startHistEdit(d.h); exprEl.value = d.v; QC.steps.give(d.steps); exprChanged(); exprEl.setSelectionRange(d.s, d.e); }
   // ((2.6.0, H1, H2) the row with the way back (qc-back.js): to what was being typed for another line, and to the line out of date that the field uses
   QC.back.start({ el, tap: tapButton, after: fromEl, field: exprEl, box: histEl, lines: () => history, focus: focusExpr, edit: backToDraft,
-    fresh: (d) => { endHistEdit(true); exprEl.value = d.v; exprChanged(); exprEl.setSelectionRange(d.s, d.e); focusExpr(); }, show: (h) => { revealHistLine(h); flashLines([h]); },
+    fresh: (d) => { endHistEdit(true); exprEl.value = d.v; exprChanged(); exprEl.setSelectionRange(d.s, d.e); focusExpr(); }, show: (h) => { revealHistLine(h); flashLines([h]); }, home: (end) => { histReveal = null; histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; },
     old: (t) => QalcCore.lex.refsIn(t).map((n) => history.find((x) => x && String(x.n) === n)).concat(QalcCore.lex.ansIn(t).map((d) => history[histEdit ? ansIdx(history.indexOf(histEdit.h), d) : ansNowAt(d)])).filter((h) => h && QalcCore.history.isStale(h)),
     say: { name: tr('t.the-way-back.bbeb87', 'The way back', '元の場所に戻る'), close: tr('t.close-the-field-stays-as-it.bb672c', 'Close (the field stays as it is)', '閉じる（入力欄はそのまま）'), back: tr('t.back.b52b36', 'Back', '戻る'), show: tr('t.show-the-line.fa7f91', 'Show the line', '元の行へ'), fresh: tr('t.new-line.7c2410', 'New line', '新しい行に'),
-      draft: (n, v) => trf('t.draft-of.b68944', 'Draft of #{0}: {1}', '#{0} の下書き：{1}', n, clip(v, 60)), old: (h) => trf('t.the-answer-of-may-be-out-of.bf0556', '⚠ The answer of #{0} ({1}) may be out of date', '⚠ #{0} の答え（{1}）は古いかもしれません', h.n, clip(displayResult(h).replace(/^[=≈] /, ''), 24)) } }); // reply-ok: the answer as it is shown
+      draft: (n, v) => trf('t.draft-of.b68944', 'Draft of #{0}: {1}', '#{0} の下書き：{1}', n, clip(v, 60)), old: (h) => trf('t.may-be-out-of-date.15296f', '⚠ #{0} ({1}) may be out of date', '⚠ #{0}（{1}）は古いかもしれません', h.n, clip(displayResult(h).replace(/^[=≈] /, ''), 24)) } }); // reply-ok: the answer as it is shown
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
   onScreen(4, () => { if (histEdit) syncLiveRow(); });
   // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula

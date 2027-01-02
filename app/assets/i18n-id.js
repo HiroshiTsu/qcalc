@@ -3448,7 +3448,7 @@
     "t.the-way-back.bbeb87": "Kembali ke tempat semula",
     "t.show-the-line.fa7f91": "Lihat baris",
     "t.draft-of.b68944": "Draf #{0}: {1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ Hasil #{0} ({1}) mungkin sudah usang",
+    "t.may-be-out-of-date.15296f": "⚠ #{0} ({1}) mungkin sudah usang",
     "t.back-to-the-search.4a17f8": "Kembali ke pencarian “{0}”",
     "t.lines-of-tools-were-left-out.13c15f": "Baris alat tidak dimasukkan (hasilnya teks): {0}",
     "t.working-out-the-lines-below.af032d": "Menghitung ulang baris di bawah…",

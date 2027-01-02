@@ -1943,8 +1943,9 @@ html.dual-keys .ptab[hidden] { display: none; }
 .hs-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
 /* ((fix/input-hist-220, K-C) "Select" beside the number found: the lines found are selected */
 .hsearch:has(> .hs-again:not([hidden])) { flex-wrap: wrap; } /* (2.6.0, H3) */
-.hsearch > .hs-again { order: 9; flex: 1 0 100%; min-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hsearch > .hs-again { order: 9; flex: 1 0 100%; min-height: 48px; white-space: normal; overflow-wrap: anywhere; }
 .hs-row.hs-total { width: 100%; min-height: 48px; align-items: center; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; }
+.hs-total > .hs-v { color: var(--accent); }
 .hsearch .hs-sel { flex: 0 0 auto; min-width: 48px; min-height: 48px; padding: 0 10px; white-space: nowrap; }
 .hs-count.hs-count-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.hselect .h-item { padding-left: 44px; }
@@ -2390,12 +2391,12 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .hedit.hfrom { background: var(--surface); border: 1px solid var(--accent-soft); padding: 2px 4px 2px 12px; }
 .hedit.hfrom .hedit-t { font-weight: 400; color: var(--muted); }
 .hedit.hfrom .hfrom-edit { min-height: 48px; padding: 4px 14px; background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 22px; font-weight: 600; }
-/* (2.6.0, H1, H2) the row with the way back: one line of text, the button as in the row above; a draft is cut at its end, a warning goes on to a second line */
-#hist-back { flex-wrap: nowrap; }
-#hist-back > .hedit-t { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-#hist-back.hb-old > .hedit-t { white-space: normal; overflow-wrap: anywhere; }
-#hist-back > .hfrom-edit { flex: 0 1 auto; max-width: 50%; }
-#hist-back > .hedit-x { align-self: center; }
+/* (2.6.0, H1, H2) the row with the way back: one line of text, the button as in the row above and ✕, under it where there is no room beside it; a draft is cut at its end, a warning goes on to a second line */
+#hist-back { gap: 2px 8px; }
+#hist-back > .hedit-t { flex: 1 1 9em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+#hist-back.hb-old > .hedit-t { white-space: normal; overflow-wrap: break-word; }
+.hb-keys { display: flex; align-items: center; margin-left: auto; max-width: 100%; }
+.hb-keys > .hedit-x { flex: none; width: 48px; height: 48px; border: 0; border-radius: 24px; background: transparent; color: inherit; font-size: 18px; }
 .h-item.editing { box-shadow: inset 3px 0 0 var(--accent); background: var(--accent-soft); border-radius: 8px; }
 /* (1.16.2, E; 2.4.0, K-1) the line being edited: the expression as it is typed, and "Before: …" */
 .h-item.live > .h-expr, .h-item.live > .h-res, .h-item.live > .h-msg { display: none; }

@@ -3461,7 +3461,7 @@
     "t.the-way-back.bbeb87": "回到原來的位置",
     "t.show-the-line.fa7f91": "顯示那一行",
     "t.draft-of.b68944": "#{0} 的草稿：{1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ #{0} 的結果（{1}）可能已過時",
+    "t.may-be-out-of-date.15296f": "⚠ #{0}（{1}）可能已過時",
     "t.back-to-the-search.4a17f8": "回到「{0}」的搜尋",
     "t.lines-of-tools-were-left-out.13c15f": "工具的列沒有放入（結果是文字）：{0}",
     "t.working-out-the-lines-below.af032d": "正在重新計算下方的列…",

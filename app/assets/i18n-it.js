@@ -3453,7 +3453,7 @@
     "t.the-way-back.bbeb87": "Torna al punto di prima",
     "t.show-the-line.fa7f91": "Mostra la riga",
     "t.draft-of.b68944": "Bozza di #{0}: {1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ Il risultato di #{0} ({1}) potrebbe non essere aggiornato",
+    "t.may-be-out-of-date.15296f": "⚠ #{0} ({1}) potrebbe non essere aggiornato",
     "t.back-to-the-search.4a17f8": "Torna alla ricerca “{0}”",
     "t.lines-of-tools-were-left-out.13c15f": "Le righe degli strumenti sono state escluse (il loro risultato è testo): {0}",
     "t.working-out-the-lines-below.af032d": "Ricalcolo delle righe sotto…",

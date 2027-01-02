@@ -3457,7 +3457,7 @@
     "t.the-way-back.bbeb87": "Revenir où vous étiez",
     "t.show-the-line.fa7f91": "Voir la ligne",
     "t.draft-of.b68944": "Brouillon de #{0} : {1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ Le résultat de #{0} ({1}) n’est peut-être plus à jour",
+    "t.may-be-out-of-date.15296f": "⚠ #{0} ({1}) n’est peut-être plus à jour",
     "t.back-to-the-search.4a17f8": "Revenir à la recherche « {0} »",
     "t.lines-of-tools-were-left-out.13c15f": "Les lignes d’outils ont été laissées de côté (leur résultat est du texte) : {0}",
     "t.working-out-the-lines-below.af032d": "Recalcul des lignes en dessous…",

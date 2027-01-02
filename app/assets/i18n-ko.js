@@ -3460,7 +3460,7 @@
     "t.the-way-back.bbeb87": "원래 자리로 돌아가기",
     "t.show-the-line.fa7f91": "그 줄 보기",
     "t.draft-of.b68944": "#{0}에 쓰던 식: {1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ #{0}의 결과({1})는 오래되었을 수 있습니다",
+    "t.may-be-out-of-date.15296f": "⚠ #{0}({1}): 오래된 결과일 수 있습니다",
     "t.back-to-the-search.4a17f8": "“{0}” 검색으로 돌아가기",
     "t.lines-of-tools-were-left-out.13c15f": "도구의 줄은 넣지 않았습니다(결과가 문자이므로): {0}",
     "t.working-out-the-lines-below.af032d": "아래 줄을 다시 계산하는 중…",

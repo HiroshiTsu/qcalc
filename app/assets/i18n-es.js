@@ -3469,7 +3469,7 @@
     "t.the-way-back.bbeb87": "Volver a donde estaba",
     "t.show-the-line.fa7f91": "Ver la línea",
     "t.draft-of.b68944": "Borrador de #{0}: {1}",
-    "t.the-answer-of-may-be-out-of.bf0556": "⚠ El resultado de #{0} ({1}) puede estar desactualizado",
+    "t.may-be-out-of-date.15296f": "⚠ #{0} ({1}) puede estar desactualizado",
     "t.back-to-the-search.4a17f8": "Volver a la búsqueda «{0}»",
     "t.lines-of-tools-were-left-out.13c15f": "Se omitieron líneas de herramientas (su resultado es texto): {0}",
     "t.working-out-the-lines-below.af032d": "Calculando de nuevo las líneas de abajo…",
