@@ -3996,7 +3996,7 @@
     "t.only-where-this-does-not.d648e5": "只限後面沒有這個的地方",
     "t.only-where-this-follows.94a66c": "只限後面有這個的地方",
     "t.if-this-if-not-that.427c8f": "如果…，就是這個；否則是那個",
-    "t.always-there.eac366": "{0}・一定有",
+    "t.always-there.eac366": "{0} · 一定有",
     "t.may-be-missing.f33ce2": "可以沒有",
     "t.what-is-before-and-after.6a4d54": "前後的內容",
     "t.e-g-only-the-number-after.40615d": "例：只取「$」後面的數字",

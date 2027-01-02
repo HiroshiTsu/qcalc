@@ -33,7 +33,8 @@ async function show(H, name) {
 const sideways = (page) => page.evaluate(async () => {
   const P = Array.from(document.querySelectorAll('.panel.open')).pop(), out = [];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (const b of P.querySelectorAll('.tbl-wrap, .it-tw')) {
+  for (const b of P.querySelectorAll('.tbl-wrap, .it-tw, .it-dia')) {
+    if (b.matches('.it-dia') && b.style.overflowX !== 'auto') continue; // (fitted to the screen)
     if (!b.clientWidth || b.scrollWidth <= b.clientWidth + 2 || b.matches('.it-code, .it-mono')) continue;
     const row = b.querySelector('tr'), cells = row ? Array.from(row.cells) : [], X = () => b.getBoundingClientRect();
     const line = () => { const l = b.previousElementSibling; return l && l.matches('.side-line') && !l.hidden ? l.textContent : ''; };
