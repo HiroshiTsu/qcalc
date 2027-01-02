@@ -3,10 +3,11 @@
 //   EH02 after =, ⤢ is beside the expression and not over the answer, also when the line before had ↶ and a number over the field
 //   EH03 a long sum typed in the natural display: the notation has 90 px or more ("……" until then)
 //   EH05 the answer kept after = is whole with the phone's letters at 200 % (≈ 447,815,029.56 was "≈ 447,815 …")   EH06 −123456789 to 123456789 whole in the boxes of a graph; the table of values in its room
+//   EH07 three lines of the history with a typed number of 199,990 digits: open in seconds (a minute until then), ✎ has all of them
 //   EH04 the box of the formulas of a graph is as high as its lines, up to eight   EH--  no page errors
 // Run: node tests/ui/test-eyeshome260.js http://127.0.0.1:PORT/ [--do 1,2,…]
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), S = require('./lib-ui-screens.js'), ARGS = require('../lib/testrun.cjs');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6').split(','), C = counter('EH');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7').split(','), C = counter('EH');
 (async () => {
   const b = await chromium.launch(), page = (o) => open(b, BASE, C, Object.assign({ w: 360, h: 780, lang: 'en', pro: 'all' }, o));
   const part = async (n, what, f) => { if (!DO.includes(n)) return; let r; try { r = await f(); } catch (e) { r = [false, String(e.stack || e).slice(0, 400)]; } C.check('EH0' + n, what, r[0], r[1]); };
@@ -68,6 +69,17 @@ const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6').split(','), C =
       await H.ctx.close();
     }
     return [!bad.length, bad];
+  });
+  await part('7', 'lines with typed numbers of 199,990 digits', async () => {
+    const seven = '7'.repeat(199990), row = (expr, i) => ({ expr, result: expr.split(/[+×]/)[0], n: i + 1, approx: false, base: 10, angle: 'rad', msgs: [], prec: 200000, read: 1 }), t0 = Date.now();
+    const H = await page({ store: { history: [seven + '+1', '0.' + '3'.repeat(100000) + '×3', '0.' + seven].map(row) } }), p = H.page, ms = Date.now() - t0;
+    const shown = await p.evaluate(() => Array.from(document.querySelectorAll('.h-item .h-expr')).map((e) => e.textContent.length));
+    // (each step: its time until the page draws again. 2.5.1: a minute and more for each)
+    const step = (arg) => p.evaluate((arg) => new Promise((done) => { const t = performance.now(), l = Array.from(document.querySelectorAll(arg)).filter((e) => e.offsetParent); l[l.length - 1].click(); requestAnimationFrame(() => setTimeout(() => done(Math.round(performance.now() - t)), 0)); }), arg);
+    const line = await step('.h-item .h-expr'); await sleep(800);
+    const edit = await p.evaluate(() => document.getElementById('expr').value.replace(/[^7]/g, '').length), whole = await step('#wholebtn'); await sleep(800);
+    const seen = await p.evaluate(() => (document.querySelector('.wv-expr') || { textContent: '' }).textContent.replace(/[^7]/g, '').length);
+    await H.ctx.close(); return [ms < 20000 && line < 5000 && whole < 8000 && shown.length === 3 && shown.every((n) => n < 2100) && edit === 199990 && seen === 199990, { ms, line, whole, shown, edit, seen }];
   });
   C.check('EH--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();

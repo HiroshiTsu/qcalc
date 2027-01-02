@@ -872,7 +872,7 @@
   }
   // a line of plain text as nodes ("= " and "≈ " held to what follows)
   function plainInto(line, t, approx) {
-    t = t.replace(/^([=≈]) /, '$1 ').replace(/ ([=≈]) /g, ' $1 ');
+    if (t.length > 2000) unkern(line, t); t = t.replace(/^([=≈]) /, '$1 ').replace(/ ([=≈]) /g, ' $1 ');
     let at = 0;
     for (const mm of t.matchAll(RES_NUM_RE)) {
       if (mm.index > at) line.append(t.slice(at, mm.index));

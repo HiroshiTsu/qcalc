@@ -1427,8 +1427,8 @@
   function fitText(box, base, lh, pad, least) {
     let fs = base;
     const min = Math.max(least || 0, base * 0.7), one = () => box.scrollHeight <= Math.ceil(fs * lh + pad + 1);
-    box.style.fontSize = fs + 'px';
-    if (!box.value || box === exprEl && !box.value.trim()) return fs;
+    const long = box.value.length > 2000; unkern(box, box.value); // (2.6.0: a long one is not tried in each size)
+    if (long && wrapMode() === 'edge') fs = min; box.style.fontSize = fs + 'px'; if (!box.value || box === exprEl && !box.value.trim()) return fs;
     if (wrapMode() !== 'edge') return fs; // ((1.16.3, F1) after N characters: N characters at the size chosen; never: one line)
     // (measured without the least height of the box: a box of 48 px holds one line of 26 px)
     const mh = box.style.minHeight;
@@ -1472,7 +1472,7 @@
     const sc = ta.parentNode;
     if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll') || (kept && ta === exprEl)) { if (ta.style.width) ta.style.width = ''; return; }
     const cs = getComputedStyle(ta), m = document.createElement('span');
-    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric });
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric, fontKerning: cs.fontKerning });
     m.textContent = ta.value || ' ';
     document.body.append(m);
     const natural = m.getBoundingClientRect().width;

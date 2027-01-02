@@ -173,7 +173,7 @@
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
-    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true);
+    box.querySelector('.h-live-old').textContent = clip(tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true), 1000) /* (two lines of it are seen) */;
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }
@@ -265,7 +265,7 @@
   function cellSpot(c, pos) {
     const cs = getComputedStyle(c), m = document.createElement('div');
     for (const k of ['width', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderLeftWidth', 'borderRightWidth', 'borderTopStyle', 'borderLeftStyle', 'borderRightStyle', 'boxSizing', 'textAlign']) m.style[k] = cs[k];
-    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: cs.whiteSpace === 'pre' ? 'pre' : 'pre-wrap', overflowWrap: cs.overflowWrap || 'anywhere', wordBreak: cs.wordBreak || 'normal', fontVariantNumeric: cs.fontVariantNumeric, top: '0', left: '-9999px' }); // ((1.16.3, F1, C1) it breaks as the box does: "never" one line)
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: cs.whiteSpace === 'pre' ? 'pre' : 'pre-wrap', overflowWrap: cs.overflowWrap || 'anywhere', wordBreak: cs.wordBreak || 'normal', fontVariantNumeric: cs.fontVariantNumeric, fontKerning: cs.fontKerning, top: '0', left: '-9999px' }); // ((1.16.3, F1, C1) it breaks as the box does: "never" one line)
     // ((1.16.3, C1) the mark is the character after the position, so that a position where a line breaks is at the start of
     // the next line, where the box draws it (Home on a second line was taken for the end of the first))
     const n = /[\uD800-\uDBFF]/.test(c.value[pos] || '') ? 2 : 1, after = c.value.slice(pos, pos + n);

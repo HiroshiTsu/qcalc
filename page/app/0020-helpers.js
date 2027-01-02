@@ -2,6 +2,8 @@
   // ((R5, 2.2.0) the time, read only through a clock (QalcCore.clock, core/src/clock.ts): a test gives the page a clock of its own
   const clock = QalcCore.clock.system();
   const $ = (sel, root) => (root || document).querySelector(sel);
+  // ((2.6.0) a long text without the kerning of its letters: with it a number of 20,000 digits takes the browser a second each time it is laid out, one of 200,000 half a minute; without it 2 ms)
+  const unkern = (e, t) => { e.style.fontKerning = String(t).length > 2000 ? 'none' : ''; };
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
     if (attrs) {
@@ -9,7 +11,7 @@
         const v = attrs[k];
         if (v === undefined || v === null || v === false) continue;
         if (k === 'class') e.className = v;
-        else if (k === 'text') e.textContent = v;
+        else if (k === 'text') { e.textContent = v; if (String(v).length > 2000) unkern(e, v); }
         else if (k === 'html') e.innerHTML = v;
         else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
         else e.setAttribute(k, v === true ? '' : v);

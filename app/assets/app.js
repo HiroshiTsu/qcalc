@@ -8,6 +8,8 @@
   // ((R5, 2.2.0) the time, read only through a clock (QalcCore.clock, core/src/clock.ts): a test gives the page a clock of its own
   const clock = QalcCore.clock.system();
   const $ = (sel, root) => (root || document).querySelector(sel);
+  // ((2.6.0) a long text without the kerning of its letters: with it a number of 20,000 digits takes the browser a second each time it is laid out, one of 200,000 half a minute; without it 2 ms)
+  const unkern = (e, t) => { e.style.fontKerning = String(t).length > 2000 ? 'none' : ''; };
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
     if (attrs) {
@@ -15,7 +17,7 @@
         const v = attrs[k];
         if (v === undefined || v === null || v === false) continue;
         if (k === 'class') e.className = v;
-        else if (k === 'text') e.textContent = v;
+        else if (k === 'text') { e.textContent = v; if (String(v).length > 2000) unkern(e, v); }
         else if (k === 'html') e.innerHTML = v;
         else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
         else e.setAttribute(k, v === true ? '' : v);
@@ -3388,8 +3390,8 @@
   function fitText(box, base, lh, pad, least) {
     let fs = base;
     const min = Math.max(least || 0, base * 0.7), one = () => box.scrollHeight <= Math.ceil(fs * lh + pad + 1);
-    box.style.fontSize = fs + 'px';
-    if (!box.value || box === exprEl && !box.value.trim()) return fs;
+    const long = box.value.length > 2000; unkern(box, box.value); // (2.6.0: a long one is not tried in each size)
+    if (long && wrapMode() === 'edge') fs = min; box.style.fontSize = fs + 'px'; if (!box.value || box === exprEl && !box.value.trim()) return fs;
     if (wrapMode() !== 'edge') return fs; // ((1.16.3, F1) after N characters: N characters at the size chosen; never: one line)
     // (measured without the least height of the box: a box of 48 px holds one line of 26 px)
     const mh = box.style.minHeight;
@@ -3433,7 +3435,7 @@
     const sc = ta.parentNode;
     if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll') || (kept && ta === exprEl)) { if (ta.style.width) ta.style.width = ''; return; }
     const cs = getComputedStyle(ta), m = document.createElement('span');
-    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric });
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric, fontKerning: cs.fontKerning });
     m.textContent = ta.value || ' ';
     document.body.append(m);
     const natural = m.getBoundingClientRect().width;
@@ -4527,7 +4529,7 @@
   }
   // a line of plain text as nodes ("= " and "≈ " held to what follows)
   function plainInto(line, t, approx) {
-    t = t.replace(/^([=≈]) /, '$1 ').replace(/ ([=≈]) /g, ' $1 ');
+    if (t.length > 2000) unkern(line, t); t = t.replace(/^([=≈]) /, '$1 ').replace(/ ([=≈]) /g, ' $1 ');
     let at = 0;
     for (const mm of t.matchAll(RES_NUM_RE)) {
       if (mm.index > at) line.append(t.slice(at, mm.index));
@@ -9282,7 +9284,7 @@
     }
     else showResult(res, QC.seen.line(h), h.msgs);
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
-    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: seenExpr(h.expr, h.tool) })), res);
+    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: clip(seenExpr(h.expr, h.tool), 2000) /* (2.6.0: three lines with a typed number of 200,000 digits took a minute at every start; ✎ and ⤢ have all of it) */ })), res);
     item._h = h;
     if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
     if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
@@ -12068,7 +12070,7 @@
       const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
-    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true);
+    box.querySelector('.h-live-old').textContent = clip(tr('t.before.1fec3f', 'Before: ', '元：') + seenExpr(H.expr) + ' ' + displayResult(H, true), 1000) /* (two lines of it are seen) */;
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }
@@ -12160,7 +12162,7 @@
   function cellSpot(c, pos) {
     const cs = getComputedStyle(c), m = document.createElement('div');
     for (const k of ['width', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderLeftWidth', 'borderRightWidth', 'borderTopStyle', 'borderLeftStyle', 'borderRightStyle', 'boxSizing', 'textAlign']) m.style[k] = cs[k];
-    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: cs.whiteSpace === 'pre' ? 'pre' : 'pre-wrap', overflowWrap: cs.overflowWrap || 'anywhere', wordBreak: cs.wordBreak || 'normal', fontVariantNumeric: cs.fontVariantNumeric, top: '0', left: '-9999px' }); // ((1.16.3, F1, C1) it breaks as the box does: "never" one line)
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: cs.whiteSpace === 'pre' ? 'pre' : 'pre-wrap', overflowWrap: cs.overflowWrap || 'anywhere', wordBreak: cs.wordBreak || 'normal', fontVariantNumeric: cs.fontVariantNumeric, fontKerning: cs.fontKerning, top: '0', left: '-9999px' }); // ((1.16.3, F1, C1) it breaks as the box does: "never" one line)
     // ((1.16.3, C1) the mark is the character after the position, so that a position where a line breaks is at the start of
     // the next line, where the box draws it (Home on a second line was taken for the end of the first))
     const n = /[\uD800-\uDBFF]/.test(c.value[pos] || '') ? 2 : 1, after = c.value.slice(pos, pos + n);

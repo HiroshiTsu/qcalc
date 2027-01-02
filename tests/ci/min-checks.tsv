@@ -426,7 +426,7 @@ tests/ui/test-exprboxes230.js --part 3	5
 tests/ui/test-exprboxes230.js --part 4	5
 tests/ui/test-exprkeys230.js	17
 tests/ui/test-exprrows220.js	23
-tests/ui/test-eyeshome260.js	7
+tests/ui/test-eyeshome260.js	8
 tests/ui/test-failed-kept221.js	5
 tests/ui/test-fastkeys230.js	3
 tests/ui/test-fieldgate231.js	3
