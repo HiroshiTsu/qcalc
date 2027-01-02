@@ -10,11 +10,12 @@
 //   AS10 an engine that the phone ended meanwhile: the names are there   AS11 in the 10 languages, and Esc of a keyboard   AS--  no page errors
 //   AS13 Stop while the lines below an edit are worked out again: they keep their answers, with the note, and the names are there
 //   AS14 a tool that is stopped says that, and not that what was typed is wrong ("Ts: a time (6 min)" of 6 min)
+//   AS15 the first = after the start waits behind the lists of the functions: with AC its line is there all the same, and what is typed next is new
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js'), { startLines } = require('./lib-histline.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14').split(','), C = counter('AS');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -115,7 +116,7 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
   await part('11', 'the 10 languages, and Esc', async () => {
     const bad = [], seen = new Set();
     for (const lang of ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']) {
-      const H = await page({ lang }); await begin(H, SLOW); const p = (await now(H)).p; await H.page.keyboard.press('Escape'); const ms = await until(async () => (await now(H)).msg, 3000), then = await now(H);
+      const H = await page({ lang }); await eq(H, '5'); /* (the lists of the functions read) */ await begin(H, SLOW); const p = (await now(H)).p; await H.page.keyboard.press('Escape'); const ms = await until(async () => (await now(H)).msg, 3000), then = await now(H);
       if (ms < 0 || ms > 500 || then.v.replace(/\s/g, '').length !== SLOW.replace(/\s/g, '').length || !/\d/.test(p) || (lang !== 'en' && then.msg === SAID)) bad.push([lang, ms, p, then]);
       seen.add(then.msg); await H.ctx.close();
     }
@@ -132,6 +133,11 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     const f = H.page.locator('.panel.open input').nth(1); await f.fill('7/h'); await sleep(2400); await H.page.locator('#toast button').click(); await sleep(500);
     const t = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().innerText), v = await f.inputValue(); await H.ctx.close();
     return [t.includes(SAID) && !/Ts: a time|Not understood/.test(t) && v === '7/h', { v, t: t.replace(/\s+/g, ' ').slice(300, 700) }];
+  });
+  await part('15', 'the first = after the start, behind the lists of the functions', async () => {
+    const H = await page({}); await H.page.evaluate(() => { const D = window.QalcDev, s = D.send; window.LATE = []; D.send = (l) => { if (window.LATE && (window.LATE.length || /"cmd":"catalog"/.test(l))) { if (!window.LATE.length) setTimeout(() => { const q = window.LATE; window.LATE = null; for (const x of q) s.call(D, x); }, 2500); window.LATE.push(l); } else s.call(D, l); }; });
+    await fill(H, '8×5', 700); await H.page.locator('#expr').press('Enter'); await sleep(1100); const held = await H.page.evaluate(() => window.LATE && window.LATE.length); await key(H, 'AC'); await until(async () => (await lines(H)).length > 0, 8000); const ls = await lines(H), msg = (await now(H)).msg; await sleep(300); await key(H, '2'); await sleep(200); const then = await now(H); await H.ctx.close();
+    return [held > 0 && !msg && ls.join() === '8×5 = 40' && then.v === '2', { held, msg, then, ls }];
   });
   C.check('AS--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
