@@ -967,7 +967,7 @@
   function insertResult(h, asRef) {
     if (QC.turn.at(() => insertResult(h, asRef), '#' + (h.n || '?'))) return;
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
-    if (QC.fold.by === 'scroll') QC.fold.set(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
+    if (QC.fold.goes) QC.fold.set(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
     if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);
