@@ -583,6 +583,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Open [[Lists: functions, units, constants]] from ☰.
 :step: Choose a tab and type part of a name in the box at the top.
 :step: Tap an item to read about it; [[Insert]] puts it into the input field.
+:tip: [[All categories]] ▾ at the end of the row of categories shows them all; choose one and it is a single row again. The row of groups in Tools works the same way.
 :tip: The tab of your own definitions is the list of your variables and functions ([Your variables and functions](#variables)). Variables (r = 5 cm) and functions saved with the fields at its bottom are kept for the next time.
 :tip: 📖 at a row opens the card of that function, unit or variable ([Learn: the math of each calculation](#learn)).
 :tip: The name in your language comes first where there is one, then the English name used in expressions. You can search for either.
@@ -594,7 +595,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Tap a name to put it into the input field (a function with the caret between its parentheses).
 :step: ⋯ on the right: [[Change the value]] ([[Change the expression]] for a function), [[Rename]] or [[Delete]]. Each can be taken back with [[Undo]] right after.
 :example: `k := 2` → [[Variables]] → ⋯ of k → [[Change the value]] → 3. Now `k + 1` is 4.
-:tip: Typed with =, as in `f(x) = x^2 + 1`, a function is defined just as with `:=`. [[Undo]], which shows right after it, takes it back. If f is already defined, QCalc asks whether the line is [[An equation to solve]] or a new definition. A built-in function, as in `sin(x) = 1`, is always solved as an equation.
+:tip: Typed with =, as in `f(x) = x^2 + 1`, a function is defined just as with `:=`. [[Undo]], which shows right after it, takes it back. If f is already defined, QCalc asks whether the line is [[An equation to solve]] or a new definition. A built-in function, as in `sin(x) = 1`, is always solved as an equation. `f(x) = 5`, with no x on the right, defines a function that is always 5. If f(x) already has an x in it, the line is solved as an equation.
 :tip: What `:=` or `=` sets is marked "temporary" and is gone when the app is closed. What you save with [[Save variable]] in the fields at the bottom stays. A change of the value or the name keeps it temporary or saved.
 :tip: The names in the calculation notes (`rent = 85000 JPY`) work only in their memo and are not variables of the calculator. They are listed at the bottom, memo by memo; a tap opens the memo at that line.
 :tip: Names with small digits, such as `x₁` and `v₀`, can be used: after `v₀ := 20`, `v₀ × 3` → `= 60`. They work in [Calculation notes](#notes) too.
@@ -648,6 +649,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :step: Open [[Percentages]] and choose what to work out.
 :step: Type A and B.
 :example: 30 of 120 → 25%. From 80 to 100 → up 25%
+:tip: [[Swap A and B]] exchanges the two values without typing them again.
 
 ## unit-price | Unit price: which is cheaper
 :what: Compares the price per 100 g (100 mL, one piece) of two products.
@@ -669,6 +671,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :step: Open [[Payments, month by month]] for the table.
 :shot: loan | [[Loan]] with an example (30,000,000 at 1% for 35 years)
 :example: 30,000,000 at 1% for 35 years (equal payments) → 84,685.71 a month, interest in all 5,567,998.07
+:tip: Press [[!Keep this 35-year term to compare]], then choose another term: the two loans are shown side by side, with the payment, the interest in all and the differences. You can change the amount, the rate or the way of repaying too.
 :pro: Saving the table as a CSV file is a QCalc Pro feature (showing and copying it are free).
 :mistake: Typing 0.01 for 1% gives 0.01%. Type the number of percent.
 
@@ -697,7 +700,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 ### avg-cost | Average cost
 :what: The average cost of shares bought in several buys, and how many shares at what price bring the average to a target.
 :step: Open [[Average cost]] and choose [[The average of the buys]] or [[How to reach an average]].
-:step: The average of the buys: one buy to a line, "price shares" (for example 1000 100).
+:step: The average of the buys: for each buy, type the price and the number of shares; [[100 shares]] fills in 100. For many buys, write or paste them under [[Type or paste several at once ▾]], one to a line, "price shares" (for example 1000 100).
 :step: To reach an average: type the shares held, their average and the target, then the price or the shares to buy.
 :example: 100 at 1000 and 200 at 900 → average 933.33 (300 shares, 280,000.00)
 :example: 100 at an average of 1200 → buying at 900, 200 shares bring the average to 1000
@@ -760,6 +763,7 @@ The formulas:
 :step: Open [[Times]] and type the start, the end and the break.
 :step: Type the hourly wage to get the pay.
 :example: 9:00 to 17:30 with a 1:00 break → 7:30 worked (7.5 hours)
+:tip: For the break there are the buttons [[!45 min]], [[!60 min]] and [[No break]].
 
 ## convert | Convert units and currencies
 :what: Type a number in either of two rows; the other one converts. Length, weight, volume, temperature, fuel economy, currencies and more.
@@ -889,6 +893,7 @@ The formulas:
 :step: A line "total" adds up the answers above it.
 :shot: notes | [[Calculation notes]] with an example
 :example: rent 85000, electricity 6200, water 3100 (JPY) → the line "total" shows "Total = ¥94,300"
+:tip: A long expression is shown whole, on several lines. When it has no room beside its answer, the answer is below it.
 :tip: A name can have small digits, such as `x₁` or `price₂`: `x₁ = 5` on the first line, `2x₁` on the second → `= 10`
 :pro: The first memo is free, and so is reading a file or a share into it (into an empty memo, or at its end). More memos (also reading in as a new memo), and saving as text or CSV, are QCalc Pro features.
 :tip: A line that begins with # (but not # and a digit) or with // is a note (it is not calculated). #3, with a digit just after #, is the result of line 3.
@@ -1370,7 +1375,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: A DXF or SVG drawing with its lines, circles, arcs, polylines, splines, texts, dimensions and blocks.
 :step: Move the drawing with a finger, pinch to zoom, and tap twice (or [[See all]]) to see all of it.
 :step: The chips of [[Layers]] turn each layer off and on.
-:step: The units come from the file ($INSUNITS of a DXF, the size of an SVG); when the file has none, mm is assumed and other units can be chosen.
+:step: The units come from the file ($INSUNITS of a DXF, the size of an SVG); when the file has none, mm is assumed and other units can be chosen. Choosing another unit reads the numbers in the file as that unit. Nothing is converted: 76 mm becomes 76 ft.
 :example: The sample plate (DXF) is in mm, with 4 layers, a block repeated 2 × 2, a rounded corner and a text with ⌀.
 
 ## cad-3d | Models in 3D: turning and cutting
