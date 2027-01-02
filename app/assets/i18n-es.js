@@ -3856,6 +3856,8 @@
     "t.equations-are-solved-for.5fa87b": "{0} ecuaciones se resuelven para {0} letras (por ejemplo {1})",
     "t.has-a-value-of-its-own-a.b132bc": "{0} ya tiene un valor (una variable del usuario). Aquí es la incógnita de todos modos",
     "t.is-defined.99d754": "Se definió {0}",
+    "t.read-as-a-definition-not-as.83c119": "Se leyó como una definición, no como una ecuación: {0} siempre es {1}",
+    "t.defines-a-function-not-a.2d0abc": "#{0} define una función, no un valor. Escribe, por ejemplo, {1}",
     "t.is-now-in-every-expression.ec33b3": "Desde ahora, {0} vale {1} en todas las expresiones",
     "t.item.08db3d": "{0} elemento",
     "t.items.026a1b": "{0} elementos",

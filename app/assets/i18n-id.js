@@ -3835,6 +3835,8 @@
     "t.equations-are-solved-for.5fa87b": "{0} persamaan diselesaikan untuk {0} huruf (misalnya {1})",
     "t.has-a-value-of-its-own-a.b132bc": "{0} punya nilainya sendiri (variabel pengguna). Di sini tetap menjadi yang dicari",
     "t.is-defined.99d754": "{0} sudah didefinisikan",
+    "t.read-as-a-definition-not-as.83c119": "Dibaca sebagai definisi, bukan persamaan: {0} selalu {1}",
+    "t.defines-a-function-not-a.2d0abc": "#{0} mendefinisikan fungsi, bukan nilai. Ketik misalnya {1}",
     "t.is-now-in-every-expression.ec33b3": "{0} sekarang {1} di setiap ekspresi",
     "t.item.08db3d": "{0} item",
     "t.items.026a1b": "{0} item",

@@ -234,6 +234,8 @@
   };
   // ((2.6.0, FD-E1) when the definition is made, and only then: written before the engine's answer, f(x) = x + k and f(x) = x + #7, both refused, were f(x) := … in the field, and a line of the history that was changed to one was dropped as typed in again)
   asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
+  // ((2.6.0) f(x) = 5 and no f yet: it could be an equation as well, so how it was read stays under the answer as long as the line does
+  asRead.said = (/** @type {{ text: string }} */ f) => { const d = QalcCore.names.defines(f.text); if (!d) return; if (msgEl.childNodes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(trf('t.read-as-a-definition-not-as.83c119', 'Read as a definition, not as an equation: {0} is always {1}', '関数の定義として読みました。{0} はいつも {1} です', d.name + '(' + d.args + ')', clip(d.body.trim(), 40))); };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
     const l = QalcCore.tree.leftName(asRead(raw));

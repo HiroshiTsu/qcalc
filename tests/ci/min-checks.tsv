@@ -373,6 +373,7 @@ tests/ui/test-dataguide210.js	7
 tests/ui/test-datetool210.js	6
 tests/ui/test-deep232.js	15
 tests/ui/test-defedit231.js	15
+tests/ui/test-define260.js	7
 tests/ui/test-defineans222.js	22
 tests/ui/test-defineletters221.js	8
 tests/ui/test-defint210.js	7

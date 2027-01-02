@@ -3848,6 +3848,8 @@
     "t.equations-are-solved-for.5fa87b": "有 {0} 個方程式，所以要求解的字母也要填 {0} 個（例如 {1}）",
     "t.has-a-value-of-its-own-a.b132bc": "{0} 已定義了值（自訂變數）。在這裡仍把 {0} 當成未知數",
     "t.is-defined.99d754": "已定義 {0}",
+    "t.read-as-a-definition-not-as.83c119": "已當作函數的定義，而不是方程式：{0} 永遠是 {1}",
+    "t.defines-a-function-not-a.2d0abc": "#{0} 定義的是函數，不是數值。請輸入 {1} 這樣的式子",
     "t.is-now-in-every-expression.ec33b3": "之後 {0} 都會以 {1} 計算",
     "t.item.08db3d": "{0} 項",
     "t.items.026a1b": "{0} 項",
