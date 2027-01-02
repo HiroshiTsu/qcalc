@@ -193,7 +193,7 @@
     const now = trf('t.now.e2a4ff', '(now {0})', '（今は {0}）', name);
     return (LANG === 'en' ? 'Same as device' : tr('t.same-as-device.13cf93', 'Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
   }
-  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'If QCalc does not have the language of the device, it is shown in English', '端末の言語に QCalc がないときは英語になります'); }
+  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'If QCalc does not support the language of your device, it is shown in English', '端末の言語に QCalc が対応していないときは、英語で表示します'); }
   function setLanguage(lang) {
     if (lang === 'auto') {
       // no language of one's own: qalc.lang and qalc.langsys go, and on Android 13 and later the

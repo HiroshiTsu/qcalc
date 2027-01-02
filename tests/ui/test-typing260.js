@@ -88,7 +88,7 @@ T.push(['TY07', async (open) => {
   await t.D.run('⌫'); await mathTap(end - 1); await mathTap(end - 1); check('TY07', 'textbook: a second tap: the caret', (await part()) === '', await part()); await t.ctx.close();
 }]);
 T.push(['TY12', async (open) => { // the button of the last number leaves the notation its place
-  for (const lang of ['ja', 'de', 'en']) { const { ctx, p, D } = await open({ store: { lang, langinit: 1, settings: { natural: true } } }); await D.run('1234 + 5678'); await sleep(700); const a = await p.evaluate(() => { const m = document.getElementById('mathview'); return [m.scrollWidth - m.clientWidth, document.getElementById('lastnum').hidden]; }); check('TY12', lang + ': 1234 + 5678 whole beside it', a[0] <= 1 && !a[1], a); await ctx.close(); }
+  for (const lang of ['ja', 'de', 'en']) { const { ctx, p, D } = await open({ store: { lang, langinit: 1, settings: { natural: true } } }); await D.run('1234 + 5678'); await sleep(700); const a = await p.evaluate(() => { const m = document.getElementById('mathview'); return [m.scrollWidth - m.clientWidth, document.getElementById('lastnum').hidden]; }); check('TY12', lang + ': 1234 + 5678 whole, beside the button or without it', a[0] <= 1, a); await ctx.close(); }
 }]);
 T.push(['TY08', async (open) => { const { ctx, D } = await open(); await D.run('#k-kbd ~0xff #.kb-eq'); const g = await D.until(/= 255/, 9000), l = (await D.state()).last; check('TY08', '0xff and =', g.ok && /0xff/.test(l), [g.expr, l]); await ctx.close(); }]);
 T.push(['TY09', async (open) => {

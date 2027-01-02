@@ -374,6 +374,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Per qualche secondo compaiono «[[Edited]]» e [[Undo]]. [[Undo]] riporta l'espressione e la risposta com'erano.
 :step: Quando le righe sotto usano la risposta di questa riga (ans o #12) o una variabile che essa definisce, l'app chiede se ricalcolarle («Anche le 2 righe sotto») o [[Only this line]]. Le righe ricalcolate lampeggiano per un attimo, e [[Undo]] riporta indietro anche quelle. Con [[Only this line]], le righe sotto ricevono una nota che la loro risposta potrebbe non essere aggiornata. [[Cancel]] non cambia nulla: la nuova espressione resta nel campo e continui a modificarla. Conta come usata anche una variabile o ans con una potenza (x², ans²).
 :step: Per conservare la riga e calcolare l'espressione come una nuova riga sotto, tocca [[!Nuova riga]], poi [[!=]]. [[Cancel]], AC, il tasto Indietro o Esc interrompono la modifica e non cambiano nulla.
+:step: Se tocchi l'espressione di un'altra riga prima di premere [[Replace]], ciò che stavi scrivendo resta sopra il campo: “Bozza di #1: …”. [[Back]] la riapre come l'avevi lasciata, anche dopo aver finito l'altra riga; ✕ la elimina.
+:step: Se l'espressione usa una riga il cui risultato potrebbe non essere aggiornato, un avviso sopra il campo lo dice. [[Show the line]] porta la cronologia a quella riga e [[Back]] torna dove eri; il campo non cambia.
 :tip: Una riga tiene l'unità degli angoli (gradi, radianti) con cui è stata calcolata. Modificarla, ricalcolare le righe sotto e le altre cifre usano quell'unità, e la fascia lo dice. Le righe calcolate prima della 1.16 usano l'unità impostata ora; con una funzione di angoli la fascia lo dice.
 :tip: Le altre impostazioni (la base e simili) sono quelle attuali. Una riga calcolata in un'altra base lo dice nella fascia e prende la base attuale.
 :tip: Eliminare la riga in modifica, o cancellare la cronologia, termina la modifica; l'espressione nel campo viene allora calcolata come una nuova riga.
@@ -403,7 +405,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: In 🕘, scrivi nel campo in alto: restano solo le righe la cui espressione, risposta o nota contiene quelle parole.
 :example: Una riga con la nota «affitto» si trova cercando «affitto».
 :tip: Allarga o stringi due dita sulla cronologia o sul campo di inserimento per ingrandirne o rimpicciolirne il testo (ciascuno per conto suo; [[Text size: history]] e [[Text size: input field and result]] nelle impostazioni lo riportano come prima). Per una sola riga, **Altro** → [[Text size of this line]] nel suo ⋯.
-:step: Durante la ricerca, [[Select]] (con il numero trovato) sceglie tutte le righe trovate e ne mostra somma e media.
+:step: Durante la ricerca, [[Select]] (con il numero trovato) sceglie tutte le righe trovate e ne mostra somma e media. Dopo [[Done]], “Torna alla ricerca …”, sotto il campo di ricerca, ripete quella ricerca con un tocco, finché la cronologia resta aperta.
 
 ## select-sum | Sommare righe
 :step: Scegli [[Select]] in 🕘. [[Select: sum and average]] nel ⋯ di una riga parte con quella riga scelta e mostra subito la somma.
@@ -414,7 +416,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Il ⋯ della barra porta le risposte delle righe selezionate a [[See them in the statistics (the answers as data)]] (una colonna di dati, con un istogramma), [[Draw them in a graph (the number of each line and its answer)]] (due righe o più: il numero della riga in orizzontale, la risposta in verticale) o [[Send them to the calculation notes]] (riga per riga; una riga che usa ans o #12 manda la sua risposta). La statistica e il grafico prendono i numeri senza la loro unità. Le lunghezze in km, m e miglia vengono prima portate nell’unità della prima riga scelta; se le unità non si possono convertire (m e kg), viene mostrato il motivo. Lì c'è anche [[Text size]] per le righe selezionate. Ogni riga manda il suo valore, non la risposta arrotondata: un decimale con tutte le cifre, una frazione o una radice (1/7, √2) con 20 cifre, o con la precisione impostata se è maggiore.
 :tip: [[Copy as a table]] è gratis. Salvare tutta la cronologia come file CSV ([Esportare la cronologia](#export)) è una funzione di QCalc Pro.
 :mistake: Righe in unità diverse (m e kg) non si possono sommare; se ne mostra il motivo.
-:step: [[Use the sum]], accanto alla somma (se non c’è spazio, nel ⋯ della barra: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), mette la somma delle righe scelte nel campo come #3 + #4 + …. Dopo [[!=]], modificando una di quelle righe la somma si può ricalcolare.
+:step: [[Use the sum]], accanto alla somma (se non c’è spazio, nel ⋯ della barra: [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]]), mette la somma delle righe scelte nel campo come #3 + #4 + …. Dopo [[!=]], modificando una di quelle righe la somma si può ricalcolare. Toccare la somma stessa fa lo stesso.
 
 ## export | Esportare e leggere la cronologia (CSV)
 :pro:
