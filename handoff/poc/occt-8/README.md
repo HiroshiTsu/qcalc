@@ -66,6 +66,21 @@ cadstep200 7、cadfix200 9、cadload221 5、tech210 10、cad200 6、cad3d200 6�
 
 比べ方：`node compare.cjs <前のフォルダー> <後のフォルダー> <STEP・IGES のフォルダー>`、`node open-time.cjs …`。
 
+## 遅くなった理由（2027-01-02 に足した）
+
+7.6.1 も同じ emscripten 3.1.6 で組み立てて、3 つを交互に測った（Node、1 回目の読み取り、5 回の中央、ms）。
+
+| ファイル | 7.6.1（今の物） | 7.6.1（3.1.6 で作った物） | 8.0.2（3.1.6） |
+|---|---|---|---|
+| plate.step | 180 | 160 | 177 |
+| sphere.step | 174 | 178 | 182 |
+| as1-oc-214.stp | 729 | 737 | 701 |
+| footfront.stp | 524 | 577 | 651 |
+| headfront.stp | 541 | 563 | 657 |
+| main_body_front_prt.stp | 486 | 531 | 553 |
+
+自由曲面の多い 3 つでは、遅くなった分の約 4 割が古い emscripten、約 6 割が OCCT 8 そのもの。新しい emscripten で作っても、8.0.2 は 7.6.1 より少し遅いと見てよい。単純な形と組み立てでは差は無い。おすすめは変わらない。
+
 ## 入れる時にする事
 
 - app/assets/licenses.js の Open CASCADE の版・コミットと、直しを当てた事。third_party/README.md と、パッチ・build.sh の置き場（LGPL 2.1 のソースと作り方）。
@@ -75,6 +90,5 @@ cadstep200 7、cadfix200 9、cadload221 5、tech210 10、cad200 6、cad3d200 6�
 ## 未確認
 
 - 実機（Android の WebView、デバイス保護 ON）、AAB の本当の増え方。
-- 遅くなった理由が OCCT 8 か古い emscripten か（7.6.1 を同じ 3.1.6 で作って比べていない）。
 - 2 回組み立てて、1 バイトも違わない物になるか。
 - 大きい IGES（手元の IGES は 4 ファイルだけ）。
