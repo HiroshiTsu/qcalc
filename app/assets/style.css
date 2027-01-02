@@ -4302,3 +4302,4 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .rxm-cgo { min-height: 48px; margin-top: 12px; }
 .rxm-diff:empty { display: none; }
 .rxm-diff { overflow-wrap: anywhere; }
+.rxm .chip, .rxb-detail .chip { max-width: 100%; min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
