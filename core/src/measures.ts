@@ -13,7 +13,8 @@ const TABLE: Readonly<Record<string, string>> = {
 /** The unit meant most often when none was written: 9 to cm, 9 m to cm; the second when the first is the one asked for (100 to m) */
 const USUAL: Readonly<Record<string, readonly [string, string]>> = { 'L': ['m', 'km'], 'L2': ['m^2', 'ha'], 'L3': ['L', 'mL'], 'M': ['kg', 'g'], 'T': ['min', 'h'], 'L T-1': ['km/h', 'm/s'], 'T-1': ['Hz', 'kHz'], 'K': ['°C', '°F'], 'D': ['MB', 'GB'],
   'L M T-2': ['N', 'kgf'], 'L2 M T-2': ['kJ', 'kcal'], 'L2 M T-3': ['W', 'kW'], 'L-1 M T-2': ['hPa', 'atm'], '$': ['USD', 'EUR'] };
-const OF = new Map<string, string>(Object.entries(TABLE).flatMap(([m, names]) => names.split(' ').flatMap((n): [string, string][] => (n.endsWith('+') ? [[n.slice(0, -1), m], [n.slice(0, -1) + 's', m]] : [[n, m]]))));
+/** What each unit that is known measures. */
+export const OF: ReadonlyMap<string, string> = Object.freeze(new Map<string, string>(Object.entries(TABLE).flatMap(([m, names]) => names.split(' ').flatMap((n): [string, string][] => (n.endsWith('+') ? [[n.slice(0, -1), m], [n.slice(0, -1) + 's', m]] : [[n, m]])))));
 type Powers = Map<string, number>;
 const times = (into: Powers, by: Powers, k: number): Powers => { for (const [d, p] of by) into.set(d, (into.get(d) || 0) + p * k); return into; };
 const of = (m: string): Powers => new Map(m.split(' ').filter(Boolean).map((d): [string, number] => { const q = /^(\D)(.*)$/.exec(d)!; return [q[1], Number(q[2] || 1)]; })); // num-ok: count
@@ -35,8 +36,6 @@ export function measureOf(n: Tree): string | null {
   const p = powers(n);
   return p && Array.from(p).filter(([, e]) => e).map(([d, e]) => d + (e === 1 ? '' : e)).sort().join(' ');
 }
-/** Is it a unit whose measure is known? */
-export const isUnit = (u: string): boolean => OF.has(u);
 /** No number stands in it but as a power: ft^2, km/h; a target, as after "to". */
 export const isUnits = (n: Tree): boolean => n.k === 'name' || (n.k === 'group' && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));
 /** The unit that may have been left out before "to": 9 (m) to cm; '' when it is not known what is measured. */

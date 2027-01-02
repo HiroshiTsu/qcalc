@@ -154,7 +154,7 @@
     const plain = (d) => io.dec(decText(d)), same = (a, b) => !!a && !!b && decCmp(a, b) === 0;
     const lineOf = (p, n) => {
       const a = boxDec(p, FP.money), b = boxDec(n, FP.shares);
-      if (!p) return n ? '× ' + n : '';
+      if (!p) return n ? '× ' + (b ? plain(b) : n) : ''; // (without its groups too: × 1,000 was read again as 1 and 000)
       if (!n) return a ? plain(a) : p;
       const t = p + ' ' + n, r = buyLine(t);
       return a && b && !(r && same(r.pD, a) && same(r.nD, b)) ? plain(a) + ' ' + plain(b) : t;

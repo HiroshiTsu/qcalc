@@ -5,6 +5,7 @@ var core=window.QalcCore=window.QalcCore||{};
 core.names=(function(){const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const HEAD=/^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
 function headOf(s){const m=HEAD.exec(s);
+if(m&&m[2]!==undefined&&/[²³¹⁰⁴-⁹]$/.test(m[1]))return null;
 return m&&{head:m[0],name:m[1],args:m[2]===undefined?null:m[2],sign:m[3],body:s.slice(m[0].length)}}
 const argsOf=(args)=>(args===null?[]:args.split(/[,;]/).map((v)=>v.trim()));
 const inBrackets=(sig)=>(/\(([^()]*)\)/.exec(sig)||['',''])[1];
@@ -630,12 +631,13 @@ return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a-1]=
 const functionOfX=(t)=>t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu,' × x × ');
 function functionLine(s){const h=headOf(s),l=h&&h.sign==='='&&h.args!==null?argsOf(h.args):[];
 if(!h||!l.length||!l.every((v,i)=>isTypedName(v)&&l.indexOf(v)===i&&!isBuiltIn(v)))return null;
-if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||withFunction(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||nameWords(h.body).includes(h.name))return null;
+if(isBuiltIn(h.name)||/^[xyz]$/.test(h.name)||own(h.name)||withFunction(h.name)||/[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body)||nameWords(h.body.replace(PER_UNIT,'$1')).includes(h.name))return null;
 const constant=!l.some((v)=>uses(h.body,v)),known=ownFunction(h.name);
 if(constant&&(l.includes(h.name)||hasMeaning(h.name)||!isValue(h.body)||(known&&!isConstantFunction(h.name))))return null;
 return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known,constant}}
+const PER_UNIT=/((?<![\p{L}\p{N}_])(?:km|cm|mm|m|rad|L|mL|g|kg|J|kJ|W|N|V|A|C|Mbit|MB|GB|bit)²?[/·⋅] ?)(?:s|h|min|m|K|L|g|kg)(?![\p{L}\p{N}_(])[²³]?/gu;
 const isConstantFunction=(n)=>{const b=bodyOf(n);return!!b&&!b.params.some((v)=>uses(b.expr,v))};
-const withFunction=(w)=>{let e=w.length;while(e&&/[\d₀-₉]/.test(w[e-1]))e--;const k=valuesThen(w)||lettersBefore(w,'('),f=w.slice(0,e);return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
+const withFunction=(w)=>{if(/^log_/.test(w))return true;let e=w.length;while(e&&/[\d₀-₉]/.test(w[e-1]))e--;const k=valuesThen(w)||lettersBefore(w,'('),f=w.slice(0,e);return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
 const hasMeaning=(w)=>Array.from(w).length>1&&(isEngineWord(w)||unitOf(w)!==''||/^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w)||everyOwn(w));
 const isValue=(s)=>!['x','y','z'].some((v)=>uses(s,v))&&!/(?<!\p{L})(?:or|and)(?!\p{L})/u.test(s)&&scan(s).some((k)=>{const w=s.slice(k.a,k.b);return k.k==='num'||(k.k==='name'?given(w)||ownFunction(w)||CONSTANT.test(w)||isConstant(w):w.startsWith('#'))});
 function digitsKept(s){const most=9000;
@@ -770,14 +772,13 @@ core.measures=(function(){var mixed=core.mixed.mixed;
 var FIXED=core.units.FIXED,MONEY=core.units.MONEY;
 const TABLE={L:'m km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au pt mil thou ch chain+',L2:'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin',L3:'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp tablespoon+ teaspoon+ pint+ quart+ liq_pt liq_qt cc bbl fl_oz floz',M:'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+',T:'s second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr','L T-1':'mph kph knot+','T-1':'Hz kHz MHz GHz',K:'°C °F °R K celsius fahrenheit kelvin+',D:'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB','L-2':'mpg','L M T-2':'N kN lbf kgf newton+ kilonewton+','L2 M T-2':'J kJ MJ cal kcal cal_th kcal_th cal_IT kcal_IT Wh kWh MWh Btu eV joule+ kilojoule+ megajoule+ calorie+ kilocalorie+','L2 M T-3':'W kW MW hp PS watt+ kilowatt+ megawatt+ horsepower','L-1 M T-2':'Pa hPa kPa MPa bar mbar atm psi mmHg Torr pascal+ kilopascal+ hectopascal+ megapascal+ atmosphere+',$:'€ $ £ ¥ ₩ ₹',A:'deg degree+ rad radian+ arcmin arcsec gon'};
 const USUAL={L:['m','km'],L2:['m^2','ha'],L3:['L','mL'],M:['kg','g'],T:['min','h'],'L T-1':['km/h','m/s'],'T-1':['Hz','kHz'],K:['°C','°F'],D:['MB','GB'],'L M T-2':['N','kgf'],'L2 M T-2':['kJ','kcal'],'L2 M T-3':['W','kW'],'L-1 M T-2':['hPa','atm'],$:['USD','EUR']};
-const OF=new Map(Object.entries(TABLE).flatMap(([m,names])=>names.split(' ').flatMap((n)=>(n.endsWith('+')?[[n.slice(0,-1),m],[n.slice(0,-1)+'s',m]]:[[n,m]]))));
+const OF=Object.freeze(new Map(Object.entries(TABLE).flatMap(([m,names])=>names.split(' ').flatMap((n)=>(n.endsWith('+')?[[n.slice(0,-1),m],[n.slice(0,-1)+'s',m]]:[[n,m]])))));
 const times=(into,by,k)=>{for(const[d,p]of by)into.set(d,(into.get(d)||0)+p*k);return into};
 const of=(m)=>new Map(m.split(' ').filter(Boolean).map((d)=>{const q=/^(\D)(.*)$/.exec(d);return[q[1],Number(q[2]||1)]}));
 function powers(n){switch(n.k){case'num':return new Map();case'group':case'neg':return powers(n.x);case'post':return n.op==='′'||n.op==='″'?new Map([['L',1]]):n.op==='°'?new Map([['A',1]]):null;case'name':{const m=n.as==='word'?OF.get(n.name)||(/^[a-zµμ]+[23]$/.test(n.name)&&OF.get(n.name.slice(0,-1))==='L'?'L'+n.name.slice(-1):FIXED.has(n.name)||MONEY.has(n.name)?'$':''):'';return m?of(m):null}case'pow':{const b=powers(n.base),e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return b&&/^-?\d$/.test(t)?times(new Map(),b,Number(t)):null}case'prod':{const all=new Map();for(const f of n.side?mixed(n.x):n.x){const p=powers(f.v);if(!p)return null;times(all,p,f.op==='/'? -1:1)}return all}case'sum':{const l=n.x.map((t)=>measureOf(t.v)),m=l[0];return m!==null&&l.every((x)=>x===m)?of(m):null}default:return null;}}
 function measureOf(n){if(n.k==='time')return'T';
 const p=powers(n);
 return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d+(e===1?'':e)).sort().join(' ')}
-const isUnit=(u)=>OF.has(u);
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure?USUAL[measure]:undefined;return u?(u[0]===to?u[1]:u[0]):''};
 function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m?Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
@@ -805,7 +806,7 @@ if(B!=='T')return'';
 const x=A==='D'&&/^s(?:econds?)?$/.test(b)&&came(/^ms$/)?{B:'kB',kB:'MB',MB:'GB',GB:'TB'}[Array.from(c.keys())[0]]:'';
 if(x&&/^[kMGT]?B$/.test(a))return x+'/s';
 return(A==='D'&&came(/^[mµμn]s$/))||(/^k?cal(?:_|$)/.test(a)&&!came(/^k?cal/))||((A==='M'||A==='L3'||A==='L2'||(A==='L'&&(p===2||p===3)))&&!/^s(?:econds?)?$/.test(b)&&came(/^[mµμn]?s$/))?a+(p===1?'':'^'+p)+per:''}
-return Object.freeze({measureOf,isUnit,isUnits,usualFor,radiansOver,rateUnit})})();
+return Object.freeze({OF,measureOf,isUnits,usualFor,radiansOver,rateUnit})})();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan,letterX=core.lex.letterX;
 var ENGINE_GREEK=core.symbols.ENGINE_GREEK,GREEK_FN=core.symbols.GREEK_FN,barsOf=core.symbols.barsOf,givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction,ownValue=core.symbols.ownValue,keptValue=core.symbols.keptValue,withTwins=core.symbols.withTwins;
@@ -2156,7 +2157,7 @@ if(n.k==='num')return n;
 parts(n).forEach((x)=>down(x,false,false));
 return n}
 const together=(u)=>{const l=Array.from(u);return l.length>1&&!l.every((x)=>/^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x))&&!(l.length===2&&l.some((x)=>/^m?mol$/.test(x))&&l.some((x)=>/^[mk]?[JWNV]$|^[kM]?Pa$/.test(x)))};
-const isAngle=(n)=>(n.k==='post'&&/^(?:°|arcmin|arcsec)$/.test(n.op))||(n.k==='name'&&n.as==='word'&&/^(?:deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arcsec|mrad)$/.test(n.name)),turns=(n)=>isAngle(n)||(n.k==='group'||n.k==='neg'?turns(n.x):(n.k==='prod'||n.k==='sum')&&n.x.some((q)=>turns(q.v)));
+const isAngle=(n)=>(n.k==='post'&&/^(?:°|arcmin|arcsec)$/.test(n.op))||(n.k==='name'&&n.as==='word'&&/^(?:deg|degrees?|m?rad|radians?|arc(?:min|sec)(?:utes?|onds?)?|gon|gra|gradians?|turns?|rev)$/.test(n.name)),turns=(n)=>isAngle(n)||(n.k==='group'||n.k==='neg'?turns(n.x):(n.k==='prod'||n.k==='sum')&&n.x.some((q)=>turns(q.v)));
 function plainAngle(n){if(!turns(n))return n;
 const{a,b}=n;
 if(isAngle(n))return{k:'group',x:{k:'prod',side:false,x:[{op:'',v:n},{op:'/',v:{k:'name',name:'rad',as:'word',a,b}}],a,b},a,b};
@@ -2357,7 +2358,7 @@ if(x.k==='call'){const before=lettersBefore(x.name,'('),name=before?x.name.slice
 parts(x).forEach((y)=>look(y,not,told,false))};
 look(n,except,!calls,false);
 return out}
-return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,forEngine,letters})})();
+return Object.freeze({bare,hasZero,free,ordered,variables,putIn,bodyTree,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,filled,forEngine,letters})})();
 // ---- core/src/digits.ts
 core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.functions.outsideTextCalls,SPELT=core.functions.SPELT;
 var outsideTexts=core.lex.outsideTexts;

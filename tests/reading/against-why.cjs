@@ -31,7 +31,7 @@ const REFUSED = [
   ['a name of the engine (mod, to, pi) is given no value: said', (r) => /is a built-in name and cannot be used/.test(r.now.no) && /^\s*\S+?\s*:?=/.test(r.t)],
   ['a function with ans in it, and no answer yet', (r) => /The answer of #\?/.test(r.now.no) && /ans/.test(r.t)],
   ['the error of the answer cannot be worked out at a value (√(0±0.1): the slope of √ at 0 has no end): said, where 2.2.0 gave an unfinished 0±(0.05i × …)', (r) => /The error of the answer cannot be worked out at this value/.test(r.now.no) && /ℜ\(|ℑ\(/.test(String(r.old.text || ''))],
-  ['L05 (2.6.0): a unit where only a number can be, as an exponent or in sin, ln, !: said; 2.2.0 gave it back as an answer (= sin(5 kg), = 8^m)', (r) => /: the exponent has a unit \(|needs a plain number, and .+ has a unit$/.test(r.now.no) && /(?:sin|cos|tan|ln|log\w*|exp|factorial)\(|\^/.test(String(r.old.text || ''))],
+  ['L05 (2.6.0): a unit where only a number can be, as an exponent or in sin, ln, !: said; 2.2.0 gave it back as an answer (= sin(5 kg), = 8^m)', (r) => /: the exponent has a unit \(|needs a plain number, and .+ has a unit$/.test(r.now.no) && /(?:(?:sin|cos|tan)h?|ln|log\w*|exp|factorial)\(|\^|²/.test(String(r.old.text || ''))],
   ['unlike units cannot be put in order', (r) => /when trying to sort/.test(r.now.no)]
 ];
 const NOTICES = [

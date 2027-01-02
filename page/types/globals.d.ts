@@ -11,7 +11,6 @@ declare const QalcCore: {
   numbers: typeof import('../../core/src/numbers.ts');
   measures: typeof import('../../core/src/measures.ts');
   answerunit: typeof import('../../core/src/answerunit.ts');
-  unitplace: typeof import('../../core/src/unitplace.ts');
   shop: typeof import('../../core/src/shop.ts'); fit: typeof import('../../core/src/fit.ts');
   vars: typeof import('../../core/src/vars.ts');
   words: typeof import('../../core/src/words.ts');
@@ -41,6 +40,7 @@ declare const QalcCore: {
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
   evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)
+  unitwhy: typeof import('../../core/src/unitwhy.ts'); // (2.6.0, why there is no answer; in qalc-tex.js)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)

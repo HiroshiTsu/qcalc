@@ -445,23 +445,27 @@ return a!==null&&b!==null?(a===b?'':mark||made):mark}
 const stopAt=(name,made,look)=>gate(name,made,()=>{const w=look();return w?{what:w.length>40?w.slice(0,39)+'…':w}:null});
 const ofTeX=(latex,made,comma)=>stopAt('textbook',made,()=>apart(lineOfTeX(latex,comma),made));
 return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,stopAt,ofTeX})})();
-// ---- core/src/unitplace.ts
-core.unitplace=(function(){var BARE_NAMES=core.functions.BARE_NAMES;
-var isUnit=core.measures.isUnit,measureOf=core.measures.measureOf;
-var parts=core.tree.parts;
-const inside=(n)=>(n.k==='where'?[]:parts(n));
+// ---- core/src/unitwhy.ts
+core.unitwhy=(function(){var BARE_NAMES=core.functions.BARE_NAMES;
+var OF=core.measures.OF,measureOf=core.measures.measureOf;
+var bodyTree=core.write.bodyTree,filled=core.write.filled,free=core.write.free,putIn=core.write.putIn;
 const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
+const PLAIN_CALLS=new Set('sqrt cbrt root abs floor ceil round max min mean total re im arg conj norm'.split(' '));
+const inside=(n)=>(n.k==='call'?n.args:n.k==='pow'?[n.base,n.exp]:n.k==='prod'?n.x.map((q)=>q.v):n.k==='sum'?n.x.map((q)=>q.v):n.k==='rel'?[n.l,n.r]:n.k==='neg'||n.k==='post'||n.k==='group'||n.k==='to'||n.k==='define'?[n.x]:[]);
 const untimed=(x)=>(x.k==='time'?{k:'num',text:'1',a:x.a,b:x.b}:x.k==='group'||x.k==='neg'?{...x,x:untimed(x.x)}:x.k==='sum'||x.k==='prod'?{...x,x:x.x.map((q)=>({...q,v:untimed(q.v)}))}:x);
-function unitForNumber(n0,value=()=>null){const letter=(x)=>x.k==='name'&&x.as==='word'&&Array.from(x.name).length===1,core=(x)=>(x.k==='group'?core(x.x):x);
-const number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'},of=(x)=>!/^(?:A?|null)$/.test(String(measureOf(untimed(x))));
-const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&of(v)};
-const letters=(x)=>letter(x)||inside(x).some(letters),algebra=(x)=>letter(core(x))||(!of(x)&&letters(x));
-const look=(n,among)=>{const bound=n.k==='pow'&&algebra(n.base)?()=>true:among,within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
-const has=(x)=>known(x)||(!within(x)&&(of(x)||(x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&isUnit(x.name.slice(0,-1)))))||(x.k==='group'&&has(x.x)),plain=(x)=>has(x)&&!letter(core(x));
-const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&plain(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(plain))||null:null;
+const letter=(x)=>x.k==='name'&&x.as==='word'&&Array.from(x.name).length===1,bared=(x)=>(x.k==='group'?bared(x.x):x);
+const number=(x)=>{const c=bared(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'},measured=(x)=>!/^(?:A?|null)$/.test(String(measureOf(untimed(x))));
+const letters=(x)=>letter(x)||inside(x).some(letters),algebra=(x)=>letter(bared(x))||(!measured(x)&&letters(x));
+function unitForNumber(n0,value=()=>null){const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&measured(v)};
+const look=(n,among,deep)=>{if(n.k==='where')return look(filled(n,{keep:[]}),among,deep);
+const bound=n.k==='pow'&&algebra(n.base)?()=>true:among,within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
+const has=(x)=>known(x)||(!within(x)&&(measured(x)||(x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1)))))||(x.k==='group'&&has(x.x)),plain=(x)=>has(x)&&!letter(bared(x));
+const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||bared(n.exp).k!=='name'||known(bared(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&plain(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(plain))||null:null;
+if(here)return here;
+const own=deep<7?bodyTree(n):null,u=own&&n.k==='call'&&own.params.length===n.args.length?look(putIn(own.params.reduce((x,v)=>free(x,v,true),own.t),own.params,n.args,[]),among,deep+1):null;
+if(u)return{a:n.a,b:n.b,of:u.of};
 const given=n.k==='define'?(/\(([^)]*)\)/.exec(n.head)||['',''])[1].split(/[,;]/).map((t)=>t.trim()):[];
 const then=n.k==='rel'||(n.k==='call'&&!NUMBERS_ONLY.has(n.name)&&!PLAIN_CALLS.has(n.name))?()=>true:given.length?(m)=>given.includes(m)||bound(m):bound;
-return here||inside(n).reduce((f,x)=>f||look(x,then),null)};
-return look(n0,()=>false)}
-const PLAIN_CALLS=new Set('sqrt cbrt root abs floor ceil round max min mean total re im arg conj norm'.split(' '));
+return inside(n).reduce((f,x)=>f||look(x,then,deep),null)};
+return look(n0,()=>false,0)}
 return Object.freeze({unitForNumber})})()})();

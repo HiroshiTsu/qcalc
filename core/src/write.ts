@@ -129,8 +129,8 @@ function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
 }
 // (m, g, s, mol, A side by side stay as they are; J/(mol °C) too. Two others are put together)
 const together = (u: ReadonlySet<string>): boolean => { const l = Array.from(u); return l.length > 1 && !l.every((x) => /^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x)) && !(l.length === 2 && l.some((x) => /^m?mol$/.test(x)) && l.some((x) => /^[mk]?[JWNV]$|^[kM]?Pa$/.test(x))); };
-/** An angle in an exponent is a number: e^(i 30°) is cos 30° + i sin 30°. The engine has ° as a unit there, and gave e^(30i) to the power of a degree (2.6.0). Minutes and seconds too: 2^((8° − 18′)/(1°)) had only its degrees made a number (RED E13). */
-const isAngle = (n: Tree): boolean => (n.k === 'post' && /^(?:°|arcmin|arcsec)$/.test(n.op)) || (n.k === 'name' && n.as === 'word' && /^(?:deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arcsec|mrad)$/.test(n.name)), turns = (n: Tree): boolean => isAngle(n) || (n.k === 'group' || n.k === 'neg' ? turns(n.x) : (n.k === 'prod' || n.k === 'sum') && (n.x as readonly { readonly v: Tree }[]).some((q) => turns(q.v)));
+/** An angle in an exponent is a number: e^(i 30°) is cos 30° + i sin 30°. The engine has ° as a unit there, and gave e^(30i) to the power of a degree (2.6.0). */
+const isAngle = (n: Tree): boolean => (n.k === 'post' && /^(?:°|arcmin|arcsec)$/.test(n.op)) || (n.k === 'name' && n.as === 'word' && /^(?:deg|degrees?|m?rad|radians?|arc(?:min|sec)(?:utes?|onds?)?|gon|gra|gradians?|turns?|rev)$/.test(n.name)), turns = (n: Tree): boolean => isAngle(n) || (n.k === 'group' || n.k === 'neg' ? turns(n.x) : (n.k === 'prod' || n.k === 'sum') && (n.x as readonly { readonly v: Tree }[]).some((q) => turns(q.v)));
 function plainAngle(n: Tree): Tree {
   if (!turns(n)) return n;
   const { a, b } = n;
@@ -235,7 +235,7 @@ function large(n: Tree): boolean {
   return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8; // num-ok: count (digits)
 }
 // the values in the place of the names; a variable of its own in it (sum(t x, 1, 3, t)) that a value has too is given another name first (NG-64)
-function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep: readonly string[]): Tree {
+export function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep: readonly string[]): Tree {
   const f = (x: Tree): Tree => putIn(x, params, values, keep);
   if (n.k === 'call' && VARIABLE_AT[n.name]) {
     const args = variables(n.name, n.args, undefined, n.sure, params), own = apart(n.name, args, keep), to = args.length > 2 ? bare(args[1]) : null, open = n.name === 'integrate' && (!to || (to.k === 'name' && to.name === 'undefined'));
@@ -274,7 +274,7 @@ const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
 // the body of a function of the user's as it was read when it was made, with its arguments known: the x1 of K(x1) := ½x1 × c is one name, not x · 1 (it was 4x for K(5) with c = 8, NG-574)
 const readBody = (b: { readonly params: readonly string[]; readonly expr: string }): ReturnType<typeof parse> => { const d = b.params.length ? parse('f(' + b.params.join(', ') + ') := ' + b.expr) : parse(b.expr); return d.k === 'define' ? d.x : d; };
 // a function of the user's in n: its expression as a tree, and its arguments; null: none, or not read
-function bodyTree(n: Tree): { readonly t: Tree; readonly params: readonly string[] } | null {
+export function bodyTree(n: Tree): { readonly t: Tree; readonly params: readonly string[] } | null {
   const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? readBody(b) : null;
   return b && t && t.k !== 'other' && t.k !== 'refused' ? { t, params: b.params } : null;
 }
@@ -446,7 +446,7 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
 // 3000 rpm to Hz: 50 turns in a second, 50 Hz; and 50 Hz to rpm. To the engine a turn is an angle, 2π rad, and it answered 314 Hz·rad (S-14)
 const HERTZ = /^[kMG]?Hz$/, ROTATING = /^(?:rpm|rev\/(?:s|min))$/i, TURN = /^(?:rpm|revs?|turns?)$/i;
 /** What a where is of, with the values that it gives put in. */
-const filled = (n: Extract<Tree, { readonly k: 'where' }>, w: Where): Tree => { const by = whereGives(n.by), v = by.map((y) => y.l.name); return putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep); };
+export const filled = (n: Extract<Tree, { readonly k: 'where' }>, w: Where): Tree => { const by = whereGives(n.by), v = by.map((y) => y.l.name); return putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep); };
 function counted(n: Tree, to: string): Tree {
   const { a, b } = n, times = (v: Tree, op: '×' | '/', u: string): Tree => ({ k: 'prod', side: false, x: [{ op: '', v }, { op, v: { k: 'name', name: u, as: 'word', a, b } }], a, b }), one: Tree = { k: 'num', text: '1', a, b };
   const plain = (x: Tree): Tree => (x.k !== 'name' || !TURN.test(x.name) ? mapped(x, plain) : /^rp/i.test(x.name) ? times(one, '/', 'min') : one);

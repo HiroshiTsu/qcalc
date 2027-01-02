@@ -150,7 +150,9 @@
       const n = c.max === Infinity ? TF('t.or-more-characters.8a8526', '{0} or more characters', '{0} 文字以上', c.min) : c.min === c.max ? TF('t.characters.b4592f', '{0} characters', '{0} 文字', c.min) : TF('t.to-characters.85a777', '{0} to {1} characters', '{0}〜{1} 文字', c.min, c.max), has = l;
       return (c.ascii ? TF('t.somewhere-there-must-be-in.6f54f9', 'Somewhere there must be: {0}. In all {1}, only letters, digits and signs.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。英字・数字・記号だけ。', has, n) : TF('t.somewhere-there-must-be-in.d2d47f', 'Somewhere there must be: {0}. In all {1}.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。', has, n));
     }
-    const nums = R.numbers(m), t = sideBySide(m.segs, nums);
+    // (^ and $ typed are the whole text, which the sentence says already: "The whole text is: the start of the string, then …, then the end of the string")
+    const at = (s, w) => s && s.k === 'place' && s.p.w === w && !s.q.src, a = !find && at(m.segs[0], 'start') ? 1 : 0, z = !find && at(m.segs[m.segs.length - 1], 'end') ? 1 : 0, l = m.segs.slice(a, m.segs.length - z);
+    const nums = R.numbers(m), t = sideBySide(l.length ? l : m.segs, nums);
     return find ? TF('t.anywhere-in-the-text.d43765', 'Anywhere in the text: {0}.', '文字列の中のどこかに：{0}。', t) : TF('t.the-whole-text-is.f5127e', 'The whole text is: {0}.', '文字列全体が：{0}。', t);
   }
 

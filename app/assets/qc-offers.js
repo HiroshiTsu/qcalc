@@ -76,7 +76,7 @@
   let tapped = '';
   const goesOn = (text, op) => op || /^\s*[-+−×÷*/^%!°²³)=<>≤≥,]/.test(text) || /^\s*(?:to|mod|nCr|nPr)\s/.test(text) || /^ \S+ ?$/.test(text);
   //   (a line that is one number: nothing to choose in it, and a tap on it is there to go on typing)
-  const chosen = (v, p, s, e) => { const a = s === e || v.slice(s, e) === '□' ? window.QalcCore.offers && window.QalcCore.offers.numberAround(v, p) : null, r = a && a[1] - a[0] < v.trim().length ? a : null, again = tapped === v + '|' + (r || [s, e]).join(); tapped = r ? v + '|' + r.join() : ''; if (!r || again) { tapped = ''; return null; } return r; };
+  const chosen = (v, p, s, e) => { const a = s === e || v.slice(s, e) === '□' ? window.QalcCore.offers && window.QalcCore.offers.numberAround(v, p, io.comma()) : null, r = a && a[1] - a[0] < v.trim().length ? a : null, again = tapped === v + '|' + (r || [s, e]).join(); tapped = r ? v + '|' + r.join() : ''; if (!r || again) { tapped = ''; return null; } return r; };
   const after = (f, text, op) => { const s = f.selectionStart, e = f.selectionEnd; if (!tapped || s === e || tapped !== f.value + '|' + [s, e].join()) return; tapped = ''; if (goesOn(text, op)) f.setSelectionRange(e, e); };
   // a tap on the line itself at x. On the digits: as above; behind its end: the caret there, as until now, to go on typing. (A browser leaves what is chosen chosen when a finger is on it: the second tap
   // puts the caret itself, at the nearest place.)

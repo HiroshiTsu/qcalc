@@ -2746,6 +2746,11 @@ R	al+radtodef((θ)/rad)
 R	albedo(1)
 R	algo
 R	algo-sort
+R	rgb(30, 144, 255)
+R	hsl(210, 100%, 56%)
+R	fact(5)
+R	S → aSb | ε
+R	vars
 R	ali
 R	all5
 R	also

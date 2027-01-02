@@ -2,7 +2,8 @@
 (function(){'use strict';
 var core=window.QalcCore;if(!core.phrases){document.currentScript.remove();return}
 // ---- core/src/offers.ts
-core.offers=(function(){var LANGS=core.symbols.LANGS;
+core.offers=(function(){var around=core.digits.numberAround;
+var LANGS=core.symbols.LANGS;
 const MANY={en:['thousand','million','billion'],ja:['万','億','割'],ko:['만','억'],'zh-TW':['萬','億'],de:['Tausend','Millionen'],es:['mil','millones'],fr:['mille','millions'],it:['mila','milioni'],'pt-BR':['mil','milhões'],id:['ribu','juta']};
 const UNIT_PAD=Object.freeze([['length',['m','km','cm','mm','ft','in','yd','mi','nmi','µm','nm','au']],['mass',['kg','g','mg','t','lb','oz','µg','ct']],['time',['h','min','s','ms','d','week','month','year']],['area',['m²','km²','cm²','mm²','ha','ft²','in²','acre']],['volume',['L','mL','m³','cm³','dL','gal','cup','tbsp','tsp','fl_oz']],['speed',['km/h','m/s','mph','knot']],['data',['GB','MB','kB','TB','GiB','MiB','bit','byte','Mbit/s','Gbit/s','MB/s','kbit/s']],['electric',['W','kW','V','A','mA','Ω','kΩ','F','µF','Hz','kHz','MHz','GHz','kWh','J','kJ']],]);
 const GROUP=new Map(UNIT_PAD.flatMap(([g,l])=>l.map((u)=>[u,g])));
@@ -32,11 +33,8 @@ const u=unitAtEnd(tail),number=NUMBER.test(tail),used=unitsIn(before);
 if(u&&!/\bto\b|→/.test(all)){const into=INTO[u]||[],rest=UNIT_PAD.find(([g])=>g===GROUP.get(u))[1].filter((x)=>x!==u&&!into.includes(x)).slice(0,4);return{set:'unit',list:[act('units','',true),...[...into,...rest].map((x)=>put('to '+x,'→ '+x,' to '+x,true))]}}
 if(number||u){const near=[...(used[0]?[...(WITH[used[0]]||[]),...used]:[]),...t.recent].filter((x,i,l)=>GROUP.has(x)&&l.indexOf(x)===i).slice(0,4);return{set:'number',list:[act('units','',number),...MANY[lang].map((w)=>put('many '+w,w,lang==='ja'||lang==='ko'||lang==='zh-TW'?w:' '+w,number&&!/[.,]$/.test(tail))),put('deg','°','°',number),...near.map((x)=>put('unit '+x,x,' '+x+' ',number)),...(t.wide?functionsFor(tail):[])]}}
 return t.wide?{set:'functions',list:functionsFor(tail)}:{set:'',list:[]}}
-function numberAround(text,c){let a=c,b=c;
-while(a>0&&/[\d.,]/.test(text[a-1]))a--;
-while(b<text.length&&/[\d.,]/.test(text[b]))b++;
-while(b>a&&/[.,]/.test(text[b-1]))b--;
-return b>a&&/\d/.test(text.slice(a,b))&&!/[\p{L}_#:\\]/u.test(text[a-1]||'')&&!/[:\p{L}_]/u.test(text[b]==='E'?'':text[b]||'')&&!/,(?!\d{3}(?:\D|$))/.test(text.slice(a,b))?[a,b]:null}
+function numberAround(text,c,comma){const r=around(text,c,comma);
+return r&&/\d/.test(text.slice(r[0],r[1]))&&!/[:\p{L}_]/u.test(text[r[1]]||'')?r:null}
 function isShare(expr){let n=0,cut='';
 for(const c of expr){if(c==='(')n++;if(!n)cut+=c;if(c===')'&&--n===0)cut+='P';}
 return!/[%=<>\p{L}#]/u.test(expr)&&/^\s*(?:[\d.,]+|P)\s*[÷/]\s*(?:[\d.,]+|P)\s*$/.test(cut)}

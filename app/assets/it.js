@@ -3678,10 +3678,11 @@
   // a label in lines no wider than w: broken between words and between characters of Japanese and Chinese, no line beginning with 」 、 or ）
   const rrLines = (t, w) => wrapT(t, w, rrW);
   // ((REVIEW-2) a label of a picture in as many lines as it needs, never cut with …; wide: the width of a text)
+  // (what is in quotes stays together when it is short: „$“, was „$ at the end of a line and “, on the next)
   function wrapT(t, w, wide) {
     const out = []; let cur = '';
     const put = (x) => { if (cur && wide((cur + x).trimEnd()) > w) { out.push(cur.trimEnd()); cur = ''; } cur += cur ? x : x.trimStart(); };
-    for (const k of t.match(/[「『（“(]*(?:[0-9〜–]+ (?:個|回|番目|文字|けた)(?:以上|：[0-9]+)?|として|取り出す|なくてもよい|のどれか|の文字|と改行|以外|と同じ形を|もう一度|[一-鿿]{2,4}|[ァ-ヶー]+|[\p{Script=Latin}\p{N}_]+|[^])[」』）”)、。・,.;: ]*/gu) || []) {
+    for (const k of t.match(/[（(]*(?:„[^“]{1,12}“|«[^»]{1,12}»|‘[^’]{1,12}’|“[^”]{1,12}”|「[^」]{1,8}」)[」』）)、。・,.;: ]*|[「『（“(]*(?:[0-9〜–]+ (?:個|回|番目|文字|けた)(?:以上|：[0-9]+)?|として|取り出す|なくてもよい|のどれか|の文字|と改行|以外|と同じ形を|もう一度|[一-鿿]{2,4}|[ァ-ヶー]+|[\p{Script=Latin}\p{N}_]+|[^])[」』）”)、。・,.;: ]*/gu) || []) {
       const tw = wide(k.trimEnd()); if (tw <= w) { put(k); continue; }
       // (a word wider than a line: in pieces of about the same width, not one letter alone in the last line)
       const part = Math.min(w, tw / Math.ceil(tw / w) * 1.08); let p = ''; for (const c of Array.from(k)) { if (p && wide(p + c) > part) { put(p); p = ''; } p += c; } if (p) put(p);
@@ -3945,7 +3946,7 @@
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), rrBox(tree, parts, p),
-              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)) + (Array.from(t).length <= 7 ? ' rxm-nb' : ''), text: t }), w]), { cls: 'it-mean' })] : []),
+              ...(window.QIT._.rxb && window.QIT._.rxb.meanOf ? [table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], (window.QIT._.rxb.rowsOf(tree.src, parts.length) || parts.map((pt, j) => [partSrc(pt), j, rxSay(tree, pt)])).map(([t, j, w]) => [el('span', { class: 'rr-chip' + (j === undefined ? '' : ' rr-p' + (j % 8)) + (Array.from(t).length <= 7 ? ' rxm-nb' : ' rxm-wd'), text: t }), w]), { cls: 'it-mean' })] : []),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);

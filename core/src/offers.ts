@@ -1,6 +1,7 @@
 // QCalc core: what is offered in the row over the field while an expression is typed (2.6.0, D-276). The engine reads 5億, 10 nCr 3 and 5 ft 3 in to cm; what was missing was a key for them. The
 // keys stay where they are: the row is another way in. One place decides what is in it, from the text on both sides of the caret; the page draws it (app/assets/qc-offers.js).
 //   The rules: the same thing is always at the same place of its set; what cannot be used just now is there and off, so that nothing moves under a finger; and a text put in is one that the engine reads.
+import { numberAround as around } from './digits.ts';
 import { LANGS } from './symbols.ts';
 import type { Lang } from './symbols.ts';
 
@@ -91,13 +92,11 @@ export function offers(t: Typed): Offers {
   }
   return t.wide ? { set: 'functions', list: functionsFor(tail) } : { set: '', list: [] };
 }
-/** The number that the caret at c is in or beside, as [start, end): a tap on it chooses all of it, to be typed over. null: none there (a name, x2, #12, a date). */
-export function numberAround(text: string, c: number): readonly [number, number] | null {
-  let a = c, b = c;
-  while (a > 0 && /[\d.,]/.test(text[a - 1]!)) a--;
-  while (b < text.length && /[\d.,]/.test(text[b]!)) b++;
-  while (b > a && /[.,]/.test(text[b - 1]!)) b--;
-  return b > a && /\d/.test(text.slice(a, b)) && !/[\p{L}_#:\\]/u.test(text[a - 1] || '') && !/[:\p{L}_]/u.test(text[b] === 'E' ? '' : text[b] || '') && !/,(?!\d{3}(?:\D|$))/.test(text.slice(a, b)) ? [a, b] : null;
+/** The number that the caret at c is in or beside, as [start, end): a tap on it chooses all of it, to be typed over. null: none there (a name, x2, #12), or it is a part of something else (12:30, 5km). Where a number begins
+ * and ends: digits.ts. (It had a rule of its own here, without the decimal comma, the brackets and the groups: of max(900,500) both values were chosen, of 1 234 567 the 234, of 12,5 in German none.) comma: the decimal sign is one. */
+export function numberAround(text: string, c: number, comma: boolean): readonly [number, number] | null {
+  const r = around(text, c, comma);
+  return r && /\d/.test(text.slice(r[0], r[1])) && !/[:\p{L}_]/u.test(text[r[1]] || '') ? r : null;
 }
 /** Is the line one quotient of numbers, 3200 ÷ 4800 or (1250 − 980) ÷ 980, which may be looked at in per cent? */
 export function isShare(expr: string): boolean {

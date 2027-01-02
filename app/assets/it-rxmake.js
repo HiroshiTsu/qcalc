@@ -141,8 +141,12 @@
     const wideOf = (t) => Array.from(t).reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 2 : 1), 0);
     const often = (s, t) => { const q = s.q; return !s.q.src ? t : q.min === 0 && q.max === 1 ? t + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : t + ' ' + (q.max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', q.min) : q.min === q.max ? TF('t.times.72f0ed', '{0} times', '{0} 回', q.min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', q.min, q.max)); };
     function short(s0, nums, t) {
-      if (wideOf(t) <= 40) return t;
-      const c = R.core(s0), s = c.s, may = (x) => (c.may && c.out !== s ? x + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : x), n = (q) => (q.max === Infinity ? TF('t.or-more.0ee405 (count)', '{0} or more', '{0} 個以上', q.min) : q.min === q.max ? TF('t.x.0b0c6f (count)', '{0}', '{0} 個', q.min) : TF('t.to.2e6026 (count)', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
+      const c = R.core(s0), s = c.s;
+      if (wideOf(t) <= (s.k === 'look' ? 76 : 40)) return t; // (a condition said whole, in three lines at most: of five the digit was named and the others were "only where this follows")
+      const may = (x) => (c.may && c.out !== s ? x + T('t.may-be-missing.789c5b', ' (may be missing)', '（なくてもよい）') : x), n = (q) => (q.max === Infinity ? TF('t.or-more.0ee405 (count)', '{0} or more', '{0} 個以上', q.min) : q.min === q.max ? TF('t.x.0b0c6f (count)', '{0}', '{0} 個', q.min) : TF('t.to.2e6026 (count)', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
+      // (a group that is kept under a name: the name, which says more than how many boxes are in it; one box alone: what it is)
+      if (s.k === 'group' && CAP(s) && R.nameOf(s.open)) return may(often(s, TF('t.taken-out-as.00b1ae', 'kept as “{0}”', '「{0}」として取り出す', R.nameOf(s.open))));
+      if (s.k === 'group' && s.inner.length === 1 && !CAP(s)) return may(often(s, short(s.inner[0], nums, plain(s.inner[0], nums))));
       if (s.k === 'group') return may(often(s, TF('t.a-group-of-boxes.f2a40e', 'a group of {0} boxes', 'まとまり（箱 {0} 個）', s.inner.length)));
       if (s.k === 'or') return may(often(s, TF('t.one-of-forms.4142bf', 'one of {0} forms', '{0} つの形のどれか', s.alts.length)));
       if (s.k === 'words') return may(often(s, TF('t.or-one-of-more.b6b09c', '{0} or one of {1} more', '{0}か、ほか {1} 個のどれか', quoted(s.p.list[0]), s.p.list.length - 1)));
@@ -506,7 +510,7 @@
           if (!parted) { const n = { t: 'word', text: plain(s, nums), id: s.id }; return tint(s, n); }
           let n = s.k === 'or' ? s.alts.map((l) => cat(l, shape)).reduce((a, b) => ({ t: 'or', a, b })) : cat(s.inner, shape);
           const say = [];
-          if (CAP(s)) say.push(R.nameOf(s.open) ? TF('t.taken-out-as.00b1ae', 'taken out as “{0}”', '「{0}」として取り出す', R.nameOf(s.open)) : TF('t.taken-out-no.1145f2', 'taken out: no. {0}', '取り出す：{0} 番目', nums[s.id]));
+          if (CAP(s)) say.push(R.nameOf(s.open) ? TF('t.taken-out-as.00b1ae', 'kept as “{0}”', '「{0}」として取り出す', R.nameOf(s.open)) : TF('t.taken-out-no.1145f2', 'kept: no. {0}', '取り出す：{0} 番目', nums[s.id]));
           if (s.p.flags && /i/.test(s.open.split('-')[0])) say.push(T('t.ignoring-case.d01eae', 'ignoring case', '大文字・小文字を区別しない'));
           if (s.q.poss) say.push(T('t.not-given-back-once-read.6203ef', 'not given back once read', 'いったん読んだら戻さない'));
           if (say.length) n = { t: 'grp', tag: say.join(T('t.x.d3bc9a', ', ', '・')), a: n };
@@ -524,7 +528,7 @@
         if (r.hasAttribute('data-id') && R.find(segsNow(), id)) show(id); else if (r.hasAttribute('data-p')) open(+r.getAttribute('data-p')); // num-ok: index
       });
       const look = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.diagram.df5415', 'Diagram', '図') }, ...[[false, T('t.in-words.93c5d2', 'in words', '言葉で')], [true, T('t.in-signs.0633e3', 'in signs', '記号で')]].map(([k, t]) => tap('chip' + (k === signs ? ' on' : ''), t, () => { keep('rxpic', k ? 's' : 'w'); drawPic(tree); }, { role: 'radio', 'aria-checked': String(k === signs) })));
-      const rowOf = (s, j) => [el('span', { class: 'rr-chip rxm-src' + (j === undefined ? '' : ' rr-p' + j % 8) + (len(R.segSrc(s)) <= 7 ? ' rxm-nb' : ''), text: seen(R.segSrc(s, segs.length === 1 && !many)) }), tap('linkish rxm-mean', plain(s, nums), () => show(s.id))];
+      const rowOf = (s, j) => [el('span', { class: 'rr-chip rxm-src' + (j === undefined ? '' : ' rr-p' + j % 8) + (len(R.segSrc(s)) <= 7 ? ' rxm-nb' : ' rxm-wd'), text: seen(R.segSrc(s, segs.length === 1 && !many)) }), tap('linkish rxm-mean', plain(s, nums), () => show(s.id))];
       const rows = many ? [].concat(...forms.map((l, k) => [[el('b', { text: names[k] }), '']].concat(l.map((x, j) => rowOf(x, j))))) : segs.map((s) => rowOf(s, col[s.id]));
       picBox.append(folded('d', T('t.diagram.df5415', 'Diagram', '図'), look, dia), folded('m', T('t.parts-and-what-they-mean.b60c4a', 'Parts and what they mean', '部品と意味'), table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], rows, { cls: 'it-mean' })));
       // the languages that have no such writing, and what to do instead
