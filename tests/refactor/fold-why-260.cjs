@@ -9,7 +9,7 @@ let bad = 0; const check = (id, name, ok, d) => { if (!ok) bad++; console.log((o
 const cls = () => ({ toggle() { }, add() { }, remove() { } }), window = { innerWidth: 360, innerHeight: 740 }, document = { getElementById: () => null, addEventListener() { }, activeElement: null, createElement: () => ({ setAttribute() { } }) };
 new Function('window', 'document', 'requestAnimationFrame', T.read('app/assets/qc-fold.js'))(window, document, () => 0);
 const F = window.QC.fold, hist = { scrollTop: 500, scrollHeight: 2000, clientHeight: 300 }; let screen = 'func', stuck = 0;
-F.io = { pad: () => ({ classList: cls(), parentElement: { classList: cls() } }), line() { }, hist, hiding() { }, atEnd: () => false, pin() { }, stick() { stuck++; }, screen: () => screen, mayScroll: () => true };
+F.io = { pad: () => ({ classList: cls(), parentElement: { classList: cls() } }), line: () => () => { }, hist, hiding() { }, atEnd: () => false, pin() { }, stick() { stuck++; }, screen: () => screen, mayScroll: () => true };
 check('FW01', 'the reasons', JSON.stringify(F.WHY) === JSON.stringify({ '': { keys: '', kept: false, goes: false, boxes: false }, hand: { keys: 'calculator', kept: true, goes: false, boxes: false }, scroll: { keys: 'calculator', kept: false, goes: true, boxes: false }, box: { keys: 'panel', kept: false, goes: false, boxes: true }, phone: { keys: 'panel', kept: false, goes: false, boxes: true } }), F.WHY);
 const got = [];
 F.set(true); got.push([F.by, F.goes]); F.scrolled(true, 0, 300); got.push(F.on); screen = 'easy'; F.screen(); got.push(F.on); screen = 'func'; F.screen(); got.push(F.on, F.by); F.set(false); screen = 'easy'; F.screen(); screen = 'func'; F.screen(); got.push(F.on);
