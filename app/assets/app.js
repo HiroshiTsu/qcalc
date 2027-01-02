@@ -31171,8 +31171,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (io, given by the frame of the tools: its button, and a number in the form of the page)
   /** @param {any} row @param {any} ta @param {{ button: any, dec: any }} io */
   function buyPairs(row, ta, io) {
-    const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs', 'data-k': row.dataset.k })), body = el('div', { class: 'buy-rows' });
-    wrap._f = row._f; row.removeAttribute('data-k');
+    const wrap = /** @type {any} */ (el('div', { class: 'buy-pairs' })), body = el('div', { class: 'buy-rows' });
+    wrap._f = row._f;
     let seen = null, /** @type {any[]} */ L = [];
     const plain = (d) => io.dec(decText(d)), same = (a, b) => !!a && !!b && decCmp(a, b) === 0;
     const lineOf = (p, n) => {
