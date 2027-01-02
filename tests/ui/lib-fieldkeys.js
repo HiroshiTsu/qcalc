@@ -31,7 +31,7 @@ const tapKey = async (page, label) => {
   await page.touchscreen.tap(q[0], q[1]); await sleep(45);
 };
 exports.tapKey = tapKey;
-const same = (t) => t.replace(/²/g, '^2').replace(/[×·]/g, '*').replace(/[÷]/g, '/').replace(/[−–]/g, '-').replace(/\bpi\b/g, 'π').replace(/≦/g, '≤').replace(/≧/g, '≥');
+const same = (t) => t.replace(/\|([^|]*)\|/g, 'abs($1)').replace(/\blog\(/g, 'log10(').replace(/(\d)e(?=[-−+]?(?:\d|$))/g, '$1E').replace(/²/g, '^2').replace(/[×·]/g, '*').replace(/[÷]/g, '/').replace(/[−–]/g, '-').replace(/\bpi\b/g, 'π').replace(/≦/g, '≤').replace(/≧/g, '≥');
 // types text into box i, which is emptied first; → the taps, with the one on the box
 exports.type = async (page, i, text) => {
   await exports.enter(page, i);
@@ -48,7 +48,7 @@ exports.type = async (page, i, text) => {
     if (!rest) throw new Error('left over ' + JSON.stringify(right));
     if (right && right[0] === rest[0] && /[)\]}]/.test(rest[0])) { await tapKey(page, '▶'); taps++; continue; }
     const all = await exports.keys(page), fits = all.map((k) => {
-      const t = { '␣': ' ', '⏎': '\n', 'xʸ': '^', '( )': '(' }[k] || norm(k), z = [t].concat(/^\d+$|^\s$/.test(t) ? [] : [' ' + t, t + ' ', ' ' + t + ' ']).filter((q) => rest.startsWith(q) && t && !/^(?:AC|⌫|◀|▶|abc)$/.test(k)).sort((a, b) => b.length - a.length)[0];
+      const t = { '␣': ' ', '⏎': '\n', 'xʸ': '^', '( )': '(', '()': '(', '|x|': 'abs(', log: 'log10', '×10ⁿ': 'E', e: /\d$/.test(left) && rest[0] === 'E' ? 'E' : 'e' }[k] || norm(k), z = [t].concat(/^\d+$|^\s$/.test(t) ? [] : [' ' + t, t + ' ', ' ' + t + ' ']).filter((q) => rest.startsWith(q) && t && !/^(?:AC|⌫|◀|▶|abc)$/.test(k)).sort((a, b) => b.length - a.length)[0];
       return [k, z ? z.length : 0];
     }).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     if (!fits.length) throw new Error('no key for ' + JSON.stringify(rest.slice(0, 6)));
