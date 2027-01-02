@@ -1,7 +1,9 @@
 // Traditional Chinese texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-zh-TW.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["zh-TW"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "將檔案中的數字視為 {0}（不換算）",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.braces.25c132": "大括號",
     "t.range.a16c5b (values)": "範圍",
     "t.network.53ebc5 (IP)": "網路",
     "t.graph.9a7405 (theory)": "圖",
@@ -290,6 +292,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "把手機往上抬，在頂端點 +（高度）。體積和重量在這裡計算。",
     "t.box-volume-weight.42a831": "箱子：體積、重量",
     "t.measured-with-ar.32a722": "用 AR 測得的值：{0}",
+    "t.measured-earlier-with-ar.a144c1": "先前用 AR 測得的值：{0}",
     "t.the-weight-is-that-of-a.e52082": "重量是把它當作該材料的實心塊，依密度參考值算出的值。裡面有空氣或其他東西的箱子會比較輕。",
     "t.copy-all.9da9f0": "全部複製",
     "t.measure-again.d5a526": "再測一次",
@@ -2695,7 +2698,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "放在螢幕上的東西",
     "t.the-size-on-the-screen.1fd655": "螢幕上的大小",
     "t.use-this-size.9cfc9b": "以這個大小校正",
-    "t.or-the-length-of-the-line.856dd0": "或：用真正的尺量下面這條線的長度（mm）",
+    "t.or-the-length-of-the-line.856dd0": "或：用真正的尺量藍線兩端之間的長度（mm）",
     "t.use-this-length.21814d": "以這個長度校正",
     "t.a-length-from-5-to-1000-mm.68b2f5": "請輸入 5 到 1000 mm 的長度",
     "t.lay-the-coin-in-the-circle.b71235": "把硬幣放在螢幕上的圓裡，移動滑桿直到圓和硬幣一樣大。",

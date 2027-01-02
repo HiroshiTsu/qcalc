@@ -489,6 +489,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Il tasto in basso a destra ha il nome di ciò che fa la schermata: [[Draw]] nei grafici.
 :step: ⌨ passa alla tastiera del telefono. Sopra resta una riga con ^, =, √ e altro, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e altri. [[Calculator keys]] torna ai tasti della calcolatrice.
 :shot: fieldkeys | I tasti per una formula (grafico 2D)
+:tip: **Tasti adatti a ogni casella**: le migliaia per le somme di denaro, { }, ∪, ∩ e ∈ per gli insiemi, ∧, ∨, ¬ e → per la logica, e le unità della casella per un numero con unità. Le cifre, ⌫ e Avanti sono sempre nello stesso posto. abc mostra le lettere e ⌨ la tastiera del telefono; la scelta viene ricordata per ogni tipo di casella. I nomi già scritti, come quelli di stati o attività, compaiono sopra i tasti.
 :tip: Nei campi in cui si scrivono anche parole, come le note di calcolo, compare prima la tastiera del telefono, con la riga per le formule sopra. [[Calculator keys]] passa ai tasti della calcolatrice.
 :tip: La volta dopo compaiono i tasti usati per ultimi. ⌄ o indietro chiude solo i tasti.
 
@@ -584,6 +585,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Apri [[Lists: functions, units, constants]] da ☰.
 :step: Scegli una scheda e scrivi parte di un nome nella casella in alto.
 :step: Tocca una voce per leggere di che cosa si tratta; [[Insert]] la mette nel campo di inserimento.
+:tip: [[All categories]] ▾, alla fine della riga, mostra tutte le categorie; scelta una, torna una sola riga. La riga dei gruppi di Strumenti funziona allo stesso modo.
 :tip: La scheda delle tue definizioni è l'elenco delle tue variabili e funzioni ([Le tue variabili e funzioni](#variables)). Le variabili (r = 5 cm) e le funzioni salvate con i campi in fondo restano per la volta successiva.
 :tip: 📖 in una riga apre la scheda di quella funzione, unità o variabile ([Impara: la matematica di ogni calcolo](#learn)).
 :tip: Il nome nella tua lingua viene prima, se c’è, poi quello inglese usato nelle espressioni. Puoi cercare con entrambi.
@@ -595,7 +597,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Tocca un nome per metterlo nel campo di inserimento (una funzione con il cursore tra le sue parentesi).
 :step: ⋯ a destra: [[Change the value]] ([[Change the expression]] per una funzione), [[Rename]] o [[Delete]]. Ognuna si può annullare con [[Undo]] subito dopo.
 :example: `k := 2` → [[Variables]] → ⋯ di k → [[Change the value]] → 3. Ora `k + 1` è 4.
-:tip: Anche con =, come in `f(x) = x^2 + 1`, si definisce una funzione, proprio come con `:=`. [[Undo]], che compare subito dopo, la annulla. Se f è già definita, QCalc chiede se la riga è [[An equation to solve]] o una nuova definizione. Una funzione incorporata, come in `sin(x) = 1`, viene sempre risolta come equazione.
+:tip: Anche con =, come in `f(x) = x^2 + 1`, si definisce una funzione, proprio come con `:=`. [[Undo]], che compare subito dopo, la annulla. Se f è già definita, QCalc chiede se la riga è [[An equation to solve]] o una nuova definizione. Una funzione incorporata, come in `sin(x) = 1`, viene sempre risolta come equazione. `f(x) = 5`, senza x a destra, definisce una funzione che vale sempre 5. Se f(x) contiene già una x, la riga viene risolta come equazione.
 :tip: Ciò che imposta `:=` o `=` è segnato come «temporanea» e sparisce quando chiudi l'app. Ciò che salvi con [[Save variable]] nei campi in fondo resta. Un cambio del valore o del nome la lascia temporanea o salvata.
 :tip: I nomi nelle note di calcolo (`affitto = 850 EUR`) valgono solo nella loro nota e non sono variabili della calcolatrice. Sono elencati in fondo, nota per nota; un tocco apre la nota a quella riga.
 :tip: Vanno bene i nomi con cifre piccole, come `x₁` e `v₀`: dopo `v₀ := 20`, `v₀ × 3` → `= 60`. Funzionano anche nelle [Note di calcolo](#notes).
@@ -649,6 +651,7 @@ Le costanti fisiche sono i valori CODATA 2022 integrati nel motore di calcolo; n
 :step: Apri [[Percentages]] e scegli che cosa calcolare.
 :step: Scrivi A e B.
 :example: 30 su 120 → 25%. Da 80 a 100 → aumento del 25%
+:tip: [[Swap A and B]] scambia i due valori senza doverli riscrivere.
 
 ## unit-price | Prezzo unitario: che cosa costa meno
 :what: Confronta il prezzo per 100 g (100 mL, un pezzo) di due prodotti.
@@ -670,6 +673,7 @@ Le costanti fisiche sono i valori CODATA 2022 integrati nel motore di calcolo; n
 :step: Apri [[Payments, month by month]] per la tabella.
 :shot: loan | [[Loan]] con un esempio (30.000.000 all'1% per 35 anni)
 :example: 30.000.000 all'1% per 35 anni (rata costante) → 84.685,71 al mese, interessi totali 5.567.998,07
+:tip: Tocca [[!Fissa 35 anni per il confronto]] e scegli un'altra durata: i due prestiti compaiono affiancati, con la rata, gli interessi totali e le differenze. Puoi cambiare anche l'importo, il tasso o il tipo di rimborso.
 :pro: Salvare la tabella come file CSV è una funzione di QCalc Pro (vederla e copiarla è gratis).
 :mistake: Scrivere 0,01 per 1% dà lo 0,01%. Scrivi il numero di punti percentuali.
 
@@ -698,7 +702,7 @@ Le costanti fisiche sono i valori CODATA 2022 integrati nel motore di calcolo; n
 ### avg-cost | Prezzo medio di carico
 :what: Il prezzo medio di azioni comprate in più acquisti, e quante azioni a quale prezzo portano la media a un obiettivo.
 :step: Apri [[Average cost]] e scegli [[The average of the buys]] o [[How to reach an average]].
-:step: La media degli acquisti: un acquisto per riga, «prezzo azioni» (per esempio 1000 100).
+:step: La media degli acquisti: per ogni acquisto scrivi il prezzo e il numero di azioni; [[100 shares]] inserisce 100. Se sono molti, scrivili o incollali in [[Type or paste several at once ▾]], uno per riga, «prezzo azioni» (per esempio 1000 100).
 :step: Per raggiungere una media: scrivi le azioni possedute, la loro media e l'obiettivo, poi il prezzo o le azioni da comprare.
 :example: 100 a 1000 e 200 a 900 → media 933,33 (300 azioni, 280.000,00)
 :example: 100 a una media di 1200 → comprando a 900, 200 azioni portano la media a 1000
@@ -761,6 +765,7 @@ Le formule:
 :step: Apri [[Times]] e scrivi l'inizio, la fine e la pausa.
 :step: Scrivi la paga oraria per ottenere la paga.
 :example: Dalle 9:00 alle 17:30 con una pausa di 1:00 → 7:30 lavorate (7,5 ore)
+:tip: Per la pausa ci sono anche i pulsanti [[!45 min]], [[!60 min]] e [[No break]].
 
 ## convert | Convertire unità e valute
 :what: Scrivi un numero in una delle due righe; l'altra converte. Lunghezza, peso, volume, temperatura, consumi, valute e altro.
@@ -890,6 +895,7 @@ Le formule:
 :step: Una riga «totale» somma le risposte sopra di essa.
 :shot: notes | [[Calculation notes]] con un esempio
 :example: affitto 85000, elettricità 6200, acqua 3100 (JPY) → la riga «totale» mostra «Totale = ¥94.300»
+:tip: Un'espressione lunga si vede per intero, su più righe. Se accanto non c'è posto per il risultato, compare sotto.
 :tip: Un nome può avere cifre piccole, come `x₁` o `prezzo₂`: `x₁ = 5` nella prima riga, `2x₁` nella seconda → `= 10`
 :pro: La prima nota è gratis, e lo è anche leggervi un file o una condivisione (in una nota vuota, o alla sua fine). Altre note (anche leggere come nuova nota) e salvare come testo o CSV sono funzioni di QCalc Pro.
 :tip: Una riga che inizia con # (ma non # seguito da una cifra) o con // è un commento (non viene calcolata). #3, con una cifra subito dopo #, è il risultato della riga 3.
@@ -1385,7 +1391,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :what: Un disegno DXF o SVG con le sue linee, cerchi, archi, polilinee, spline, testi, quote e blocchi.
 :step: Sposta il disegno con un dito, pizzica per ingrandire, e tocca due volte (o [[See all]]) per vederlo tutto.
 :step: I pulsanti di [[Layers]] spengono e accendono ogni livello.
-:step: Le unità vengono dal file ($INSUNITS di un DXF, la dimensione di un SVG); quando il file non ne ha, si assumono i mm e si possono scegliere altre unità.
+:step: Le unità vengono dal file ($INSUNITS di un DXF, la dimensione di un SVG); quando il file non ne ha, si assumono i mm e si possono scegliere altre unità. Se scegli un'altra unità, i numeri del file vengono letti in quell'unità. Non si converte nulla: 76 mm diventano 76 ft.
 :example: La piastra di esempio (DXF) è in mm, con 4 livelli, un blocco ripetuto 2 × 2, un angolo arrotondato e un testo con ⌀.
 
 ## cad-3d | Modelli in 3D: ruotare e sezionare

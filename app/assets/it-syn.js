@@ -316,7 +316,7 @@
   const BNF_EX = '<expr> ::= <expr> + <term> | <term>\n<term> ::= <term> * <factor> | <factor>\n<factor> ::= ( <expr> ) | <digit>\n<digit> ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9';
   const MODES = () => [
     { k: 'rpn', label: T('t.reverse-polish-rpn.ac8351', 'Reverse Polish (RPN)', '逆ポーランド記法'),
-      fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A + B) * (C - D)', { ph: '(A + B) * (C − D)' }], ['dir', TC('source', 't.from.3f6605', 'From', '変換元'), 'in', { pick: [['in', T('t.infix.fe77bd', 'Infix', '中置記法')], ['post', T('t.rpn-postfix.e56852', 'RPN (postfix)', '逆ポーランド（後置）')], ['pre', T('t.polish-prefix.e32420', 'Polish (prefix)', 'ポーランド（前置）')]] }]],
+      fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A + B) * (C - D)', { ph: '(A + B) * (C − D)', keys: 'arith' }], ['dir', TC('source', 't.from.3f6605', 'From', '変換元'), 'in', { pick: [['in', T('t.infix.fe77bd', 'Infix', '中置記法')], ['post', T('t.rpn-postfix.e56852', 'RPN (postfix)', '逆ポーランド（後置）')], ['pre', T('t.polish-prefix.e32420', 'Polish (prefix)', 'ポーランド（前置）')]] }]],
       ex: [['(A + B) × (C − D)', { x: '(A + B) * (C - D)', dir: 'in' }], ['A + B × C', { x: 'A + B * C', dir: 'in' }], ['2 ^ 3 ^ 2', { x: '2 ^ 3 ^ 2', dir: 'in' }], ['(3 + 4) × 2 − 5', { x: '(3 + 4) * 2 - 5', dir: 'in' }],
         [T('t.functions-max-a-b-c.de7f29', 'Functions: max(a, b) × c', '関数：max(a, b) × c'), { x: 'max(a, b) * c', dir: 'in' }], ['RPN: 3 4 + 2 ×', { x: '3 4 + 2 *', dir: 'post' }], [T('t.polish-3-4-2.1bd9fc', 'Polish: × + 3 4 2', 'ポーランド：× + 3 4 2'), { x: '* + 3 4 2', dir: 'pre' }]],
       hint: T('t.infix-to-rpn-by-the-stack.f13376', 'Infix to RPN by the stack (the shunting-yard method): numbers go straight to the output; an operator first sends out the operators on the stack that are as strong or stronger (^ is taken from the right), then waits on the stack; “)” sends out everything down to “(”. RPN and Polish: one space between the parts (~ for a minus sign).',
@@ -347,7 +347,7 @@
           blocks, answer: inf + ' → ' + post + (val ? ' = ' + show(val.v, val.approx) : ''), copy: v.dir === 'in' ? post : inf, table: rows ? { head: [T('t.token.a1141e', 'Token', '要素'), T('t.action.97c89a', 'Action', '動作'), T('t.stack.83e5a0', 'Stack', 'スタック'), T('t.output.4bed33', 'Output', '出力')], rows, title: inf } : undefined };
       } },
     { k: 'tree', label: T('t.syntax-tree-and-orders.4bf806', 'Syntax tree and orders', '構文木となぞる順'),
-      fields: [['x', T('t.expression.97b695', 'Expression', '式'), 'A * (B + C) - D / E', { ph: 'A × (B + C)' }], ['ord', T('t.numbers-on-the-tree.e89c22', 'Numbers on the tree', '木に付ける番号'), 'post', { pick: [['pre', T('t.preorder.d41018', 'Preorder', '前順（行きがけ）')], ['in', T('t.inorder.fa5c71', 'Inorder', '間順（通りがけ）')], ['post', T('t.postorder.bccab8', 'Postorder', '後順（帰りがけ）')]] }]],
+      fields: [['x', T('t.expression.97b695', 'Expression', '式'), 'A * (B + C) - D / E', { ph: 'A × (B + C)', keys: 'arith' }], ['ord', T('t.numbers-on-the-tree.e89c22', 'Numbers on the tree', '木に付ける番号'), 'post', { pick: [['pre', T('t.preorder.d41018', 'Preorder', '前順（行きがけ）')], ['in', T('t.inorder.fa5c71', 'Inorder', '間順（通りがけ）')], ['post', T('t.postorder.bccab8', 'Postorder', '後順（帰りがけ）')]] }]],
       ex: [['A × (B + C) − D ÷ E', { x: 'A * (B + C) - D / E' }], ['(1 + 2) × (3 + 4)', { x: '(1 + 2) * (3 + 4)' }], ['−A ^ 2', { x: '-A ^ 2' }]],
       hint: T('t.preorder-the-node-then-the.c3b8cf', 'Preorder: the node, then the left and the right (Polish notation). Inorder: the left, the node, the right (as written, without parentheses). Postorder: the left, the right, then the node (reverse Polish). The numbers on the tree show the order chosen.', '前順（行きがけ順）：節、左、右（ポーランド記法）。間順（通りがけ順）：左、節、右（かっこのない中置記法）。後順（帰りがけ順）：左、右、節（逆ポーランド記法）。木の番号は選んだ順です。'),
       input: (v) => v.x,
@@ -363,7 +363,7 @@
           blocks: [drawTree(tree, kids, lab, { num, aria: T('t.syntax-tree.6bbab5', 'Syntax tree', '構文木') }), table([T('t.order.1d7577', 'Order', '順'), T('t.nodes.9e3254', 'Nodes', '節')], rows)], answer: infixOf(tree) + ': ' + rows.map((x) => x[0] + ' ' + x[1]).join('; '), table: { head: [T('t.order.1d7577', 'Order', '順'), T('t.nodes.9e3254', 'Nodes', '節')], rows, title: infixOf(tree) } };
       } },
     { k: 'bnf', label: 'BNF',
-      fields: [['g', T('t.rules-bnf.4706ce', 'Rules (BNF)', '規則（BNF）'), BNF_EX, { multi: true, rows: 5 }], ['s', T('t.string.3df63b', 'String', '文字列'), '2*(3+4)', { ph: '2*(3+4)' }]],
+      fields: [['g', T('t.rules-bnf.4706ce', 'Rules (BNF)', '規則（BNF）'), BNF_EX, { multi: true, rows: 5, keys: 'bnf' }], ['s', T('t.string.3df63b', 'String', '文字列'), '2*(3+4)', { ph: '2*(3+4)', keys: 'arith' }]],
       ex: [[T('t.expressions.ae5fcc', 'Expressions', '式'), { g: BNF_EX, s: '2*(3+4)' }], [T('t.not-derivable.a0ec4b', 'Not derivable', '導出できない'), { g: BNF_EX, s: '2+*3' }],
         [T('t.numbers-of-digits.52e23d', 'Numbers of digits', '数字の並び'), { g: '<num> ::= <digit> | <digit> <num>\n<digit> ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9', s: '2026' }],
         [T('t.names.2b7c08', 'Names', '名前'), { g: '<id> ::= <letter> | <id> <letter> | <id> <digit>\n<letter> ::= a | b | c | x | y | z\n<digit> ::= 0 | 1 | 2', s: 'xy2' }],
@@ -392,7 +392,7 @@
           answer: raw + ': ' + T('t.can-be-derived.506622', 'can be derived', '導出できる') + ' (' + (steps.length - 1) + ')' };
       } },
     { k: 'rx', label: T('t.regular-expression-test.fea031', 'Regular expression test', '正規表現の一致テスト'),
-      fields: [['a', T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), '(0|1)*01', { ph: '(a|b)*abb' }], ['t', T('t.strings-one-a-line.88d277', 'Strings (one per line)', '文字列（1 行に 1 つ）'), '1101\n0110\n01\n', { multi: true, rows: 4 }]],
+      fields: [['a', T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), '(0|1)*01', { ph: '(a|b)*abb', keys: 'regex' }], ['t', T('t.strings-one-a-line.88d277', 'Strings (one per line)', '文字列（1 行に 1 つ）'), '1101\n0110\n01\n', { multi: true, rows: 4, keys: 'word' }]],
       ex: [['(0|1)*01', { a: '(0|1)*01', t: '1101\n0110\n01\n' }], ['a(b|c)*d', { a: 'a(b|c)*d', t: 'ad\nabcbd\nabca\n' }], ['[0-9]{3}-[0-9]{4}', { a: '[0-9]{3}-[0-9]{4}', t: '123-4567\n12-34567\n' }]],
       hint: T('t.each-line-against-the-whole.daad05', 'Each line against the whole expression (✓ matches, ✗ does not). The tool “Regular expressions” shows the parts in colors, the diagram, the automata and the matches in a text.', '各行を式全体と比べます（✓ 一致、✗ 不一致）。道具「正規表現」では、部分の色分け、構文図、オートマトン、文章の中の一致も見られます。'),
       input: (v) => v.a,

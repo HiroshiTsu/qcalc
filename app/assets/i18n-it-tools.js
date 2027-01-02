@@ -1,7 +1,9 @@
 // Italian texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-it.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["it"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "I numeri del file sono letti come {0} (senza conversione)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.braces.25c132": "Parentesi graffe",
     "t.range.a16c5b (values)": "Intervallo",
     "t.network.53ebc5 (IP)": "Rete",
     "t.graph.9a7405 (theory)": "Grafo",
@@ -290,6 +292,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "Alza il telefono e tocca + in cima (l’altezza). Il volume e il peso si calcolano qui.",
     "t.box-volume-weight.42a831": "Scatola: volume, peso",
     "t.measured-with-ar.32a722": "Misurato in AR: {0}",
+    "t.measured-earlier-with-ar.a144c1": "Misurato in precedenza in AR: {0}",
     "t.the-weight-is-that-of-a.e52082": "Il peso è quello di un blocco pieno del materiale, secondo la sua densità tipica: una scatola con aria o altre cose dentro pesa meno.",
     "t.copy-all.9da9f0": "Copia tutto",
     "t.measure-again.d5a526": "Misura di nuovo",
@@ -2695,7 +2698,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "Ciò che si appoggia sullo schermo",
     "t.the-size-on-the-screen.1fd655": "La dimensione sullo schermo",
     "t.use-this-size.9cfc9b": "Usa questa dimensione",
-    "t.or-the-length-of-the-line.856dd0": "Oppure: la lunghezza della linea qui sotto, misurata con un vero righello (mm)",
+    "t.or-the-length-of-the-line.856dd0": "Oppure: la distanza tra le estremità della linea blu, misurata con un vero righello (mm)",
     "t.use-this-length.21814d": "Usa questa lunghezza",
     "t.a-length-from-5-to-1000-mm.68b2f5": "Una lunghezza da 5 a 1000 mm",
     "t.lay-the-coin-in-the-circle.b71235": "Appoggia la moneta nel cerchio sullo schermo e sposta il cursore finché il cerchio è grande come la moneta.",

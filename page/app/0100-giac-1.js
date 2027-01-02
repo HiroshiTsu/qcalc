@@ -713,9 +713,9 @@
   new MutationObserver(() => { if (!unitEl.hidden && previewEl.textContent !== unitEl.dataset.for) { unitEl.hidden = true; unitEl.textContent = ''; } })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
-    showPreviewIn(r);
+    unitEl.inert = false; showPreviewIn(r);
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
-    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
+    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null; if (liveRes) liveRes.of = exprEl.value; // (the expression it belongs to: exprChanged, openWhole)
     if (histEdit) syncLiveRow();
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the
@@ -877,7 +877,7 @@
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
       committing = false; stopping = false; // await-ok: the busy state of this = let go after its exception
-      clearInterval(busyTimer); clearInterval(cancelTimer);
+      clearInterval(busyTimer); QC.stop.done();
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
@@ -949,7 +949,7 @@
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); }, 400);
     else previewEl.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
-    const limit = timeLimit(), started = clock.now();
+    const limit = timeLimit(), started = QC.stop.begin();
     busyTimer = setInterval(() => {
       if (!committing || stopping) return;
       const s = Math.floor((clock.now() - started) / 1000);
@@ -1051,7 +1051,7 @@
       r = { ok: false, code: 'cancelled' };
     }
     if (editing) {
-      committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
+      committing = false; clearInterval(busyTimer); QC.stop.done();
       await heldHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE); if (fn && fn.constant && !fn.known && raw !== asTyped && !histEdit && editing.expr === expr) asRead.said(fn);
       return;
@@ -1059,7 +1059,7 @@
     if (came(r)) await withNotes(r, again, casOpts || undefined, raw || true); // (raw: ans is put in in again, and 5 ans is told as it was typed)
     committing = false;
     clearInterval(busyTimer);
-    clearInterval(cancelTimer);
+    QC.stop.done();
     // (feature/ratings, In-App Review: no error just before)
     const hadCalcErr = REVIEW.calcErr; // ((1.19.0) the card of the themes: not just after an error)
     const got = kindOf(r);

@@ -75,7 +75,7 @@
     { k: 'cap', d: 3, name: tr('t.spherical-cap.1a4491', 'Spherical cap', '球欠'), p: [['r', tr('t.radius-of-the-sphere.10cdf1', 'Radius of the sphere', '球の半径'), '', 'r', tr('t.diameter-of-the-sphere.dc4e06', 'Diameter of the sphere', '球の直径')], ['h', tr('t.height.3f608b', 'Height', '高さ')]], def: ['5', '2'],
       out: [[tr('t.volume.3b18e8', 'Volume', '体積'), 'π h² (3r − h) / 3', 'π × {h}^2 × (3 × {r} − {h}) / 3', 3], [tr('t.curved-surface.e93a50', 'Curved surface', '曲面の面積'), '2π r h', '2π × {r} × {h}', 2],
         [tr('t.radius-of-the-base-a.9ca9ad', 'Radius of the base a', '底面の半径 a'), '√(h (2r − h))', '√({h} × (2 × {r} − {h}))', 1], [tr('t.whole-surface.25ba87', 'Whole surface', '表面積（全体）'), '2π r h + π a²', '2π × {r} × {h} + π × {h} × (2 × {r} − {h})', 2]],
-      pic: '<path class="e h" d="M22 80A58 58 0 0 1 138 80"/><path class="g" d="M40 52A58 58 0 0 1 120 52A40 9 0 0 1 40 52"/><path class="e h" d="M40 52A40 9 0 0 1 120 52"/><path class="d" d="M80 23V52H120"/><text x="85" y="42">h</text><text x="98" y="66">a</text>' },
+      pic: '<path class="e h" d="M22 80A58 58 0 0 1 138 80"/><path class="g" d="M40 52A58 58 0 0 1 120 52A40 9 0 0 1 40 52"/><path class="e h" d="M40 52A40 9 0 0 1 120 52"/><path class="d" d="M80 23V52H120"/><path class="d r" d="M80 81H138"/><circle class="c" cx="80" cy="81" r="2.5"/><text x="85" y="42">h</text><text x="98" y="66">a</text><text x="104" y="97">r</text>' },
     { k: 'ellipsoid', d: 3, name: tr('t.ellipsoid.4e8a87', 'Ellipsoid', '楕円体'), p: [['a', tr('t.half-axis.8bcbea', 'Half axis', '半軸')], ['b', tr('t.half-axis.8bcbea', 'Half axis', '半軸')], ['c', tr('t.half-axis.8bcbea', 'Half axis', '半軸')]], def: ['3', '2', '1'],
       out: [[tr('t.volume.3b18e8', 'Volume', '体積'), '4/3 π a b c', '4/3 × π × {a} × {b} × {c}', 3], [tr('t.surface-area.412007', 'Surface area', '表面積'), tr('t.no-exact-formula-by-a-double.c09ae7', 'no exact formula: by a double integral', '厳密な公式がないため数値で計算'), ellipsoidArea, 2, true]],
       pic: '<ellipse class="g" cx="80" cy="55" rx="62" ry="38"/><path class="e" d="M18 55A62 12 0 0 0 142 55"/><path class="e h" d="M18 55A62 12 0 0 1 142 55"/><path class="d" d="M80 55H142M80 55V17M80 55L62 66"/><text x="108" y="50">a</text><text x="66" y="36">c</text><text x="58" y="80">b</text>' },
@@ -240,19 +240,18 @@
   }
   // the picture of a tank with heads, filled to the level typed
   function tankHeadPic(lying, type, v) {
-    const num = (s) => { const m = /^\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(String(s || '')); return m ? Number(m[1]) / (m[2] ? Number(m[2]) : 1) : NaN; };
-    const V = v || {}, r = num(V.r), ratio = type === 'hemi' ? 1 : type === 'ell' ? 0.5 : type === 'fd' ? 0.339 : Math.min(1.2, num(V.a) / r) || 0.5;
+    const V = v || {}, r = V.r, ratio = type === 'hemi' ? 1 : type === 'ell' ? 0.5 : type === 'fd' ? 0.339 : Math.min(1.2, V.a / r) || 0.5;
     const id = 'qtkh-' + (lying ? 'h' : 'v') + type;
     if (lying) {
       const R = 34, d = +(R * ratio).toFixed(1), x0 = 40, x1 = 120, top = 21, bot = 89;
-      let f = num(V.h) / (2 * r); if (!(f >= 0 && f <= 1)) f = 0.5;
+      let f = V.h / (2 * r); if (!(f >= 0 && f <= 1)) f = 0.5;
       const y = +(bot - (bot - top) * f).toFixed(1), mid = +((bot + y) / 2 + 4).toFixed(1);
       const path = `M${x0} ${top}H${x1}A${d} ${R} 0 0 1 ${x1} ${bot}H${x0}A${d} ${R} 0 0 1 ${x0} ${top}Z`;
       return `<defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><path class="g" d="${path}"/><rect class="liq" x="0" y="${y}" width="160" height="${+(bot - y).toFixed(1)}" clip-path="url(#${id})"/>`
         + `<path class="e" d="M${x0} ${top}V${bot}M${x1} ${top}V${bot}"/><path class="d" d="M100 ${bot}V${y}"/><text x="104" y="${mid}">h</text><path class="d r" d="M${x0} 100H${x1}"/><text x="76" y="108">L</text>`;
     }
     const R = 26, d = +(R * ratio).toFixed(1), y0 = 22, y1 = 78, cx = 80;
-    const total = num(V.H) + 2 * r * ratio; let f = num(V.h) / total; if (!(f >= 0 && f <= 1)) f = 0.4;
+    const total = V.H + 2 * r * ratio; let f = V.h / total; if (!(f >= 0 && f <= 1)) f = 0.4;
     const yl = +((y1 + d) - ((y1 + d) - (y0 - d)) * f).toFixed(1), mid = +((y1 + d + yl) / 2 + 4).toFixed(1);
     const path = `M${cx - R} ${y0}A${R} ${d} 0 0 1 ${cx + R} ${y0}V${y1}A${R} ${d} 0 0 1 ${cx - R} ${y1}Z`;
     return `<defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><path class="g" d="${path}"/><rect class="liq" x="0" y="${yl}" width="160" height="${+(y1 + d - yl).toFixed(1)}" clip-path="url(#${id})"/>`
@@ -263,9 +262,8 @@
   // s: a sphere, c: a cone with its point down); v: the sizes typed (the level is shown halfway when
   // they are not plain numbers)
   function tankPic(kind, v) {
-    const num = (s) => { const m = /^\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(String(s || '')); return m ? Number(m[1]) / (m[2] ? Number(m[2]) : 1) : NaN; };
     const V = v || {};
-    let f = kind === 'h' || kind === 's' ? num(V.h) / (2 * num(V.r)) : num(V.h) / num(V.H);
+    let f = kind === 'h' || kind === 's' ? V.h / (2 * V.r) : V.h / V.H;
     if (!(f >= 0 && f <= 1)) f = 0.5;
     const id = 'qtk-' + kind, y = +(95 - 80 * f).toFixed(1), mid = +((95 + y) / 2 + 4).toFixed(1);
     if (kind === 'h') {
@@ -437,14 +435,22 @@
     const b = await val(`(${txt}) to m`);
     return b && b.gone ? b.gone : b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
   }
+  // the sizes that are plain numbers (radii, also where a diameter is typed): of the limits below and of the pictures of the tanks. ((fix/screens-words-260, 11) a picture read what was
+  // typed by itself, a diameter as the radius: a full tank was drawn half full beside "100 %")
+  function geoPlain(sh, v, dia) {
+    /** @type {Record<string, number>} */
+    const num = {};
+    for (const [n, , , , dl] of sh.p) {
+      const m = /^([\d.]+)(?:\/([\d.]+))?$/.exec(v[n]);
+      if (m) num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
+    }
+    return num;
+  }
   // what is wrong with the sizes that are plain numbers (the others: geoSizeProblem), or ''
   function geoProblem(sh, v, dia) {
-    const num = {};
-    for (const [n, , kind, , dl] of sh.p) {
-      const m = /^([\d.]+)(?:\/([\d.]+))?$/.exec(v[n]);
-      if (!m) continue;
-      num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
-      if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
+    const num = geoPlain(sh, v, dia);
+    for (const [n] of sh.p) {
+      if (n in num && !(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     }
     return geoLimits(sh, num, 0);
   }
@@ -510,7 +516,7 @@
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       dens.value = G.dens; QC.ui.wholeChoice(dens); // (UL-02)
-      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
+      const densIn = el('input', { 'data-bk': 'cunit', 'data-bk-more': 'g/cm³ kg/m³', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       // (1.16.0, fix/geo-weight: the owner looked for the weight) the weight is the last row of the results, as the others
       // are (its formula, its value; a tap gives the sheet of a result), with the material and a density typed just
       // under it; without a unit or a material its value says what to do, and a tap does it (the units in a sheet, or
@@ -520,7 +526,7 @@
       wRow.node = tapButton({ class: 'geo-row geo-wrow' }, () => weightTap());
       wRow.node.append(wName, wVal);
       const weightRow = el('div', { class: 'geo-weight' }, dens, densIn);
-      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
+      const amtIn = el('input', { 'data-bk': 'cunit', 'data-bk-more': 'L mL m³ cm³ %', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
       const amtVal = el('span', { class: 'geo-val' });
       const amtRow = el('label', { class: 'geo-amt' }, el('span', { class: 'geo-lbl', text: tr('t.height-for-the-amount.eee4c8', 'Height for the amount', '液量から高さ') }), amtIn, amtVal);
       const chips = el('div', { class: 'geo-chips', role: 'group', 'aria-label': tr('t.shape.ea5c1a', 'Shape', '図形') });
@@ -566,7 +572,7 @@
       };
       const quickBox = el('div', { class: 'quick-box' });
       G.qs = saved.step !== undefined ? saved.step : saved.qs || ''; // (qs: until 2.3.1 kept as typed, without its number format: 1.250 was 1250 on a phone with the decimal comma)
-      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: G.qs, placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
+      const qStep = el('input', { 'data-bk': 'cval', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: G.qs, placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
       const qUnit = el('span', { class: 'geo-unit' });
       const qByH = tapButton({ text: tr('t.height-amount.84aa06', 'Height → amount', '高さ → 液量') }, () => setQ('h')), qByV = tapButton({ text: tr('t.amount-height.526583', 'Amount → height', '液量 → 高さ') }, () => setQ('v'));
       const quick = el('details', { class: 'sec-more quick-tank' }, el('summary', { text: tr('t.quick-reference-table.1ea613', 'Quick-reference table ▾', '早見表 ▾') + (PRO_GATES.tank_heads === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }),
@@ -699,6 +705,8 @@
       const svg = (sh, v, small) => {
         let t = typeof sh.pic === 'function' ? sh.pic(v || {}) : sh.pic;
         if (small) t = t.replace(/<text[^>]*>[^<]*<\/text>/g, '').replace(/<path class="d[^>]*>/g, '').replace(/<circle class="c"[^>]*>/g, '');
+        // (fix/screens-words-260, 11: with "Diameter" the boxes say d, and the picture r: the line of the picture is half of it)
+        else if (G.dia) t = t.replace(/>([rR])<\/text>/g, (m, n) => (sh.p.some((q) => q[0] === n && q[4]) ? (n === 'R' ? '>D/2</text>' : '>d/2</text>') : m));
         return `<svg viewBox="0 0 160 110" ${small ? 'aria-hidden="true"' : 'role="img" aria-label="' + sh.name + '"'}>${t}</svg>`;
       };
       // the results: one request for each, in the order of the list; an older run is given up
@@ -709,7 +717,7 @@
         G.vals[sh.k] = sh.p.map(([n]) => inputs[n].value);
         exNote.hidden = !sh.p.some(([n]) => !inputs[n].value.trim());
         save();
-        if (typeof sh.pic === 'function') pic.innerHTML = svg(sh, v);
+        if (typeof sh.pic === 'function') pic.innerHTML = svg(sh, geoPlain(sh, v, G.dia));
         let problem = sh.p.some(([n]) => !v[n]) ? tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください') : geoProblem(sh, v, G.dia);
         if (!problem) {
           for (const [n, , kind] of sh.p) {
@@ -723,6 +731,7 @@
           const s = await sizesNum(sh, v);
           if (!G.gen.current(seq)) return;
           problem = typeof s === 'string' ? s : geoLimits(sh, s, 1e-12);
+          if (!problem && typeof sh.pic === 'function') pic.innerHTML = svg(sh, s); // (the level of 1.2 m in a tank 120 cm wide)
         }
         outs.classList.toggle('bad', !!problem);
         msg.textContent = problem;
@@ -816,13 +825,13 @@
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
+          inputs[n] = el('input', { 'data-bk': 'cval', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
             el('span', { class: 'geo-unit', text: kind === 'a2' ? (G.unit ? G.unit + '²' : '') : kind ? (kind === 'deg' ? '°' : '') : G.unit })));
         });
-        pic.innerHTML = svg(sh, values());
+        pic.innerHTML = svg(sh, geoPlain(sh, values(), G.dia));
         rows = sh.out.map((def) => {
           const val = el('span', { class: 'geo-val', text: '…' });
           const row = { def, val, expr: '', result: '' };

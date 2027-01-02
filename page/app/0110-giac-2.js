@@ -68,18 +68,15 @@
 
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
-  let cancelTimer = null;
-  // ((2.1.0, B-10 M02: ChatGPT's review of 12-13) Giac stopped too: it went on, and its answer came into the history after the stop)
-  previewEl.addEventListener('click', () => {
-    const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
-    if (!committing || !N || !N.cancel) return;
-    stopping = true; QC.turn.drop();
-    previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
-    const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
-    stop();
-    clearInterval(cancelTimer);
-    cancelTimer = setInterval(() => { if (committing) stop(); else clearInterval(cancelTimer); }, 400);
-  });
+  const STOP = QC.stop = QC.stops(Bridge, { now: () => clock.now(), busy: () => committing, stopping: () => stopping, tool: () => tgt() !== exprEl,
+    mark() { stopping = true; QC.turn.drop(); previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…'); },
+    words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
+    wait(stop) {
+      const t = $('#toast'), on = t.classList.contains('show'), own = on && t.firstChild && t.firstChild.nodeValue === STOP.words;
+      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); }
+    },
+    say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
+  previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });
 
   // ===================================================== calculus forms
   // Derivatives, integrals, limits, sums, products, differential equations and substituting a value
@@ -660,7 +657,7 @@
   function equationsLayout(body) {
     CF.nodes.eqs = el('div', { class: 'cf-eqs' });
     CF.nodes.eqBtns = el('div', { class: 'cf-size' },
-      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); formChanged(); } }),
+      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); const to = CF.order.find((k) => k !== 'v' && k[0] === 'l' && !CF.boxes[k].value); if (to) focusBox(CF.boxes[to]); formChanged(); } }), // ((2.6.0, NG-1403) the next key goes into the new equation; it went into the one before, x + y = 5x)
       CF.nodes.eqDel = tapButton({ class: 'cf-op-btn', text: tr('t.remove-the-last.56b1c0', '− Remove the last', '− 最後の式を消す') }, () => { if (CF.eq.n > 1) { saveEqCells(); CF.eq.n--; buildEquations(); formChanged(); } }));
     body.append(CF.nodes.eqs, CF.nodes.eqBtns);
     CF.nodes.vars = el('div', { class: 'cf-vars' });
@@ -852,7 +849,7 @@
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
       if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
-      const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
+      const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), auto: true, timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
       const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';
@@ -1090,8 +1087,9 @@
     if (T.ways.length > 1) {
       const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
       for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
-      const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
+      const asked = sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
         ((n, s) => (n === 1 ? trf('t.1-column.47eb8c', '1 column: {0}', '1 列：{0}', s) : trf('t.columns.c53a13', '{0} columns: {1}', '{0} 列：{1}', n, s)))(w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+      QC.text.wayTables(T.ways, apart); const k = await asked;
       if (!k) return null;
       at = T.ways.findIndex((w, i) => k === 'w' + i);
     }

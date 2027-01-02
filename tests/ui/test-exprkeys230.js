@@ -70,7 +70,7 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
     await H.put(''); await H.tab('fn'); await H.key('sin'); got.sin = await H.is(); await H.key(got.sin.letters[0]); got.sinx = await H.is();
     await H.put('x+1'); await sel(0, 3); await H.key('cos'); got.wrap = await H.is();
     await H.put('x+1'); await sel(2, 3); await H.tab('num'); await H.key('√'); got.part = await H.is();
-    await H.put('x^2'); await H.page.locator('.fp-more .key').nth(2).click(); await H.key('3'); got.line = await H.is();
+    await H.put('x^2'); await H.page.locator('.fp-more .key').filter({ hasText: '⏎' }).first().click(); await H.key('3'); got.line = await H.is();
     await H.key('AC'); got.ac = await H.is();
     await H.put('x^2\n2x+1'); await sel(1, 1); await H.key('▶', '▶', '◀', '⌫'); got.del = await H.is();
     const ok = got.sin.v === 'sin()' && got.sin.s === 4 && got.sinx.v === 'sin(x)' && got.wrap.v === 'cos(x+1)' && got.part.v === 'x+√(1)' && got.line.v === 'x^2\n3' && got.ac.v === 'x^2\n' && got.ac.s === 4 && got.del.v === 'x2\n2x+1' && Object.values(got).every((x) => x.focus);

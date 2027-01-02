@@ -1,7 +1,9 @@
 // French texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-fr.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["fr"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "Les nombres du fichier sont lus en {0} (sans conversion)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.braces.25c132": "Accolades",
     "t.range.a16c5b (values)": "Plage",
     "t.network.53ebc5 (IP)": "Réseau",
     "t.graph.9a7405 (theory)": "Graphe",
@@ -290,6 +292,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "Levez le téléphone et touchez + en haut (la hauteur). Le volume et le poids sont calculés ici.",
     "t.box-volume-weight.42a831": "Boîte : volume, poids",
     "t.measured-with-ar.32a722": "Mesuré en AR : {0}",
+    "t.measured-earlier-with-ar.a144c1": "Mesuré auparavant en AR : {0}",
     "t.the-weight-is-that-of-a.e52082": "Le poids est celui d’un bloc plein du matériau, d’après sa masse volumique typique : une boîte contenant de l’air ou autre chose pèse moins.",
     "t.copy-all.9da9f0": "Tout copier",
     "t.measure-again.d5a526": "Mesurer à nouveau",
@@ -2695,7 +2698,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "Ce qui est posé sur l’écran",
     "t.the-size-on-the-screen.1fd655": "La taille à l’écran",
     "t.use-this-size.9cfc9b": "Utiliser cette taille",
-    "t.or-the-length-of-the-line.856dd0": "Ou : la longueur de la ligne ci-dessous, mesurée avec une vraie règle (mm)",
+    "t.or-the-length-of-the-line.856dd0": "Ou : la distance entre les deux bouts de la ligne bleue, mesurée avec une vraie règle (mm)",
     "t.use-this-length.21814d": "Utiliser cette longueur",
     "t.a-length-from-5-to-1000-mm.68b2f5": "Une longueur de 5 à 1000 mm",
     "t.lay-the-coin-in-the-circle.b71235": "Posez la pièce dans le cercle à l’écran et déplacez le curseur jusqu’à ce que le cercle ait exactement la taille de la pièce.",

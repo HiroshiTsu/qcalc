@@ -204,7 +204,7 @@
   const mono = (t) => el('pre', { class: 'it-mono', tabindex: '0' }, t);
   const MODES = () => [
     { k: 'info', label: T('t.information-and-entropy.c092ce', 'Information and entropy', '情報量とエントロピー'),
-      fields: [['p', T('t.symbols-and-probabilities-or.a17b4b', 'Symbols and probabilities (or counts)', '記号と確率（または回数）'), 'A 0.5\nB 0.25\nC 0.125\nD 0.125', { multi: true, rows: 4 }], ['src', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'list', { pick: [['list', T('t.symbol-and-number.b1c4a3', 'Symbol and number', '記号と数')], ['text', T('t.count-a-text.f114d0', 'Count a text', '文章を数える')]] }]],
+      fields: [['p', T('t.symbols-and-probabilities-or.a17b4b', 'Symbols and probabilities (or counts)', '記号と確率（または回数）'), 'A 0.5\nB 0.25\nC 0.125\nD 0.125', { multi: true, rows: 4, keys: 'labels' }], ['src', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'list', { pick: [['list', T('t.symbol-and-number.b1c4a3', 'Symbol and number', '記号と数')], ['text', T('t.count-a-text.f114d0', 'Count a text', '文章を数える')]] }]],
       ex: [[T('t.4-symbols.6f82e6', '4 symbols', '記号 4 つ'), { p: 'A 0.5\nB 0.25\nC 0.125\nD 0.125', src: 'list' }], [T('t.a-fair-die.38e45c', 'A fair die', '公平なさいころ'), { p: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6', src: 'list' }], [T('t.weather.284af3', 'Weather', '天気'), { p: '晴 0.6\n曇 0.3\n雨 0.1', src: 'list' }], [T('t.a-text.d7a39f', 'A text', '文章'), { p: 'TOMATO POTATO', src: 'text' }]],
       hint: T('t.the-information-of-a-symbol.838bb6', 'The information of a symbol of probability p: I = log₂(1/p) bits (an unlikely symbol tells more). The entropy H = Σ p·log₂(1/p) is the average: no code can be shorter on average. Counts are turned into probabilities.', '確率 p の記号の情報量は I = log₂(1/p) ビット（起こりにくいほど大きい）。エントロピー H = Σ p・log₂(1/p) はその平均で、平均でこれより短い符号はありません。回数は確率に直します。'),
       input: (v) => H.oneLine(v.p),
@@ -228,8 +228,8 @@
           answer: 'H = ' + (he ? show(he.v, he.approx) : showN(h, 10)) + ' bit', table: { head: [T('t.symbol.3f84ef', 'Symbol', '記号'), 'p', 'log2(1/p)', 'p*log2(1/p)'], rows, title: T('t.entropy.4608f7', 'Entropy', 'エントロピー') } };
       } },
     { k: 'huff', label: T('t.huffman-code.ee3a2d', 'Huffman code', 'ハフマン符号'),
-      fields: [['p', T('t.symbols-and-probabilities-or.a17b4b', 'Symbols and probabilities (or counts)', '記号と確率（または回数）'), 'A 0.4\nB 0.2\nC 0.2\nD 0.1\nE 0.1', { multi: true, rows: 4 }], ['src', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'list', { pick: [['list', T('t.symbol-and-number.b1c4a3', 'Symbol and number', '記号と数')], ['text', T('t.count-a-text.f114d0', 'Count a text', '文章を数える')]] }],
-        ['msg', T('t.a-message-to-encode-optional.bad15c', 'A message to encode (optional)', '符号化する文（なくてもよい）'), '', { ph: 'ABAC' }]],
+      fields: [['p', T('t.symbols-and-probabilities-or.a17b4b', 'Symbols and probabilities (or counts)', '記号と確率（または回数）'), 'A 0.4\nB 0.2\nC 0.2\nD 0.1\nE 0.1', { multi: true, rows: 4, keys: 'labels' }], ['src', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'list', { pick: [['list', T('t.symbol-and-number.b1c4a3', 'Symbol and number', '記号と数')], ['text', T('t.count-a-text.f114d0', 'Count a text', '文章を数える')]] }],
+        ['msg', T('t.a-message-to-encode-optional.bad15c', 'A message to encode (optional)', '符号化する文（なくてもよい）'), '', { ph: 'ABAC', keys: 'latin' }]],
       ex: [[T('t.5-symbols.b774f6', '5 symbols', '記号 5 つ'), { p: 'A 0.4\nB 0.2\nC 0.2\nD 0.1\nE 0.1', src: 'list', msg: 'ABACDE' }], [T('t.a-text.d7a39f', 'A text', '文章'), { p: 'TOMATO POTATO', src: 'text', msg: 'TOMATO POTATO' }], [T('t.weather.284af3', 'Weather', '天気'), { p: '晴 0.6\n曇 0.3\n雨 0.1', src: 'list', msg: '晴晴曇雨晴' }]],
       hint: T('t.the-two-smallest-are-joined.ac2815', 'The two smallest are joined again and again (the smaller one gets 0, the other 1); the code of a symbol is the bits on the way from the top. A likely symbol gets a short code; no code is the start of another (a prefix code). Ties may give other codes of the same average length.',
         '一番小さい 2 つをつなぐことを繰り返し（小さい方が 0、もう一方が 1）、根から記号までのビットが符号になります。よく出る記号ほど短く、どの符号もほかの符号の先頭になりません（接頭符号）。同じ値があると、平均の長さが同じ別の符号になることがあります。'),
@@ -260,7 +260,7 @@
           table: { head: [T('t.symbol.3f84ef', 'Symbol', '記号'), W.counts ? T('t.count.66e129', 'Count', '回数') : 'p', T('t.code.adac69', 'Code', '符号'), T('t.length.3bade3', 'Length', '長さ')], rows, title: T('t.huffman-code.ee3a2d', 'Huffman code', 'ハフマン符号') } };
       } },
     { k: 'rle', label: T('t.run-length.cc5a9c', 'Run-length', 'ランレングス'),
-      fields: [['x', T('t.text-or-a4b3-to-decode.354e83', 'Text (or A4B3 to decode)', '文字列（A4B3 なら元に戻す）'), 'AAAABBBCCD', { ph: 'AAAABBBCCD, 0001111' }]],
+      fields: [['x', T('t.text-or-a4b3-to-decode.354e83', 'Text (or A4B3 to decode)', '文字列（A4B3 なら元に戻す）'), 'AAAABBBCCD', { ph: 'AAAABBBCCD, 0001111', keys: 'labels' }]],
       ex: [['AAAABBBCCD', { x: 'AAAABBBCCD' }], ['0000011100000000', { x: '0000011100000000' }], ['A4B3C2D1', { x: 'A4B3C2D1' }], ['ABCD', { x: 'ABCD' }]],
       hint: T('t.a-run-of-the-same-letter-is.f361e8', 'A run of the same letter is written as the letter and its count. It shortens long runs (faxes, simple pictures) but makes text without runs longer.', '同じ文字の並びを、文字と回数で書きます。長い並び（ファクス、単純な画像）は短くなりますが、並びのない文字列はかえって長くなります。'),
       input: (v) => v.x,
@@ -279,7 +279,7 @@
           blocks: [table([T('t.letter.ee1405', 'Letter', '文字'), T('t.run.b1b392', 'Run', '回数')], runs.slice(0, 200).map((r) => [r.c, String(r.n)]))], answer: clipT(x, 60) + ' → ' + clipT(enc, 200), copy: enc };
       } },
     { k: 'parity', label: T('t.parity.73fe3c', 'Parity', 'パリティ'),
-      fields: [['x', T('t.rows-of-bits-one-row-a-line.bd6b0e', 'Rows of bits (one row per line)', 'ビットの行（1 行に 1 つ）'), '1011\n0110\n1100', { multi: true, rows: 4 }], ['eo', T('t.parity.73fe3c', 'Parity', 'パリティ'), 'even', { pick: [['even', T('t.even.9e767a', 'Even', '偶数')], ['odd', T('t.odd.dc28f5', 'Odd', '奇数')]] }],
+      fields: [['x', T('t.rows-of-bits-one-row-a-line.bd6b0e', 'Rows of bits (one row per line)', 'ビットの行（1 行に 1 つ）'), '1011\n0110\n1100', { multi: true, rows: 4, keys: 'bits' }], ['eo', T('t.parity.73fe3c', 'Parity', 'パリティ'), 'even', { pick: [['even', T('t.even.9e767a', 'Even', '偶数')], ['odd', T('t.odd.dc28f5', 'Odd', '奇数')]] }],
         ['rx', T('t.the-rows-are.3d41e6', 'The rows are', '行の内容'), 'data', { pick: [['data', T('t.data-add-the-parity.029f61', 'Data (add the parity)', 'データ（パリティを付ける）')], ['recv', T('t.received-check.533365', 'Received (check)', '受信（検査する）')]] }]],
       ex: [[T('t.add-the-parity.21635a', 'Add the parity', 'パリティを付ける'), { x: '1011\n0110\n1100', rx: 'data', eo: 'even' }], [T('t.one-bit-wrong.40a3df', 'One bit wrong', '1 ビット誤り'), { x: '10111\n01000\n11000\n00011', rx: 'recv', eo: 'even' }], [T('t.one-row.810e43', 'One row', '1 行'), { x: '1101001', rx: 'data', eo: 'even' }]],
       hint: T('t.even-parity-the-parity-bit.949ef6', 'Even parity: the parity bit makes the number of 1s even (odd parity: odd). One parity bit finds an odd number of wrong bits but not where. With a parity on every row and every column (horizontal and vertical), one wrong bit is found where its row and column fail, and corrected.',
@@ -315,7 +315,7 @@
           answer: H.oneLine(v.x) + ': ' + ans };
       } },
     { k: 'ham', label: T('t.hamming-7-4.002e17', 'Hamming (7,4)', 'ハミング符号 (7,4)'),
-      fields: [['x', T('t.4-data-bits-or-7-received.d84539', '4 data bits, or 7 received bits', 'データ 4 ビット、または受信した 7 ビット'), '1011', { ph: '1011 / 0110011' }]],
+      fields: [['x', T('t.4-data-bits-or-7-received.d84539', '4 data bits, or 7 received bits', 'データ 4 ビット、または受信した 7 ビット'), '1011', { ph: '1011 / 0110011', keys: 'bits' }]],
       ex: [[T('t.encode-1011.cb5484', 'Encode 1011', '1011 を符号化'), { x: '1011' }], [T('t.received-no-error.a37bd8', 'Received, no error', '受信・誤りなし'), { x: '0110011' }], [T('t.received-bit-5-wrong.b797be', 'Received, bit 5 wrong', '受信・5 ビット目が誤り'), { x: '0110111' }]],
       hint: T('t.the-positions-1-7-the-parity.582e10', 'The positions 1–7: the parity bits p1, p2, p4 at 1, 2, 4 and the data d1–d4 at 3, 5, 6, 7. p1 checks 1 3 5 7, p2 checks 2 3 6 7, p4 checks 4 5 6 7 (even). The checks of a received word (the syndrome) read as a binary number give the position of one wrong bit.',
         '位置 1〜7：パリティ p1・p2・p4 が 1・2・4、データ d1〜d4 が 3・5・6・7。p1 は 1 3 5 7、p2 は 2 3 6 7、p4 は 4 5 6 7 を検査します（偶数パリティ）。受信した語の検査結果（シンドローム）を 2 進数として読むと、誤った 1 ビットの位置になります。'),
@@ -340,7 +340,7 @@
           note: T('t.two-wrong-bits-are-not-found.a3eb7d', '(7,4) does not find two wrong bits correctly: it corrects one bit', '(7,4) は 1 ビットの訂正までで、2 ビットの誤りは正しく見つけられません'), answer: x + ': ' + (d.pos ? 'bit ' + d.pos + ' → ' + d.fixed : 'OK') + ', data ' + d.data };
       } },
     { k: 'crc', label: 'CRC',
-      fields: [['x', T('t.data-bits.3cc547', 'Data bits', 'データのビット'), '11010011101100', { ph: '1101011011' }], ['g', T('t.generator-polynomial.8b44e6', 'Generator polynomial', '生成多項式'), 'x^3 + x + 1', { ph: 'x^3 + x + 1, 1011' }],
+      fields: [['x', T('t.data-bits.3cc547', 'Data bits', 'データのビット'), '11010011101100', { ph: '1101011011', keys: 'bits' }], ['g', T('t.generator-polynomial.8b44e6', 'Generator polynomial', '生成多項式'), 'x^3 + x + 1', { ph: 'x^3 + x + 1, 1011', keys: 'poly' }],
         ['rx', T('t.the-data-is.c1ebbb', 'The data is', 'データの内容'), 'send', { pick: [['send', T('t.to-send-make-the-crc.230a41', 'To send (make the CRC)', '送る（CRC を作る）')], ['recv', T('t.received-with-its-crc-check.5e5cef', 'Received with its CRC (check)', 'CRC つきで受信（検査）')]] }]],
       ex: [['10110011 / x³+x+1', { x: '10110011', g: 'x^3 + x + 1', rx: 'send' }], ['1110001101 / x⁴+x+1', { x: '1110001101', g: 'x^4 + x + 1', rx: 'send' }], [T('t.check-no-error.0bb3bd', 'Check: no error', '検査：誤りなし'), { x: '10110011101', g: 'x^3 + x + 1', rx: 'recv' }], [T('t.check-an-error.08884a', 'Check: an error', '検査：誤りあり'), { x: '10111011101', g: 'x^3 + x + 1', rx: 'recv' }]],
       hint: T('t.the-data-with-as-many-0s-as.64a054', 'The data with as many 0s as the degree is divided by the generator, subtracting by XOR (no carries). The remainder is the CRC, sent after the data. The receiver divides all of it: a remainder of 0 means no error found.', 'データの後ろに次数と同じ数の 0 を付け、生成多項式で割ります（引き算は XOR、桁借りなし）。余りが CRC で、データの後ろに付けて送ります。受信側は全体を割り、余りが 0 なら誤りは見つかりません。'),
@@ -368,7 +368,7 @@
           blocks: [block(T('t.long-division-xor.5036aa', 'Long division (XOR)', '筆算（XOR）'), mono(lines.join('\n')))], answer: x + ' / ' + polyText(g) + ' → CRC ' + c.rem + ', ' + x + c.rem, copy: x + c.rem };
       } },
     { k: 'sum', label: T('t.checksum.d8fcd1', 'Checksum', 'チェックサム'),
-      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46' }], ['m', TC('method', 't.way.1b4a70', 'Method', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
+      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46', keys: 'hex' }], ['m', TC('method', 't.way.1b4a70', 'Method', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
       ex: [['45 00 00 3C 1C 46', { x: '45 00 00 3C 1C 46', m: 'mod256' }], ['01 02 03 FF', { x: '01 02 03 FF', m: 'twos' }], [T('t.a-header-of-20-bytes.664bbc', 'A header of 20 bytes', '20 バイトのヘッダー'), { x: '45 00 00 54 1A 2B 40 00 40 01 00 00 0A 00 00 01 0A 00 00 02', m: 'inet' }]],
       hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit inverted.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
       input: (v) => v.x,
@@ -392,9 +392,9 @@
           answer: 'checksum ' + hx(c, 2) };
       } },
     { k: 'cd', label: T('t.check-digits.1e230f', 'Check digits', 'チェックディジット'),
-      fields: [['x', T('t.digits-without-the-check.42f7ac', 'Digits (without the check digit)', '数字（チェックディジットなし）'), '490123456789', { ph: '490123456789', mode: 'numeric' }],
+      fields: [['x', T('t.digits-without-the-check.42f7ac', 'Digits (without the check digit)', '数字（チェックディジットなし）'), '490123456789', { ph: '490123456789', mode: 'numeric', keys: 'count' }],
         ['w', T('t.kind.e00ac2', 'Kind', '種類'), 'ean', { pick: [['ean', T('t.jan-ean-13-mod-10-1-3.561ffa', 'JAN/EAN-13 (mod 10, 1·3)', 'JAN/EAN-13（mod 10、重み 1・3）')], ['isbn', T('t.isbn-10-mod-11-10-2.6f3789', 'ISBN-10 (mod 11, 10…2)', 'ISBN-10（mod 11、重み 10〜2）')], ['luhn', T('t.luhn-mod-10.c1d727', 'Luhn (mod 10)', 'ルーン（mod 10）')], ['own', T('t.weights-of-your-own.f265db', 'Custom weights', '重みを指定')]] }],
-        ['ww', T('t.weights-and-modulus-own.6020b7', 'Weights and modulus (custom)', '重みと法（指定するとき）'), '3 2 7 6 5 4 3 2 / 11', { ph: '3 2 7 6 5 4 3 2 / 11' }]],
+        ['ww', T('t.weights-and-modulus-own.6020b7', 'Weights and modulus (custom)', '重みと法（指定するとき）'), '3 2 7 6 5 4 3 2 / 11', { ph: '3 2 7 6 5 4 3 2 / 11', keys: 'list' }]],
       ex: [['JAN 490123456789', { x: '490123456789', w: 'ean' }], ['ISBN 123456789', { x: '123456789', w: 'isbn' }], ['Luhn 3141592653', { x: '3141592653', w: 'luhn' }], [T('t.own-mod-11.e333a7', 'Custom: mod 11', '指定：mod 11'), { x: '12345678', w: 'own', ww: '3 2 7 6 5 4 3 2 / 11' }]],
       hint: T('t.each-digit-times-its-weight.a02382', 'Each digit times its weight, added; the check digit makes the total a multiple of the modulus: (m − sum mod m) mod m. ISBN-10 writes 10 as X. Luhn doubles every second digit from the right (a product over 9 minus 9). A wrong digit or two digits swapped change the check digit.',
         '各桁に重みを掛けて足し、合計が法の倍数になるようにチェックディジットを決めます：(m − 合計 mod m) mod m。ISBN-10 では 10 を X と書きます。ルーンは右から 1 つおきに 2 倍します（9 を超えたら 9 を引く）。1 桁の誤りや隣どうしの入れ替えで値が変わります。'),

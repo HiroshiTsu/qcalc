@@ -1,7 +1,9 @@
 // Korean texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-ko.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["ko"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "파일의 숫자를 {0}(으)로 읽습니다(환산하지 않음)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.braces.25c132": "중괄호",
     "t.range.a16c5b (values)": "범위",
     "t.network.53ebc5 (IP)": "네트워크",
     "t.graph.9a7405 (theory)": "그래프",
@@ -290,6 +292,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "기기를 들어 위쪽 끝에서 +를 탭합니다(높이). 부피와 무게는 여기에서 계산합니다.",
     "t.box-volume-weight.42a831": "상자: 부피, 무게",
     "t.measured-with-ar.32a722": "AR로 측정한 값: {0}",
+    "t.measured-earlier-with-ar.a144c1": "전에 AR로 측정한 값: {0}",
     "t.the-weight-is-that-of-a.e52082": "무게는 그 재료로 꽉 찬 덩어리로 보고, 밀도의 기준값으로 낸 값입니다. 안에 공기나 다른 물건이 든 상자는 더 가볍습니다.",
     "t.copy-all.9da9f0": "모두 복사",
     "t.measure-again.d5a526": "다시 측정",
@@ -2695,7 +2698,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "화면에 놓는 것",
     "t.the-size-on-the-screen.1fd655": "화면 위의 크기",
     "t.use-this-size.9cfc9b": "이 크기로 맞추기",
-    "t.or-the-length-of-the-line.856dd0": "또는: 아래 선을 실제 자로 잰 길이(mm)",
+    "t.or-the-length-of-the-line.856dd0": "또는: 파란 선의 양 끝 사이를 실제 자로 잰 길이(mm)",
     "t.use-this-length.21814d": "이 길이로 맞추기",
     "t.a-length-from-5-to-1000-mm.68b2f5": "5~1000 mm의 길이를 입력하세요",
     "t.lay-the-coin-in-the-circle.b71235": "동전을 화면의 원 안에 놓고, 원이 동전과 꼭 같은 크기가 될 때까지 슬라이더를 움직이세요.",
