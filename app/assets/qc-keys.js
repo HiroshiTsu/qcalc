@@ -282,10 +282,12 @@
       const wide = g.clientWidth || window.innerWidth - 16, rows = (n) => { g.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))'; }, most = Math.floor((wide + 5) / 48); // num-ok: draw (how many keys go in a row)
       g.classList.toggle('bk-num', K.num);
       if (abc) {
-        rows(low ? 11 : Math.min(7, most));
+        const cols = low ? 11 : Math.min(7, most);
+        rows(cols);
         const type = (t) => () => QC.boxKeys.put(at(), at().selectionStart, at().selectionEnd, t, 0), up = bkKey('⇧', () => { caps = !caps; bkPage(); }, 'fn' + (caps ? ' on' : ''), tr('t.capital-letters.f04fd8', 'Capital letters', '大文字'));
         up.setAttribute('aria-pressed', String(caps));
         g.append(...Array.from('abcdefghijklmnopqrstuvwxyz', (c) => { const t = caps ? c.toUpperCase() : c; return bkKey(t, type(t), ''); }), up, ...(at().tagName === 'TEXTAREA' ? [bkSign('⏎')] : []), bkSign('␣'), left, right, del, act);
+        const over = (g.children.length - 1) % cols; if (over) act.style.gridColumn = 'span ' + Math.min(3, cols - over); // (what is left of the last row: "Speichern" had one key's width)
       } else {
         const D = Array.from('7894561230', (t) => bkKey(t, (x) => QC.boxKeys.type(x, t), 'bk-d')), L = K.low.map(bkSign), pad = el('div', { class: 'bk-r' });
         while (L.length < 2) L.push(el('span'));
