@@ -3680,6 +3680,8 @@
     "t.the-calculation-took-too.1405b8": "O cálculo demorou demais e foi parado",
     "t.the-calculation-took-too.f10935": "O cálculo demorou demais: só parte do gráfico foi calculada",
     "t.the-calculation-was-stopped.56d42a": "O cálculo foi parado",
+    "t.could-not-calculate-the.722e6b": "Não foi possível calcular: o expoente tem uma unidade ({0}). Um expoente é um número sem unidade",
+    "t.could-not-calculate-needs-a.a92a18": "Não foi possível calcular: {0} precisa de um número sem unidade, e {1} tem uma unidade",
     "t.is-until-you-delete-it-not.fdcfca": "{0} é {1} até você apagar, não a unidade {2}",
     "t.is-until-you-delete-it-not.b02047": "{0} é {1} até você apagar, não {2}",
     "t.the-speed-of-light.ae581f": "a velocidade da luz",

@@ -3680,6 +3680,8 @@
     "t.the-calculation-took-too.1405b8": "Perhitungan terlalu lama dan dihentikan",
     "t.the-calculation-took-too.f10935": "Perhitungan terlalu lama: hanya sebagian grafik yang dihitung",
     "t.the-calculation-was-stopped.56d42a": "Perhitungan dihentikan",
+    "t.could-not-calculate-the.722e6b": "Tidak dapat dihitung: pangkatnya memiliki satuan ({0}). Pangkat harus berupa bilangan tanpa satuan",
+    "t.could-not-calculate-needs-a.a92a18": "Tidak dapat dihitung: {0} memerlukan bilangan tanpa satuan, sedangkan {1} memiliki satuan",
     "t.is-until-you-delete-it-not.fdcfca": "{0} adalah {1} sampai dihapus, bukan satuan {2}",
     "t.is-until-you-delete-it-not.b02047": "{0} adalah {1} sampai dihapus, bukan {2}",
     "t.the-speed-of-light.ae581f": "kecepatan cahaya",

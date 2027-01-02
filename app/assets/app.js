@@ -556,7 +556,7 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, points: said.points || '', cut: n.cut || '' });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, points: said.points || '', share: said.share || '', cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     pass(expr);
     return { expr, said, cut: n.cut || '' };
@@ -670,6 +670,7 @@
       if (r && r.ok && w && w.per) r.messages = [{ type: 'warning', text: '“/' + w.per + '” divides by ' + w.per.split('·')[0] + ' only. To divide by all of it, type /(' + w.per + ')' }].concat(r.messages || []);
       if (r && r.ok && w && w.added) r.messages = [{ type: 'warning', text: 'The errors after a value are added up. For errors that are independent, type 5±1 + 0±2' }].concat(r.messages || []);
       if (r && r.ok && w && w.points) { const [a, b] = w.points.split('|').map(toDisplay); r.messages = [{ type: 'warning', text: `±${b}% is ${b}% of the ${a}%. For percentage points, type (${a}±${b})%` }].concat(r.messages || []); }
+      if (r && r.ok && w && w.share) { const t = QalcCore.answer.inShare(String(r.result || ''), w.share); if (t) { r.result = t; r.comparison = true; } else r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "to ' + w.share + '" ignored' }].concat(r.messages || []); } // (L04: x² = 4 to %)
       if (r && r.ok && w && w.percent && typeof r.parsed === 'string') r.parsed = QalcCore.write.hundreds(r.parsed); // (NG-240)
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
@@ -804,7 +805,7 @@
           return asked(Object.assign({}, o, { expr: g.again, opts: Object.assign({}, O, { ungated: true }) })).then((x) => (x && x.ok ? priced(Object.assign(x, { parsed: g.read })) : asked(Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }))));
         });
       });
-      return (w && (w.ambiguous || w.per || w.percent || w.added || w.points || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+      return (w && (w.ambiguous || w.per || w.percent || w.added || w.points || w.share || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
@@ -5459,7 +5460,7 @@
   function undoneMessage(result, messages, expr, asked) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = QalcCore.answer.lastForm(all), how = asked || QalcCore.answer.askedAs(engineOpts.shown()), u = QalcCore.answer.undone(all, how);
     const M = messages || []; if (u.why === 'slope') return tr('t.the-error-of-the-answer.487eb7', 'The error of the answer cannot be worked out at this value. Without the ±, the value alone can be calculated', 'この値では、答えの誤差を求められません。± を付けずに打つと、値だけを計算できます'); // ((2.3.1, ER-16) √(0 ± 0.1): √0 is 0, but the slope that its error is multiplied by is none; it was "it divides by zero")
-    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    if (expr) { const no = Bridge.unitWhy(expr, last); if (no) return no; } // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
     // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
     if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
@@ -14020,6 +14021,13 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
+  // ((2.6.0, L05) no answer because of a unit where only a number can be: 2^kWh2, sin(5 kg), which was an answer (= sin(5 kg)). last: the answer, in which such a function is left as it was
+  Bridge.unitWhy = (expr, last) => {
+    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.measures.unitForNumber(n); if (!u || (u.of && u.of !== 'exp' && !/[\p{L}²³]\(/u.test(last))) return '';
+    const at = clip(toDisplay(t.slice(u.a, u.b).replace(/^\((.*)\)$/, '$1')), 24);
+    return u.of ? trf('t.could-not-calculate-needs-a.a92a18', 'Could not calculate: {0} needs a plain number, and {1} has a unit', '計算できませんでした（{0} には数だけを入れます。{1} には単位が付いています）', u.of, at)
+      : trf('t.could-not-calculate-the.722e6b', 'Could not calculate: the exponent has a unit ({0}). An exponent is a plain number', '計算できませんでした（指数に単位が付いています：{0}。指数は単位の無い数にしてください）', at);
+  };
   // ((2.6.0, L02) a variable that takes the name of something people know, c := 5: what the name is no more, and until when; said once, when it is first given a value. Of x = 5 nothing is said: x is an unknown of
   // the engine, no one's unit (until then: "A global unit or variable was deactivated …")
   Bridge.hides = async (r, expr) => {
@@ -14030,7 +14038,7 @@
     if (!(as || other) || definedVars.has(d.name)) return '';
     const v = clip(toDisplay(String(r.result || '').split(' ≈ ')[0]), 24), small = (t) => (LANG === 'en' && !/\./.test(t) ? t.toLowerCase() : t);
     try { if (!sugData) await loadSugData(); } catch (e) { }
-    if (as === 'unit') { const it = sugData && lookupUnit(own({ l: 'L' }, d.name) || d.name); return it ? trf('t.is-until-you-delete-it-not.fdcfca', '{0} is {1} until you delete it, not the unit {2}', '{0} は、削除するまで単位の「{2}」ではなく {1} になります', d.name, v, small(unitNote(it) || it.name)) : ''; }
+    if (as === 'unit') { const it = sugData && lookupUnit(own({ l: 'L' }, d.name) || d.name); return trf('t.is-until-you-delete-it-not.fdcfca', '{0} is {1} until you delete it, not the unit {2}', '{0} は、削除するまで単位の「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it) || it.name) : d.name); }
     const it = other && (JA || LANG === 'en') ? (catalogs.variables || []).find((x) => x.name === d.name && unitNote(x).toLowerCase() !== d.name.toLowerCase()) : null;
     if (other) { if (!it) return ''; quiet(); }
     return trf('t.is-until-you-delete-it-not.b02047', '{0} is {1} until you delete it, not {2}', '{0} は、削除するまで「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it)) : d.name === 'c' ? tr('t.the-speed-of-light.ae581f', 'the speed of light', '光の速さ') : tr('t.the-gravitational-constant.97093c', 'the gravitational constant', '万有引力定数'));

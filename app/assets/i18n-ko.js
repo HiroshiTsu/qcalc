@@ -3692,6 +3692,8 @@
     "t.the-calculation-took-too.1405b8": "시간이 너무 오래 걸려 계산을 중단했습니다",
     "t.the-calculation-took-too.f10935": "시간이 너무 오래 걸려 일부만 계산했습니다",
     "t.the-calculation-was-stopped.56d42a": "계산을 중단했습니다",
+    "t.could-not-calculate-the.722e6b": "계산할 수 없습니다(지수에 단위가 있습니다: {0}). 지수에는 단위가 없는 수를 입력하세요",
+    "t.could-not-calculate-needs-a.a92a18": "계산할 수 없습니다({0}에는 단위가 없는 수를 입력하세요. {1}에는 단위가 있습니다)",
     "t.is-until-you-delete-it-not.fdcfca": "{0}은(는) 삭제할 때까지 단위 “{2}”이(가) 아니라 {1}입니다",
     "t.is-until-you-delete-it-not.b02047": "{0}은(는) 삭제할 때까지 {2}이(가) 아니라 {1}입니다",
     "t.the-speed-of-light.ae581f": "빛의 속도",

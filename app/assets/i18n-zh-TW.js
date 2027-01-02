@@ -3693,6 +3693,8 @@
     "t.the-calculation-took-too.1405b8": "計算花費的時間太長，已停止",
     "t.the-calculation-took-too.f10935": "計算花費的時間太長：只算出部分圖形",
     "t.the-calculation-was-stopped.56d42a": "已停止計算",
+    "t.could-not-calculate-the.722e6b": "無法計算：指數帶有單位（{0}）。指數必須是沒有單位的數",
+    "t.could-not-calculate-needs-a.a92a18": "無法計算：{0} 需要沒有單位的數，但 {1} 帶有單位",
     "t.is-until-you-delete-it-not.fdcfca": "在刪除之前，{0} 是 {1}，不是單位「{2}」",
     "t.is-until-you-delete-it-not.b02047": "在刪除之前，{0} 是 {1}，不是{2}",
     "t.the-speed-of-light.ae581f": "光速",

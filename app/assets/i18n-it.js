@@ -3685,6 +3685,8 @@
     "t.the-calculation-took-too.1405b8": "Il calcolo ha richiesto troppo tempo ed è stato fermato",
     "t.the-calculation-took-too.f10935": "Il calcolo ha richiesto troppo tempo: è stata calcolata solo una parte del grafico",
     "t.the-calculation-was-stopped.56d42a": "Il calcolo è stato fermato",
+    "t.could-not-calculate-the.722e6b": "Impossibile calcolare: l’esponente ha un’unità ({0}). Un esponente è un numero senza unità",
+    "t.could-not-calculate-needs-a.a92a18": "Impossibile calcolare: {0} richiede un numero senza unità, e {1} ha un’unità",
     "t.is-until-you-delete-it-not.fdcfca": "{0} è {1} finché non lo elimini, non l’unità {2}",
     "t.is-until-you-delete-it-not.b02047": "{0} è {1} finché non lo elimini, non {2}",
     "t.the-speed-of-light.ae581f": "la velocità della luce",

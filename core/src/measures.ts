@@ -1,6 +1,7 @@
 // QCalc core: what the usual units measure (2.3.1, D-181): one table, for what a conversion needs to know before the engine is asked. "5 ft in cm" is a conversion, for both are lengths; "5 kg in cm" is
 // not; and "9 to cm" has no unit to convert from. A unit that is not here measures nothing that is known (null), and nothing is decided by it.
 import type { Refused, Tree, Unread } from './tree.ts';
+import { BARE_NAMES } from './functions.ts';
 import { mixed } from './mixed.ts';
 import { FIXED, MONEY } from './units.ts';
 const TABLE: Readonly<Record<string, string>> = {
@@ -34,6 +35,19 @@ export function measureOf(n: Tree): string | null {
   if (n.k === 'time') return 'T'; // (1:30 in min, 1:30 + 0:45 in min: hours, as before "to"; in a product it is a number: 100 km/1:30)
   const p = powers(n);
   return p && Array.from(p).filter(([, e]) => e).map(([d, e]) => d + (e === 1 ? '' : e)).sort().join(' ');
+}
+const inside = (n: Tree): readonly Tree[] => (n.k === 'call' ? n.args : n.k === 'pow' ? [n.base, n.exp] : n.k === 'prod' ? (n.x as readonly { readonly v: Tree }[]).map((q) => q.v) : n.k === 'sum' ? n.x.map((q) => q.v) : n.k === 'rel' ? [n.l, n.r] : n.k === 'neg' || n.k === 'post' || n.k === 'group' || n.k === 'to' || n.k === 'define' ? [n.x] : []);
+const NUMBERS_ONLY: ReadonlySet<string> = new Set(BARE_NAMES.filter((f) => !/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
+/**
+ * A unit where only a number can be: the exponent of 2^kWh2, 2^(3 m), the 5 kg of sin(5 kg), (5 m)!; where it stands in the text, and of what: '' the exponent, else the name of the function. null: none that is known. (2.6.0,
+ * L05: 2^kWh2 was "the number is too large", and = sin(5 kg) an answer.) Not an angle, nor what cancels, e^(3 s/2 s); x^m with a letter, m of a formula.
+ */
+export function unitForNumber(n: Tree): { readonly a: number; readonly b: number; readonly of: string } | null {
+  // (kWh2, s2: a unit and its power in one word)
+  const has = (x: Tree): boolean => !/^(?:A?|null)$/.test(String(measureOf(x))) || (x.k === 'group' ? has(x.x) : x.k === 'name' && x.as === 'word' && /^.+[23]$/.test(x.name) && OF.has(x.name.slice(0, -1))), core = (x: Tree): Tree => (x.k === 'group' ? core(x.x) : x), number = (x: Tree): boolean => { const c = core(x); return c.k === 'num' || (c.k === 'neg' && number(c.x)) || c.k === 'matrix'; };
+  const here = n.k === 'pow' && has(n.exp) && (number(n.base) || core(n.exp).k !== 'name') ? { a: n.exp.a, b: n.exp.b, of: '' }
+    : n.k === 'post' && /^!+$/.test(n.op) && has(n.x) ? { a: n.x.a, b: n.x.b, of: n.op } : n.k === 'call' && NUMBERS_ONLY.has(n.name) ? ((x) => x && { a: x.a, b: x.b, of: n.name })(n.args.find(has)) || null : null;
+  return here || inside(n).reduce<{ readonly a: number; readonly b: number; readonly of: string } | null>((f, x) => f || unitForNumber(x), null);
 }
 /** No number stands in it but as a power: ft^2, km/h; a target, as after "to". */
 export const isUnits = (n: Tree): boolean => n.k === 'name' || (n.k === 'group' && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));

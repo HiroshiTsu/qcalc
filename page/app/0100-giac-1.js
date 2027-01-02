@@ -377,7 +377,7 @@
   function undoneMessage(result, messages, expr, asked) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = QalcCore.answer.lastForm(all), how = asked || QalcCore.answer.askedAs(engineOpts.shown()), u = QalcCore.answer.undone(all, how);
     const M = messages || []; if (u.why === 'slope') return tr('t.the-error-of-the-answer.487eb7', 'The error of the answer cannot be worked out at this value. Without the ±, the value alone can be calculated', 'この値では、答えの誤差を求められません。± を付けずに打つと、値だけを計算できます'); // ((2.3.1, ER-16) √(0 ± 0.1): √0 is 0, but the slope that its error is multiplied by is none; it was "it divides by zero")
-    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    if (expr) { const no = Bridge.unitWhy(expr, last); if (no) return no; } // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
     // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
     if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)

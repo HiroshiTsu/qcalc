@@ -300,7 +300,13 @@ export const neverChanges = (s: string): boolean => /^[0-9.+−*/×÷^()\s-]+$/.
 // (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader; qm is a quectometre, and a square metre to a German: 1/c × 1 C D × 3 was C²·m², U-22)
 const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 // (the long name given too, byte := 5 or m := 3 and meter := 2: the engine has it with an s as well, 10584000 bytes; until 2.5.0 #n of 10584000 byte was 10584000 × 5, ChatGPT 12-30)
-const apart = (l: string): string => { const many = l === 'foot' ? 'feet' : l === 'inch' ? 'inches' : l + 's'; return l.length > 2 && given(l) && !given(many) && isEngineUnit(many) ? many : l; };
+// (and that one too, m, meter and meters all the user's: the other spelling, metre, or else a thousandth of the kilometer; 2.6.0, L06: #n of 5 m was 5 × meter)
+const apart = (l: string): string => {
+  if (l.length < 3 || !given(l)) return l;
+  const british = l.replace(/(met|lit)er$/, '$1re'), free = (n: string): boolean => !given(n) && isEngineUnit(n), names = [l === 'foot' ? 'feet' : l === 'inch' ? 'inches' : l + 's', british, british + 's', ...(l === 'hour' ? ['hr', 'hrs'] : [])], one = names.find(free);
+  const by = one ? undefined : ([['kilo', '/1000'], ['mega', '/1000000'], ['milli', '*1000'], ['giga', '/1000000000']] as const).find(([p]) => free(p + l));
+  return one || (by ? '(' + by[0] + l + by[1] + ')' : l);
+};
 export function unitsKept(s: string): string {
   if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {

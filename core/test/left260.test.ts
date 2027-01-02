@@ -1,0 +1,48 @@
+// 2.6.0, fix/left-calc-260 (handoff/next-260/LEFT.md, L01 to L08): what was known and not mended yet
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { meantBefore, neverChanges, unitsKept } from '../src/vars.ts';
+import { ofRow, plainAnswer } from '../src/value.ts';
+import { inShare } from '../src/answer.ts';
+import { unitForNumber } from '../src/measures.ts';
+import { forEngine } from '../src/write.ts';
+import { parse, type Tree } from '../src/tree.ts';
+import { useDefined } from '../src/symbols.ts';
+
+const withNames = (names: readonly string[], f: () => void): void => { useDefined(() => names); try { f(); } finally { useDefined(null); } };
+const engine = (t: string): string => String(forEngine(parse(t) as Tree, { read: [], variable: [], large: false, infinite: false }));
+
+test('LC-1 (L01) a big answer with a unit is a value: its expression, when nothing in it can change, else its decimal and its unit', () => {
+  for (const t of ['1E100000 m', '1E100000', '3^200000 m', '2^(100000)', '5 km/h', '-2.5*10^9 kWh']) assert.ok(neverChanges(t), t);
+  for (const t of ['5 USD', '€5', 'sin(3)', 'pi^2', 'x m', '5 yen', 'ans + 1']) assert.ok(!neverChanges(t), t);
+  withNames(['m', 'a'], () => { for (const t of ['3^200000 m', 'a^200000']) assert.ok(!neverChanges(t), t); });
+  const k = ofRow({ result: '1.78214867681232E95424 m', big: true, approx: true, base: 10, prec: 15 } as never)!;
+  assert.equal(k.text, '(1.78214867681232E95424 m)'); assert.deepEqual([...k.near], ['1.78214867681232E95424']); assert.ok(!k.exact);
+  for (const result of ['"a text"', '[1  2]', '1 h + 30 min', '5 kg + 3 m']) assert.equal(ofRow({ result, big: true, approx: true, base: 10 } as never), null, result);
+  for (const [e, a, want] of [['1E100000 m', '1E100000 m', false], ['1E100000*m', '1E100000 m', false], ['3^200000 m', '1E100000 m', true], ['1E100000 km', '1E100000 m', true], ['1E100000', '1E100000', false]] as const) assert.equal(plainAnswer(e, a, true).approx, want, e);
+});
+test('LC-2 (L02) what a name meant before it was the user\'s: a unit or a constant that people know, not x, n, a', () => {
+  for (const n of ['c', 'G']) assert.equal(meantBefore(n), 'constant', n);
+  for (const n of ['m', 'h', 's', 'g', 'K', 'km', 'kg', 'USD', 'Ω']) assert.equal(meantBefore(n), 'unit', n);
+  for (const n of ['x', 'y', 'z', 'n', 'a', 'b', 'd', 'i', 'rate', 'price', 'R1']) assert.equal(meantBefore(n), '', n);
+});
+test('LC-4 (L04) the solutions in per cent, each digit of them', () => {
+  for (const [a, want] of [['x = 2 or x = −2', 'x = 200% or x = −200%'], ['(x > 1/8) = (x > 0.125)', 'x > 12.5%'], ['x = √(2) ≈ 1.4142135623731 or x = −√(2) ≈ −1.4142135623731', 'x ≈ 141.42135623731% or x ≈ −141.42135623731%'],
+    ['x = 0', 'x = 0%'], ['x = 0.005', 'x = 0.5%'], ['x ≥ 0.1 and x ≤ 3', 'x ≥ 10% and x ≤ 300%'], ['x = 1/8 = 0.125', 'x = 12.5%'], ['x ≈ 12345678901234567890.123', 'x ≈ 1234567890123456789012.3%']] as const) assert.equal(inShare(a, '%'), want, a);
+  assert.equal(inShare('x = 0.0125', '‰'), 'x = 12.5‰');
+  for (const a of ['x > 300 cm', 'x = π', 'true', 'x = y', 'x = 1E20', '5']) assert.equal(inShare(a, '%'), '', a);
+});
+test('LC-5 (L05) a unit where only a number can be, and where it stands', () => {
+  const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '|' + t.slice(u.a, u.b) : ''; };
+  for (const [t, want] of [['2^kWh2', '|kWh2'], ['2^kWh', '|kWh'], ['2^(3 m)', '|(3 m)'], ['1 + 3 × 2^(5 kg)', '|(5 kg)'], ['(3 m)^(2 s)', '|(2 s)'], ['sin(5 kg)', 'sin|5 kg'], ['(5 m)!', '!|(5 m)'], ['ln(5 m) + 1', 'ln|5 m'], ['x^(3 m)', '|(3 m)']]) assert.equal(at(t!), want, t);
+  for (const t of ['2^3 m', '5 m^2', 'x^m', 'e^(3 s/2 s)', 'sin(30°)', 'sin(30 deg)', '2^(50%)', '10^(3 dB)', 'atan(3 m/4 m)', 'e^(i 30°)', 'sqrt(4 m^2)', 'max(3 m, 2 m)', '5!', 'x^n']) assert.equal(at(t), '', t);
+});
+test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {
+  for (const [names, want] of [[['m'], '5 meter'], [['m', 'meter'], '5 meters'], [['m', 'meter', 'meters'], '5 metre'], [['m', 'meter', 'meters', 'metre', 'metres'], '5 (kilometer/1000)'],
+    [['m', 'meter', 'meters', 'metre', 'metres', 'kilometer'], '5 (megameter/1000000)']] as const) withNames(names, () => assert.equal(unitsKept('5 m'), want, names.join()));
+  withNames(['s', 'second', 'seconds'], () => assert.equal(unitsKept('9 m/s'), '9 m/(kilosecond/1000)'));
+  withNames(['h', 'hour', 'hours'], () => assert.equal(unitsKept('2 h'), '2 hr'));
+});
+test('LC-9 an angle in an exponent is a number: e^(i 30°)', () => {
+  for (const [t, want] of [['e^(i 30°)', 'e^(i*((30*deg)/rad))'], ['e^(30°)', 'e^((30*deg)/rad)'], ['e^(-3 i 30° + 2)', 'e^((-(3*i*((30*deg)/rad)))+2)'], ['x^2', 'x^2'], ['sin(30°)^2', 'sin(30*deg)^2'], ['2^(50%)', '2^(50/(10^2))']]) assert.equal(engine(t!), want, t);
+});

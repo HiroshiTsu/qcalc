@@ -3689,6 +3689,8 @@
     "t.the-calculation-took-too.1405b8": "Le calcul a pris trop de temps et a été arrêté",
     "t.the-calculation-took-too.f10935": "Le calcul a pris trop de temps : seule une partie du graphique a été calculée",
     "t.the-calculation-was-stopped.56d42a": "Le calcul a été arrêté",
+    "t.could-not-calculate-the.722e6b": "Calcul impossible : l’exposant a une unité ({0}). Un exposant est un nombre sans unité",
+    "t.could-not-calculate-needs-a.a92a18": "Calcul impossible : {0} demande un nombre sans unité, et {1} a une unité",
     "t.is-until-you-delete-it-not.fdcfca": "{0} vaut {1} jusqu’à ce que vous le supprimiez, ce n’est plus l’unité {2}",
     "t.is-until-you-delete-it-not.b02047": "{0} vaut {1} jusqu’à ce que vous le supprimiez, ce n’est plus {2}",
     "t.the-speed-of-light.ae581f": "la vitesse de la lumière",

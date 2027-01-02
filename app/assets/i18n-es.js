@@ -3701,6 +3701,8 @@
     "t.the-calculation-took-too.1405b8": "El cálculo tardó demasiado y se detuvo",
     "t.the-calculation-took-too.f10935": "El cálculo tardó demasiado: solo se calculó una parte de la gráfica",
     "t.the-calculation-was-stopped.56d42a": "Se detuvo el cálculo",
+    "t.could-not-calculate-the.722e6b": "No se pudo calcular: el exponente tiene una unidad ({0}). Un exponente es un número sin unidad",
+    "t.could-not-calculate-needs-a.a92a18": "No se pudo calcular: {0} necesita un número sin unidad, y {1} tiene una unidad",
     "t.is-until-you-delete-it-not.fdcfca": "{0} es {1} hasta que lo borres, no la unidad {2}",
     "t.is-until-you-delete-it-not.b02047": "{0} es {1} hasta que lo borres, no {2}",
     "t.the-speed-of-light.ae581f": "la velocidad de la luz",

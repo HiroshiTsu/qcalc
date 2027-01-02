@@ -3689,6 +3689,8 @@
     "t.the-calculation-took-too.1405b8": "Die Rechnung dauerte zu lange und wurde abgebrochen",
     "t.the-calculation-took-too.f10935": "Die Rechnung dauerte zu lange: Nur ein Teil des Graphen wurde berechnet",
     "t.the-calculation-was-stopped.56d42a": "Die Rechnung wurde abgebrochen",
+    "t.could-not-calculate-the.722e6b": "Nicht berechenbar: Der Exponent hat eine Einheit ({0}). Ein Exponent ist eine reine Zahl",
+    "t.could-not-calculate-needs-a.a92a18": "Nicht berechenbar: {0} braucht eine reine Zahl, {1} hat eine Einheit",
     "t.is-until-you-delete-it-not.fdcfca": "{0} ist {1}, bis du es löschst, nicht die Einheit {2}",
     "t.is-until-you-delete-it-not.b02047": "{0} ist {1}, bis du es löschst, nicht {2}",
     "t.the-speed-of-light.ae581f": "die Lichtgeschwindigkeit",

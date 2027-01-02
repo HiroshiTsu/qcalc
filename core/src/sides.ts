@@ -69,7 +69,7 @@ export function bySides(t: string, read: Read): string {
   // (a conversion before the sign is one of the answer, 5 ft = x to cm; of two amounts that are compared there is nothing to convert)
   if (new RegExp(SIGN).test(sign[0]!) && (sign.length === 1 || /where/.test(sign[1]!))) {
     const [l, r] = [out[0]!, out[1]!], a = converted(l, r), b = converted(r, l);
-    if (a || b) { const [p, q, to] = [a ? a[0] : l, b ? b[0] : r, (b || a!)[1]]; out[0] = p; out[1] = q + (to !== '%' && (amountOf(tree(p)) || amountOf(tree(q))) ? ' to ' + to : '');
+    if (a || b) { const [p, q, to] = [a ? a[0] : l, b ? b[0] : r, (b || a!)[1]]; out[0] = p; out[1] = q + (amountOf(tree(p)) || amountOf(tree(q)) ? ' to ' + to : '');
       // (x to cm = 5 ft is solved for x: x = 5 ft to cm is what gives x its value, 2.5.0)
       if (a && /^[xyz]$/.test(p) && sign[0]!.trim() === '=' && out[1] !== q) { out[0] = q; out[1] = p + ' to ' + to; } }
   }
