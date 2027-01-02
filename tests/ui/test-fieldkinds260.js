@@ -44,7 +44,7 @@ const BASE = ARGS.base(8765), C = counter('FD'), part = /^(\d+)\/(\d+)$/.exec(AR
   }
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => r.map((x) => String(x).replace(/\n/g, '⏎')).join('\t')).join('\n') + '\n');
   C.check('FD01', 'every box has its kind', !none.length && seen.size > 0, { boxes: seen.size, none });
-  C.check('FD02', 'every example typed with the first keys', !not.length && !long.length && !failed.length, { typed: rows.length, not, long, failed });
+  C.check('FD02', 'every example typed with the first keys', rows.length > 0 && !not.length && !long.length && !failed.length, { typed: rows.length, not, long, failed });
   C.check('FD--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();
 })();
