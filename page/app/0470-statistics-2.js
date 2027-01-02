@@ -1173,7 +1173,7 @@
       const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
         placeholder: money ? tr('t.search-country-name-or-code.2ad3fe', 'Search: country, name or code', '検索（国・通貨の名前・記号）') : tr('t.search-all-units-name-or.5b1cb5', 'Search all units: name or sign', '全部の単位から検索（名前・記号）') });
       const cats = el('div', { class: 'cats', role: 'group', 'aria-label': tr('t.go-to-a-part-of-the-list.d7f11e', 'Go to a part of the list', '一覧の場所へ移動') }), list = el('div', { class: 'cur-list' });
-      p.body.append(el('div', { class: 'cur-head' }, search, cats), list);
+      p.body.append(el('div', { class: 'cur-head' }, search, QC.ui.band(cats, [tr('t.all-categories.060be0', 'All categories', '全分類'), tr('t.close.bbfa77', 'Close', '閉じる')])), list);
       const row = ([it, by]) => { const on = it.name === p.o.now; return el('button', { class: 'cur-row' + (on ? ' on' : ''), 'data-code': it.name, 'aria-current': on ? 'true' : null, onclick: () => { vibrate(); p.choose(it); } },
         ...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: unitShort(it) }), el('span', { class: 'cur-name' }, unitName(it), by ? el('small', { text: by }) : null)); };
       p.render = () => {
@@ -1272,7 +1272,7 @@
       const rowA = el('div', { class: 'conv-row' }, vA, uA, faces[0].btn), rowB = el('div', { class: 'conv-row' }, vB, uB, faces[1].btn);
       if (pane) {
         kinds.append(other);
-        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, faces[0].btn, vA), el('div', { class: 'cp-row' }, uB, faces[1].btn, vB), swap), msg, rates);
+        p.body.append(QC.ui.band(kinds, [tr('t.all-categories.060be0', 'All categories', '全分類'), tr('t.close.bbfa77', 'Close', '閉じる')]), el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, faces[0].btn, vA), el('div', { class: 'cp-row' }, uB, faces[1].btn, vB), swap), msg, rates);
       } else p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
         rowA, el('div', { class: 'conv-mid' }, swap), rowB, msg, outs, rates, recentRow,
         el('div', { class: 'form-hint', text: tr('t.type-in-either-box-the-other.7ad83a', 'Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));

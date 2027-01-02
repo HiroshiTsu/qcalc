@@ -391,18 +391,22 @@
     return n.ev;
   }
   function treeDraw(root) {
-    const rowH = 30, leaves = [];
-    let maxD = 0;
-    const lay = (n, d) => { n.d = d; maxD = Math.max(maxD, d); if (!n.kids.length) { n.y = leaves.length * rowH + 20; leaves.push(n); } else { n.kids.forEach((k) => lay(k, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } };
+    const leaves = [], fs = (x) => H.txtW(x, 11), said = (k) => (k.p ? ' ' + rs(k.p) : '') + (isZ(k.v) ? '' : ' (' + rs(k.v) + ')');
+    let maxD = 0, most = 1;
+    // ((REVIEW-2) the names in full, in as many lines as they need; until then one of more than 14 letters ended with …)
+    const walk = (n) => n.kids.forEach((k) => { k.lab = H.wrapT(k.name + said(k), 120, fs); most = Math.max(most, k.lab.length); walk(k); });
+    walk(root);
+    const rowH = 30 + 13 * (most - 1);
+    const lay = (n, d) => { n.d = d; maxD = Math.max(maxD, d); if (!n.kids.length) { n.y = leaves.length * rowH + 20 + 13 * (most - 1); leaves.push(n); } else { n.kids.forEach((k) => lay(k, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } };
     lay(root, 0);
-    const colW = 120, W = (maxD + 1) * colW + 40, Hh = leaves.length * rowH + 30;
+    const colW = Math.max(120, ...(function all(n) { return n.kids.reduce((a, k) => a.concat(k.lab.map(fs), all(k)), []); })(root).map((w) => Math.ceil(w) + 46)), W = (maxD + 1) * colW + 40, Hh = leaves.length * rowH + 30;
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-dtree', role: 'img', 'aria-label': T('t.decision-tree.14e5c3', 'Decision tree', 'デシジョンツリー') });
     const X = (d) => 16 + d * colW;
     const draw = (n, onBest) => {
       for (const k of n.kids) {
         const hot = onBest && (n.kind !== 'd' || n.best === k);
         s.append(svg('path', { d: `M${X(n.d) + 8} ${n.y} L${X(n.d) + 30} ${k.y} L${X(k.d) - 8} ${k.y}`, class: 'it-dt-e' + (hot ? ' hot' : '') }));
-        s.append(svg('text', { x: X(n.d) + 32, y: k.y - 5, class: 'it-dt-l' }, H.clipT(k.name, 14) + (k.p ? ' ' + rs(k.p) : '') + (isZ(k.v) ? '' : ' (' + rs(k.v) + ')')));
+        k.lab.forEach((t, i) => s.append(svg('text', { x: X(n.d) + 32, y: k.y - 5 - 13 * (k.lab.length - 1 - i), class: 'it-dt-l' }, t)));
         draw(k, hot);
       }
       const x = X(n.d), y = n.y;

@@ -157,15 +157,15 @@
     return out.filter((b) => b.r);
   }
   // the tokens drawn as structure, not as signs: the "/" of a fraction, the "^" of a power, the brackets of their parts, the name
-  // and brackets of √ ∛ |x| eˣ (the caret never stops between two of them)
+  // and brackets of √ ∛ |x| eˣ. Each with the fraction, the power or the root it is of ((2.6.0) a map: one walk for the arrows and for ⌫)
   function hiddenOf(root) {
-    const h = new Set();
-    const add = (...xs) => { for (const x of xs) if (x) h.add(x); };
-    const part = (x) => { if (x.t === 'paren') add(x.o, x.c); };
+    const h = new Map();
     (function walk(n) {
-      if (n.t === 'frac') { add(n.tk); part(n.a); part(n.b); }
-      if (n.t === 'pow' && !n.sup) { add(n.tk); part(n.b); }
-      if (n.t === 'call' && RADICAL[n.name] && n.o) { add(n.nt, n.o, n.c); if (n.args.seps) add(...n.args.seps); }
+      const own = (...xs) => { for (const x of xs) if (x) h.set(x, n); };
+      const part = (x) => { if (x.t === 'paren') own(x.o, x.c); };
+      if (n.t === 'frac') { own(n.tk); part(n.a); part(n.b); }
+      if (n.t === 'pow' && !n.sup) { own(n.tk); part(n.b); }
+      if (n.t === 'call' && RADICAL[n.name] && n.o) { own(n.nt, n.o, n.c); if (n.args.seps) own(...n.args.seps); }
       for (const x of kids(n)) walk(x);
     })(root);
     return h;
@@ -178,15 +178,7 @@
     let rd;
     try { rd = read(text); } catch (e) { return null; }
     if (!rd || p <= 0) return null;
-    const owner = new Map();
-    (function walk(n) {
-      const own = (...xs) => { for (const x of xs) if (x) owner.set(x, n); };
-      const part = (x) => { if (x.t === 'paren') own(x.o, x.c); };
-      if (n.t === 'frac') { own(n.tk); part(n.a); part(n.b); }
-      if (n.t === 'pow' && !n.sup) { own(n.tk); part(n.b); }
-      if (n.t === 'call' && RADICAL[n.name] && n.o) { own(n.nt, n.o, n.c); if (n.args.seps) own(...n.args.seps); }
-      for (const x of kids(n)) walk(x);
-    })(rd.root);
+    const owner = hiddenOf(rd.root);
     const t = rd.tokens.find((x) => x.i !== undefined && x.i <= p - 1 && p - 1 < x.j);
     const n = t && owner.get(t);
     if (!n) return null;
@@ -203,7 +195,8 @@
   // the text read for the natural display: tokens and tree, with the ")" that are still missing added (as toTeX does)
   const read = (text) => (text.trim() ? readText(text) : null);
   // The places where ◀ ▶ stop in the field: [start, end] of the selection to make; a □ is selected as a whole. Not between two
-  // tokens drawn as structure ("(1)|/(2)" and "(1)/|(2)" are the same place in the notation as "(1)/(|2)"), nor inside a name.
+  // tokens of one structure ("(1)|/(2)" and "(1)/|(2)" are the same place in the notation as "(1)/(|2)"), nor inside a name. ((2.6.0, NG-1401) Between
+  // those of two it stops: √(3^(2)|) is under the root after 3². Until then ▶ went from the exponent out of the root too: √ 3 xʸ 2 ▶ + 4 xʸ 2 was 19, not 5)
   // null when the text cannot be read (the arrows then go one character at a time).
   function stops(text) {
     let rd;
@@ -217,7 +210,7 @@
     for (let p = 0; p <= len; p++) {
       const L = p > 0 ? at[p - 1] : null, R = p < len ? at[p] : null;
       if (L && L === R && L.k === 'id' && Array.from(L.v).length > 1) continue;
-      if (L && R && hid.has(L) && hid.has(R)) continue;
+      if (L && R && hid.has(L) && hid.get(L) === hid.get(R)) continue;
       if (R && R.k === 'op' && R.v === '□') put(p, p + 1);
       else if (L && L.k === 'op' && L.v === '□') put(p - 1, p);
       else put(p, p);

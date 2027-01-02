@@ -17,7 +17,7 @@ const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 1600) : '')); }
 const RX = ['0\\d{1,4}-\\d{1,4}-\\d{4}', '\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])', '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$', '(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})',
   '(cat|dog|bird)s? (and|or) (cat|dog|bird)s?', 'https?://[\\w.-]+(:\\d+)?(/[^\\s?#]*)?(\\?[^\\s#]*)?(#\\S*)?', 'The quick brown fox jumps over the lazy dog and runs away from it', '(a|b)*abb', '(?=.*\\d)(?=.*[a-z])(?=.*[A-Z]).{8,}'];
-const TOOLS = ['sets', 'logic', 'simplify', 'automata', 'regex', 'machines', 'pcm', 'graph', 'pert', 'pda', 'turing', 'numrep', 'circuits', 'info', 'syntax', 'algo', 'prob', 'linalg', 'systems', 'mgmt', 'crypto', 'ml', 'practice', 'testdesign', 'embedded', 'graphics', 'ruler'];
+const TOOLS = [...new Set([...require('fs').readFileSync(require('path').join(__dirname, '../../page/app/0480-tools-1.js'), 'utf8').matchAll(/openIT\('([a-z0-9]+)'\)/g)].map((m) => m[1]))];
 // what goes past the box that cuts it: a picture or a part of one, unless a box between scrolls
 const CUT = () => { const out = [], r = (e) => e.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   for (const s of document.querySelectorAll('.tool-panel svg, .panel svg, .it-dia svg')) { if (!s.getClientRects().length) continue; const b = r(s); let lim = vw, moves = false;
@@ -51,10 +51,10 @@ const CUT = () => { const out = [], r = (e) => e.getBoundingClientRect(), vw = d
       const g0 = await gt(); await p.evaluate(() => { const z = Array.from(document.querySelectorAll('.it-gantt')).pop().parentNode.querySelectorAll('.it-zoom .chip'); if (z[1]) z[1].click(); }); await sleep(300); const g1 = await gt();
       check('DC03', 'the Gantt chart of 105 days is inside the screen, and + makes it larger', g0.right <= g0.vw && g0.zoom && g1.vb < g0.vb, { g0, g1 });
       await show(p, '[A-Za-z0-9._%+-]+'); const mean = await p.evaluate(() => { const c = Array.from(document.querySelectorAll('.it-mean')).pop(); return c ? c.textContent : ''; });
-      check('DC05', 'the meaning names all the characters', ['a–z', 'A–Z', '0–9', '%', '+', '_', '.'].every((x) => mean.includes(x)) && !mean.includes('…'), mean);
+      check('DC05', 'the meaning names all the characters', ['英字', '数字', '「%」', '「+」', '「_」', '「.」', '「-」'].every((x) => mean.includes(x)) && !mean.includes('…'), mean);
       const cuts = [], none = [];
       for (const t of TOOLS) { let ok = true; try { await p.evaluate((x) => window.QalcLearn.it(x), t); } catch (e) { ok = false; } await sleep(900); if (!ok) { none.push(t); continue; } const c = await p.evaluate(CUT); if (c.length) cuts.push([t, c]); }
-      check('DC04', `no picture of the ${TOOLS.length - none.length} tools is cut where it cannot be moved`, !cuts.length, { cuts, none });
+      check('DC04', `no picture of the ${TOOLS.length - none.length} tools is cut where it cannot be moved`, !cuts.length && !none.length, { cuts, none });
     }
     await p.context().close();
   }

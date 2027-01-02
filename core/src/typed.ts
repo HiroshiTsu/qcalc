@@ -228,6 +228,13 @@ export function keyBeside(before: string, text: string): string {
   const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');
   return sameText(w + t, w + ' ' + t) ? text : ' ' + text;
 }
+/** (2.6.0, D-276) Is the sign between two values, typed at s, there already, with an empty place after it: gcd(48|, )? It is gone past, to that place: 1 to n characters. 0: no. It was a second one, gcd(48, 36, ), and no answer. */
+export function slotThere(v: string, s: number | null, e: number | null, text: string): number {
+  const c = text.trim();
+  if (s === null || s !== e || (c !== ',' && c !== ';') || v[s] !== c || /(?:[(\[,;]|^)\s*$/.test(v.slice(0, s)) || (v.slice(0, s).split('"').length & 1) === 0) return 0;
+  const m = /^[,;]\s*(?=[)\],;□])/.exec(v.slice(s, s + 40));
+  return m ? m[0].length : 0;
+}
 /** Is a closing bracket typed at s (nothing selected: s = e) one that is there already? (2.3.1, D-195) A key as √ or sin puts its ")" after the caret; one typed there too was a second one, √(12)).
  *  Only when no bracket of the text waits for it: in (√(12) the ")" that is typed closes the first. In quotes it is a letter as any other. */
 export function closesThere(v: string, s: number | null, e: number | null, text: string): boolean {
@@ -273,6 +280,14 @@ export function fractionTop(before: string, comma = false): { readonly from: num
   let n = 0, one = x[0] === '(';
   for (let i = 0; one && i < x.length; i++) if (x[i] === '(') n++; else if (x[i] === ')' && --n === 0) one = i === x.length - 1;
   return { from: a, text: one ? x : '(' + x + ')' };
+}
+/**
+ * The key ₙCᵣ or ₙPᵣ after the number of things, 10 ₙCᵣ 3, in the order it is said and written: what it puts in there (10 nCr), or null: the two places to fill in, as with nothing before it. Only a number typed
+ * alone, which is what n nCr r is read for (symbols.ts). (2.6.0, NG-1402) It was 10comb(3, ), and no answer.
+ */
+export function chosenFrom(before: string, ins: string): string | null {
+  const w = ins.startsWith('comb(') ? 'nCr' : ins.startsWith('perm(') ? 'nPr' : '';
+  return w && /(?:^|[\s+−×÷*/(-])\d+\s*$/u.test(before) ? (/\s$/.test(before) ? '' : ' ') + w + ' ' : null;
 }
 const unitAtEnd = (w: string): boolean => /^°[CF]$/.test(w) || isEngineUnit(w) || (w.length === 1 && LETTERS.unit.includes(w));
 /** The last number of an expression, as [start, end): 345678 of 12 + 345678, without its sign, its unit (5 of 3 + 5 km/h) or %; 1.2E5 is one. null: it does not end with one (x2, #12, 0xF, 3), 5'). (2.5.0) */

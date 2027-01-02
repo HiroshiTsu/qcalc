@@ -627,7 +627,7 @@
     return M[c] || T('t.the-file-could-not-be-read.f40929', 'The file could not be read', 'ファイルを読めませんでした');
   }
   function build(p) {
-    p.body.textContent = '';
+    p.body.textContent = ''; held = null;
     const open = A.tapButton({ class: 'btn cad-open', text: '📂 ' + T('t.open-a-file.e2d20f', 'Open a file…', 'ファイルを開く…') }, () => A.pickCad());
     const ex = el('div', { class: 'cad-ex' }, el('span', { class: 'it-ex-l', text: T('t.try.102acb', 'Try:', '例：') }),
       A.tapButton({ class: 'chip cad-sample', 'data-s': 'plate', text: T('t.a-plate-dxf.768758', 'A plate (DXF)', '板（DXF）') }, () => sample('plate')),
@@ -644,7 +644,17 @@
       el('div', { class: 'form-hint cad-hint', text: T('t.stl-obj-and-ply-models-open.aa7172', 'STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.', 'STL・OBJ・PLY のモデルは 3D の画面で開きます。指で回したり拡大したりでき、「断面」で切って見られます。') }));
     S.ui = { info, msg, area, trial };
   }
-  function showError(x) { if (!S.ui) return; S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
+  function showError(x) { if (!S.ui) return; release(true); S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
+  // ((2.6.0, SCREENS 02) while a file is read (also while it comes from the phone in parts) the one before is put aside with its name, drawing and values: until then "Surface area" of the STEP before could be
+  // touched under the name of the STL just chosen. It comes back when the new file cannot be read
+  let held = null;
+  function hold(text) {
+    const { info, area, msg } = S.ui;
+    if (!held) held = Array.from(info.childNodes);
+    msg.textContent = ''; msg.hidden = true;
+    info.textContent = text; area.hidden = true;
+  }
+  function release(back) { if (!held) return; if (back) S.ui.info.replaceChildren(...held); held = null; S.ui.area.hidden = false; }
   // a file read: bytes and its name. ((2.2.1, CD-1) the newest file asked for is the one shown: a file whose reading ends after another was
   // opened is let go, with its error. Until then a STEP file read for seconds took the place of the drawing opened meanwhile
   const loads = window.QalcCore.async.latest('cadLoad');
@@ -658,22 +668,31 @@
     if (bytes.length > MAXB) { showError({ code: 'too-big' }); return; }
     const C = window.CADP(), kind = C.kindOf(name, bytes);
     if (kind === 'dwg') { showError({ code: 'dwg' }); return; }
-    S.ui.info.textContent = T('t.reading.ae18b7', 'Reading…', '読み込み中…');
+    hold(T('t.reading.ae18b7', 'Reading…', '読み込み中…'));
     let doc;
     try {
       if (kind === 'svg') doc = readSvg(C.decodeText(bytes));
       else if (kind === 'dxf') doc = await job({ op: 'read', name, bytes }, [], 60000);
       else if (kind === 'stl' || kind === 'obj' || kind === 'ply') doc = await job({ op: 'read', name, bytes, target: DISP_TRIS, lo: LO_TRIS }, [], 120000);
       else if (kind === 'step' || kind === 'iges') {
-        S.ui.info.textContent = T('t.reading-the-reader-of-step.976fac', 'Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）');
+        hold(T('t.reading-the-reader-of-step.976fac', 'Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）'));
         doc = await occtRun({ format: kind, bytes: bytes.slice(0), target: DISP_TRIS, lo: LO_TRIS });
       }
       else { const x = new Error('kind'); x.code = 'kind'; throw x; }
-    } catch (x) { if (loads.current(g)) { S.ui.info.textContent = ''; showError(x); } return; }
+    } catch (x) { if (loads.current(g)) showError(x); return; }
     if (!loads.current(g)) return;
+    release(false);
     doc.name = String(name || '').slice(0, 120);
     if (doc.kind === '3d') show3d(doc, here());
     else { S.model = null; show2d(doc); }
+  }
+  // the units of a drawing or a mesh, said under its name. ((fix/screens-words-260, 09) another unit chosen is another reading of the same numbers: 76 mm was 76 ft without a word. Only STEP and
+  // IGES are converted)
+  function numbersText(doc) {
+    const file = doc.fileUnit ? TF('t.units-of-the-file.501b8e', 'Units of the file: {0}', 'ファイルの単位：{0}', doc.fileUnit) : '';
+    if (doc.unit === (doc.fileUnit || 'mm')) return file || T('t.the-file-says-no-units-mm-is.69c63b', 'The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）');
+    const read = TF('t.the-numbers-in-the-file-are.1d2404', 'The numbers in the file are read as {0} (not converted)', 'ファイルの数字を {0} として読みます（換算はしません）', doc.unit);
+    return file ? file + ' · ' + read : read;
   }
   function show2d(doc) {
     doc.layerMap = {};
@@ -691,7 +710,7 @@
       const size = b ? fmtN(b[1] - b[0]) + ' × ' + fmtN(b[3] - b[2]) + ' ' + doc.unit : '—';
       info.append(el('div', { class: 'cad-name', text: doc.name || doc.format }),
         el('div', { class: 'cad-sub', text: [doc.format, TF('t.shapes.70c0b9', '{0} shapes', '図形 {0} 個', A.groupText(String(doc.ents.length))), TF('t.layers.b9cd7b', '{0} layers', 'レイヤー {0}', doc.layers.length), TF('t.size.153b2f', 'size {0}', '大きさ {0}', size)].join(' · ') }),
-        el('div', { class: 'cad-sub', text: doc.fileUnit ? TF('t.units-of-the-file.501b8e', 'Units of the file: {0}', 'ファイルの単位：{0}', doc.fileUnit) : T('t.the-file-says-no-units-mm-is.69c63b', 'The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }),
+        el('div', { class: 'cad-sub', text: numbersText(doc) }),
         ...notesLines(doc.notes).map((t) => el('div', { class: 'cad-sub cad-note', role: 'note', text: t })));
     };
     drawInfo();
@@ -740,7 +759,7 @@
         doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('t.drawn-with-of-its-triangles.c94e98', 'Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
         doc.brep ? el('div', { class: 'cad-sub cad-brep', text: TF('t.faces-edges-holes.a176ff', '{0} faces, {1} edges, {2} holes', '面 {0}、辺 {1}、穴 {2}', doc.brep.faces.length, doc.brep.edges.length, doc.brep.holes.length) }) : '',
         el('div', { class: 'cad-sub', text: doc.brep ? (doc.fileUnit ? TF('t.units-of-the-file-read-with.ea2fca', 'Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below', 'ファイルの単位：{0}。Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました。下でほかの単位にもできます', doc.fileUnit)
-          : T('t.the-file-says-no-unit-of.63e2ce', 'The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの長さの単位が分からないので mm とします（Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました）')) : T('t.the-file-says-no-units-mm-is.69c63b', 'The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
+          : T('t.the-file-says-no-unit-of.63e2ce', 'The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの長さの単位が分からないので mm とします（Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました）')) : numbersText(doc) }));
       if (S.vals && S.doc === doc) S.vals.redraw();
       if (S.model && S.model.vals) S.model.vals.redraw();
     };
@@ -1668,7 +1687,7 @@
     occtLoaded: () => !!occtFiles,
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
-    progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },
+    progress: (t) => { if (S.ui) hold(t); },
     _: { readSvg, shapeMeasure, pathPts, parseTransform, bbox, clipMesh, plateStl, plateStep, state: S }
   };
 })();

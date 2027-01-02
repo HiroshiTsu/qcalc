@@ -585,6 +585,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Buka [[Lists: functions, units, constants]] dari ☰.
 :step: Pilih tab dan ketik sebagian nama di kotak di atas.
 :step: Ketuk item untuk membaca penjelasannya; [[Insert]] memasukkannya ke kolom input.
+:tip: [[All categories]] ▾ di ujung baris menampilkan semua kategori; setelah satu dipilih, kembali menjadi satu baris. Baris kelompok di Alat bekerja dengan cara yang sama.
 :tip: Tab definisi Anda adalah daftar variabel dan fungsi Anda ([Variabel dan fungsi Anda](#variables)). Variabel (r = 5 cm) dan fungsi yang disimpan dengan kolom di bagian bawahnya tetap ada untuk lain kali.
 :tip: 📖 di suatu baris membuka kartu fungsi, satuan, atau variabel itu ([Belajar: matematika di balik setiap perhitungan](#learn)).
 :tip: Nama dalam bahasa Anda ditampilkan lebih dulu jika ada, lalu nama Inggris yang dipakai dalam ekspresi. Anda bisa mencari keduanya.
@@ -596,7 +597,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Ketuk nama untuk memasukkannya ke kolom input (fungsi dengan kursor di antara tanda kurungnya).
 :step: ⋯ di kanan: [[Change the value]] ([[Change the expression]] untuk fungsi), [[Rename]], atau [[Delete]]. Masing-masing bisa dibatalkan dengan [[Undo]] tepat setelahnya.
 :example: `k := 2` → [[Variables]] → ⋯ pada k → [[Change the value]] → 3. Sekarang `k + 1` bernilai 4.
-:tip: Dengan =, seperti `f(x) = x^2 + 1`, fungsi juga didefinisikan, sama seperti dengan `:=`. [[Undo]] yang tampil sesudahnya membatalkannya. Jika f sudah didefinisikan, QCalc bertanya apakah baris itu [[An equation to solve]] atau definisi baru. Fungsi bawaan, seperti pada `sin(x) = 1`, selalu diselesaikan sebagai persamaan.
+:tip: Dengan =, seperti `f(x) = x^2 + 1`, fungsi juga didefinisikan, sama seperti dengan `:=`. [[Undo]] yang tampil sesudahnya membatalkannya. Jika f sudah didefinisikan, QCalc bertanya apakah baris itu [[An equation to solve]] atau definisi baru. Fungsi bawaan, seperti pada `sin(x) = 1`, selalu diselesaikan sebagai persamaan. `f(x) = 5` tanpa x di sebelah kanan mendefinisikan fungsi yang nilainya selalu 5. Jika f(x) sudah memuat x, baris itu diselesaikan sebagai persamaan.
 :tip: Yang ditetapkan dengan `:=` atau `=` ditandai “sementara” dan hilang saat aplikasi ditutup. Yang Anda simpan dengan [[Save variable]] di kolom bawah tetap ada. Mengubah nilai atau nama tetap mempertahankan status sementara atau tersimpan.
 :tip: Nama di catatan perhitungan (`sewa = 2500000 IDR`) hanya berlaku di catatannya dan bukan variabel kalkulator. Nama-nama itu didaftar di bagian bawah, per catatan; ketukan membuka catatan di baris itu.
 :tip: Nama dengan angka kecil seperti `x₁` dan `v₀` bisa dipakai: setelah `v₀ := 20`, `v₀ × 3` → `= 60`. Nama itu juga berlaku di [Catatan perhitungan](#notes).
@@ -650,6 +651,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Buka [[Percentages]] dan pilih apa yang dihitung.
 :step: Ketik A dan B.
 :example: 30 dari 120 → 25%. Dari 80 ke 100 → naik 25%
+:tip: [[Swap A and B]] menukar kedua nilai tanpa mengetik ulang.
 
 ## unit-price | Harga satuan: mana yang lebih murah
 :what: Membandingkan harga per 100 g (100 mL, satu buah) dua produk.
@@ -671,6 +673,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Buka [[Payments, month by month]] untuk tabelnya.
 :shot: loan | [[Loan]] dengan contoh (30.000.000 dengan bunga 1% selama 35 tahun)
 :example: 30.000.000 dengan bunga 1% selama 35 tahun (cicilan tetap) → 84.686 per bulan, total bunga 5.567.998
+:tip: Ketuk [[!Simpan 35 tahun untuk dibandingkan]], lalu pilih jangka waktu lain: kedua pinjaman tampil berdampingan, dengan cicilan, total bunga, dan selisihnya. Jumlah pinjaman, bunga, dan cara pelunasan juga bisa diubah.
 :pro: Menyimpan tabel sebagai file CSV adalah fitur QCalc Pro (menampilkan dan menyalinnya gratis).
 :mistake: Mengetik 0,01 untuk 1% menghasilkan 0,01%. Ketik angka persennya.
 
@@ -699,7 +702,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 ### avg-cost | Harga rata-rata
 :what: Harga rata-rata saham yang dibeli dalam beberapa kali pembelian, dan berapa saham pada harga berapa yang membawa rata-rata ke target.
 :step: Buka [[Average cost]] dan pilih [[The average of the buys]] atau [[How to reach an average]].
-:step: Rata-rata pembelian: satu pembelian per baris, “harga jumlah” (misalnya 1000 100).
+:step: Rata-rata pembelian: untuk setiap pembelian, ketik harga dan jumlah sahamnya; [[100 shares]] mengisi 100. Jika banyak, ketik atau tempel di [[Type or paste several at once ▾]], satu pembelian per baris, “harga jumlah” (misalnya 1000 100).
 :step: Untuk mencapai rata-rata: ketik saham yang dimiliki, rata-ratanya, dan targetnya, lalu harga atau jumlah saham yang akan dibeli.
 :example: 100 pada 1000 dan 200 pada 900 → rata-rata 933,33 (300 saham, 280.000)
 :example: 100 dengan rata-rata 1200 → membeli pada 900, 200 saham membawa rata-rata ke 1000
@@ -762,6 +765,7 @@ Rumus-rumusnya:
 :step: Buka [[Times]] dan ketik jam mulai, jam selesai, dan istirahat.
 :step: Ketik upah per jam untuk mendapat upahnya.
 :example: 9:00 sampai 17:30 dengan istirahat 1:00 → 7:30 jam kerja (7,5 jam)
+:tip: Untuk istirahat ada juga tombol [[!45 mnt]], [[!60 mnt]], dan [[No break]].
 
 ## convert | Konversi satuan dan mata uang
 :what: Ketik angka di salah satu dari dua baris; baris lainnya mengonversi. Panjang, berat, volume, suhu, efisiensi bahan bakar, mata uang, dan lainnya.
@@ -891,6 +895,7 @@ Rumus-rumusnya:
 :step: Baris “total” menjumlahkan jawaban di atasnya.
 :shot: notes | [[Calculation notes]] dengan contoh
 :example: sewa 85000, listrik 6200, air 3100 (JPY) → baris “total” menampilkan “Total = ¥94.300”
+:tip: Ekspresi yang panjang ditampilkan utuh dalam beberapa baris. Jika tidak ada tempat di sampingnya, jawabannya ada di bawah.
 :tip: Nama bisa memakai angka kecil, misalnya `x₁` atau `harga₂`: `x₁ = 5` di baris pertama, `2x₁` di baris kedua → `= 10`
 :pro: Catatan pertama gratis, begitu juga membaca file atau kiriman bagikan ke dalamnya (ke catatan kosong, atau di akhirnya). Catatan tambahan (juga membaca sebagai catatan baru), serta menyimpan sebagai teks atau CSV, adalah fitur QCalc Pro.
 :tip: Baris yang diawali # (tetapi bukan # yang diikuti digit) atau // adalah komentar (tidak dihitung). #3, dengan digit tepat setelah #, adalah hasil baris 3.
@@ -1195,12 +1200,26 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 
 ## regex | Ekspresi reguler
 :what: Menguji ekspresi reguler pada string, membacanya bagian demi bagian, mencari dan mengganti, serta mengubahnya menjadi NFA (Thompson), DFA (subset), DFA terkecil, dan kembali lagi.
-:step: Buka [[Regular expressions: test, read and convert]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
+:step: Buka [[Regular expressions]] dan tulis ekspresi seperti yang ditulis program: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead dan lookbehind (?= ) (?! ) (?<= ) (?<! ), rujukan balik \1 \k<name>, (?> ) dan a++. Tanda ujian | * + ? ( ) ε juga dibaca.
 :step: Pilih “Seluruh string” atau “Cari di dalam string”, lalu ketik string yang akan diuji, satu per baris.
 :step: Setiap baris menampilkan ✓ atau ✗ dengan bagian-bagiannya berwarna; “Cara membacanya” menjelaskan setiap bagian.
 :example: Contoh kerja “Nomor telepon”: `0\d{1,4}-\d{1,4}-\d{4}` cocok dengan 03-1234-5678, 090-1234-5678, dan 0120-12-3456, tidak cocok dengan 03-1234-567 maupun 3-1234-5678 (3 dari 5 baris).
 :tip: Lookaround, rujukan balik, dan (?> ) dicocokkan dengan RegExp peramban (dihentikan setelah 2 detik); semuanya tidak punya automata hingga, dan diagram menyebutkan mengapa tidak digambar. Ekspresi yang sama ditulis untuk JavaScript, Python, Java, dan grep (grep -P bila memerlukan lookaround). Ketuk satu baris untuk menjalankannya di automata.
 :mistake: Fitur yang tidak didukung disebutkan (“… tidak didukung”); tidak pernah dibaca dengan arti lain. Spasi adalah karakter yang harus dicocokkan.
+
+### regex-build | Menyusun ekspresi reguler tanpa mengenal tandanya
+:what: Beri contoh teks yang ingin ditemukan dan jawab beberapa pertanyaan: QCalc membuat ekspresi regulernya, lengkap dengan kalimat yang menjelaskan artinya, diagram, arti tiap bagian, dan kode untuk program.
+:step: Buka [[Regular expressions]] lalu pilih [[Build]] (di [[Type (write)]], ekspresinya ditulis sendiri).
+:step: Di [[Give an example]], ketik apa yang ingin ditemukan persis seperti adanya, lalu ketuk [[Enter this]]. Jika contohnya ditambah, kotaknya melonggar sampai semuanya cocok. Bisa juga dimulai dengan [[Answer one by one]] (memilih bagian satu per satu) atau [[Choose a sample]] (kode pos, tanggal …).
+:step: Jika QCalc bertanya apakah teks lain juga boleh cocok, jawab [[Yes]] atau [[No, it must not]]. Setelah [[No, it must not]], pilih bagaimana ekspresinya diubah.
+:step: Ketuk kotak berwarna untuk mengubahnya lewat pertanyaan: apa isinya, berapa banyak, boleh tidak ada atau tidak. [[Undo]] mengembalikan perubahan terakhir.
+:step: [[Add a condition]] menentukan apa yang harus atau tidak boleh ada tepat sebelum atau sesudahnya, apa yang harus dimuat teks, apa yang berulang, dan lainnya.
+:step: Pilih [[All of it has this form]] untuk memeriksa seluruh teks, atau [[Look for it in a text]] untuk mencari di dalam teks. [[Copy]] menyalin ekspresinya; untuk program, pilih bahasanya lalu ketuk [[Copy the code]].
+:example: Ketik AB-0123: kotaknya menjadi “2 huruf besar”, selalu “-”, dan “4 digit”, dan ekspresinya `[A-Z]{2}-\d{4}`. Untuk pertanyaan “Apakah ini?”, pilih [[Product code]]. Tambahkan contoh ABC-0123: kotak pertama menjadi “2 sampai 3 huruf besar” dan ekspresinya `[A-Z]{2,3}-\d{4}`.
+:tip: [[Work on the parts one by one]] menampung banyak contoh yang harus cocok dan yang tidak boleh cocok, dan semuanya langsung diperiksa. Di sana juga ada contoh yang mudah keliru, seperti teks terpendek atau angka tepat di atas rentang.
+:tip: [[Keep this with a name]] menyimpan hasil susunan; nanti bisa ditambahkan ke bentuk lain atau dibandingkan. Ekspresi yang diketik sendiri berubah menjadi kotak begitu [[Build]] dipilih.
+:mistake: Contoh jadi “Tanggal” hanya memeriksa rentang bulan dan hari, jadi 30 Februari juga cocok. Untuk membuang tanggal yang tidak ada, pilih [[Only dates that exist]] di [[Add a condition]].
+:mistake: Contoh jadi “Alamat email” hanya memeriksa bentuknya, bukan apakah emailnya sampai.
 
 ## machines | Mesin sekuensial (Mealy, Moore)
 :what: Mesin dengan keluaran: Mealy (keluaran di setiap panah, masukan/keluaran) dan Moore (keluaran di setiap keadaan), dengan tabel keadaan, keluaran untuk string masukan, dan kode.
@@ -1372,7 +1391,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Gambar DXF atau SVG dengan garis, lingkaran, busur, polyline, spline, teks, dimensi, dan bloknya.
 :step: Geser gambar dengan satu jari, cubit untuk memperbesar, dan ketuk dua kali (atau [[See all]]) untuk melihat semuanya.
 :step: Tombol [[Layers]] mematikan dan menyalakan setiap lapisan.
-:step: Satuannya berasal dari file ($INSUNITS pada DXF, ukuran pada SVG); jika file tidak punya, dianggap mm dan satuan lain bisa dipilih.
+:step: Satuannya berasal dari file ($INSUNITS pada DXF, ukuran pada SVG); jika file tidak punya, dianggap mm dan satuan lain bisa dipilih. Jika satuan lain dipilih, angka di file dibaca dalam satuan itu. Tidak ada konversi: 76 mm menjadi 76 ft.
 :example: Contoh pelat (DXF) dalam mm, dengan 4 lapisan, blok yang diulang 2 × 2, sudut membulat, dan teks dengan ⌀.
 
 ## cad-3d | Model dalam 3D: memutar dan memotong

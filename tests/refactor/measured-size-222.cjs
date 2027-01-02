@@ -18,6 +18,10 @@ const files = fs.readdirSync(path.join(root, 'page/app')).filter((f) => f.endsWi
 const SETS = /([\w$.[\]]+)\.style\.(height|width|left|top|right|bottom|maxHeight|minHeight|maxWidth|minWidth|fontSize|marginRight)\s*=(?!=)|\b(\w+)\.(width|height)\s*=\s*Math\.round\(/g;
 // { file (its start): { what is set: what works it out again } }
 const AGAIN = {
+  'page/app/0020': {
+    't.style.left': 'placeToast, at the resize (fix/screens-words-260, 15: in the middle of the bar of the screen shown)',
+    't.style.right': 'placeToast, at the resize',
+  },
   'page/app/0080': {
     'r.style.fontSize': 'freezeLong: only while two fingers make the history larger, let go by thawLong',
     'varPopEl.style.left': 'onScreen: placeVarPop',
