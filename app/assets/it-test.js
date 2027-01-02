@@ -164,16 +164,17 @@
           sv.append(g);
         });
         // edge values above, alternating rows so they do not run into each other
-        let lastX = -99, row = 0;
+        let lastX = -99, row = 0, two = false;
         for (const e of edges) {
           const k = clsOf(e), xx = segX[k][0], t = fmt(e);
-          row = xx - lastX < txtW(t, 10) + 4 ? 1 - row : 0; lastX = xx;
+          row = xx - lastX < txtW(t, 10) + 4 ? 1 - row : 0; lastX = xx; two = two || row === 1;
           sv.append(svg('line', { x1: xx, x2: xx, y1: base - 14, y2: base + 14, class: 'it-td-edge' }), svg('text', { x: Math.max(PL + txtW(t, 10) / 2, Math.min(PR - txtW(t, 10) / 2, xx)), y: row ? base - 30 : base - 18, 'text-anchor': 'middle', class: 'it-ch-t' }, t));
         }
         rows.forEach((r, i) => { const g = svg('g', { 'data-lk': 'v' + i, tabindex: '0' }, svg('title', {}, r.cells[1] + ' — ' + r.cells[2])); g.append(svg('circle', { cx: pos(r.x), cy: base + 22 + (i % 2) * 7, r: 3.2, class: 'it-td-dot ' + (all[r.k].valid ? 'ok' : 'ng') })); sv.append(g); });
         sv.append(svg('text', { x: PL, y: 112, class: 'it-ch-t' }, T('t.a-test-value-valid-invalid.a4cbd5', '● a test value · ✓ valid, ✗ invalid', '● テストする値・✓ 有効、✗ 無効')));
         // ((2.6.0, SCREENS 16) in the picture the numbers of the classes, under it their names in full with what each holds: "小さ…" said nothing)
         const names = el('ol', { class: 'it-td-names' }, ...all.map((c, i) => el('li', { class: c.valid ? 'ok' : 'ng', 'data-lk': 'k' + i, tabindex: '0', text: steps[i].slice(2) + (c.valid ? ' ✓' : ' ✗') })));
+        if (!two) { sv.setAttribute('viewBox', `0 22 ${DW} 98`); sv.setAttribute('height', 98); } // (no second row of values: no empty room over the picture)
         const ans = TF('t.test-values-classes.0a91f0', '{0} test values: {1} classes, {2} boundaries', 'テストする値 {0} 個：クラス {1} 個、境界 {2} か所', list.length, all.length, edges.length);
         return { ans, sub: TF('t.valid-invalid-classes.4a0fdb', '({0} valid, {1} invalid classes)', '（有効 {0}、無効 {1} クラス）', all.filter((c) => c.valid).length, all.filter((c) => !c.valid).length), steps,
           note: TF('t.also-invalid.1a50d3', 'Also invalid: {0}', 'ほかにも無効：{0}', extra.map((e) => e[0] + ' (' + e[1] + ')').join(LJ())),

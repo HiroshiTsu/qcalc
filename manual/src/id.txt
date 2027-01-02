@@ -1133,7 +1133,8 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[Tools]] dari ☰ dan pilih alat di bawah TI dan komputasi (atau cari: “subnet”, “Huffman”, “keadaan”).
 :step: Ketuk contoh di bawah “Coba:” untuk melihat cara kerjanya, lalu ketik nilai Anda sendiri.
 :step: Alat yang punya beberapa perhitungan memiliki tombol di atas (mode): pilih salah satu. Alat yang punya tujuh perhitungan atau lebih memakai satu kotak pilihan di atas: ketuk untuk melihat daftarnya.
-:step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi; tabel juga punya [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
+:step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi. Jika jawabannya punya tabel, semua selain [[Copy]] terbuka lewat [[Save or export]], bersama [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
+:tip: Tabel atau gambar yang lebih lebar dari layar menunjukkan “→ 8 kolom lagi” atau “→ masih ada di kanan” di kanan atas. Geser ke samping untuk melihat sisanya.
 :tip: Baris yang disimpan di riwayat menampilkan tanda alatnya, yang Anda ketik, dan jawabannya; ketukan padanya membuka alat itu lagi dengan masukan yang sama.
 :tip: Ketukan pada bagian jawaban menyorot hal yang sama di diagram dan tabel, dan sebaliknya. ▶ menjalankan proses satu langkah setiap setengah detik.
 :tip: [[Logic and set symbols (IT tools)]] di setelan memilih simbol ujian (A・B, A＋B, Ā) atau simbol matematika (∧, ∨, ¬).

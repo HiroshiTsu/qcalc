@@ -1132,7 +1132,8 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Open [[Tools]] from ☰ and choose a tool under IT and computing (or search: "subnet", "Huffman", "state").
 :step: Tap an example under "Try:" to see it work, then type your own values.
 :step: A tool with several calculations has chips at the top (the modes): choose one. A tool with seven calculations or more has one choice at the top instead: tap it for the list.
-:step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again; a table also has [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
+:step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again. When the answer has a table, all but [[Copy]] open with [[Save or export]], together with [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
+:tip: A table or a picture wider than the screen says “→ 8 more columns” or “→ more on the right” at its top right. Move it sideways to see the rest.
 :tip: A line kept in the history shows the tool's mark, what you typed and the answer; a tap on it opens the tool again with the same input.
 :tip: A tap on a part of the answer lights the same thing in the diagram and the tables, and the other way round. ▶ Play goes through a run one step every half second.
 :tip: [[Logic and set symbols (IT tools)]] in the settings chooses the signs of the exams (A・B, A＋B, Ā) or those of mathematics (∧, ∨, ¬).

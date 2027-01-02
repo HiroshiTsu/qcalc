@@ -131,7 +131,7 @@ async function open(browser, o) {
   // RU08
   const D = await open(browser, { lang: 'de', locale: 'de-DE', w: 360, settings: { text_size: 'xlarge' }, free: true });
   await D.tool('logic');
-  const lay = await D.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = p.querySelector('.it-abar'); return { sw: document.documentElement.scrollWidth, bw: p.querySelector('.panel-body').scrollWidth, cw: p.querySelector('.panel-body').clientWidth, bar: b ? Math.round(b.getBoundingClientRect().right) : 0, n: b ? b.children.length : 0, pro: b ? Array.from(b.children).filter((x) => /⭐ Pro/.test(x.textContent)).length : 0 }; });
+  const lay = await D.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = p.querySelector('.it-abar'); b.querySelector('.it-amoreb').click(); const B = Array.from(b.querySelectorAll('.it-abtn')); return { sw: document.documentElement.scrollWidth, bw: p.querySelector('.panel-body').scrollWidth, cw: p.querySelector('.panel-body').clientWidth, bar: Math.round(Math.max(...B.map((x) => x.getBoundingClientRect().right))), n: B.filter((x) => x.getClientRects().length).length, pro: B.filter((x) => /⭐ Pro/.test(x.textContent)).length }; });
   await D.ctx.close();
   check('RU08', 'German, 360 px, large text, without Pro: 6 buttons wrapping inside the screen, the table into the notes and the CSV file marked ⭐ Pro', lay.sw <= 360 && lay.bw <= lay.cw + 1 && lay.bar <= 360 && lay.n === 6 && lay.pro === 2, lay);
   check('RU--', 'no page errors', errors.length === 0, errors.slice(0, 5));

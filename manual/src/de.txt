@@ -1133,7 +1133,8 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Öffne [[Tools]] über ☰ und wähle ein Werkzeug unter [[IT and computing]] (oder suche: „Subnetz“, „Huffman“, „Zustand“).
 :step: Tippe ein Beispiel unter „Beispiel:“ an, um es arbeiten zu sehen, und gib dann eigene Werte ein.
 :step: Ein Werkzeug mit mehreren Rechnungen hat oben Schaltflächen (die Modi): Wähle eine. Ein Werkzeug mit sieben oder mehr Rechnungen hat oben stattdessen ein Auswahlfeld: Tippe darauf für die Liste.
-:step: Unter dem Ergebnis nutzen [[Copy]], [[Keep in the history]] und [[To the notes]] es weiter; eine Tabelle hat dazu [[Copy as a table]], [[Into the notes as a table]] und [[Save as CSV]] (die letzten beiden sind Funktionen von QCalc Pro).
+:step: Unter dem Ergebnis nutzen [[Copy]], [[Keep in the history]] und [[To the notes]] es weiter. Hat das Ergebnis eine Tabelle, öffnet [[Save or export]] alles außer [[Copy]], dazu [[Copy as a table]], [[Into the notes as a table]] und [[Save as CSV]] (die letzten beiden sind Funktionen von QCalc Pro).
+:tip: Eine Tabelle oder ein Bild, breiter als der Bildschirm, zeigt oben rechts „→ noch 8 Spalten“ oder „→ rechts geht es weiter“. Seitlich verschoben ist der Rest zu sehen.
 :tip: Eine im Verlauf behaltene Zeile zeigt das Zeichen des Werkzeugs, die Eingabe und das Ergebnis; ein Tippen öffnet das Werkzeug wieder mit derselben Eingabe.
 :tip: Ein Tippen auf einen Teil des Ergebnisses hebt dasselbe im Bild und in den Tabellen hervor, und umgekehrt. ▶ spielt einen Lauf ab, alle halbe Sekunde einen Schritt.
 :tip: [[Logic and set symbols (IT tools)]] in den Einstellungen wählt die Zeichen der Prüfungen (A・B, A＋B, Ā) oder die der Mathematik (∧, ∨, ¬).

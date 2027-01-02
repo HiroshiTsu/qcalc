@@ -773,7 +773,7 @@
         const blocks = [], steps = [];
         if (sol.infeasible) return { ans: T('t.no-feasible-solution.8447e8', 'No feasible solution', '実行可能解がありません'), note: T('t.no-point-keeps-every.f2b31a', 'No point keeps every constraint', 'すべての制約を満たす点がありません'), blocks: P.n === 2 ? [] : [] };
         if (P.n === 2) blocks.push(lpDraw(P, sol));
-        const rows = sol.vs.map((c) => ({ cells: ['(' + c.x.map(rs).join(LJ()) + ')', rs(c.z), c.tight.map((i) => (i < P.cons.length ? '(' + (i + 1) + ')' : P.names[i - P.cons.length] + ' = 0')).join(' ')], cls: !sol.unbounded && cmp(c.z, sol.best.z) === 0 ? 'it-ok' : '' }));
+        const rows = sol.vs.map((c) => ({ cells: ['(' + c.x.map(rs).join(LJ()) + ')', rs(c.z), c.tight.map((i) => (i < P.cons.length ? '(' + (i + 1) + ')' : P.names[i - P.cons.length] + '\u00a0=\u00a00')).join(' ')], cls: !sol.unbounded && cmp(c.z, sol.best.z) === 0 ? 'it-ok' : '' }));
         blocks.push(table([T('t.corner.fb4cc5', 'Corner', '頂点'), T('t.value.8dce17', 'Value', '値'), T('t.on-the-lines.588759', 'On the lines', '境界')], rows));
         const simple = P.cons.every((k) => k.op === '<=' && k.b.n >= 0n);
         if (simple && P.n >= 2) {

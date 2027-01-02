@@ -1131,7 +1131,8 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 從 ☰ 開啟 [[Tools]]，選擇 [[IT and computing]] 的工具（也可以搜尋「子網路」「霍夫曼」「狀態」等）。
 :step: 先點一個例子看它怎麼運作，再輸入自己的數值。
 :step: 有好幾種計算的工具，用上方的晶片（模式）選擇。計算有 7 種以上的工具，則是點上方的一個選單，從清單中選擇。
-:step: 答案下方的 [[Copy]]、[[Keep in the history]] 和 [[To the notes]] 可以再利用；表格還有 [[Copy as a table]]、[[Into the notes as a table]] 和 [[Save as CSV]]（後兩者是 QCalc Pro 的功能）。
+:step: 答案下方的 [[Copy]]、[[Keep in the history]] 和 [[To the notes]] 可以再利用。答案有表格時，[[Copy]] 以外的都在 [[Save or export]] 裡，[[Copy as a table]]、[[Into the notes as a table]] 和 [[Save as CSV]] 也在那裡（後兩者是 QCalc Pro 的功能）。
+:tip: 比畫面還寬的表格或圖，右上角會顯示「→ 還有 8 欄」或「→ 右邊還有」。往旁邊移動就能看到其餘部分。
 :tip: 留在歷史紀錄的一行會顯示工具的標記、輸入的內容和答案；點一下就會用同樣的輸入開啟工具。
 :tip: 點一下答案的一部分，圖和表格上的同一處就會亮起，反過來也可以。▶ 每 0.5 秒前進一步。
 :tip: 設定中的 [[Logic and set symbols (IT tools)]] 可以選擇考試的符號（A・B、A＋B、Ā）或數學的符號（∧、∨、¬）。

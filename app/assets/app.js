@@ -11671,6 +11671,7 @@
     m.wait = 0;
     const W = box.clientWidth;
     if (!W || !box.isConnected) return;
+    if (m.w !== W) { m.w = W; m.tight = m.asked = false; box.classList.remove('side-tight', 'side-key'); } // (another width, the phone turned: asked again, as when it is opened there)
     // (a table that would all but fit has its cells a little closer: the column of the answers of a simplex table was 41 px too far)
     const tb = box.querySelector('table.tool-tbl'), cols = tb && tb.rows[0] ? tb.rows[0].cells.length : 0, over = box.scrollWidth - W;
     if (!m.tight && over > 2 && over <= cols * 7) { m.tight = true; box.classList.add('side-tight'); if (box.scrollWidth - W > 2) box.classList.remove('side-tight'); }
@@ -11720,7 +11721,7 @@
     for (const x of root.querySelectorAll('.side-line')) { const b = x.nextElementSibling, m = b && sideBoxes.get(b); if (!m || m.line !== x) x.remove(); } // (its box was taken away alone)
     for (const box of root.querySelectorAll(SIDE_SEL + ', ' + SIDE_QUIET)) {
       if (!sideBoxes.has(box)) {
-        sideBoxes.set(box, { line: null, wait: 0, moving: 0, quiet: box.matches(SIDE_QUIET), asked: false, tight: false });
+        sideBoxes.set(box, { line: null, wait: 0, moving: 0, quiet: box.matches(SIDE_QUIET), asked: false, tight: false, w: 0 });
         box.addEventListener('scroll', () => {
           const m = sideBoxes.get(box);
           clearTimeout(m.moving); m.moving = setTimeout(() => { m.moving = 0; sideSoon(box); }, 160); // (the column at the right is fitted when the finger is off)

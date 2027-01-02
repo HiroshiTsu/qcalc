@@ -1133,7 +1133,8 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :step: Abra [[Tools]] pelo ☰ e escolha uma ferramenta em TI e computação (ou busque: “sub-rede”, “Huffman”, “estado”).
 :step: Toque em um exemplo em “Experimente:” para ver como funciona, e depois digite seus próprios valores.
 :step: Uma ferramenta com vários cálculos tem botões no topo (os modos): escolha um. Uma ferramenta com sete cálculos ou mais tem no topo uma única caixa de escolha: toque nela para ver a lista.
-:step: Embaixo da resposta, [[Copy]], [[Keep in the history]] e [[To the notes]] a reutilizam; uma tabela também tem [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (os dois últimos são recursos do QCalc Pro).
+:step: Embaixo da resposta, [[Copy]], [[Keep in the history]] e [[To the notes]] a reutilizam. Quando a resposta tem uma tabela, tudo menos [[Copy]] abre em [[Save or export]], junto com [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (os dois últimos são recursos do QCalc Pro).
+:tip: Uma tabela ou um desenho mais largo que a tela mostra no alto à direita “→ mais 8 colunas” ou “→ continua à direita”. Mova de lado para ver o resto.
 :tip: Uma linha guardada no histórico mostra a marca da ferramenta, o que você digitou e a resposta; um toque nela abre a ferramenta de novo com a mesma entrada.
 :tip: Um toque em uma parte da resposta destaca a mesma coisa no diagrama e nas tabelas, e vice-versa. ▶ avança uma execução um passo a cada meio segundo.
 :tip: [[Logic and set symbols (IT tools)]] nas configurações escolhe os símbolos das provas (A・B, A＋B, Ā) ou os da matemática (∧, ∨, ¬).
