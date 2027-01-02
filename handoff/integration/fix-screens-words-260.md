@@ -29,7 +29,7 @@
 4. 暫定対策：無し（恒久対策だけ）。
 5. 恒久対策：(a) 場所は placeToast の 1 か所で決める。(b) 画面の移り変わりの 1 か所（layers）と、行の直しの終わりで toast.leave()。(c) SC01〜SC03。
 6. 横展開：知らせは全部 toast() を通るので、全部の画面に効く。
-7. 再発防止試験：tests/ui/test-screens260.js の SC01（7 つの画面）、SC02、SC03（対照：「元に戻す」は残って働く）。
+7. 再発防止試験：tests/ui/test-screenwords260.js の SC01（7 つの画面）、SC02、SC03（対照：「元に戻す」は残って働く）。
 8. 効果確認：下の表。実機は流していない。
 9. 残存リスク：320×640 で、とても長い文（116 字＋ボタン）の時は、履歴の上の行が少し隠れる。今の文では起きない。
 ### SC-11（高、主 R、副 D）満杯のタンクの図が半分
@@ -52,6 +52,11 @@
 7. 再発防止試験：SC07。 8. 効果確認：「16」→「16 進数として読む」。 9. 残存リスク：新しい名前に空白を入れると同じ事が起きるが、字が無ければ SC07 が落ちる。
 
 ## 試験
-RESULTS
+画面の試験は x86 のエンジン（12-23 の物）、Giac 無し。
+
+- npm test 920・0（この枝を含む fix/left-words-260 では 925・0）、typecheck、ratchet（数の読み方 398 → 392）、parts、i18n-ids --check、説明書の build：合格。
+- 新しい test-screenwords260（この枝では test-screens260 の名前。実装5 の試験と名前が同じだったので、fix/left-words-260 で変えた）18 合格：10 言語、320×640〜900×1000、文字 200 %、横向き。
+- 合格：linemenu240、aria230、histreview220、histtable220、histtablek220、notepaste210、reuse200、selunits232、toolkeep221、toollines231、csvappend210、dataguide210、namerace231、defineletters221、ui230、turn230（並べて流した 1 回目は時間切れと不合格、1 本だけで合格）、shapesizes221、exprrows220、boxtap230、cad200、cadfix200、cadm200、cad3d200、cadpro200、cadmesh231、chosen230、names230、uifix221、i18nsplit200、fnnames230、listing230、listorder231、unitlist231。
+- news210 は、渡す物が無くて何も確かめていない（rc=1）。staleshape222 は全部だと 25 分で終わらず、触った 13 の画面だけで合格（fix/left-words-260 で）。
 流していない：全体試験、実機、読み上げ（TalkBack）の実機。
 期待値を変えた試験：test-ui230 の U301（日本語だけ：英語を並べない。SCREENS.md 32）。
