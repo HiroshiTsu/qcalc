@@ -68,7 +68,7 @@
     switch (s.k) {
       case 'place': return { start: T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初'), end: T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後'), zend: T('t.the-end-a-last-new-line-may.0e3935', 'the end (a last new line may follow)', '文字列の最後（終わりの改行の前でも）'), lstart: T('t.the-start-of-a-line.d4a67f', 'the start of a line', '行の最初'), lend: T('t.the-end-of-a-line.36b5d5', 'the end of a line', '行の最後'), wb: T('t.the-edge-of-a-word.ec6b2f', 'the edge of a word', '単語の切れ目'), nwb: T('t.not-the-edge-of-a-word.bf9711', 'not the edge of a word', '単語の切れ目でない所') }[p.w];
       case 'look': {
-        const l = s.inner, far = l.length > 1 && l[0].k === 'any' && l[0].q.min === 0 && l[0].q.max === Infinity, all = l.length === 1 && l[0].k === 'date', w = far ? sideBySide(l.slice(1), nums) : sideBySide(l, nums);
+        const l = s.inner, far = l.length > 1 && (l[0].k === 'any' || l[0].k === 'set' && l[0].p.cls.join() === '\\s,\\S') && l[0].q.min === 0 && l[0].q.max === Infinity, all = l.length === 1 && l[0].k === 'date', w = far ? sideBySide(l.slice(1), nums) : sideBySide(l, nums);
         if (all && !p.neg && !p.behind) return TF('t.only.7a4d78', 'only {0}', '{0}だけ', w);
         if (p.behind) return p.neg ? TF('t.only-where-is-not-just.ce6e2c', 'only where {0} is not just before', 'すぐ前に{0}がない所だけ', w) : TF('t.only-where-is-just-before.1ec9af', 'only where {0} is just before', 'すぐ前に{0}がある所だけ', w);
         if (far) return p.neg ? TF('t.nowhere.e47adc', 'nowhere {0}', 'この先のどこにも{0}がない', w) : TF('t.somewhere.0b2ab5', 'somewhere {0}', 'この先のどこかに{0}がある', w);

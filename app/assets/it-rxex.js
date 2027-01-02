@@ -264,6 +264,100 @@
     return (c.d || c.l || c.u || c.s) && R.condSrc(c) === text ? c : null;
   };
 
+  // ------------------------------------------------------------ conditions in words (D-262)
+  // Each gives the parts anew, with the condition; t: a text as typed. far: anything, new lines too, as many as wanted
+  const fx = (t) => R.make('fixed', { text: t });
+  const far = () => R.make('set', { chars: '', cls: ['\\s', '\\S'], neg: false }, { min: 0, max: Infinity });
+  const look = (behind, neg, inner) => R.make('look', { behind, neg, inner });
+  const front = (segs) => { let i = 0; while (i < segs.length && (segs[i].k === 'flags' || segs[i].k === 'place' || segs[i].k === 'look')) i++; return i; };
+  // (branches at the top get a bracket, or the condition would be of one of them alone)
+  const one = (segs) => (segs.length === 1 && segs[0].k === 'or' && !segs[0].open ? [Object.assign({}, segs[0], { open: '(?:' })] : segs.slice());
+  R.cond = {
+    before: (segs, t, neg) => [look(true, !!neg, [fx(t)])].concat(one(segs)),
+    after: (segs, t, neg) => one(segs).concat([look(false, !!neg, [fx(t)])]),
+    has: (segs, t, neg) => { const l = one(segs); l.splice(front(l), 0, look(false, !!neg, [far(), fx(t)])); return l; },
+    starts: (segs, t) => { const l = one(segs); l.splice(front(l), 0, look(false, true, [fx(t)])); return l; },
+    ends: (segs, t) => one(segs).concat([look(true, true, [fx(t)])]),
+    // the same again after the box id: (box)(sep)\1
+    // (last: at the end of all, as the quotation marks around a text)
+    again: (segs, id, sep, last) => {
+      const l = one(segs), i = l.findIndex((s) => s.id === id);
+      if (i < 0) return null;
+      let g = l[i];
+      if (!R.isCap(g.open)) { if (g.k === 'group' && g.open === '(?:' && !g.q.src) { g = Object.assign({}, g, { open: '(' }); } else { const b = R.make('group', { inner: [g] }, {}, '('); g = b; } l[i] = g; }
+      l.splice(last ? l.length : i + 1, 0, ...(sep ? [fx(sep)] : []), R.make('bref', { key: String(g.id), g: 0, name: '' }));
+      return l;
+    },
+    // from a to the next b, with neither inside: [^b]* for one sign, else each place is asked whether b begins there
+    between: (a, b, inside) => {
+      const n = len(b), mid = n === 1 && !/[↵⇥]/.test(b) ? R.make('notof', { chars: b }, { min: 0, max: Infinity }) : R.make('group', { inner: [look(false, true, [fx(b)]), R.make('set', { chars: '', cls: ['\\s', '\\S'], neg: false })] }, { min: 0, max: Infinity });
+      return inside ? [look(true, false, [fx(a)]), mid, look(false, false, [fx(b)])] : [fx(a), mid, fx(b)];
+    },
+    // the box (or all of it) n times (min to max) with sep between
+    repeat: (segs, id, min, max, sep) => {
+      const l = one(segs), i = id === null ? -1 : l.findIndex((s) => s.id === id), un = i < 0 ? l : [l[i]];
+      const copy = (x) => { const y = R.clone({ lead: '', trail: '', segs: x }).segs; R.renew(y); return y; };
+      const g = R.make('group', { inner: (sep ? [fx(sep)] : []).concat(copy(un)) }, { min: min - 1, max: max === Infinity ? Infinity : max - 1 });
+      const r = un.concat(max === 1 ? [] : [g]);
+      return i < 0 ? r : l.slice(0, i).concat(r, l.slice(i + 1));
+    },
+    // only dates that exist: the three number boxes stay (to be taken out), and the whole is asked to be a date; or a date alone
+    date: (segs, order, sep, leap) => {
+      const num = (s) => s.k === 'digit' || s.k === 'range' || s.k === 'group' && s.inner.length === 1 && num(s.inner[0]), l = one(segs), a = front(l), b = l.slice(a);
+      const w = (c) => (c === 'y' ? 4 : 2), wide = (s, n) => (s.k === 'group' ? wide(s.inner[0], n) : s.k === 'digit' ? s.q.min === n && s.q.max === n : String(s.p.hi).length === n && (s.p.zero === 'pad' || String(s.p.lo).length === n));
+      const same = b.length === 5 && [0, 2, 4].every((j) => num(b[j]) && wide(b[j], w(order[j / 2]))) && [1, 3].every((j) => b[j].k === 'fixed' && b[j].p.text === sep);
+      const d = R.make('date', { order, sep, zero: 'pad', leap });
+      return same ? l.slice(0, a).concat([look(false, false, [d])], b) : [d];
+    },
+    ci: (segs) => (segs[0] && segs[0].k === 'flags' && /i/.test(segs[0].p.on) ? segs.slice() : [R.make('flags', { on: 'i', off: '' })].concat(segs)),
+    // each line by itself: the first and the last place are those of a line
+    lines: (segs) => { const l = one(segs).filter((s) => !(s.k === 'place' && /^(?:start|end|lstart|lend)$/.test(s.p.w))); return [R.make('flags', { on: 'm', off: '' }), R.make('place', { w: 'lstart', inM: true })].concat(l, [R.make('place', { w: 'lend', inM: true })]); },
+    word: (segs) => { const e = () => R.make('place', { w: 'wb' }); return [e()].concat(one(segs), [e()]); }
+  };
+  // the three number boxes as a date of which order: null when they are none
+  R.dateLike = function (segs) {
+    const l = segs.slice(front(segs));
+    if (l.length === 1 && l[0].k === 'date') return { order: l[0].p.order, sep: l[0].p.sep };
+    if (l.length !== 5 || l[1].k !== 'fixed' || l[3].k !== 'fixed' || l[1].p.text !== l[3].p.text || ['-', '/', '.', ' '].indexOf(l[1].p.text) < 0) return null;
+    const four = (s) => { const x = s.k === 'group' && s.inner.length === 1 ? s.inner[0] : s; return x.k === 'digit' && x.q.min === 4 && x.q.max === 4; }, two = (s) => { const x = s.k === 'group' && s.inner.length === 1 ? s.inner[0] : s; return x.k === 'digit' && x.q.max === 2 ? 99 : x.k === 'range' && x.p.hi <= 31 ? x.p.hi : 0; };
+    if (four(l[0]) && two(l[2]) && two(l[4])) return { order: 'ymd', sep: l[1].p.text };
+    if (four(l[4]) && two(l[0]) && two(l[2])) return { order: two(l[0]) === 12 || two(l[2]) === 31 && two(l[0]) !== 31 ? 'mdy' : 'dmy', sep: l[1].p.text };
+    return null;
+  };
+
+  // ------------------------------------------------------------ what a change changes
+  // { same: true, exact } or { lost: […], got: […], exact }: strings that matched before and do not now, and the other way round. exact: told by
+  // the automata of both; else of the n strings tried
+  R.diff = function (a, b, more) {
+    if (a === b) return { same: true, exact: true };
+    let ta, tb; try { ta = C.rxParse(a); tb = C.rxParse(b); } catch (e) { return null; }
+    const fa = testOf(a), fb = testOf(b);
+    if (!fa || !fb) return null;
+    const lost = [], got = [], tried = new Set(), put = (x) => { if (x === null || x === undefined || tried.has(x) || x.length > 80) return; tried.add(x); const p = fa(x), q = fb(x); if (p && !q && lost.length < 3) lost.push(x); if (q && !p && got.length < 3) got.push(x); };
+    let exact = false, w = null;
+    if (!ta.js && !tb.js && !ta.own && !tb.own) {
+      try {
+        const D = (t, P) => { const N = C.rxToNFA(t, P, R.search); return N.cond ? C.subsetDFA(N).A : N; }, ws = R.search ? [C.CS.all] : [], P = C.partition(C.rxSets(ta).concat(C.rxSets(tb), ws, [C.CS.w])), r = C.sameLang(D(ta, P), D(tb, P));
+        if (r === null) return { same: true, exact: true };
+        if (!r.unknown && r.w !== undefined) { w = r.w; exact = true; }
+      } catch (e) { /* (too large for the automata: by strings) */ }
+    }
+    for (const x of more || []) put(x);
+    for (const t of [a, b]) { try { const m = R.read(t); for (const x of R.invent(m.segs, 12)) { put(x); put(x.slice(0, -1)); put(x + x.slice(-1)); } for (const x of R.edges(m, t === a ? ta : tb)) put(x.t); } catch (e) { /* (none from this one) */ } }
+    put(w);
+    if (!lost.length && !got.length) return exact ? null : { same: true, exact: false, n: tried.size };
+    return { lost, got, exact };
+  };
+  // whether nothing at all matches: true, false, or null when it cannot be told
+  R.nothing = function (text) {
+    let t; try { t = C.rxParse(text); } catch (e) { return null; }
+    if (!t.js && !t.own) { try { const P = C.partition(C.rxSets(t).concat([C.CS.w])), N = C.rxToNFA(t, P, false), E = C.rxToNFA(C.rxParse('∅'), P, false); return C.sameLang(N.cond ? C.subsetDFA(N).A : N, E) === null; } catch (e) { return null; } }
+    const f = testOf(text);
+    if (!f) return null;
+    const m = R.read(text);
+    return R.invent(m.segs, 1).length || R.edges(m, t).some((x) => f(x.t)) ? false : null;
+  };
+
   // ------------------------------------------------------------ strings of QCalc's own, when there is no example
   // (the same each time: a box asked about does not change its string at each drawing)
   R.invent = function (segs, n) {

@@ -3546,7 +3546,7 @@
         const make = () => {
           if (bld) { putBuild(g, b); return; }
           const ex = g !== undefined ? [g, b] : sv.good !== undefined ? [sv.good, sv.bad] : now() || ['', ''];
-          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, setRepl: (t) => { inR.value = t; run(); }, repl: () => inR.value, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
+          bld = window.QIT._.rxb.mount({ panel: p, find: () => find, setFind: (v) => { find = !!v; window.QIT._.rxb.search = find; kinds(); }, set: (t) => { inA.value = t; rxText = t; p.autoPos = null; run(); }, setRepl: (t) => { inR.value = t; run(); }, repl: () => inR.value, hold: () => run(), rerun: () => run() }, { good: ex[0], bad: ex[1] });
           buildBox.append(bld.node); outs.push(...bld.outs);
           putBuild();
         };
