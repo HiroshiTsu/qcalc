@@ -222,6 +222,8 @@ export const POLICY = Object.freeze({
 export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy = POLICY.any): Amount {
   let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
   if (!s) return { kind: 'empty' };
+  // (2.6.0, D-278: a loss of −12万, −1億2000万: the sign is of the whole sum. Only -1,500 was read)
+  if (policy.bigWords && /^- ?\d[^-]*[億万千]/.test(s)) { const r = readAmount(s.slice(1), nf, policy); return r.kind === 'num' && r.dec !== '0' ? { kind: 'num', dec: '-' + r.dec } : r; }
   // ((QRF-05, QRF-21) more than LIMITS.input (200,000) significant digits typed: not read (200,000 are); the digits written, zeros
   // included, at most twice that (0.000…1 with 200,000 digits written out is read)
   const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);

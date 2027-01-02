@@ -1639,6 +1639,7 @@ return decOf(t.replace(/^(-?)\./,'$10.'))}
 const POLICY=Object.freeze({money:Object.freeze({percent:false,bigWords:true,currency:true,shares:false}),rate:Object.freeze({percent:true,bigWords:false,currency:false,shares:false}),count:Object.freeze({percent:false,bigWords:true,currency:false,shares:false}),shares:Object.freeze({percent:false,bigWords:true,currency:false,shares:true}),fee:Object.freeze({percent:true,bigWords:true,currency:true,shares:false}),data:Object.freeze({percent:false,bigWords:true,currency:true,shares:true}),any:Object.freeze({percent:true,bigWords:true,currency:true,shares:true})});
 function readAmount(text,nf,policy=POLICY.any){let s=String(text==null?'':text).replace(/[，]/g,',').replace(/[．]/g,'.').replace(FULL_DIGITS,halfWidth).replace(/[−–]/g,'-').trim();
 if(!s)return{kind:'empty'};
+if(policy.bigWords&&/^- ?\d[^-]*[億万千]/.test(s)){const r=readAmount(s.slice(1),nf,policy);return r.kind==='num'&&r.dec!=='0'?{kind:'num',dec:'-'+r.dec}:r}
 const all=s.replace(/\D/g,''),[a0,b0]=sigSpan(all);
 if(b0-a0>LIMITS.input||all.length>2*LIMITS.input)return{kind:'bad',why:'size'};
 s=s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g,'$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g,'$1');

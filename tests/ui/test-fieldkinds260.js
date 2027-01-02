@@ -2,7 +2,7 @@
 //   FD01 every box names a kind of qc-kinds.js, or is a search
 //   FD02 what each box holds or has as its example is typed with its first keys alone, by real touches: no other page, no other keyboard, and in no more taps than it has letters
 //   FD03 no key that the box does not take: after a figure, each sign of a box of a tool is read with its policy
-//   FD04 (D-278) what people of the field type (field-typed.json, who 5): with the first keys alone too, in no more taps than letters, and the box reads it. In the first part only, or with --fields
+//   FD04 (D-278) what people of the field type (field-typed.json, who 5): with the first keys alone too, in no more taps than letters, and the box reads it. With --fields alone
 //   FD-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fieldkinds260.js [--part 1/3] [--only tool-price] [--lang ja] [--out FILE] [--fields, or --field WORD]
 const ARGS = require('../lib/testrun.cjs'), fs = require('fs');
@@ -55,7 +55,7 @@ const BASE = ARGS.base(8765), C = counter('FD'), part = /^(\d+)\/(\d+)$/.exec(AR
     for (const r of R) {
       const G = await open(b, BASE, C, { w: 360, h: 780, lang: 'ja', locale: 'ja-JP', numfmt: 'dot', store: r.kept || {} }), Q = G.page;
       try {
-        if (r.open) await G.tool(r.open); else await screens([]).find((s) => s.id === r.screen).run(G);
+        if (r.open) await G.tool(r.open); else await screens(['solids', 'flat']).find((s) => s.id === r.screen).run(G);
         await still(Q);
         if (r.select) { await Q.evaluate(([q, v]) => { const x = document.querySelector('.panel.open ' + q); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); }, r.select); await sleep(700); }
         for (const [q, k] of r.click || []) { await Q.evaluate(([q, k]) => { Array.from(document.querySelectorAll('.panel.open ' + q)).filter((x) => x.offsetParent)[k].click(); }, [q, k]); await sleep(700); }

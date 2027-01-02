@@ -104,7 +104,7 @@
     pos: { num: true, group: true, im: 'decimal', keys: '' },
     pairs: { num: true, group: true, im: 'decimal', low: '␣ ⏎', keys: (f) => (f.ja ? '. 万' : '. ,') },
     // a value to convert: a number, or what is worked out (1/3, 2+3)
-    conv: { num: true, plain: true, im: 'text', low: '. −', keys: '/ ␣ + × e ( )' },
+    conv: { num: true, plain: true, im: 'text', low: '. −', keys: '/ ␣ + × e ()' },
     // a day of the calendar, also in words; a time of the day or a length of time
     day: { num: true, plain: true, im: 'text', low: (f) => (/^(?:de|it|fr|es|pt|id)/.test(f.lang) ? '. -' : '- /'), keys: (f) => (TODAY[f.lang] || 'today') + (f.ja ? ' 令和 平成 昭和 年 月 日' : '') },
     time: { num: true, plain: true, im: 'text', low: ': 00', keys: (f) => (f.ja ? '午前 午後 時 分 半' : 'h m') },
