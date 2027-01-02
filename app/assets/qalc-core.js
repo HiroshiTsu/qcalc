@@ -2326,10 +2326,53 @@ parts(x).forEach((y)=>look(y,not,told,false))};
 look(n,except,!calls,false);
 return out}
 return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,forEngine,letters})})();
+// ---- core/src/digits.ts
+core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.functions.outsideTextCalls,SPELT=core.functions.SPELT;
+var outsideTexts=core.lex.outsideTexts;
+const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
+const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
+const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
+function openAt(s,comma){let n=0,one=true,row=true;
+for(let i=s.length-1;i>=0;i--){const c=s[i];if(c===')'||c===']')n++;else if((c==='('||c==='[')&&n--===0)return c==='('?c:one?c:',';else if(n===0&&row&&c===(comma?';':','))one=false;else if(n===0&&c===';')row=false;}
+return''}
+function numberFrom(s,end,comma){const point=comma?',':'.',open=openAt(s.slice(0,end),comma),row=open==='[';
+const groups=(e)=>{let a=digitsBack(s,e),three=true,few=true;
+for(let g=gapBack(s,a);a<e&&g<a;g=gapBack(s,a)){const b=digitsBack(s,g),narrow=/^[\u2009\u202f]+$/.test(s.slice(g,a));if(b===g||(row&&!narrow)||s[b-1]==='#')break;if(/[\p{L}_]/u.test(s[b-1]||''))return[a,false,false];const n=digitsEnd(s,a)-a;if(!narrow&&n!==3)three=false;if(!narrow&&n>3)few=false;a=b}
+return[a,three,few]};
+const[a,three,few]=groups(end),dot=s[a-1]===point&&s[a-2]!==point;
+if(!dot&&a<end&&!three)return-1;
+if(dot&&!few)return-1;
+const whole=dot||(a===end&&s[end-1]===point)?(dot?a-1:end-1):end;
+let[from,ok]=whole===end?[a,true]:groups(whole);
+if(!ok)return-1;
+if(from===whole)return dot&&a<end?whole:-1;
+const sep=comma?'.':open?'':',';
+for(let len=digitsEnd(s,from)-from;len===3&&sep&&s[from-1]===sep;){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
+return from}
+function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
+const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
+return a<0?'':s.slice(a)}
+function digitSpaces(raw,nf){let t=outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g,' '),'§');
+t=t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu,(w,f)=>(Array.from(f).some((c,k,l)=>(!k||/^(?:[xyzeiπ]|pi)+$/.test(l.slice(0,k).join('')))&&((n)=>isBare(n)||SPELT.has(n))(l.slice(k).join('')))?w+'§':w));
+t=outsideTextCalls(t,'§');
+const{dec,group}=nf,gd=group==='.'? /\./g:/$^/;
+const hasComma=(q)=>{for(let k=0;k<20&&/[({]/.test(q);k++)q=q.replace(/\([^(){}]*\)|\{[^(){}]*\}/g,'');return q.includes(',')};
+const rowsOf=(_,inside)=>(dec===','?'§':'('+inside.split(';').map((q)=>(hasComma(q)?q:'§')).join(';')+')');
+for(let k=0;k<20&&/\[[^[\]]*\]/.test(t);k++)t=t.replace(/\[([^[\]]*)\]/g,rowsOf);
+t=t.replace(/\[[\s\S]*$/,'§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu,'§').replace(/#(?:\d+|\?)/g,'§');
+const D=dec===','?',':'\\.',num='(?:\\d+'+(group==='.'?'(?:\\.\\d{3})*':'')+'(?:'+D+'\\d+)*|'+D+'\\d+)';
+for(const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d'+D+')'+num+'(?: +'+num+')+','gu'))){const g=m[0].split(/ +/),at=m.index||0;if(groupedRun(g,0,dec,gd)===g.length)continue;const fr=g.length===2&&/^\d+ \d+$/.test(m[0])? /^ *\/ *\d+/.exec(t.slice(at+m[0].length)):null;if(fr)return{typed:m[0]+fr[0],joined:g.join('')+fr[0].replace(/ /g,''),write:g[0]+' + '+g[1]+fr[0].replace(/ /g,''),frac:true};const all=g.join('').replace(gd,''),p=all.indexOf(dec);const joined=p<0?all:all.slice(0,p+1)+all.slice(p+1).split(dec).join('');const nums=[];for(let i=0;i<g.length&&nums.length<7;){const k=groupedRun(g,i,dec,gd),w=g.slice(i,i+k).join(' ');nums.push(w.length>24?w.slice(0,20)+'…':w);i+=k}return{typed:m[0].length>40?m[0].slice(0,40)+'…':m[0],joined:joined.slice(0,40),write:nums.slice(0,6).join(' × ')+(nums.length>6?' × …':''),frac:false}}
+return null}
+function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
+let k=i,frac=-1;
+for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?frac===3&&d.length===1&&x.length<=3:first<=3&&d[0].length===3))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
+return k-i}
+return Object.freeze({openAt,numberAtEnd,digitSpaces})})();
 // ---- core/src/typed.ts
 core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
 var forEngine=core.write.forEngine,ordered=core.write.ordered;
 var INFIX_NAMES=core.functions.INFIX_NAMES,isBare=core.functions.isBare,isPowered=core.functions.isPowered;
+var numberAtEnd=core.digits.numberAtEnd,openAt=core.digits.openAt;
 var KEY_FIELDS=core.symbols.KEY_FIELDS,keysOf=core.symbols.keysOf,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var LETTERS=core.vars.LETTERS,LIMITS=core.vars.LIMITS,isEngineUnit=core.vars.isEngineUnit,lettersBefore=core.vars.lettersBefore;
 const OPEN='\uE000';
@@ -2407,29 +2450,6 @@ const x=before.slice(a).trimEnd();
 let n=0,one=x[0]==='(';
 for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
 return{from:a,text:one?x:'('+x+')'}}
-const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
-const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
-const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
-function openAt(s,comma){let n=0,one=true,row=true;
-for(let i=s.length-1;i>=0;i--){const c=s[i];if(c===')'||c===']')n++;else if((c==='('||c==='[')&&n--===0)return c==='('?c:one?c:',';else if(n===0&&row&&c===(comma?';':','))one=false;else if(n===0&&c===';')row=false;}
-return''}
-function numberFrom(s,end,comma){const point=comma?',':'.',open=openAt(s.slice(0,end),comma),row=open==='[';
-const groups=(e)=>{let a=digitsBack(s,e),three=true,few=true;
-for(let g=gapBack(s,a);a<e&&g<a;g=gapBack(s,a)){const b=digitsBack(s,g),narrow=/^[\u2009\u202f]+$/.test(s.slice(g,a));if(b===g||(row&&!narrow)||s[b-1]==='#')break;if(/[\p{L}_]/u.test(s[b-1]||''))return[a,false,false];const n=digitsEnd(s,a)-a;if(!narrow&&n!==3)three=false;if(!narrow&&n>3)few=false;a=b}
-return[a,three,few]};
-const[a,three,few]=groups(end),dot=s[a-1]===point&&s[a-2]!==point;
-if(!dot&&a<end&&!three)return-1;
-if(dot&&!few)return-1;
-const whole=dot||(a===end&&s[end-1]===point)?(dot?a-1:end-1):end;
-let[from,ok]=whole===end?[a,true]:groups(whole);
-if(!ok)return-1;
-if(from===whole)return dot&&a<end?whole:-1;
-const sep=comma?'.':open?'':',';
-for(let len=digitsEnd(s,from)-from;len===3&&sep&&s[from-1]===sep;){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
-return from}
-function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
-const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
-return a<0?'':s.slice(a)}
 const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS.unit.includes(w));
 function lastNumber(text,comma=false){let s=text.trimEnd();
 for(let k=0;k<9;k++){const end=s.length,e=/[²³]/.test(s[end-1]||'')?end-1:end;let a=e;while(a>0&&/\p{L}/u.test(s[a-1]))a--;if(a<e){if(s[a-1]==='°')a--;if(own(s.slice(a))||!unitAtEnd(s.slice(a,e)))break;}else if(e===end&&/[%°]/.test(s[end-1]||''))a=end-1;else
