@@ -182,6 +182,7 @@
         lot: io.button({ class: 'area-chip buy-lot', text: tr('t.100-shares.d46657', '100 shares', '100株') }, () => { x.n.value = '100'; typed(); next(x).p.focus({ preventScroll: true }); }),
         del: io.button({ class: 'area-chip buy-del', text: '✕' }, () => { const k = L.indexOf(x); L.splice(k, 1); x.row.remove(); write(); paint(); L[Math.min(k, L.length - 1)].p.focus(); }), row: /** @type {any} */ (null) };
       const typed = () => { x.line = lineOf(x.p.value.trim(), x.n.value.trim()); x.p.removeAttribute('aria-invalid'); x.n.removeAttribute('aria-invalid'); write(); paint(); };
+      x.p.dataset.bk = 'money'; x.n.dataset.bk = 'shares'; // (qc-kinds.js)
       const next = (y) => L[Math.min(L.indexOf(y) + 1, L.length - 1)];
       for (const b of [x.p, x.n]) {
         b.addEventListener('input', typed);
@@ -218,7 +219,7 @@
         [tr('t.100-at-1200-average-1000-by.182589', '100 at 1200 → average 1000 by buying at 900', '1200 円 100 株 → 900 円で買って平均 1000 円'), { mode: 'target', n0: '100', a0: '1200', goal: '1000', find: 'n', p: '900', lot: '100' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['avg', tr('t.the-average-of-the-buys.fc0a99', 'The average of the buys', '買いの平均')], ['target', tr('t.how-to-reach-an-average.f9e78d', 'How to reach an average', '目標の平均にするには')]], def: 'avg' },
-        { k: 'buys', area: true, pairs: buyPairs, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
+        { k: 'buys', bk: 'pairs', area: true, pairs: buyPairs, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
         { k: 'fees', read: FP.money, label: tr('t.fees-in-all.2fb959', 'Total fees', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
         { k: 'n0', read: FP.shares, label: tr('t.shares-held.d88627', 'Shares held', '持っている株数'), def: '', ph: tr('t.e-g-100.f48d83', 'e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
         { k: 'a0', read: FP.money, label: tr('t.their-average-cost.abd18f', 'Their average cost', '今の平均取得単価'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
@@ -325,7 +326,7 @@
         { k: 'cost', read: FP.money, label: tr('t.costs-interest-fees.870e06', 'Costs (interest, fees…)', '諸経費（金利・手数料など）'), def: '', ph: '0' },
         { k: 'th', read: FP.rate, label: tr('t.margin-call-below.9cf0a3', 'Margin call below (%)', '追証のライン（%）'), def: '20', ph: '20', chips: () => ['20', '25', '30'] },
         { k: 'gains', label: tr('t.unrealized-gains.5dd935', 'Unrealized gains', '評価益'), opts: [['no', tr('t.not-counted.4f7375', 'Not counted', '含めない')], ['yes', tr('t.counted.319a2b', 'Counted', '含める')]], def: 'no', more: true },
-        { k: 'oPl', read: FP.money, label: tr('t.other-positions-profit-or.70f3ca', 'Other positions: profit or loss', 'ほかの建玉の評価損益'), def: '', ph: '0', more: true },
+        { k: 'oPl', more1: '−', read: FP.money, label: tr('t.other-positions-profit-or.70f3ca', 'Other positions: profit or loss', 'ほかの建玉の評価損益'), def: '', ph: '0', more: true },
         { k: 'oAmt', read: FP.money, label: tr('t.other-positions-value-at.7794c8', 'Other positions: value at entry', 'ほかの建玉の建玉金額'), def: '', ph: '0', more: true }
       ],
       hint: tr('t.ratio-cash-stocks-as-margin.69257e', 'Ratio = (cash + stocks as margin ± profit or loss − costs) / (entry price × shares). The margin-call price is where the ratio reaches the line: below the entry for a buy, above it for a short.', '維持率 ＝（保証金 ＋ 代用有価証券 ± 評価損益 − 諸経費）÷（建値 × 株数）。追証の株価は維持率がラインになる株価で、買建は建値より下、売建は上です。'),
@@ -445,15 +446,15 @@
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['value', tr('t.yield-per-pbr.7430c4', 'Yield, PER, PBR', '利回り・PER・PBR')], ['grow', tr('t.compound-and-saving.653849', 'Compound and saving', '複利・積立')], ['cagr', tr('t.growth-a-year.4395be', 'Annual growth', '年平均の伸び率')]], def: 'value' },
         { k: 'price', read: FP.money, label: tr('t.price-a-share.f746c7', 'Price (per share)', '株価'), def: '', ph: tr('t.e-g-2000.ab44ea', 'e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
         { k: 'div', read: FP.money, label: tr('t.dividend-a-year-a-share.aba376', 'Annual dividend (per share)', '年間配当（1 株）'), def: '', ph: tr('t.e-g-60.d64e45', 'e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
-        { k: 'eps', read: FP.money, label: tr('t.eps-earnings-a-share.a8ce2c', 'EPS (earnings per share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
+        { k: 'eps', more1: '−', read: FP.money, label: tr('t.eps-earnings-a-share.a8ce2c', 'EPS (earnings per share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
         { k: 'bps', read: FP.money, label: tr('t.bps-book-value-a-share.a97f1e', 'BPS (book value per share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('t.e-g-1600.768600', 'e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
         { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'Starting amount', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
         { k: 'monthly', read: FP.money, label: tr('t.each-month.b34569 (saving)', 'Each month', '毎月の積立'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
         { k: 'rate', read: FP.rate, label: tr('t.return-a-year.86b867', 'Annual return (%)', '年利回り（%）'), def: '', ph: tr('t.e-g-5.803175', 'e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
-        { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
+        { k: 'years', bk: 'pos', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
         { k: 'comp', label: tr('t.compounded.9d069c', 'Compounded', '複利の回数'), opts: [['year', tr('t.once-a-year.d7efa2', 'Once a year', '年 1 回')], ['month', tr('t.monthly.d31edb', 'Monthly', '毎月')]], def: 'year', when: (v) => v.mode === 'grow' },
-        { k: 'from', read: FP.money, label: tr('t.value-at-the-start.3a1356', 'Value at the start', '最初の値'), def: '', ph: tr('t.e-g-1000000.8e8a44', 'e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
-        { k: 'to', read: FP.money, label: tr('t.value-at-the-end.c8e5c5', 'Value at the end', '最後の値'), def: '', ph: tr('t.e-g-1800000.ecd21a', 'e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
+        { k: 'from', more1: '−', read: FP.money, label: tr('t.value-at-the-start.3a1356', 'Value at the start', '最初の値'), def: '', ph: tr('t.e-g-1000000.8e8a44', 'e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
+        { k: 'to', more1: '−', read: FP.money, label: tr('t.value-at-the-end.c8e5c5', 'Value at the end', '最後の値'), def: '', ph: tr('t.e-g-1800000.ecd21a', 'e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
       ],
       hint: tr('t.yield-dividend-price-per.5cce5e', 'Yield = dividend / price; PER = price / EPS; PBR = price / BPS; ROE = EPS / BPS. Compounded once a year, a month grows by (1 + r)^(1/12); monthly, by 1 + r/12. Annual growth = (end / start)^(1 / years) − 1.', '配当利回り ＝ 配当 ÷ 株価、PER ＝ 株価 ÷ EPS、PBR ＝ 株価 ÷ BPS、ROE ＝ EPS ÷ BPS。年 1 回の複利では 1 か月に (1 + r)^(1/12) 倍、毎月の複利では 1 + r/12 倍とします。年平均の伸び率 ＝（最後 ÷ 最初）^(1 ÷ 年数) − 1。'),
       caution: tr('t.before-tax-and-costs-the.01f974', 'Before tax and costs; the return is taken as the same every year, which real prices are not.', '前提：税と費用は引いていません。利回りは毎年同じとしますが、実際の値動きはそうなりません。'),
@@ -579,13 +580,13 @@
       chips: [[trf('t.10-shares-at-150.ed9a48', '10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
         [trf('t.bought-at-120-rate-140-now.46f3c6', 'Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
-        { k: 'cur', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3),
+        { k: 'cur', bk: 'currency', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3),
           pick: { name: tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ'), open: (now, put) => { loadCatalog('units').then(() => pickUnit({ kind: 'Currency', now: now.trim().toUpperCase(), only: true }, (it) => put(it.name)), () => {}); } } },
         { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in that currency)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10') },
-        { k: 'rate', read: FP.money, label: rateName(def), labelFor: (v) => rateName(v.cur), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
+        { k: 'rate', bk: 'pos', read: FP.money, label: rateName(def), labelFor: (v) => rateName(v.cur), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
         { k: 'bought', read: FP.money, label: tr('t.bought-at-in-it.9ee796', 'Bought at (in that currency)', '買値（外貨）'), def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), more: true },
-        { k: 'boughtRate', read: FP.money, label: tr('t.rate-when-bought.eba81f', 'Rate when bought', '買ったときのレート'), def: '', ph: tr('t.e-g-140.00e9d4', 'e.g. 140', '例：140'), more: true }
+        { k: 'boughtRate', bk: 'pos', read: FP.money, label: tr('t.rate-when-bought.eba81f', 'Rate when bought', '買ったときのレート'), def: '', ph: tr('t.e-g-140.00e9d4', 'e.g. 140', '例：140'), more: true }
       ],
       hint: tr('t.value-price-shares-rate-with.4c7af7', 'Value = price × shares × rate. With the price and the rate when bought: profit = shares × (price × rate − bought × rate then), of which shares × (price − bought) × rate then comes from the price and the rest from the exchange rate.', '評価額 ＝ 株価 × 株数 × レート。買値と買ったときのレートを入れると、損益 ＝ 株数 ×（株価 × レート − 買値 × 当時のレート）。うち株価の分は 株数 ×（株価 − 買値）× 当時のレート、残りが為替の分です。'),
       caution: tr('t.with-the-exchange-rates-of.919000', 'With the exchange rates of the app (not a broker\'s, which adds a spread), without fees or tax.', '前提：アプリの為替レート（証券会社の為替手数料は含みません）で、手数料と税は考えません。'),
@@ -673,7 +674,7 @@
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: modes, def: 'after' },
         { k: 'd1', label: tr('t.date.eb9a4b', 'Date', '日付'), labelFor: (v) => (v.mode === 'age' ? tr('t.birthday.a6b9d6', 'Birthday', '誕生日') : tr('t.date.eb9a4b', 'Date', '日付')), def: today, ph: JA ? '2026-11-19、令和8年11月19日' : '2026-11-19', kind: 'date', chips: () => [tr('t.today.2dd2be', 'today', '今日')] },
-        { k: 'n', read: FP.count, label: tr('t.days.f6bb0f', 'Days', '日数'), def: '100', ph: tr('t.e-g-100-or-30.596d89', 'e.g. 100 or −30', '例：100、−30'), when: (v) => v.mode === 'after' },
+        { k: 'n', more1: '−', read: FP.count, label: tr('t.days.f6bb0f', 'Days', '日数'), def: '100', ph: tr('t.e-g-100-or-30.596d89', 'e.g. 100 or −30', '例：100、−30'), when: (v) => v.mode === 'after' },
         { k: 'd2', label: tr('t.second-date.b48b6e', 'Second date', 'もう 1 つの日付'), labelFor: (v) => (v.mode === 'age' ? tr('t.age-on-this-date-empty-today.fc6ba3', 'Age on this date (empty: today)', 'この日の年齢（空なら今日）') : tr('t.second-date.b48b6e', 'Second date', 'もう 1 つの日付')), def: '', ph: '2027-01-01', kind: 'date', when: (v) => v.mode === 'between' || v.mode === 'age' }
       ],
       hint: tr('t.dates-as-2026-11-19-or-today.c64791', 'Dates as 2026-11-19 (or "today"). Days between counts the days from the first date to the second; an age is in full years on the second date (today if empty).', '日付は 2026-11-19 か「今日」（日本語では 令和8年11月19日 も）。日数の差は 1 つめから 2 つめまでの日数、年齢は 2 つめの日（空なら今日）の満年齢です。'),

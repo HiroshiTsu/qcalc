@@ -489,6 +489,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: La tecla de abajo a la derecha lleva el nombre de lo que hace la pantalla: [[Draw]] en las gráficas.
 :step: ⌨ cambia al teclado del teléfono. Encima queda una fila con ^, =, √ y más, y [[Symbols]] muestra ∫, Σ, ∞, ≦, ≧, ≠ y otros. [[Calculator keys]] vuelve a las teclas de la calculadora.
 :shot: fieldkeys | Las teclas para una fórmula (gráfica 2D)
+:tip: **Teclas adecuadas a cada casilla**: los miles para el dinero, { }, ∪, ∩ y ∈ para los conjuntos, ∧, ∨, ¬ y → para la lógica, y las unidades de la casilla para un número con unidad. Las cifras, ⌫ y Siguiente están siempre en el mismo sitio. abc muestra las letras y ⌨ el teclado del teléfono; lo que elijas se recuerda para cada tipo de casilla. Los nombres ya escritos, como los de estados o tareas, aparecen encima de las teclas.
 :tip: En los campos donde también se escriben palabras, como las notas de cálculo, sale primero el teclado del teléfono, con la fila para fórmulas encima. [[Calculator keys]] cambia a las teclas de la calculadora.
 :tip: La próxima vez aparecen las teclas que usaste al final. ⌄ o atrás oculta solo las teclas.
 
@@ -584,6 +585,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Abre [[Lists: functions, units, constants]] desde ☰.
 :step: Elige una pestaña y escribe parte de un nombre en la casilla de arriba.
 :step: Toca un elemento para leer su descripción; [[Insert]] lo pone en el campo de entrada.
+:tip: [[All categories]] ▾, al final de la fila, muestra todas las categorías; al elegir una, vuelve a ser una sola fila. La fila de grupos de Herramientas funciona igual.
 :tip: La pestaña de tus definiciones es la lista de tus variables y funciones ([Tus variables y funciones](#variables)). Las variables (r = 5 cm) y funciones guardadas con los campos de abajo se conservan para la próxima vez.
 :tip: 📖 en una fila abre la tarjeta de esa función, unidad o variable ([Aprender: las matemáticas de cada cálculo](#learn)).
 :tip: El nombre en tu idioma va primero, si lo hay, y después el nombre en inglés que se usa en las expresiones. Puedes buscar por cualquiera de los dos.
@@ -595,7 +597,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Toca un nombre para ponerlo en el campo de entrada (una función, con el cursor entre sus paréntesis).
 :step: ⋯ a la derecha: [[Change the value]] ([[Change the expression]] en una función), [[Rename]] o [[Delete]]. Todo se puede deshacer justo después con [[Undo]].
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Ahora `k + 1` es 4.
-:tip: Con =, como en `f(x) = x^2 + 1`, también se define una función, igual que con `:=`. [[Undo]], que aparece justo después, lo deshace. Si f ya está definida, QCalc pregunta si la línea es [[An equation to solve]] o una nueva definición. Una función incorporada, como en `sin(x) = 1`, siempre se resuelve como ecuación.
+:tip: Con =, como en `f(x) = x^2 + 1`, también se define una función, igual que con `:=`. [[Undo]], que aparece justo después, lo deshace. Si f ya está definida, QCalc pregunta si la línea es [[An equation to solve]] o una nueva definición. Una función incorporada, como en `sin(x) = 1`, siempre se resuelve como ecuación. `f(x) = 5`, sin x a la derecha, define una función que siempre vale 5. Si f(x) ya contiene una x, la línea se resuelve como ecuación.
 :tip: Lo que define `:=` o `=` lleva la marca «temporal» y desaparece al cerrar la app. Lo que guardas con [[Save variable]] en los campos de abajo se queda. Cambiar el valor o el nombre no cambia eso.
 :tip: Los nombres de las notas de cálculo (`alquiler = 850 EUR`) solo valen en su nota y no son variables de la calculadora. Aparecen abajo, nota por nota; al tocar se abre la nota en esa línea.
 :tip: Valen nombres con cifras pequeñas, como `x₁` y `v₀`: tras `v₀ := 20`, `v₀ × 3` → `= 60`. También funcionan en las [Notas de cálculo](#notes).
@@ -649,6 +651,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 :step: Abre [[Percentages]] y elige qué calcular.
 :step: Escribe A y B.
 :example: 30 de 120 → 25 %. De 80 a 100 → sube un 25 %
+:tip: [[Swap A and B]] cambia los dos valores de sitio sin volver a escribirlos.
 
 ## unit-price | Precio unitario: cuál es más barato
 :what: Compara el precio por 100 g (100 mL, una pieza) de dos productos.
@@ -670,6 +673,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 :step: Abre [[Payments, month by month]] para ver la tabla.
 :shot: loan | [[Loan]] con un ejemplo (30.000.000 al 1 % a 35 años)
 :example: 30.000.000 al 1 % a 35 años (cuotas iguales) → 84.685,71 al mes, intereses totales 5.567.998,07
+:tip: Toca [[!Fijar 35 años para comparar]] y elige otro plazo: los dos préstamos aparecen uno al lado del otro, con la cuota, los intereses totales y las diferencias. También puedes cambiar el importe, el interés o la forma de devolución.
 :pro: Guardar la tabla como archivo CSV es una función de QCalc Pro (verla y copiarla es gratis).
 :mistake: Escribir 0,01 por 1 % da 0,01 %. Escribe el número del porcentaje.
 
@@ -698,7 +702,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 ### avg-cost | Precio promedio de compra
 :what: El precio medio de acciones compradas en varias veces, y cuántas acciones a qué precio llevan el promedio a un objetivo.
 :step: Abre [[Average cost]] y elige [[The average of the buys]] o [[How to reach an average]].
-:step: Promedio de las compras: una compra por línea, «precio acciones» (por ejemplo 1000 100).
+:step: Promedio de las compras: para cada compra, escribe el precio y el número de acciones; [[100 shares]] pone 100. Si son muchas, escríbelas o pégalas en [[Type or paste several at once ▾]], una por línea, «precio acciones» (por ejemplo 1000 100).
 :step: Llegar a un promedio: escribe las acciones en cartera, su promedio y el objetivo; luego el precio o las acciones a comprar.
 :example: 100 a 1000 y 200 a 900 → promedio 933,33 (300 acciones, 280.000,00)
 :example: 100 a un promedio de 1200 → comprando a 900, 200 acciones llevan el promedio a 1000
@@ -761,6 +765,7 @@ Las fórmulas:
 :step: Abre [[Times]] y escribe la hora de inicio, la de fin y el descanso.
 :step: Escribe el sueldo por hora para obtener el sueldo.
 :example: De 9:00 a 17:30 con 1:00 de descanso → 7:30 trabajadas (7,5 horas)
+:tip: Para el descanso también hay botones: [[!45 min]], [[!60 min]] y [[No break]].
 
 ## convert | Convertir unidades y monedas
 :what: Escribe un número en cualquiera de dos filas; la otra se convierte. Longitud, peso, volumen, temperatura, consumo, monedas y más.
@@ -890,6 +895,7 @@ Las fórmulas:
 :step: Una línea con la palabra de total suma los resultados de arriba.
 :shot: notes | [[Calculation notes]] con un ejemplo
 :example: alquiler 85000, luz 6200, agua 3100 (JPY) → la línea del total muestra ¥94.300
+:tip: Una expresión larga se ve entera, en varias líneas. Si no cabe junto a su resultado, este aparece debajo.
 :tip: Un nombre puede llevar cifras pequeñas, como `x₁` o `precio₂`: `x₁ = 5` en la primera línea y `2x₁` en la segunda → `= 10`
 :pro: La primera nota es gratis, y también leer en ella un archivo o algo compartido (en una nota vacía o al final). Más notas (también leer como nota nueva) y guardarlas como texto o CSV son funciones de QCalc Pro.
 :tip: Una línea que empieza por # (pero no # y una cifra) o por // es un comentario (no se calcula). #3, con una cifra justo después de #, es el resultado de la línea 3.
@@ -1194,12 +1200,26 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 
 ## regex | Expresiones regulares
 :what: Prueba una expresión regular en cadenas, la lee parte por parte, busca y reemplaza, y la convierte en un AFN (Thompson), un AFD (subconjuntos), el AFD mínimo y de vuelta.
-:step: Abre [[Regular expressions: test, read and convert]] y escribe la expresión como la escriben los programas: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead y lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferencias \1 \k<name>, (?> ) y a++. Los signos del examen | * + ? ( ) ε también se leen.
+:step: Abre [[Regular expressions]] y escribe la expresión como la escriben los programas: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead y lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferencias \1 \k<name>, (?> ) y a++. Los signos del examen | * + ? ( ) ε también se leen.
 :step: Elige «La cadena entera» o «Buscar en la cadena» y escribe las cadenas que probar, una por línea.
 :step: Cada línea muestra ✓ o ✗ con sus partes en colores; «Cómo se lee» explica cada parte.
 :example: Ejemplo de trabajo «Número de teléfono»: `0\d{1,4}-\d{1,4}-\d{4}` coincide con 03-1234-5678, 090-1234-5678 y 0120-12-3456, no con 03-1234-567 ni 3-1234-5678 (3 de 5 líneas).
 :tip: Los lookarounds, las retrorreferencias y (?> ) se comprueban con el RegExp del navegador (se detiene a los 2 segundos); no tienen autómata finito, y el diagrama dice por qué no se dibuja. La misma expresión se escribe para JavaScript, Python, Java y grep (grep -P si necesitas lookarounds). Un toque en una línea la ejecuta en el autómata.
 :mistake: Lo que no se admite se dice («… no se admite»); nunca se lee con otro significado. Un espacio es un carácter que debe coincidir.
+
+### regex-build | Construir una expresión regular sin conocer sus signos
+:what: Da ejemplos de lo que quieres encontrar y responde unas preguntas: QCalc crea la expresión regular, con una frase que dice qué significa, un diagrama, el significado de cada parte y el código para tu programa.
+:step: Abre [[Regular expressions]] y elige [[Build]] (en [[Type (write)]] escribes tú la expresión).
+:step: En [[Give an example]], escribe tal cual lo que quieres encontrar y toca [[Enter this]]. Con más ejemplos, las cajas se amplían hasta que coinciden todos. También puedes empezar con [[Answer one by one]] (eliges las partes en orden) o con [[Choose a sample]] (código postal, fecha…).
+:step: Cuando QCalc pregunta si otro texto también puede coincidir, responde [[Yes]] o [[No, it must not]]. Con [[No, it must not]] eliges cómo debe cambiar la expresión.
+:step: Toca una caja de color para cambiarla con preguntas: qué va dentro, cuántos, si puede faltar. [[Undo]] vuelve atrás.
+:step: Con [[Add a condition]] indicas qué debe o no debe haber justo antes o después, qué debe contener el texto, qué se repite y más.
+:step: Elige [[All of it has this form]] para comprobar un texto entero o [[Look for it in a text]] para buscar dentro de un texto. [[Copy]] copia la expresión; para un programa, elige el lenguaje y toca [[Copy the code]].
+:example: Escribe AB-0123: las cajas son «2 letras mayúsculas», siempre «-» y «4 dígitos», y la expresión es `[A-Z]{2}-\d{4}`. A la pregunta «¿Es esto?» responde [[Product code]]. Añade el ejemplo ABC-0123: la primera caja pasa a «de 2 a 3 letras mayúsculas» y la expresión a `[A-Z]{2,3}-\d{4}`.
+:tip: En [[Work on the parts one by one]] caben muchos ejemplos que deben coincidir y que no, y todos se comprueban al momento. También muestra ejemplos en los que es fácil equivocarse, como el texto más corto o un número justo por encima del rango.
+:tip: [[Keep this with a name]] guarda lo que has hecho; después puedes añadirlo a otra forma o comparar las dos. Una expresión escrita por ti se convierte en cajas al elegir [[Build]].
+:mistake: El modelo «Fecha» solo comprueba los rangos del mes y del día, así que también coincide el 30 de febrero. Para dejar fuera las fechas que no existen, elige [[Only dates that exist]] en [[Add a condition]].
+:mistake: El modelo «Correo electrónico» solo comprueba la forma, no si el correo llega.
 
 ## machines | Máquinas secuenciales (Mealy, Moore)
 :what: Máquinas con salida: Mealy (la salida en cada flecha, entrada/salida) y Moore (la salida en cada estado), con la tabla de estados, las salidas de una cadena de entrada y código.
@@ -1371,7 +1391,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :what: Un plano DXF o SVG con sus líneas, círculos, arcos, polilíneas, splines, textos, cotas y bloques.
 :step: Mueve el plano con un dedo, pellizca para ampliar y toca dos veces (o [[See all]]) para verlo entero.
 :step: Los chips de [[Layers]] apagan y encienden cada capa.
-:step: Las unidades vienen del archivo ($INSUNITS de un DXF, el tamaño de un SVG); si el archivo no las tiene, se suponen mm y se pueden elegir otras.
+:step: Las unidades vienen del archivo ($INSUNITS de un DXF, el tamaño de un SVG); si el archivo no las tiene, se suponen mm y se pueden elegir otras. Si eliges otra unidad, los números del archivo se leen en esa unidad. No se convierte nada: 76 mm pasan a ser 76 ft.
 :example: La placa de ejemplo (DXF) está en mm, con 4 capas, un bloque repetido 2 × 2, una esquina redondeada y un texto con ⌀.
 
 ## cad-3d | Modelos en 3D: girar y cortar

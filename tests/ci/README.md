@@ -116,3 +116,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 - tests/ci/run-group.sh：1 つのグループを流す（Java 21 を先頭にする。env.txt に Java と字体）。tests/ci/merge.py：1 つの表と終了コード。tests/ci/test-merge.py：merge.py の試験（10 の場合。plan の job で流す）。
 - tests/ci/fontconfig/56-qcalc-ci-inter.conf：ページの system-ui と sans-serif を Inter にする規則（setup.sh が runner の /etc/fonts/conf.d に置く。番号の 56 に意味がある：ファイルの中の説明）。
 - tests/server/run_all.py：--list（job の一覧だけ書く）、--names（決めた job だけ流す）、終了コード（全部合格のときだけ 0）を足した。tests/server/lossy_engine.py：arm64 ではそのまま動く。
+
+## push の前に、ここで check を流す（2.6.0）
+
+`node tests/ci/here.mjs`：GitHub の check の仕事「check」の段（110、エンジンも画面も使わない）を、この機械で 4 つずつ流す。約 6 分。`--only 言葉` で、その言葉のある段だけ。`--list` で一覧。まとめ役に枝を渡す前に、必ず 1 回流す（2027-01-02、push してから 1 時間後に見つかる、試験の側の書き忘れが 2 回続いたため）。

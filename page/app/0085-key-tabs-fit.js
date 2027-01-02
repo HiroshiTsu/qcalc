@@ -1,3 +1,4 @@
+
   // ------- the tabs of the pages of keys when their names do not fit
   // ((2.2.0, fix/tabs-crowded, QCalc実装2) the page of symbols ≦∈α (D-054 S2) made five tabs, six with Bits: at 360 px with Bits,
   // "Functions" and "Calculus" were cut ("Functi…"), at 320 px the five too. When a name of a tab would be cut, the tabs of words show

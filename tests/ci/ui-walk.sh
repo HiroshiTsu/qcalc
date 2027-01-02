@@ -77,6 +77,17 @@ ui last3-231
 # ((2.5.0) the keys hidden and shown on every screen, K-8; the small letters above the keys, K-9)
 ui keyhints250
 ui keys251
+# ((2.6.0, D-274) the keys of each kind of box; every box of the IT tools typed again with them, and each kind at the smallest sizes)
+ui boxkeys260
+ui screens260
+ui fieldkinds260 --part 1/4
+run fieldkinds260-2 node tests/ui/test-fieldkinds260.js "$BASE" --part 2/4
+run fieldkinds260-3 node tests/ui/test-fieldkinds260.js "$BASE" --part 3/4
+run fieldkinds260-4 node tests/ui/test-fieldkinds260.js "$BASE" --part 4/4
+ui itfields260 --part 1/2
+run itfields260-2 node tests/ui/test-itfields260.js "$BASE" --part 2/2
+run itfields260-s1 node tests/ui/test-itfields260.js "$BASE" --sizes --part 1/5
+run itfields260-s5 node tests/ui/test-itfields260.js "$BASE" --sizes --part 5/5
 ui input250
 ui define260
 ui keyshide250 --part 1/4

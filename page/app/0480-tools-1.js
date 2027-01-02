@@ -131,7 +131,7 @@
     ['automata', 'it', '◎', tr('t.finite-automata-dfa-nfa.7343ea', 'Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), tr('t.a-k-q-f-the-state-diagram.ad86dc', 'A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time', 'A = ⟨K, Σ, δ, q₀, F⟩、状態遷移図、文字列を 1 文字ずつ動かす'),
       'automaton automata finite state machine dfa nfa epsilon transition diagram state accept reject tape alphabet delta regular language オートマトン 有限オートマトン 状態遷移図 状態遷移表 決定性 非決定性 受理 状態 遷移 初期状態 受理状態 テープ 正規言語 おーとまとん じょうたいせんいず Automat endlicher Automat Zustandsdiagramm Übergang akzeptieren autómata finito diagrama de estados transición aceptar automate fini diagramme d’états transition accepter 오토마타 유한 오토마톤 상태 전이도 수락 自動機 有限自動機 狀態轉移圖 接受 automa a stati finiti diagramma degli stati transizione autômato finito diagrama de estados transição aceitar automata hingga diagram keadaan transisi diterima',
       () => openIT('automata')],
-    ['regex', 'it', '⇆', tr('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), tr('t.test-strings-with-the-parts.99cd14', 'Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA', '文字列を試す（部品ごとに色）、構文図と意味、すべての一致、置換、NFA・DFA・最小 DFA'),
+    ['regex', 'it', '⇆', tr('t.regular-expressions.3172c4', 'Regular expressions', '正規表現'), tr('t.test-strings-with-the-parts.99cd14', 'Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA', '文字列を試す（部品ごとに色）、構文図と意味、すべての一致、置換、NFA・DFA・最小 DFA'),
       'regular expression regex tester test match matches replace extract grep pattern railroad syntax diagram capture group digit phone postal code date email 正規表現 テスト 試す 一致 置換 抽出 パターン 構文図 線路図 グループ 電話番号 郵便番号 日付 メール regex tester expresión regular probar coincidencia reemplazar expression régulière tester correspondance remplacer regulärer Ausdruck testen Treffer ersetzen 정규식 테스트 일치 치환 正規表示式 測試 比對 取代 regular expression thompson nfa dfa subset construction powerset minimize minimization state elimination equivalent language grep 正規表現 トンプソン 部分集合構成法 最小化 状態消去 同値 言語 せいきひょうげん regulärer Ausdruck Teilmengenkonstruktion Minimierung expresión regular construcción de subconjuntos minimización expression régulière construction des sous-ensembles minimisation 정규 표현식 부분집합 구성 최소화 正規表示式 子集構造 最小化 espressione regolare costruzione dei sottoinsiemi minimizzazione expressão regular construção de subconjuntos minimização ekspresi reguler konstruksi subhimpunan minimisasi',
       () => openIT('regex')],
     ['machines', 'it', '↻', tr('t.sequential-machines-mealy.d971dd', 'Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), tr('t.the-state-table-b-1-the.a9d0cd', 'The state table (B/1), the diagram (1/0), the outputs of an input string step by step', '状態遷移表（B/1）、状態遷移図（1/0）、入力の列から出力の列を 1 手ずつ'),
@@ -518,7 +518,7 @@
       };
       let due = 0;
       p.body.addEventListener('scroll', () => { if (!due) due = requestAnimationFrame(() => { due = 0; mark(); }); }, { passive: true });
-      p.body.append(search, el('div', { class: 'form-hint tool-eg', text: tr('t.for-example-tax-loan-days.575c55', 'For example: tax, loan, days, tank, volume', '例：消費税、ローン、日数、タンク、体積') }), jump, found, lists);
+      p.body.append(search, el('div', { class: 'form-hint tool-eg', text: tr('t.for-example-tax-loan-days.575c55', 'For example: tax, loan, days, tank, volume', '例：消費税、ローン、日数、タンク、体積') }), QC.ui.band(jump, [tr('t.all-categories.060be0', 'All categories', '全分類'), tr('t.close.bbfa77', 'Close', '閉じる')]), found, lists);
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
@@ -954,7 +954,7 @@
           if (k === f) continue;
           if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
           const label = sym + '　' + PVn[nk];
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          const inp = el('input', { 'data-bk': 'cunit', 'data-bk-more': unit && unit !== '°' ? unitShow(unit).replace(/\s/g, '␣') : 'e', type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
           inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
@@ -997,8 +997,8 @@
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
       }, 150, physGen);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
-      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
-      const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });
+      const ownEq = el('input', { 'data-bk': 'ceq', type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
+      const ownName = el('input', { 'data-bk': 'words', type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });
       const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
       const ownFields = el('div', { class: 'tool-fields' });
       const ownSave = tapButton({ class: 'btn', text: tr('t.save-in-the-list.385841', 'Save in the list', '一覧に保存') + (PRO_GATES.physics_own === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveOwn());
@@ -1025,7 +1025,7 @@
         ownFind.append(el('span', { class: 'geo-lbl', text: tr('t.find.df251b', 'Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.find.df251b', 'Find', '求める量') }, ...btns));
         for (const w of names) {
           if (w === o.find) continue;
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
+          const inp = el('input', { 'data-bk': 'cunit', 'data-bk-more': 'm s kg N m/s e', type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
           inp.addEventListener('input', () => { o.vals[w] = inp.value; save(); run(); });
           ownFields.append(el('label', { class: 'geo-size phys-field' }, el('span', { class: 'geo-lbl', text: w }), inp));
         }

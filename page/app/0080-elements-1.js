@@ -345,6 +345,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
+      if (o.act === 'clear' && QC.stop.key()) { vibrate(); return; } // ((2.6.0) what is being worked out is stopped)
       if ((o.act !== 'clear' || keyTurn.asked() || keyTurn.shut()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
@@ -1344,7 +1345,7 @@
     const inField = e.target === exprEl || e.target === document.body || !e.target.closest || !e.target.closest('input, textarea, select, [contenteditable]');
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (window.qalcBack && window.qalcBack()) return;
+      if (QC.stop.key() || (window.qalcBack && window.qalcBack())) return;
       if (exprEl.value) action('clear');
       return;
     }
@@ -1438,6 +1439,9 @@
     return fs;
   }
   function autosize() {
+    // ((2.6.0, the type of SCREENS 02) what is under the field is of the expression before until the new answer is there: its unit line and the values of the programmer's page do nothing meanwhile, and "View in
+    // full" waits for the answer (openWhole): 1 + 15 typed and ⤢ tapped at once was shown there with the 2 of 1 + 1
+    for (const x of document.querySelectorAll('#unitline, .prog-vals')) /** @type {HTMLElement} */ (x).inert = !!liveRes && liveRes.of !== exprEl.value;
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) window.qalcClip.show(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
@@ -1456,9 +1460,7 @@
     exprEl.style.overflowY = h > max + 1 || exprEl.scrollHeight > exprEl.clientHeight + 1 ? 'auto' : 'hidden';
     revealX(exprEl); // (1.16.3, F1)
   }
-  // ((1.16.3, F1) the field and the box of a line being edited are each in a box that scrolls sideways (.wscroll): with "after
-  // N characters" the field is as wide as its text up to N characters (at least the width of the screen), and the caret is
-  // kept in sight sideways; with "never" the field scrolls in itself)
+  // ((1.16.3, F1) the field and the box of a line being edited are each in a box that scrolls sideways (.wscroll): with "after N characters" the field is as wide as its text up to N characters (at least the width of the screen), and the caret is kept in sight sideways; with "never" the field scrolls in itself)
   function wrapScroll(ta) {
     if (ta.parentNode && ta.parentNode.classList && ta.parentNode.classList.contains('wscroll')) return ta.parentNode;
     const w = el('div', { class: 'wscroll' });
@@ -1496,4 +1498,3 @@
     }
     edgeFade(sc);
   }
-

@@ -87,17 +87,18 @@ const place = (p) => p.evaluate(() => { const H = document.getElementById('histo
   });
   const box = (p, i) => p.evaluate((i) => { const l = Array.from(document.querySelectorAll('.panel.open .geo-size input')).filter((x) => x.offsetParent), x = l[i], r = x.getBoundingClientRect(); return { x: r.left + 30, y: r.top + 20 }; }, i);
   const nums = (p) => p.evaluate(() => { const l = Array.from(document.querySelectorAll('.panel.open .geo-size input')).filter((x) => x.offsetParent), f = document.querySelector('.fieldpad'); return { v: l.map((x) => x.value), on: l.indexOf(document.activeElement), mode: document.activeElement.inputMode, grid: !!f && !!f.offsetParent && !f.querySelector('.grid').hidden, pad: !!f && !!f.offsetParent, panel: !!Array.from(document.querySelectorAll('.panel.open')).slice(-1).some((x) => x.querySelector('.geo-size')) }; });
-  const price = async (o) => { const H = await calc(o || {}); await H.tool('price'); await sleep(700); const q = await box(H.page, 0); await H.page.touchscreen.tap(q.x, q.y); await sleep(500); return H; };
+  // ((2.6.0, D-274) a price has the keys for a sum of money first, kept in qalc.boxkeys; here the phone's keyboard is the one chosen, as it was first until 2.5.1)
+  const price = async (o) => { const H = await calc({ store: Object.assign({ boxkeys: { money: 'phone' } }, (o || {}).store) }); await H.tool('price'); await sleep(700); const q = await box(H.page, 0); await H.page.touchscreen.tap(q.x, q.y); await sleep(500); return H; };
   await part('4', 'KH04', 'a number with the large keys', async () => {
     const H = await price(), p = H.page, T = taps(H), k = async (l) => { for (const t of l) { const r = await p.evaluate((t) => { const x = Array.from(document.querySelectorAll('.fieldpad .key')).find((y) => y.offsetParent && y.textContent.trim() === t); if (!x) return null; const q = x.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, Math.min(q.width, q.height)]; }, t); if (!r) throw new Error('no key ' + t); await p.touchscreen.tap(r[0], r[1]); await sleep(120); } }, got = []; // text-ok: the figure on the key is what is pressed
     await T.tap('.fieldpad .kbar-sw', 500); got.push(await nums(p));
     await k(['1', '9', '8', '0', '.', '5']); got.push((await nums(p)).v[0]); const del = await p.evaluate(() => { const x = document.querySelector('.fieldpad .grid .ctl').getBoundingClientRect(); return [x.left + 20, x.top + 20]; }); await p.touchscreen.tap(del[0], del[1]); await sleep(150); got.push((await nums(p)).v[0]);
-    await k(['AC', '−', '7']); got.push((await nums(p)).v[0]); await k(['AC', '1', '0', 'Next', '2', '0', '%']); await sleep(500); got.push(await nums(p));
-    got.push((await H.kept(['fieldnum'])).fieldnum); await H.ctx.close();
-    return [got[0].grid && got[0].mode === 'none' && got[1] === '1980.5' && got[2] === '1980.' && /^[-−]7$/.test(got[3]) && got[4].v[0] === '10' && got[4].v[1] === '20%' && got[4].on === 1 && got[5] === 'keys', got];
+    await k(['000', ',', '7']); got.push((await nums(p)).v[0]); await k(['Next']); await sleep(500); got.push(await nums(p));
+    got.push(((await H.kept(['boxkeys'])).boxkeys || {}).money); await H.ctx.close();
+    return [got[0].grid && got[0].mode === 'none' && got[1] === '1980.5' && got[2] === '1980.' && got[3] === '1980.000,7' && got[4].v[0] === '1980.000,7' && got[4].on === 1 && got[5] === 'keys', got];
   });
   await part('5', 'KH05', 'back: the keys, then the panel', async () => {
-    const out = {}; for (const keep of ['keys', 'phone']) { const H = await price({ store: { fieldnum: keep } }), p = H.page, l = [await nums(p)]; for (let i = 0; i < 2; i++) { await p.evaluate(() => window.qalcBack()); await sleep(600); l.push(await nums(p)); } out[keep] = l.map((x) => [x.pad, x.panel]); await H.ctx.close(); }
+    const out = {}; for (const keep of ['keys', 'phone']) { const H = await price({ store: { boxkeys: { money: keep } } }), p = H.page, l = [await nums(p)]; for (let i = 0; i < 2; i++) { await p.evaluate(() => window.qalcBack()); await sleep(600); l.push(await nums(p)); } out[keep] = l.map((x) => [x.pad, x.panel]); await H.ctx.close(); }
     return [JSON.stringify(out.keys) === '[[true,true],[false,true],[false,false]]' && JSON.stringify(out.phone.slice(0, 2)) === '[[true,true],[false,false]]', out];
   });
   await part('5', 'KH09', 'a panel closed with its keys hidden has them when it is opened again', async () => {

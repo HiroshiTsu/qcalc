@@ -38,9 +38,9 @@ check('whole es, 2', say('es', 't.rows-took-too-long-so-they.81db3b', 2), '(«�
 
 // 2. where the English has a word that looks like a plural after a number (within 3 words), the first word after that number is known in each language
 const SAME = { // the same for one and many, or no noun that counts ("{0} is", "{0} mm")
-  en: 'never to of in axis the works runs or',
-  es: 'nunca los sirve o', 'pt-BR': 'das nunca aos varia os serve ou', de: 'mal deiner gilt addieren läuft simuliert positiv negativ passt verschiedene Unbekannte von',
-  fr: 'n’est varie les ne premières', it: 'delle a i va in o',
+  en: 'never to of in axis the works runs or repeats becomes no still',
+  es: 'nunca los sirve o repite coincida pasa sigue también', 'pt-BR': 'das nunca aos varia os serve ou repete corresponda vira ainda também', de: 'mal deiner gilt addieren läuft simuliert positiv negativ passt verschiedene Unbekannte von beliebige oder wiederholt wird',
+  fr: 'n’est varie les ne premières répète correspond corresponde devient', it: 'delle a i va in o ripete corrisponde corrisponda diventa',
 };
 const looksMany = (t, i) => { const m = new RegExp('\\{' + i + "\\}[ \\u00a0](?!is |has |was |looks |appears |goes |takes |needs |uses |comes |inverts |separates |waits |gives |runs |works |equals |buys |approaches |less |plus |minus |does )((?:[a-z’'-]+ ?){1,3})", 'u').exec(t); return !!m && m[1].split(' ').some((w) => /[^su]s$/.test(w) && !/^(its|this|as|is|has|was|ms|ns|minus|plus|less|does)$/.test(w)); };
 let words = 0;
