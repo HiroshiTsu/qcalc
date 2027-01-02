@@ -296,7 +296,7 @@
     box.className = 'band ' + strip.classList[strip.classList.length - 1] + '-band'; btn.type = 'button'; btn.className = 'band-all';
     const fit = () => { const on = box.classList.contains('band-open'); box.hidden = strip.hidden; btn.hidden = strip.hidden || !on && strip.scrollWidth <= strip.clientWidth + btn.offsetWidth + (btn.hidden ? 1 : 0); };
     const set = (on) => {
-      box.classList.toggle('band-open', on); btn.textContent = words[on ? 1 : 0] + (on ? ' ▴' : ' ▾'); btn.setAttribute('aria-expanded', String(on)); if (words[2]) btn.setAttribute('aria-label', words[on ? 1 : 0] + ' – ' + words[2]);
+      box.classList.toggle('band-open', on); const say = words[on ? 1 : 0]; btn.textContent = say + (/ /.test(say) ? '\u00a0' : ' ') + (on ? '▴' : '▾'); btn.setAttribute('aria-expanded', String(on)); if (words[2]) btn.setAttribute('aria-label', say + ' – ' + words[2]);
       if (on) { if (openBand && openBand !== box) openBand.shut(); openBand = box; strip.scrollLeft = 0; } else if (openBand === box) openBand = null;
       const it = on ? null : strip.querySelector('.on'); if (it) strip.scrollLeft = it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2;
       fit();
