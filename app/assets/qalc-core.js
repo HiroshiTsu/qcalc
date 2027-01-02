@@ -783,7 +783,8 @@ const NUMBERS_ONLY=new Set(BARE_NAMES.filter((f)=>!/^(?:sqrt|cbrt|abs|floor|ceil
 function unitForNumber(n0,value=()=>null){const letter=(x)=>x.k==='name'&&x.as==='word'&&Array.from(x.name).length===1,core=(x)=>(x.k==='group'?core(x.x):x);
 const number=(x)=>{const c=core(x);return c.k==='num'||(c.k==='neg'&&number(c.x))||c.k==='matrix'},of=(x)=>!/^(?:A?|null)$/.test(String(measureOf(x)));
 const known=(x)=>{const v=x.k==='name'&&(x.as==='own'||x.as==='ans')?value(x.name):null;return!!v&&v.k!=='other'&&v.k!=='refused'&&of(v)};
-const look=(n,bound)=>{const within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
+const letters=(x)=>letter(x)||inside(x).some(letters),algebra=(x)=>letter(core(x))||(!of(x)&&letters(x));
+const look=(n,among)=>{const bound=n.k==='pow'&&algebra(n.base)?()=>true:among,within=(x)=>(letter(x)&&bound(x.name))||inside(x).some(within);
 const has=(x)=>known(x)||(!within(x)&&(of(x)||(x.k==='name'&&x.as==='word'&&/^.+[23]$/.test(x.name)&&OF.has(x.name.slice(0,-1)))))||(x.k==='group'&&has(x.x)),plain=(x)=>has(x)&&!letter(core(x));
 const here=n.k==='pow'&&has(n.exp)&&(number(n.base)||core(n.exp).k!=='name'||known(core(n.exp)))?{a:n.exp.a,b:n.exp.b,of:''}:n.k==='post'&&/^!+$/.test(n.op)&&plain(n.x)?{a:n.x.a,b:n.x.b,of:n.op}:n.k==='call'&&NUMBERS_ONLY.has(n.name)?((x)=>x&&{a:x.a,b:x.b,of:n.name})(n.args.find(plain))||null:null;
 const given=n.k==='define'?(/\(([^)]*)\)/.exec(n.head)||['',''])[1].split(/[,;]/).map((t)=>t.trim()):[];

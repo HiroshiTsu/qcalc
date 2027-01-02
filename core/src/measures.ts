@@ -48,8 +48,10 @@ export function unitForNumber(n0: Tree, value: Value = () => null): UnitAt | nul
   const number = (x: Tree): boolean => { const c = core(x); return c.k === 'num' || (c.k === 'neg' && number(c.x)) || c.k === 'matrix'; }, of = (x: Tree): boolean => !/^(?:A?|null)$/.test(String(measureOf(x)));
   const known = (x: Tree): boolean => { const v = x.k === 'name' && (x.as === 'own' || x.as === 'ans') ? value(x.name) : null; return !!v && v.k !== 'other' && v.k !== 'refused' && of(v); };
   // bound: a letter that is a variable here, no unit: the t of sum(t!, 1, 3, t), the m of f(m) := sin(2 m); any letter in an equation and in a function that may take a variable (diff(sin(3 h)), f(2 t) of the user's)
-  const look = (n: Tree, bound: (name: string) => boolean): UnitAt | null => {
-    const within = (x: Tree): boolean => (letter(x) && bound((x as { readonly name: string }).name)) || inside(x).some(within);
+  // (a power of a letter is algebra: x^(3 m), a^(2 t); x^(5 kg) is not)
+  const letters = (x: Tree): boolean => letter(x) || inside(x).some(letters), algebra = (x: Tree): boolean => letter(core(x)) || (!of(x) && letters(x));
+  const look = (n: Tree, among: (name: string) => boolean): UnitAt | null => {
+    const bound = n.k === 'pow' && algebra(n.base) ? (): boolean => true : among, within = (x: Tree): boolean => (letter(x) && bound((x as { readonly name: string }).name)) || inside(x).some(within);
     // (kWh2, s2: a unit and its power in one word)
     const has = (x: Tree): boolean => known(x) || (!within(x) && (of(x) || (x.k === 'name' && x.as === 'word' && /^.+[23]$/.test(x.name) && OF.has(x.name.slice(0, -1))))) || (x.k === 'group' && has(x.x)), plain = (x: Tree): boolean => has(x) && !letter(core(x));
     const here: UnitAt | null = n.k === 'pow' && has(n.exp) && (number(n.base) || core(n.exp).k !== 'name' || known(core(n.exp))) ? { a: n.exp.a, b: n.exp.b, of: '' }
