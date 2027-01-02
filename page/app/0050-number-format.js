@@ -209,58 +209,9 @@
   }
   // a number made by the page (a value in a graph, a size): its decimal sign
   const decSign = (t) => (commaMode ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
-  // ((fix/input-hist-220, N-1) digits with a space between them that are not a number written with its groups of three: { typed, joined,
-  // write, frac } of the first, or null. Not looked at: what is in quotes, what is in [ ] (the elements of a matrix or a vector are written
-  // with spaces: [1 2; 3 4], as the answers are), and digits right after a letter, a digit or "_" (a1 2)
-  // ((fix/input-hist-ih, QCalc実装2's review IH-1 to IH-4, D-073) nor, as before N-1: a [ not yet closed, to the end ([1 2; 3 4 and
-  // det([1 2; 3 4 are worked out, the engine closes them; while a matrix is typed nothing is said), a number of base 16, 2 or 8 with all its
-  // groups (0x12 34 56, 0b1010 1010 1111: the third group was looked at as decimal digits), a line's #n (#1 2 is #1 × 2). Digits after a
-  // decimal sign are quoted with the number they belong to: "1.5 2" would be 1.52, or 1.5 × 2 (it said "5 2" would be 52)
-  // ((fix/next-ih-low, QCalc実装2's two LOW notes) the run is of whole numbers, each with its decimals and, in the format 1.234,5, its
-  // group dots: what is quoted is what the engine joins. "1 234.5 6" was quoted "234.5 6" (the engine reads 1234.56), "0.5 0.5" as
-  // "0.5 0" would be 0.50 (the engine leaves out a second decimal sign: 0.505), "1234 567.5" without its ".5". To multiply, the numbers
-  // written with their groups stay whole: 1 234.5 × 6
-  function digitSpaces(raw) {
-    // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
-    let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && ((n) => QalcCore.functions.isBare(n) || QalcCore.functions.SPELT.has(n))(l.slice(k).join(''))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
-    t = QalcCore.functions.outsideTextCalls(t, '§'); // ((2.2.1, NG-412, NG-413) len(12 34), bin(1010 1100): a text, not a number with a space)
-    const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
-    // ((2.3.0, NG-564) a row with commas has no elements parted by spaces: [234 .5, 7] was [117, 7] and [1:30 2, 7] was [3, 7], without a word, and 234 .5 alone is asked about)
-    // (a comma of its own: that of [1, 2] in [7 4 [1, 2]] or of max(1, 4) in [7 4 max(1, 4)] is not the row's, NG-571)
-    const hasComma = (q) => { for (let k = 0; k < 20 && /[({]/.test(q); k++) q = q.replace(/\([^(){}]*\)|\{[^(){}]*\}/g, ''); return q.includes(','); };
-    const rowsOf = (all, inside) => (dec === ',' ? '§' : '(' + inside.split(';').map((q) => (hasComma(q) ? q : '§')).join(';') + ')');
-    for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[([^[\]]*)\]/g, rowsOf);
-    t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
-    const D = dec === ',' ? ',' : '\\.', num = '(?:\\d+' + (group === '.' ? '(?:\\.\\d{3})*' : '') + '(?:' + D + '\\d+)*|' + D + '\\d+)';
-    for (const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
-      const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
-      if (groupedRun(g, 0, dec, gd) === g.length) continue;
-      const fr = g.length === 2 && /^\d+ \d+$/.test(m[0]) ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
-      if (fr) return { typed: m[0] + fr[0], joined: g.join('') + fr[0].replace(/ /g, ''), write: g[0] + ' + ' + g[1] + fr[0].replace(/ /g, ''), frac: true };
-      // (joined as the engine reads it: without the group dots, and a decimal sign after the first left out)
-      const all = g.join('').replace(gd, ''), p = all.indexOf(dec);
-      const joined = p < 0 ? all : all.slice(0, p + 1) + all.slice(p + 1).split(dec).join('');
-      const nums = [];
-      for (let i = 0; i < g.length && nums.length < 7;) { const k = groupedRun(g, i, dec, gd), w = g.slice(i, i + k).join(' '); nums.push(w.length > 24 ? w.slice(0, 20) + '…' : w); i += k; }
-      return { typed: m[0].length > 40 ? m[0].slice(0, 40) + '…' : m[0], joined: joined.slice(0, 40), write: nums.slice(0, 6).join(' × ') + (nums.length > 6 ? ' × …' : ''), frac: false };
-    }
-    return null;
-  }
-  // how many of the numbers of a run (g, from i; dec: the decimal sign, gd: the group dots) make one number written with its groups of
-  // three, at least 1: the integer groups (the first of 1 to 3 digits, the others of 3), then the decimals (groups of 3 but the last,
-  // 0.333 333 3). In one pass: an answer of 200,000 digits written with its groups is a run of 66,000 numbers
-  function groupedRun(g, i, dec, gd) {
-    const first = g[i].replace(gd, '').length;
-    let k = i, frac = -1; // (frac: the length of the last group of decimals, -1 before the decimal sign)
-    for (; k < g.length; k++) {
-      const x = g[k].replace(gd, ''), d = x.split(dec);
-      if (d.length > 2) return k === i ? 1 : k - i;
-      if (k > i && !(frac >= 0 ? frac === 3 && d.length === 1 && x.length <= 3 : first <= 3 && d[0].length === 3)) break;
-      if (d.length > 1) frac = d[1].length; else if (frac >= 0) frac = x.length;
-    }
-    return k - i; // (k > i: the first number is always taken)
-  }
+  // digits with a space between them that are no number written with its groups of three (QalcCore.digits, with all that says where a number begins and ends)
+  /** @param {string} raw */
+  const digitSpaces = (raw) => QalcCore.digits.digitSpaces(raw, NF);
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
   // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
