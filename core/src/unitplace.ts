@@ -7,6 +7,8 @@ import type { Tree } from './tree.ts';
 // (a where gives its letters values: not looked into)
 const inside = (n: Tree): readonly Tree[] => (n.k === 'where' ? [] : parts(n));
 const NUMBERS_ONLY: ReadonlySet<string> = new Set(BARE_NAMES.filter((f) => !/^(?:sqrt|cbrt|abs|floor|ceil|round)$/.test(f)).concat('lg factorial factorial2 gamma digamma erf erfc gcd lcm binomial comb perm zeta fibonacci bernoulli'.split(' ')));
+// (a time is a number here, 2^(1:30) is 2^1.5, as in what the engine is sent: RED E15)
+const untimed = (x: Tree): Tree => (x.k === 'time' ? { k: 'num', text: '1', a: x.a, b: x.b } : x.k === 'group' || x.k === 'neg' ? { ...x, x: untimed(x.x) } : x.k === 'sum' || x.k === 'prod' ? { ...x, x: x.x.map((q) => ({ ...q, v: untimed(q.v) })) } : x) as Tree;
 /**
  * A unit where only a number can be: the exponent of 2^kWh2, 2^(3 m), the 5 kg of sin(5 kg), (5 m)!; where it stands in the text, and of what: '' the exponent, else the name of the function. null: none that is known. (2.6.0,
  * L05: 2^kWh2 was "the number is too large", and = sin(5 kg) an answer.) Not an angle, nor what cancels, e^(3 s/2 s); x^m with a letter, m of a formula. value: of ans, #n and a name of the user's (2^w of w := 5 kg was
@@ -14,7 +16,7 @@ const NUMBERS_ONLY: ReadonlySet<string> = new Set(BARE_NAMES.filter((f) => !/^(?
  */
 export function unitForNumber(n0: Tree, value: Value = () => null): UnitAt | null {
   const letter = (x: Tree): boolean => x.k === 'name' && x.as === 'word' && Array.from(x.name).length === 1, core = (x: Tree): Tree => (x.k === 'group' ? core(x.x) : x);
-  const number = (x: Tree): boolean => { const c = core(x); return c.k === 'num' || (c.k === 'neg' && number(c.x)) || c.k === 'matrix'; }, of = (x: Tree): boolean => !/^(?:A?|null)$/.test(String(measureOf(x)));
+  const number = (x: Tree): boolean => { const c = core(x); return c.k === 'num' || (c.k === 'neg' && number(c.x)) || c.k === 'matrix'; }, of = (x: Tree): boolean => !/^(?:A?|null)$/.test(String(measureOf(untimed(x))));
   const known = (x: Tree): boolean => { const v = x.k === 'name' && (x.as === 'own' || x.as === 'ans') ? value(x.name) : null; return !!v && v.k !== 'other' && v.k !== 'refused' && of(v); };
   // bound: a letter that is a variable here, no unit: the t of sum(t!, 1, 3, t), the m of f(m) := sin(2 m); any letter in an equation and in a function that may take a variable (diff(sin(3 h)), f(2 t) of the user's)
   // (a power of a letter is algebra: x^(3 m), a^(2 t); x^(5 kg) is not)

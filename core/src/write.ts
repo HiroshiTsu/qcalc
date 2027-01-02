@@ -129,8 +129,8 @@ function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
 }
 // (m, g, s, mol, A side by side stay as they are; J/(mol °C) too. Two others are put together)
 const together = (u: ReadonlySet<string>): boolean => { const l = Array.from(u); return l.length > 1 && !l.every((x) => /^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x)) && !(l.length === 2 && l.some((x) => /^m?mol$/.test(x)) && l.some((x) => /^[mk]?[JWNV]$|^[kM]?Pa$/.test(x))); };
-/** An angle in an exponent is a number: e^(i 30°) is cos 30° + i sin 30°. The engine has ° as a unit there, and gave e^(30i) to the power of a degree (2.6.0). */
-const isAngle = (n: Tree): boolean => (n.k === 'post' && n.op === '°') || (n.k === 'name' && n.as === 'word' && /^(?:deg|degrees?|rad|radians?)$/.test(n.name)), turns = (n: Tree): boolean => isAngle(n) || (n.k === 'group' || n.k === 'neg' ? turns(n.x) : (n.k === 'prod' || n.k === 'sum') && (n.x as readonly { readonly v: Tree }[]).some((q) => turns(q.v)));
+/** An angle in an exponent is a number: e^(i 30°) is cos 30° + i sin 30°. The engine has ° as a unit there, and gave e^(30i) to the power of a degree (2.6.0). Minutes and seconds too: 2^((8° − 18′)/(1°)) had only its degrees made a number (RED E13). */
+const isAngle = (n: Tree): boolean => (n.k === 'post' && /^(?:°|arcmin|arcsec)$/.test(n.op)) || (n.k === 'name' && n.as === 'word' && /^(?:deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arcsec|mrad)$/.test(n.name)), turns = (n: Tree): boolean => isAngle(n) || (n.k === 'group' || n.k === 'neg' ? turns(n.x) : (n.k === 'prod' || n.k === 'sum') && (n.x as readonly { readonly v: Tree }[]).some((q) => turns(q.v)));
 function plainAngle(n: Tree): Tree {
   if (!turns(n)) return n;
   const { a, b } = n;

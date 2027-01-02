@@ -2156,7 +2156,7 @@ if(n.k==='num')return n;
 parts(n).forEach((x)=>down(x,false,false));
 return n}
 const together=(u)=>{const l=Array.from(u);return l.length>1&&!l.every((x)=>/^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x))&&!(l.length===2&&l.some((x)=>/^m?mol$/.test(x))&&l.some((x)=>/^[mk]?[JWNV]$|^[kM]?Pa$/.test(x)))};
-const isAngle=(n)=>(n.k==='post'&&n.op==='°')||(n.k==='name'&&n.as==='word'&&/^(?:deg|degrees?|rad|radians?)$/.test(n.name)),turns=(n)=>isAngle(n)||(n.k==='group'||n.k==='neg'?turns(n.x):(n.k==='prod'||n.k==='sum')&&n.x.some((q)=>turns(q.v)));
+const isAngle=(n)=>(n.k==='post'&&/^(?:°|arcmin|arcsec)$/.test(n.op))||(n.k==='name'&&n.as==='word'&&/^(?:deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arcsec|mrad)$/.test(n.name)),turns=(n)=>isAngle(n)||(n.k==='group'||n.k==='neg'?turns(n.x):(n.k==='prod'||n.k==='sum')&&n.x.some((q)=>turns(q.v)));
 function plainAngle(n){if(!turns(n))return n;
 const{a,b}=n;
 if(isAngle(n))return{k:'group',x:{k:'prod',side:false,x:[{op:'',v:n},{op:'/',v:{k:'name',name:'rad',as:'word',a,b}}],a,b},a,b};

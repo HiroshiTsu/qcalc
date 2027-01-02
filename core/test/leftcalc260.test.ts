@@ -34,6 +34,7 @@ test('LC-4 (L04) the solutions in per cent, each digit of them', () => {
 });
 test('LC-5 (L05) a unit where only a number can be, and where it stands', () => {
   const at = (t: string): string => { const u = unitForNumber(parse(t) as Tree); return u ? u.of + '¦' + t.slice(u.a, u.b) : ''; };
+  assert.deepEqual(['2^(1:30)', '2^(1:30 + 0:45)', '2^-1:30', 'ln(1:30)', '2^(1:30 h)', '2^(1:30 + 3 h)'].map(at), ['', '', '', '', '¦(1:30 h)', ''], 'a time is a number there');
   for (const [t, want] of [['2^kWh2', '¦kWh2'], ['2^kWh', '¦kWh'], ['2^(3 m)', '¦(3 m)'], ['1 + 3 × 2^(5 kg)', '¦(5 kg)'], ['(3 m)^(2 s)', '¦(2 s)'], ['sin(5 kg)', 'sin¦5 kg'], ['(5 m)!', '!¦(5 m)'], ['ln(5 m) + 1', 'ln¦5 m'], ['x^(5 kg)', '¦(5 kg)'], ['e^(-2 t)', '¦(-2 t)']]) assert.equal(at(t!), want, t);
   for (const t of ['2^3 m', '5 m^2', 'x^m', 'x^(3 m)', 'a^(2 t)', '(x + 1)^(2 m)', 'e^(3 s/2 s)', 'sin(30°)', 'sin(30 deg)', '2^(50%)', '10^(3 dB)', 'atan(3 m/4 m)', 'e^(i 30°)', 'sqrt(4 m^2)', 'max(3 m, 2 m)', '5!', 'x^n']) assert.equal(at(t), '', t);
   // (a letter that is a variable there is no unit: the t of a sum is no tonne; OD01 of test-owndefs221.js found it)
@@ -51,5 +52,5 @@ test('LC-6 (L06) 5 m is five metres, whatever names are the user\'s', () => {
   withNames(['h', 'hour', 'hours'], () => assert.equal(unitsKept('2 h'), '2 hr'));
 });
 test('LC-9 an angle in an exponent is a number: e^(i 30°)', () => {
-  for (const [t, want] of [['e^(i 30°)', 'e^(i*((30*deg)/rad))'], ['e^(30°)', 'e^((30*deg)/rad)'], ['e^(-3 i 30° + 2)', 'e^((-(3*i*((30*deg)/rad)))+2)'], ['x^2', 'x^2'], ['sin(30°)^2', 'sin(30*deg)^2'], ['2^(50%)', '2^(50/(10^2))']]) assert.equal(engine(t!), want, t);
+  for (const [t, want] of [['e^(i 30°)', 'e^(i*((30*deg)/rad))'], ['e^(30°)', 'e^((30*deg)/rad)'], ['2^((8° − 18′)/(1°))', '2^((((8*deg)/rad)-((18*arcmin)/rad))/(((1*deg)/rad)))'], ['2^(30 gon)', '2^(30*(gon/rad))'], ['e^(-3 i 30° + 2)', 'e^((-(3*i*((30*deg)/rad)))+2)'], ['x^2', 'x^2'], ['sin(30°)^2', 'sin(30*deg)^2'], ['2^(50%)', '2^(50/(10^2))']]) assert.equal(engine(t!), want, t);
 });
