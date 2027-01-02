@@ -3735,7 +3735,7 @@
     "t.between-them-empty-nothing.183e46": "Di antaranya (kosong: tidak ada)",
     "t.e-g-a-space.fe363f": "mis. spasi",
     "t.choose-a-box.3896f0": "Pilih satu kotak",
-    "t.to-the-next.9f0402": "Sampai berikutnya",
+    "t.to-the-next.9f0402": "Sampai ini",
     "t.the-signs-themselves.de90d4": "Tandanya sendiri",
     "t.found-too.25ba4a": "ikut ditemukan",
     "t.left-out.8d682c": "tidak ikut",
@@ -4008,4 +4008,7 @@
     "t.to-paste-it-elsewhere.c3ba22": "Untuk ditempel di tempat lain:",
     "t.e-g.fb5c7b": "mis. {0}",
     "t.try-a-text-this-does-not.80209b": "Coba sebuah teks (bentuknya tidak berubah)"
+    "t.or-more.0ee405 (one)": "{0} atau lebih",
+    "t.or-more.0ee405 (none)": "{0} atau lebih",
+    "t.or-more.0ee405 (count)": "{0} atau lebih"
 });
