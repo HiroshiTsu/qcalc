@@ -291,6 +291,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "기기를 들어 위쪽 끝에서 +를 탭합니다(높이). 부피와 무게는 여기에서 계산합니다.",
     "t.box-volume-weight.42a831": "상자: 부피, 무게",
     "t.measured-with-ar.32a722": "AR로 측정한 값: {0}",
+    "t.measured-earlier-with-ar.a144c1": "전에 AR로 측정한 값: {0}",
     "t.the-weight-is-that-of-a.e52082": "무게는 그 재료로 꽉 찬 덩어리로 보고, 밀도의 기준값으로 낸 값입니다. 안에 공기나 다른 물건이 든 상자는 더 가볍습니다.",
     "t.copy-all.9da9f0": "모두 복사",
     "t.measure-again.d5a526": "다시 측정",

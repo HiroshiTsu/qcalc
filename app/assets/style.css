@@ -1946,6 +1946,10 @@ html.dual-keys .ptab[hidden] { display: none; }
 .hsearch > .hs-again { order: 9; flex: 1 0 100%; min-height: 48px; white-space: normal; overflow-wrap: anywhere; }
 .hs-row.hs-total { width: 100%; min-height: 48px; align-items: center; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; }
 .hs-total > .hs-v { color: var(--accent); }
+/* (2.6.0, SCREENS 12) the sums of the parts when the lines cannot be added up together: one row of each, the average beside the sum where there is room */
+.hs-info { max-height: 45vh; overflow-y: auto; }
+.hs-part { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; border-top: 1px solid var(--line); }
+.hs-part > .hs-total { width: auto; max-width: 100%; font-size: 17px; }
 .hsearch .hs-sel { flex: 0 0 auto; min-width: 48px; min-height: 48px; padding: 0 10px; white-space: nowrap; }
 .hs-count.hs-count-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.hselect .h-item { padding-left: 44px; }

@@ -1407,6 +1407,9 @@
     return fs;
   }
   function autosize() {
+    // ((2.6.0, the type of SCREENS 02) what is under the field is of the expression before until the new answer is there: its unit line and the values of the programmer's page do nothing meanwhile, and "View in
+    // full" waits for the answer (openWhole): 1 + 15 typed and ⤢ tapped at once was shown there with the 2 of 1 + 1
+    for (const x of document.querySelectorAll('#unitline, .prog-vals')) /** @type {HTMLElement} */ (x).inert = !!liveRes && liveRes.of !== exprEl.value;
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) window.qalcClip.show(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)

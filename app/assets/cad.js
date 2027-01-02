@@ -627,7 +627,7 @@
     return M[c] || T('t.the-file-could-not-be-read.f40929', 'The file could not be read', 'ファイルを読めませんでした');
   }
   function build(p) {
-    p.body.textContent = '';
+    p.body.textContent = ''; held = null;
     const open = A.tapButton({ class: 'btn cad-open', text: '📂 ' + T('t.open-a-file.e2d20f', 'Open a file…', 'ファイルを開く…') }, () => A.pickCad());
     const ex = el('div', { class: 'cad-ex' }, el('span', { class: 'it-ex-l', text: T('t.try.102acb', 'Try:', '例：') }),
       A.tapButton({ class: 'chip cad-sample', 'data-s': 'plate', text: T('t.a-plate-dxf.768758', 'A plate (DXF)', '板（DXF）') }, () => sample('plate')),
@@ -644,7 +644,17 @@
       el('div', { class: 'form-hint cad-hint', text: T('t.stl-obj-and-ply-models-open.aa7172', 'STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.', 'STL・OBJ・PLY のモデルは 3D の画面で開きます。指で回したり拡大したりでき、「断面」で切って見られます。') }));
     S.ui = { info, msg, area, trial };
   }
-  function showError(x) { if (!S.ui) return; S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
+  function showError(x) { if (!S.ui) return; release(true); S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
+  // ((2.6.0, SCREENS 02) while a file is read (also while it comes from the phone in parts) the one before is put aside with its name, drawing and values: until then "Surface area" of the STEP before could be
+  // touched under the name of the STL just chosen. It comes back when the new file cannot be read
+  let held = null;
+  function hold(text) {
+    const { info, area, msg } = S.ui;
+    if (!held) held = Array.from(info.childNodes);
+    msg.textContent = ''; msg.hidden = true;
+    info.textContent = text; area.hidden = true;
+  }
+  function release(back) { if (!held) return; if (back) S.ui.info.replaceChildren(...held); held = null; S.ui.area.hidden = false; }
   // a file read: bytes and its name. ((2.2.1, CD-1) the newest file asked for is the one shown: a file whose reading ends after another was
   // opened is let go, with its error. Until then a STEP file read for seconds took the place of the drawing opened meanwhile
   const loads = window.QalcCore.async.latest('cadLoad');
@@ -658,19 +668,20 @@
     if (bytes.length > MAXB) { showError({ code: 'too-big' }); return; }
     const C = window.CADP(), kind = C.kindOf(name, bytes);
     if (kind === 'dwg') { showError({ code: 'dwg' }); return; }
-    S.ui.info.textContent = T('t.reading.ae18b7', 'Reading…', '読み込み中…');
+    hold(T('t.reading.ae18b7', 'Reading…', '読み込み中…'));
     let doc;
     try {
       if (kind === 'svg') doc = readSvg(C.decodeText(bytes));
       else if (kind === 'dxf') doc = await job({ op: 'read', name, bytes }, [], 60000);
       else if (kind === 'stl' || kind === 'obj' || kind === 'ply') doc = await job({ op: 'read', name, bytes, target: DISP_TRIS, lo: LO_TRIS }, [], 120000);
       else if (kind === 'step' || kind === 'iges') {
-        S.ui.info.textContent = T('t.reading-the-reader-of-step.976fac', 'Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）');
+        hold(T('t.reading-the-reader-of-step.976fac', 'Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）'));
         doc = await occtRun({ format: kind, bytes: bytes.slice(0), target: DISP_TRIS, lo: LO_TRIS });
       }
       else { const x = new Error('kind'); x.code = 'kind'; throw x; }
-    } catch (x) { if (loads.current(g)) { S.ui.info.textContent = ''; showError(x); } return; }
+    } catch (x) { if (loads.current(g)) showError(x); return; }
     if (!loads.current(g)) return;
+    release(false);
     doc.name = String(name || '').slice(0, 120);
     if (doc.kind === '3d') show3d(doc, here());
     else { S.model = null; show2d(doc); }
@@ -1668,7 +1679,7 @@
     occtLoaded: () => !!occtFiles,
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
-    progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },
+    progress: (t) => { if (S.ui) hold(t); },
     _: { readSvg, shapeMeasure, pathPts, parseTransform, bbox, clipMesh, plateStl, plateStep, state: S }
   };
 })();

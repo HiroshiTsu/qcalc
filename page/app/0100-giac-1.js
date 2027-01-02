@@ -713,9 +713,9 @@
   new MutationObserver(() => { if (!unitEl.hidden && previewEl.textContent !== unitEl.dataset.for) { unitEl.hidden = true; unitEl.textContent = ''; } })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
-    showPreviewIn(r);
+    unitEl.inert = false; showPreviewIn(r);
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
-    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
+    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null; if (liveRes) liveRes.of = exprEl.value; // (the expression it belongs to: exprChanged, openWhole)
     if (histEdit) syncLiveRow();
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the

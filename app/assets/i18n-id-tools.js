@@ -291,6 +291,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "Angkat ponsel lalu ketuk + di bagian atas (tinggi). Volume dan berat dihitung di sini.",
     "t.box-volume-weight.42a831": "Kotak: volume, berat",
     "t.measured-with-ar.32a722": "Diukur dengan AR: {0}",
+    "t.measured-earlier-with-ar.a144c1": "Diukur sebelumnya dengan AR: {0}",
     "t.the-weight-is-that-of-a.e52082": "Beratnya adalah berat balok padat dari bahan itu, menurut massa jenis umumnya: kotak berisi udara atau benda lain lebih ringan.",
     "t.copy-all.9da9f0": "Salin semua",
     "t.measure-again.d5a526": "Ukur lagi",

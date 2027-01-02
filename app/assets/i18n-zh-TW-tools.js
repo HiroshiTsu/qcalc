@@ -291,6 +291,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "把手機往上抬，在頂端點 +（高度）。體積和重量在這裡計算。",
     "t.box-volume-weight.42a831": "箱子：體積、重量",
     "t.measured-with-ar.32a722": "用 AR 測得的值：{0}",
+    "t.measured-earlier-with-ar.a144c1": "先前用 AR 測得的值：{0}",
     "t.the-weight-is-that-of-a.e52082": "重量是把它當作該材料的實心塊，依密度參考值算出的值。裡面有空氣或其他東西的箱子會比較輕。",
     "t.copy-all.9da9f0": "全部複製",
     "t.measure-again.d5a526": "再測一次",

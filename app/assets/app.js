@@ -3301,6 +3301,9 @@
     return fs;
   }
   function autosize() {
+    // ((2.6.0, the type of SCREENS 02) what is under the field is of the expression before until the new answer is there: its unit line and the values of the programmer's page do nothing meanwhile, and "View in
+    // full" waits for the answer (openWhole): 1 + 15 typed and ⤢ tapped at once was shown there with the 2 of 1 + 1
+    for (const x of document.querySelectorAll('#unitline, .prog-vals')) /** @type {HTMLElement} */ (x).inert = !!liveRes && liveRes.of !== exprEl.value;
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
     if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) window.qalcClip.show(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
@@ -5742,9 +5745,9 @@
   new MutationObserver(() => { if (!unitEl.hidden && previewEl.textContent !== unitEl.dataset.for) { unitEl.hidden = true; unitEl.textContent = ''; } })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   function showPreview(r) {
-    showPreviewIn(r);
+    unitEl.inert = false; showPreviewIn(r);
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
-    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
+    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null; if (liveRes) liveRes.of = exprEl.value; // (the expression it belongs to: exprChanged, openWhole)
     if (histEdit) syncLiveRow();
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the
@@ -9597,7 +9600,7 @@
       if ((h.result.indexOf(' ≈ ') < 0 && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') }); // reply-ok: how a line kept is written, for its other forms
       // (the scientific notation only where it changes something: from 10 000, and below 0.001)
       const v = Math.abs(Number(num));
-      if (v >= 1e4 || (v > 0 && v < 1e-3)) out.push(SCI);
+      if ((v >= 1e4 || (v > 0 && v < 1e-3)) && !/E[−-]?\d+$/.test(h.result)) out.push(SCI); // reply-ok: the answer as it is written (2²⁰⁰ has its × 10⁶⁰ already)
       return out;
     }
     // an exact value without a decimal shown (1/3 with "Always exact", √2, 2π): the decimal
@@ -9933,7 +9936,7 @@
   // screen (not under a readable size: then it scrolls both ways, as it does when larger); two fingers make it larger or
   // smaller, one finger scrolls. Copy the expression, Copy the answer, Edit this line (a line), ✕; Back closes it.
   let wvCancel = null; const wholeGen = QalcCore.async.latest('wholeAnswer');
-  function openWhole(h) {
+  function openWhole(h, waited = 0) {
     if (wvCancel) wvCancel(); // (1.16.3, W3: an editing left open)
     // ((1.16.3, E1, the review of 11-25 07:40) the line being edited in its place: what is being typed for it (the field) and its
     // answer as it is now, not the line as it was; "Done" puts the expression back into that editing, which goes on (it
@@ -9942,8 +9945,9 @@
     const hh0 = editing ? null : h; // (the line as it is kept, when it is not being edited)
     const expr = hh0 ? hh0.expr : toInternal(exprEl.value);
     if (!String(expr || '').trim()) return;
-    const seq = wholeGen.next(), live = () => wholeGen.current(seq);
-    const r0 = hh0 ? null : liveRes;
+    const late = !hh0 && !!liveRes && liveRes.of !== exprEl.value, seq = wholeGen.next(), live = () => wholeGen.current(seq);
+    if (late && waited < 10) { setTimeout(() => { if (live()) openWhole(h, waited + 1); }, 200); return; } // (the answer under the field is still that of the expression before)
+    const r0 = hh0 || late ? null : liveRes;
     const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
@@ -10141,6 +10145,8 @@
     const live = () => detailGen.current(seq);
     const shownOf = (r) => resultText(r).replace(/^= /, '');
     const same = (a, b) => toDisplay(String(a || '')).replace(/\s+/g, '') === toDisplay(String(b || '')).replace(/\s+/g, '');
+    // ((2.6.0, SCREENS 39) the forms of the answer at the top: 1.606… × 10⁶⁰ was there again as "Scientific", and $20,000 as "Exact")
+    const top = String(QC.seen.line(h)).split(/\s*(?:^|\n|\s)[=≈]\s*/).map((x) => x.trim()).filter(Boolean);
     const nodes = rows.map((row) => {
       const val = el('div', { class: 'dt-val', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
       const n = tapButton({ class: 'dt-row', 'data-row': row.id }, () => rowActions(row));
@@ -10175,7 +10181,7 @@
         // (left out: what could not be had, what says nothing new, and a value of the engine that is not a value)
         const prev = nodes.slice(0, nodes.indexOf(it)).map((q) => q.row.shown).filter(Boolean);
         if (!shown || !formSays(row.id, k, r) || prev.some((q) => same(q, shown)) || (row.id === 'exact' && same(r.result, plainNumber(h))) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
-          || (row.id === 'dec' && same(r.result, h.result))) { n.remove(); continue; }
+          || (row.id === 'dec' && same(r.result, h.result)) || ((row.id === 'sci' || (row.id === 'exact' && top.length === 1)) && top.some((q) => same(q, shown.replace(/^≈ /, ''))))) { n.remove(); continue; }
         row.shown = shown;
         val.textContent = '';
         showResult(val, resultText(r));
@@ -15593,13 +15599,21 @@
     }
     let x0 = P.dataX[0], x1 = P.dataX[1];
     const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-    if (P.equal && W > 0 && H > 0) {
-      // the same length for one unit on both axes: the narrower range is widened
-      const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
-      if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; }
-      else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
-    }
-    return { x0, x1, y0, y1 };
+    const fit = (w) => { // w: the width that the range of x is given
+      const v = { x0, x1, y0, y1 };
+      if (P.equal && w > 0 && H > 0) {
+        // the same length for one unit on both axes: the narrower range is widened
+        const ux = (x1 - x0) / w, uy = (y1 - y0) / H;
+        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; v.y0 = c - h; v.y1 = c + h; }
+        else { const c = (x0 + x1) / 2, h = uy * w / 2; v.x0 = c - h; v.x1 = c + h; }
+      }
+      if (w < W) v.x1 = v.x0 + (v.x1 - v.x0) * W / w;
+      return v;
+    };
+    // ((2.6.0, SCREENS 08) where a line of a function would go under the column of the round buttons, that column is left free on the right, as for the parametric lines above: x² from −10 to 10 had its last
+    // tenth under + − ⟲. The line ends at the range that was typed. Not where the buttons take more than a quarter of the width (two columns on a low screen))
+    const v = fit(W), R = P.noRoom ? 0 : ctlRoom(), low = R && R <= W / 4 ? P.wrap.querySelector('.plot-ctl') : null, yb = low ? v.y1 - (low.offsetTop + low.offsetHeight) / H * (v.y1 - v.y0) : 0, xb = v.x1 - R / W * (v.x1 - v.x0);
+    return low && scaled.some((s) => s.y.some((y, i) => y !== null && y > yb && y < v.y1 && s.x[i] > xb)) ? fit(W - R) : v; // num-ok: draw
   }
   // ((1.18.3) the width on the right of the 2D graph taken by the column of its round buttons, with their margin and a little more)
   function ctlRoom() {
@@ -15757,7 +15771,7 @@
   }
   // The two edges of the shaded area, each with a grip to drag (setupPlotGestures), and the value
   // of the area (and of the length, when it was asked for) in the corner of the graph.
-  const GRIP_Y = 0.62;
+  const GRIP_Y = 0.62, gripX = (px, W) => (px < -20 || px > W + 20 ? px : Math.max(11, Math.min(W - 11, px)));
   function drawAreaEdges(g, sx, W, H, css) {
     const A = P.area, bg = css.getPropertyValue('--plot-bg').trim() || '#fff';
     g.save();
@@ -15767,9 +15781,10 @@
       g.strokeStyle = A.f.color; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.setLineDash([5, 4]);
       g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
       g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = bg; g.lineWidth = 2;
-      g.beginPath(); g.arc(px, H * GRIP_Y, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+      const gx = gripX(px, W), b = gx > W - ctlRoom() - 11 ? P.wrap.querySelector('.plot-ctl') : null, gy = Math.max(H * GRIP_Y, b ? Math.min(H - 11, b.offsetTop + b.offsetHeight + 14) : 0); // ((2.6.0, SCREENS 08) whole at the edge of the graph, where half of it was cut off, and under the round buttons)
+      g.beginPath(); g.arc(gx, gy, 9, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = A.f.color; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('↔', px, H * GRIP_Y + 0.5);
+      g.fillText('↔', gx, gy + 0.5);
     }
     // the value the switch shows (1.12.0); with only the solid open, its volume (B0)
     const lines = P.areaUI && !P.areaUI.areaOpen ? [revOpen() ? P.revVolText : ''].filter(Boolean) : [P.areaUI && P.areaUI.mode === 'len' ? A.lenText : A.text].filter(Boolean);
@@ -15840,7 +15855,7 @@
     const edgeAt = (cx) => {
       if (!P.area || !P.areaUI || P.areaUI.box.hidden) return '';
       const r = P.canvas.getBoundingClientRect(), v = P.view;
-      const px = (x) => r.left + (x - v.x0) / (v.x1 - v.x0) * r.width;
+      const px = (x) => r.left + gripX((x - v.x0) / (v.x1 - v.x0) * r.width, r.width);
       const da = Math.abs(cx - px(P.area.a)), db = Math.abs(cx - px(P.area.b));
       return Math.min(da, db) > 22 ? '' : (da <= db ? 'a' : 'b');
     };
@@ -25121,7 +25136,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the scale: the box fits (across: its floor turned about z, as until 1.13.0; up: its height and floor as seen)
     const hx = EZ * Math.abs(RV[2]) + EH * Math.hypot(RV[0], RV[1]), vy = EZ * Math.abs(RV[5]) + EH * Math.hypot(RV[3], RV[4]);
     const S = Math.min(W / (3.3 * hx / Math.SQRT2), H / (2 * vy + 0.75)) * Q3.zoom;
-    const cx = W / 2 + PAN[0], cy = H / 2 + PAN[1];
+    // ((2.6.0, SCREENS 08) on a narrow screen the box goes as far to the right as the numbers of z need at its left: the minus of −0.4 was cut off. The same however it is turned
+    g.font = '11px system-ui, sans-serif'; const zs = niceStep(z1 - z0, 4), zw = D.model || (Q3.see && Q3.see.box === false) ? 0 : Math.max(0, ...gridValues(z0, z1, zs, 40).map((z) => g.measureText(fmt(z, zs)).width));
+    const cx = W / 2 + PAN[0] + Math.max(0, Math.min(W * 0.07, zw + 10 - W * 0.0715)), cy = H / 2 + PAN[1];
     // (u, v, w) -> screen x, screen y and depth (larger is farther away)
     const T = [0, 0, 0];
     const proj = (u, v, w) => {
@@ -28800,6 +28817,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0, the review of 11-24 (4), H4) the kind of an answer for adding up: 'matrix', 'money' or 'other' ((fix/qrf-52-78, HV-6) shared by
   // the bar and "the sum as a formula")
   const selKindOf = (h) => { const t = lastForm(String(h.result || '')); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
+  // ((2.6.0, SCREENS 12) lines that cannot be added up together, in parts that can: money, matrices, each dimension the engine told (m1 s-1), the data units, the angles, the numbers.
+  // Only for what is shown under the reason: whether the lines are added up is the engine's word (selJudge), of each part too
+  const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
+  function selParts(list) {
+    const by = new Map(); // cache-ok: work (one selection)
+    for (const h of list) {
+      const k = selKindOf(h), text = h.tool ? String(h.input) : lastForm(String(h.result || '')), w = QalcCore.box.unitWords(text); // reply-ok: the lines shown
+      const key = k !== 'other' ? k : h.units && h.units.dim ? h.units.dim : ANGLE.test(text) ? 'angle' : w.some((x) => /(?:B|byte|bit)s?$/.test(x)) ? 'data' : w.length && w.every((x) => /^(?:min|h|[mnµ]?s)$/.test(x)) ? 's1' : w.join(' ');
+      by.set(key, (by.get(key) || []).concat([h]));
+    }
+    return Array.from(by.values());
+  }
   async function updateSelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
     const seq = selGen.next();
@@ -28816,20 +28845,34 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // showed −0.0001 although 1.414 is only right to ±0.0005
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
-    if (new Set(list.map(selKindOf)).size > 1) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
+    const kinds = new Set(list.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
-    const j = await selJudge(list), { r, sum, unc } = j;
+    const row = (name, rr, cls, put) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el(put ? 'button' : 'div', Object.assign({ class: 'hs-row ' + cls }, put), el('span', { class: 'hs-l', text: name }), v); };
+    const total = (rr, l) => row(tr('t.sum.fc9ce1', 'Sum', '合計'), rr, 'sum hs-total', { type: 'button', title: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(l) });
+    const mean = async (l, j) => j.unc.settle(await Bridge.send('calc', { expr: '(' + j.sum + ') / ' + l.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), j.sum); // shown-only: the average on the bar
+    const isMean = (a) => !a.lossFail && /^(?:value|form)$/.test(kindOf(a).kind), avgRow = (a) => row(tr('t.average.15f86c', 'Average', '平均'), a, 'avg');
+    const j = kinds ? null : await selJudge(list);
     if (!selGen.current(seq)) return;
+    // ((2.6.0, SCREENS 12) and the sum and the average of each part that can be added up, touched as the whole is
+    if (!j || j.reason === 'units') {
+      canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: kinds || j.text }));
+      const parts = selParts(list); if (parts.length < 2 || parts.length > 6) return;
+      for (const l of parts) {
+        const k = await selJudge(l), a = k.reason || l.length < 2 ? null : await mean(l, k);
+        if (!selGen.current(seq)) return;
+        if (!k.reason) { selInfo.append(el('div', { class: 'hs-part' }, total(k.r, l), a && isMean(a) ? avgRow(a) : '')); fitSelBar(); }
+      }
+      return;
+    }
     if (j.reason) { canPut(false); selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
+    const avg = await mean(list, j);
     if (!selGen.current(seq)) return;
-    const row = (name, rr, cls, put) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el(put ? 'button' : 'div', Object.assign({ class: 'hs-row ' + cls }, put), el('span', { class: 'hs-l', text: name }), v); };
     // ((2.6.0, D-272) the sum itself is touched to put it in: there is always room for that. Where there is none its reason stands here, as before)
-    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum hs-total', { type: 'button', title: tr('t.use-the-sum.5cb1ae', 'Use the sum', '合計を式に入れる'), onclick: () => putSum(list) }));
+    selInfo.append(total(j.r, list));
     if (avg.lossFail) { canPut(true); selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
-    if (/^(?:value|form)$/.test(kindOf(avg).kind)) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+    if (isMean(avg)) selInfo.append(avgRow(avg));
     canPut(true);
   }
   // ((2.2.0, fix/review7-stats-input, A10: ChatGPT's review of 12-21, the owner's decision) the judgement of a sum of lines, one for the bar
@@ -28865,6 +28908,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function selUnitsWhy(list, r) {
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
     if (!came(r) || r.lossFail || whyNone(r, '')) return '';
+    // ((2.6.0, SCREENS 12) the engine says itself that it added units that do not match (r.mismatch), which was not looked at; and with an approximate line among them (2²⁰⁰ with 15 digits) it does not say it, and writes
+    // the + inside brackets, where the text below does not look: then the dimensions of the lines, where each was told when it was worked out (a number has none)
+    const dims = new Set(list.map((h) => (h.units && h.units.dim ? h.units.dim : ('prec' in h || h.tool) && QalcCore.value.APPROX_DEC.test(lastForm(String((h.tool ? h.input : h.result) || '')).replace(/[\s\u202f]/g, '')) ? '' : null))); // reply-ok: the lines shown
+    dims.delete(null);
+    if (r.mismatch || dims.size > 1) return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
     const exact = String(r.result).split(' ≈ ')[0]; // reply-ok: the sum as it is written (5 km + 3 kg)
     // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
     // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
@@ -28873,7 +28921,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((fix/ih-5-6, IH-6: QCalc実装2's review of fix/input-hist-220) an angle is a unit too, although the engine gives it no "units" (an angle has
     // no SI dimension): a line of an angle (30°, 0.52 rad, 50 gon) makes the check look, and ° ′ ″ are seen as units. Until then 30° and 5
     // gave "Sum = 30° + 5" (also before N-4: ° is not a letter)
-    const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
     const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || ''))); // reply-ok: the lines shown
     if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
       return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
@@ -28963,7 +29010,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the sum of the lines into the field, as a formula of them (the button of the bar and ⋯)
   async function putSum(list) {
     // ((A10) the same lines still selected (not after the lines were chosen again; their versions: selJudge)
-    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
+    // (2.6.0: or a part of them, when the lines cannot be added up together)
+    const part = history.filter((h) => histSel && histSel.has(h)).length !== list.length;
+    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return list.every((h) => now.includes(h)) && (now.length === list.length || part); };
     // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
     // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
     // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said

@@ -291,6 +291,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "Levante o celular e toque em + no topo (a altura). O volume e o peso são calculados aqui.",
     "t.box-volume-weight.42a831": "Caixa: volume, peso",
     "t.measured-with-ar.32a722": "Medido com AR: {0}",
+    "t.measured-earlier-with-ar.a144c1": "Medido antes com AR: {0}",
     "t.the-weight-is-that-of-a.e52082": "O peso é o de um bloco maciço do material, pela sua densidade típica: uma caixa com ar ou outras coisas dentro pesa menos.",
     "t.copy-all.9da9f0": "Copiar tudo",
     "t.measure-again.d5a526": "Medir de novo",

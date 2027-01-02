@@ -291,6 +291,7 @@
     "t.raise-the-phone-and-tap-at.c4c3cb": "Levez le téléphone et touchez + en haut (la hauteur). Le volume et le poids sont calculés ici.",
     "t.box-volume-weight.42a831": "Boîte : volume, poids",
     "t.measured-with-ar.32a722": "Mesuré en AR : {0}",
+    "t.measured-earlier-with-ar.a144c1": "Mesuré auparavant en AR : {0}",
     "t.the-weight-is-that-of-a.e52082": "Le poids est celui d’un bloc plein du matériau, d’après sa masse volumique typique : une boîte contenant de l’air ou autre chose pèse moins.",
     "t.copy-all.9da9f0": "Tout copier",
     "t.measure-again.d5a526": "Mesurer à nouveau",
