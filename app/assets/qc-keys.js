@@ -29,22 +29,24 @@
 (function () {
   const QC = window.QC = window.QC || {};
   // the boxes typed with the keys of their kind (qc-kinds.js)
-  const PAIRS = { '(': ')', '[': ']', '{': '}' };
+  const PAIRS = { '(': ')', '[': ']', '{': '}', '<': '>' };
   const page = { form: () => ({ dec: '.', group: ',', lang: 'en', ja: false, cur: 'USD' }) }; // (QC.exprKeys below puts that of the page)
   QC.boxKeys = {
     /** the signs of a box, as they stand on its keys */
-    signs: (box) => { if (!QC.kinds.is(box.dataset.bk)) return []; const k = QC.kinds.of(box, page.form()); return k.signs.concat(k.low); },
+    signs: (box) => { if (!QC.kinds.own(box)) return []; const k = QC.kinds.of(box, page.form()); return k.signs.concat(k.low); },
     types: (t, box) => QC.kinds.types(t, box, page.form()),
     // what the key t types into box, at the caret or for the selection: around it when it is a pair. A sign with spaces around it (A ∪ B) puts none where one is, nor at the start of a line;
     // a word that comes after a number (円, kg) goes behind a box selected as a whole
     type(box, t) {
-      const v = box.value, num = QC.kinds.is(box.dataset.bk) && QC.kinds.KINDS[box.dataset.bk].num;
+      let v = box.value; const K = QC.kinds.own(box) ? QC.kinds.KINDS[box.dataset.bk] : {}, num = K.num;
       let a = box.selectionStart === null ? v.length : box.selectionStart, b = box.selectionEnd === null ? a : box.selectionEnd;
       if (num && a === 0 && b === v.length && QC.kinds.after(t)) a = b;
-      const sel = v.slice(a, b);
       let x = QC.boxKeys.types(t, box), back = 0;
-      if (/[([{][)\]}]$/.test(x)) { x = x.slice(0, -1) + sel + x.slice(-1); back = 1; } else if (sel === '' && Object.values(PAIRS).includes(x) && v[a] === x) { box.setSelectionRange(a + 1, a + 1); return; }
-      if (x.length > 1 && x[0] === ' ' && (a === 0 || /[\s([{|¬]/.test(v[a - 1]))) x = x.slice(1);
+      if (K.unit && a === b && a > 0 && QC.kinds.after(t)) { const w = QC.kinds.bare(box, v.slice(0, a)); a = w.length; } // (500 g, then kg: 500 kg)
+      const sel = a === b || K.unit ? '' : v.slice(a, b);
+      if (/^ [−+] $/.test(x) && /(?:^|[([{|=<>≤≥≠+−×÷*/^,;-])\s*$/.test(v.slice(0, a))) x = x.trim(); // (a sign before a number, not between two)
+      if (/(?:[([{][)\]}]|<>)$/.test(x)) { x = x.slice(0, -1) + sel + x.slice(-1); back = 1; } else if (sel === '' && /^[)\]}]$/.test(x) && v[a] === x) { box.setSelectionRange(a + 1, a + 1); return; }
+      if (x.length > 1 && x[0] === ' ' && !K.unit && (a === 0 || /[\s([{|¬]/.test(v[a - 1]))) x = x.slice(1);
       if (x.length > 1 && x.endsWith(' ') && v[b] === ' ') x = x.slice(0, -1);
       QC.boxKeys.put(box, a, b, x, back);
     },
@@ -59,7 +61,7 @@
   };
   QC.exprKeys = function (p) {
     const { el, tr, store, vibrate, bindPress, makeKey } = p;
-    page.form = () => { const nf = store.form().nf, lang = document.documentElement.lang; return { dec: nf[0], group: nf.slice(1), lang, ja: lang === 'ja', cur: QC.moneyCode ? QC.moneyCode() : 'USD' }; };
+    page.form = () => { const nf = store.form().nf, lang = document.documentElement.lang; return { dec: nf[0], group: nf.slice(1), lang, ja: lang === 'ja', cur: QC.moneyCode ? QC.moneyCode() : 'USD', today: () => QC.today() }; };
     let cur = null, was = ''; // the box typed into, and what it held when it was entered
     const at = () => { if (cur && !cur.isConnected) leave(); return cur; };
     const EK = { aside: false, get box() { const b = at(); return EK.aside || (b && kind(b) !== 'fk' && EK.phone(b)) ? null : b; }, node: null, nodes: {}, view: null, fresh: false, down: false, phone: (box) => { const b = box || at(), k = b ? kind(b) : 'fk'; return k === 'other' || (k === 'bk' ? boxChoice(b.dataset.bk) : k === 'num' ? store.get('qalc.fieldnum', 'phone') : wordy(b) ? store.get('qalc.fieldwords', 'phone') : store.get('qalc.fieldkeys', 'keys')) === 'phone'; } };
@@ -72,7 +74,7 @@
     const kind = (x) => {
       if (!x || !x.dataset || x.disabled || x.readOnly || !/^(?:INPUT|TEXTAREA)$/.test(x.tagName)) return '';
       if (x.dataset.fk !== undefined) return 'fk';
-      if (QC.kinds.is(x.dataset.bk)) return 'bk';
+      if (QC.kinds.own(x)) return 'bk';
       if (x.tagName === 'INPUT' && !/^(?:text|search|number|tel|url|email)$/.test(x.type)) return '';
       const im = x._im === undefined ? x.inputMode : x._im;
       return im === 'none' ? '' : /^(?:decimal|numeric)$/.test(im) && x.type !== 'number' ? 'num' : 'other';
@@ -262,7 +264,8 @@
     };
     const bkSign = (t) => {
       const c = t === '⏎' ? [t, 'fn', tr('t.a-new-line.19b4f3', 'A new line', '改行')] : t === '.' || t === ',' ? [t === ',' && !kindOf().num ? t : QC.boxKeys.types(t, at()), kindOf().num ? '' : 'fn', bkName(t)]
-        : [t === '{}' ? '{ }' : t === '()' ? '( )' : /\(\)$/.test(t) ? t.slice(0, -1) : t, /^[A-Za-z]$/.test(t) ? '' : t.length > 2 ? 'fn sm' : 'fn', bkName(t)];
+        : t === 'today' ? [tr('t.today.24345a', 'Today', '今日'), 'fn sm', tr('t.today.24345a', 'Today', '今日')]
+          : [t === '{}' ? '{ }' : t === '()' ? '( )' : /\(\)$/.test(t) ? t.slice(0, -1) : t, /^[A-Za-z]$/.test(t) ? '' : t.length > 2 ? 'fn sm' : 'fn', bkName(t)];
       const b = bkKey(c[0], (x) => QC.boxKeys.type(x, t), c[1], c[2]); b.dataset.t = t; return b;
     };
     const kindOf = () => QC.kinds.of(at(), page.form());
@@ -284,12 +287,12 @@
         up.setAttribute('aria-pressed', String(caps));
         g.append(...Array.from('abcdefghijklmnopqrstuvwxyz', (c) => { const t = caps ? c.toUpperCase() : c; return bkKey(t, type(t), ''); }), up, ...(at().tagName === 'TEXTAREA' ? [bkSign('⏎')] : []), bkSign('␣'), left, right, del, act);
       } else {
-        const D = Array.from('7894561230', (t) => bkKey(t, (x) => QC.boxKeys.type(x, t), 'bk-d')), L = K.low.map(bkSign), pad = el('div', { class: 'bk-r' });
+        const D = Array.from('7894561230', (t) => (!K.digits.includes(t) ? el('span') : bkKey(t, (x) => QC.boxKeys.type(x, t), 'bk-d'))), L = K.low.map(bkSign), pad = el('div', { class: 'bk-r' });
         while (L.length < 2) L.push(el('span'));
         pad.append(...(low ? [...D.slice(0, 3), del, left, right, ...D.slice(3, 6), D[9], ...L, ...D.slice(6, 9), act] : [...D.slice(0, 3), del, ...D.slice(3, 6), left, ...D.slice(6, 9), right, D[9], ...L, act]));
         const n = K.signs.length, wr = low ? 6 : 4, hr = low ? 3 : 4, signs = K.signs.map(bkSign);
         if (K.num) { // (the signs in the row of ⌨ when they are few, or else in rows of their own over the digits)
-          const row = n > 0 && n * 48 <= N.quick.clientWidth + 5;
+          const row = !K.abc && n > 0 && n * 48 <= N.quick.clientWidth + 5;
           rows(row || !n ? 1 : Math.min(n, most));
           if (row) N.quick.append(...signs); else g.append(...signs);
           pad.style.gridColumn = '1 / -1';
