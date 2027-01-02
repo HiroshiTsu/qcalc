@@ -3474,6 +3474,7 @@
     "t.working-out-again-of.0f4317": "Menghitung ulang: {0} dari {1}",
     "t.put-the-sum-into-the-field.881aa2": "Masukkan jumlah ke kolom sebagai rumus (#3 + #4 + …): mengikuti baris saat diedit",
     "t.use-the-sum.5cb1ae": "Pakai jumlahnya",
+    "t.the-value-had-in-this-line.244a06": "nilai {0} di baris ini tidak diketahui (sekarang hasilnya {1})",
     "t.the-way-back.bbeb87": "Kembali ke tempat semula",
     "t.show-the-line.fa7f91": "Lihat baris",
     "t.draft-of.b68944": "Draf #{0}: {1}",

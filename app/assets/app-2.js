@@ -1109,12 +1109,12 @@ window.QCALC_LATER = (function later(_$) {
     if (o.zeros && f) {
       const zs = await findCrossings(f, null);
       if (!live()) return;
-      for (const z of zs) if (!z.jump) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
+      for (const z of zs) if (!z.jump) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x, 'x')) });
     }
     if (o.roots && P.series.length >= 2) {
       const ps = await findCrossings(P.series[0], P.series[1]);
       if (!live()) return;
-      for (const p of ps) if (!p.jump) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
+      for (const p of ps) if (!p.jump) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x, 'x')) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));
@@ -1926,9 +1926,9 @@ window.QCALC_LATER = (function later(_$) {
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
     if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
-    const nice = (v) => niceNumber(v) || short(v);
-    const pair = (x, y) => pairText(nice(x), nice(y));
-    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
+    const nice = (v, axis) => niceNumber(v) || short(v, axis);
+    const pair = (x, y) => pairText(nice(x, 'x'), nice(y, 'y'));
+    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x, 'x')) })); }
     ext.forEach((e, k) => {
       const yy = ys[k];
       P.marks.push({ x: e.x, y: yy, label: e.max ? tr('t.max.070602', 'max', '極大') : tr('t.min.b6c935', 'min', '極小') });
@@ -3037,9 +3037,9 @@ window.QCALC_LATER = (function later(_$) {
     }
     P.areaCross = pts;
     if (pts.length) {
-      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x)).join(', ')) }));
+      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x, 'x')).join(', ')) }));
       const range = (i, j) => {
-        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x)) + ' 〜 ' + toDisplay(short(pts[j].x)) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
+        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x, 'x')) + ' 〜 ' + toDisplay(short(pts[j].x, 'x')) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
         U.cross.append(c);
       };
       for (let i = 0; i + 1 < pts.length && i < 6; i++) range(i, i + 1);

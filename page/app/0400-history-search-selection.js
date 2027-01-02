@@ -248,8 +248,11 @@
     // the formula (A10, the owner's decision of 12-21: a sum the engine did not give is put in as before, = works it out); the bar says
     // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
+      // (a line read from a file, or of before 2.0, does not know its unit: asked, or 27.8 m/s of a file beside 2²⁰⁰ was added up)
+      const told = new Map(); // cache-ok: work (one judgement)
+      for (const h of list.filter((h) => !('prec' in h) && !h.units && !h.tool).slice(0, 40)) { const q = await lineDecimal(h), k = kindOf(q), dim = (q && q.units && q.units.dim) || ''; if (k.kind === 'value' && (dim || QalcCore.value.APPROX_DEC.test(k.last))) told.set(h, dim); }
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: engineOpts.shown(dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum); // shown-only: the sum on the bar
-      const k = kindOf(r), why = selUnitsWhy(list, r), undone = came(r) ? whyNone(r, '') : '';
+      const k = kindOf(r), why = selUnitsWhy(list, r, told), undone = came(r) ? whyNone(r, '') : '';
       const reason = r.lossFail ? 'loss' : k.kind === 'absent' && k.why === 'late' ? 'timeout' : !came(r) ? 'error' : undone ? 'undone' : why ? 'units' : '';
       const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? (k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage(r.error)) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
       const j = { r, sum, unc, why, key, reason, text, state: reason === 'units' ? 'refused' : 'allowed' };
@@ -260,12 +263,12 @@
     return done;
   }
   // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
-  function selUnitsWhy(list, r) {
+  function selUnitsWhy(list, r, told) {
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
     if (!came(r) || r.lossFail || whyNone(r, '')) return '';
     // ((2.6.0, SCREENS 12) the engine says itself that it added units that do not match (r.mismatch), which was not looked at; and with an approximate line among them (2²⁰⁰ with 15 digits) it does not say it, and writes
     // the + inside brackets, where the text below does not look: then the dimensions of the lines, where each was told when it was worked out (a number has none)
-    const dims = new Set(list.map((h) => (h.units && h.units.dim ? h.units.dim : ('prec' in h || h.tool) && QalcCore.value.APPROX_DEC.test(lastForm(String((h.tool ? h.input : h.result) || '')).replace(/[\s\u202f]/g, '')) ? '' : null))); // reply-ok: the lines shown
+    const dims = new Set(list.map((h) => (told.has(h) ? told.get(h) : h.units && h.units.dim ? h.units.dim : ('prec' in h || h.tool) && QalcCore.value.APPROX_DEC.test(lastForm(String((h.tool ? h.input : h.result) || '')).replace(/[\s\u202f]/g, '')) ? '' : null))); // reply-ok: the lines shown
     dims.delete(null);
     if (r.mismatch || dims.size > 1) return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
     const exact = String(r.result).split(' ≈ ')[0]; // reply-ok: the sum as it is written (5 km + 3 kg)

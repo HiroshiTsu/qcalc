@@ -3483,6 +3483,7 @@
     "t.working-out-again-of.0f4317": "Wird neu berechnet: {0} von {1}",
     "t.put-the-sum-into-the-field.881aa2": "Summe als Formel ins Eingabefeld (#3 + #4 + …): folgt den Zeilen, wenn sie bearbeitet werden",
     "t.use-the-sum.5cb1ae": "Summe nutzen",
+    "t.the-value-had-in-this-line.244a06": "der Wert, den {0} in dieser Zeile hatte, ist nicht bekannt (jetzt ergibt sie {1})",
     "t.the-way-back.bbeb87": "Der Weg zurück",
     "t.show-the-line.fa7f91": "Zeile zeigen",
     "t.draft-of.b68944": "Entwurf für #{0}: {1}",
