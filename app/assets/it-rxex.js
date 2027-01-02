@@ -325,6 +325,12 @@
       const n = len(b), mid = n === 1 && !/[↵⇥]/.test(b) ? R.make('notof', { chars: b }, { min: 0, max: Infinity }) : R.make('group', { inner: [look(false, true, [fx(b)]), R.make('set', { chars: '', cls: ['\\s', '\\S'], neg: false })] }, { min: 0, max: Infinity });
       return inside ? [look(true, false, [fx(a)]), mid, look(false, false, [fx(b)])] : [fx(a), mid, fx(b)];
     },
+    // pairs inside pairs: a, then anything but the two signs or a pair again, then b
+    nested: (a, b, out) => {
+      const g = R.make('group', { inner: [] }, {}, '('), two = len(a) === 1 && len(b) === 1, other = two ? R.make('notof', { chars: a + b }, { min: 1, max: Infinity, poss: true }) : R.make('group', { inner: [look(false, true, [R.make('words', { list: [a, b] })]), R.make('set', { chars: '', cls: ['\\s', '\\S'], neg: false })] });
+      g.inner = [fx(a), R.make('or', { alts: [[other], [R.make('call', { key: String(g.id), g: 0, name: '' })]] }, { min: 0, max: Infinity }), fx(b)];
+      void out; return [g];
+    },
     // the box (or all of it) n times (min to max) with sep between
     repeat: (segs, id, min, max, sep) => {
       const l = one(segs), i = id === null ? -1 : l.findIndex((s) => s.id === id), un = i < 0 ? l : [l[i]];

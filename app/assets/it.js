@@ -3231,7 +3231,7 @@
   function rxLang(tree, lang, whole) {
     const o = {}, a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     if (lang === 'pcre' && whole) { const self = (n) => !!n && (n.t === 'call' && !n.g || n.t === 'cond' && !!n.c.rec || self(n.a) || self(n.b)); if (self(tree)) o.shift = 1; }
-    try { const s = rxSource(tree, lang, o); return { src: whole ? (o.shift ? '^(' + a0 + s + a1 + ')$' : '^(?:' + s + ')$') : a0 + s + a1, body: s, o }; } catch (e) { if (!e.no) throw e; return { no: e.no, o }; }
+    try { const s = rxSource(tree, lang, o); return { src: whole ? (o.shift ? '^(' + a0 + s + a1 + ')$' : '^(?:' + s + ')$') : a0 + s + a1, body: s, o }; } catch (e) { if (!e.no) throw e; const l = { lacks: [] }; rxSource(tree, lang, l); return { no: e.no, lacks: l.lacks, o }; }
   }
   // ((2.0.0, 25) JavaScript of 2025 reads (?i: ) inside an expression; older browsers do not)
   let MODS = null;
@@ -3286,7 +3286,7 @@
       return neg.length < pos.length && negr.length ? '[^' + neg + ']' : '[' + pos + ']';
     };
     // (what the language has not: known by rxLang)
-    const no = (why) => { if (lang === 'posix') { o.pcre = true; return ''; } throw Object.assign(new Error('not in ' + lang), { no: why }); };
+    const no = (why) => { if (o.lacks) { if (o.lacks.indexOf(why) < 0) o.lacks.push(why); return ''; } if (lang === 'posix') { o.pcre = true; return ''; } throw Object.assign(new Error('not in ' + lang), { no: why }); };
     const hasCap = (n) => !!n && (n.t === 'grp' && !!n.cap || hasCap(n.a) || hasCap(n.b));
     // a look behind: of a length that is known in Python (the same for all its branches: else one look each) and in PCRE (of each branch), with an
     // end in Java. What repeats at its beginning is asked for as few times as it may be: (?<=a+) and (?<=a) hold in the same places
@@ -3386,15 +3386,15 @@
   const rxWhyNot = (k) => ({
     call: () => [T('t.a-form-inside-itself.e097cf', 'a form inside itself (recursion)', '自分の形を中でもう一度使う書き方（再帰）'), T('t.write-the-form-out-as-many.05079c', 'Write the form out as many levels deep as you need.', '代わりに、要る深さの分だけ、形をならべて書きます。')],
     cond: () => [T('t.a-condition-if-this-was.557132', 'a condition (if this was there …)', '条件（これがあった時は…）'), T('t.write-the-two-cases-as-two.ebf803', 'Write the two cases as two forms, one or the other.', '代わりに、2 つの場合を「どれかの形」として書きます。')],
-    define: () => [T('t.a-form-only-to-be-used.d16499', 'a form only to be used elsewhere (DEFINE)', '使う形だけを先に決める書き方（DEFINE）'), T('t.write-the-form-where-it-is.46b406', 'Write the form where it is used.', '代わりに、使う所に形をそのまま書きます。')],
-    keep: () => [T('t.leaving-out-what-was-read-so.6aa4b4', 'leaving out what was read so far (\\K)', 'ここまでを結果に入れない書き方（\\K）'), T('t.use-only-just-after-or-take.753f08', 'Use “only just after …”, or take the part out and use it alone.', '代わりに「前にこれがある所だけ」を使うか、要る所を取り出して使います。')],
-    gc: () => [T('t.one-character-as-it-is-seen.c8c20b', 'one character as it is seen (\\X)', '見た目の 1 文字（\\X）'), T('t.use-any-character-an-emoji.daa3b8', 'Use “any character”; an emoji of several characters counts as several.', '代わりに「何でも 1 文字」を使います（いくつかの文字でできた絵文字は、その数になります）。')],
-    gpos: () => [T('t.going-on-from-the-match.bd69c1', 'going on from the match before (\\G)', '前の一致の続きから（\\G）'), T('t.look-for-all-of-it-as-one.3fe336', 'Look for all of it as one repeated form.', '代わりに、全体を 1 つのくり返しの形で探します。')],
-    verb: () => [T('t.an-order-for-the-search-skip.6cb5ba', 'an order for the search ((*SKIP) and others)', '探し方の指示（(*SKIP) など）'), T('t.take-out-the-part-you-want.e55c04', 'Take out the part you want, and use only that.', '代わりに、要る所を取り出して、それだけを使います。')],
-    reset: () => [T('t.branches-with-the-same.18d66c', 'branches with the same numbers (?|…)', 'どの枝も同じ番号で取り出す書き方（(?|…)）'), T('t.use-ordinary-branches-each.aa68d6', 'Use ordinary branches; each has numbers of its own.', '代わりに、ふつうの「どれかの形」を使います（番号は枝ごとに変わります）。')],
+    define: () => [T('t.a-form-only-to-be-used.e33f83', 'a form only to be used elsewhere', '使う形だけを先に決める書き方'), T('t.write-the-form-where-it-is.46b406', 'Write the form where it is used.', '代わりに、使う所に形をそのまま書きます。')],
+    keep: () => [T('t.leaving-out-what-was-read-so.6b2262', 'leaving out what was read so far', 'ここまでを結果に入れない書き方'), T('t.use-only-just-after-or-take.753f08', 'Use “only just after …”, or take the part out and use it alone.', '代わりに「前にこれがある所だけ」を使うか、要る所を取り出して使います。')],
+    gc: () => [T('t.one-character-as-it-is-seen.b4c18f', 'one character as it is seen', '見た目の 1 文字'), T('t.use-any-character-an-emoji.daa3b8', 'Use “any character”; an emoji of several characters counts as several.', '代わりに「何でも 1 文字」を使います（いくつかの文字でできた絵文字は、その数になります）。')],
+    gpos: () => [T('t.going-on-from-the-match.d1dec0', 'going on from the match before', '前の一致の続きから'), T('t.look-for-all-of-it-as-one.3fe336', 'Look for all of it as one repeated form.', '代わりに、全体を 1 つのくり返しの形で探します。')],
+    verb: () => [T('t.an-order-for-the-search-no.f4bf0b', 'an order for the search: no going back from here', '探し方の指示（ここからは戻らない、など）'), T('t.take-out-the-part-you-want.e55c04', 'Take out the part you want, and use only that.', '代わりに、要る所を取り出して、それだけを使います。')],
+    reset: () => [T('t.branches-with-the-same.8e387e', 'branches with the same numbers', 'どの枝も同じ番号で取り出す書き方'), T('t.use-ordinary-branches-each.aa68d6', 'Use ordinary branches; each has numbers of its own.', '代わりに、ふつうの「どれかの形」を使います（番号は枝ごとに変わります）。')],
     behind: () => [T('t.a-look-behind-whose-length.f29c73', 'a look behind whose length is not known', '長さの決まらない「前にこれがある所」'), T('t.give-it-a-fixed-length-or.188c91', 'Give it a fixed length, or take out the part you want.', '代わりに、長さを決めるか、要る所を取り出して使います。')]
   }[k])();
-  const rxNot = (mark, k) => { const w = rxWhyNot(k); return mark + ' ' + TF('t.this-cannot-be-written-in.a1dd4d', 'This cannot be written in this language: {0}', 'この言語では使えません：{0}', w[0]) + '\n' + mark + ' ' + w[1]; };
+  const rxNot = (mark, l) => l.map((k) => { const w = rxWhyNot(k); return mark + ' ' + TF('t.this-cannot-be-written-in.a1dd4d', 'This cannot be written in this language: {0}', 'この言語では使えません：{0}', w[0]) + '\n' + mark + ' ' + w[1]; }).join('\n');
   function rxCodeNotes(tree, oj) {
     const w = tree.why || [];
     return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers shift', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
@@ -3402,7 +3402,7 @@
   function rxCode(tree, find) {
     const J = rxLang(tree, 'js'), Y = rxLang(tree, 'py'), V = rxLang(tree, 'java'), op = {};
     const js = J.body, py = Y.body, jv = V.body, oj = J.o, px = rxSource(tree, 'posix', op), G = op.pcre ? rxLang(tree, 'pcre', !find) : null;
-    const nt = rxCodeNotes(tree, oj), or = (L, mark, f) => (L.no ? rxNot(mark, L.no) : f());
+    const nt = rxCodeNotes(tree, oj), or = (L, mark, f) => (L.no ? rxNot(mark, L.lacks) : f());
     const a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     const jstr = (x) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
     const pyr = (x) => (x.indexOf('"') < 0 && !/\\$/.test(x) ? 'r"' + x + '"' : JSON.stringify(x));
@@ -3428,7 +3428,7 @@
   const perlRx = (src) => src.replace(/\\[^]|[\/@]/g, (m) => (m.length > 1 ? m : '\\' + m)).replace(/'/g, "'\\''");
   function rxReplaceCode(tree, repl) {
     const J = rxLang(tree, 'js'), Y = rxLang(tree, 'py'), V = rxLang(tree, 'java'), op = {};
-    const js = J.body, py = Y.body, jv = V.body, oj = J.o, px = rxSource(tree, 'posix', op), G = op.pcre ? rxLang(tree, 'pcre') : null, or = (L, mark, f) => (L.no ? rxNot(mark, L.no) : f());
+    const js = J.body, py = Y.body, jv = V.body, oj = J.o, px = rxSource(tree, 'posix', op), G = op.pcre ? rxLang(tree, 'pcre') : null, or = (L, mark, f) => (L.no ? rxNot(mark, L.lacks) : f());
     const a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '';
     const conv = (to) => repl.replace(/\$(\$|&|\d{1,2}|<[^>]*>)|\\/g, (all, k) => {
       if (all === '\\') return to === 'py' || to === 'sed' ? '\\\\' : to === 'java' ? '\\\\' : '\\';
@@ -3449,7 +3449,7 @@
   // JavaScript, Python and Perl put between the pieces (each group of the match) is left out again
   function rxSplitCode(tree) {
     let back = false; const look = (n) => { if (!n) return; if (/^(?:bref|call|cond)$/.test(n.t)) back = true; look(n.a); look(n.b); look(n.c); }; look(tree); // regex-ok: the kinds of parts
-    const t = back ? tree : rxUncap(tree), L = (l) => rxLang(t, l), [J, Y, V, X] = ['js', 'py', 'java', 'pcre'].map(L), G = (back ? tree.groups || 0 : 0) + 1, or = (x, mark, f) => (x.no ? rxNot(mark, x.no) : f());
+    const t = back ? tree : rxUncap(tree), L = (l) => rxLang(t, l), [J, Y, V, X] = ['js', 'py', 'java', 'pcre'].map(L), G = (back ? tree.groups || 0 : 0) + 1, or = (x, mark, f) => (x.no ? rxNot(mark, x.lacks) : f());
     let n = G; try { n = new RegExp(J.body + '|', 'u' + (J.o.flags || '')).exec('').length; } catch (e) { /* (not read by this browser: the groups written) */ }
     return [
       ['js', 'JavaScript', or(J, '//', () => '"…".split(/' + J.src + '/u' + (J.o.flags || '') + ')' + (n > 1 ? '.filter((x, i) => i % ' + n + ' === 0)' : '') + ';')],

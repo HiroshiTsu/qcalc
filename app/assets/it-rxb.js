@@ -474,6 +474,12 @@
     const base = R.kindSrc(k, p, open, q);
     return seg(k, base === null ? '' : base, { p, q, open: open || (k === 'words' || k === 'range' ? '(?:' : ''), bad: base === null });
   };
+  // a set cut by sets as one plain set, which every language reads; null when no field can show it
+  R.plainSet = function (s) {
+    let t; try { t = rxParse(s.base); } catch (e) { return null; }
+    const neg = has(t.s, MAXCP), f = R.toField(neg ? csNot(t.s) : t.s);
+    return f === null ? null : R.make(neg ? 'notof' : 'oneof', { chars: f }, s.q);
+  };
   // an edit of one part: { p, q, open } of it; what is not named stays as written
   R.change = function (s, c) {
     if (c.q) { s.q = Object.assign({}, s.q, c.q); s.q.src = R.qSrc(s.q); }
