@@ -287,8 +287,8 @@ export function lastNumber(text: string, comma = false): readonly [number, numbe
     s = s.slice(0, a).trimEnd();
     if (/[/·⋅*]/.test(s[s.length - 1] || '')) s = s.slice(0, -1).trimEnd();
   }
-  const m = numberAtEnd(s, comma), a = s.length - m.length;
-  if (!m || /[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.]/u.test(s[a - 1] || '')) return null;
+  const a = numberAtEnd(s, comma);
+  if (a < 0 || /[#.]/.test(s[a - 1] || '')) return null;
   return s[a - 1] === ',' && (comma || !openAt(s.slice(0, a), comma)) ? null : [a, s.length]; // (max(900,500: the 500; 1234,567 is no number)
 }
 function topFrom(before: string, comma: boolean): number {
@@ -304,11 +304,8 @@ function topFrom(before: string, comma: boolean): number {
       const at = nameAt(s, a), w = at + factors(s.slice(at, a)), name = s.slice(w, a);
       return !name ? a : ownFunction(name) || (!own(name) && name.length > 1) ? w : a;
     }
-    const m = numberAtEnd(s.slice(0, p), comma);
-    if (!m) return -1;
-    const a = p - m.length, b = s[a - 1] || '';
-    if (b === '#') return a - 1;
-    return /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b) ? -1 : a;
+    const a = numberAtEnd(s.slice(0, p), comma);
+    return s[a - 1] === '#' ? a - 1 : a;
   };
   let a = one(end);
   for (let k = 0; a > 0 && s[a - 1] === '^' && k < 9; k++) {

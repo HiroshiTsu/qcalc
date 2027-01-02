@@ -4,7 +4,10 @@ import { isBare, outsideTextCalls, SPELT } from './functions.ts';
 import { outsideTexts } from './lex.ts';
 import type { NumberFormat } from './numbers.ts';
 
-// (1 234.5, 1,234.5 and 0.123 456 in groups, as tree.ts reads them; 1.2E−5 one number)
+// The one rule of the groups: do n digits after a gap go on with the number before it? As the reader joins them (tree.ts): three before the point, one to three after it ...
+const joins = (n: number, decimals: boolean): boolean => (decimals ? n <= 3 : n === 3);
+// ... and is it written as numbers are, 1 234 567.891 2: the first group of three at most, and no gap after decimals that are not three (before: the digits of the first group, or the decimals before the gap)
+const regular = (before: number, n: number, decimals: boolean): boolean => joins(n, decimals) && (decimals ? before === 3 : before <= 3);
 const digitsBack = (s: string, i: number): number => { while (i > 0 && s[i - 1]! >= '0' && s[i - 1]! <= '9') i--; return i; };
 const digitsEnd = (s: string, i: number): number => { while (s[i]! >= '0' && s[i]! <= '9') i++; return i; };
 const gapBack = (s: string, i: number): number => { while (i > 0 && ' \u00a0\u2009\u202f'.includes(s[i - 1]!)) i--; return i; };
@@ -34,8 +37,8 @@ function numberFrom(s: string, end: number, comma: boolean): number {
       if (b === g || (row && !narrow) || s[b - 1] === '#') break;
       if (/[\p{L}_]/u.test(s[b - 1] || '')) return [a, false, false]; // (x2 345: the reader asks whether x · 2345 is meant)
       const n = digitsEnd(s, a) - a;
-      if (!narrow && n !== 3) three = false;
-      if (!narrow && n > 3) few = false;
+      if (!narrow && !joins(n, false)) three = false;
+      if (!narrow && !joins(n, true)) few = false;
       a = b;
     }
     return [a, three, few];
@@ -56,11 +59,13 @@ function numberFrom(s: string, end: number, comma: boolean): number {
   }
   return from;
 }
-/** The number at the end of a text, as it is written there; '': none. */
-export function numberAtEnd(s: string, comma: boolean): string {
+// (digits right after one of these are of a name, a power, a time or an angle: x2, 2³4, 12:30, 5'3)
+const STUCK = /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
+/** Where the number that a text ends with begins, 1.2E−5 one number; −1: it ends with none. */
+export function numberAtEnd(s: string, comma: boolean): number {
   const d = digitsBack(s, s.length), e = '+-−'.includes(s[d - 1] || '?') ? d - 1 : d;
   const from = d < s.length && 'eEᴇ'.includes(s[e - 1] || '?') ? numberFrom(s, e - 1, comma) : -1, a = from >= 0 ? from : numberFrom(s, s.length, comma);
-  return a < 0 ? '' : s.slice(a);
+  return a < 0 || STUCK.test(s[a - 1] || '') ? -1 : a;
 }
 /** Digits with spaces that are no number: as typed, as the engine joins them, and how to write them apart; frac: 2 3/4, a mixed number. */
 export interface Spaced { readonly typed: string; readonly joined: string; readonly write: string; readonly frac: boolean }
@@ -111,7 +116,7 @@ function groupedRun(g: readonly string[], i: number, dec: string, gd: RegExp): n
   for (; k < g.length; k++) {
     const x = g[k].replace(gd, ''), d = x.split(dec);
     if (d.length > 2) return k === i ? 1 : k - i;
-    if (k > i && !(frac >= 0 ? frac === 3 && d.length === 1 && x.length <= 3 : first <= 3 && d[0].length === 3)) break;
+    if (k > i && !(frac >= 0 ? d.length === 1 && regular(frac, x.length, true) : regular(first, d[0].length, false))) break;
     if (d.length > 1) frac = d[1].length; else if (frac >= 0) frac = x.length;
   }
   return k - i; // (k > i: the first number is always taken)

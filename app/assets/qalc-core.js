@@ -2329,6 +2329,8 @@ return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substit
 // ---- core/src/digits.ts
 core.digits=(function(){var isBare=core.functions.isBare,outsideTextCalls=core.functions.outsideTextCalls,SPELT=core.functions.SPELT;
 var outsideTexts=core.lex.outsideTexts;
+const joins=(n,decimals)=>(decimals?n<=3:n===3);
+const regular=(before,n,decimals)=>joins(n,decimals)&&(decimals?before===3:before<=3);
 const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
 const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
 const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
@@ -2337,7 +2339,7 @@ for(let i=s.length-1;i>=0;i--){const c=s[i];if(c===')'||c===']')n++;else if((c==
 return''}
 function numberFrom(s,end,comma){const point=comma?',':'.',open=openAt(s.slice(0,end),comma),row=open==='[';
 const groups=(e)=>{let a=digitsBack(s,e),three=true,few=true;
-for(let g=gapBack(s,a);a<e&&g<a;g=gapBack(s,a)){const b=digitsBack(s,g),narrow=/^[\u2009\u202f]+$/.test(s.slice(g,a));if(b===g||(row&&!narrow)||s[b-1]==='#')break;if(/[\p{L}_]/u.test(s[b-1]||''))return[a,false,false];const n=digitsEnd(s,a)-a;if(!narrow&&n!==3)three=false;if(!narrow&&n>3)few=false;a=b}
+for(let g=gapBack(s,a);a<e&&g<a;g=gapBack(s,a)){const b=digitsBack(s,g),narrow=/^[\u2009\u202f]+$/.test(s.slice(g,a));if(b===g||(row&&!narrow)||s[b-1]==='#')break;if(/[\p{L}_]/u.test(s[b-1]||''))return[a,false,false];const n=digitsEnd(s,a)-a;if(!narrow&&!joins(n,false))three=false;if(!narrow&&!joins(n,true))few=false;a=b}
 return[a,three,few]};
 const[a,three,few]=groups(end),dot=s[a-1]===point&&s[a-2]!==point;
 if(!dot&&a<end&&!three)return-1;
@@ -2349,9 +2351,10 @@ if(from===whole)return dot&&a<end?whole:-1;
 const sep=comma?'.':open?'':',';
 for(let len=digitsEnd(s,from)-from;len===3&&sep&&s[from-1]===sep;){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
 return from}
+const STUCK=/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
 function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
 const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
-return a<0?'':s.slice(a)}
+return a<0||STUCK.test(s[a-1]||'')? -1:a}
 function digitSpaces(raw,nf){let t=outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g,' '),'§');
 t=t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu,(w,f)=>(Array.from(f).some((c,k,l)=>(!k||/^(?:[xyzeiπ]|pi)+$/.test(l.slice(0,k).join('')))&&((n)=>isBare(n)||SPELT.has(n))(l.slice(k).join('')))?w+'§':w));
 t=outsideTextCalls(t,'§');
@@ -2365,7 +2368,7 @@ for(const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{S
 return null}
 function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
 let k=i,frac=-1;
-for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?frac===3&&d.length===1&&x.length<=3:first<=3&&d[0].length===3))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
+for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?d.length===1&&regular(frac,x.length,true):regular(first,d[0].length,false)))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
 return k-i}
 return Object.freeze({openAt,numberAtEnd,digitSpaces})})();
 // ---- core/src/typed.ts
@@ -2454,18 +2457,15 @@ const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS
 function lastNumber(text,comma=false){let s=text.trimEnd();
 for(let k=0;k<9;k++){const end=s.length,e=/[²³]/.test(s[end-1]||'')?end-1:end;let a=e;while(a>0&&/\p{L}/u.test(s[a-1]))a--;if(a<e){if(s[a-1]==='°')a--;if(own(s.slice(a))||!unitAtEnd(s.slice(a,e)))break;}else if(e===end&&/[%°]/.test(s[end-1]||''))a=end-1;else
 break;s=s.slice(0,a).trimEnd();if(/[/·⋅*]/.test(s[s.length-1]||''))s=s.slice(0,-1).trimEnd();}
-const m=numberAtEnd(s,comma),a=s.length-m.length;
-if(!m||/[\p{L}_\d#²³⁰¹⁴-⁹°'"″′:.]/u.test(s[a-1]||''))return null;
+const a=numberAtEnd(s,comma);
+if(a<0||/[#.]/.test(s[a-1]||''))return null;
 return s[a-1]===','&&(comma||!openAt(s.slice(0,a),comma))?null:[a,s.length]}
 function topFrom(before,comma){const s=before.trimEnd(),end=s.length;
 const one=(e)=>{let p=e;
 while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
 if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
-const m=numberAtEnd(s.slice(0,p),comma);
-if(!m)return-1;
-const a=p-m.length,b=s[a-1]||'';
-if(b==='#')return a-1;
-return/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b)? -1:a};
+const a=numberAtEnd(s.slice(0,p),comma);
+return s[a-1]==='#'?a-1:a};
 let a=one(end);
 for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}
 return a>1&&/[+\-−]/.test(s[a-1])&&s[a-2]==='^'? -1:a}
