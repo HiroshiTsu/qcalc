@@ -344,7 +344,7 @@ export function functionLine(s: string): FunctionLine | null {
 /** Has the function n of the user's one value, whatever it is given (f(x) := 5)? */
 export const isConstantFunction = (n: string): boolean => { const b = bodyOf(n); return !!b && !b.params.some((v) => uses(b.expr, v)); };
 // xln, nsin, pisin: factors and a function; log3, ln₂, sin2: a function and a number (an equation with x on the right as well: xln(x) = x + 1 made a function xln, until 2.5.1)
-const withFunction = (w: string): boolean => { const k = valuesThen(w) || lettersBefore(w, '('), f = w.replace(/[\d₀-₉]+$/, ''); return (k > 0 && isBare(w.slice(k))) || (f !== w && isBare(f.toLowerCase())); };
+const withFunction = (w: string): boolean => { let e = w.length; while (e && /[\d₀-₉]/.test(w[e - 1]!)) e--; const k = valuesThen(w) || lettersBefore(w, '('), f = w.slice(0, e); return (k > 0 && isBare(w.slice(k))) || (f !== w && isBare(f.toLowerCase())); };
 // a word with a meaning of its own before a bracket: a unit or a value of two letters or more, x, y and z run on, the user's own letters, half and twice
 const hasMeaning = (w: string): boolean => Array.from(w).length > 1 && (isEngineWord(w) || unitOf(w) !== '' || /^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w) || everyOwn(w));
 // a right side that has a value: a number, #3, ans, π or a name of the user's in it, and no unknown of its own

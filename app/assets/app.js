@@ -13500,8 +13500,9 @@
   // ((2.6.0, SCREENS 32, L35) what the functions do in the language of the page, and in Japanese the constants and categories the engine names in English: catalog-de.js …, read with the first
   // list (not at the start); without it the English stays)
   const ownLists = QalcCore.async.once(() => new Promise((res, rej) => {
-    const sc = document.createElement('script'), f = 'catalog-' + LANG + '.js'; sc.src = f;
-    sc.onload = () => { const q = (window.QCATALOG || {})[LANG]; if (!q) { rej(new Error(f)); return; } Object.assign(CATEGORY_JA, q.categories); res(q); };
+    const f = 'catalog-' + LANG + '.js', put = () => { const q = (window.QCATALOG || {})[LANG]; if (!q) { rej(new Error(f)); return; } Object.assign(CATEGORY_JA, q.categories); res(q); };
+    if ((window.QCATALOG || {})[LANG]) { put(); return; } // (there already)
+    const sc = document.createElement('script'); sc.src = f; sc.onload = put;
     sc.onerror = () => { sc.remove(); rej(new Error(f)); }; document.head.append(sc);
   }));
   async function readCatalog(kind) {

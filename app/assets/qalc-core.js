@@ -629,7 +629,7 @@ const constant=!l.some((v)=>uses(h.body,v)),known=ownFunction(h.name);
 if(constant&&(l.includes(h.name)||hasMeaning(h.name)||!isValue(h.body)||(known&&!isConstantFunction(h.name))))return null;
 return{text:h.head.slice(0,-1)+':='+h.body,name:h.name,known,constant}}
 const isConstantFunction=(n)=>{const b=bodyOf(n);return!!b&&!b.params.some((v)=>uses(b.expr,v))};
-const withFunction=(w)=>{const k=valuesThen(w)||lettersBefore(w,'('),f=w.replace(/[\d₀-₉]+$/,'');return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
+const withFunction=(w)=>{let e=w.length;while(e&&/[\d₀-₉]/.test(w[e-1]))e--;const k=valuesThen(w)||lettersBefore(w,'('),f=w.slice(0,e);return(k>0&&isBare(w.slice(k)))||(f!==w&&isBare(f.toLowerCase()))};
 const hasMeaning=(w)=>Array.from(w).length>1&&(isEngineWord(w)||unitOf(w)!==''||/^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w)||everyOwn(w));
 const isValue=(s)=>!['x','y','z'].some((v)=>uses(s,v))&&!/(?<!\p{L})(?:or|and)(?!\p{L})/u.test(s)&&scan(s).some((k)=>{const w=s.slice(k.a,k.b);return k.k==='num'||(k.k==='name'?given(w)||ownFunction(w)||CONSTANT.test(w)||isConstant(w):w.startsWith('#'))});
 function digitsKept(s){const most=9000;

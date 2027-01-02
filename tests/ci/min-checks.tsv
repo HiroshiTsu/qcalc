@@ -232,7 +232,7 @@ tests/refactor/money-review220.cjs .	6
 tests/refactor/money-tools.cjs .	9551
 tests/refactor/mutate-core.mjs	1
 tests/refactor/names-languages.cjs .	183
-tests/refactor/native-calls.cjs	12
+tests/refactor/native-calls.cjs	13
 tests/refactor/note-angle-221.cjs	4
 tests/refactor/old-kept-221.cjs	3
 tests/refactor/one-next8.cjs	353
