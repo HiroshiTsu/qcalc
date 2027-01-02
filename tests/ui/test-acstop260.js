@@ -6,12 +6,13 @@
 //   AS06 the table of values: stopped in the middle, no row is asked for any more, and no row says "no real value"; then it is made whole again
 //   AS07 a graph: AC of its keys; the formula stays, nothing is drawn later; "Draw" draws again   AS08 with no keys in sight: a tap on "Calculating… 2 s (tap here to stop)"
 //   AS09 a tool that says nothing while it works, with no AC: a toast with "Stop"; it goes by itself when the answer is there
+//   AS12 AC, 8 + 1 =: a new calculation, with no second AC (the textbook input too); AC and + goes on from what stayed
 //   AS10 an engine that the phone ended meanwhile: the names are there   AS11 in the 10 languages, and Esc of a keyboard   AS--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-acstop260.js [--do 1,2,…]
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js');
-const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').split(','), C = counter('AS');
+const BASE = ARGS.base(8878), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11,12').split(','), C = counter('AS');
 const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
 (async () => {
   const b = await chromium.launch(), part = async (n, name, run) => { if (!DO.includes(n)) return; try { const [ok, d] = await run(); C.check('AS' + n.padStart(2, '0'), name, ok, d); } catch (e) { C.check('AS' + n.padStart(2, '0'), name, false, String(e.stack).slice(0, 500)); } };
@@ -52,6 +53,17 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     const ms = await until(async () => (await now(H)).msg === SAID, 5000); await sleep(1500); const ls = await lines(H); await H.ctx.close();
     return [quick[0].v === '' && !quick[0].msg && quick[1].join() === '2 + 2 = 4' && early.v === '' && ms >= 0 && ms <= 500 && ls.length === 1, { quick, early, ms, ls }];
   });
+  await part('12', 'AC, and then a new calculation', async () => {
+    const out = [];
+    for (const natural of [false, true]) {
+      const H = await page({ settings: { natural } }), type = async (l) => { for (const k of l) await key(H, k); };
+      const slow = async () => { if (natural) { await H.page.evaluate((e) => { const x = document.getElementById('expr'); x.value = e; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, SLOW); await sleep(2300); await key(H, '='); await sleep(1300); } else await begin(H, SLOW); };
+      await slow(); await type(['AC', '8', '\\+', '1']); await sleep(400); const one = (await now(H)).v.replace(/\s/g, ''); await key(H, '='); await sleep(900);
+      await slow(); await type(['AC', '\\+', '1']); await sleep(300); const two = (await now(H)).v.replace(/\s/g, ''); await slow(); await key(H, 'AC'); await sleep(300); const stays = (await now(H)).v.replace(/\s/g, '');
+      out.push({ natural, one, two, stays, ls: await lines(H) }); await H.ctx.close();
+    }
+    return [out.every((o) => o.one === '8+1' && o.two.endsWith(')+1') && /^sum\(1\/x/.test(o.stays) && o.ls.length === 1 && / = 9$/.test(o.ls[0])), out];
+  });
   await part('5', 'the preview', async () => {
     const H = await page({}); await eq(H, 'a := 7'); await sleep(4000); await fill(H, SLOW, 800); await key(H, 'AC'); await sleep(50); const then = await now(H), stopped = await H.page.evaluate(() => window.SENT.includes('stop')); await H.page.locator('#expr').fill('a + 1');
     const ms = await until(async () => /=.8$/.test((await now(H)).p), 5000), end = await now(H), sent = await H.page.evaluate(() => window.SENT.slice(-6).map((q) => q.expr || q.cmd || q)); await H.ctx.close();
@@ -75,7 +87,8 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
     return [then[0] === LINE && then[1].includes(SAID) && then[2] === SAID && later.includes(SAID) && more === 0 && !end.includes(SAID) && !/Calculating/.test(end), { f: then[0], toast: then[2], in: then[1].includes(SAID), later: later.includes(SAID), more, ok, end: end.slice(0, 200) }];
   });
   await part('8', 'a graph, with no keys in sight', async () => {
-    const H = await page({}); await graph(H); const n = H.page.locator('.panel.open [data-stop]').filter({ visible: true }).first(), words = await n.textContent(); await n.click(); const ms = await until(async () => (await panel(H)).includes(SAID), 3000);
+    const H = await page({}); await graph(H); const n = H.page.locator('.panel.open [data-stop]').filter({ visible: true }).first();
+    const words = await n.textContent(); await n.click(); const ms = await until(async () => (await panel(H)).includes(SAID), 3000);
     await sleep(1500); const later = await panel(H); await H.ctx.close();
     return [/^Calculating… \d+ s \(tap here to stop\)$/.test(words) && ms >= 0 && ms <= 500 && later.includes(SAID), { words, ms, later: later.slice(0, 200) }];
   });
@@ -92,7 +105,7 @@ const SLOW = 'sum(1/x^3, 1, 9000000)', LINE = 'sum(1/n^x, 1, 30000, n)';
   });
   await part('10', 'an engine that the phone ended meanwhile', async () => {
     const H = await page({}); for (const e of ['a := 7', 'f(x) := x^2 + a', '6']) await eq(H, e);
-    await H.page.evaluate(() => fetch('__dev/engine-end?sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' })); await sleep(600);
+    await H.page.evaluate(() => fetch('__dev/engine-end?kept=1&sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' })); await sleep(600);
     const r = await eq(H, 'f(3) + ans'), two = await eq(H, 'ans2 + 0'), l = (await lines(H)).length; await H.ctx.close();
     return [r.last === 'f(3) + ans = 22' && two.last === 'ans2 + 0 = 6' && l === 5, { r, two, l }];
   });

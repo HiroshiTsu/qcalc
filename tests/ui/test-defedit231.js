@@ -85,7 +85,7 @@ const C = counter('DE');
     C.check('DE13', 'a function of the name itself', w.slice(2).join() === '237,237,486,498', w);
     await q.H.ctx.close();
     q = await start(); for (const t of ['h := 5', 'v(x) := h x', 'h × 2', 'v(2)']) await q.line(t);
-    const end = () => q.p.evaluate(() => fetch('__dev/engine-end?sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' })); await end(); await sleep(900);
+    const end = () => q.p.evaluate(() => fetch('__dev/engine-end?kept=1&sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' })); await end(); await sleep(900);
     await q.edit(3, 'h × 3'); const x1 = last((await q.lines())[2][2]), x2 = await q.line('h + 1'); await end(); await sleep(900); await q.edit(1, 'h := 6'); const x3 = (await q.lines()).map((x) => last(x[2])).join(' '), x4 = await q.line('v(1)');
     C.check('DE14', 'the engine started again', x1 === '15' && x2 === '6' && x3 === '6 "h*\\x" 18 12 7' && x4 === '6', { x1, x2, x3, x4 });
     await q.H.ctx.close();
