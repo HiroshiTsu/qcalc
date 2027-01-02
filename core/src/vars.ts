@@ -6,6 +6,7 @@ import { scan } from './lex.ts';
 import { argsOf, headOf, inBrackets, isTypedName, nameWords } from './names.ts';
 import { givenNames, own, ownAs, ownFunction, twinOf } from './symbols.ts';
 import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
+import { bodyOf } from './forms.ts';
 import { anyCase, isCode, isLined } from './unitcase.ts';
 import { unitOf } from './spellings.ts';
 import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, REST_NAMES, SPELT, isBare, isOther } from './functions.ts';
@@ -322,16 +323,41 @@ export function definitionRead(s: string, names: ReadonlySet<string>): string {
 }
 /** ((2.3.1, MG-3) t as a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts (phrases.ts). */
 export const functionOfX = (t: string): string => t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu, ' × x × ');
+/** What a line f(x) = … gives when it is a definition: the line with := for = (text), f, whether f is a function of the user's already (known: it may be an equation then), and whether it has one
+ * value whatever x is (constant: f(x) = 5), which could be read as an equation too: the page says how it was read. */
+export type FunctionLine = { readonly text: string; readonly name: string; readonly known: boolean; readonly constant: boolean };
 /**
- * f(x) = x² + 1 as a line that defines f, as it is written in a textbook: the same with := for = (text), and whether f is a function of the user's already (known: it may be an equation then). null
- * for what stays an equation: a function there is (sin(x) = 1), a variable of the user's (a(x) = 6 is a × x), x, y, z, e, i, π and ans, what is in the brackets not a letter or a name each once, a
- * right side without one of them (f(x) = 4), with f itself, with another = < > or a "where". (2.5.0)
+ * f(x) = x² + 1 as a line that defines f, as it is written in a textbook; null for what stays an equation: a function there is (sin(x) = 1), or one with a factor or its base before the bracket
+ * (xln(x) = 2, log3(x) = 2), a variable of the user's (a(x) = 6 is a × x), x, y, z, e, i, π and ans, what is in the brackets not a letter or a name each once, a right side with f itself, with
+ * another = < > or a "where". (2.5.0)
+ * f(x) = 5 gives f one value (2.6.0), where there is no f yet, or one that is such a value itself (f(x) = 6 after it has no x to be solved for). It stays an equation with an f of x (solved for
+ * x), and where the word has a meaning of its own: km(x) = 10, percent(x) = 5, xy(x) = 5, ab(x) = 6 with a and b given; and with no value on the right (f(x) = y, f(a) = b).
  */
-export function functionLine(s: string): { readonly text: string; readonly name: string; readonly known: boolean } | null {
+export function functionLine(s: string): FunctionLine | null {
   const h = headOf(s), l = h && h.sign === '=' && h.args !== null ? argsOf(h.args) : [];
   if (!h || !l.length || !l.every((v, i) => isTypedName(v) && l.indexOf(v) === i && !isBuiltIn(v))) return null;
-  if (isBuiltIn(h.name) || /^[xyz]$/.test(h.name) || own(h.name) || /[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body) || !l.some((v) => uses(h.body, v)) || nameWords(h.body).includes(h.name)) return null;
-  return { text: h.head.slice(0, -1) + ':=' + h.body, name: h.name, known: ownFunction(h.name) };
+  if (isBuiltIn(h.name) || /^[xyz]$/.test(h.name) || own(h.name) || withFunction(h.name) || /[=<>≤≥≠:]|(?<!\p{L})where(?!\p{L})/u.test(h.body) || nameWords(h.body).includes(h.name)) return null;
+  const constant = !l.some((v) => uses(h.body, v)), known = ownFunction(h.name);
+  if (constant && (l.includes(h.name) || hasMeaning(h.name) || !isValue(h.body) || (known && !isConstantFunction(h.name)))) return null;
+  return { text: h.head.slice(0, -1) + ':=' + h.body, name: h.name, known, constant };
+}
+/** Has the function n of the user's one value, whatever it is given (f(x) := 5)? */
+export const isConstantFunction = (n: string): boolean => { const b = bodyOf(n); return !!b && !b.params.some((v) => uses(b.expr, v)); };
+// xln, nsin, pisin: factors and a function; log3, ln₂, sin2: a function and a number (an equation with x on the right as well: xln(x) = x + 1 made a function xln, until 2.5.1)
+const withFunction = (w: string): boolean => { const k = valuesThen(w) || lettersBefore(w, '('), f = w.replace(/[\d₀-₉]+$/, ''); return (k > 0 && isBare(w.slice(k))) || (f !== w && isBare(f.toLowerCase())); };
+// a word with a meaning of its own before a bracket: a unit or a value of two letters or more, x, y and z run on, the user's own letters, half and twice
+const hasMeaning = (w: string): boolean => Array.from(w).length > 1 && (isEngineWord(w) || unitOf(w) !== '' || /^[xyz]+$|^(?:half|twice|double|thrice|triple|quarter|sqr|percent|permille|hundred|thousand|million|billion|trillion)$/i.test(w) || everyOwn(w));
+// a right side that has a value: a number, #3, ans, π or a name of the user's in it, and no unknown of its own
+const isValue = (s: string): boolean => !['x', 'y', 'z'].some((v) => uses(s, v)) && !/(?<!\p{L})(?:or|and)(?!\p{L})/u.test(s) && scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'num' || (k.k === 'name' ? given(w) || ownFunction(w) || CONSTANT.test(w) || isConstant(w) : w.startsWith('#')); });
+/** ((2.6.0, FD-E6) the text of a function as the engine is given it, a number of more than 9,000 digits as the sum of its parts: the engine keeps a function as a text, and writes one of more than
+ * 10,000 digits with some 45 of them: h(x) := 1234567890… (12,000 digits), and h(1) mod 1000007 was 242791, not 679112. */
+export function digitsKept(s: string): string {
+  const most = 9000;
+  return s.length <= most ? s : scan(s).reduceRight((t, k) => {
+    const m = k.k === 'num' && k.b - k.a > most ? /^(\d*)(?:\.(\d*))?(?:[eE]([+−-]?\d+))?$/.exec(s.slice(k.a, k.b)) : null, d = m ? m[1] + (m[2] || '') : '', parts: string[] = [];
+    for (let to = d.length; to > 0; to -= most) parts.unshift(d.slice(Math.max(0, to - most), to) + (to < d.length ? '*10^' + (d.length - to) : ''));
+    return m ? t.slice(0, k.a) + '((' + parts.join('+') + ')' + (m[2] ? '/10^' + m[2].length : '') + (m[3] ? '*10^(' + m[3] + ')' : '') + ')' + t.slice(k.b) : t;
+  }, s);
 }
 // (as the reader takes the name: Cos(x) = x, SIN(x) = x and Γ(x) = x are equations, as cos(x) = x is, ChatGPT 12-30)
 const isBuiltIn = (w: string): boolean => /^(?:e|i|π|pi|ans\d?|[ΓℜℑΣΠ]|nCr|nPr)$/.test(w) || /^(?:lim|choose)$/i.test(w) || isConstant(w) || SPELT.has(w.toLowerCase()) || (Array.from(w).length > 1 ? [w, w.toLowerCase()] : [w]).some((x) => isFunction(x) || CALL_NAMES.includes(x) || REST_NAMES.includes(x));

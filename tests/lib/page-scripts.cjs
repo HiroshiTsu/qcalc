@@ -27,4 +27,10 @@ function vmScripts(assets) {
   return pageScripts(assets).filter((s) => !/^katex\//.test(s) && s !== 'mathview.js');
 }
 
-module.exports = { pageScripts, vmScripts };
+// ((2.6.0) The same without the core's own files, for a test that gives the core and the page from their sources. Some thirty tests had this
+// list by hand, and each new script of the page (qc-steps.js) broke them one after another.)
+function sourceScripts(assets) {
+  return vmScripts(assets).filter((s) => !/^qalc-(?:core|phrases|words|voice|tex)\.js$/.test(s));
+}
+
+module.exports = { pageScripts, vmScripts, sourceScripts };

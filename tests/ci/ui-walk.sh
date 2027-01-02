@@ -74,6 +74,7 @@ ui last3-231
 ui keyhints250
 ui keys251
 ui input250
+ui define260
 ui keyshide250 --part 1/4
 run keyshide250-2 node tests/ui/test-keyshide250.js "$BASE" --part 2/4
 run keyshide250-3 node tests/ui/test-keyshide250.js "$BASE" --part 3/4
