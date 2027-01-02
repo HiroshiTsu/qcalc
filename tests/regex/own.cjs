@@ -3,7 +3,7 @@
 // for grep -P; the writing for Python and Java, where there is one, against the real ones; and random expressions: node tests/regex/own.cjs --real
 const { conv: C, rxb: R, bt: BT } = require('./load.cjs')(), { spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rxown-')); let failed = 0;
-const check = (id, n, ok, more) => { if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + id + ' ' + n + (ok ? '' : ' ' + JSON.stringify(more).slice(0, 1800))); };
+const check = (id, n, ok, more) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + ' ' + n + (ok ? '' : ' ' + JSON.stringify(more).slice(0, 1800))); };
 const all = (ch, n) => { const l = ['']; let a = 0; for (let k = 0; k < n; k++) { const e = l.length; for (; a < e; a++) for (const c of ch) l.push(l[a] + c); } return l; };
 const { X, maker } = require('./owngen.cjs');
 const php = `<?php $in = json_decode(file_get_contents($argv[1]), true); $out = []; foreach ($in as [$re, $ss]) { $row = []; foreach ($ss as $s) { $k = @preg_match('~' . str_replace('~', '\\\\~', $re) . '~u', $s, $m, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL); if ($k === false) { $row[] = preg_last_error() === 0 ? 'bad' : 'err'; continue; } $r = null; if ($k) { $r = []; foreach ($m as $i => $x) if (is_int($i)) $r[] = $x[1] < 0 ? null : [mb_strlen(substr($s, 0, $x[1]), 'UTF-8'), mb_strlen($x[0], 'UTF-8')]; } $a = @preg_match_all('~' . str_replace('~', '\\\\~', $re) . '~u', $s, $mm, PREG_OFFSET_CAPTURE); $row[] = [$r, $a ? array_map(fn($x) => [mb_strlen(substr($s, 0, $x[1]), 'UTF-8'), mb_strlen($x[0], 'UTF-8')], $mm[0]) : []]; } $out[] = $row; } echo json_encode($out);`;

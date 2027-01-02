@@ -36,6 +36,7 @@ LANG_TESTS = None  # found from the files: those that take a language (or a list
 # URLs of two simulation servers there (tests/server/lossy_engine.py), and was given "ja", opened as a page, and waited until the time
 # limit (3,246 s); it is given --sim and --simg when they are set, else its URL alone (its simulation parts are then left out by it)
 LANG_ARG = re.compile(r'\bARGS\.lang\(')  # (tests/lib/testrun.cjs: one language. A test with a list, ARGS.langs, runs once with its whole list: given ja and en it had never looked at the other eight)
+PARTS = {'test-staleshape222': 4, 'test-everyscreen230': 3}  # (the tests that take --part k/n: each part a job of its own, about a quarter of an hour)
 EXTRA = {'test-intervalanswer210': ('sim', 'simg'), 'test-names220': ('before',)}  # (names220: the page and the engine of release/2.1.1)
 # ((2.2.1, the full test of d545fd6f) the tests that read their server from BASE (those of lib-invariants.js, review8graph …) get it: until
 # then they went to their own default (8877) and stopped at once (I1, I2-display, I4, K8, review8graph). I3 wants the engine made slow
@@ -95,7 +96,7 @@ def main():
     a.add_argument('--qemu', default='/usr/bin/qemu-aarch64-static')
     a.add_argument('--chrome', default='')
     a.add_argument('--audit', default='', help='a folder with the exported trees a4a20f2, 442dc9a and fixed (handoff/integration/audit.cjs)')
-    a.add_argument('--limit', type=int, default=5400)  # (test-staleshape222 takes 3,420 s of a runner: 3,600 was too near, 12-25)
+    a.add_argument('--limit', type=int, default=5400)  # (the longest of a runner, 12-30: test-sweep221 with 2,377 s)
     a.add_argument('--user', default='', help='as root: an ordinary user for the tests that keep the sandbox of Chromium (tests/phase1/ui.cjs)')
     a.add_argument('--base', default='c68b3a9', help='the commit whose 3D rotation is compared (tests/phase2/rotation.cjs)')
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
@@ -201,6 +202,10 @@ def main():
             if name == 'test-exprboxes230':  # (each of its four sizes of screen by itself: until 2.3.2 the address was taken for the name of a screen here, and none was opened)
                 for k in '1234':
                     jobs.append(('UI-' + name + '-' + k, 'node %s %s --part %s' % (f, o.url, k), {'BASE': o.url}, root, o.limit))
+                continue
+            if name in PARTS:  # (2.6.0, L62: every screen, one after another: 3,933 s and 2,892 s of a runner in the full test of 2.5.1)
+                for k in range(1, PARTS[name] + 1):
+                    jobs.append(('UI-%s-%d' % (name, k), 'node %s %s --part %d/%d' % (f, o.url, k, PARTS[name]), {'BASE': o.url}, root, o.limit))
                 continue
             if name == 'test-keyshide250':  # (2.5.0: every panel and sheet with a box, in four parts: a half took more than a quarter of an hour)
                 for k in '1234':

@@ -12,7 +12,7 @@
       // ((2.0.0, group 3) a tool in a file of its own (it-*.js), read when first opened
       if (!EXT[id]) throw new Error('no tool ' + id);
       // (a tool may need another file first: a list, read in order)
-      return [].concat(EXT[id]).reduce((p, f) => p.then(() => loadExt(f)), Promise.resolve()).then(() => { A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
+      return [].concat(EXT[id]).reduce((p, f) => p.then(() => loadExt(f)), Promise.resolve()).then(() => { if (api.here && !api.here()) return null; A = api; if (!tools[id]) throw new Error('no tool ' + id); return tools[id](arg); });
     },
     add(id, f) { tools[id] = f; },
     // (for the tests: the pure parts, without a page)
@@ -176,14 +176,23 @@
     if (u && !VALUE_UNIT.test(u)) return null;
     return { v: u ? (t.includes('/') ? '(' + t + ')' : t) + ' ' + (u === 'B' ? 'byte' : u) : t, approx, near: !!x.near };
   }
+  // ((2.6.0, SCREENS 29) six buttons in three rows pushed the steps and the picture of the answer off the screen: with a table Copy stays, the others are
+  // under one button, by the names they had. openBars: the tools where it was opened, for the answer worked out again)
+  const openBars = new Set(); // cache-ok: state
   function answerBar(o) {
     const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
     const ans = () => (o.answer ? o.answer() : o.text());
     const row = el('div', { class: 'it-abar', role: 'group', 'aria-label': T('t.use-the-answer.d84d33', 'Use the answer', '答えを使う') },
-      b(T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
+      b(T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }));
+    const more = o.table ? el('div', { class: 'it-amore' }) : row;
+    more.append(
       b(T('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state(), num: (o.val && o.val()) || null })),
       b(T('t.to-the-notes.a88132', 'To the notes', '計算メモへ'), () => A.toMemo((o.memo ? o.memo() : ['# ' + o.input(), '# = ' + ans()]).map((l) => String(l).replace(/\n/g, ' ')), o.title || '')));
-    if (o.table) row.append(
+    if (!o.table) return row;
+    const t = T('t.save-or-export.9ebe46', 'Save or export', '保存・表の出力'), show = (on) => { more.hidden = !on; btn.setAttribute('aria-expanded', String(on)); btn.textContent = t + (on ? ' ▴' : ' ▾'); };
+    const btn = A.tapButton({ class: 'chip it-amoreb', type: 'button', 'aria-label': t }, () => { const on = more.hidden; if (on) openBars.add(o.tool); else openBars.delete(o.tool); show(on); });
+    row.append(btn, more); show(openBars.has(o.tool));
+    more.append(
       b(T('t.copy-as-a-table.90c99c', 'Copy as a table', '表としてコピー'), () => { const t = o.table(); A.copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
       b(T('t.into-the-notes-as-a-table.201a4e', 'Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => { const t = o.table(); A.toMemoTable(t.head, t.rows, t.title || ''); }),
       b(T('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + A.proMark('tables'), () => { const t = o.table(); A.saveTableCsv({ head: t.head, rows: t.rows, name: t.name || o.tool, title: t.title || '' }); }));
@@ -646,8 +655,54 @@
   }
   // the Venn diagram of 2 or 3 sets: the elements in their regions, the regions of the answer filled
   // the places of a Venn diagram of 2 or 3 circles; a region (inside the circles of its mask, outside the others) made by clipping
-  function vennGeo(n) { return n === 3 ? { W: 320, H: 250, C: [[120, 100], [200, 100], [160, 165]], R: 66, NP: [[62, 38], [258, 38], [160, 245]] } : { W: 320, H: 200, C: [[125, 100], [195, 100]], R: 70, NP: [[62, 36], [258, 36]] }; }
+  function vennGeo(n) { return n === 3 ? { W: 320, H: 268, C: [[118, 104], [202, 104], [160, 176]], R: 76, NP: [[55, 46], [265, 46], [226, 250]] } : { W: 320, H: 200, C: [[125, 100], [195, 100]], R: 70, NP: [[62, 36], [258, 36]] }; }
   function vennClips(defsEl, g, id, n) { for (let k = 0; k < n; k++) { const [cx, cy] = g.C[k]; defsEl.append(svg('clipPath', { id: id + 'c' + k }, svg('circle', { cx, cy, r: g.R }))); defsEl.append(svg('mask', { id: id + 'm' + k }, svg('rect', { x: 0, y: 0, width: g.W, height: g.H, fill: 'white' }), svg('circle', { cx, cy, r: g.R, fill: 'black' }))); } }
+  // the names of the circles: each outside its circle, off its line (a long one over or under it)
+  function vennNames(s, g, names) {
+    return names.map((nm, k) => {
+      const w = txtW(nm, 15.5), low = k === 2, long = w > (low ? 62 : 74), at = long ? [g.C[k][0] + (low ? 0 : k ? 8 : -2), low ? g.H - 9 : 22] : g.NP[k];
+      s.append(svg('text', { x: at[0], y: at[1], class: 'it-v-n', 'text-anchor': 'middle' }, long && w > 92 && !low ? clipT(nm, 9) : nm));
+      return [at[0] - w / 2 - 3, at[1] - 14, at[0] + w / 2 + 3, at[1] + 5];
+    });
+  }
+  // (2.6.0, SCREENS 05) the words of a region in the region: lines as wide as the region is there, as many words as it holds (then +n). Until 2.5.1
+  // three a line whatever the room: 6 12 18 of A ∩ B ran over the circles. ws: the pieces { k: of which element, w: how wide }; off: boxes to keep away from (the names)
+  function vennFit(g, mask, ws, off, wMore) {
+    const ok = (x, y) => x > 9 && x < g.W - 9 && y > 9 && y < g.H - 9 && g.C.every((c, k) => { const d = Math.hypot(x - c[0], y - c[1]); return mask >> k & 1 ? d < g.R - 3 : d > g.R + 3; }) && (mask || !off.some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]));
+    const runs = []; // (the widest room of each height, asked once)
+    const run = (y) => {
+      if (runs[y] !== undefined) return runs[y];
+      let best = null, from = null;
+      for (let x = 8; x <= g.W - 8; x += 2) { const in3 = ok(x, y - 6) && ok(x, y) && ok(x, y + 6); if (in3 && from === null) from = x; if (!in3 && from !== null) { if (!best || x - 2 - from > best[1] - best[0]) best = [from, x - 2]; from = null; } }
+      return (runs[y] = best);
+    };
+    let mid = 0, cnt = 0, best = null;
+    for (let y = 16; y < g.H - 12; y += 4) { const q = run(y); if (q) { mid += y * (q[1] - q[0]); cnt += q[1] - q[0]; } }
+    mid = cnt ? mid / cnt : g.H / 2;
+    const widest = Math.max(0, ...runs.filter(Boolean).map((q) => q[1] - q[0]));
+    if (!ws.length) return { L: [], shown: 0, most: widest };
+    const most = ws.filter((x) => x.k < 12).length, of = (i) => (i < ws.length ? ws[i].k : -1);
+    for (let n = 1; n <= 5; n++) for (let y0 = 16; y0 + (n - 1) * 14 < g.H - 12; y0 += 2) {
+      const L = [];
+      let i = 0, bad = false;
+      for (let j = 0; j < n && !bad; j++) {
+        const q = run(y0 + j * 14);
+        if (!q) { bad = true; break; }
+        const room = q[1] - q[0], it = [];
+        let w = 0;
+        while (i < most && w + (it.length ? 4 : 0) + ws[i].w <= room) { w += (it.length ? 4 : 0) + ws[i].w; it.push(i); i++; }
+        // (the last line keeps room for +n)
+        if (j === n - 1 && i < ws.length) while (it.length && w + 4 + wMore > room) { const k = it.pop(); i = k; w -= ws[k].w + (it.length ? 4 : 0); }
+        L.push({ x: (q[0] + q[1]) / 2, y: y0 + j * 14, it, room, w });
+      }
+      if (bad || L.some((l, j) => !l.it.length && !(j === n - 1 && i < ws.length && l.room >= wMore))) continue;
+      // (an element of which a piece only is there: none of it)
+      if (i && i < ws.length && of(i) === of(i - 1)) { const cut = of(i); while (i && of(i - 1) === cut) i--; for (const l of L) l.it = l.it.filter((x) => x < i); if (L.slice(0, -1).some((l) => !l.it.length)) continue; }
+      const k = i * 100 - n * 12 - Math.abs(y0 + (n - 1) * 7 - mid) - (Math.max(...L.map((l) => l.x)) - Math.min(...L.map((l) => l.x))) * 2 + Math.min(...L.map((l) => l.room - l.w), 12);
+      if (!best || k > best.k) best = { k, L, shown: i ? of(i - 1) + 1 : 0 };
+    }
+    return best || { L: [], shown: 0 };
+  }
   function vennRegion(g, id, n, mask, cls) {
     let node = svg('rect', { x: 4, y: 4, width: g.W - 8, height: g.H - 8, rx: 6, class: cls });
     for (let k = 0; k < n; k++) { const gg = svg('g', mask >> k & 1 ? { 'clip-path': 'url(#' + id + 'c' + k + ')' } : { mask: 'url(#' + id + 'm' + k + ')' }); gg.append(node); node = gg; }
@@ -741,13 +796,9 @@
     if (pw) for (let mask = 0; mask < 1 << names.length; mask++) if (setRegion(tree, names, mask)) s.append(vennRegion(g, id, names.length, mask, 'it-v-fill'));
     names.forEach((nm, k) => s.append(svg('circle', { cx: C[k][0], cy: C[k][1], r: R, class: 'it-v-c' })));
     // the names
-    const NP = g.NP;
-    names.forEach((nm, k) => s.append(svg('text', { x: NP[k][0], y: NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
+    const off = vennNames(s, g, names).concat([[8, 6, 30, 27]]);
     s.append(svg('text', { x: 14, y: 22, class: 'it-v-n' }, 'U'));
-    // the elements: the place of each region
-    const P2 = { 1: [95, 100], 2: [225, 100], 3: [160, 100], 0: [160, 186] };
-    const P3 = { 1: [92, 82], 2: [228, 82], 4: [160, 200], 3: [160, 72], 5: [122, 145], 6: [198, 145], 7: [160, 120], 0: [290, 220] };
-    const P = names.length === 3 ? P3 : P2, V3 = names.length === 3 ? { 1: 64, 2: 64, 4: 78, 0: 60 } : { 0: 280 }; // (V3: the room for the elements of a region)
+    // the elements, each in its region
     const byMask = new Map();
     const all = sortElems(Array.from(uni.u.set.values()));
     for (const e of all) {
@@ -758,19 +809,15 @@
     }
     const inRes = (e) => isSet(result) && result.set.has(e.k);
     for (const [mask, list] of byMask) {
-      const [x, y] = P[mask];
-      // ((REVIEW-2) each element in full, as many on a line as there is room for; those that do not fit are counted (+n) and are in the list below.
-      // Until then an element of more than 6 letters ended with …)
-      const roomW = V3[mask] || (names.length === 3 ? 54 : mask === 3 ? 66 : 88), lines = [[]], fsOf = (e) => (txtW(e.t, 12) > roomW ? 10 : 12); let used = 0, shown = 0;
-      const put = (e, t) => { const w = txtW(t, fsOf(e)); if (used && used + 4 + w > roomW) { lines.push([]); used = 0; } lines[lines.length - 1].push({ e, t }); used += (used ? 4 : 0) + w; };
-      for (const e of list) { const parts = wrapT(e.t, roomW, (x) => txtW(x, fsOf(e))), at = lines.length, u0 = used; parts.forEach((t) => put(e, t)); if (shown && (lines.length > 4 || shown >= 12)) { lines.length = at; used = u0; lines[at - 1] = lines[at - 1].filter((x) => x.e !== e); break; } shown++; }
-      const more = list.length - shown;
-      lines.forEach((ln, li) => {
-        const t = svg('text', { x, y: y - (lines.length - 1) * 7 + li * 14, 'text-anchor': mask === 0 && names.length === 3 ? 'end' : 'middle', class: 'it-v-e' });
-        ln.forEach(({ e, t: part }, k) => { if (k) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k, 'font-size': fsOf(e) < 12 ? 10 : undefined }, part)); });
+      // ((REVIEW-2) each element in full: a long one in smaller letters, and in pieces when it is wider than the region; those that have no room are counted, +n)
+      const most = vennFit(g, mask, [], off, 0).most, fs = (e) => (txtW(e.t, 12) > Math.min(most, 64) ? 10 : 12), w = (e) => (x) => txtW(x, fs(e) * (inRes(e) ? 1.07 : 1));
+      const ts = list.flatMap((e, k) => wrapT(e.t, w(e)(e.t) > most - 2 ? most * 0.78 : most - 2, w(e)).map((t) => ({ t, k, w: w(e)(t) }))), fit = vennFit(g, mask, ts, off, txtW('+' + list.length, 11.5));
+      fit.L.forEach((ln, li) => {
+        const t = svg('text', { x: ln.x, y: ln.y + 4, 'text-anchor': 'middle', class: 'it-v-e' });
+        ln.it.forEach((i, a) => { const e = list[ts[i].k]; if (a) t.append(' '); t.append(svg('tspan', { class: inRes(e) ? 'it-v-on' : '', 'data-k': e.k, 'font-size': fs(e) < 12 ? 10 : undefined }, ts[i].t)); });
+        if (li === fit.L.length - 1 && fit.shown < list.length) { if (ln.it.length) t.append(' '); t.append(svg('tspan', { class: 'it-v-more' }, '+' + (list.length - fit.shown))); }
         s.append(t);
       });
-      if (more > 0) s.append(svg('text', { x, y: y + lines.length * 7 + 6, 'text-anchor': 'middle', class: 'it-v-more' }, '+' + more));
     }
     return s;
   }
@@ -1317,7 +1364,7 @@
       if (logEval(tree, env)) s.append(vennRegion(g, id, names.length, mask, 'it-v-fill'));
     }
     names.forEach((nm, k) => s.append(svg('circle', { cx: C[k][0], cy: C[k][1], r: R, class: 'it-v-c' })));
-    names.forEach((nm, k) => s.append(svg('text', { x: g.NP[k][0], y: g.NP[k][1], class: 'it-v-n', 'text-anchor': 'middle' }, nm)));
+    vennNames(s, g, names);
     return s;
   }
   // ================================================================ 3. simplifying a logic expression
@@ -1961,9 +2008,12 @@
     else if (n === 2) A0.K.forEach((q, i) => pos.set(q, [W / 2 + (i ? 1 : -1) * rx, H / 2 + 10]));
     else {
       // around the ring in the order they are reached from q₀ (breadth first): an arrow mostly goes to a neighbour
-      const order = [A0.q0], qu = [A0.q0];
+      let order = [A0.q0];
+      const qu = [A0.q0], two = new Map();
       while (qu.length) { const q = qu.shift(); for (const l of A0.d.get(q).values()) for (const r of l) if (order.indexOf(r) < 0) { order.push(r); qu.push(r); } }
       for (const q of A0.K) if (order.indexOf(q) < 0) order.push(q);
+      for (const a of A0.K) for (const l of A0.d.get(a).values()) for (const b of l) two.set(a < b ? a + '→' + b : b + '→' + a, [a, b]);
+      order = diaRing(order, Array.from(two.values()));
       order.forEach((q, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(q, [W / 2 + Math.cos(a) * rx, H / 2 + 12 + Math.sin(a) * ry]); });
     }
     return { pos, W, H };
@@ -1990,11 +2040,9 @@
     const sv = [cx - x1, cy - y1], sl = Math.hypot(sv[0], sv[1]) || 1, ev = [cx - x2, cy - y2], el2 = Math.hypot(ev[0], ev[1]) || 1;
     const rs = nodeEdge(sp[0], sp[1], sv[0] / sl, sv[1] / sl), re = nodeEdge(sq[0], sq[1], ev[0] / el2, ev[1] / el2) + 2;
     const sx = x1 + sv[0] / sl * rs, sy = y1 + sv[1] / sl * rs, ex = x2 + ev[0] / el2 * re, ey = y2 + ev[1] / el2 * re;
-    const side = off === 0 ? 9 : 9 * Math.sign(off);
-    const at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex + nx * side, (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey + ny * side + 4];
     // (how far up and down the curve goes: the picture is made taller when it goes out)
     const ys = [sy, ey, 0.25 * sy + 0.5 * cy + 0.25 * ey];
-    return { d: off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, at, y0: Math.min(...ys) - 12, y1: Math.max(...ys) + 12, clear: worst > 7 };
+    return { d: off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, line: diaCurve([sx, sy], off === 0 ? null : [cx, cy], [ex, ey]), y0: Math.min(...ys) - 12, y1: Math.max(...ys) + 12, clear: worst > 7 };
   }
   // (in layers, an arrow no curve can take: out to the gap beside p, along a lane above or below all the states, down the gap before q, in;
   // the gaps between the layers and the lanes have no state)
@@ -2002,25 +2050,100 @@
     const a1 = hw1 || r, a2 = hw2 || r, [x1, y1] = p1, [x2, y2] = p2, g1 = x1 + a1 + 18, g2 = x2 - a2 - 18;
     const pts = [[x1 + a1, y1], [g1, y1], [g1, laneY], [g2, laneY], [g2, y2], [x2 - a2 - 2, y2]];
     const d = 'M' + pts.map((pt) => pt[0] + ',' + pt[1]).join(' L');
-    const at = (t) => [g1 + (g2 - g1) * t, laneY + (laneY < y1 ? -5 : 14)];
-    return { d, at, y0: laneY - 18, y1: laneY + 18 };
+    return { d, line: pts, y0: laneY - 18, y1: laneY + 18 };
   }
-  // a place for the label of an arrow: along it, off the states and the labels placed before
-  function diaLabel(at, centres, placed, r, text) {
-    const w = txtW(text, 12.5) + 8, h = 15;
-    let best = null;
-    for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {
-      const [x, y] = at(t), cy = y - 4;
-      // the box of the text: off every circle and every box placed
-      const dC = Math.min(...centres.map((c) => (c.length > 2 ? Math.hypot(Math.max(Math.abs(x - c[0]) - w / 2 - c[2], 0), Math.max(Math.abs(cy - c[1]) - h / 2 - c[3], 0)) : Math.hypot(Math.max(Math.abs(x - c[0]) - w / 2, 0), Math.max(Math.abs(cy - c[1]) - h / 2, 0)) - r) - 2), 99);
-      const dL = Math.min(...placed.map((b) => Math.max(Math.abs(x - b[0]) - (w + b[2]) / 2, Math.abs(cy - b[1]) - h)), 99);
-      const d = Math.min(dC, dL);
-      if (!best || d > best.d) best = { x, y, d };
-      if (d > 0) break;
+  // (2.6.0, SCREENS 05) the words of a picture (the weight of an edge, the symbols of an arrow), placed when all its lines are known. Until 2.5.1
+  // each took the first of 7 places of its own line that was off the vertices and the words before it, and no one asked where the OTHER lines
+  // were: 11 lay on the crossing of three edges. Now a word sits on its own line, on a ground of the colour of the page (the line stops
+  // for it), or beside it when the line is short, where it lies on no vertex, no other word, no other line and no arrow head.
+  // the line of an edge as points: a straight one has two, a curve (one control point) 13
+  function diaCurve(a, c, b) {
+    if (!c) return [a, b];
+    const L = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12, m = 1 - t; L.push([m * m * a[0] + 2 * m * t * c[0] + t * t * b[0], m * m * a[1] + 2 * m * t * c[1] + t * t * b[1]]); }
+    return L;
+  }
+  // how much of the segment a–b is in the box [x0, y0, x1, y1]
+  function diaIn(a, b, X) {
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - X[0]], [dx, X[2] - a[0]], [-dy, a[1] - X[1]], [dy, X[3] - a[1]]]) {
+      if (Math.abs(p) < 1e-9) { if (q < 0) return 0; continue; }
+      const k = q / p;
+      if (p < 0) { if (k > t1) return 0; if (k > t0) t0 = k; } else { if (k < t0) return 0; if (k < t1) t1 = k; }
     }
-    placed.push([best.x, best.y - 4, w]);
-    return best;
+    return (t1 - t0) * Math.hypot(dx, dy);
   }
+  // words: [{ w, h, line (its points), cands (places of its own, for a loop) }] → x, y: the middle of each; lines: [{ pts, head }]; nodes: [x, y, hw, hh]
+  function diaWords(words, lines, nodes, quick) {
+    const len = (L) => { let t = 0; for (let i = 1; i < L.length; i++) t += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return t; };
+    const heads = lines.filter((l) => l.head).map((l) => { const e = l.pts[l.pts.length - 1], b = l.pts[l.pts.length - 2], k = Math.hypot(e[0] - b[0], e[1] - b[1]) || 1; return [e[0] - (e[0] - b[0]) / k * 6, e[1] - (e[1] - b[1]) / k * 6, l]; });
+    const hull = new Map(lines.map((l) => { const xs = l.pts.map((q) => q[0]), ys = l.pts.map((q) => q[1]); return [l, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]]; }));
+    const cands = (w) => {
+      if (w.cands) return w.cands.map(([x, y], i) => ({ x, y, own: false, c: i * 4 }));
+      const P = w.line.pts, all = len(P) || 1, out = [];
+      for (const t of [0.5, 0.43, 0.57, 0.36, 0.64, 0.29, 0.71, 0.22, 0.78, 0.15, 0.85]) {
+        let d = t * all, i = 1;
+        while (i < P.length - 1 && d > Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])) { d -= Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); i++; }
+        const k = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) || 1, ux = (P[i][0] - P[i - 1][0]) / k, uy = (P[i][1] - P[i - 1][1]) / k, x = P[i - 1][0] + ux * d, y = P[i - 1][1] + uy * d;
+        // (on the line: as long as enough of the line is seen before and after it)
+        const along = Math.min(w.w / Math.max(Math.abs(ux), 1e-6), w.h / Math.max(Math.abs(uy), 1e-6)), side = Math.abs(uy) * w.w / 2 + Math.abs(ux) * w.h / 2 + 2, far = Math.abs(t - 0.5) * 20;
+        out.push({ x, y, own: true, c: far + (Math.min(t, 1 - t) * all - along / 2 < 10 ? 45 : 0) });
+        for (const sg of [-1, 1]) out.push({ x: x - uy * side * sg, y: y + ux * side * sg, own: false, c: far + 14 });
+      }
+      return out;
+    };
+    const cost = (w, c) => {
+      const X = [c.x - w.w / 2, c.y - w.h / 2, c.x + w.w / 2, c.y + w.h / 2], area = w.w * w.h;
+      const over = (B) => { const ox = Math.min(X[2], B[2]) - Math.max(X[0], B[0]), oy = Math.min(X[3], B[3]) - Math.max(X[1], B[1]); return ox > 0 && oy > 0 ? 60 + 900 * ox * oy / area : 0; };
+      let t = c.c;
+      for (const n of nodes) t += over([n[0] - n[2] - 3, n[1] - n[3] - 2, n[0] + n[2] + 3, n[1] + n[3] + 2]);
+      for (const v of words) if (v !== w && v.x !== undefined) t += over([v.x - v.w / 2 - 1, v.y - v.h / 2, v.x + v.w / 2 + 1, v.y + v.h / 2]);
+      for (const h of heads) t += over([h[0] - 5, h[1] - 5, h[0] + 5, h[1] + 5]) / 3;
+      for (const l of lines) {
+        if (c.own && l === w.line) continue;
+        const B = hull.get(l);
+        if (B[0] > X[2] || B[2] < X[0] || B[1] > X[3] || B[3] < X[1]) continue;
+        let inl = 0;
+        for (let i = 1; i < l.pts.length; i++) inl += diaIn(l.pts[i - 1], l.pts[i], X);
+        if (inl > 0.5) t += 40 + inl * 3;
+      }
+      return t;
+    };
+    const order = words.slice().sort((a, b) => b.w - a.w);
+    for (let pass = 0; pass < (quick || words.length > 90 ? 1 : 3); pass++) for (const w of order) {
+      let best = null;
+      for (const c of w._c || (w._c = cands(w))) { if (best && c.c >= best.k) continue; const k = cost(w, c); if (!best || k < best.k) best = { k, c }; }
+      w.x = best.c.x; w.y = best.c.y; w.own = best.c.own;
+    }
+    return words;
+  }
+  // the order of the vertices around a ring with fewer crossings: from the order given, a vertex is put somewhere else as long as that helps
+  // (two lines cross when their ends take turns around the ring)
+  function diaRing(order, pairs) {
+    const E = pairs.filter(([a, b]) => a !== b);
+    if (order.length < 4 || E.length < 2 || E.length > 70) return order;
+    const count = (o) => {
+      const at = new Map(o.map((v, i) => [v, i])), n = o.length, C = E.map(([a, b]) => { const i = at.get(a), j = at.get(b); return i < j ? [i, j] : [j, i]; });
+      let x = 0, l = 0;
+      for (let i = 0; i < C.length; i++) { const [a, b] = C[i]; l += Math.min(b - a, n - b + a); for (let j = i + 1; j < C.length; j++) { const [c, d] = C[j]; if ((a < c && c < b && b < d) || (c < a && a < d && d < b)) x++; } }
+      return { x, k: x + l / (100 * n) };
+    };
+    let best = order.slice(), now = count(best);
+    if (!now.x) return order;
+    for (let turn = 0; turn < 6; turn++) {
+      let moved = false;
+      for (const v of order) for (let i = 0; i < order.length; i++) { const o = best.filter((q) => q !== v); o.splice(i, 0, v); const c = count(o); if (c.k < now.k - 1e-9) { best = o; now = c; moved = true; } }
+      if (!moved || !now.x) break;
+    }
+    const i0 = best.indexOf(order[0]);
+    return best.slice(i0).concat(best.slice(0, i0));
+  }
+  // the arrow heads of a picture under names of its own: with one name for all the pictures the browser takes the first on the page, and when that
+  // one is in a tool put away (not drawn) the arrows of all the others lost their heads
+  let diaHeads = 0;
+  const diaMarker = (s, k, cls) => { const id = (s._mk || (s._mk = 'it-mk' + (++diaHeads) + '-')) + (k || 'n'); return svg('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: k ? 14 : 11, markerHeight: k ? 14 : 11, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: cls + (k ? ' ' + k : '') })); };
+  const diaHead = (s, k) => 'url(#' + s._mk + (k || 'n') + ')';
   function autoDiagram(A0, pos, on, onMove, s0, o) {
     o = o || {};
     const r = 19;
@@ -2034,9 +2157,7 @@
     const s = s0 || svg('svg', { class: 'it-svg it-auto', role: 'img', 'aria-label': T('t.state-diagram.0be9ca', 'State diagram', '状態遷移図') });
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._Hbase = H; s._r = r; s._pos = pos; s._redraw = onMove; s._hw = hw;
-    const mk = svg('marker', { id: 'it-arr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head' }));
-    const mk2 = svg('marker', { id: 'it-arr-on', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head on' }));
-    s.append(svg('defs', {}, mk, mk2));
+    s.append(svg('defs', {}, diaMarker(s, '', 'it-a-head'), diaMarker(s, 'on', 'it-a-head')));
     // the edges, joined by their symbols
     const edges = new Map();
     for (const p of A0.K) for (const [a, l] of A0.d.get(p)) for (const q of l) { const k = EDGE_KEY(p, q); if (!edges.has(k)) edges.set(k, { p, q, syms: [] }); edges.get(k).syms.push(a === '' ? 'ε' : a); }
@@ -2050,14 +2171,14 @@
       return t;
     };
     const cx0 = A0.K.reduce((t, q) => t + pos.get(q)[0], 0) / A0.K.length, cy0 = A0.K.reduce((t, q) => t + pos.get(q)[1], 0) / A0.K.length;
-    const centres = A0.K.map(nodeOf), placed = [];
+    const centres = A0.K.map(nodeOf), words = [], lines = [];
     let top = 0, bottom = H;
     const lanes = { up: 0, down: 0 };
     const g = svg('g');
     for (const [k, e] of edges) {
       const { p, q } = e, isOn = lit.has(k);
       const [x1, y1] = pos.get(p);
-      const cls = 'it-a-e' + (isOn ? ' on' : ''), head = isOn ? 'url(#it-arr-on)' : 'url(#it-arr)';
+      const cls = 'it-a-e' + (isOn ? ' on' : ''), head = diaHead(s, isOn ? 'on' : '');
       if (p === q) {
         // a loop on the side away from the middle of the states (above in a row or in layers)
         let ax = x1 - cx0, ay = y1 - cy0;
@@ -2073,10 +2194,12 @@
         top = Math.min(top, ...P.map((x) => x[1] - 14)); bottom = Math.max(bottom, ...P.map((x) => x[1] + 14));
         const d = `M${P[0][0]},${P[0][1]} C${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} ${P[3][0]},${P[3][1]}`;
         g.append(svg('path', { d, class: cls, 'marker-end': head, 'data-e': k }));
-        const lps = labParts(e), lwid = Math.max(...lps.map((x) => txtW(x, 12.5))), lx = bx + ux * (42 + (lps.length > 1 || lwid > 40 ? lwid / 2 - 12 : 0)), ly = by + uy * (42 + (lps.length - 1) * 7) + 4;
-        g.append(labText(lx, ly, lps, 'it-a-t' + (isOn ? ' on' : ''), k));
-        top = Math.min(top, ly - lps.length * 8 - 6); bottom = Math.max(bottom, ly + lps.length * 8);
-        placed.push([lx, ly, lwid + 6]);
+        const lps = labParts(e), lwid = Math.max(...lps.map((x) => txtW(x, 12.5))) + 6, lh = lps.length * 13 + 2, px = -uy, py = ux;
+        const ln = { pts: Array.from({ length: 13 }, (x, i) => { const t = i / 12, m = 1 - t; return [0, 1].map((j) => m * m * m * P[0][j] + 3 * m * m * t * P[1][j] + 3 * m * t * t * P[2][j] + t * t * t * P[3][j]); }), head: true };
+        lines.push(ln);
+        // (its words: at the end of the loop, or beside it)
+        const end = 30 + Math.abs(ux) * lwid / 2 + Math.abs(uy) * lh / 2, sd = 20 + Math.abs(px) * lwid / 2 + Math.abs(py) * lh / 2;
+        words.push({ w: lwid, h: lh, line: ln, lps, isOn, k, cands: [[bx + ux * end, by + uy * end], [bx + ux * end + px * lwid * 0.3, by + uy * end + py * lh * 0.3], [bx + ux * end - px * lwid * 0.3, by + uy * end - py * lh * 0.3], [bx + ux * 18 + px * sd, by + uy * 18 + py * sd], [bx + ux * 18 - px * sd, by + uy * 18 - py * sd]] });
         continue;
       }
       const others = A0.K.filter((x) => x !== p && x !== q).map(nodeOf);
@@ -2089,15 +2212,18 @@
         R = diaLane(pos.get(p), pos.get(q), r, up ? yT - 12 * lanes.up++ : yB + 12 * lanes.down++, hw(p), hw(q));
       }
       top = Math.min(top, R.y0); bottom = Math.max(bottom, R.y1);
-      const lp = labParts(e), lb = diaLabel(R.at, centres, placed, r, lp.reduce((a, b) => (txtW(b, 12.5) > txtW(a, 12.5) ? b : a), ''));
+      const lp = labParts(e), ln = { pts: R.line, head: true };
+      lines.push(ln);
+      words.push({ w: Math.max(...lp.map((x) => txtW(x, 12.5))) + 6, h: lp.length * 13 + 2, line: ln, lps: lp, isOn, k });
       g.append(svg('path', { d: R.d, class: cls, 'marker-end': head, 'data-e': k }));
-      g.append(labText(lb.x, lb.y, lp, 'it-a-t' + (isOn ? ' on' : ''), k));
-      if (lp.length > 1) { top = Math.min(top, lb.y - lp.length * 7 - 8); bottom = Math.max(bottom, lb.y + lp.length * 7); }
     }
+    { const [ax, ay] = pos.get(A0.q0), h = hw(A0.q0); lines.push({ pts: [[ax - h - 26, ay], [ax - h - 2, ay]], head: true }); } // (the start arrow)
+    diaWords(words, lines, centres, !!s0 && s._dragging);
+    for (const w of words) { g.append(labText(w.x, w.y + 4, w.lps, 'it-a-t' + (w.isOn ? ' on' : ''), w.k)); top = Math.min(top, w.y - w.h / 2 - 4); bottom = Math.max(bottom, w.y + w.h / 2 + 4); }
     s.append(g);
     // the start arrow
     const [qx, qy] = pos.get(A0.q0), h0 = hw(A0.q0);
-    s.append(svg('path', { d: `M${qx - h0 - 26},${qy} L${qx - h0 - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
+    s.append(svg('path', { d: `M${qx - h0 - 26},${qy} L${qx - h0 - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': diaHead(s) }));
     for (const q of A0.K) {
       const [x, y] = pos.get(q), w = hw(q);
       const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : '') + (o.sel === q ? ' sel' : ''), 'data-q': q, tabindex: '0', 'aria-label': signLabel(q) });
@@ -2113,7 +2239,7 @@
     }
     s._onTap = o.onTap || null;
     // the view: the box of all that is drawn (the labels too), fitted to the width of the screen
-    const xl = Math.min(0, ...placed.map((b) => b[0] - b[2] / 2 - 4), qx - h0 - 30), xr = Math.max(W, ...placed.map((b) => b[0] + b[2] / 2 + 4));
+    const xl = Math.min(0, ...words.map((b) => b.x - b.w / 2 - 4), qx - h0 - 30), xr = Math.max(W, ...words.map((b) => b.x + b.w / 2 + 4));
     diaFit(s, [xl, Math.min(0, top), xr - xl, Math.max(H, bottom) - Math.min(0, top)], !!s0 && s._dragging);
     // moving a state with a finger; a tap without moving (or Enter) picks the state (o.onTap: its row of the table lit)
     if (!s0) {
@@ -2232,7 +2358,7 @@
     lightRow = rowPick(tw, (i) => pickQ(A0.K[i], false));
     draw();
     wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('t.an-nfa-some-state-has-more.7a9f01', 'An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('t.a-dfa-one-next-state-for.1d7ee6', 'A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('t.a-dfa-without-some.ccd9db', 'A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
-      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('t.the-start-state-an-accepting.a4da73', '→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('t.a-tap-on-a-state-lights-its.bb1782', 'A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
+      def.line.length > 160 ? fold(TF('t.the-definition-states.567f63', 'The definition: {0} states', '定義（状態 {0} 個）', A0.K.length), false, el('div', { class: 'it-def', text: def.line })) : el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('t.the-start-state-an-accepting.a4da73', '→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('t.a-tap-on-a-state-lights-its.bb1782', 'A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
       A0.cond ? el('div', { class: 'it-note it-cond', text: T('t.b-and-b-are-that-hold-only.aa1705', '^, $, \\b and \\B are ε that hold only somewhere: ^ before the first character, $ when the end is checked for accepting, \\b where the characters on its two sides are of different kinds (a word character \\w or not; the start and the end count as not), \\B where they are of the same kind.', '^ $ \\b \\B は、通れる所が決まった ε です。^ は最初の文字の前だけ、$ は受理を調べるとき（文字列の終わり）だけ、\\b は前後の文字の種類（単語の文字 \\w かどうか。最初と最後は \\w でない側）が違う所だけ、\\B は同じ所だけ通れます。') }) : '',
       tFold);
     // the tape: one symbol a step
@@ -2256,9 +2382,12 @@
         for (const p of run.sets[k]) for (const a of A0.cond ? [''].concat(COND) : ['']) for (const q of A0.d.get(p).get(a) || []) if (run.sets[k].has(q)) lit.add(EDGE_KEY(p, q));
       }
       // the log: one row a step made (it grows while the tape plays)
+      // ((2.6.0, SCREENS 24) the row of this step in sight: of ten steps the first seven were seen)
+      const logEnd = () => { log.scrollTop = log.scrollHeight; log.classList.toggle('cut-t', log.scrollTop > 2); };
       log.textContent = '';
       if (k > 0) log.append(table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
         Array.from({ length: Math.min(k, 200) }, (x, i) => ({ cls: i === k - 1 ? 'on' : '', cells: [String(i + 1), setT(run.sets[i]), shown[i] === w[i] ? w[i] : shown[i] + ' (' + w[i] + ')', setT(run.sets[i + 1])] })), { cls: 'it-logt' }));
+      if (log.isConnected) logEnd(); else requestAnimationFrame(logEnd);
       tape.textContent = '';
       tape.append(...shown.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a === ' ' ? '␣' : a, title: a !== w[i] ? w[i] : null })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
       on = run.sets[k] || new Set();
@@ -2478,7 +2607,7 @@
     if (!s.length) throw SetErr('t.type-a-regular-expression.612b3b', 'Type a regular expression', '正規表現を入れてください');
     if (s.length > RX_MAX) throw SetErr('t.up-to-characters.8d9770', 'Up to {0} characters', '{0} 文字までです', RX_MAX);
     const nope = (what) => SetErr('t.is-not-supported.beb563', '{0} is not supported', '{0} は使えません', what);
-    const path = [], at = [], dup = new Set(), sameName = (nm) => SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); let alts = 0; // (path: the form of each | that is being read; at: that of each named group)
+    const path = [], at = [], dup = new Set(), sameName = (nm) => SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); let alts = 0; // cache-ok: of the expression that is being read (path: the form of each | we are in; at: that of each named group; dup: the names twice)
     const odd = (what) => SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', what);
     // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
     // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of
@@ -3932,7 +4061,8 @@
       inA.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       for (const i of [inT, inR, inB]) i.addEventListener('input', run);
       kinds(); chips();
-      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
+      // (first: from the card of what is new: the box for an example, empty; what the user has kept here stays)
+      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.first && sv.a === undefined) inA.value = ''; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
       if (sv.rx !== undefined && sv.rx === inA.value) rxText = sv.rx;
       looks(); buildBox.hidden = true;
       typeRow.append(exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs);
@@ -4325,7 +4455,7 @@
   async function eng(expr, need) {
     const r = await A.Bridge.send('calc', { expr: window.QalcCore.vars.unitsBeside(expr), opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
     const k = window.QalcCore.answer.kindOf(r); // ((2.2.1, R5) by its kind)
-    if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true }); }
+    if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true, absent: true }); }
     if (k.kind !== 'value') return null;
     const v = k.last.replace(/−/g, '-');
     if (!/^-?\d+(?:\.\d+)?(?:E[-+]?\d+)?$/i.test(v)) return null;
@@ -4912,9 +5042,78 @@
   // the places: in layers from the left for a graph without cycles (directed), on a grid for the grids made, else on a ring (or rings)
   // the half widths of the vertices (a circle for a short name, a rounded box as wide as a long one; the review of 12-06 14:37)
   const GR_R = 17;
-  const grHW = (G) => G.V.map((x) => nodeHW(x, GR_R));
+  const grHW = (G, sub) => G.V.map((x, v) => nodeHW(x, sub ? GR_R + 4 : GR_R, sub && sub[v] !== undefined ? sub[v] : ''));
+  // the layers of a directed graph without cycles. (2.6.0, SCREENS 05) An edge over two layers or more has a place of its own in each layer
+  // it passes (until 2.5.1 it was bent around the vertices as one curve, and ran over the boxes of a PERT chart and their dates), and it
+  // leaves a vertex on the side of the next layer. In layers from the left; from the top when that is wider than the screen.
+  // via: edge → the points between its two ends
+  function grLayers(G, lay, topo, hw, r, cw, pos) {
+    const deep = Math.max(...lay) + 1, rows = Array.from({ length: deep }, () => []), at = new Map(), chain = [], links = [];
+    const put = (it) => { it.i = rows[it.l].length; rows[it.l].push(it); return it; };
+    for (const v of topo) at.set(v, put({ v, l: lay[v], up: [], down: [] }));
+    G.E.forEach((x, e) => {
+      if (x.u === x.v) return;
+      const c = [at.get(x.u)];
+      for (let l = lay[x.u] + 1; l < lay[x.v]; l++) c.push(put({ e, l, up: [], down: [] }));
+      c.push(at.get(x.v)); chain[e] = c;
+      for (let k = 1; k < c.length; k++) { c[k - 1].down.push(c[k]); c[k].up.push(c[k - 1]); links.push([c[k - 1], c[k]]); }
+    });
+    // the order in the layers: by the middle of the neighbours, down and up, the one with the fewest crossings kept
+    const mean = (L, k) => L.reduce((t, q) => t + q[k], 0) / L.length, renum = () => rows.forEach((w) => w.forEach((q, i) => { q.i = i; q.m = i - (w.length - 1) / 2; }));
+    const cross = () => { let t = 0; if (links.length > 400) return 0; for (let i = 0; i < links.length; i++) for (let j = i + 1; j < links.length; j++) { const [a, b] = links[i], [c, d] = links[j]; if (a.l === c.l && (a.i - c.i) * (b.i - d.i) < 0) t++; } return t; };
+    renum();
+    let best = null;
+    const keep = () => { const x = cross(); if (!best || x < best.x) best = { x, rows: rows.map((w) => w.slice()) }; };
+    for (let k = 0; k < 8; k++) {
+      const down = k % 2 === 0;
+      for (let q = 1; q < deep; q++) { const w = rows[down ? q : deep - 1 - q]; w.forEach((it) => { const nb = down ? it.up : it.down; it.b = nb.length ? mean(nb, 'm') : it.m; }); w.sort((a, b) => a.b - b.b || a.i - b.i); w.forEach((it, i) => { it.i = i; it.m = i - (w.length - 1) / 2; }); }
+      keep();
+    }
+    best.rows.forEach((w, l) => { rows[l] = w; }); renum();
+    // the places across the layers: as near the middle of the neighbours as the others of the layer let it
+    const place = (half, gap, room) => {
+      const need = Math.max(...rows.map((w) => w.reduce((t, q) => t + 2 * half(q) + gap, 0))), Wd = Math.max(room, need);
+      rows.forEach((w) => { let x = Wd / 2 - w.reduce((t, q) => t + 2 * half(q) + gap, 0) / 2; for (const q of w) { x += half(q) + gap / 2; q.x = x; x += half(q) + gap / 2; } });
+      for (let k = 0; k < 12; k++) for (let q0 = 0; q0 < deep; q0++) {
+        const w = rows[k % 2 ? deep - 1 - q0 : q0], n = w.length;
+        const want = w.map((q) => { let t = 0, c = 0; for (const o of q.up.concat(q.down)) { const g = q.v === undefined || o.v === undefined ? 2 : 1; t += g * o.x; c += g; } return c ? t / c : q.x; }), a = [], b = [];
+        for (let i = 0; i < n; i++) a[i] = Math.max(want[i], i ? a[i - 1] + half(w[i - 1]) + half(w[i]) + gap : half(w[i]) + gap / 2);
+        for (let i = n - 1; i >= 0; i--) { a[i] = Math.min(a[i], i < n - 1 ? a[i + 1] - half(w[i + 1]) - half(w[i]) - gap : Wd - half(w[i]) - gap / 2); }
+        for (let i = n - 1; i >= 0; i--) b[i] = Math.min(want[i], i < n - 1 ? b[i + 1] - half(w[i + 1]) - half(w[i]) - gap : Wd - half(w[i]) - gap / 2);
+        for (let i = 0; i < n; i++) b[i] = Math.max(b[i], i ? b[i - 1] + half(w[i - 1]) + half(w[i]) + gap : half(w[i]) + gap / 2);
+        w.forEach((q, i) => { q.x = (a[i] + b[i]) / 2; });
+      }
+      return Wd;
+    };
+    const wide = (q) => (q.v === undefined ? 3 : hw[q.v]), tall = (q) => (q.v === undefined ? 3 : r), step = 2 * r + 40;
+    const colW = rows.map((w) => Math.max(3, ...w.map(wide))), xs = [];
+    colW.forEach((w, i) => xs.push(i ? xs[i - 1] + colW[i - 1] + 44 + w : 14 + w));
+    const Wh = Math.max(300, xs[deep - 1] + colW[deep - 1] + 14), Wv = Math.max(...rows.map((w) => w.reduce((t, q) => t + 2 * wide(q) + 22, 0))), vert = Wh > cw && Wv < Wh;
+    let W, H;
+    if (vert) { W = place(wide, 22, Math.min(cw, Math.max(260, Wv))); H = (deep - 1) * step + 2 * r + 28; } else { H = place(tall, 24, 120); W = Wh; }
+    const P = (q) => (vert ? [q.x, 14 + r + q.l * step] : [xs[q.l], q.x]), via = new Map();
+    for (const [v, q] of at) pos.set(G.V[v], P(q));
+    chain.forEach((c, e) => { const pts = []; for (let k = 1; k < c.length - 1; k++) { const [x, y] = P(c[k]), d = vert ? r : colW[c[k].l]; pts.push(vert ? [x, y - d] : [x - d, y], vert ? [x, y + d] : [x + d, y]); } via.set(e, pts); });
+    return { pos, W, H, vert, via };
+  }
+  // where an edge leaves (or reaches: out = −1) a vertex on the side of the next layer, towards the point to
+  function grPort(c, to, vert, out) {
+    const a = Math.max(0, c[2] - c[3]), lim = 0.8;
+    if (vert) { const dx = to[0] - c[0], x = Math.max(-a, Math.min(a, dx)), th = Math.max(-lim, Math.min(lim, Math.atan2(dx - x, Math.max(1, Math.abs(to[1] - c[1]))))); return [c[0] + x + c[3] * Math.sin(th), c[1] + out * c[3] * Math.cos(th)]; }
+    const th = Math.max(-lim, Math.min(lim, Math.atan2(to[1] - c[1], Math.max(1, Math.abs(to[0] - c[0]) - a))));
+    return [c[0] + out * (a + c[3] * Math.cos(th)), c[1] + c[3] * Math.sin(th)];
+  }
+  // the path along points with its corners rounded
+  function diaBends(P) {
+    let d = 'M' + P[0].join(',');
+    for (let i = 1; i < P.length - 1; i++) {
+      const [a, b, c] = [P[i - 1], P[i], P[i + 1]], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, k1 = Math.min(12, l1 / 2) / l1, k2 = Math.min(12, l2 / 2) / l2;
+      d += ` L${b[0] + (a[0] - b[0]) * k1},${b[1] + (a[1] - b[1]) * k1} Q${b[0]},${b[1]} ${b[0] + (c[0] - b[0]) * k2},${b[1] + (c[1] - b[1]) * k2}`;
+    }
+    return d + ' L' + P[P.length - 1].join(',');
+  }
   function grLayout(G, o) {
-    const n = G.V.length, pos = new Map(), hw = grHW(G), mx = Math.max(GR_R, ...hw);
+    const n = G.V.length, pos = new Map(), r = o && o.label ? GR_R + 4 : GR_R, hw = grHW(G, o && o.label), mx = Math.max(GR_R, ...hw);
     // (a grid as made by the button: A1 … names, every place of the rectangle, edges only between neighbours)
     const gr = G.V.every((x) => /^[A-Z]\d+$/.test(x)) ? { rows: new Set(G.V.map((x) => x[0])).size, cols: Math.max(...G.V.map((x) => Number(x.slice(1)))) } : null;
     const grid = gr && gr.rows >= 2 && gr.cols >= 2 && gr.rows * gr.cols === n && G.E.every((x) => { const a = G.V[x.u], b = G.V[x.v]; return Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) + Math.abs(Number(a.slice(1)) - Number(b.slice(1))) === 1; });
@@ -4928,22 +5127,7 @@
     if (topo) {
       const lay = Array(n).fill(0);
       for (const v of topo) for (const x of G.E) if (x.u === v && x.v !== v) lay[x.v] = Math.max(lay[x.v], lay[v] + 1);
-      const cols = [];
-      topo.forEach((v) => (cols[lay[v]] = cols[lay[v]] || []).push(v));
-      const y0 = new Map();
-      cols.forEach((col, i) => { if (i > 0) { const bary = (q) => { const ys = G.E.filter((x) => x.v === q && y0.has(x.u)).map((x) => y0.get(x.u)); return ys.length ? ys.reduce((a, b) => a + b) / ys.length : 0; }; col.sort((a, b) => bary(a) - bary(b)); } col.forEach((q, j) => y0.set(q, j - (col.length - 1) / 2)); });
-      // in layers from the left; when that is wider than the screen and from the top is narrower: from the top (the review of 12-06 14:37)
-      const colW = cols.map((c) => Math.max(...c.map((v) => hw[v]))), xs = [];
-      colW.forEach((w, i) => xs.push(i ? xs[i - 1] + colW[i - 1] + 40 + w : 22 + w));
-      const tall = Math.max(1, ...cols.map((c) => c.length)), Wh = Math.max(300, xs[xs.length - 1] + colW[colW.length - 1] + 30), Hh = Math.max(200, tall * 66 + 70);
-      const rowW = cols.map((c) => c.reduce((t, v) => t + 2 * hw[v] + 26, 0)), Wv = Math.max(300, Math.max(...rowW) + 30), Hv = cols.length * 74 + 50;
-      const cw = o && o.cw ? o.cw : 1e9;
-      if (Wh > cw && Wv < Wh) {
-        cols.forEach((col, i) => { let x = Wv / 2 - rowW[i] / 2; for (const v of col) { x += hw[v] + 13; pos.set(G.V[v], [x, 36 + i * 74]); x += hw[v] + 13; } });
-        return { pos, W: Wv, H: Hv, vert: true };
-      }
-      for (let v = 0; v < n; v++) pos.set(G.V[v], [xs[lay[v]], Hh / 2 + y0.get(v) * 66]);
-      return { pos, W: Wh, H: Hh };
+      return grLayers(G, lay, topo, hw, r, o && o.cw ? o.cw : 1e9, pos);
     }
     // on a ring large enough for the widths of the names
     const per = hw.reduce((t, w) => t + 2 * w + 26, 0), rq = per / (2 * Math.PI);
@@ -4954,8 +5138,9 @@
       // around the ring in the order reached from the first vertex (breadth first): an edge mostly goes to a neighbour
       const und = G.V.map(() => []);
       G.E.forEach((x) => { und[x.u].push(x.v); und[x.v].push(x.u); });
-      const order = [];
+      let order = [];
       for (let s0 = 0; s0 < n; s0++) { if (order.indexOf(s0) >= 0) continue; order.push(s0); for (let k = order.length - 1; k < order.length; k++) for (const w of und[order[k]]) if (order.indexOf(w) < 0) order.push(w); }
+      order = diaRing(order, Array.from(new Map(G.E.map((x) => [Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v), [x.u, x.v]])).values()));
       order.forEach((v, i) => { const a = Math.PI + (2 * Math.PI * i) / n; pos.set(G.V[v], [W / 2 + Math.cos(a) * rx, H / 2 + Math.sin(a) * ry]); });
     }
     return { pos, W, H };
@@ -4963,17 +5148,17 @@
   // the picture: vertices (moved with a finger, picked with a tap), edges (picked with a tap), weights, arrows when directed.
   // o: { litV, litE (Sets), red: { V, E }, col (two colours), fix (Set: Dijkstra), cur, onTapV, onTapE, cw (the width of the screen) }
   function graphDiagram(G, pos, o, s0) {
-    const r = GR_R, hw = grHW(G);
-    const L = grLayout(G, o);
-    for (const x of G.V) if (!pos.has(x)) pos.set(x, L.pos.get(x));
+    const r = o.label ? GR_R + 4 : GR_R, hw = grHW(G, o.label), key = [o.cw || 0, r].concat(hw.map((w) => Math.round(w))).join();
+    const L = pos.lay && pos.lay.G === G && pos.lay.key === key ? pos.lay.L : grLayout(G, o);
+    pos.lay = { G, key, L };
+    // (the places of the picture as it is laid out; a vertex moved by hand: all stay where they are, and the edges go around them)
+    for (const x of G.V) if (!pos.byHand || !pos.has(x)) pos.set(x, L.pos.get(x));
     const W = Math.max(L.W, ...G.V.map((x, v) => pos.get(x)[0] + hw[v] + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
     const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': TC('theory', 't.graph.9a7405', 'Graph', 'グラフ') });
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._r = r; s._pos = pos;
-    if (G.dir) s.append(svg('defs', {}, svg('marker', { id: 'it-garr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head' })),
-      svg('marker', { id: 'it-garr-on', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head on' })),
-      svg('marker', { id: 'it-garr-red', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head red' }))));
-    const P = (v) => pos.get(G.V[v]), node = (v) => { const c = P(v); return [c[0], c[1], hw[v], r]; }, centres = G.V.map((x, v) => node(v)), placed = [];
+    if (G.dir) s.append(svg('defs', {}, diaMarker(s, '', 'it-g-head'), diaMarker(s, 'on', 'it-g-head'), diaMarker(s, 'red', 'it-g-head')));
+    const P = (v) => pos.get(G.V[v]), node = (v) => { const c = P(v); return [c[0], c[1], hw[v], r]; }, centres = G.V.map((x, v) => node(v)), words = [], lines = [];
     const cx0 = centres.reduce((t, c) => t + c[0], 0) / centres.length, cy0 = centres.reduce((t, c) => t + c[1], 0) / centres.length;
     const litE = o.litE || new Set(), litV = o.litV || new Set(), redE = (o.red && o.red.E) || new Set(), redV = (o.red && o.red.V) || new Set();
     // the edges between the same two vertices: side by side
@@ -4983,20 +5168,26 @@
     G.E.forEach((x, e) => {
       const [x1, y1] = P(x.u), [x2, y2] = P(x.v);
       const cls = 'it-g-e' + (litE.has(e) ? ' on' : '') + (redE.has(e) ? ' red' : '');
-      let d, at;
+      let d, line, cands = null;
       if (x.u === x.v) {
         // a loop on the outer side
         const a = Math.atan2(y1 - cy0, x1 - cx0) || -Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a);
         const k = group.get(x.u + '-' + x.u).indexOf(e), R0 = 13 + k * 7, ed = nodeEdge(hw[x.u], r, ux, uy);
         const bx = x1 + ux * (ed + R0), by = y1 + uy * (ed + R0), e1 = nodeEdge(hw[x.u], r, Math.cos(a - 0.5), Math.sin(a - 0.5)), e2 = nodeEdge(hw[x.u], r, Math.cos(a + 0.5), Math.sin(a + 0.5));
         d = `M${x1 + Math.cos(a - 0.5) * e1},${y1 + Math.sin(a - 0.5) * e1} C${bx + Math.cos(a - 1.4) * (R0 + 6)},${by + Math.sin(a - 1.4) * (R0 + 6)} ${bx + Math.cos(a + 1.4) * (R0 + 6)},${by + Math.sin(a + 1.4) * (R0 + 6)} ${x1 + Math.cos(a + 0.5) * (e2 + 2)},${y1 + Math.sin(a + 0.5) * (e2 + 2)}`;
-        at = () => [bx + ux * 12, by + uy * 12 + 4];
+        const C0 = [x1 + Math.cos(a - 0.5) * e1, y1 + Math.sin(a - 0.5) * e1], C1 = [bx + Math.cos(a - 1.4) * (R0 + 6), by + Math.sin(a - 1.4) * (R0 + 6)], C2 = [bx + Math.cos(a + 1.4) * (R0 + 6), by + Math.sin(a + 1.4) * (R0 + 6)], C3 = [x1 + Math.cos(a + 0.5) * (e2 + 2), y1 + Math.sin(a + 0.5) * (e2 + 2)];
+        line = Array.from({ length: 13 }, (z, i) => { const t = i / 12, m = 1 - t; return [0, 1].map((j) => m * m * m * C0[j] + 3 * m * m * t * C1[j] + 3 * m * t * t * C2[j] + t * t * t * C3[j]); });
+        cands = [14, 20].flatMap((k2) => [[bx + ux * k2, by + uy * k2], [bx + ux * k2 - uy * 12, by + uy * k2 + ux * 12], [bx + ux * k2 + uy * 12, by + uy * k2 - ux * 12]]);
       } else {
         const grp = group.get(Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v));
-        if (grp.length === 1) {
+        if (L.via && !pos.byHand && (grp.length === 1 || L.via.get(e).length)) {
+          // (in layers: from the side of the next layer, by the places kept for it in the layers between)
+          const mid = L.via.get(e), ca = node(x.u), cb = node(x.v), a = grPort(ca, mid.length ? mid[0] : cb, L.vert, 1), b = grPort(cb, mid.length ? mid[mid.length - 1] : ca, L.vert, -1);
+          line = [a].concat(mid, [b]); d = diaBends(line);
+        } else if (grp.length === 1) {
           const others = centres.filter((c, i) => i !== x.u && i !== x.v);
           const rt = diaRoute(new Map([['a', P(x.u)], ['b', P(x.v)]]), 'a', 'b', r, false, others, W, H, false, (k2) => [hw[k2 === 'a' ? x.u : x.v], r]);
-          d = rt.d; at = rt.at;
+          d = rt.d; line = rt.line;
         } else {
           // parallel edges (or both ways): bent apart, each the same amount from the straight line (in the direction of the pair)
           const k = grp.indexOf(e), c = grp.length, lo = x.u < x.v ? 1 : -1;
@@ -5006,26 +5197,31 @@
           const rs = nodeEdge(hw[x.u], r, sv[0] / sl, sv[1] / sl), re = nodeEdge(hw[x.v], r, ev[0] / el2, ev[1] / el2) + 2;
           const sx = x1 + sv[0] / sl * rs, sy = y1 + sv[1] / sl * rs, ex = x2 + ev[0] / el2 * re, ey = y2 + ev[1] / el2 * re;
           d = off === 0 ? `M${sx},${sy} L${ex},${ey}` : `M${sx},${sy} Q${qx},${qy} ${ex},${ey}`;
-          at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * qx + t * t * ex + nx * 8 * Math.sign(off || 1), (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * qy + t * t * ey + ny * 8 * Math.sign(off || 1) + 4];
+          line = diaCurve([sx, sy], off === 0 ? null : [qx, qy], [ex, ey]);
         }
       }
-      g.append(svg('path', { d, class: cls, 'data-e': e, 'marker-end': G.dir ? (litE.has(e) ? 'url(#it-garr-on)' : redE.has(e) ? 'url(#it-garr-red)' : 'url(#it-garr)') : null }));
+      g.append(svg('path', { d, class: cls, 'data-e': e, 'marker-end': G.dir ? diaHead(s, litE.has(e) ? 'on' : redE.has(e) ? 'red' : '') : null }));
       g.append(svg('path', { d, class: 'it-g-hit', 'data-e': e }));
-      if (G.wt) { const wt = grW(G, x.wi), lb = diaLabel(at, centres, placed, r, wt); g.append(svg('text', { x: lb.x, y: lb.y, class: 'it-g-w' + (litE.has(e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': e }, wt)); }
+      const ln = { pts: line, head: G.dir };
+      lines.push(ln);
+      if (G.wt) { const t = grW(G, x.wi); words.push({ w: txtW(t, 12) + 6, h: 15, line: ln, cands, t, e }); }
     });
+    diaWords(words, lines, centres, !!s0 && s._dragging);
+    for (const w of words) g.append(svg('text', { x: w.x, y: w.y + 4, class: 'it-g-w' + (litE.has(w.e) ? ' on' : ''), 'text-anchor': 'middle', 'data-e': w.e }, w.t));
     s.append(g);
     G.V.forEach((nm, v) => {
       const [x, y] = P(v), cl = o.col ? ' c' + o.col[v] : '';
       const gq = svg('g', { class: 'it-g-v' + (litV.has(v) ? ' on' : '') + (redV.has(v) ? ' red' : '') + (o.fix && o.fix.has(v) ? ' fix' : '') + (o.cur === v ? ' cur' : '') + cl, 'data-v': v, tabindex: '0' });
       gq.append(nodeShape(x, y, hw[v], r, 'it-g-c'));
-      gq.append(svg('text', { x, y: y + 5, class: 'it-g-n', 'text-anchor': 'middle' }, nm));
-      // (the numbers of a vertex: above it, or beside it when the layers go down)
-      if (o.label && o.label[v] !== undefined) gq.append(L.vert ? svg('text', { x: x + hw[v] + 4, y: y - 6, class: 'it-g-d', 'text-anchor': 'start' }, o.label[v]) : svg('text', { x, y: y - r - 5, class: 'it-g-d', 'text-anchor': 'middle' }, o.label[v]));
+      // (the numbers of a vertex: in it, under its name. Until 2.5.1 above it or beside it, where the lines and the next vertex were)
+      const sub = o.label && o.label[v] !== undefined;
+      gq.append(svg('text', { x, y: sub ? y - 1 : y + 5, class: 'it-g-n', 'text-anchor': 'middle' }, nm));
+      if (sub) gq.append(svg('text', { x, y: y + 13, class: 'it-g-d', 'text-anchor': 'middle' }, o.label[v]));
       gq.append(svg('title', {}, nm));
       s.append(gq);
     });
     s._onTapV = o.onTapV || null; s._onTapE = o.onTapE || null; s._redraw = o.redraw || null; s._hwv = hw;
-    diaFit(s, [0, o.label ? -14 : 0, W, H + (o.label ? 14 : 0)], !!s0 && s._dragging);
+    diaFit(s, [0, 0, W, H], !!s0 && s._dragging);
     if (!s0) {
       let drag = null, from = null, moved = false;
       const pt = (e) => { const m = s.getScreenCTM(); if (!m) return null; const p0 = s.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const q = p0.matrixTransform(m.inverse()); return [q.x, q.y]; };
@@ -5521,7 +5717,7 @@
       const dia = el('div', { class: 'it-dia' });
       const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } };
       draw();
-      out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
+      out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Under the name of each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業名の下の数は最早開始–最早終了。') })));
     }
     // the Gantt chart: a bar from ES to EF, the float after it (light)
     // ((REVIEW-2) as wide as the room there is, the names in full, in as many lines as they need; until then a name of more than 10 letters ended
@@ -6282,7 +6478,10 @@
       try { r = await m.compute(v, { stale: () => my !== seq, out, set: (k, x) => { if (ins[k]) { ins[k].set(x); run(); } } }); } catch (e) {
         if (my !== seq) return;
         if (!(e && e.user)) { try { console.error(e); } catch (e2) { } }
-        out.textContent = ''; msg.textContent = errText(e); node._last = null; node._err = errText(e); return;
+        out.textContent = ''; msg.textContent = errText(e); node._last = null; node._err = errText(e);
+        // (fix: what would read it, a button under the words of the error)
+        if (e && e.fix) msg.append(el('div', { class: 'it-fix' }, A.tapButton({ class: 'chip', type: 'button', text: e.fix.text }, () => { for (const k of Object.keys(e.fix.set)) ins[k].set(e.fix.set[k]); run(); })));
+        return;
       }
       if (my !== seq) return;
       msg.textContent = ''; out.textContent = ''; node._err = '';
@@ -6291,8 +6490,8 @@
       // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
       if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = noNumber(); return; }
-      const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
-      const ansT = ansEl.textContent.replace(/\s+/g, ' ').trim(); // (what is copied, without the words for a screen reader)
+      const ansEl = el('div', { class: 'it-ans' }, r.cut ? el('div', { class: 'it-ans-cut', text: r.cut }) : '', el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
+      const ansT = Array.from(ansEl.children).filter((x) => !x.matches('.it-ans-cut')).map((x) => x.textContent).join('').replace(/\s+/g, ' ').trim(); // (what is copied, without the words for a screen reader and that it is cut off)
       if (barLabel(ansT)) ansEl.replaceChildren(el('span', { 'aria-hidden': 'true' }, ...ansEl.childNodes), forReader(notText(ansT)));
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansT, answer: () => tidyEq(r.answer || ansT),

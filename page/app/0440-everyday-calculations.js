@@ -338,7 +338,7 @@
         if (f.pick) row.append(tapButton({ class: 'area-chip tool-pick', 'data-pick': f.k, 'aria-haspopup': 'dialog', text: '🔍 ' + f.pick.name }, () => f.pick.open(inp.value, put)));
         row._f = f;
         // ((2.6.0, T1) f.pairs: the lines of the box as rows of two boxes, over it; the box itself, for several lines at once, behind a name)
-        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign }) : row;
+        return f.pairs ? f.pairs(row, inp, { button: tapButton, dec: decSign, tableIn }) : row;
       };
       const swapBoxes = (a, b) => {
         const t = inputs[a].value;

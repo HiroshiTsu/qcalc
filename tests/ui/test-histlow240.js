@@ -3,6 +3,7 @@
 // two ares. HL05: the letters of the user are in the file, own:a:b. HL06 to HL08: with 5 digits set, #n of 5.123456±0.000001 has its ± (it was 5.1235, and × 3 15.37 ± 0.00015), also after an edit.
 // Run: node tests/ui/test-histlow240.js http://127.0.0.1:PORT/
 const ARGS = require('../lib/testrun.cjs'), fs = require('fs');
+const { enter } = require('./lib-enter.js');
 const { chromium, counter, open, sleep } = require('./lib-invariants.js');
 const BASE = ARGS.base(8787), C = counter('HL');
 (async () => {
@@ -15,7 +16,7 @@ const BASE = ARGS.base(8787), C = counter('HL');
   };
   const again = async (p) => { await p.reload(); await p.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 }); await sleep(1500); };
   const lines = async (H) => (await H.kept(['history'])).history || [];
-  const put = async (p, e) => { await p.evaluate((e) => { const x = document.getElementById('expr'); x.focus(); x.value = e; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e); await sleep(400); await p.keyboard.press('Enter'); await sleep(1500); };
+  const put = async (p, e) => { await p.evaluate((e) => { const x = document.getElementById('expr'); x.focus(); x.value = e; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e); await sleep(400); await enter(p, { after: 700 }); };
   const edit = async (p, n, e) => { await p.evaluate((n) => Array.from(document.querySelectorAll('#history .h-item')).find((x) => x.querySelector('.h-no').textContent === '#' + n).querySelector('.h-expr').click(), n); await p.waitForSelector('.h-item.editing'); await put(p, e); await p.click('#sheet.open button[data-key="all"]'); await sleep(3500); }; // text-ok: the number of a line
   const notes = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#history .h-msg')).map((x) => x.textContent).join('|')); // text-ok: the notes in the language asked for
   try {

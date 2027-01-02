@@ -49,7 +49,8 @@ test('AK04 the radius not answered: not kept as no region', async () => {
 });
 test('AK05 a row of the table of values', async () => {
   const at = async (r) => { const q = page(r); q.quick(); const v = await q.vtValue('f', '1'); return v.none ? (v.slow ? '…' : '—') : v.num; };
-  for (const r of Object.values(NONE)) assert.equal(await at(r), '…');
+  // ((2.6.0) stopped by the user: the table ends there, with no mark in the row; 'stopped' until then was also a row with "…", after three more tries)
+  for (const [why, r] of Object.entries(NONE)) if (r.code !== 'cancelled') assert.equal(await at(r), '…', why); else { const q = page(r); q.quick(); assert.equal((await q.vtValue('f', '1')).stopped, true, why); }
   for (const t of ['diff(atan2(2, y), y, 1, 2) / 1.7', '1 + i', '+∞', '2x', 'gamma(−1)', '(1 / 0)']) assert.equal(await at(ok(t)), '—', t);
   assert.equal(await at(ok('3^1000000000', { messages: [{ type: 'error', text: 'Floating point overflow' }] })), '…');
   assert.equal(await at(ok('4/3 ≈ 1.25', { approx: true })), 1.25);

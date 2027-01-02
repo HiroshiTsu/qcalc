@@ -123,7 +123,7 @@ test('GV14 a name and a letter of it, both given (NG-557)', () => all([
 ]));
 test('a unit of an answer whose long name is the user\'s too keeps apart from it (ChatGPT 12-30: byte := 5, and #n of 10584000 byte was × 5)', () => {
   useDefined(() => ['byte', 'bit', 'm', 'meter', 's', 'ft', 'foot', 'g', 'gram', 'grams']);
-  for (const [t, want] of [['10584000 byte', '10584000 bytes'], ['3 bit', '3 bits'], ['5 m', '5 meters'], ['2 s', '2 second'], ['6 ft', '6 feet'], ['4 kB', '4 kB'], ['1 g', '1 gram']] as const) assert.equal(unitsKept(t), want, t); // (g, gram and grams all given: nothing left to write it with)
+  for (const [t, want] of [['10584000 byte', '10584000 bytes'], ['3 bit', '3 bits'], ['5 m', '5 meters'], ['2 s', '2 second'], ['6 ft', '6 feet'], ['4 kB', '4 kB'], ['1 g', '1 (kilogram/1000)']] as const) assert.equal(unitsKept(t), want, t); // (g, gram and grams all given: by the kilogram; until 2.6.0, L06, "1 gram", 1 × the user's gram)
   useDefined(null);
   assert.equal(unitsKept('10584000 byte'), '10584000 byte');
 });

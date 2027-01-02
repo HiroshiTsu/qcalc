@@ -7,6 +7,7 @@
 //   UP13 rows and buttons of 48 px, nothing past the edge (320 px, German; text 200 %)     UP14 with a variable called m (m := 2), mA is still milliampere     UP15 what 2.3.0 kept is shown as it was; something else in the place of the units chosen last does no harm     UP16 decibels are kept in the history (NG-179)     UP-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-unitpick231.js [languages]
 const ARGS = require('../lib/testrun.cjs');
+const { enter } = require('./lib-enter.js');
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright'), lib = require('./lib-review210.js'), { sleep, keyMode } = lib;
 const BASE = ARGS.base(8877), C = lib.counter('UP');
@@ -63,7 +64,7 @@ const num = (t) => Number(String(t).replace(/−/g, '-').replace(/[^\d.-]/g, '')
         const ok = (k, lo, hi, re) => num(m[k]) > lo && num(m[k]) < hi && re.test(m[k]);
         C.check('UP06', JSON.stringify(m), ok('PEN JPY', 1500, 15000, /\.\d\d$/) && ok('USD VND', 1e6, 5e6, /^\d/) && ok('EUR KWD', 20, 60, /\.\d{3,5}$/) && ok('UAH EUR', 0.5, 10, /\.\d{2,4}$/) && ok('IRR JPY', 0, 0.01, /[1-9]/) && ok('JPY USD', 10, 100, /^\d+\.\d{2,4}$/) && ok('LBP USD', 0, 0.001, /[1-9]/), m);
         await pick(p, 0, 'PEN'); await pick(p, 1, 'JPY'); const shown = await type(p, '100'); C.check('UP06b', 'old rates are said: ' + shown.msg, /更新されていません/.test(shown.msg) && shown.msg.split('⚠').length === 2, shown.msg); await p.evaluate(() => document.querySelector('#convpane .cp-row input').focus()); await p.keyboard.press('Enter'); await sleep(1500); const kept = await last(p);
-        await keyMode(p, 'func'); await p.evaluate(() => { const e = document.getElementById('expr'); e.focus(); e.value = '100 PEN to JPY'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(400); await p.keyboard.press('Enter'); await sleep(1800); const typed = await last(p);
+        await keyMode(p, 'func'); await p.evaluate(() => { const e = document.getElementById('expr'); e.focus(); e.value = '100 PEN to JPY'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(400); await enter(p, { after: 900 }); const typed = await last(p);
         const v = (t) => num((/[=≈] ?([^#]*?)(?: JPY)? ?(?:#|$)/.exec(t) || ['', ''])[1]); C.check('UP07', shown.b + ' | ' + kept + ' | ' + typed, /PEN to JPY/.test(kept) && Math.abs(v(kept) - num(shown.b)) < 0.01 && Math.abs(v(typed) - num(shown.b)) < 0.01, { kept: v(kept), typed: v(typed) });
         await conv(p); await pick(p, 0, 'ARS'); await type(p, '5000'); await p.reload(); await sleep(3000); await conv(p); const s8 = await answered(p); await openPick(p, 1); const top = await p.evaluate(() => { const s = document.querySelector('.panel.open .cur-part'); return s.dataset.part + ' ' + Array.from(s.querySelectorAll('.cur-row'), (x) => x.dataset.code).join(' '); });
         C.check('UP08', 'ARS → JPY, 5000 again; at the top ' + top, s8.ua === 'ARS' && s8.ub === 'JPY' && num(s8.a) === 5000 && !!s8.b && /^last ARS JPY PEN/.test(top), { s8, top }); await p.evaluate(() => window.qalcBack()); await sleep(300);

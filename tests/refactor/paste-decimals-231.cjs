@@ -44,7 +44,7 @@ test('PD03 every paste and every CSV goes through the one door', () => {
   assert.deepEqual(found.sort(), [
     '0080 paste pasteText', '0100 paste pasteText', '0110 paste formPaste', '0150 paste pasteText', '0340 paste tableIn', '0370 paste tableIn',
     '0440 csv return importCsvRows(String(text).replac', // (csvRead: a file that QCalc wrote itself, read back to compare it cell by cell)
-    '0440 csv tableIn',
+    '0440 csv tableIn', '0445 paste tableIn', '0445 paste tableIn',
     '0460 csv rows = importCsvRows(text);', // (importParse: which kind of file; the rows of one from elsewhere are then read again by linesOfCsv)
     '0460 paste tableIn', '0460 paste pasteCells', '0470 paste tableIn', '0470 csv tableIn',
     '0550 csv const rows = importCsvRows(text).filter(', // (a history file of QCalc: its own form, by its headings)

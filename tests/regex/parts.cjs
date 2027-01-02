@@ -8,7 +8,7 @@
 const { conv: C, rxb: R } = require('./load.cjs')();
 const N = Number((process.argv.join(' ').match(/--n (\d+)/) || [])[1] || 10000);
 let failed = 0, done = 0;
-const check = (id, name, ok, more) => { done++; if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + id + ' ' + name + (ok ? '' : '  ' + JSON.stringify(more).slice(0, 900))); };
+const check = (id, name, ok, more) => { done++; if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + ' ' + name + (ok ? '' : '  ' + JSON.stringify(more).slice(0, 900))); };
 const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const RAW = {};
 const js = (t) => { const src = C.rxSource(t, 'js', {}); return new RegExp('^(?:' + src + ')$', 'u'); };
