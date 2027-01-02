@@ -422,7 +422,7 @@
       if (calc && phone) for (const t of kindOf().signs) if (!/^[↑↓←→⏎=,]$|^[a-z]{1,3}$/.test(t)) N.more.append(calcSign(t));
       if (k === 'bk') { const K = kindOf(); for (const t of K.signs.concat(K.low)) if (!/^[␣⏎.]$|^[A-Za-z]$/.test(t)) { /* (the letters are on the phone's keyboard) */ const b = bkSign(t); b.classList.add('fp-key'); N.more.append(b); } } else for (const d of calc && !phone ? arrows : keys) N.more.append(fpKey(d[0], d[1]));
       for (const [l, t, w] of FP_SIGNS) N.signs.append(fpKey(l, { ins: t, back: w === 1 ? 1 : 0, cls: 'fn' }));
-      N.first.hidden = k === 'bk' || (calc && !phone); N.letters.hidden = k === 'bk'; N.tabs.hidden = k === 'bk'; N.btabs.hidden = N.quick.hidden = k !== 'bk'; if (k === 'bk') N.draw.hidden = true;
+      N.first.hidden = k === 'bk' || (calc && !phone && !QC.kinds.has(cur, 'eqs')); N.letters.hidden = k === 'bk'; N.tabs.hidden = k === 'bk'; N.btabs.hidden = N.quick.hidden = k !== 'bk'; if (k === 'bk') N.draw.hidden = true;
       N.sign.hidden = !phone || k === 'bk'; N.row.hidden = !own || (k === 'bk' && !phone); N.tabrow.hidden = phone || !own; N.grid.hidden = phone; N.band.hidden = !phone && own; (N.band.hidden ? N.tabrow : N.band).append(N.fold); N.band.classList.remove('tight');
       N.sw.hidden = k === 'other'; N.sw.textContent = phone ? tr('t.calculator-keys.416b2e', 'Calculator keys', '電卓のキー') : tr('t.phone-keyboard.7b9bfa', 'Phone keyboard', 'スマホのキー');
       EK.node.classList.toggle('fp-num', k === 'num'); EK.node.classList.toggle('fp-bk', k === 'bk'); EK.node.classList.toggle('fp-band', phone && k !== 'fk'); // (the band alone: the phone's keyboard is under it, and back is the phone's)

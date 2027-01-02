@@ -14,6 +14,7 @@
  *   digits the figures it takes, when not all (the others are not shown); hex: those of the base in data-bk-base, A to F with them in 16
  *   unit   true: its signs are units: after a figure with another unit one takes its place (500 g, then kg: 500 kg), a space before a name
  *   calc   true: for a box of the calculator's own keys (data-fk, qc-keys.js): the kind gives the row above them, what its first page has not; the letters of data-fk come first
+ *   eqs    true: (calc) ^ and = stand first in that row and do not scroll away (the owner's request of 12-24)
  *   plain  true: a sign is typed as it is, without spaces
  *   whole  true: a key is the whole value (a currency), no digits
  *   abc1   true: the letters are shown first (a name)
@@ -110,10 +111,10 @@
     currency: { whole: true, abc: true, im: 'email', keys: 'USD EUR JPY GBP CNY KRW TWD HKD SGD AUD CAD CHF INR IDR BRL MXN' },
     ident: { abc: true, abc1: true, im: 'email', keys: 'α β γ δ θ λ μ ρ σ φ ω Δ _' },
     // with the calculator's keys: a function; a value (π/2, √2, 2.5); a value with its unit (the units in data-bk-more); an answer or an equation; a cell of a table; a line of a memo
-    cfx: { calc: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + 'sin cos tan e ln = ,' },
+    cfx: { calc: true, eqs: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + 'sin cos tan e ln ,' },
     cval: { calc: true, im: 'text', keys: 'e sin cos tan ln' },
     cunit: { calc: true, im: 'text', keys: '' },
-    ceq: { calc: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + '= , < > ≦ ≧' },
+    ceq: { calc: true, eqs: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + ', < > ≦ ≧' },
     cell: { calc: true, im: 'text', keys: '↑ ↓ ← →' },
     note: { calc: true, im: 'text', keys: (f) => '= # ' + f.cur + ' to' },
     // the sets, one in a line; an expression of sets
