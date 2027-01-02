@@ -2390,6 +2390,12 @@ const sep=comma?'.':open?'':',';
 for(let len=digitsEnd(s,from)-from;len===3&&sep&&s[from-1]===sep;){const b=digitsBack(s,from-1);len=from-1-b;if(len<1)break;from=Math.max(b,from-4)}
 return from}
 const STUCK=/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
+const BASED='(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*',basedAll=new RegExp(BASED,'giu'),basedEnd=[new RegExp(BASED+'(?:\\.[0-9a-f]+)?$','iu'),new RegExp(BASED+'(?:,[0-9a-f]+)?$','iu')];
+function basedAtEnd(s,comma){let a=s.length;
+while(a>0&&/[\da-fxo .,]/i.test(s[a-1]))a--;
+a=Math.max(0,a-1);
+const at=s.slice(a).search(basedEnd[comma?1:0]);
+return at<0? -1:a+at}
 function numberAtEnd(s,comma){const d=digitsBack(s,s.length),e='+-−'.includes(s[d-1]||'?')?d-1:d;
 const from=d<s.length&&'eEᴇ'.includes(s[e-1]||'?')?numberFrom(s,e-1,comma):-1,a=from>=0?from:numberFrom(s,s.length,comma);
 return a<0||STUCK.test(s[a-1]||'')? -1:a}
@@ -2404,7 +2410,7 @@ const{dec,group}=nf,gd=group==='.'? /\./g:/$^/;
 const hasComma=(q)=>{for(let k=0;k<20&&/[({]/.test(q);k++)q=q.replace(/\([^(){}]*\)|\{[^(){}]*\}/g,'');return q.includes(',')};
 const rowsOf=(_,inside)=>(dec===','?'§':'('+inside.split(';').map((q)=>(hasComma(q)?q:'§')).join(';')+')');
 for(let k=0;k<20&&/\[[^[\]]*\]/.test(t);k++)t=t.replace(/\[([^[\]]*)\]/g,rowsOf);
-t=t.replace(/\[[\s\S]*$/,'§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu,'§').replace(/#(?:\d+|\?)/g,'§');
+t=t.replace(/\[[\s\S]*$/,'§').replace(basedAll,'§').replace(/#(?:\d+|\?)/g,'§');
 const D=dec===','?',':'\\.',num='(?:\\d+'+(group==='.'?'(?:\\.\\d{3})*':'')+'(?:'+D+'\\d+)*|'+D+'\\d+)';
 for(const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d'+D+')'+num+'(?: +'+num+')+','gu'))){const g=m[0].split(/ +/),at=m.index||0;if(groupedRun(g,0,dec,gd)===g.length)continue;const fr=/^\d+ \d+$/.test(m[0])? /^ *\/ *\d+/.exec(t.slice(at+m[0].length)):null;if(fr)return{typed:m[0]+fr[0],joined:g.join('')+fr[0].replace(/ /g,''),write:g[0]+' + '+g[1]+fr[0].replace(/ /g,''),frac:true};const all=g.join('').replace(gd,''),p=all.indexOf(dec);const joined=p<0?all:all.slice(0,p+1)+all.slice(p+1).split(dec).join('');const nums=[];for(let i=0;i<g.length&&nums.length<7;){const k=groupedRun(g,i,dec,gd),w=g.slice(i,i+k).join(' ');nums.push(w.length>24?w.slice(0,20)+'…':w);i+=k}return{typed:m[0].length>40?m[0].slice(0,40)+'…':m[0],joined:joined.slice(0,40),write:nums.slice(0,6).join(' × ')+(nums.length>6?' × …':''),frac:false}}
 return null}
@@ -2412,12 +2418,12 @@ function groupedRun(g,i,dec,gd){const first=g[i].replace(gd,'').length;
 let k=i,frac=-1;
 for(;k<g.length;k++){const x=g[k].replace(gd,''),d=x.split(dec);if(d.length>2)return k===i?1:k-i;if(k>i&&!(frac>=0?d.length===1&&regular(frac,x.length,true):regular(first,d[0].length,false)))break;if(d.length>1)frac=d[1].length;else if(frac>=0)frac=x.length;}
 return k-i}
-return Object.freeze({openAt,numberAtEnd,numberAround,digitSpaces})})();
+return Object.freeze({openAt,basedAtEnd,numberAtEnd,numberAround,digitSpaces})})();
 // ---- core/src/typed.ts
 core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
 var forEngine=core.write.forEngine,ordered=core.write.ordered;
 var INFIX_NAMES=core.functions.INFIX_NAMES,isBare=core.functions.isBare,isPowered=core.functions.isPowered;
-var numberAtEnd=core.digits.numberAtEnd,openAt=core.digits.openAt;
+var basedAtEnd=core.digits.basedAtEnd,numberAtEnd=core.digits.numberAtEnd,openAt=core.digits.openAt;
 var KEY_FIELDS=core.symbols.KEY_FIELDS,keysOf=core.symbols.keysOf,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var LETTERS=core.vars.LETTERS,LIMITS=core.vars.LIMITS,isEngineUnit=core.vars.isEngineUnit,lettersBefore=core.vars.lettersBefore;
 const OPEN='\uE000';
@@ -2505,14 +2511,14 @@ const unitAtEnd=(w)=>/^°[CF]$/.test(w)||isEngineUnit(w)||(w.length===1&&LETTERS
 function lastNumber(text,comma=false){let s=text.trimEnd();
 for(let k=0;k<9;k++){const end=s.length,e=/[²³]/.test(s[end-1]||'')?end-1:end;let a=e;while(a>0&&/\p{L}/u.test(s[a-1]))a--;if(a<e){if(s[a-1]==='°')a--;if(own(s.slice(a))||!unitAtEnd(s.slice(a,e)))break;}else if(e===end&&/[%°]/.test(s[end-1]||''))a=end-1;else
 break;s=s.slice(0,a).trimEnd();if(/[/·⋅*]/.test(s[s.length-1]||''))s=s.slice(0,-1).trimEnd();}
-const a=numberAtEnd(s,comma);
+const a=basedAtEnd(s,comma)>=0? -1:numberAtEnd(s,comma);
 if(a<0||/[#.]/.test(s[a-1]||''))return null;
 return s[a-1]===','&&(comma||!openAt(s.slice(0,a),comma))?null:[a,s.length]}
 function topFrom(before,comma){const s=before.trimEnd(),end=s.length;
 const one=(e)=>{let p=e;
 while(p>0&&/[²³⁰¹⁴-⁹!]/.test(s[p-1]))p--;
 if(s[p-1]===')'){let n=0,a=p-1;for(;a>=0;a--){if(s[a]===')')n++;else if(s[a]==='('&&--n===0)break;}if(a<0)return-1;if(/[√∛∜]/.test(s[a-1]||''))return a-1;const at=nameAt(s,a),w=at+factors(s.slice(at,a)),name=s.slice(w,a);return!name?a:ownFunction(name)||(!own(name)&&name.length>1)?w:a}
-const a=numberAtEnd(s.slice(0,p),comma);
+const b=basedAtEnd(s.slice(0,p),comma),a=b>=0?b:numberAtEnd(s.slice(0,p),comma);
 return s[a-1]==='#'?a-1:a};
 let a=one(end);
 for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}

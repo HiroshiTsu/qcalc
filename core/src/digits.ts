@@ -62,6 +62,16 @@ function numberFrom(s: string, end: number, comma: boolean): number {
 }
 // (digits right after one of these are of a name, a power, a time or an angle: x2, 2³4, 12:30, 5'3)
 const STUCK = /[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u;
+// (a number of base 16, 2 or 8 with all its groups: 0x12 34 56 is one, as the engine joins them)
+const BASED = '(?<![\\p{L}\\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*', basedAll = new RegExp(BASED, 'giu'), basedEnd = [new RegExp(BASED + '(?:\\.[0-9a-f]+)?$', 'iu'), new RegExp(BASED + '(?:,[0-9a-f]+)?$', 'iu')] as const; // (0xA.8 is 10.5)
+/** Where the number of base 16, 2 or 8 that a text ends with begins (0xF 12: the 0 in front); −1: it ends with none. (2.6.0, L10) */
+export function basedAtEnd(s: string, comma: boolean): number {
+  let a = s.length;
+  while (a > 0 && /[\da-fxo .,]/i.test(s[a - 1]!)) a--;
+  a = Math.max(0, a - 1); // (with the sign before it: of a name, x0b1, it is none)
+  const at = s.slice(a).search(basedEnd[comma ? 1 : 0]);
+  return at < 0 ? -1 : a + at;
+}
 /** Where the number that a text ends with begins, 1.2E−5 one number; −1: it ends with none. */
 export function numberAtEnd(s: string, comma: boolean): number {
   const d = digitsBack(s, s.length), e = '+-−'.includes(s[d - 1] || '?') ? d - 1 : d;
@@ -108,7 +118,7 @@ export function digitSpaces(raw: unknown, nf: NumberFormat): Spaced | null {
   const hasComma = (q: string): boolean => { for (let k = 0; k < 20 && /[({]/.test(q); k++) q = q.replace(/\([^(){}]*\)|\{[^(){}]*\}/g, ''); return q.includes(','); };
   const rowsOf = (_: string, inside: string): string => (dec === ',' ? '§' : '(' + inside.split(';').map((q) => (hasComma(q) ? q : '§')).join(';') + ')');
   for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[([^[\]]*)\]/g, rowsOf);
-  t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
+  t = t.replace(/\[[\s\S]*$/, '§').replace(basedAll, '§').replace(/#(?:\d+|\?)/g, '§');
   const D = dec === ',' ? ',' : '\\.', num = '(?:\\d+' + (group === '.' ? '(?:\\.\\d{3})*' : '') + '(?:' + D + '\\d+)*|' + D + '\\d+)';
   for (const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
     const g = m[0].split(/ +/), at = m.index || 0;
