@@ -334,7 +334,7 @@
           const named = /=/.test(l);
           let b;
           if (named) { b = vars.map((x) => { const m = new RegExp('(?:^|[\\s,;])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*=\\s*([01tfyn])', 'i').exec(l); if (!m) throw SetErr('t.test-the-value-of.0e0b1b', 'Test {0}: the value of {1}', 'テスト {0}：{1} の値', i + 1, x); return /[1ty]/i.test(m[1]) ? 1 : 0; }); }
-          else { const c = l.replace(/[\s,;]/g, ''); if (!new RegExp('^[01]{' + n + '}$').test(c)) throw SetErr('t.test-values-of-0-or-1-in-the.e9b62e', 'Test {0}: {1} values of 0 or 1 (in the order {2})', 'テスト {0}：0 か 1 を {1} 個（{2} の順）', i + 1, n, vars.join(' ')); b = Array.from(c, Number); }
+          else { const c = l.replace(/[\s,;]/g, '').replace(/t/gi, '1').replace(/f/gi, '0'); if (!new RegExp('^[01]{' + n + '}$').test(c)) throw SetErr('t.test-values-of-0-or-1-in-the.e9b62e', 'Test {0}: {1} values of 0 or 1 (in the order {2})', 'テスト {0}：0 か 1 を {1} 個（{2} の順）', i + 1, n, vars.join(' ')); b = Array.from(c, Number); }
           return b.reduce((a, x) => a * 2 + x, 0);
         }) : [];
         const idx = Array.from(new Set(tests));

@@ -68,7 +68,7 @@
 
   // ------------------------------------------------------------ Markov chains
   function matIn(t) {
-    const rows = H.lines(t, 12).map((l) => H.numList(l, T('t.matrix.58947e', 'Matrix', '行列'), 12));
+    const rows = H.lines(t, 12).map((l) => H.numList(l, T('t.matrix.58947e', 'Matrix', '行列'), 12, pr)); // (0.25, 1/4 or 25%; D-278)
     if (!rows.length) return null;
     const n = rows.length;
     rows.forEach((r, i) => { if (r.length !== n) throw SetErr('t.the-matrix-must-be-square.7739da', 'The matrix must be square ({0} rows: {0} numbers per row)', '行列は正方形にしてください（{0} 行なら 1 行に {0} 個）', n); const s = r.reduce((a, x) => a + x, 0); if (r.some((x) => x < 0) || Math.abs(s - 1) > 1e-9) throw SetErr('t.row-must-add-up-to-1-now.a5495a', 'Row {0} must add up to 1 (now {1})', '{0} 行目の合計を 1 にしてください（今は {1}）', i + 1, S(s)); });

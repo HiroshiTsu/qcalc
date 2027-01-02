@@ -38,6 +38,8 @@
     span: { num: true, abc: true, im: 'text', low: '. ␣', keys: (f) => (f.ja ? '% h min s / 年 月' : '% h min s / year month') },
     // one value, which may be worked out: −2π, √(2)/2, 1e-10
     value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e × +' },
+    // a number that may be very large or very small: 1e-10, 10^8, 5 × 10^8
+    sci: { num: true, im: 'email', low: '. −', keys: 'e × ^' },
     // numbers one after the other, or a matrix, a row in a line; from … to
     list: { num: true, im: 'decimal', keys: (f) => '− / , ' + (f.many ? '␣ |' : ';'), low: (f) => (f.many ? '. ⏎' : '. ␣') },
     ratio: { plain: true, num: true, im: 'decimal', low: ': %', keys: '. /' },
@@ -119,7 +121,7 @@
     cell: { calc: true, im: 'text', keys: '↑ ↓ ← → ,' },
     note: { calc: true, im: 'text', keys: (f) => '= # ' + f.cur + ' to' },
     // the sets, one in a line; an expression of sets
-    sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. a b c x y () . − …' },
+    sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. a b c x y () . − … ∅' },
     setx: { abc: true, im: 'email', keys: 'A B C U x ∪ ∩ − Aᶜ () Δ × {} , | ∈ ∉ ⊆ ⊂ P() = > < ≤ ≥ mod' },
     // a formula of logic; premises ⊢ conclusion; a Karnaugh map; the names of its variables
     logic: { abc: true, im: 'email', keys: 'p q r s A B C ∧ ∨ ¬ → ↔ ⊕ () + \' ・ =' },
