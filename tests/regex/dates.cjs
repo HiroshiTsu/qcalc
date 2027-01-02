@@ -10,4 +10,4 @@ for (const order of ['ymd', 'dmy', 'mdy', 'md', 'dm']) for (const [sep, zero, le
     for (const f of zero === 'opt' ? [p2, String] : [p2]) { const s = Array.from(order).map((c) => (c === 'y' ? y : c === 'm' ? f(m) : f(d))).join(sep); n++; if (re.test(s) !== ok && bad.length < 5) bad.push([p, s, ok]); }
   }
 }
-console.log((bad.length ? 'FAIL ' : 'ok   ') + 'DT01 ' + n + ' dates of 1900 to 2100, those that do not exist too ' + JSON.stringify(bad)); process.exit(bad.length ? 1 : 0);
+console.log((bad.length ? 'FAIL ' : 'PASS ') + 'DT01 ' + n + ' dates of 1900 to 2100, those that do not exist too ' + JSON.stringify(bad)); process.exit(bad.length ? 1 : 0);

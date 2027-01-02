@@ -3,7 +3,7 @@
 //   PW02  the wallpaper's colors: offered where the phone gives them (Android 12), put on in light and dark, read again when the app is shown; another theme takes its own colors back; a phone without them stays blue
 //   PW03  a tool tapped and left at once, while its files are read (0.7 s here): it does not open afterwards; one that is waited for opens, and so does one asked for after going back
 const L = require('./lib-typing260.js'), { sleep } = L;
-const args = process.argv.slice(2), BASE = args.find((a) => /^http/.test(a)) || process.env.BASE || 'http://127.0.0.1:8940/', only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8940), only = ARGS.opt('only', '') ? ARGS.opt('only', '').split(',') : null;
 let pass = 0, bad = 0;
 const check = (id, what, ok, got) => { if (ok) pass++; else bad++; console.log((ok ? 'PASS ' : 'FAIL ') + id + ' ' + what + (ok ? '' : ' ' + JSON.stringify(got))); };
 const look = (p) => p.evaluate(() => { const c = getComputedStyle(document.querySelector('.key.eq')); return { f: c.filter, t: c.transform, s: c.boxShadow }; });

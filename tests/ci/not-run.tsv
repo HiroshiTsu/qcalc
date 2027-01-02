@@ -96,3 +96,6 @@ tests/ui/tool-net.js	Writes what every tool shows, to compare two versions: by h
 tests/ui/typed-groups-tools.js	The same for the tools of every day, read by eye
 tests/ui/typed-groups.js	Grouped digits in every box of the tools, read by eye
 tests/perf/big-store.cjs	A measurement of time beside another version, no test
+tests/ci/here.mjs	The steps of the check job on one's own computer, before a push (README.md)
+tests/release/aab-symbols.py	With aab-make.sh: the names of the engine's functions put into the bundle
+tests/release/symbols-make.sh	Makes the tables of symbols for aab-symbols.py (the NDK): by hand for a release

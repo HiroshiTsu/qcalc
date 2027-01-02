@@ -1,7 +1,7 @@
 // The conditions in words (it-rxex.js, R.cond) against the same condition written as a plain test of a string: all strings of a few characters
 // up to a length; the speed on 100,000 characters; the same answers of JavaScript, Python, Java and grep -P: node tests/regex/cond.cjs [--real]
 const { conv: C, rxb: R, bt: BT } = require('./load.cjs')(), { spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-void BT; let failed = 0; const check = (id, n, ok, more) => { if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + id + ' ' + n + (ok ? '' : ' ' + JSON.stringify(more).slice(0, 900))); };
+void BT; let failed = 0; const check = (id, n, ok, more) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + ' ' + n + (ok ? '' : ' ' + JSON.stringify(more).slice(0, 900))); };
 const all = (ch, n) => { const l = ['']; let a = 0; for (let k = 0; k < n; k++) { const e = l.length; for (; a < e; a++) for (const c of ch) l.push(l[a] + c); } return l; };
 const P = (t) => R.fromWords(t).segs, W = (s) => { const c = R.check({ lead: '', trail: '', segs: s }); if (c.text === undefined) throw new Error(c.why + ' ' + (c.err && c.err.en)); return c.text; };
 const js = (e, f) => { const t = C.rxParse(e), o = {}, s = C.rxSource(t, 'js', o); return new RegExp(f === 'g' ? (t.anchS ? '^' : '') + s + (t.anchE ? '$' : '') : '^(?:' + s + ')$', 'u' + (o.flags || '') + (f || '')); };

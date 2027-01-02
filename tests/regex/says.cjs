@@ -67,7 +67,7 @@ if (require.main === module) {
       if (process.env.SHOW) console.log((ok ? '   ' : '!! ') + t + '  →  ' + c.text + (r.find ? '  (find)' : ''));
     }
     const ok = !wrong.length && right >= (/2$/.test(lang) ? list.length - 2 : 54); if (!ok) bad++;
-    console.log((ok ? 'ok   ' : 'FAIL ') + 'SY01 ' + lang + ' ' + list.length + ' ways to say it: ' + right + ' right, ' + asked.length + ' not understood, ' + wrong.length + ' wrong'); for (const x of wrong) console.log('   wrong ' + JSON.stringify(x)); for (const x of asked) console.log('   asked ' + x);
+    console.log((ok ? 'PASS ' : 'FAIL ') + 'SY01 ' + lang + ' ' + list.length + ' ways to say it: ' + right + ' right, ' + asked.length + ' not understood, ' + wrong.length + ' wrong'); for (const x of wrong) console.log('   wrong ' + JSON.stringify(x)); for (const x of asked) console.log('   asked ' + x);
   }
   process.exit(bad ? 1 : 0);
 }
