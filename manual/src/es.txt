@@ -1199,6 +1199,20 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :tip: Los lookarounds, las retrorreferencias y (?> ) se comprueban con el RegExp del navegador (se detiene a los 2 segundos); no tienen autómata finito, y el diagrama dice por qué no se dibuja. La misma expresión se escribe para JavaScript, Python, Java y grep (grep -P si necesitas lookarounds). Un toque en una línea la ejecuta en el autómata.
 :mistake: Lo que no se admite se dice («… no se admite»); nunca se lee con otro significado. Un espacio es un carácter que debe coincidir.
 
+### regex-build | Construir una expresión regular sin conocer sus signos
+:what: Da ejemplos de lo que quieres encontrar y responde unas preguntas: QCalc crea la expresión regular, con una frase que dice qué significa, un diagrama, el significado de cada parte y el código para tu programa.
+:step: Abre [[Regular expressions]] y elige [[Build]] (en [[Type (write)]] escribes tú la expresión).
+:step: En [[Give an example]], escribe tal cual lo que quieres encontrar y toca [[Enter this]]. Con más ejemplos, las cajas se amplían hasta que coinciden todos. También puedes empezar con [[Answer one by one]] (eliges las partes en orden) o con [[Choose a sample]] (código postal, fecha…).
+:step: Cuando QCalc pregunta si otro texto también puede coincidir, responde [[Yes]] o [[No, it must not]]. Con [[No, it must not]] eliges cómo debe cambiar la expresión.
+:step: Toca una caja de color para cambiarla con preguntas: qué va dentro, cuántos, si puede faltar. [[Undo]] vuelve atrás.
+:step: Con [[Add a condition]] indicas qué debe o no debe haber justo antes o después, qué debe contener el texto, qué se repite y más.
+:step: Elige [[All of it has this form]] para comprobar un texto entero o [[Look for it in a text]] para buscar dentro de un texto. [[Copy]] copia la expresión; para un programa, elige el lenguaje y toca [[Copy the code]].
+:example: Escribe AB-0123: las cajas son «2 letras mayúsculas», siempre «-» y «4 dígitos», y la expresión es `[A-Z]{2}-\d{4}`. A la pregunta «¿Es esto?» responde [[Product code]]. Añade el ejemplo ABC-0123: la primera caja pasa a «de 2 a 3 letras mayúsculas» y la expresión a `[A-Z]{2,3}-\d{4}`.
+:tip: En [[Work on the parts one by one]] caben muchos ejemplos que deben coincidir y que no, y todos se comprueban al momento. También muestra ejemplos en los que es fácil equivocarse, como el texto más corto o un número justo por encima del rango.
+:tip: [[Keep this with a name]] guarda lo que has hecho; después puedes añadirlo a otra forma o comparar las dos. Una expresión escrita por ti se convierte en cajas al elegir [[Build]].
+:mistake: El modelo «Fecha» solo comprueba los rangos del mes y del día, así que también coincide el 30 de febrero. Para dejar fuera las fechas que no existen, elige [[Only dates that exist]] en [[Add a condition]].
+:mistake: El modelo «Correo electrónico» solo comprueba la forma, no si el correo llega.
+
 ## machines | Máquinas secuenciales (Mealy, Moore)
 :what: Máquinas con salida: Mealy (la salida en cada flecha, entrada/salida) y Moore (la salida en cada estado), con la tabla de estados, las salidas de una cadena de entrada y código.
 :step: Abre [[Sequential machines (Mealy, Moore)]] y escribe la máquina (`A 1/0 B`) o una tabla.
