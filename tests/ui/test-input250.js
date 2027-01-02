@@ -80,7 +80,8 @@ const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9,10,11').spl
   });
   await part('8', 'a unit converted in a definition', async () => {
     const H = await page({}), l = []; for (const e of ['x = 5 ft to cm', 'x × 2', 'k = 5 m to cm', 'k × 2']) { await eq(H, e); l.push(await last(H)); } await H.ctx.close();
-    return [/152\.4 cm/.test(l[0][1]) && /10 ft|304\.8 cm/.test(l[1][1]) && /1000 cm|10 m/.test(l[3][1]), l];
+    // (L03, 2.6.0: 10 ft until then; 152.4 cm × 2 as it is typed is 3.048 m)
+    return [/152\.4 cm/.test(l[0][1]) && /304\.8 cm|3\.048 m/.test(l[1][1]) && /1000 cm|10 m/.test(l[3][1]), l];
   });
   await part('9', "5' 3\" x 2", async () => { const H = await page({}), l = []; for (const e of ["5' 3\" x 2", '5\' 3" × 2', "5' x 2"]) { await eq(H, e); l.push((await last(H))[1]); } await H.ctx.close(); return [l[0] === l[1] && !/x/.test(l[0] + l[2]), l]; });
   C.check('IN--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));

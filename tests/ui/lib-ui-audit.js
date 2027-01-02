@@ -195,8 +195,11 @@ function audit(o) {
       if (!hit(cx, cy) || !hit(cx, cy - 23) || !hit(cx, cy + 23)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); middle(); }
       if (!hit(cx, cy)) { if (r.width < 2 || r.height < 2) continue; add('tap', e, { why: 'covered', by: where(document.elementFromPoint(cx, cy) || document.body), h: Math.round(r.height), w: Math.round(r.width) }); continue; }
       const reach = (dx, dy, max) => { let d = 0; while (d < max) { const v = hit(cx + dx * (d + 1), cy + dy * (d + 1)); if (v === null) return max; if (!v) break; d++; } return d; };
-      const h = r.height >= 48 && hit(cx, cy - 23.5) && hit(cx, cy + 23.5) ? 48 : 1 + reach(0, -1, 47) + reach(0, 1, 47), w = r.width >= 48 && hit(cx - 23.5, cy) && hit(cx + 23.5, cy) ? 48 : 1 + reach(-1, 0, 47) + reach(1, 0, 47);
+      const size = () => [r.height >= 48 && hit(cx, cy - 23.5) && hit(cx, cy + 23.5) ? 48 : 1 + reach(0, -1, 47) + reach(0, 1, 47), r.width >= 48 && hit(cx - 23.5, cy) && hit(cx + 23.5, cy) ? 48 : 1 + reach(-1, 0, 47) + reach(1, 0, 47)];
+      let [h, w] = size();
       const key = e.closest('#grid, #toolbar, #pages, .cf-keys');
+      // ((2.6.0) cut by the edge of a row that scrolls sideways, with "All … ▾" after it: not the edge of the screen, so it had not been brought in. Brought in whole, and measured again)
+      if (w < (key ? 32 : 43)) { e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); middle(); if (hit(cx, cy)) [h, w] = size(); }
       if (h < 47 || w < (key ? 32 : 43)) add('tap', e, { h, w });
     }
     for (const [x, t, l] of keep) { x.scrollTop = t; x.scrollLeft = l; }

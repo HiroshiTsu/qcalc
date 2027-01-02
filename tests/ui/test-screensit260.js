@@ -43,7 +43,7 @@ const sideways = (page) => page.evaluate(async () => {
       return fix.length ? cells.filter((c) => !fix.includes(c)).filter((c) => { const r = c.getBoundingClientRect(); return r.left < lim - 2 && r.right > lim + 2; }).length : 0;
     };
     const name = cells.length ? cells.map((c) => c.textContent).slice(0, 3).join('|') : (b.firstElementChild && b.firstElementChild.getAttribute('aria-label')) || b.className;
-    const q = { name, n: cells.length, at0: line(), half0: half() };
+    const q = { name, n: cells.length, at0: line(), half0: half(), from: b.scrollLeft }; // (as it is opened: at its left)
     b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2; await wait(330); q.at1 = line(); q.half1 = half();
     b.scrollLeft = b.scrollWidth; await wait(330); q.at2 = line(); q.first = cells.length ? Math.round(cells[0].getBoundingClientRect().left - X().left) : null; q.key = b.classList.contains('side-key');
     b.scrollLeft = 0; out.push(q);
@@ -103,7 +103,7 @@ const wide = (page) => page.evaluate(() => { const b = Array.from(document.query
       for (const q of await sideways(page)) {
         boxes++;
         const num = (t, a) => { const k = (a === 'l' ? /← (\d+) 列/ : /あと (\d+) 列/).exec(t); return k ? Number(k[1]) : 0; };
-        if (!q.at0 || !q.at2 || /→/.test(q.at2) || /←/.test(q.at0)) mute.push([id, q]);
+        if (q.from > 2 || !q.at0 || !q.at2 || /→/.test(q.at2) || /←/.test(q.at0)) mute.push([id, q]);
         else if (q.n > 1 && num(q.at0) && !(num(q.at0) < q.n && (num(q.at2, 'l') > 0 || /左に続き/.test(q.at2)))) mute.push([id, 'the count', q]);
         if (q.half0 || q.half1) half.push([id, q]);
         if (q.key && q.first !== 0) lost.push([id, q]);

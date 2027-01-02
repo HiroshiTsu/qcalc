@@ -31,7 +31,7 @@ for u, v in BASE.items():
     for p, e in PRE.items(): UNITS.setdefault(p + u, v * mpf(10)**e)
 for u, v in BASE.items(): UNITS[u] = v
 UNITS['ab'] = UNITS['b'] / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
-UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'arcmin': deg / 60, 'arcsec': deg / 3600, 'gra': deg * 9 / 10, 'acres': UNITS['acre'], 'qt': 231 * inch**3 / 4, 'kbar': 100000000 * Pa, 'kilobars': 100000000 * Pa, 'mbar': 100 * Pa, 'millibars': 100 * Pa, 'kSt': m**2 / 10 / s, 'MiB': 8 * 2**20 * bit})
+UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'arcmin': deg / 60, 'arcsec': deg / 3600, 'gra': deg * 9 / 10, 'acres': UNITS['acre'], 'qt': 231 * inch**3 / 4, 'kbar': 100000000 * Pa, 'kilobars': 100000000 * Pa, 'mbar': 100 * Pa, 'millibars': 100 * Pa, 'kSt': m**2 / 10 / s, 'KiB': 8 * 2**10 * bit, 'MiB': 8 * 2**20 * bit, 'GiB': 8 * 2**30 * bit, 'TiB': 8 * 2**40 * bit})
 UNITS['km/h'] = 1000 * m / (3600 * s); UNITS['St'] = m**2 / s / 10000; UNITS['bars'] = 100000 * Pa; UNITS['mol'] = letter('unit mol'); UNITS['kmol'] = 1000 * UNITS['mol']
 for p1, e1 in (('k', 3), ('M', 6), ('G', 9)): UNITS.setdefault(p1 + 'eV', UNITS['eV'] * mpf(10)**e1)
 PSI = UNITS['lb'] * mpf('9.80665') * m / s**2 / inch**2

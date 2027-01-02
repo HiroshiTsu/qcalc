@@ -8,8 +8,9 @@
 //   BK07 sizes, a turned phone, letters 200 %, dark, languages: every key 48 px to touch and whole, the box and the answer (or its line) in sight
 //   BK08 a sum of money (the price of the tool Price): 1500, 1億2000万 and 1500円 with the keys; 万 after a box selected as a whole goes behind the figure; the decimal sign of the format
 //   BK09 the names already typed in the tool stand above the keys, those that go on with the letters typed; a tap puts the name in; a long expression is seen whole while it is not typed in
+//   BK10 (--do 10) what people of a field type (field-typed.json, who 2): read by the tool, and typed with the keys that come up, no other page (the letters of a name apart), no more taps than characters
 //   BK-- no page errors
-// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-boxkeys260.js [--do 1,2,…] [--only <tool>]
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-boxkeys260.js [--do 1,2,…] [--only <tool>] [--part 1/3] (of BK10)
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), K = require('./lib-boxkeys.js');
 const BASE = ARGS.base(8877), DO = ARGS.opt('do', '1,2,3,4,5,6,7,8,9').split(','), ONLY = ARGS.opt('only', ''), C = counter('BK');
@@ -52,7 +53,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     await p.evaluate(() => { const e = document.activeElement; e.value = 'A = '; e.setSelectionRange(4, 4); }); await K.key(p, '{}'); await K.key(p, ','); const typed = (await K.state(p)).v;
     await K.mark(p, '.it-in[data-bk]', 1); await K.tapBox(p); got.push(await im()); await p.reload(); await sleep(2500); await p.evaluate(() => window.QalcLearn.it('sets')); await sleep(1500);
     await K.mark(p, '.it-in[data-bk]', 0); await K.tapBox(p); got.push(await im()); await H.ctx.close();
-    return [JSON.stringify(got.map((x) => x.slice(0, 2))) === '[["none",true],["email",false],["none",true],["email",false]]' && got[1][2] > 10 && typed === 'A = {, }', { got, typed }];
+    return [JSON.stringify(got.map((x) => x.slice(0, 2))) === '[["none",true],["email",false],["none",true],["email",false]]' && got[1][2] >= 6 && /* (the signs of a set: { } , .. ( ) − …; until D-278 also those of an expression, which a set written there does not take) */ typed === 'A = {, }', { got, typed }];
   });
   await part('4', 'BK04', 'the signs of the tool, into the box that is typed in', async () => {
     const H = await tool('sets', { store: { boxkeys: { sets: 'phone', setx: 'phone' } } }), p = H.page;
@@ -61,8 +62,8 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     await p.evaluate(() => { document.querySelector('.fieldpad .kb-fold').click(); }); await sleep(700);
     await p.evaluate(() => { const e = document.querySelector('[data-kb]'); e.focus(); e.value = 'A = '; e.setSelectionRange(4, 4); }); await sleep(300);
     const sign = async (t) => { const q = await p.evaluate((t) => { const c = Array.from(document.querySelectorAll('.panel.open .it-signs .chip')).find((x) => x.dataset.sk === t); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, c.getAttribute('aria-disabled')]; }, t); await p.touchscreen.tap(q[0], q[1]); await sleep(350); return q[2]; };
-    const off = [await sign('{}'), await sign('∪'), await sign('⊆')], v = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]')).map((x) => x.value));
-    await H.ctx.close(); return [away && v[0] === 'A = {∪}' && v[1] === '(A ∪ B) ∩ C' && JSON.stringify(off) === '[null,null,"true"]', { away, v, off }];
+    const off = [await sign('{}'), await sign('()'), await sign('⊆')], v = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-in[data-bk]')).map((x) => x.value));
+    await H.ctx.close(); return [away && v[0] === 'A = {()}' && v[1] === '(A ∪ B) ∩ C' && JSON.stringify(off) === '[null,null,"true"]', { away, v, off }];
   });
   await part('5', 'BK05', 'a box as high as its lines', async () => {
     const H = await tool('sets'), p = H.page, got = [], set = (n) => p.evaluate((n) => { const e = document.querySelector('.panel.open textarea.it-in'); e.value = Array.from({ length: n }, (_, i) => 'A' + i + ' = {1}').join('\n'); e.dispatchEvent(new Event('input', { bubbles: true })); }, n);
@@ -91,7 +92,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
   await part('8', 'BK08', 'a sum of money', async () => {
     const got = [], run = async (o, list) => { const H = await open(b, BASE, C, Object.assign({ w: 360, h: 780 }, o)), p = H.page; await H.tool('price'); await sleep(700); await K.mark(p, '[data-bk="money"]', 0); await K.tapBox(p); for (const t of list) { if (!await K.key(p, t)) got.push('no key ' + t); await sleep(60); if (t === '000') { await p.evaluate(() => document.querySelector('[data-kb]').select()); } } got.push((await K.state(p)).v); await H.ctx.close(); };
     await run({ lang: 'ja', locale: 'ja-JP' }, ['1', '億', '2', '0', '0', '0', '万']); await run({ lang: 'ja', locale: 'ja-JP' }, ['2', '000', '万', '円']); await run({ lang: 'de', locale: 'de-DE', numfmt: 'comma' }, ['1', ',', '5', '0', '0', '.', '5']); await run({ lang: 'en' }, ['1', '9', '.', '9', '9', '⌫', '8']);
-    return [JSON.stringify(got) === '["1億2000万","2000万円","1.500,5","19.98"]', got];
+    return [got.length === 4 && got.join(' ¦ ') === '1億2000万 ¦ 2000万円 ¦ 1.500,5 ¦ 19.98', got];
   });
   await part('9', 'BK09', 'names already typed; a long box seen whole', async () => {
     const H = await tool('graph'), p = H.page, names = () => p.evaluate(() => { const n = document.querySelector('.fieldpad .bk-names'); return n.offsetParent ? Array.from(n.children, (x) => x.dataset.t) : []; }), got = [];
@@ -100,6 +101,33 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     const G = await tool('logic'), g = G.page, long = '(p → q) ∧ (q → r) ∧ (r → s) ∧ (s → p) → (p ↔ s)', see = () => g.evaluate(() => { const r = document.querySelector('[data-kb]').closest('.it-field'), w = r.querySelector('.it-whole'); return [w.offsetHeight > 30 && w.scrollWidth <= w.clientWidth + 1 ? w.textContent : '', document.activeElement === document.querySelector('[data-kb]')]; });
     await K.mark(g, '.it-in[data-bk]', 0); await g.evaluate((t) => { document.querySelector('[data-kb]').value = t; }, long); await sleep(300); const a = await see(); await K.tapBox(g); const c = await see(); await G.ctx.close();
     return [JSON.stringify(got) === '[["Nagoya","Osaka","Tokyo"],["Tokyo"],"Tokyo",[]]' && a[0] === long && c[0] === '' && c[1], { got, a, c }];
+  });
+  await part('10', 'BK10', 'what is typed in the field of each tool', async () => {
+    const part260 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), list = require('./field-typed.json').rows.filter((r) => r.who === 2).map((r) => ({ tool: r.open, mode: r.mode, box: r.box, typed: r.type })).filter((r) => !ONLY || r.tool === ONLY), tools = Array.from(new Set(list.map((r) => r.tool))).filter((t, i) => !part260 || i % Number(part260[2]) === Number(part260[1]) - 1); // part-ok: every part is run
+    const NAMES = new Set(['labels', 'graph', 'call', 'regex', 'states', 'bnf', 'word', 'flags', 'vars', 'span', 'arith', 'turing', 'sets', 'cond']), bad = [], long = []; let n = 0;
+    for (const t of tools) {
+      const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'ja', locale: 'ja-JP', numfmt: 'dot' }), p = H.page;
+      for (const r of list.filter((x) => x.tool === t)) {
+        await p.evaluate(() => { for (let i = 0; i < 4 && document.querySelector('.panel.open'); i++) window.qalcBack(); }); await sleep(250); await p.evaluate((id) => window.QalcLearn.it(id), t); await p.waitForSelector('.panel.open .it-in', { state: 'attached' }); await sleep(600);
+        if (r.mode) { await p.evaluate((k) => { const q = Array.from(document.querySelectorAll('.panel.open')).pop(), c = q.querySelector('.it-modes [data-k="' + k + '"]'), s = q.querySelector('.it-mode-pick'); if (c) c.click(); else { s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); } }, r.mode); await sleep(400); }
+        await p.evaluate(() => { for (const d of document.querySelectorAll('.panel.open details')) if (d.querySelector('.it-in')) d.open = true; });
+        const at = /^\d$/.test(r.box), m = await K.mark(p, ':is(input.it-in, textarea.it-in)' + (at ? '' : '[data-k="' + r.box + '"]'), at ? Number(r.box) : 0);
+        if (!m) { bad.push([t, r.mode, r.box, 'no such box']); continue; }
+        for (const x of r.typed) {
+          // (read by the tool: it does not say that it cannot be read. Said of the other boxes of the form, a number of rows or an order, is another matter)
+          const no = await p.evaluate(async (x) => { const e = document.querySelector('[data-kb]'), f = e.closest('.it-form') || Array.from(document.querySelectorAll('.panel.open')).pop(); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); for (let i = 0; i < 5; i++) { await new Promise((q) => setTimeout(q, 160)); const t = Array.from(f.querySelectorAll('[role=alert]')).filter((a) => a.offsetParent).map((a) => a.textContent).join(' '); if (!/読めません|読めない|ではありません|のように書いて|の形です/.test(t)) return ''; if (i === 4) return t; } }, x); // text-ok: what the tool says
+          if (no) bad.push([t, r.mode, r.box, x, no.slice(0, 80)]);
+          await p.evaluate(() => document.querySelector('[data-kb]').focus()); await sleep(40); n++;
+          const k = await p.evaluate(() => { const e = document.querySelector('[data-kb]'), w = document.querySelector('.fieldpad .kbar-sw'); return [window.QC.kinds.own(e), !!w && !!w.offsetParent, (window.QC.kinds.KINDS[e.dataset.bk] || {}).im]; });
+          if (!k[0] || k[1] || (k[2] === 'text' && /[^\x00-\x7f→−×≤≥ε]/.test(x))) continue; // (words and names in another language: the phone's keyboard)
+          const f = await K.fast(p, x);
+          if (f.bad || K.same(f.v) !== K.same(x)) bad.push([t, r.mode, r.box, x, f.bad || f.v]); else if (f.abc && !NAMES.has(m.set)) bad.push([t, r.mode, r.box, x, f.abc + ' letters of the page abc']);
+          else if (f.taps > Array.from(x).length) long.push([t, r.mode, r.box, x, f.taps]);
+        }
+      }
+      await H.ctx.close();
+    }
+    return [!bad.length && !long.length && n > 0, { n, count: bad.length, bad: bad.slice(0, 40), long: long.slice(0, 20)}];
   });
   C.check('BK--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();

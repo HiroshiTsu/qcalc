@@ -368,7 +368,7 @@
     if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
-    t.classList.toggle('with-action', !!action);
+    t.classList.toggle('with-action', !!action); t.classList.remove('wait');
     if (action) t.append(el('button', { text: action[0], onclick: () => { hideToast(); action[1](); } }));
     placeToast();
     t.classList.add('show'); toastAt = clock.now();
@@ -3467,9 +3467,10 @@
   // the signs of their pages, as 123 and ≦∈α do: f(x), ∫, ▦ (the names for screen readers, aria-label, stay the full names; Japanese,
   // Korean and Chinese names fit and stay). Measured again when the tabs are made again (the language, Bits turned on) or their room
   // changes (a phone turned, the ⌨ of large text, a window made wider). DOM only: no name of another part (parts.mjs cross).
-  const TAB_SIGNS = Object.freeze({ 'tab-fn': 'f(x)', 'tab-calc': '∫', 'tab-mat': '▦' });
-  function fitKeyTabs() {
-    const tabs = document.getElementById('pages');
+  // ((2.6.0) pad: the tabs over the keys of a tool and a graph too (qc-keys.js): "Funktio…" at 360 px, "Fun…" and "Ana…" at 320)
+  const TAB_SIGNS = Object.freeze({ fn: 'f(x)', calc: '∫', mat: '▦' });
+  function fitKeyTabs(pad) {
+    const tabs = pad || document.getElementById('pages');
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
@@ -3481,7 +3482,7 @@
     if (row) row.classList.add('fold-narrow');
     if (!cutNow()) return;
     for (const id of Object.keys(TAB_SIGNS)) {
-      const b = document.getElementById(id);
+      const b = tabs.querySelector('#tab-' + id + ', [data-page="' + id + '"]');
       if (!b || b.querySelector('.ptab-s')) continue;
       const s = document.createElement('span');
       s.className = 'ptab-s'; s.textContent = TAB_SIGNS[id]; s.setAttribute('aria-hidden', 'true');
@@ -3492,6 +3493,7 @@
     // 42 px each, 45 to touch with their ::before)
     if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tabs-tight');
   }
+  QC.give.tabs = fitKeyTabs;
   (() => {
     const tabs = document.getElementById('pages');
     if (!tabs) return;
@@ -6704,7 +6706,7 @@
     words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
     wait(stop) {
       const t = $('#toast'), on = t.classList.contains('show'), own = on && t.firstChild && t.firstChild.nodeValue === STOP.words;
-      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); }
+      if (!stop) { if (own) t.classList.remove('show'); } else if (!on) { STOP.words = tr('t.calculating.c57377', 'Calculating…', '計算中…'); toast(STOP.words, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stop]); t.classList.add('wait'); } // (wait: below, for it stays as long as the work, and the bar above has the keys of the screen)
     },
     say: () => toast(tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました'), 2000) });
   previewEl.addEventListener('click', () => { if (committing) STOP.eq(); });
@@ -9712,7 +9714,7 @@
     return [];
   }
   function percentStep(h) {
-    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
+    if (!h || h.cut || h.big || h.cmp || Number(h.base) !== 10 || !QalcCore.offers || !QalcCore.offers.isShare(String(h.expr))) return null; // num-ok: count
     const num = plainNumber(h), t = num ? insertText(h) : '', d = num ? QalcCore.numbers.parseDec(num) : null, is = QalcCore.numbers.decIs;
     return t && is(d, '<', 10) && is(d, '>', -10) && !is(d, '=', 0) ? { id: 'percent', label: tr('t.in.2af42f', 'In %', '％で'), expr: `${t} to %` } : null;
   }
@@ -13160,8 +13162,7 @@
       let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
       if (row) {
         const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom;
-        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for,
-        // when a low screen was high again)
+        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for, when a low screen was high again)
         const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
         if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
         else dir = r.top >= bottom ? '↓' : '↑';
@@ -13177,13 +13178,15 @@
         }
         target = row;
       }
-      if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
+      const atEnd = p.body.scrollTop > 0 && p.body.scrollHeight - p.body.clientHeight - p.body.scrollTop < 4; // ((2.6.0, L60) what is scrolled to its end stays there when the line comes and makes its room (as high as it is): it lay over the last words until one scrolled again)
+      const comes = pin.hidden === !!row; if (comes) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;
         const [n, v, d] = Array.from(pin.children); n.style.maxWidth = ''; const two = QC.text.fitPin(pin, v);
         if (!two && n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
       }
+      if (row && (comes || pin._h !== pin.offsetHeight)) { pin._h = pin.offsetHeight; p.node.style.setProperty('--pin-h', pin._h + 'px'); if (atEnd) p.body.scrollTop = p.body.scrollHeight; }
     };
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
@@ -19419,16 +19422,16 @@
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-phrases.js: in index.html already, on their way)
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-offers.js: in index.html already, on their way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); };
+    const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); QC.offers.update(); };
     // (one after the other: each needs those before it; one may have come meanwhile. All there already: useWords was called before start())
-    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases]]);
-    L.words = QalcCore.phrases ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
+    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases], ['qalc-offers.js', () => QalcCore.offers]]);
+    L.words = QalcCore.offers ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
     QC.give.words = () => L.words;
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);

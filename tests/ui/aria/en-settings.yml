@@ -46,7 +46,7 @@
     - option "Fraction"
     - option "Mixed fraction"
   - text: Precision (significant digits) 2 to 200000 digits (default 15; above 1000 with QCalc Pro). Higher values take longer to calculate
-  - spinbutton "Precision (significant digits)": "15"
+  - textbox "Precision (significant digits)": "15"
   - text: "Theme The look of the whole calculator: the keys, their places and the calculations stay the same"
   - radiogroup "Theme":
     - radio "Black & Gold (recommended)": Black & Gold Recommended
@@ -96,7 +96,9 @@
   - 'checkbox "Textbook input (MathLive): fractions, powers and roots typed as in a textbook"'
   - text: Hide the keys when scrolling back the history When you scroll more than a screen above the newest answer with a finger, the keys fold away (as with ⌄). They come back at the end of the history, or with a tap on the field, ⌃ or an answer put into the field. Not in landscape or with two columns
   - checkbox "Hide the keys when scrolling back the history" [checked]
-  - text: "Go back to 123 after a function key (sin, ln …) On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side"
+  - text: "Buttons for what is being typed Over the field: units and large numbers after a number, x² and = beside an x, nCr and mod on the Functions page"
+  - checkbox "Buttons for what is being typed" [checked]
+  - text: "Go back to 123 after a function key (sin, ln …) On the Functions and Calculus pages, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side"
   - checkbox "Go back to 123 after a function key (sin, ln …)" [checked]
   - text: "Suggest the next steps under the newest answer Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like"
   - checkbox "Suggest the next steps under the newest answer" [checked]

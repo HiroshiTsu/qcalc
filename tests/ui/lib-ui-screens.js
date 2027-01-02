@@ -114,7 +114,9 @@ function screens(tools) {
   });
   add('graph-2d', async (H) => { await menu('plot')(H); await seg(0)(H); });
   add('graph-2d-drawn', async (H) => { await menu('plot')(H); await seg(0)(H); await go(H.page, () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), f = Array.from(p.querySelectorAll('.plot-mode')).find((x) => x.offsetParent) || p, t = f.querySelector('textarea'); t.value = 'x^2-3\nsin(x)'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(f.querySelectorAll('button.btn.primary')).find((b) => b.offsetParent).click(); }); await sleep(2500); });
-  add('graph-2d-calculus', async (H) => { await menu('plot')(H); await seg(0)(H); await go(H.page, () => document.querySelectorAll('.panel.open .area-toggle').forEach((b) => { if (b.offsetParent) b.click(); })); await sleep(700); });
+  add('graph-2d-calculus', async (H) => { await menu('plot')(H); await seg(0)(H); await go(H.page, () => document.querySelectorAll('.panel.open .area-toggle').forEach((b) => { if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); }));
+    // (2.6.0, L62: opened, not turned over: they stay open for the next time, and run again the screen closed them, and every graph after it was another than on the page beside it. And until their answers are in: 2 to 4 s)
+    let was = '', n = 0; for (let i = 0; i < 60 && n < 5; i++) { await sleep(400); const now = await go(H.page, () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), b = p.querySelector('.panel-body'); return [p.className, b.scrollHeight, b.textContent.length].join(); }); n = now === was ? n + 1 : 0; was = now; } });
   add('graph-3d', async (H) => { await menu('plot')(H); await seg(1)(H); });
   const tab = (H, i) => go(H.page, (i) => document.querySelectorAll('#pages .ptab')[i].click(), i);
   const key = (H, t) => go(H.page, (t) => { const k = Array.from(document.querySelectorAll('#keypad .key')).find((x) => x.offsetParent && (x.firstChild ? x.firstChild.textContent : '').trim() === t); if (!k) throw new Error('no key ' + t); k.click(); }, t);

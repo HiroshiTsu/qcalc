@@ -19,7 +19,7 @@ const C = counter('AL'), norm = (t) => String(t).replace(/[\u202f\u2009]/g, '').
     bad = await lines([['x² = 4±0.1', 'x ≈ 2.000±0.025 or x ≈ −2.000±0.025'], [`#${n + 1} × 3`, '[6.000±0.075 −6.000±0.075]'], ['[1.234±0.0123, 2]', '[1.234±0.012 2]'], [`#${n + 3} × 3`, '[3.702±0.037 6]'], ['((3±0.123)+4i)/7', '0.429±0.018 + 0.571428571428571i'], [`#${n + 5} × 3`, '1.286±0.053 + 1.71428571428571i'],
       ['(1±0.1)+√2 i', '1.00±0.10 + 1.4142135623731i'], [`#${n + 7} × 3`, '3.00±0.30 + 4.2426406871193i']]);
     C.check('AL2', 'a list, a complex number and two solutions: each of their errors in #n', !bad.length, bad);
-    bad = await lines([['x + y where x = 5 ft in cm and y = 3 cm', '155.4 cm'], ['x where x = log 8, 2', '3'], ['x² = 4 to %', 'x = 2 or x = −2'], ['x = 1/8 to %', '(25/2)% = 12.5%'], ['x = 1/3 to %', '(100/3)% ≈ 33.3333333333333%']]);
+    bad = await lines([['x + y where x = 5 ft in cm and y = 3 cm', '155.4 cm'], ['x where x = log 8, 2', '3'], ['x² = 4 to %', 'x = 200% or x = −200%'] /* (L04, 2.6.0: in per cent, as asked; until then "to %" was left out) */, ['x = 1/8 to %', '(25/2)% = 12.5%'], ['x = 1/3 to %', '(100/3)% ≈ 33.3333333333333%']]);
     C.check('AL3', 'where with a conversion or a comma in a value, and a value given in %', !bad.length, bad);
     n = (await q.lines()).length;
     bad = await lines([['0.12±0.01 to %', '(12.0±1.0)%']]);
