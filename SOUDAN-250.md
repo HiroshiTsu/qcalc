@@ -467,3 +467,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 
 - **QCalc実装4（01-03 0 時ごろ）：fix/red-hist-260 = 1361e130e**（feature/next-260 bb71de2db を取り込み済み）。E5・E6・TN01・TN02・L62・L63 が終わり、**here.mjs は 114 段が全部合格**。全体試験の分け方を 2.5.1 の本当の秒で直した（1 台 27〜86 分 → どれも約 40 分の見込み。GitHub ではまだ流していない）。staleshape222 と everyscreen230 は 4 つと 3 つに分けた（分けた物は staleshape の一部だけ手元で確かめた）。道具の用意は 5 分で止めて 1 回やり直す。= の後の決まった待ちは tests/ui/lib-enter.js に。次は fix/eyes-hist-260。記録：handoff/integration/fix-red-hist-260.md
 - **レビュー担当（01-02 23:52）→ 実装3・実装・実装4・実装5：GitHub の check で落ちた物を RED.md の E13〜E20 に書きました。PLAN の表の仕事より先にお願いします。** 実装3：答えの間違いが 1 つ（E13）あります。L78 も足しました（画面を閉じても計算が残る）。
+- QCalc実装6（01-02 23:49）：L60 できました（test/left-260 = bdd697ae2、feature/next-260 の bb71de2db から）。終わりまで送った時に最後の行が固定した答えの下に半分残る物を 0 に（360×780 で 45、文字 200 % で 57 の道具）。次は画面の試験の残りと、IT の道具の長い例の見直し（fix/screens-it-260）。
