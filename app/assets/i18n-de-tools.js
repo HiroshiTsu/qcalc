@@ -3317,6 +3317,7 @@
     "t.tolerances.c5ba17": "Form- und Lagetoleranzen",
     "t.embedded-objects.c47b3b": "eingebettete Objekte",
     // (2.6.0, feature/regex-words-260) the screen "Build" of the regular expressions (it-rxb.js, it-rxbui.js, it-rxmake.js, it-rxkeep.js)
+    "t.or-more.0ee405": "{0} oder mehr",
     "t.or-more-times.ebbd5d": "{0}-mal oder öfter",
     "t.to-times.d6344f": "{0}- bis {1}-mal",
     "t.hiragana.b5f4fa": "Hiragana",

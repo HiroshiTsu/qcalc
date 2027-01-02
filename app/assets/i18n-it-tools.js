@@ -3317,6 +3317,7 @@
     "t.tolerances.c5ba17": "tolleranze geometriche",
     "t.embedded-objects.c47b3b": "oggetti incorporati",
     // (2.6.0, feature/regex-words-260) the screen "Build" of the regular expressions (it-rxb.js, it-rxbui.js, it-rxmake.js, it-rxkeep.js)
+    "t.or-more.0ee405": "{0} o più",
     "t.or-more-times.ebbd5d": "{0} o più volte",
     "t.to-times.d6344f": "da {0} a {1} volte",
     "t.hiragana.b5f4fa": "hiragana",

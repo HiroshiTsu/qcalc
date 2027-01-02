@@ -3317,6 +3317,7 @@
     "t.tolerances.c5ba17": "toleransi geometris",
     "t.embedded-objects.c47b3b": "objek tersemat",
     // (2.6.0, feature/regex-words-260) the screen "Build" of the regular expressions (it-rxb.js, it-rxbui.js, it-rxmake.js, it-rxkeep.js)
+    "t.or-more.0ee405": "{0} atau lebih",
     "t.or-more-times.ebbd5d": "{0} kali atau lebih",
     "t.to-times.d6344f": "{0} sampai {1} kali",
     "t.hiragana.b5f4fa": "hiragana",
