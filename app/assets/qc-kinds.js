@@ -10,6 +10,7 @@
  *   im     the keyboard of the phone when it is chosen with ⌨: 'decimal', or 'email': the letters a to z in front, no kana. 'text' only for words in any language
  *   phone  true: that keyboard first, with the signs in a row above it: names in any language with something between them
  *   words  true: that keyboard only, no keys of its own (a name, a search)
+ *   names  true: names of the person's own are typed in it again and again (a state, a task, a place): those already in the boxes of the tool stand in a row above the keys
  *   digits the figures it takes, when not all (the others are not shown); hex: those of the base in data-bk-base, A to F with them in 16
  *   unit   true: its signs are units: after a figure with another unit one takes its place (500 g, then kg: 500 kg), a space before a name
  * The digits are always 7 8 9 / 4 5 6 / 1 2 3 / 0, with ⌫ at the right of 9, ◀ ▶ under it and "Next" in the corner: in the same place for every kind.
@@ -49,14 +50,14 @@
     poly: { abc: false, im: 'email', keys: 'x ^ +' },
     cong: { abc: true, im: 'email', keys: 'x ≡ (mod ) − ,' },
     // the bases, the bits, bytes, a format of bits, colours, permissions
-    base: { plain: true, num: true, hex: true, im: 'email', low: '. −', keys: '0x 0b' },
+    base: { plain: true, num: true, hex: true, im: 'email', low: '. −', keys: '' },
     ieee: { num: true, hex: true, im: 'email', low: '. −', keys: '0x / e inf nan' },
     mask: { plain: true, num: true, hex: true, im: 'email', low: '_ −', keys: '0x 0b << >> ␣' },
     bits: { num: true, digits: '01', im: 'numeric', low: (f) => (f.many ? '␣ ⏎' : '␣'), keys: '' },
     hex: { plain: true, num: true, im: 'email', low: (f) => (f.many ? '␣ ⏎' : '␣ #'), keys: 'A B C D E F' },
     color: { plain: true, num: true, abc: true, im: 'email', low: '# ,', keys: 'a b c d e f rgb() hsl() % ␣' },
     bytes: { plain: true, num: true, abc: true, im: 'email', low: '␣ ⏎', keys: 'A B C D E F % +' },
-    qformat: { plain: true, num: true, im: 'email', low: '.', keys: 'Q UQ' },
+    qformat: { plain: true, num: true, im: 'email', low: '.', keys: 'Q UQ Q15 Q3.12' },
     perm: { plain: true, num: true, im: 'email', low: ', -', keys: 'r w x s t u g o a = +' },
     // the addresses of a network
     ip: { plain: true, num: true, im: 'decimal', low: (f) => (f.many ? '. ⏎' : '. /'), keys: (f) => (f.many ? '/ ' : '') + '␣ /24 /16 /26 /30' },
@@ -64,17 +65,17 @@
     // times: one with its date and its zone; the zone
     stamp: { plain: true, num: true, im: 'email', low: '- ⏎', keys: ': T Z + / . ␣' },
     // names: letters before figures (A 0.5, K1); values of names; the words of an input; one name of a state
-    labels: { abc: true, im: 'text', keys: 'A B C D E F G H S T , . / _' },
+    labels: { abc: true, names: true, im: 'text', keys: 'A B C D E F G H S T , . / _' },
     flags: { plain: true, abc: true, im: 'email', keys: 'R W X = 0x _ A B C D E F' },
     vals: { plain: true, abc: true, im: 'email', keys: 'A B C D E = . / _' },
-    word: { abc: true, im: 'email', keys: 'a b c x y z A B C D S T ( ) - +' },
+    word: { abc: true, names: true, im: 'email', keys: 'a b c x y z A B C D S T ( ) - +' },
     rel: { num: true, abc: true, im: 'text', low: '. ␣', keys: 'A B C | () /' },
     // the machines and the graphs, one rule or one edge in a line
-    states: { abc: true, im: 'email', keys: 'a b c d q start accept ε , → : - / # _' },
-    mealy: { abc: true, im: 'email', keys: 'A B C D S start / , → : - # _' },
-    graph: { abc: true, im: 'text', keys: 'A B C D E R S T - → : , . − _' },
-    pda: { abc: true, im: 'email', keys: 'q a b A Z start: accept: ε , → ( )' },
-    turing: { abc: true, im: 'email', keys: 'q start: accept: reject: L R S , → _ # * - +' },
+    states: { abc: true, names: true, im: 'email', keys: 'a b c d q start accept ε , → : - / # _' },
+    mealy: { abc: true, names: true, im: 'email', keys: 'A B C D S start / , → : - # _' },
+    graph: { abc: true, names: true, im: 'text', keys: 'A B C D E R S T - → : , . − _' },
+    pda: { abc: true, names: true, im: 'email', keys: 'q a b A Z start: accept: ε , → ( )' },
+    turing: { abc: true, names: true, im: 'email', keys: 'q start: accept: reject: L R S , → _ # * - +' },
     // what a program or a structure of data does
     ops: { abc: true, im: 'email', keys: 'push pop enqueue dequeue append insert delete peek A B C' },
     call: { abc: true, im: 'email', keys: '() , − . { } "' },
@@ -87,7 +88,7 @@
     cond: { abc: true, im: 'email', keys: 'A B C D and or not () && || ! _' },
     move: { plain: true, num: true, im: 'email', low: '. ⏎', keys: 'T R S H F ␣ − / Rx Ry Rz x y z =' },
     // names in any language with figures or signs: the phone's keyboard first. Words alone
-    named: { phone: true, abc: true, im: 'text', keys: ', : . .. / = → - ≥ ≤ < >' },
+    named: { phone: true, names: true, abc: true, im: 'text', keys: ', : . .. / = → - ≥ ≤ < >' },
     words: { words: true, im: 'text', keys: '' },
     latin: { words: true, im: 'url', keys: '' },
     // the sets, one in a line; an expression of sets
@@ -134,6 +135,14 @@
       return k.plain || TYPES[t] === undefined ? t : TYPES[t];
     },
     after: (t) => AFTER.test(t),
+    /** the names already in the texts of a tool, for a box of such a kind, the one typed last in front: [what stands before the caret of the name begun, the names that go on with it] */
+    names(box, texts) {
+      const k = kind(box), v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart, begun = (/[\p{L}\p{N}_]*$/u.exec(v.slice(0, at)) || [''])[0];
+      if (!k || !k.names || /^[\p{L}\p{N}_]/u.test(v.slice(at))) return [begun, []];
+      const own = new Set((v.slice(at - begun.length, at) ? [begun] : [])), out = new Map();
+      for (const t of texts) for (const line of String(t).split('\n')) if (!/^\s*#/.test(line)) for (const w of line.match(/\p{L}[\p{L}\p{N}_]+/gu) || []) if (!/^(?:start|accept|reject|final)$/.test(w) && !own.has(w)) { const n = out.get(w) || 0; out.delete(w); out.set(w, n + 1); }
+      return [begun, Array.from(out.keys()).reverse().filter((w) => w.startsWith(begun)).slice(0, 12)];
+    },
     /** the text before the caret without the unit at its end, for a box of units: another one takes its place */
     bare(box, text) {
       const k = kind(box), u = k && k.unit ? cut(box.dataset.bkMore).filter((t) => /[a-zA-Z%]/.test(t)).sort((a, b) => b.length - a.length).find((t) => text.endsWith(t) && /[\d\s]$/.test(text.slice(0, -t.length))) : '';

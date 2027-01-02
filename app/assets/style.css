@@ -610,6 +610,8 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fieldpad.fp-bk .grid.bk-num { grid-auto-rows: minmax(44px, auto); }
 .fieldpad.fp-bk .grid .key { height: 100%; min-width: 0; min-height: 0; padding: 0; line-height: 1; }
 .fieldpad.fp-bk .bk::after { content: ""; position: absolute; inset: -2.5px; }
+.bk-names { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; margin-bottom: 5px; } .bk-names[hidden] { display: none; } .bk-names::-webkit-scrollbar { display: none; }
+.bk-names .key { flex: 0 0 auto; height: 44px; min-width: 48px; padding: 0 12px; font-size: 16px; white-space: nowrap; touch-action: pan-x; }
 .bk-quick { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; } .bk-quick .key { flex: 1 1 0; max-width: 84px; min-width: 0; height: 44px; padding: 0; }
 .fieldpad .key.bk { font-size: 20px; position: relative; } .fieldpad .key.bk.sm { font-size: 14px; } .fieldpad .key.bk.bk-d { font-size: 22px; } .fieldpad .key.bk.on { background: var(--accent); color: var(--on-accent, #fff); }
 @media (max-height: 520px) and (min-width: 600px) {
@@ -3313,6 +3315,9 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-multi { resize: vertical; min-height: calc(4.2em + 18px); max-height: 40vh; max-height: calc(round(down, 40vh - 10px, 1lh) + 10px); field-sizing: content; flex: 0 0 auto; line-height: 1.4;
   background: linear-gradient(var(--surface-2) 40%, transparent) top / 100% 22px no-repeat local, linear-gradient(transparent, var(--surface-2) 60%) bottom / 100% 22px no-repeat local, linear-gradient(var(--muted), transparent) top / 100% 7px no-repeat, linear-gradient(transparent, var(--muted)) bottom / 100% 7px no-repeat, var(--surface-2); } /* ((D-270) as high as its lines, up to 40 % of the screen in whole lines; then a shade at the edge where it goes on) */
 /* ((2.2.1, UI-06) three whole lines: 4.5em cut the third in half) */
+/* ((D-274, SCREENS 25) a box of one line with more in it than it can show, while nothing is typed in it: all of it, in lines; the box itself lies over it, not seen, and takes the tap) */
+.it-whole { display: none; flex: 1 1 0; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.it-field.whole { position: relative; } .it-field.whole > .it-whole { display: block; } .it-field.whole > .it-in { position: absolute; inset: 0; height: 100%; opacity: 0; }
 .it-in[aria-invalid="true"] { border-color: var(--danger); }
 .it-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
 .it-sign { min-width: 40px; font-size: 16px; }

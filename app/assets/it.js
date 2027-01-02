@@ -56,6 +56,16 @@
   }
 
   // ------------------------------------------------------------ shared parts of the panels
+  // (a box of one line that is longer than it is wide: seen whole, in lines, while it is not typed in; style.css, .it-whole)
+  function allSeen(row, inp) {
+    const all = el('div', { class: 'it-whole', 'aria-hidden': 'true' }), P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); let due = 0;
+    row.append(all);
+    const look = () => { due = 0; row.classList.remove('whole'); if (document.activeElement === inp || !inp.clientWidth || inp.scrollWidth <= inp.clientWidth + 1) return; all.textContent = P.get.call(inp); row.classList.add('whole'); };
+    const soon = () => { if (!due) due = requestAnimationFrame(look); };
+    Object.defineProperty(inp, 'value', { configurable: true, get() { return P.get.call(inp); }, set(v) { P.set.call(inp, v); soon(); } }); // (an example puts its text in with no event)
+    inp.addEventListener('focus', () => row.classList.remove('whole')); inp.addEventListener('blur', soon); inp.addEventListener('input', soon);
+    if (typeof ResizeObserver === 'function') { let w = 0; new ResizeObserver(() => { if (row.clientWidth !== w) { w = row.clientWidth; soon(); } }).observe(row); }
+  }
   // a field: [label row, input]; multi: a textarea; keys: what goes into it, its kind in the table of qc-kinds.js (D-269), whose keys come up for it
   function field(label, value, o) {
     o = o || {};
@@ -66,6 +76,7 @@
     // (as high as its lines, up to 40 % of the screen: style.css, .it-multi; here for a WebView older than field-sizing)
     if (o.multi && !(window.CSS && CSS.supports('field-sizing', 'content'))) { const fit = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 2 + 'px'; }; inp.addEventListener('input', fit); inp.addEventListener('focus', fit); requestAnimationFrame(fit); }
     const row = el('label', { class: 'it-field' + (o.multi ? ' it-field-multi' : '') }, el('span', { class: 'it-lbl', text: label }), inp);
+    if (set && !o.multi) allSeen(row, inp);
     return [row, inp];
   }
   // a row of buttons that put a sign into an input (at the caret)

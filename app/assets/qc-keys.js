@@ -166,7 +166,7 @@
       ready(e); cur = e.target; was = cur.value; showExprKeys();
     });
     document.addEventListener('focusout', (e) => { if (e.target === cur) leave(); });
-    const now = () => { if (!at() || kind(cur) !== 'fk') return; const h = EK.view.offsetHeight; fpLetters(); fpView(); if (EK.view.offsetHeight !== h) fpRoom(); };
+    const now = () => { if (at() && kind(cur) === 'bk') { const was = EK.nodes.names.hidden; bkNames(); if (was !== EK.nodes.names.hidden) fpRoom(); } if (!at() || kind(cur) !== 'fk') return; const h = EK.view.offsetHeight; fpLetters(); fpView(); if (EK.view.offsetHeight !== h) fpRoom(); };
     document.addEventListener('input', (e) => { if (e.target === at()) now(); });
     for (const ev of ['keyup', 'pointerup']) document.addEventListener(ev, (e) => { if (e.target === at()) setTimeout(now, 0); }); // (the caret in another line)
     // the line of the caret: [from, to]
@@ -368,8 +368,9 @@
       N.fold = QC.fold.button(hide);
       N.tabrow = el('div', { class: 'pages-row' }, N.tabs, N.btabs, N.quick, N.kbd);
       N.grid = el('div', { class: 'grid', role: 'group' });
+      N.names = el('div', { class: 'bk-names', role: 'group', 'aria-label': tr('t.names-already-typed.917e20', 'Names already typed', '打った名前'), 'data-id': '', hidden: true });
       N.ans = el('div', { class: 'fp-view fp-ans', 'aria-hidden': 'true', hidden: true });
-      const pad = el('section', { class: 'fieldpad', 'aria-label': tr('t.keys-for-the-formula.787c1b', 'Keys for the formula', '式のキー') }, N.ans, N.band, N.signs, N.row, N.tabrow, N.grid);
+      const pad = el('section', { class: 'fieldpad', 'aria-label': tr('t.keys-for-the-formula.787c1b', 'Keys for the formula', '式のキー') }, N.ans, N.names, N.band, N.signs, N.row, N.tabrow, N.grid);
       // (the keys come up under the finger or the pointer that tapped the box: what ends there did not begin on a key)
       pad.addEventListener('pointerdown', () => { EK.down = true; }, true);
       for (const ev of ['pointerup', 'click']) pad.addEventListener(ev, (e) => { if (EK.fresh && !EK.down) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -415,7 +416,7 @@
       const fk = kind(cur) === 'fk', band = EK.nodes.band;
       if (!band.hidden && EK.nodes.sw.offsetWidth + EK.nodes.fold.offsetWidth + 6 > band.clientWidth) band.classList.add('tight'); // (large letters: the pictures give their room to the words)
       if (!EK.phone()) { if (fk) fpPage(); else if (kind(cur) === 'bk') bkPage(); else fpDigits(); } host.classList.toggle('fp-ownsigns', kind(cur) === 'bk'); // (the row of signs of the tool: the same are on the keys, or above the phone's)
-      if (fk) fpView(); else if (EK.view) EK.view.hidden = true;
+      bkNames(); if (fk) fpView(); else if (EK.view) EK.view.hidden = true;
       low = [window.innerWidth, window.innerHeight];
       fpRoom();
       // (an answer that comes above the box, however late, pushes it down: in sight again. Not when the panel is scrolled by hand)
@@ -432,6 +433,14 @@
       if (!v.hidden) { v.textContent = ''; v.append(...Array.from(a.cloneNode(true).childNodes)); for (const x of v.querySelectorAll('[id]')) x.removeAttribute('id'); }
     }
     const answers = new MutationObserver(() => { cancelAnimationFrame(told); told = requestAnimationFrame(() => { if (at()) fpRoom(); }); });
+    // ((D-274, SCREENS 34) the names already typed in this tool, in a row above the keys: a tap puts the rest of the one begun)
+    function bkNames() {
+      const N = EK.nodes, box = at(), home = box && kind(box) === 'bk' ? box.closest('.it-form, .it-tool, .panel-body') : null, [begun, l] = home ? QC.kinds.names(box, Array.from(home.querySelectorAll('textarea, input[data-bk]')).filter((x) => x.type !== 'range').map((x) => x.value)) : ['', []], id = l.join('\t') + '\n' + begun;
+      if (N.names.dataset.id === id) return;
+      N.names.dataset.id = id; N.names.textContent = ''; N.names.hidden = !l.length;
+      for (const w of l) { const b = bkKey(w, (x) => { const c = x.selectionStart; QC.boxKeys.put(x, c - begun.length, c, w, 0); }, 'fn bk-name', w); N.names.append(b); }
+      N.names.scrollLeft = 0;
+    }
     // The room: the panel's body gives way to the keys (on a low screen the panel's title too: style.css). The box and the line under it are
     // always in sight, the line drawn smaller when it is high; and what the panel does with them: its button when there is room for it, or
     // else the key of the row
