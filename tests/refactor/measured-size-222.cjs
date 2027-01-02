@@ -107,6 +107,7 @@ const AGAIN = {
     's.style.width': 'diaView, by onSize(s.parentNode; the diagram of a pattern as wide as itself, scrolled',
     's.style.height': 'diaView, by onSize(s.parentNode',
     's.style.maxWidth': 'diaView; the diagram of a pattern',
+    'pick.style.fontSize': 'fitPick, by onSize(pick, and when another way is chosen',
   },
   'app/assets/cad.js': {
     'cv.width': 'V.draw, by onSize(wrap',

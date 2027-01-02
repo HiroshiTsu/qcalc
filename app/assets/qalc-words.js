@@ -381,26 +381,4 @@ const all=(x)=>{const[l,sep]=cut(x,/[,;]/y),r=l.map((v)=>{const e=v.trim()&&!AMP
 for(let i=0;i<t.length;i++){const c=t[i];if(c==='"')text=!text;if(!text&&c==='('&&!deep++){out+=c;from=i+1}else if(!text&&c===')'&&deep&&!--deep)out+=all(t.slice(from,i))+c;else if(!deep)out+=c;}
 if(deep)out+=all(t.slice(from));
 return ask||out}
-return Object.freeze({tree,terms,bySides,inBrackets})})();
-// ---- core/src/pieces.ts
-core.pieces=(function(){const SIGN='[≈±<>≤≥]?\\s?[−+-]?',NUM='\\d(?:[\\d.,/:\\u2009\\u202f\\u00a0]*\\d)?',POW='(?:(?:\\s?×\\s?10)?\\^[−-]?\\d+(?:[.,]\\d+)*)?',TIMES='(?:\\s×\\s\\d{1,6}(?![\\d^]|[.,]\\d))?';
-const UNIT='(?:\\s?(?:%|°|(?:[kMGTPEmµn]i?)?(?:B|bit|bps|Hz|W|s|V|A)(?![\\p{L}\\d])|(?:min|h|d|dBm?|erl)(?![\\p{L}\\d])|[回個台人年日点件本行秒分倍組群](?![\\p{L}])))?';
-const NAME='[\\p{L}|][^\\s,、。:：;()（）=≈]{0,9}\\s[=≈]\\s';
-const PIECES=new RegExp(['\\d{4}-\\d\\d-\\d\\d(?:T[\\d:.]+(?:Z|[+−-]\\d\\d:\\d\\d)?)?','(?<![\\p{L}\\d.^(])[（(]?(?:'+NAME+'|≈\\s)\\([−+-]?\\d[^()]{1,44}\\)[)）]?[,;]?','(?<=^|\\s)(?:（[^（）]{1,20}）|\\([^()]{1,26}\\))(?=$|[\\s,、。·])','(?:(?<![\\p{L}\\d.^(])|(?=（))[（(]?(?:(?:\\p{L}\\s[·×]\\s)?'+NAME+')?'+SIGN+NUM+POW+TIMES+UNIT+'[)）]{0,2}[,;:、。，；：]?'].join('|'),'gu');
-const POWER=/(?<=[\p{L}\d)])\^([−-]?\d+(?:[.,\u2009\u202f\u00a0]\d+)*|[a-z])(?![\p{L}\d(^])/gu;
-const ADDRESS=/((?:[\da-f]{0,4}:){3,}[\da-f.]*(?:\/\d+)?)/i;
-const WIDE=/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/g;
-const halves=(t)=>t.length+(t.match(WIDE)||[]).length;
-function partsOf(t){const out=[];
-const plain=(x)=>{if(!x)return;
-x.split(ADDRESS).forEach((y,i)=>{if(i%2)for(const z of y.split(/(?<=:)(?!:)/))out.push(z,{brk:true});else if(y)out.push(y);})};
-let at=0;
-for(const m of t.matchAll(POWER)){plain(t.slice(at,m.index));out.push({up:m[1]});at=m.index+m[0].length}
-plain(t.slice(at));
-return out}
-function piecesOf(text,cell){const out=[];
-let at=0;
-for(const m of text.matchAll(PIECES)){let p=m[0].trim();const from=m.index+m[0].indexOf(p),first=cell&&halves(p)>26? /^[^(]*≈ \([^,;]+[,;]/.exec(p):null;if(first)p=first[0];if(!/[\s^(（×/]|^\d{4}-\d/.test(p)||(cell&&(halves(p)>26||!/\d/.test(p))))continue;if(from>at)out.push({keep:false,parts:partsOf(text.slice(at,from))});out.push({keep:true,parts:partsOf(p)});at=from+p.length}
-if(at<text.length)out.push({keep:false,parts:partsOf(text.slice(at))});
-return out}
-return Object.freeze({halves,piecesOf})})()})();
+return Object.freeze({tree,terms,bySides,inBrackets})})()})();
