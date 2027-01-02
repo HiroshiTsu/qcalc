@@ -3682,6 +3682,7 @@
     "t.the-calculation-took-too.1405b8": "O cálculo demorou demais e foi parado",
     "t.the-calculation-took-too.f10935": "O cálculo demorou demais: só parte do gráfico foi calculada",
     "t.the-calculation-was-stopped.56d42a": "O cálculo foi parado",
+    "t.no-longer-defined-work-out.5e9278": "Não está mais definido: {0}. Calcule de novo a linha que o definiu",
     "t.the-calculus-keys-d-dx-lim.427072": "As teclas de cálculo (d/dx, ∫, lim, Σ …) abrem um formulário com caixas onde a matemática aparece escrita: os limites acima e abaixo de ∫, a variável abaixo de lim. Toque numa caixa (ou “Próxima caixa ▶”) e digite com as teclas; o resultado aparece na hora. “Inserir” coloca a expressão no campo de entrada.",
     "t.the-date-100-days-from-today.6548de": "A data daqui a 100 dias",
     "t.the-definition-of-was-taken.6f83a1": "A definição de {0} foi desfeita",

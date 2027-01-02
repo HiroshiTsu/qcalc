@@ -3694,6 +3694,7 @@
     "t.the-calculation-took-too.1405b8": "시간이 너무 오래 걸려 계산을 중단했습니다",
     "t.the-calculation-took-too.f10935": "시간이 너무 오래 걸려 일부만 계산했습니다",
     "t.the-calculation-was-stopped.56d42a": "계산을 중단했습니다",
+    "t.no-longer-defined-work-out.5e9278": "{0}의 정의가 사라졌습니다. 정의한 줄을 다시 계산하세요",
     "t.the-calculus-keys-d-dx-lim.427072": "미적분 키(d/dx, ∫, lim, Σ 등)를 누르면 수식 모양으로 칸이 놓인 입력 양식이 열립니다(∫의 위아래에 위끝·아래끝, lim 아래에 변수 등). 칸을 탭하거나 ‘다음 칸 ▶’으로 골라 키로 입력하면 결과가 바로 표시됩니다. ‘식에 넣기’로 입력란에 들어갑니다.",
     "t.the-date-100-days-from-today.6548de": "100일 뒤의 날짜",
     "t.the-definition-of-was-taken.6f83a1": "{0}의 정의를 취소했습니다",

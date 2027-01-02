@@ -260,6 +260,7 @@ class Session:
         self.todo = collections.deque()
         self.todo_cond = threading.Condition()
         self.stopped = False
+        self.busy = self.cancelled = self.started = False
         # the engine's lines for the page: only the newest connection of the tab takes them (a page loaded again opens a new one
         # while the old one may still be open: the old one must not take the replies of the new page)
         self.out = collections.deque()
@@ -344,6 +345,9 @@ class Session:
         else:
             self.proc = engine_process(self.home)
         threading.Thread(target=self.read, args=(self.proc, self.replies), daemon=True).start()
+        if self.started:  # (2.6.0, as Engine.java: a new engine has none of the names made with :=)
+            self.to_page('{"event":"engine"}')
+        self.started = True
         ans = self.saved_answer()
         if ans:
             reply = None
@@ -370,15 +374,35 @@ class Session:
                 pass
         self.proc = None
 
+    def cancel(self):
+        """(2.6.0) As Engine.java's cancel(): the engine at work is ended, its request is answered with "cancelled", and the next one starts a new engine."""
+        if self.busy:
+            self.cancelled = True
+        p = self.proc
+        if p and p.poll() is None:
+            self.cancelled = True
+            p.kill()
+
     def call(self, line):
+        self.cancelled = False
+        self.busy = True
+        try:
+            self.run(line)
+        finally:
+            self.busy = False
+
+    def run(self, line):
         try:
             want = json.loads(line).get('id')
         except (ValueError, AttributeError):
             return
+        said = json.dumps({'id': want, 'ok': False, 'error': 'The calculation was stopped', 'code': 'cancelled'})
         for attempt in range(2):
             sent = False
             try:
                 self.ensure_running()
+                if self.cancelled:
+                    return self.to_page(said)
                 self.write(line)
                 sent = True
                 reply = self.await_reply(want)
@@ -392,6 +416,8 @@ class Session:
             self.stop_engine()
             if self.stopped:
                 return
+            if self.cancelled:
+                return self.to_page(said)
             if sent:
                 self.to_page(json.dumps({'id': want, 'ok': False, 'error': 'The calculation engine stopped unexpectedly. Try a simpler expression.', 'code': 'crash'}))
                 return
@@ -520,6 +546,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             g = giac_of(q.get('sid', [''])[0])
             if g.proc and g.proc.poll() is None:
                 g.proc.kill()
+            return self.send_body(204, b'', 'text/plain')
+        if u.path == '/__dev/cancel':  # (2.6.0) QalcNative.cancel: the calculation in progress is stopped
+            s = session(q.get('sid', [''])[0], False)
+            if s:
+                s.cancel()
             return self.send_body(204, b'', 'text/plain')
         if u.path == '/__dev/engine-end':  # (2.2.1, tests/ui/test-namewalk221.js) the app closed: the engine of the tab ends, its folder (what was saved) stays
             e = session(q.get('sid', [''])[0]).proc

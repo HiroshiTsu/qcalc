@@ -114,6 +114,12 @@
     const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
     if (e) toast(e, 4000);
   }
+  // ((2.6.0) names that could not be given back to an engine that started again: said, and out of the lists of the page
+  Bridge.ownFunctions = () => tempFuncs.entries();
+  Bridge.namesGone = (names) => {
+    toast(trf('t.no-longer-defined-work-out.5e9278', 'No longer defined: {0}. Work out the line that made it again', '{0} の定義が消えました。定義した行をもう一度計算してください', names.slice(0, 5).join(', ')), 6000);
+    Bridge.fresh.defsChanged(); setTimeout(refreshDefined, 0);
+  };
   // ((2.3.1, LB-3) which line of the history gave the engine the definition that it has of a name: { h, expr, fn, now }. now: the definition as the engine has it, read with the next
   // list of the names: another one since (typed, changed in Lists, gone with the engine), and it is no more the one of that line
   const lineDefs = definedVars.lines = {
