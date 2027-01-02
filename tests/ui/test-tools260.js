@@ -57,6 +57,9 @@ const check = (id, what, ok, more) => { ok ? pass++ : fail++; console.log((ok ? 
     await p.reload(); await sleep(1800); await tool(p, 'avgcost'); const again = [await lines(p), await pairs(p)];
     await P(p, '.buy-del:visible').first().tap(); await sleep(300);
     check('TA04', 'kept as typed, read again, one deleted', own === '1000円 100株\n800 200' && again[0] === own && again[1].join() === '1000|100,800|200,|' && await lines(p) === '800 200', { own, again, left: await lines(p) });
+    // (2.6.0, the review of the 2nd of January: the shares alone, 1,000, were kept as × 1,000 and read again as 1 000)
+    await box(p, 0).fill(''); await box(p, 1).fill('1,000'); await sleep(300); await p.reload(); await sleep(1800); await tool(p, 'avgcost'); const alone = await pairs(p); await box(p, 0).fill('1,250'); await sleep(350); const then = await rows(p);
+    check('TA04', 'the shares alone, 1,000, kept and read again, and the price after them', /^\|1,?000$/.test(alone[0]) && then['Average cost'] === '1,250.00' && /^1,000\b/.test(then['Total shares']), { alone, then });
     await p.context().close();
     p = await open('avgcost', { lang: 'de', numfmt: 'comma' }); await box(p, 0).fill('1.250,5'); await P(p, '.buy-lot:visible').first().tap(); await sleep(350); const de = [await rows(p), await lines(p)]; await p.context().close();
     p = await open('avgcost', { numfmt: 'dot' }); await box(p, 0).fill('1,250.5'); await box(p, 1).fill('1,000'); await sleep(300);
