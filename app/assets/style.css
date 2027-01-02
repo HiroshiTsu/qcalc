@@ -598,10 +598,28 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
 .fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
 .fieldpad.fp-num .grid { grid-template-columns: repeat(4, 1fr); }
+.fieldpad .fp-more .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 6px; white-space: nowrap; } /* (D-274: cm, mm, kg/m³ with large letters) */
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
 .fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .fieldpad .grid .key { height: 48px; }
+/* ((D-269, D-274) the keys of a kind of box (qc-kinds.js, bkPage of qc-keys.js): the digits with ⌫ ◀ ▶ and "Next" in one block at the bottom right, the signs at its left and over it, or, for a number,
+   in the row of ⌨; 49 px from key to key, all of it to touch) */
+.fieldpad.fp-bk .grid { display: grid; gap: 5px; grid-template-rows: none; grid-auto-rows: 44px; padding: 3px 0; margin: -3px 0; max-height: none; overflow: visible; }
+.fieldpad.fp-bk .bk-r { display: grid; gap: 5px; grid-auto-rows: 44px; grid-template-columns: repeat(4, minmax(0, 1fr)); min-width: 0; }
+.fieldpad.fp-bk .grid.bk-num .bk-r { grid-auto-rows: 48px; }
+.fieldpad.fp-bk .grid.bk-num { grid-auto-rows: minmax(44px, auto); }
+.fieldpad.fp-bk .grid .key { height: 100%; min-width: 0; min-height: 0; padding: 0; line-height: 1; }
+.fieldpad.fp-bk .bk::after { content: ""; position: absolute; inset: -2.5px; }
+.bk-names { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; margin-bottom: 5px; } .bk-names[hidden] { display: none; } .bk-names::-webkit-scrollbar { display: none; }
+.bk-names .key { flex: 0 0 auto; height: 44px; min-width: 48px; padding: 0 12px; font-size: 16px; white-space: nowrap; touch-action: pan-x; }
+.bk-quick { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; } .bk-quick .key { flex: 1 1 0; max-width: 84px; min-width: 0; height: 44px; padding: 0; }
+.fieldpad .key.bk { font-size: 20px; position: relative; } .fieldpad .key.bk.sm { font-size: 14px; } .fieldpad .key.bk.bk-d { font-size: 22px; } .fieldpad .key.bk.on { background: var(--accent); color: var(--on-accent, #fff); }
+@media (max-height: 520px) and (min-width: 600px) {
+  .fieldpad.fp-bk .bk-r { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .fieldpad.fp-bk .bk-r .fp-do { grid-column: span 3; }
+  .fieldpad.fp-bk .grid.bk-num .bk-r { grid-auto-rows: 44px; }
+}
 .fieldpad .grid { max-height: calc(100vh - 230px); overflow-y: auto; }
 .fieldpad .grid .fp-do { font-size: calc(14px * min(var(--fs, 1), 1.3)); font-weight: 700; line-height: 1.1; padding: 0 2px; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; -webkit-hyphens: none; } /* (its letters are made to fit by fpFit) */
 @media (max-height: 620px) { .panel.fp-open .panel-bar { display: none; } }
@@ -626,12 +644,14 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
   .fieldpad .grid:not(.fp-flow) > :nth-child(5), .fieldpad .grid:not(.fp-flow) > :nth-child(25) { grid-column: 10; }
 }
 .panel.fp-open .pin-ans { display: none; }
+.panel.fp-ownsigns :is(.it-signs, .units-on .tool-units, .units-room .tool-units) { display: none; } /* ((D-269) the signs of the box are on the keys) */
 .fieldpad.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
 .sheet.fp-open { transition: none; padding-bottom: 6px; border-radius: 18px 18px 0 0; }
 @media (max-height: 620px) { .sheet.fp-open .stitle { display: none; } }
 .fieldpad > .fp-view { flex: 1 0 100%; background: var(--surface); border-radius: 10px; margin-bottom: 5px; }
 .fp-view { min-height: 34px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 4px 8px; font-size: 19px; white-space: nowrap; }
 .fp-view[hidden] { display: none; }
+.fieldpad > .fp-ans { order: -1; min-height: 32px; font-size: 16px; } .fp-ans > * { white-space: nowrap; }
 [data-fk]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 /* ---------------------------------------------------------------- panels */
@@ -792,7 +812,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .setting:has(> select) { flex-wrap: wrap; }
 .setting:has(> select) > .lbl { flex: 1 1 46%; }
 .setting .lbl .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.setting select, .setting input[type=number] {
+.setting select, .setting input[data-bk] {
   border: 1px solid var(--line);
   background: var(--surface-2);
   border-radius: 8px;
@@ -1050,7 +1070,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .digits-changed { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 9px; color: var(--accent); font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
 /* the precision with "Back to the default (10)" by it (under the field, so that the label keeps its width), while it is not 10 */
 .setting .precision-box { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: 0 0 auto; width: 10em; max-width: 48%; }
-.setting .precision-box input[type=number] { max-width: none; width: 100%; box-sizing: border-box; }
+.setting .precision-box input[data-bk] { max-width: none; width: 100%; box-sizing: border-box; }
 .setting .precision-back { min-height: 40px; padding: 4px 8px; font-size: 13px; line-height: 1.25; white-space: normal; }
 .setting .precision-back[hidden] { display: none; }
 .sheet button.danger { color: var(--danger); }
@@ -3369,7 +3389,12 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-lbl { flex: 0 0 auto; max-width: 46%; color: var(--text); }
 .it-field-multi > .it-lbl { max-width: 100%; } /* ((2.2.1, UI-06) over its box: the whole width, not 46 % in 4 lines) */
 .it-in { flex: 1 1 0; min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; font-family: inherit; }
-.it-multi { resize: vertical; min-height: calc(4.2em + 18px); line-height: 1.4; } /* ((2.2.1, UI-06) three whole lines: 4.5em cut the third in half) */
+.it-multi { resize: vertical; min-height: calc(4.2em + 18px); max-height: 40vh; max-height: calc(round(down, 40vh - 10px, 1lh) + 10px); field-sizing: content; flex: 0 0 auto; line-height: 1.4;
+  background: linear-gradient(var(--surface-2) 40%, transparent) top / 100% 22px no-repeat local, linear-gradient(transparent, var(--surface-2) 60%) bottom / 100% 22px no-repeat local, linear-gradient(var(--muted), transparent) top / 100% 7px no-repeat, linear-gradient(transparent, var(--muted)) bottom / 100% 7px no-repeat, var(--surface-2); } /* ((D-270) as high as its lines, up to 40 % of the screen in whole lines; then a shade at the edge where it goes on) */
+/* ((2.2.1, UI-06) three whole lines: 4.5em cut the third in half) */
+/* ((D-274, SCREENS 25) a box of one line with more in it than it can show, while nothing is typed in it: all of it, in lines; the box itself lies over it, not seen, and takes the tap) */
+.it-whole { display: none; flex: 1 1 0; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.it-field.whole { position: relative; } .it-field.whole > .it-whole { display: block; } .it-field.whole > .it-in { position: absolute; inset: 0; height: 100%; opacity: 0; }
 .it-in[aria-invalid="true"] { border-color: var(--danger); }
 .it-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
 .it-sign { min-width: 40px; font-size: 16px; }
@@ -4307,3 +4332,8 @@ html:not(.km-conv) body.kbd #keypad .pages-row > .kb-eq { display: inline-flex; 
 .kb-eq b { font-size: 20px; line-height: 1; } .kb-eq span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-eq::before { content: ""; position: absolute; top: -9px; bottom: -5px; left: -4px; right: -4px; }
 .mathview .q-sel { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); border-radius: 2px; }
+/* (2.6.0, SCREENS 03, 10, 14) what a box without a unit is taken for; the currency of the amounts; the ways to read a pasted table */
+.tool-read { flex: 0 0 auto; color: var(--muted); font-size: calc(13px * var(--fs)); }
+.tool-cur { display: block; padding: 6px 12px 0; color: var(--muted); text-align: end; }
+.way-tbl { margin: 6px 0 2px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-weight: 400; }
+.way-tbl td { border: 1px solid var(--line); padding: 3px 14px; min-width: 48px; text-align: end; }

@@ -26,6 +26,10 @@
     "t.enter-the-positions-along.2087e2": "Digite as posições ao longo do eixo a partir de baixo (ou de uma ponta) e os raios ali; duas linhas na mesma posição fazem um degrau. Cole uma tabela de planilha na primeira caixa. Toque num resultado para as três ações.",
     "t.go-to-that-field.7dd8ce": "Ir para essa caixa",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "Nomes já digitados",
+    "t.capital-letters.f04fd8": "Letras maiúsculas",
+    "t.a-new-line.19b4f3": "Uma nova linha",
+    "t.space.6d8c9b": "Espaço",
     "t.type-and-press-or-tap-one-of.243574": "Digite e toque em <b>=</b>, ou escolha abaixo",
     "t.leave-box.35f736": "Sair da caixa ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2287,6 +2291,11 @@
     "t.a-new-definition-of.d1a1ac": "Uma nova definição de {0}",
     "t.select-the-last-number.9d8c44": "Selecionar o último número",
     "t.last-number.62c271": "Último número",
+    "t.amounts-in.5de2f4": "Valores em {0}",
+    "t.rounded-to.8ea01a": "arredondado a {0}",
+    "t.rounded-up-to.004cbc": "arredondado para cima a {0}",
+    "t.rounded-down-to.0e8bd1": "arredondado para baixo a {0}",
+    "t.pieces.7f5341": "{0} peças",
     "t.which-number-is-it.8f474a": "{0}: qual é o número?",
     "t.decimal-number.49d254": "número decimal",
     "t.to-the-start-of-the-number.624573": "Para o início do número",

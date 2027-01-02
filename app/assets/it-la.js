@@ -159,7 +159,7 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'gauss', label: T('t.gauss-jordan.e9379d', 'Gauss–Jordan', '掃き出し法'),
-      fields: [['m', T('t.augmented-matrix-a-b-one-row.e0c833', 'Augmented matrix [A | b] (one row per line)', '拡大係数行列 [A | b]（1 行に 1 つ）'), '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', { multi: true, rows: 4 }]],
+      fields: [['m', T('t.augmented-matrix-a-b-one-row.e0c833', 'Augmented matrix [A | b] (one row per line)', '拡大係数行列 [A | b]（1 行に 1 つ）'), '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', { multi: true, rows: 4, keys: 'list' }]],
       ex: [[T('t.3-equations.2f99f8', '3 equations', '3 元'), { m: '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3' }], [TC('numbers', 't.fractions.9f62f4', 'Fractions', '分数'), { m: '1 2 | 1\n3 4 | 2' }], [T('t.no-solution.629ede', 'No solution', '解なし'), { m: '1 1 | 2\n2 2 | 5' }], [T('t.infinitely-many.86d2c8', 'Infinitely many', '解が無数'), { m: '1 2 3 | 6\n2 4 6 | 12\n1 1 1 | 3' }]],
       hint: T('t.row-operations-swap-two-rows.7b9a1f', 'Row operations: swap two rows, divide a row by its pivot, subtract a multiple of the pivot row from the others, until the left side is the identity (reduced row echelon form). Exact fractions all the way. A row 0 … 0 | c (c ≠ 0): no solution; fewer pivots than unknowns: infinitely many.', '行の基本変形：2 行の入れ替え、行をピボットで割る、ほかの行からピボット行の倍数を引く、を左側が単位行列になるまで（簡約階段形）。最後まで分数で正確に計算します。0 … 0 | c（c ≠ 0）の行があれば解なし、ピボットが未知数より少なければ解は無数。'),
       input: (v) => H.oneLine(v.m),
@@ -189,7 +189,7 @@
         return { ans, sub, note: check, steps, stepsTitle: TF('t.row-operations.7ff01f', 'Row operations ({0})', '行の基本変形（{0} 手）', g.steps.length), blocks: [block(T('t.reduced-row-echelon-form.308ff5', 'Reduced row echelon form', '簡約階段形'), el('pre', { class: 'it-mono it-mat', text: matText(M) }))], answer: H.oneLine(v.m) + ' → ' + ans };
       } },
     { k: 'mat', label: T('t.determinant-inverse.4fceb8', 'Determinant, inverse', '行列式・逆行列'),
-      fields: [['m', T('t.matrix-one-row-a-line.e70e76', 'Matrix (one row per line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3 }], ['op', T('t.find.df251b', 'Find', '求めるもの'), 'det', { pick: [['det', T('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', T('t.inverse.bbe739', 'Inverse', '逆行列')], ['tr', T('t.transpose.fa2574', 'Transpose', '転置')], ['rank', T('t.rank.dd48a1', 'Rank', '階数')]] }]],
+      fields: [['m', T('t.matrix-one-row-a-line.e70e76', 'Matrix (one row per line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3, keys: 'list' }], ['op', T('t.find.df251b', 'Find', '求めるもの'), 'det', { pick: [['det', T('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', T('t.inverse.bbe739', 'Inverse', '逆行列')], ['tr', T('t.transpose.fa2574', 'Transpose', '転置')], ['rank', T('t.rank.dd48a1', 'Rank', '階数')]] }]],
       ex: [['3 × 3', { m: '2 1 3\n0 -1 4\n1 2 0' }], ['2 × 2', { m: '4 7\n2 6' }], [T('t.singular.bcdc15', 'Singular', '特異'), { m: '1 2 3\n4 5 6\n7 8 9' }], ['4 × 4', { m: '1 0 2 -1\n3 0 0 5\n2 1 4 -3\n1 0 5 0' }]],
       hint: T('t.2-2-ad-bc-3-3-sarrus-rule.43ad96', '2 × 2: ad − bc. 3 × 3: Sarrus’ rule (three products down minus three up). Larger: elimination to a triangle, the product of the diagonal (a swap changes the sign). The inverse: Gauss–Jordan on [A | I]; none when det = 0. The engine checks det and the inverse.', '2 × 2：ad − bc。3 × 3：サラスの方法（右下がりの 3 つの積 − 右上がりの 3 つの積）。それより大きいとき：掃き出しで三角行列にして対角の積（行を入れ替えると符号が変わる）。逆行列：[A | I] を掃き出し法で。det = 0 なら逆行列はありません。行列式と逆行列はエンジンで確かめます。'),
       input: (v) => v.op + ': ' + H.oneLine(v.m),
@@ -219,7 +219,7 @@
         return { ans: el('pre', { class: 'it-mono it-mat', text: matText(inv) }), sub: '', note: (ok ? T('t.checked-a-a-i-exactly.ac3a4f', 'Checked: A·A⁻¹ = I exactly', '確認：A・A⁻¹ = I（正確）') : '') + ' · det = ' + fshow(d), steps: steps.concat(g.steps.slice(0, 30).map((s) => s.op)), answer: 'inverse: ' + inv.map((r) => r.map(ftext).join(' ')).join('; '), copy: inv.map((r) => r.map(ftext).join(' ')).join('\n') };
       } },
     { k: 'eig', label: T('t.eigenvalues.79c996', 'Eigenvalues', '固有値'),
-      fields: [['m', T('t.matrix-2-2-or-3-3.78918e', 'Matrix 2 × 2 or 3 × 3', '行列 2 × 2 または 3 × 3'), '4 1\n2 3', { multi: true, rows: 3 }]],
+      fields: [['m', T('t.matrix-2-2-or-3-3.78918e', 'Matrix 2 × 2 or 3 × 3', '行列 2 × 2 または 3 × 3'), '4 1\n2 3', { multi: true, rows: 3, keys: 'list' }]],
       ex: [['2 × 2', { m: '4 1\n2 3' }], [T('t.symmetric-3-3.d837a3', 'Symmetric 3 × 3', '対称 3 × 3'), { m: '2 1 0\n1 2 1\n0 1 2' }], [T('t.complex.10b26b', 'Complex', '複素数'), { m: '0 -1\n1 0' }], [T('t.repeated.fe67c2', 'Repeated', '重解'), { m: '3 1\n0 3' }]],
       hint: T('t.the-eigenvalues-are-the.37b0f0', 'The eigenvalues λ are the roots of det(A − λI) = 0 (the characteristic polynomial). For each λ, the eigenvectors solve (A − λI)v = 0. 2 × 2: λ² − (a + d)λ + (ad − bc) = 0. The roots are found by the engine.', '固有値 λ は det(A − λI) = 0（固有多項式）の根。各 λ について (A − λI)v = 0 を解いた v が固有ベクトル。2 × 2：λ² − (a + d)λ + (ad − bc) = 0。根はエンジンで求めます。'),
       input: (v) => H.oneLine(v.m),
@@ -255,7 +255,7 @@
           blocks: rows.length ? [table(['λ', T('t.eigenvector.fe951c', 'Eigenvector', '固有ベクトル')], rows)] : [el('div', { class: 'it-note', text: T('t.no-real-eigenvalue-no-real.8acb37', 'No real eigenvalue: no real eigenvector', '実数の固有値がないので、実数の固有ベクトルはありません') })], answer: 'eigenvalues ' + resTxt };
       } },
     { k: 'cos', label: T('t.cosine-similarity.57484e', 'Cosine similarity', 'コサイン類似度'),
-      fields: [['a', 'a', '1 2 3', {}], ['b', 'b', '2 4 5', {}]],
+      fields: [['a', 'a', '1 2 3', { keys: 'list' }], ['b', 'b', '2 4 5', { keys: 'list' }]],
       ex: [[TC('near', 't.close.bbfa77', 'Close', '近い'), { a: '1 2 3', b: '2 4 5' }], [T('t.orthogonal.3e7b31', 'Orthogonal', '直交'), { a: '1 0 2', b: '0 3 0' }], [T('t.word-counts.b49ad2', 'Word counts', '単語の数'), { a: '3 0 1 2', b: '1 1 0 2' }]],
       hint: T('t.cos-a-b-a-b-1-the-same.8b139d', 'cos θ = a·b ÷ (|a|·|b|): 1 the same direction, 0 at right angles, −1 opposite. Used to compare documents (word counts) and in recommendation.', 'cos θ = a・b ÷ (|a|・|b|)：1 なら同じ向き、0 なら直角、−1 なら逆向き。文書の比較（単語の数）や推薦に使われます。'),
       input: (v) => v.a + ' · ' + v.b,
@@ -272,7 +272,7 @@
           steps: [TF('t.a-b.128642', 'a·b = {0}', 'a・b = {0}', S(dot)), TF('t.a-b.7a5fb8', '|a| = {0}, |b| = {1}', '|a| = {0}、|b| = {1}', S(na), S(nb)), TF('t.cos.124e3a', 'cos θ = {0} ÷ ({1} × {2}) = {3}', 'cos θ = {0} ÷ ({1} × {2}) = {3}', S(dot), S(na), S(nb), S(c))], answer: 'cos = ' + S(c) };
       } },
     { k: 'root', fx: true, label: T('t.bisection-newton.d911f8', 'Bisection, Newton', '二分法・ニュートン法'),
-      fields: [['f', 'f(x)', 'x^3 - 2x - 5', {}], ['m', T('t.method.883069', 'Method', '方法'), 'newton', { pick: [['bis', T('t.bisection.e4e227', 'Bisection', '二分法')], ['newton', T('t.newton.006b8c', 'Newton', 'ニュートン法')]] }], ['a', T('t.a-start-for-newton.e67b65', 'a (start for Newton)', 'a（ニュートン法の初期値）'), '2', {}], ['b', T('t.b-bisection.d1eff8', 'b (bisection)', 'b（二分法）'), '3', {}], ['tol', T('t.stop-when-the-change-is.f4ee8b', 'Stop when the change is under', '変化がこれより小さくなったら停止'), '1e-10', {}]],
+      fields: [['f', 'f(x)', 'x^3 - 2x - 5', { keys: 'fx' }], ['m', T('t.method.883069', 'Method', '方法'), 'newton', { pick: [['bis', T('t.bisection.e4e227', 'Bisection', '二分法')], ['newton', T('t.newton.006b8c', 'Newton', 'ニュートン法')]] }], ['a', T('t.a-start-for-newton.e67b65', 'a (start for Newton)', 'a（ニュートン法の初期値）'), '2', { keys: 'value' }], ['b', T('t.b-bisection.d1eff8', 'b (bisection)', 'b（二分法）'), '3', { keys: 'value' }], ['tol', T('t.stop-when-the-change-is.f4ee8b', 'Stop when the change is under', '変化がこれより小さくなったら停止'), '1e-10', { keys: 'value' }]],
       ex: [['x³ − 2x − 5', { f: 'x^3 - 2x - 5', a: '2', b: '3' }], ['√2: x² − 2', { f: 'x^2 - 2', a: '1', b: '2' }], ['cos x − x', { f: 'cos(x) - x', a: '0', b: '1' }]],
       hint: T('t.bisection-f-a-and-f-b-of.134225', 'Bisection: f(a) and f(b) of opposite signs; halve the interval keeping the sign change (slow but sure; the error halves each step). Newton: xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ) (fast near the root; f′ by a small difference). The engine gives the root to compare.', '二分法：f(a) と f(b) が異符号；符号が変わる側を残して区間を半分に（遅いが確実、誤差は 1 回で半分）。ニュートン法：xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)（根の近くでとても速い。f′ は小さな差で求める）。比べる根はエンジンで求めます。'),
       input: (v) => v.f + ' (' + v.m + ')',
@@ -298,7 +298,7 @@
           blocks: [plot(g, root - span, root + span, [[root, 0]]), table(head, rows)], answer: v.f + ' = 0: x ≈ ' + S(root, 12) + ' (' + rows.length + ')', table: { head, rows, title: v.f } };
       } },
     { k: 'interp', label: T('t.interpolation.6a9858', 'Interpolation', '補間'),
-      fields: [['p', T('t.points-x-y-one-a-line.c7ea6d', 'Points x y (one per line)', '点 x y（1 行に 1 つ）'), '1 1\n2 8\n4 64', { multi: true, rows: 3 }], ['x', T('t.x-to-find.97cbda', 'x to find', '求める x'), '3', {}]],
+      fields: [['p', T('t.points-x-y-one-a-line.c7ea6d', 'Points x y (one per line)', '点 x y（1 行に 1 つ）'), '1 1\n2 8\n4 64', { multi: true, rows: 3, keys: 'list' }], ['x', T('t.x-to-find.97cbda', 'x to find', '求める x'), '3', { keys: 'value' }]],
       ex: [[T('t.3-points.b23f7c', '3 points', '3 点'), { p: '1 1\n2 8\n4 64', x: '3' }], [T('t.2-points-linear.909f74', '2 points (linear)', '2 点（線形）'), { p: '10 20\n30 50', x: '18' }], [T('t.a-table-of-sin.eb47ff', 'A table of sin', 'sin の表'), { p: '0 0\n0.5 0.4794\n1 0.8415\n1.5 0.9975', x: '0.8' }]],
       hint: T('t.linear-interpolation-the.5df5ae', 'Linear interpolation: the straight line through two points. Lagrange: the polynomial of degree n − 1 through the n points, P(x) = Σ yᵢ·Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ). Exact fractions; many points of a smooth function can swing between them (Runge).', '線形補間：2 点を通る直線。ラグランジュ補間：n 点を通る n − 1 次の多項式、P(x) = Σ yᵢ・Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ)。分数で正確に計算します。点を増やすと点の間で大きく揺れることがあります（ルンゲ現象）。'),
       input: (v) => H.oneLine(v.p) + '; x = ' + v.x,
@@ -320,7 +320,7 @@
           blocks: [plot(fP, lo - pad, hi + pad, pts.map((p) => [fnum(p[0]), fnum(p[1])]).concat([[fnum(X), fnum(val)]]))], answer: 'P(' + ftext(X) + ') = ' + ftext(val) + '; P(x) = ' + pTxt };
       } },
     { k: 'euler', fx: true, label: T('t.euler-s-method.c0e444', 'Euler’s method', 'オイラー法'),
-      fields: [['f', 'dy/dx = f(x, y)', 'x + y', {}], ['x0', 'x₀', '0', {}], ['y0', 'y₀', '1', {}], ['h', T('t.step-h.1e5d85', 'Step h', '刻み h'), '0.1', {}], ['xe', T('t.to-x.2ef081', 'To x', '終わりの x'), '1', {}], ['ex', T('t.exact-y-x-to-compare.2ff5a1', 'Exact y(x) to compare (optional)', '比べる正確な解 y(x)（なくてもよい）'), '2exp(x) - x - 1', {}]],
+      fields: [['f', 'dy/dx = f(x, y)', 'x + y', { keys: 'fxy' }], ['x0', 'x₀', '0', { keys: 'value' }], ['y0', 'y₀', '1', { keys: 'value' }], ['h', T('t.step-h.1e5d85', 'Step h', '刻み h'), '0.1', { keys: 'value' }], ['xe', T('t.to-x.2ef081', 'To x', '終わりの x'), '1', { keys: 'value' }], ['ex', T('t.exact-y-x-to-compare.2ff5a1', 'Exact y(x) to compare (optional)', '比べる正確な解 y(x)（なくてもよい）'), '2exp(x) - x - 1', { keys: 'fx' }]],
       ex: [["y' = x + y", { f: 'x + y', x0: '0', y0: '1', h: '0.1', xe: '1', ex: '2exp(x) - x - 1' }], ["y' = y (h = 0.25)", { f: 'y', x0: '0', y0: '1', h: '0.25', xe: '1', ex: 'exp(x)' }], [T('t.cooling.5569ac', 'Cooling', '冷却'), { f: '-0.2*(y - 20)', x0: '0', y0: '90', h: '1', xe: '10', ex: '20 + 70exp(-0.2x)' }]],
       hint: T('t.y-y-h-f-x-y-the-slope-at-the.8fd4df', 'yₙ₊₁ = yₙ + h·f(xₙ, yₙ): the slope at the start of each step. The error of one step is about h², at the end about h (halve h, halve the error). The improved method (Heun) is shown beside it.', 'yₙ₊₁ = yₙ ＋ h・f(xₙ, yₙ)：各刻みの最初の傾きで進みます。1 回の誤差は約 h²、最後では約 h（h を半分にすると誤差も約半分）。改良オイラー法（ホイン法）も並べます。'),
       input: (v) => "y' = " + v.f + ', y(' + v.x0 + ') = ' + v.y0 + ', h = ' + v.h,
@@ -348,7 +348,7 @@
           blocks: [table(['n', 'x', T('t.euler.722e3c', 'Euler', 'オイラー'), T('t.heun.d328b2', 'Heun', 'ホイン'), T('t.exact.0cae74', 'Exact', '正確')], rows)], answer: "Euler y' = " + v.f + ': y(' + S(x, 6) + ') ≈ ' + S(y, 8) };
       } },
     { k: 'integ', fx: true, label: T('t.trapezoid-simpson.ee0524', 'Trapezoid, Simpson', '台形・シンプソン'),
-      fields: [['f', 'f(x)', 'exp(-x^2)', {}], ['a', 'a', '0', {}], ['b', 'b', '1', {}], ['n', T('t.intervals-n.9be135', 'Intervals n', '区間の数 n'), '4', { mode: 'numeric' }]],
+      fields: [['f', 'f(x)', 'exp(-x^2)', { keys: 'fx' }], ['a', 'a', '0', { keys: 'value' }], ['b', 'b', '1', { keys: 'value' }], ['n', T('t.intervals-n.9be135', 'Intervals n', '区間の数 n'), '4', { mode: 'numeric', keys: 'count' }]],
       ex: [['e^(−x²), 0–1', { f: 'exp(-x^2)', a: '0', b: '1', n: '4' }], ['x³, 0–2', { f: 'x^3', a: '0', b: '2', n: '2' }], ['sin x, 0–π', { f: 'sin(x)', a: '0', b: 'pi', n: '6' }], ['1/x, 1–2', { f: '1/x', a: '1', b: '2', n: '10' }]],
       hint: T('t.trapezoid-h-f-2-f-f-f-2.59109e', 'Trapezoid: h·(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2), error about h². Simpson (n even): h/3·(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ), error about h⁴ — exact for polynomials up to x³. The exact value by the engine’s integral.', '台形公式：h・(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2)、誤差は約 h²。シンプソンの公式（n は偶数）：h/3・(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ)、誤差は約 h⁴（3 次までの多項式なら正確）。正確な値はエンジンの積分で求めます。'),
       input: (v) => '∫ ' + v.f + ' (' + v.a + ' … ' + v.b + ', n = ' + v.n + ')',

@@ -26,6 +26,10 @@
     "t.enter-the-positions-along.2087e2": "Inserisci le posizioni lungo l’asse dal basso (o da un’estremità) e i raggi lì; due righe nella stessa posizione creano un gradino. Incolla una tabella da un foglio di calcolo nella prima casella. Tocca un risultato per le tre azioni.",
     "t.go-to-that-field.7dd8ce": "Vai a quella casella",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "Nomi già scritti",
+    "t.capital-letters.f04fd8": "Lettere maiuscole",
+    "t.a-new-line.19b4f3": "Una nuova riga",
+    "t.space.6d8c9b": "Spazio",
     "t.type-and-press-or-tap-one-of.243574": "Scrivi e tocca <b>=</b>, o scegli qui sotto",
     "t.leave-box.35f736": "Esci dalla casella ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2292,6 +2296,11 @@
     "t.a-new-definition-of.d1a1ac": "Una nuova definizione di {0}",
     "t.select-the-last-number.9d8c44": "Seleziona l’ultimo numero",
     "t.last-number.62c271": "Ultimo numero",
+    "t.amounts-in.5de2f4": "Importi in {0}",
+    "t.rounded-to.8ea01a": "arrotondato a {0}",
+    "t.rounded-up-to.004cbc": "arrotondato per eccesso a {0}",
+    "t.rounded-down-to.0e8bd1": "arrotondato per difetto a {0}",
+    "t.pieces.7f5341": "{0} pezzi",
     "t.which-number-is-it.8f474a": "{0}: quale numero è?",
     "t.decimal-number.49d254": "numero decimale",
     "t.to-the-start-of-the-number.624573": "All’inizio del numero",

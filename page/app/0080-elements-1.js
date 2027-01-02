@@ -1460,3 +1460,41 @@
     exprEl.style.overflowY = h > max + 1 || exprEl.scrollHeight > exprEl.clientHeight + 1 ? 'auto' : 'hidden';
     revealX(exprEl); // (1.16.3, F1)
   }
+  // ((1.16.3, F1) the field and the box of a line being edited are each in a box that scrolls sideways (.wscroll): with "after N characters" the field is as wide as its text up to N characters (at least the width of the screen), and the caret is kept in sight sideways; with "never" the field scrolls in itself)
+  function wrapScroll(ta) {
+    if (ta.parentNode && ta.parentNode.classList && ta.parentNode.classList.contains('wscroll')) return ta.parentNode;
+    const w = el('div', { class: 'wscroll' });
+    if (ta.parentNode) ta.parentNode.insertBefore(w, ta);
+    w.append(ta);
+    return w;
+  }
+  function wrapWidth(ta) {
+    const sc = ta.parentNode;
+    if (wrapMode() !== 'chars' || !sc || !sc.classList || !sc.classList.contains('wscroll') || (kept && ta === exprEl)) { if (ta.style.width) ta.style.width = ''; return; }
+    const cs = getComputedStyle(ta), m = document.createElement('span');
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: '-9999px', top: '0', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, fontVariantNumeric: cs.fontVariantNumeric });
+    m.textContent = ta.value || ' ';
+    document.body.append(m);
+    const natural = m.getBoundingClientRect().width;
+    m.textContent = '0'.repeat(20);
+    const ch = m.getBoundingClientRect().width / 20;
+    m.remove();
+    const pad = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0) + 2;
+    const w = Math.max(sc.clientWidth, Math.min(natural + pad, wrapChars() * ch + pad));
+    ta.style.width = Math.ceil(w) + 'px';
+  }
+  function revealX(ta) {
+    if (!ta || !ta.isConnected) return;
+    const mode = wrapMode();
+    if (mode === 'edge') return;
+    const sc = mode === 'chars' ? ta.parentNode : ta;
+    if (!sc || !sc.clientWidth) return;
+    if (sc.scrollWidth > sc.clientWidth + 1) {
+      const x = cellSpot(ta, QC.caretAt(ta)).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
+      let left = sc.scrollLeft;
+      if (x < left + pad) left = Math.max(0, x - pad);
+      else if (x > left + view - pad) left = x - view + pad;
+      if (Math.abs(left - sc.scrollLeft) >= 1) sc.scrollLeft = left;
+    }
+    edgeFade(sc);
+  }

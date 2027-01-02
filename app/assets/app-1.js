@@ -3409,9 +3409,7 @@
     exprEl.style.overflowY = h > max + 1 || exprEl.scrollHeight > exprEl.clientHeight + 1 ? 'auto' : 'hidden';
     revealX(exprEl); // (1.16.3, F1)
   }
-  // ((1.16.3, F1) the field and the box of a line being edited are each in a box that scrolls sideways (.wscroll): with "after
-  // N characters" the field is as wide as its text up to N characters (at least the width of the screen), and the caret is
-  // kept in sight sideways; with "never" the field scrolls in itself)
+  // ((1.16.3, F1) the field and the box of a line being edited are each in a box that scrolls sideways (.wscroll): with "after N characters" the field is as wide as its text up to N characters (at least the width of the screen), and the caret is kept in sight sideways; with "never" the field scrolls in itself)
   function wrapScroll(ta) {
     if (ta.parentNode && ta.parentNode.classList && ta.parentNode.classList.contains('wscroll')) return ta.parentNode;
     const w = el('div', { class: 'wscroll' });
@@ -7707,8 +7705,9 @@
     if (T.ways.length > 1) {
       const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
       for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
-      const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
+      const asked = sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
         ((n, s) => (n === 1 ? trf('t.1-column.47eb8c', '1 column: {0}', '1 列：{0}', s) : trf('t.columns.c53a13', '{0} columns: {1}', '{0} 列：{1}', n, s)))(w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+      QC.text.wayTables(T.ways, apart); const k = await asked;
       if (!k) return null;
       at = T.ways.findIndex((w, i) => k === 'w' + i);
     }
@@ -9870,7 +9869,7 @@
     const p = panel('vtable', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表'), (p) => {
       const saved = store.kept('qalc.tool.vtable', null) || {};
       const field = (k, label, def, wide) => {
-        const inp = el('input', { 'data-fk': wide ? 'x' : '', 'data-fk-next': '', inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
+        const inp = el('input', { 'data-bk': wide ? 'cfx' : 'cval', 'data-fk': wide ? 'x' : '', 'data-fk-next': '', inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
         inp.value = typeof saved[k] === 'string' ? saved[k] : decSign(def);
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.persist('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
         inp.addEventListener('focus', () => inp.select());
@@ -13245,7 +13244,7 @@
 
   // a dialog with one line of text: the text, or null when cancelled
   // (kind: true for a number of digits; a text, the letters of a formula: the calculator's keys, data-fk of qc-keys.js)
-  function promptSheet(title, value, placeholder, okText, kind) {
+  function promptSheet(title, value, placeholder, okText, kind, bk = '') {
     if (sheetResolve) closeSheet(null);
     return new Promise((resolve) => {
       const sh = $('#sheet');
@@ -13253,6 +13252,7 @@
       const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
       if (kind === true) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
       else if (typeof kind === 'string') inp.dataset.fk = kind;
+      inp.dataset.bk = bk || (kind === true ? 'count' : 'words'); // (qc-kinds.js)
       const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
       sh.append(el('div', { class: 'stitle', text: title }), inp,
@@ -14734,10 +14734,10 @@
   function openDefs() {
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
       const list = el('div', { class: 'dv-list' });
-      const vName = el('input', { placeholder: tr('t.e-g-r.68ee7c', 'e.g. r', '例：r'), autocapitalize: 'off' });
-      const vVal = el('input', { placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off', 'data-fk': '' });
-      const fName = el('input', { placeholder: tr('t.e-g-hyp.69195d', 'e.g. hyp', '例：hyp'), autocapitalize: 'off' });
-      const fExpr = el('input', { placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off', 'data-fk': 'x y z' });
+      const vName = el('input', { 'data-bk': 'ident', placeholder: tr('t.e-g-r.68ee7c', 'e.g. r', '例：r'), autocapitalize: 'off' });
+      const vVal = el('input', { 'data-bk': 'cunit', 'data-bk-more': 'cm m mm kg g s e', placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off', 'data-fk': '' });
+      const fName = el('input', { 'data-bk': 'ident', placeholder: tr('t.e-g-hyp.69195d', 'e.g. hyp', '例：hyp'), autocapitalize: 'off' });
+      const fExpr = el('input', { 'data-bk': 'cfx', placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off', 'data-fk': 'x y z' });
       const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       p.body.append(listTabs('defs'), list,
@@ -14769,7 +14769,7 @@
         }
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
-          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '');
+          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '', fn ? 'cfx' : 'cval');
           if (nv === null || !nv.trim() || normalizeExpr.typed(nv) === old) return;
           const e = (fn && !d.temporary && noArgument(normalizeExpr.typed(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr.typed(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
@@ -14777,7 +14777,7 @@
           toast.undo(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, { before: old, now: () => defsNow(kind, d.name), undone: trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)),
             put: async () => (await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true)) || changed() });
         } else if (k === 'ren') {
-          const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
+          const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'), undefined, 'ident');
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
           if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前に使えるのは文字・数字・_ です（数字で始めることはできません）'), 4000); return; }
@@ -15873,6 +15873,7 @@
   }
   let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
+  Object.assign(QC, { moneyCode: () => MONEY().cur, today: () => QalcCore.clock.localDay(clock.date()) }); // (the keys of a box for a sum, and for a date: qc-keys.js)
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or
   // 'dec' (n decimals); minDec: at least this many decimals (when the digits are there); zeros: the zeros at
@@ -16817,7 +16818,7 @@
             });
           } else if (type === 'number') {
             const R = NUMBER_RANGE[key];
-            input = el('input', { type: 'number', min: R.min, max: R.max(), inputmode: 'numeric' });
+            input = el('input', { type: 'text', 'data-bk': 'count', min: R.min, max: R.max(), inputmode: 'numeric' });
             input.value = S[key];
             input.addEventListener('change', () => {
               const v = parseInt(input.value, 10);
@@ -16833,7 +16834,7 @@
             const sel = el('select', { 'aria-label': label });
             const optChars = el('option', { value: 'chars' });
             sel.append(el('option', { value: 'edge', text: tr('t.at-the-right-edge.933d0e', 'At the right edge', '右端で折り返す') }), optChars, el('option', { value: 'none', text: tr('t.never-scroll-sideways.534d1f', 'Never (scroll sideways)', '折り返さない（横にスクロール）') }));
-            const num = el('input', { type: 'number', class: 'wrap-n', min: String(WRAP_MIN), max: String(WRAP_MAX), step: '1', inputmode: 'numeric', 'aria-label': tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') });
+            const num = el('input', { type: 'text', 'data-bk': 'count', class: 'wrap-n', min: String(WRAP_MIN), max: String(WRAP_MAX), step: '1', inputmode: 'numeric', 'aria-label': tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') });
             const nrow = el('label', { class: 'wrap-row' }, el('span', { text: tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') }), num, el('span', { class: 'wrap-u', text: trf('t.to.4e5835', '({0} to {1})', '（{0}〜{1}）', WRAP_MIN, WRAP_MAX) }));
             const show = () => { sel.value = wrapMode(); num.value = String(wrapChars()); optChars.textContent = trf('t.after-characters.f0ff09', 'After {0} characters', '{0} 文字で折り返す', wrapChars()); nrow.hidden = sel.value !== 'chars'; };
             sel.addEventListener('change', () => { S.wrap = sel.value; settingsChanged(); show(); });

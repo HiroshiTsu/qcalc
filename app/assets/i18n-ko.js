@@ -26,6 +26,10 @@
     "t.enter-the-positions-along.2087e2": "축을 따라 아래(또는 한쪽 끝)부터의 위치와 그 위치의 반지름을 입력합니다. 같은 위치를 두 행 넣으면 단이 됩니다. 스프레드시트의 표는 첫 칸에 붙여넣을 수 있습니다. 결과를 탭하면 세 가지 작업을 할 수 있습니다.",
     "t.go-to-that-field.7dd8ce": "해당 칸 열기",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "이미 입력한 이름",
+    "t.capital-letters.f04fd8": "대문자",
+    "t.a-new-line.19b4f3": "줄 바꿈",
+    "t.space.6d8c9b": "빈칸",
     "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
     "t.leave-box.35f736": "칸 밖으로 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2294,6 +2298,11 @@
     "t.a-new-definition-of.d1a1ac": "{0}의 새 정의",
     "t.select-the-last-number.9d8c44": "마지막 수 선택",
     "t.last-number.62c271": "마지막 수 선택",
+    "t.amounts-in.5de2f4": "금액 단위: {0}",
+    "t.rounded-to.8ea01a": "{0} 단위로 반올림",
+    "t.rounded-up-to.004cbc": "{0} 단위로 올림",
+    "t.rounded-down-to.0e8bd1": "{0} 단위로 내림",
+    "t.pieces.7f5341": "{0}개",
     "t.which-number-is-it.8f474a": "{0}: 어느 수인가요?",
     "t.decimal-number.49d254": "소수",
     "t.to-the-start-of-the-number.624573": "수의 처음으로",

@@ -188,7 +188,7 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'mod', label: T('t.modular-arithmetic.e07561', 'Modular arithmetic', '合同算術（mod）'),
-      fields: [['x', T('t.expression-of-whole-numbers.813cd1', 'Expression (+ − × ^ of whole numbers)', '式（整数の + − × ^）'), '123 × 456 + 789', { signs: [['×', '×'], ['^', '^'], ['( )', T('t.brackets.19ab36', 'Brackets', 'かっこ')], ['−', '−']] }], ['n', T('t.modulus-n.cb694b', 'Modulus n', '法 n'), '7', {}], ['b', T('t.is-it-congruent-to-optional.6aa7f3', 'Is it congruent to … (optional)', '… と合同か（なくてもよい）'), '', {}]],
+      fields: [['x', T('t.expression-of-whole-numbers.813cd1', 'Expression (+ − × ^ of whole numbers)', '式（整数の + − × ^）'), '123 × 456 + 789', { signs: [['×', '×'], ['^', '^'], ['( )', T('t.brackets.19ab36', 'Brackets', 'かっこ')], ['−', '−']], keys: 'int' }], ['n', T('t.modulus-n.cb694b', 'Modulus n', '法 n'), '7', { keys: 'int' }], ['b', T('t.is-it-congruent-to-optional.6aa7f3', 'Is it congruent to … (optional)', '… と合同か（なくてもよい）'), '', { keys: 'int' }]],
       ex: [[T('t.products.fe0a09', 'Products', '積'), { x: '123 × 456 + 789', n: '7', b: '' }], [TC('number', 't.negative.c70827', 'Negative', '負の数'), { x: '-17', n: '5', b: '3' }], [T('t.a-power.b045e5', 'A power', 'べき'), { x: '3^100', n: '7', b: '' }], [T('t.clock-9-8-hours.413e96', 'Clock: 9 + 8 hours', '時計：9 時 + 8 時間'), { x: '9 + 8', n: '12', b: '' }]],
       hint: T('t.a-mod-n-is-the-remainder.158b95', 'a mod n is the remainder from 0 to n − 1 (−17 mod 5 = 3, not −2 as in C’s %). a ≡ b (mod n) when n divides a − b. Each number can be reduced first: (a + b) mod n = ((a mod n) + (b mod n)) mod n, the same for − and ×; powers by repeated squaring.', 'a mod n は 0〜n − 1 の余りです（−17 mod 5 = 3。C 言語の % の −2 とは違う）。n が a − b を割り切るとき a ≡ b (mod n)。先に各数を n で割った余りにしてよい：(a + b) mod n = ((a mod n) + (b mod n)) mod n、− と × も同じ。べき乗は 2 乗を繰り返して。'),
       input: (v) => v.x + ' mod ' + v.n,
@@ -213,7 +213,7 @@
         return { val: H.valueFor(r), ans: ex + ' mod ' + big(n) + ' = ' + big(r), note: notes.join(' · '), steps, blocks: n <= 24n ? [clock(Number(n), [Number(r)])] : [], answer: ex + ' mod ' + bigFull(n) + ' = ' + bigFull(r), copy: bigFull(r) };
       } },
     { k: 'cong', label: T('t.congruences-crt.0d5186', 'Congruences, CRT', '合同式・中国剰余定理'),
-      fields: [['x', T('t.congruences-one-a-line-7x-3.e0d5a7', 'Congruences, one per line (7x ≡ 3 (mod 12), x ≡ 2 (mod 5))', '合同式（1 行に 1 つ、7x ≡ 3 (mod 12)、x ≡ 2 (mod 5)）'), 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)', { multi: true, rows: 3, signs: [['≡', '≡'], ['(mod )', 'mod']] }]],
+      fields: [['x', T('t.congruences-one-a-line-7x-3.e0d5a7', 'Congruences, one per line (7x ≡ 3 (mod 12), x ≡ 2 (mod 5))', '合同式（1 行に 1 つ、7x ≡ 3 (mod 12)、x ≡ 2 (mod 5)）'), 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)', { multi: true, rows: 3, signs: [['≡', '≡'], ['(mod )', 'mod']], keys: 'cong' }]],
       ex: [[T('t.three-remainders.0dde6f', 'Three remainders', '3 つの余り'), { x: 'x ≡ 1 (mod 4)\nx ≡ 2 (mod 5)\nx ≡ 3 (mod 9)' }], [TC('congruence', 't.linear.af502f', 'Linear', '1 次'), { x: '7x ≡ 3 (mod 12)' }], [T('t.not-coprime.cf00eb', 'Not coprime', '互いに素でない'), { x: 'x ≡ 3 (mod 6)\nx ≡ 5 (mod 8)' }], [T('t.no-solution.629ede', 'No solution', '解なし'), { x: 'x ≡ 1 (mod 6)\nx ≡ 2 (mod 4)' }]],
       hint: T('t.ax-b-mod-n-has-a-solution.d64b8e', 'ax ≡ b (mod n) has a solution when g = gcd(a, n) divides b: x ≡ (b/g) × (a/g)⁻¹ (mod n/g). Two congruences x ≡ r₁ (mod m₁), x ≡ r₂ (mod m₂) combine when gcd(m₁, m₂) divides r₂ − r₁, into one mod lcm(m₁, m₂) (the Chinese remainder theorem). The answer is checked by trying every x below the modulus.', 'ax ≡ b (mod n) は g = gcd(a, n) が b を割り切るとき解があり、x ≡ (b/g) × (a/g)⁻¹ (mod n/g)。x ≡ r₁ (mod m₁) と x ≡ r₂ (mod m₂) は gcd(m₁, m₂) が r₂ − r₁ を割り切るとき、mod lcm(m₁, m₂) の 1 つにまとまります（中国剰余定理）。答えは法より小さいすべての x で確かめます。'),
       input: (v) => H.oneLine(v.x),
@@ -252,7 +252,7 @@
         return { ans: 'x ≡ ' + big(R) + ' (mod ' + big(M) + ')', sub: TF('t.x.79a9d2', '(x = {0}, {1}, {2}, …)', '（x = {0}、{1}、{2}、…）', big(R), big(R + M), big(R + 2n * M)), note: ok === null ? '' : ok ? TF('t.checked-by-trying-every-x.e5d296', 'Checked by trying every x from 0 to {0}', '0〜{0} のすべての x で確かめました', String(lim - 1n)) : 'CHECK FAILED', steps, answer: 'x ≡ ' + bigFull(R) + ' (mod ' + bigFull(M) + ')', copy: bigFull(R) };
       } },
     { k: 'gcd', label: T('t.euclid-s-algorithm.f10e70', 'Euclid’s algorithm', 'ユークリッドの互除法'),
-      fields: [['a', 'a', '252', {}], ['b', 'b', '198', {}]],
+      fields: [['a', 'a', '252', { keys: 'int' }], ['b', 'b', '198', { keys: 'int' }]],
       ex: [['252, 198', { a: '252', b: '198' }], [T('t.inverse-23-mod-4500.420615', 'Inverse 23 mod 4500', '23 の逆元 mod 4500'), { a: '23', b: '4500' }], [TC('number', 't.large.738fd1', 'Large', '大きな数'), { a: '2^89 - 1', b: '2^61 - 1' }], [T('t.coprime.6c8795', 'Coprime', '互いに素'), { a: '1001', b: '360' }]],
       hint: T('t.a-q-b-r-then-a-b-b-r-until-r.0c2306', 'a = q·b + r, then (a, b) → (b, r) until r = 0; the last b is gcd(a, b). The extended algorithm keeps s and t with s·a + t·b = the remainder (Bézout): when gcd = 1, s is the inverse of a mod b. lcm = a·b ÷ gcd.', 'a = q・b + r とし、(a, b) → (b, r) を r = 0 まで繰り返すと、最後の b が gcd(a, b)。拡張互除法は s・a + t・b = 余り となる s と t も求めます（ベズーの等式）。gcd = 1 なら s が a の mod b での逆元。lcm = a・b ÷ gcd。'),
       input: (v) => 'gcd(' + v.a + ', ' + v.b + ')',
@@ -281,7 +281,7 @@
         return { val: H.valueFor(g), ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a0) + ', ' + bigFull(b0) + ') = ' + bigFull(g), copy: bigFull(g) };
       } },
     { k: 'prime', label: T('t.primes-and-factors.b8b292', 'Primes and factors', '素数判定・素因数分解'),
-      fields: [['n', T('t.number-or-2-61-1.2269df', 'Number (or 2^61 − 1 …)', '数（2^61 − 1 なども）'), '360', {}]],
+      fields: [['n', T('t.number-or-2-61-1.2269df', 'Number (or 2^61 − 1 …)', '数（2^61 − 1 なども）'), '360', { keys: 'int' }]],
       ex: [['360', { n: '360' }], [T('t.a-prime.19a286', 'A prime', '素数'), { n: '1000003' }], [T('t.mersenne-2-61-1.2f856d', 'Mersenne 2^61 − 1', 'メルセンヌ数 2^61 − 1'), { n: '2^61 - 1' }], [T('t.two-large-primes.12ae0b', 'Two large primes', '大きな素数 2 つの積'), { n: '1000003 × 999983' }], ['2^67 − 1', { n: '2^67 - 1' }]],
       hint: T('t.small-numbers-divide-by-the.c52e69', 'Small numbers: divide by the primes up to √n. Large numbers: the Miller–Rabin test (write n − 1 = 2ˢ·d; for a base a, aᵈ ≡ 1 or a squared value ≡ −1, else n is composite), certain below 3.3 × 10²⁴ with the first 13 primes as bases. Factors: trial division, then Pollard’s rho. τ(n) = Π(k + 1), σ(n) = Π(pᵏ⁺¹ − 1)/(p − 1), φ(n) = n·Π(1 − 1/p).', '小さい数：√n までの素数で割ります。大きい数：ミラー–ラビン法（n − 1 = 2ˢ・d と書き、底 a で aᵈ ≡ 1 か、2 乗を続けた値が ≡ −1 でなければ合成数）。最初の 13 個の素数を底にすると 3.3 × 10²⁴ 未満では確実です。素因数：割り算のあとポラードのロー法。約数の個数 τ(n) = Π(k + 1)、約数の和 σ(n) = Π(pᵏ⁺¹ − 1)/(p − 1)、オイラー関数 φ(n) = n・Π(1 − 1/p)。'),
       input: (v) => v.n,
@@ -330,7 +330,7 @@
         return { ans, sub: pr.p ? (pr.sure ? '' : T('t.probably.bf93b8', '(probably)', '（おそらく）')) : '', note: notes.join(' · '), steps, blocks, answer: pr.p ? bigFull(n) + ' prime' : bigFull(n) + ' = ' + (full ? Array.from(fz.f).map(([p, k]) => p + (k > 1 ? '^' + k : '')).join(' × ') : '…') };
       } },
     { k: 'sieve', label: T('t.sieve-of-eratosthenes.071400', 'Sieve of Eratosthenes', 'エラトステネスのふるい'),
-      fields: [['n', T('t.up-to.69a84c', 'Up to', '上限'), '100', { mode: 'numeric' }]],
+      fields: [['n', T('t.up-to.69a84c', 'Up to', '上限'), '100', { mode: 'numeric', keys: 'count' }]],
       ex: [['100', { n: '100' }], ['200', { n: '200' }], [T('t.count-to-10-million.cbf5f5', 'Count to 10 million', '1000 万まで数える'), { n: '10000000' }]],
       hint: T('t.cross-out-the-multiples-of-2.8cba15', 'Cross out the multiples of 2, 3, 5, 7, … starting at p²; what is left are the primes. Only the primes up to √n are needed. The grid is colored by the prime that crossed each number out first.', '2、3、5、7、… の倍数を p² から消していくと、残った数が素数です。√n までの素数だけで足ります。表は、その数を最初に消した素数の色です。'),
       input: (v) => '≤ ' + v.n,
@@ -356,7 +356,7 @@
         return { val: H.valueFor(primes.length), ans: TF('t.primes.d7bc04', 'π({0}) = {1} primes', 'π({0}) = {1} 個', S(n), S(primes.length)), sub: TF('t.the-largest.77cf41', '(the largest {0})', '（最大 {0}）', S(primes[primes.length - 1])), note: TF('t.crossing-out-with-the-primes.d3cd53', 'Crossing out with {0} (the primes up to √{1}); n ÷ ln n = {2}', '{0}（√{1} までの素数）で消す。n ÷ ln n = {2}', used.length > 12 ? used.slice(0, 12).join(', ') + ', …' : used.join(', '), S(n), S(n / lnN, 5)), blocks, answer: 'π(' + n + ') = ' + primes.length };
       } },
     { k: 'pow', label: T('t.power-mod-n.eb01c1', 'Power mod n', 'べき乗の mod'),
-      fields: [['a', T('t.base-a.29ceca', 'Base a', '底 a'), '2', {}], ['e', T('t.exponent-e.e7b1ce', 'Exponent e', '指数 e'), '1104', {}], ['n', T('t.modulus-n.cb694b', 'Modulus n', '法 n'), '1105', {}]],
+      fields: [['a', T('t.base-a.29ceca', 'Base a', '底 a'), '2', { keys: 'int' }], ['e', T('t.exponent-e.e7b1ce', 'Exponent e', '指数 e'), '1104', { keys: 'int' }], ['n', T('t.modulus-n.cb694b', 'Modulus n', '法 n'), '1105', { keys: 'int' }]],
       ex: [['2^1104 mod 1105', { a: '2', e: '1104', n: '1105' }], ['3^200 mod 1000', { a: '3', e: '200', n: '1000' }], [TC('number', 't.large.738fd1', 'Large', '大きな数'), { a: '2', e: '2^127 - 2', n: '2^127 - 1' }]],
       hint: T('t.write-e-in-binary-from-the.f37b84', 'Write e in binary; from the left: square the result, and multiply by a where the bit is 1 (each step mod n). About 2 × (bits of e) multiplications instead of e. Fermat: when n is prime and does not divide a, aⁿ⁻¹ ≡ 1 (mod n) — 1105 = 5 × 13 × 17 passes this for every a coprime with it though composite (a Carmichael number).', 'e を 2 進数で書き、左から順に、結果を 2 乗し、ビットが 1 なら a を掛けます（毎回 mod n）。掛け算は e 回ではなく約 2 ×（e のビット数）回。フェルマーの小定理：n が素数で a を割り切らなければ aⁿ⁻¹ ≡ 1 (mod n)。1105 = 5 × 13 × 17 は合成数なのに、1105 と互いに素なすべての a で成り立ちます（カーマイケル数）。'),
       input: (v) => v.a + '^' + v.e + ' mod ' + v.n,
@@ -381,7 +381,7 @@
           answer: bigFull(a) + '^' + bigFull(e) + ' mod ' + bigFull(n) + ' = ' + bigFull(res), copy: bigFull(res) };
       } },
     { k: 'rsa', label: T('t.rsa-small.c368f8', 'RSA (small)', 'RSA（小さな数）'),
-      fields: [['p', 'p', '101', {}], ['q', 'q', '113', {}], ['e', T('t.public-exponent-e.4c7691', 'Public exponent e', '公開指数 e'), '3', {}], ['m', T('t.message-numbers-below-n-or.603a33', 'Message: numbers below n, or text', 'メッセージ：n 未満の数、または文字列'), '4242', {}]],
+      fields: [['p', 'p', '101', { keys: 'int' }], ['q', 'q', '113', { keys: 'int' }], ['e', T('t.public-exponent-e.4c7691', 'Public exponent e', '公開指数 e'), '3', { keys: 'int' }], ['m', T('t.message-numbers-below-n-or.603a33', 'Message: numbers below n, or text', 'メッセージ：n 未満の数、または文字列'), '4242', { keys: 'words' }]],
       ex: [['101 × 113', { p: '101', q: '113', e: '3', m: '4242' }], [T('t.text.c3328c', 'Text', '文字列'), { p: '1009', q: '1013', e: '65537', m: 'Hi!' }], [T('t.e-not-coprime.180896', 'e not coprime', 'e が互いに素でない'), { p: '101', q: '113', e: '5', m: '7' }]],
       hint: T('t.n-p-q-n-p-1-q-1-e-coprime.ca352e', 'n = p × q, φ(n) = (p − 1)(q − 1); e coprime with φ(n); the private exponent d = e⁻¹ mod φ(n) (extended Euclid). Encrypt c = mᵉ mod n, decrypt m = cᵈ mod n. Learning only: real RSA uses n of 2048 bits or more and padding (OAEP), never raw small numbers.', 'n = p × q、φ(n) = (p − 1)(q − 1)。e は φ(n) と互いに素。秘密指数 d = e⁻¹ mod φ(n)（拡張ユークリッド）。暗号化 c = mᵉ mod n、復号 m = cᵈ mod n。学習用です：実際の RSA は 2048 ビット以上の n とパディング（OAEP）を使い、小さな数をそのままは使いません。'),
       input: (v) => 'p ' + v.p + ', q ' + v.q + ', e ' + v.e,
@@ -404,7 +404,7 @@
           blocks: ms.length ? [table([T('t.message-m.8c625a', 'Message m', 'メッセージ m'), T('t.cipher-c-m-mod-n.7189d7', 'Cipher c = mᵉ mod n', '暗号文 c = mᵉ mod n'), T('t.c-mod-n.da6a00', 'cᵈ mod n', 'cᵈ mod n')], rows)] : [], answer: 'RSA n = ' + bigFull(n) + ', e = ' + bigFull(e) + ', d = ' + bigFull(d) };
       } },
     { k: 'dh', label: 'Diffie–Hellman',
-      fields: [['p', T('t.prime-p.d7cdcd', 'Prime p', '素数 p'), '1019', {}], ['g', T('t.base-g.a62ed1', 'Base g', '底 g'), '2', {}], ['a', T('t.secret-of-a.61e9c4', 'A’s secret', 'A の秘密'), '77', {}], ['b', T('t.secret-of-b.eae700', 'B’s secret', 'B の秘密'), '205', {}]],
+      fields: [['p', T('t.prime-p.d7cdcd', 'Prime p', '素数 p'), '1019', { keys: 'int' }], ['g', T('t.base-g.a62ed1', 'Base g', '底 g'), '2', { keys: 'int' }], ['a', T('t.secret-of-a.61e9c4', 'A’s secret', 'A の秘密'), '77', { keys: 'int' }], ['b', T('t.secret-of-b.eae700', 'B’s secret', 'B の秘密'), '205', { keys: 'int' }]],
       ex: [['p = 1019', { p: '1019', g: '2', a: '77', b: '205' }], [T('t.not-a-primitive-root.0b4a68', 'Not a primitive root', '原始根でない'), { p: '1019', g: '4', a: '77', b: '205' }], [T('t.large-p.3acda2', 'Large p', '大きな p'), { p: '2^127 - 1', g: '43', a: '123456789', b: '987654321' }]],
       hint: T('t.a-sends-g-mod-p-b-sends-g.786f6d', 'A sends gᵃ mod p, B sends gᵇ mod p over the open line; each raises what it got to its own secret: (gᵇ)ᵃ = (gᵃ)ᵇ = gᵃᵇ mod p, the shared key. An eavesdropper sees p, g, gᵃ, gᵇ but must solve the discrete logarithm. g is best a primitive root (its powers give every number from 1 to p − 1).', 'A は gᵃ mod p、B は gᵇ mod p を公開の通信路で送り、受け取った値を自分の秘密で累乗します：(gᵇ)ᵃ = (gᵃ)ᵇ = gᵃᵇ mod p が共有鍵。盗聴者は p、g、gᵃ、gᵇ が見えても離散対数を解く必要があります。g は原始根（べき乗で 1〜p − 1 のすべての数が出る）がよい。'),
       input: (v) => 'p ' + v.p + ', g ' + v.g,
@@ -427,7 +427,7 @@
         return { val: H.valueFor(K1), ans: TF('t.shared-key-k.355c8f', 'Shared key K = {0}', '共有鍵 K = {0}', big(K1)), sub: K1 === K2 ? T('t.the-same-on-both-sides.8aa39c', '(the same on both sides)', '（両者で同じ）') : 'CHECK FAILED', note, steps, answer: 'DH p = ' + bigFull(p) + ', g = ' + bigFull(g) + ': K = ' + bigFull(K1), copy: bigFull(K1) };
       } },
     { k: 'hash', label: T('t.hashing-the-ideas.06021d', 'Hashing: the ideas', 'ハッシュの考え方'),
-      fields: [['a', T('t.text-1.e7d3fc', 'Text 1', '文字列 1'), 'QCalc', {}], ['b', T('t.text-2-one-letter-changed.4520b5', 'Text 2 (one letter changed)', '文字列 2（1 文字違い）'), 'QCald', {}], ['bits', T('t.bits-of-a-hash-birthday.df9888', 'Bits of a hash (birthday bound)', 'ハッシュのビット数（誕生日の上限）'), '32', { mode: 'numeric' }], ['k', T('t.items-hashed.178547', 'Items hashed', 'ハッシュする件数'), '50000', {}]],
+      fields: [['a', T('t.text-1.e7d3fc', 'Text 1', '文字列 1'), 'QCalc', { keys: 'words' }], ['b', T('t.text-2-one-letter-changed.4520b5', 'Text 2 (one letter changed)', '文字列 2（1 文字違い）'), 'QCald', { keys: 'words' }], ['bits', T('t.bits-of-a-hash-birthday.df9888', 'Bits of a hash (birthday bound)', 'ハッシュのビット数（誕生日の上限）'), '32', { mode: 'numeric', keys: 'count' }], ['k', T('t.items-hashed.178547', 'Items hashed', 'ハッシュする件数'), '50000', { keys: 'value' }]],
       ex: [[T('t.one-letter.301adb', 'One letter', '1 文字違い'), { a: 'QCalc', b: 'QCald', bits: '32', k: '50000' }], [T('t.same-text.cc6a3c', 'Same text', '同じ文字列'), { a: 'abc', b: 'abc', bits: '64', k: '1000000000' }], [T('t.128-bits.dbd4c5', '128 bits', '128 ビット'), { a: 'password1', b: 'password2', bits: '128', k: '1e18' }]],
       hint: T('t.a-hash-maps-any-data-to-a.103b8b', 'A hash maps any data to a fixed number of bits. A good one (SHA-256) changes about half the bits when one letter changes (the avalanche), and cannot be turned back. A simple one such as the sum of the codes mod m collides easily. Birthday bound: with k items and N = 2^bits values, P(some two collide) ≈ 1 − e^(−k(k − 1)/2N); about 50% at k ≈ 1.18 √N.', 'ハッシュは任意のデータを決まったビット数に写します。よいハッシュ（SHA-256）は 1 文字変わるとビットの約半分が変わり（雪崩効果）、元に戻せません。文字コードの合計 mod m のような単純なものはすぐ衝突します。誕生日の上限：k 件と N = 2^ビット数 通りの値で、どれか 2 つが衝突する確率 ≈ 1 − e^(−k(k − 1)/2N)、k ≈ 1.18 √N で約 50%。'),
       input: (v) => v.a + ' / ' + v.b,

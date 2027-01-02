@@ -26,6 +26,10 @@
     "t.enter-the-positions-along.2087e2": "Saisissez les positions le long de l’axe depuis le bas (ou une extrémité) et les rayons à ces endroits ; deux lignes à la même position font un épaulement. Collez un tableau d’un tableur dans la première case. Touchez un résultat pour les trois actions.",
     "t.go-to-that-field.7dd8ce": "Aller à cette case",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "Noms déjà saisis",
+    "t.capital-letters.f04fd8": "Majuscules",
+    "t.a-new-line.19b4f3": "Une nouvelle ligne",
+    "t.space.6d8c9b": "Espace",
     "t.type-and-press-or-tap-one-of.243574": "Saisissez et touchez <b>=</b>, ou choisissez",
     "t.leave-box.35f736": "Sortir de la case ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2294,6 +2298,11 @@
     "t.a-new-definition-of.d1a1ac": "Une nouvelle définition de {0}",
     "t.select-the-last-number.9d8c44": "Sélectionner le dernier nombre",
     "t.last-number.62c271": "Dernier nombre",
+    "t.amounts-in.5de2f4": "Montants en {0}",
+    "t.rounded-to.8ea01a": "arrondi à {0} près",
+    "t.rounded-up-to.004cbc": "arrondi à {0} supérieur",
+    "t.rounded-down-to.0e8bd1": "arrondi à {0} inférieur",
+    "t.pieces.7f5341": "{0} pièces",
     "t.which-number-is-it.8f474a": "{0} : de quel nombre s’agit-il ?",
     "t.decimal-number.49d254": "nombre décimal",
     "t.to-the-start-of-the-number.624573": "Au début du nombre",

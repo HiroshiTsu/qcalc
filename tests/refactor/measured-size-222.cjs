@@ -103,6 +103,7 @@ const AGAIN = {
     'entryBox.style.maxHeight': 'onScreen: fitEntry, from the field with nothing set',
   },
   'app/assets/it.js': {
+    'inp.style.height': 'by the lines typed in it, for a WebView without field-sizing: again when it is typed in or entered (field)',
     's.style.width': 'diaView, by onSize(s.parentNode; the diagram of a pattern as wide as itself, scrolled',
     's.style.height': 'diaView, by onSize(s.parentNode',
     's.style.maxWidth': 'diaView; the diagram of a pattern',

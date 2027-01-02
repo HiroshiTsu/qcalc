@@ -27,6 +27,10 @@
     "t.enter-the-positions-along.2087e2": "輸入沿軸從底部（或一端）起的位置，以及該處的半徑；同一位置輸入兩列即成為階梯。試算表的表格可貼到第一格。點一下結果可做三種操作。",
     "t.go-to-that-field.7dd8ce": "前往該欄位",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "已輸入的名稱",
+    "t.capital-letters.f04fd8": "大寫字母",
+    "t.a-new-line.19b4f3": "換行",
+    "t.space.6d8c9b": "空格",
     "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
     "t.leave-box.35f736": "離開此欄 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2295,6 +2299,11 @@
     "t.a-new-definition-of.d1a1ac": "重新定義 {0}",
     "t.select-the-last-number.9d8c44": "選取最後一個數",
     "t.last-number.62c271": "選取最後的數",
+    "t.amounts-in.5de2f4": "金額單位：{0}",
+    "t.rounded-to.8ea01a": "四捨五入至 {0}",
+    "t.rounded-up-to.004cbc": "無條件進位至 {0}",
+    "t.rounded-down-to.0e8bd1": "無條件捨去至 {0}",
+    "t.pieces.7f5341": "{0} 個",
     "t.which-number-is-it.8f474a": "{0} 是哪一個數？",
     "t.decimal-number.49d254": "小數",
     "t.to-the-start-of-the-number.624573": "移到數字開頭",

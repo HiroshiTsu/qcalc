@@ -128,7 +128,19 @@
     const seen = new Set(), ways = good.filter((w) => { const k = JSON.stringify(w.rows); return !seen.has(k) && !!seen.add(k); });
     return { ways: ways.map((w) => w.rows), seps: ways.map((w) => w.sep), sign: ways.length === 1 && ways[0].sign !== dec ? ways[0].sign : '', clash: ways.length ? null : clash };
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays });
+  // (2.6.0, SCREENS 14) the ways to read a pasted table, in the sheet that asks: each button shows its rows as a table ("1 | 5 / 2 | 5" was not understood)
+  function wayTables(ways, rows) {
+    ways.forEach((w, i) => {
+      const b = document.querySelector('#sheet.open [data-key="w' + i + '"]');
+      if (!b) return;
+      const t = document.createElement('table'), wide = Math.min(6, Math.max(...w.map((r) => r.length)));
+      t.className = 'way-tbl'; t.setAttribute('aria-hidden', 'true'); // (the name of the button says the rows)
+      b.setAttribute('aria-label', b.textContent);
+      for (const j of rows) { const tr = t.insertRow(); for (let c = 0; c < wide; c++) tr.insertCell().textContent = clip(String((w[j] || [])[c] || ''), 14); }
+      b.textContent = b.textContent.replace(/\s*[:：].*$/s, ''); b.append(t);
+    });
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays, wayTables });
   // ((2.3.1, T-09) the answers of a tool that works out only when it is told to (Draw, a box left): they are of the texts that the boxes had when made(i) was
   // said, and while the boxes have others they do nothing (inert). boxes: the boxes, one function for each part that is worked out for itself (the graph,
   // the area under it); see(): asked at each change of a box

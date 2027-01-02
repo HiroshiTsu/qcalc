@@ -26,6 +26,10 @@
     "t.enter-the-positions-along.2087e2": "Masukkan posisi sepanjang sumbu dari bawah (atau satu ujung) dan jari-jarinya di situ; dua baris di posisi yang sama membuat undakan. Tempel tabel dari spreadsheet ke kotak pertama. Ketuk hasil untuk tiga tindakan.",
     "t.go-to-that-field.7dd8ce": "Buka kotak itu",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "Nama yang sudah diketik",
+    "t.capital-letters.f04fd8": "Huruf besar",
+    "t.a-new-line.19b4f3": "Baris baru",
+    "t.space.6d8c9b": "Spasi",
     "t.type-and-press-or-tap-one-of.243574": "Ketik lalu tekan <b>=</b>, atau pilih di bawah",
     "t.leave-box.35f736": "Keluar kotak ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2287,6 +2291,11 @@
     "t.a-new-definition-of.d1a1ac": "Definisi baru untuk {0}",
     "t.select-the-last-number.9d8c44": "Pilih angka terakhir",
     "t.last-number.62c271": "Angka terakhir",
+    "t.amounts-in.5de2f4": "Jumlah dalam {0}",
+    "t.rounded-to.8ea01a": "dibulatkan ke {0}",
+    "t.rounded-up-to.004cbc": "dibulatkan ke atas ke {0}",
+    "t.rounded-down-to.0e8bd1": "dibulatkan ke bawah ke {0}",
+    "t.pieces.7f5341": "{0} buah",
     "t.which-number-is-it.8f474a": "{0}: bilangan yang mana?",
     "t.decimal-number.49d254": "bilangan desimal",
     "t.to-the-start-of-the-number.624573": "Ke awal angka",

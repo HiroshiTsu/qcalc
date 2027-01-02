@@ -3,6 +3,7 @@
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["pt-BR"] = () => ({
     "t.the-numbers-in-the-file-are.1d2404": "Os números do arquivo são lidos como {0} (sem conversão)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.braces.25c132": "Chaves",
     "t.range.a16c5b (values)": "Intervalo",
     "t.network.53ebc5 (IP)": "Rede",
     "t.graph.9a7405 (theory)": "Grafo",

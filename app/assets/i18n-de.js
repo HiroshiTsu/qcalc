@@ -26,6 +26,10 @@
     "t.enter-the-positions-along.2087e2": "Gib die Positionen entlang der Achse von unten (oder einem Ende) und die Radien dort ein; zwei Zeilen mit derselben Position ergeben eine Stufe. Eine Tabelle aus einer Tabellenkalkulation lässt sich ins erste Feld einfügen. Tippe auf ein Ergebnis für die drei Aktionen.",
     "t.go-to-that-field.7dd8ce": "Zu diesem Feld",
     // 2.3.2 feature/first-232
+    "t.names-already-typed.917e20": "Schon getippte Namen",
+    "t.capital-letters.f04fd8": "Großbuchstaben",
+    "t.a-new-line.19b4f3": "Eine neue Zeile",
+    "t.space.6d8c9b": "Leerzeichen",
     "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
     "t.leave-box.35f736": "Feld verlassen ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
@@ -2294,6 +2298,11 @@
     "t.a-new-definition-of.d1a1ac": "Eine neue Definition von {0}",
     "t.select-the-last-number.9d8c44": "Die letzte Zahl auswählen",
     "t.last-number.62c271": "Letzte Zahl",
+    "t.amounts-in.5de2f4": "Beträge in {0}",
+    "t.rounded-to.8ea01a": "gerundet auf {0}",
+    "t.rounded-up-to.004cbc": "aufgerundet auf {0}",
+    "t.rounded-down-to.0e8bd1": "abgerundet auf {0}",
+    "t.pieces.7f5341": "{0} Stück",
     "t.which-number-is-it.8f474a": "{0}: Welche Zahl ist gemeint?",
     "t.decimal-number.49d254": "Dezimalzahl",
     "t.to-the-start-of-the-number.624573": "Zum Anfang der Zahl",

@@ -489,6 +489,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Die Taste unten rechts heißt so wie das, was der Bildschirm tut: bei den Graphen [[Draw]].
 :step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. [[Calculator keys]] führt zurück zu den Tasten des Rechners.
 :shot: fieldkeys | Die Tasten für eine Formel (2D-Graph)
+:tip: **Tasten passend zum Feld**: Tausender für Geldbeträge, { }, ∪, ∩ und ∈ für Mengen, ∧, ∨, ¬ und → für Logik, und bei Zahlen mit Einheit die Einheiten des Feldes. Die Ziffern, ⌫ und Weiter liegen in jedem Feld an derselben Stelle. abc zeigt die Buchstaben, ⌨ die Tastatur des Handys; Ihre Wahl wird für jede Art von Feld gemerkt. Schon getippte Namen, etwa von Zuständen oder Aufgaben, stehen über den Tasten.
 :tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. [[Calculator keys]] wechselt zu den Tasten des Rechners.
 :tip: Beim nächsten Mal erscheinen die zuletzt benutzten Tasten. ⌄ oder Zurück blendet nur die Tasten aus.
 
