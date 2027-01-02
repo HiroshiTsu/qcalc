@@ -16,7 +16,7 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
 (async () => {
   if (SIZES) {
     const b = await chromium.launch(), bad = []; let n = 0;
-    for (const [w, h, lang, big] of [[320, 640, 'en'], [740, 360, 'ja'], [360, 780, 'de', true], [320, 640, 'fr'], [320, 640, 'ja', true]]) {
+    for (const [w, h, lang, big] of [[320, 640, 'en'], [740, 360, 'ja'], [360, 780, 'de', true], [320, 640, 'fr'], [320, 640, 'ja', true]].filter((x, i) => !part || i % Number(part[2]) === Number(part[1]) - 1)) {
       const H = await open(b, BASE, C, { w, h, lang, big: !!big }), p = H.page, done = new Set();
       for (const id of TOOLS.filter((t) => !WAITS.has(t) && (!ONLY || t === ONLY))) {
         await p.evaluate(() => { for (let i = 0; i < 4 && document.querySelector('.panel.open'); i++) window.qalcBack(); }); await sleep(250); await p.evaluate((id) => window.QalcLearn.it(id), id); await sleep(700);

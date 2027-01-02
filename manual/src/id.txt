@@ -487,6 +487,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Tombol di kanan bawah bernama sesuai yang dilakukan layar itu: [[Draw]] di grafik.
 :step: ⌨ berganti ke keyboard ponsel. Satu baris berisi ^, =, √, dan lainnya tetap di atasnya, dan [[Symbols]] menampilkan ∫, Σ, ∞, ≦, ≧, ≠, dan lainnya. [[Calculator keys]] kembali ke tombol kalkulator.
 :shot: fieldkeys | Tombol untuk rumus (grafik 2D)
+:tip: **Tombol yang sesuai dengan kotaknya**: ribuan untuk jumlah uang, { }, ∪, ∩, dan ∈ untuk himpunan, ∧, ∨, ¬, dan → untuk logika, serta satuan kotak itu untuk angka bersatuan. Letak angka, ⌫, dan Lanjut sama di setiap kotak. abc menampilkan huruf dan ⌨ menampilkan keyboard ponsel; pilihan Anda diingat untuk setiap jenis kotak. Nama yang sudah diketik, misalnya nama keadaan atau tugas, tampil di atas tombol.
 :tip: Di kolom yang juga diisi kata-kata, seperti catatan perhitungan, keyboard ponsel muncul lebih dulu dengan baris rumus di atasnya. [[Calculator keys]] berganti ke tombol kalkulator.
 :tip: Tombol yang terakhir dipakai muncul lagi berikutnya. ⌄ atau kembali hanya menutup tombolnya.
 
