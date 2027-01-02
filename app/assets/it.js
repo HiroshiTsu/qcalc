@@ -3932,7 +3932,8 @@
       inA.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       for (const i of [inT, inR, inB]) i.addEventListener('input', run);
       kinds(); chips();
-      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
+      // (first: from the card of what is new: the box for an example, empty; what the user has kept here stays)
+      p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.first && sv.a === undefined) inA.value = ''; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); if (st.build || build) setBuild(!!st.build, st.good, st.bad); else run(); };
       if (sv.rx !== undefined && sv.rx === inA.value) rxText = sv.rx;
       looks(); buildBox.hidden = true;
       typeRow.append(exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs);

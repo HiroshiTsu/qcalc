@@ -33,7 +33,8 @@
   // ((2.4.0, D-236, D-237) the card of 2.4, for those who used 2.3.1 or earlier: ↶, a line of the history edited, its menu, the wide history, the answers that were corrected)
   // ((2.5.0, D-245) the card of 2.5: the keys hidden on every screen, the fraction after a number, f(x) = …, the decimal alone, the last number)
   // ((2.5.1, D-250) the card of 2.5.1, short: what is under a key held is not seen by itself; the rest in the manual, first line of "New in 2.5")
-  const NEWS_VERSION = '2.5.1';
+  // ((2.6.0) the card of 2.6: what comes up by itself while one types (a), a number tapped (b), AC (c), the keys of a field (d), a regular expression made from an example (e); the rest in the manual)
+  const NEWS_VERSION = '2.6.0';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -44,6 +45,17 @@
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.5.0) as those of 2.4: each row stands alone. The fifth is the button of the last number, not the message over a graph: the button comes up in front of everyone who types
   // three digits, and its use is not seen from it; the message says itself what it is when it comes)
+  const NEWS_26 = () => {
+    const put = (e) => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); };
+    return [
+      ['x²', tr('t.as-you-type-buttons-for-what.52f584', 'As you type, buttons for what may come next appear above the field: units after 120, x² after x', '式を打つと、次に使いそうなボタンが入力欄の上に並びます。120 の後なら単位、x の後なら x² です'), () => put('120')],
+      ['35', tr('t.tap-a-number-in-an.1a8453', 'Tap a number in an expression and type: only that number is replaced. In 120 + 35, tap 35 and type 50', '式の中の数をタップすると、その数だけを打ち直せます。120 + 35 の 35 をタップして、50 と打ってみてください'), () => put('120 + 35')],
+      // (begun at once, so that AC is the next key; the time limit ends it when nothing is pressed)
+      ['AC', tr('t.a-long-calculation-press-ac.05ba94', 'A long calculation? Press AC while it says “Calculating…” and it stops. The expression stays', '計算が長いときは、「計算中…」の間に AC を押すと止まります。打った式は残ります'), async () => { put('sum(1/x^3, 1, 9000000)'); await commit(); }],
+      ['000', tr('t.tap-a-box-in-a-tool-and-the.40d949', 'Tap a box in a tool and the keys that fit it appear: 000 for a price, % for a rate, kg and g for an amount', '道具の欄をタップすると、その欄に合うキーが出ます。金額なら 円・万・億、割合なら %、量なら g・kg です'), () => QC.now.io.tool('unitprice')],
+      ['.*', tr('t.need-a-regular-expression.12c060', 'Need a regular expression? Give an example such as AB-0123 and answer a few questions. QCalc writes the expression', '「AB-0123」のような例を入れて質問に答えると、同じ形の文字を探す式（正規表現）ができます'), () => openIT('regex', { state: { build: true, first: true } })]
+    ];
+  };
   const NEWS_251 = () => [
     ['🔍', tr('t.touch-and-hold-x-f-x-is.c66c25', 'Touch and hold x: f(x) = is there to tap, and 🔍 beside it finds any symbol by its name, such as root or angle', 'x を長押しすると、f(x) = と 🔍 が出ます。🔍 では、どの記号も「ルート」「角度」のような名前で探せます'), () => QC.signFind()],
     ['=', tr('t.type-x-2-then-touch-and-hold.582088', 'Type x^2, then touch and hold the blue =: the = of an equation goes in, and you go on with 4', 'x^2 と打って青い ＝ を長押しすると、方程式の = が入ります。続けて 4 を打てます'), () => { if (kept) releaseKept('clear'); setExpr('x^2'); focusExpr(); }],
@@ -154,7 +166,8 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.5.1', rows: NEWS_251(), long: true },
+    { v: '2.6', rows: NEWS_26(), long: true, more: [tr('t.what-is-new-in-2-6-user.3e3eee', 'What is new in 2.6 (user manual) ›', '2.6 の新しい機能（説明書）›'), 'new-2-6'] },
+    { v: '2.5.1', title: tr('t.also-new-in-2-5-1.535dec', 'Also new in 2.5.1', '2.5.1 の新しい機能も'), rows: NEWS_251(), long: true },
     { v: '2.5', title: tr('t.also-new-in-2-5.9c2dca', 'Also new in 2.5', '2.5 の新しい機能も'), rows: NEWS_25(), long: true, more: [tr('t.what-is-new-in-2-5-user.1aaf7e', 'What is new in 2.5 (user manual) ›', '2.5 の新しい機能（説明書）›'), 'new-2-5'] },
     { v: '2.4', title: tr('t.also-new-in-2-4.c77ff3', 'Also new in 2.4', '2.4 の新しい機能も'), rows: NEWS_24(), long: true, more: [tr('t.what-is-new-in-2-4-user.c6b26d', 'What is new in 2.4 (user manual) ›', '2.4 の新しい機能（説明書）›'), 'new-2-4'] },
     { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },

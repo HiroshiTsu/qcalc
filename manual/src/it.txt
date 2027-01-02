@@ -28,6 +28,18 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :tip: Tocca una risposta nella cronologia: va nel campo di inserimento, al punto del cursore ([Toccare per inserire un risultato](#tap-insert)).
 :mistake: La lettera x è una variabile, non «per». Moltiplica con il tasto × (o *).
 
+## new-2-6 | Novità della 2.6
+Con QCalc 2.6 le espressioni e le caselle degli strumenti richiedono meno tocchi. E puoi creare un'espressione regolare senza conoscerne i segni.
+- **Pulsanti adatti**: mentre scrivi, sopra il campo di inserimento compaiono pulsanti per ciò che può seguire, come le unità dopo un numero o ² dopo xʸ ([Pulsanti in base a ciò che scrivi](#offers)).
+- **Cambiare un numero**: tocca un numero dell'espressione e scrivine un altro; cambia solo quello ([Cancellare e annullare](#undo)).
+- **In percentuale**: sotto il risultato di una divisione, [[In %]] lo mostra in percentuale. 3 ÷ 8 diventa 37,5%.
+- **Fermare un calcolo lungo**: premi AC mentre compare «Calcolo…» ([Il limite di tempo di un calcolo](#time-limit)).
+- **Tasti per ogni casella**: tocca una casella di uno strumento e compaiono i tasti adatti ([Tasti per i campi delle formule](#field-keys)).
+- **Costruire un'espressione regolare**: scrivi un esempio del testo da trovare e rispondi alle domande ([Costruire un'espressione regolare senza conoscerne i segni](#regex-build)).
+- **Una funzione con un solo valore**: `f(x) = 5` definisce una funzione che vale sempre 5 ([Le tue variabili e funzioni](#variables)).
+- **Confrontare negli strumenti**: metti due durate di un [prestito](#loan) una accanto all'altra, o scambia A e B in [Percentuali](#percent). Nel [prezzo medio di carico](#avg-cost) il prezzo e le azioni hanno ognuno la propria casella.
+- **Elenchi**: le descrizioni delle funzioni ora sono in italiano. [[All categories]] ▾ mostra tutte le categorie insieme ([Elenchi: funzioni, unità, costanti, le tue definizioni](#lists)).
+
 ## new-2-5 | Novità della 2.5
 Con QCalc 2.5 puoi nascondere i tasti in ogni schermata e avere più spazio. Anche frazioni, funzioni e numeri lunghi si scrivono più in fretta.
 - **Meno da digitare (2.5.1)**: tieni premuta la x per f(x) = e, quando f è definita, per f( ). Accanto, 🔍 mostra tutti i simboli con il loro nome; scrivi una parola, come radice o almeno, per trovarne uno. Tieni premuto il tasto blu = per scrivere l'= di un'equazione. Sopra la tastiera del telefono (⌨) ora ci sono ^ ( ) = √ π ÷ ×. Tocca il numero di una riga, come #12, per usarne il valore in un'espressione; ora funziona anche con i risultati degli strumenti. Il campo in cima alle [[Settings]] trova un'impostazione.
@@ -282,6 +294,15 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Un `=` scritto all’inizio, come in un foglio di calcolo, viene tralasciato: `=2+3` → `= 5`
 :tip: Se copi del testo in un’altra app e torni a QCalc, sotto il campo compare [[Paste]] quando è vuoto (fino a 10 minuti dopo la copia, da Android 8). Toccalo per inserire il numero o l’espressione copiati. Prima di allora QCalc non legge ciò che hai copiato.
 
+## offers | Pulsanti in base a ciò che scrivi
+:what: Nella schermata scientifica, mentre scrivi compare sopra il campo di inserimento una riga di pulsanti per ciò che può seguire.
+- Dopo un numero: [[Unit…]] e le parole per i numeri grandi, come mila e milioni
+- Dopo xʸ: ² ³ ⁻¹ e ¹⁄₂. Un tocco inserisce l'esponente e continui dopo la potenza
+- Dopo una lettera come x: x², =, [[Solve]] e [[Graph]]
+- Nella pagina [[Functions]]: nCr, nPr, mod, gcd e arrotondamento
+:step: Tocca [[Unit…]]: al posto dei tasti compaiono le unità, in gruppi come lunghezza e peso. Scegline una e i tasti tornano. Dopo un'unità ci sono pulsanti per convertirla, come → cm.
+:tip: I pulsanti che al momento non servono sono sbiaditi. Se non vuoi la riga, disattiva [[Buttons for what is being typed]] nelle [[Settings]].
+
 ## reading | Come vengono lette le espressioni
 :what: Dove le calcolatrici leggono un'espressione in modi diversi, QCalc segue le regole qui sotto. Il modo in cui è stata letta compare in piccolo sopra il campo (come la legge il motore di calcolo) e sotto il risultato.
 - **log**: `log(x)` senza base è il logaritmo naturale ln, come nei libri delle superiori e dell'università. Il logaritmo decimale è il tasto log₁₀ della pagina delle funzioni, `lg(x)` o `log₁₀(x)`; il logaritmo in base 2 è `lb(x)` o `log₂ x`. lb dopo un numero è la libbra: `5 lb to kg`. Senza parentesi, ciò che log prende finisce prima di + o −: `log x + 1` è log(x) + 1.
@@ -331,6 +352,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Se sei tornato troppo indietro, tocca ↷.
 :step: AC svuota il campo di inserimento, e sopra compare [[Undo]]: toccalo e l’espressione ritorna.
 :tip: Con una tastiera, Ctrl+Z e Ctrl+Y fanno lo stesso. Dopo [[!=]] i passi ricominciano da capo.
+:tip: Tocca un numero dell'espressione: viene selezionato tutto e ciò che scrivi lo sostituisce. + o × va dopo. Tocca di nuovo il numero per mettere il cursore al suo interno.
 :tip: Quando l'espressione finisce con un numero di tre cifre o più, come `250 + 12345`, sopra il campo di inserimento compare [[Last number]]. Toccalo per selezionare il numero, senza segno né unità, e ciò che scrivi lo sostituisce.
 :tip: Anche una riga eliminata dalla cronologia si può riportare per qualche secondo con [[Undo]] in fondo allo schermo.
 
@@ -588,7 +610,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: [[All categories]] ▾, alla fine della riga, mostra tutte le categorie; scelta una, torna una sola riga. La riga dei gruppi di Strumenti funziona allo stesso modo.
 :tip: La scheda delle tue definizioni è l'elenco delle tue variabili e funzioni ([Le tue variabili e funzioni](#variables)). Le variabili (r = 5 cm) e le funzioni salvate con i campi in fondo restano per la volta successiva.
 :tip: 📖 in una riga apre la scheda di quella funzione, unità o variabile ([Impara: la matematica di ogni calcolo](#learn)).
-:tip: Il nome nella tua lingua viene prima, se c’è, poi quello inglese usato nelle espressioni. Puoi cercare con entrambi.
+:tip: I nomi sono nella tua lingua, se ci sono. Tocca una riga per vedere anche il nome inglese. Puoi cercare con entrambi.
 
 ## variables | Le tue variabili e funzioni
 :what: Le variabili che imposti con `k := 2` o `r = 5 cm` e le funzioni che imposti con `f(x) := x^2 + 1`, con i loro valori, in una schermata. Quando ne hai almeno una, sopra il campo di inserimento c'è un pulsante come [[!Variables 2]] (il numero di variabili e funzioni).
@@ -1649,7 +1671,7 @@ Il prezzo è mostrato nella schermata di acquisto di Google Play.
 
 ## time-limit | Il limite di tempo di un calcolo
 :what: Un calcolo molto lungo si ferma dopo il [[Time limit (seconds)]] (20 secondi in modo predefinito, da 1 a 3600).
-:step: Mentre è in corso compare «Calcolo…»; toccalo per fermarlo.
+:step: Mentre compare «Calcolo…», premi AC o tocca la scritta per fermarlo. L'espressione resta; un altro AC la cancella.
 :step: Per concedere più tempo, cambia il [[Time limit (seconds)]] in [[More settings]] nelle [[Settings]].
 
 ## caution | Avvertenze: come usare i risultati

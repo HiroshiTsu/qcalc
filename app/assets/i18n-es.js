@@ -13,6 +13,13 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    "t.as-you-type-buttons-for-what.52f584": "Mientras escribes, encima del campo aparecen botones con lo que puede venir después: unidades tras 120, x² tras x",
+    "t.tap-a-number-in-an.1a8453": "Toca un número de la expresión y escribe otro: solo cambia ese número. En 120 + 35, toca 35 y escribe 50",
+    "t.a-long-calculation-press-ac.05ba94": "¿Un cálculo tarda demasiado? Pulsa AC mientras se ve «Calculando…» y se detiene. La expresión se queda",
+    "t.tap-a-box-in-a-tool-and-the.40d949": "Toca una casilla de una herramienta y aparecen las teclas adecuadas: 000 para un precio, % para una tasa, kg y g para una cantidad",
+    "t.need-a-regular-expression.12c060": "¿Necesitas una expresión regular? Escribe un ejemplo como AB-0123 y responde unas preguntas. QCalc la escribe por ti",
+    "t.what-is-new-in-2-6-user.3e3eee": "Novedades de 2.6 (manual) ›",
+    "t.also-new-in-2-5-1.535dec": "También nuevo en 2.5.1",
     "t.all-categories.060be0": "Todas las categorías",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
     "t.100-shares.d46657": "100 acciones",

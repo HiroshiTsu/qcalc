@@ -13525,6 +13525,7 @@
       it.typed = (kind === 'units' && own(TYPED_AS, it.name)) || it.abbr || it.name; // (what is typed for a unit of the list)
       it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
+      it._enName = it.title || ''; // (the engine's: under the description of an opened row and on its card)
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
@@ -13883,8 +13884,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
-    // ((fix/screens-words-260, 32) in Japanese the name in Japanese alone: with the English beside it a row was three lines of two languages. The search still finds the English)
-    const own1 = it._own || '', en = JA && own1 || it._en || it.title || it.name;
+    // ((2.6.0, SCREENS 32) the name in the language of the page alone: with the English beside it a row was three lines of two languages (D-122 had both). The search still finds the English, and an opened row and the card say it)
+    const own1 = it._own || '', en = own1 || it._en || it.title || it.name;
     // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
     // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
     const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
@@ -13917,6 +13918,7 @@
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
+    if (own1 && it._enName && it._enName !== own1) row.append(el('div', { class: 'e', lang: 'en', text: it._enName }));
     row.addEventListener('click', () => row.classList.toggle('expanded'));
     return row;
   }
@@ -29447,7 +29449,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.4.0, D-236, D-237) the card of 2.4, for those who used 2.3.1 or earlier: ↶, a line of the history edited, its menu, the wide history, the answers that were corrected)
   // ((2.5.0, D-245) the card of 2.5: the keys hidden on every screen, the fraction after a number, f(x) = …, the decimal alone, the last number)
   // ((2.5.1, D-250) the card of 2.5.1, short: what is under a key held is not seen by itself; the rest in the manual, first line of "New in 2.5")
-  const NEWS_VERSION = '2.5.1';
+  // ((2.6.0) the card of 2.6: what comes up by itself while one types (a), a number tapped (b), AC (c), the keys of a field (d), a regular expression made from an example (e); the rest in the manual)
+  const NEWS_VERSION = '2.6.0';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -29458,6 +29461,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.5.0) as those of 2.4: each row stands alone. The fifth is the button of the last number, not the message over a graph: the button comes up in front of everyone who types
   // three digits, and its use is not seen from it; the message says itself what it is when it comes)
+  const NEWS_26 = () => {
+    const put = (e) => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); };
+    return [
+      ['x²', tr('t.as-you-type-buttons-for-what.52f584', 'As you type, buttons for what may come next appear above the field: units after 120, x² after x', '式を打つと、次に使いそうなボタンが入力欄の上に並びます。120 の後なら単位、x の後なら x² です'), () => put('120')],
+      ['35', tr('t.tap-a-number-in-an.1a8453', 'Tap a number in an expression and type: only that number is replaced. In 120 + 35, tap 35 and type 50', '式の中の数をタップすると、その数だけを打ち直せます。120 + 35 の 35 をタップして、50 と打ってみてください'), () => put('120 + 35')],
+      // (begun at once, so that AC is the next key; the time limit ends it when nothing is pressed)
+      ['AC', tr('t.a-long-calculation-press-ac.05ba94', 'A long calculation? Press AC while it says “Calculating…” and it stops. The expression stays', '計算が長いときは、「計算中…」の間に AC を押すと止まります。打った式は残ります'), async () => { put('sum(1/x^3, 1, 9000000)'); await commit(); }],
+      ['000', tr('t.tap-a-box-in-a-tool-and-the.40d949', 'Tap a box in a tool and the keys that fit it appear: 000 for a price, % for a rate, kg and g for an amount', '道具の欄をタップすると、その欄に合うキーが出ます。金額なら 円・万・億、割合なら %、量なら g・kg です'), () => QC.now.io.tool('unitprice')],
+      ['.*', tr('t.need-a-regular-expression.12c060', 'Need a regular expression? Give an example such as AB-0123 and answer a few questions. QCalc writes the expression', '「AB-0123」のような例を入れて質問に答えると、同じ形の文字を探す式（正規表現）ができます'), () => openIT('regex', { state: { build: true, first: true } })]
+    ];
+  };
   const NEWS_251 = () => [
     ['🔍', tr('t.touch-and-hold-x-f-x-is.c66c25', 'Touch and hold x: f(x) = is there to tap, and 🔍 beside it finds any symbol by its name, such as root or angle', 'x を長押しすると、f(x) = と 🔍 が出ます。🔍 では、どの記号も「ルート」「角度」のような名前で探せます'), () => QC.signFind()],
     ['=', tr('t.type-x-2-then-touch-and-hold.582088', 'Type x^2, then touch and hold the blue =: the = of an equation goes in, and you go on with 4', 'x^2 と打って青い ＝ を長押しすると、方程式の = が入ります。続けて 4 を打てます'), () => { if (kept) releaseKept('clear'); setExpr('x^2'); focusExpr(); }],
@@ -29568,7 +29582,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.5.1', rows: NEWS_251(), long: true },
+    { v: '2.6', rows: NEWS_26(), long: true, more: [tr('t.what-is-new-in-2-6-user.3e3eee', 'What is new in 2.6 (user manual) ›', '2.6 の新しい機能（説明書）›'), 'new-2-6'] },
+    { v: '2.5.1', title: tr('t.also-new-in-2-5-1.535dec', 'Also new in 2.5.1', '2.5.1 の新しい機能も'), rows: NEWS_251(), long: true },
     { v: '2.5', title: tr('t.also-new-in-2-5.9c2dca', 'Also new in 2.5', '2.5 の新しい機能も'), rows: NEWS_25(), long: true, more: [tr('t.what-is-new-in-2-5-user.1aaf7e', 'What is new in 2.5 (user manual) ›', '2.5 の新しい機能（説明書）›'), 'new-2-5'] },
     { v: '2.4', title: tr('t.also-new-in-2-4.c77ff3', 'Also new in 2.4', '2.4 の新しい機能も'), rows: NEWS_24(), long: true, more: [tr('t.what-is-new-in-2-4-user.c6b26d', 'What is new in 2.4 (user manual) ›', '2.4 の新しい機能（説明書）›'), 'new-2-4'] },
     { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
@@ -37147,6 +37162,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
+        it._own && it._enName && it._enName !== it._own ? el('div', { class: 'lc-en', lang: 'en', text: it._enName }) : null,
         cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));

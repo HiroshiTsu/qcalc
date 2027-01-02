@@ -44,6 +44,7 @@
       it.typed = (kind === 'units' && own(TYPED_AS, it.name)) || it.abbr || it.name; // (what is typed for a unit of the list)
       it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
+      it._enName = it.title || ''; // (the engine's: under the description of an opened row and on its card)
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
@@ -402,8 +403,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
-    // ((fix/screens-words-260, 32) in Japanese the name in Japanese alone: with the English beside it a row was three lines of two languages. The search still finds the English)
-    const own1 = it._own || '', en = JA && own1 || it._en || it.title || it.name;
+    // ((2.6.0, SCREENS 32) the name in the language of the page alone: with the English beside it a row was three lines of two languages (D-122 had both). The search still finds the English, and an opened row and the card say it)
+    const own1 = it._own || '', en = own1 || it._en || it.title || it.name;
     // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
     // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
     const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
@@ -436,6 +437,7 @@
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
+    if (own1 && it._enName && it._enName !== own1) row.append(el('div', { class: 'e', lang: 'en', text: it._enName }));
     row.addEventListener('click', () => row.classList.toggle('expanded'));
     return row;
   }

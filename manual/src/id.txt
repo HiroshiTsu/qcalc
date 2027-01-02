@@ -28,6 +28,18 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-6 | Yang baru di 2.6
+Dengan QCalc 2.6, ekspresi dan kotak di alat diisi dengan lebih sedikit ketukan. Ekspresi reguler pun bisa dibuat tanpa mengenal tandanya.
+- **Tombol yang sesuai**: saat Anda mengetik, tombol untuk langkah berikutnya muncul di atas kolom input, misalnya satuan setelah angka atau ² setelah xʸ ([Tombol sesuai yang sedang diketik](#offers)).
+- **Mengganti satu angka**: ketuk angka dalam ekspresi lalu ketik yang baru; hanya angka itu yang diganti ([Menghapus dan mengurungkan](#undo)).
+- **Dalam persen**: di bawah hasil pembagian, [[In %]] menampilkannya dalam persen. 3 ÷ 8 menjadi 37,5%.
+- **Menghentikan perhitungan lama**: tekan AC selama “Menghitung…” tampil ([Batas waktu perhitungan](#time-limit)).
+- **Tombol untuk setiap kotak**: ketuk kotak di sebuah alat, dan tombol yang cocok muncul ([Tombol untuk kolom rumus](#field-keys)).
+- **Menyusun ekspresi reguler**: beri contoh teks yang dicari dan jawab pertanyaannya ([Menyusun ekspresi reguler tanpa mengenal tandanya](#regex-build)).
+- **Fungsi dengan satu nilai**: `f(x) = 5` mendefinisikan fungsi yang nilainya selalu 5 ([Variabel dan fungsi Anda](#variables)).
+- **Membandingkan di alat**: tampilkan dua jangka waktu [pinjaman](#loan) berdampingan, atau tukar A dan B di [Persentase](#percent). Di [harga rata-rata](#avg-cost), harga dan jumlah saham punya kotak masing-masing.
+- **Daftar**: penjelasan fungsi kini dalam bahasa Indonesia. [[All categories]] ▾ menampilkan semua kategori sekaligus ([Daftar: fungsi, satuan, konstanta, definisi Anda](#lists)).
+
 ## new-2-5 | Yang baru di 2.5
 Dengan QCalc 2.5, tombol bisa disembunyikan di setiap layar sehingga ruangnya lebih luas. Pecahan, fungsi, dan angka panjang juga lebih cepat diketik.
 - **Lebih sedikit mengetik (2.5.1)**: tahan x untuk f(x) =, dan untuk f( ) setelah f didefinisikan. Di sebelahnya, 🔍 menampilkan semua simbol beserta namanya; ketik kata seperti akar atau paling sedikit untuk mencarinya. Tahan tombol = biru untuk mengetik tanda = persamaan. Di atas keyboard ponsel (⌨) kini ada ^ ( ) = √ π ÷ ×. Ketuk nomor baris, misalnya #12, untuk memakai nilainya dalam ekspresi; ini kini juga berlaku untuk hasil alat. Kotak di bagian atas [[Settings]] mencari pengaturan.
@@ -282,6 +294,15 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Tanda `=` di awal, seperti di spreadsheet, diabaikan: `=2+3` → `= 5`
 :tip: Jika Anda menyalin teks di aplikasi lain lalu kembali ke QCalc, [[Paste]] muncul di bawah kolom saat kolom kosong (sampai 10 menit setelah menyalin, di Android 8 atau lebih baru). Ketuk untuk memasukkan angka atau ekspresi yang disalin. Sebelum itu QCalc tidak membaca isi salinan.
 
+## offers | Tombol sesuai yang sedang diketik
+:what: Di layar ilmiah, saat Anda mengetik muncul sebaris tombol untuk langkah berikutnya di atas kolom input.
+- Setelah angka: [[Unit…]] dan kata untuk bilangan besar seperti ribu dan juta
+- Setelah xʸ: ² ³ ⁻¹ dan ¹⁄₂. Satu ketukan mengisi pangkatnya, lalu Anda melanjutkan di belakangnya
+- Setelah huruf seperti x: x², =, [[Solve]], dan [[Graph]]
+- Di halaman [[Functions]]: nCr, nPr, mod, gcd, dan pembulatan
+:step: Ketuk [[Unit…]]: satuan muncul di tempat tombol, dalam kelompok seperti panjang dan berat. Pilih satu, dan tombolnya kembali. Setelah satuan ada tombol untuk mengubahnya, misalnya → cm.
+:tip: Tombol yang sedang tidak bisa dipakai tampak pudar. Jika baris ini tidak diperlukan, matikan [[Buttons for what is being typed]] di [[Settings]].
+
 ## reading | Cara ekspresi dibaca
 :what: Bila kalkulator membaca sebuah ekspresi dengan cara yang berbeda-beda, QCalc mengikuti aturan di bawah. Cara ekspresi dibaca ditampilkan kecil di atas kolom (seperti mesin hitung membacanya) dan di bawah jawaban.
 - **log**: `log(x)` tanpa basis adalah logaritma natural ln, seperti di buku SMA dan perguruan tinggi. Logaritma basis 10 adalah tombol log₁₀ di halaman fungsi, `lg(x)`, atau `log₁₀(x)`; logaritma basis 2 adalah `lb(x)` atau `log₂ x`. lb setelah bilangan adalah pon: `5 lb to kg`. Tanpa tanda kurung, isi log berakhir sebelum + atau −: `log x + 1` adalah log(x) + 1.
@@ -331,6 +352,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Jika mundur terlalu jauh, tekan ↷.
 :step: AC mengosongkan kolom input, dan [[Undo]] tampil di atasnya: tekan, dan ekspresinya kembali.
 :tip: Dengan papan ketik, Ctrl+Z dan Ctrl+Y berfungsi sama. Setelah [[!=]], langkahnya dimulai dari awal.
+:tip: Ketuk angka dalam ekspresi: seluruhnya terpilih, dan yang Anda ketik menggantikannya. + atau × ditaruh di belakangnya. Ketuk angka itu sekali lagi untuk menaruh kursor di dalamnya.
 :tip: Jika ekspresi berakhir dengan angka tiga digit atau lebih, seperti `250 + 12345`, [[Last number]] tampil di atas kolom input. Ketuk untuk memilih angka itu tanpa tanda dan satuannya, dan ketikan Anda menggantikannya.
 :tip: Baris yang dihapus dari riwayat juga bisa dikembalikan selama beberapa detik dengan [[Undo]] di bagian bawah layar.
 
@@ -588,7 +610,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: [[All categories]] ▾ di ujung baris menampilkan semua kategori; setelah satu dipilih, kembali menjadi satu baris. Baris kelompok di Alat bekerja dengan cara yang sama.
 :tip: Tab definisi Anda adalah daftar variabel dan fungsi Anda ([Variabel dan fungsi Anda](#variables)). Variabel (r = 5 cm) dan fungsi yang disimpan dengan kolom di bagian bawahnya tetap ada untuk lain kali.
 :tip: 📖 di suatu baris membuka kartu fungsi, satuan, atau variabel itu ([Belajar: matematika di balik setiap perhitungan](#learn)).
-:tip: Nama dalam bahasa Anda ditampilkan lebih dulu jika ada, lalu nama Inggris yang dipakai dalam ekspresi. Anda bisa mencari keduanya.
+:tip: Nama ditampilkan dalam bahasa Anda jika ada. Ketuk sebuah baris untuk melihat nama Inggrisnya juga. Anda bisa mencari dengan keduanya.
 
 ## variables | Variabel dan fungsi Anda
 :what: Variabel yang Anda tetapkan dengan `k := 2` atau `r = 5 cm` dan fungsi yang Anda tetapkan dengan `f(x) := x^2 + 1`, beserta nilainya, dalam satu layar. Jika Anda punya setidaknya satu, tombol seperti [[!Variables 2]] (jumlah variabel dan fungsi) ada di atas kolom input.
@@ -1649,7 +1671,7 @@ Harganya ditampilkan di layar pembelian Google Play.
 
 ## time-limit | Batas waktu perhitungan
 :what: Perhitungan yang sangat lama berhenti setelah [[Time limit (seconds)]] (bawaannya 20 detik, 1 sampai 3600).
-:step: “Menghitung…” tampil selama berjalan; ketuk untuk menghentikannya.
+:step: Selama “Menghitung…” tampil, tekan AC atau ketuk tulisannya untuk menghentikan. Ekspresinya tetap ada; AC sekali lagi menghapusnya.
 :step: Untuk memberi waktu lebih lama, ubah [[Time limit (seconds)]] di [[More settings]] pada [[Settings]].
 
 ## caution | Catatan kehati-hatian: memakai hasil
