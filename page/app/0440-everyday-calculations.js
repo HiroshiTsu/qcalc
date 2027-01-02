@@ -445,6 +445,7 @@
         if (!gen.current(my)) return;
         if (!r || !r.bad) r = oddBox(spec.fields, inputs, values()) || r;
         outs.textContent = ''; tableBox.textContent = '';
+        for (const row of rows) { const t = (r && r.reads && r.reads[row._f.k]) || '', s = row.querySelector('.tool-read'); if (s) s.textContent = t; else if (t) row.append(el('small', { class: 'tool-read', text: t })); } // (SCREENS 03: what a box without a unit is taken for)
         stale(false);
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
@@ -465,6 +466,7 @@
           return;
         }
         outs.hidden = false;
+        if (spec.fields.some((f) => f.read === QalcCore.numbers.POLICY.money) && !unitWord() && !/^(?:percent|fxstock)$/.test(id)) outs.append(el('small', { class: 'tool-cur', text: trf('t.amounts-in.5de2f4', 'Amounts in {0}', '金額は {0}', MONEY().cur) })); // (SCREENS 10: 円 stands at the amount itself)
         r.rows.forEach((row, i) => {
           // ((1.18.1, found by the search for buttons that do nothing) a row without an expression (the tax, the interest in all…) did
           // nothing when tapped, unlike the others: it offers to copy its value)
@@ -637,10 +639,10 @@
         // ((fix/pilot-price-split-reading, FieldPolicy) read: what each box may hold besides a number (QalcCore.numbers.POLICY): the
         // price a sum of money (1500円, 1億), the tax and the discounts a rate (10%, 3割); used by the tool and when a box is written again
         { k: 'price', label: tr('t.price.3e8248', 'Price', '値段'), def: '', ph: MONEY().dec ? tr('t.e-g-19-99.c885ea', 'e.g. 19.99', '例：19.99') : tr('t.e-g-1500.58701a', 'e.g. 1500', '例：1500'), read: QalcCore.numbers.POLICY.money },
-        { k: 'off', more1: LANG === 'ja' ? '割' : '', label: tr('t.discount.2d08e3', 'Discount (%)', '割引（% か ○割）'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate },
+        { k: 'off', more1: LANG === 'ja' ? '割 分' : '', label: tr('t.discount.2d08e3', 'Discount (%)', '割引（% か ○割）'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10、3割'), when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate },
         { k: 'tax', label: tr('t.tax-rate.f8e36b', 'Tax rate (%)', '税率（%）'), def: rates[0] ? toDisplay(rates[0]) : '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10'), chips: () => rates.map((r) => toDisplay(r)), read: QalcCore.numbers.POLICY.rate },
         { k: 'round', label: tr('t.rounding.905cc3', 'Rounding', '端数'), opts: ROUNDING(), def: LANG === 'ja' ? 'down' : 'near' },
-        { k: 'off2', more1: LANG === 'ja' ? '割' : '', label: tr('t.second-discount.746c00', 'Second discount (%)', '続けての割引（%）'), def: '', ph: tr('t.e-g-5.803175', 'e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate }
+        { k: 'off2', more1: LANG === 'ja' ? '割 分' : '', label: tr('t.second-discount.746c00', 'Second discount (%)', '続けての割引（%）'), def: '', ph: tr('t.e-g-5.803175', 'e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate }
       ],
       hint: tr('t.the-discount-is-taken-first.f040dc', 'The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
       caution: tr('t.the-tax-rates-are-the-usual.2b7c49', 'The tax rates are the usual rates as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
@@ -673,13 +675,15 @@
         // fmtDigitsDec
         // ((QRF-01) value: the decimal itself (it was Number(x)), compared by keepResult as decimals
         const kept = (x) => ({ input: Q.exprText(x), value: x, round });
+        // (SCREENS 10: what the amounts are rounded to, at the answer)
+        const step = toDisplay(uE) + (unitWord() || ' ' + MONEY().cur), cutAt = m === 'down' ? trf('t.rounded-down-to.0e8bd1', 'rounded down to {0}', '{0}未満は切り捨て', step) : m === 'up' ? trf('t.rounded-up-to.004cbc', 'rounded up to {0}', '{0}未満は切り上げ', step) : trf('t.rounded-to.8ea01a', 'rounded to {0}', '{0}未満は四捨五入', step);
         if (c.add) {
-          rows.push({ name: tr('t.with-tax.344387', 'With tax', '税込'), small: offs ? tr('t.after-the-discount.408677', 'after the discount', '割引のあと') : '', value: fmtDigitsDec('price', c.total) + unitWord(), expr: c.totalExpr, exact: kept(c.total) });
+          rows.push({ name: tr('t.with-tax.344387', 'With tax', '税込'), small: (offs ? tr('t.after-the-discount.408677', 'after the discount', '割引のあと') + (LANG === 'ja' ? '、' : ', ') : '') + cutAt, value: fmtDigitsDec('price', c.total) + unitWord(), expr: c.totalExpr, exact: kept(c.total) });
           if (offs) rows.push({ name: tr('t.after-the-discount-before.8e0351', 'After the discount (before tax)', '割引後（税抜）'), value: fmtDigitsDec('price', c.after) + unitWord(), expr: c.afterExpr, exact: kept(c.after) });
           rows.push({ name: tr('t.tax.9be70f', 'Tax', '税'), value: fmtDigitsDec('price', c.tax) + unitWord(), expr: '' });
           if (offs) rows.push({ name: tr('t.you-save-with-tax.5747a9', 'You save (with tax)', '安くなった額（税込）'), value: fmtDigitsDec('price', c.saved) + unitWord(), expr: '' });
         } else {
-          rows.push({ name: tr('t.before-tax.9aae1a', 'Before tax', '税抜'), value: fmtDigitsDec('price', c.before) + unitWord(), expr: c.beforeExpr, exact: kept(c.before) });
+          rows.push({ name: tr('t.before-tax.9aae1a', 'Before tax', '税抜'), small: cutAt, value: fmtDigitsDec('price', c.before) + unitWord(), expr: c.beforeExpr, exact: kept(c.before) });
           rows.push({ name: tr('t.tax.9be70f', 'Tax', '税'), value: fmtDigitsDec('price', c.tax) + unitWord(), expr: '' });
         }
         return { rows };
@@ -763,7 +767,9 @@
         if (gone) return { msg: gone };
         if (!a1) return { msg: tr('t.amount-a-write-it-as-500-g-1.bbdc7a', 'Amount A: write it as 500 g, 1 L or 6 (pieces)', 'A の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q1' };
         if (!a2) return { msg: tr('t.amount-b-write-it-as-500-g-1.5d0c4b', 'Amount B: write it as 500 g, 1 L or 6 (pieces)', 'B の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q2' };
-        if (a1.kind !== a2.kind) return { msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };
+        // (SCREENS 03: a figure alone is a number of pieces: said beside the box)
+        const said = (q, a) => (a.kind === 'pc' && !UP_PIECE.test(q) ? '→ ' + trf('t.pieces.7f5341', '{0} pieces', '{0} 個', String(q).trim()) : ''), reads = { q1: said(v.q1, a1), q2: said(v.q2, a2) };
+        if (a1.kind !== a2.kind) return { reads, msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };
         const per = a1.kind === 'pc' ? 1 : 100, unit = a1.kind === 'pc' ? tr('t.1-piece.e45550', '1 piece', '1 個') : '100 ' + a1.kind;
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
         const upAuto = (u) => ({ m: 'dec', n: MONEY().dec + (decCmp(u.n, u.d) < 0 ? 2 : 1), zeros: true, least: true });
@@ -792,7 +798,7 @@
         const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01%)', '{1}あたり {0}安い（0.01% 未満）', dText, perU)
           : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2}%)', '{1}あたり {0}安い（約 {2}%）', dText, perU, pText)
             : trf('t.less-per.7641ec', '{0} less per {1} ({2}%)', '{1}あたり {0}安い（{2}%）', dText, perU, pText);
-        return { rows: [
+        return { reads, rows: [
           { name: better, small: less, value: '', expr: '' },
           { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(U1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, quotNum(U1)) },
           { name: tr('t.b-per.4365e7', 'B per ', 'B の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p2, a2), upAuto(U2)), expr: `${p2E} / ${a2.t} × ${per}`, exact: exactOf(p2E, a2.t, quotNum(U2)) }] };

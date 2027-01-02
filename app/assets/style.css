@@ -4223,3 +4223,8 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
+/* (2.6.0, SCREENS 03, 10, 14) what a box without a unit is taken for; the currency of the amounts; the ways to read a pasted table */
+.tool-read { flex: 0 0 auto; color: var(--muted); font-size: calc(13px * var(--fs)); }
+.tool-cur { display: block; padding: 6px 12px 0; color: var(--muted); text-align: end; }
+.way-tbl { margin: 6px 0 2px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-weight: 400; }
+.way-tbl td { border: 1px solid var(--line); padding: 3px 14px; min-width: 48px; text-align: end; }
