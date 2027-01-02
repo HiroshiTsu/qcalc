@@ -391,7 +391,10 @@
     function calcSign(t) {
       if (MOVE[t]) { const b = bkKey(t, () => toCell(MOVE[t]), 'fn', bkName(t)); b.classList.add('fp-key'); return b; }
       if (t === '=') return fpKey(...fpEquals());
+      if (t === ',' && at().dataset.bk === 'cell') { const g = page.form().group; return fpKey(/\s/.test(g) ? '␣' : g, { ins: g, title: p.names[','] }); } // (1,234: the sign between thousands)
       if (t === ',') return fpKey(...fpComma);
+      if (t === '|x|') return fpKey(t, { ins: 'abs()', back: 1, cls: 'fn sm' });
+      if (t === 'log') return fpKey(t, { ins: 'log10()', back: 1, cls: 'fn sm' });
       if (t === '⏎') return fpKey('⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') });
       if (window.QalcCore.functions.BARE_NAMES.includes(t)) return fpKey(t, { ins: t + '()', back: 1, cls: 'fn sm' });
       const w = t.replace(/␣/g, ' ');

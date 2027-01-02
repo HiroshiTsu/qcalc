@@ -740,6 +740,9 @@
     const s = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[：]/g, ':');
     let m = s.match(/^(\d{1,3}):(\d{1,2})$/);
     if (m && +m[2] < 60) return +m[1] * 60 + +m[2];
+    // (2.6.0, D-278: 5pm, 5:30 pm, 9 a.m.; 12am is midnight)
+    const ap = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i.exec(s);
+    if (ap) return +ap[1] >= 1 && +ap[1] <= 12 && +(ap[2] || 0) < 60 ? (+ap[1] % 12 + (/p/i.test(ap[3]) ? 12 : 0)) * 60 + +(ap[2] || 0) : NaN; // num-ok: count (hours and minutes of two figures)
     // (1.16.0, T3: 17時半, 午後5時, 午前9時30分 as times)
     const pm = /^午後/.test(s) ? 12 * 60 : 0;
     const s2 = s.replace(/^午[前後]\s*/, '');
@@ -772,10 +775,10 @@
       chips: [[tr('t.worked-9-00-17-30-break-1-00.2304a8', 'Worked 9:00–17:30, break 1:00', '9:00〜17:30・休憩 1:00'), { mode: 'work', t1: '9:00', t2: '17:30', brk: '1:00', wage: '' }], [tr('t.1-45-2-30.588add', '1:45 + 2:30', '1:45 ＋ 2:30'), { mode: 'add', t1: '1:45', t2: '2:30', op: 'plus' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['work', tr('t.hours-worked.dfa740', 'Hours worked', '勤務時間')], ['add', tr('t.h-mm-h-mm.19aadc', 'h:mm ± h:mm', '時:分の足し引き')]], def: 'work' },
-        { k: 't1', label: tr('t.start-first.7b0e14', 'Start / first', '始め・1 つめ'), def: '9:00', ph: '9:00', kind: 'time' },
+        { k: 't1', only1: LANG === 'ja' ? '午前 午後 時 分 半' : 'am pm h min', label: tr('t.start-first.7b0e14', 'Start / first', '始め・1 つめ'), def: '9:00', ph: '9:00', kind: 'time' },
         { k: 'op', label: tr('t.operation.430d32', 'Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
-        { k: 't2', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
-        { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work', chips: () => [['0:00', tr('t.no-break.829055', 'No break', 'なし')], ['0:45', trf('t.min.e802d4', '{0} min', '{0}分', 45)], ['1:00', trf('t.min.e802d4', '{0} min', '{0}分', 60)]] },
+        { k: 't2', only1: LANG === 'ja' ? '午前 午後 時 分 半' : 'am pm h min', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
+        { k: 'brk', only1: LANG === 'ja' ? '分 時間 h m' : 'min h m', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work', chips: () => [['0:00', tr('t.no-break.829055', 'No break', 'なし')], ['0:45', trf('t.min.e802d4', '{0} min', '{0}分', 45)], ['1:00', trf('t.min.e802d4', '{0} min', '{0}分', 60)]] },
         { k: 'wage', read: FP.money, label: tr('t.pay-an-hour.7febb8', 'Hourly pay', '時給'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('t.times-as-9-00-or-1-45-also.807e01', 'Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),

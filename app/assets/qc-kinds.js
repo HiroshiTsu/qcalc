@@ -100,11 +100,11 @@
     // a fee: a sum or a part of the trade (0.1%)
     fee: { num: true, group: true, im: 'decimal', keys: (f) => (f.ja ? (f.cur === 'JPY' ? '円 ' : '') + '万 % 割' : '% 00') },
     // a number of shares; a number that is not below zero (years, a rate, a width); two numbers in a line (price and shares)
-    shares: { num: true, im: 'decimal', low: '00 000', keys: (f) => (f.ja ? '100 万 株' : '100') },
+    shares: { num: true, group: true, im: 'decimal', low: '00 ,', keys: (f) => (f.ja ? '100 000 万 株' : '100 000') },
     pos: { num: true, group: true, im: 'decimal', keys: '' },
     pairs: { num: true, group: true, im: 'decimal', low: '␣ ⏎', keys: (f) => (f.ja ? '. 万' : '. ,') },
     // a value to convert: a number, or what is worked out (1/3, 2+3)
-    conv: { num: true, im: 'text', low: '. −', keys: '/ × + ( ) ^' },
+    conv: { num: true, plain: true, im: 'text', low: '. −', keys: '/ ␣ + × e ()' },
     // a day of the calendar, also in words; a time of the day or a length of time
     day: { num: true, plain: true, im: 'text', low: (f) => (/^(?:de|it|fr|es|pt|id)/.test(f.lang) ? '. -' : '- /'), keys: (f) => (TODAY[f.lang] || 'today') + (f.ja ? ' 令和 平成 昭和 年 月 日' : '') },
     time: { num: true, plain: true, im: 'text', low: ': 00', keys: (f) => (f.ja ? '午前 午後 時 分 半' : 'h m') },
@@ -112,11 +112,11 @@
     currency: { whole: true, abc: true, im: 'email', keys: 'USD EUR JPY GBP CNY KRW TWD HKD SGD AUD CAD CHF INR IDR BRL MXN' },
     ident: { abc: true, abc1: true, im: 'email', keys: 'α β γ δ θ λ μ ρ σ φ ω Δ _' },
     // with the calculator's keys: a function; a value (π/2, √2, 2.5); a value with its unit (the units in data-bk-more); an answer or an equation; a cell of a table; a line of a memo
-    cfx: { calc: true, eqs: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + 'sin cos tan e ln ,' },
+    cfx: { calc: true, eqs: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + 'sin cos tan e ln log |x| ,' },
     cval: { calc: true, im: 'text', keys: 'e sin cos tan ln' },
     cunit: { calc: true, im: 'text', keys: '' },
     ceq: { calc: true, eqs: true, im: 'text', keys: (f) => (f.many ? '⏎ ' : '') + ', < > ≦ ≧' },
-    cell: { calc: true, im: 'text', keys: '↑ ↓ ← →' },
+    cell: { calc: true, im: 'text', keys: '↑ ↓ ← → ,' },
     note: { calc: true, im: 'text', keys: (f) => '= # ' + f.cur + ' to' },
     // the sets, one in a line; an expression of sets
     sets: { abc: true, im: 'email', keys: 'A B C D U = {} , .. a b c x y () . − …' },
@@ -129,12 +129,15 @@
   };
   const TYPES = { mod: ' mod ', '+': ' + ', '≤': ' ≤ ', '≥': ' ≥ ', '<': ' < ', '>': ' > ', '≠': ' ≠ ', '≡': ' ≡ ', '::=': ' ::= ', '(mod': ' (mod ', '&&': ' && ', '||': ' || ', and: ' and ', or: ' or ', not: 'not ', max: 'max ', min: 'min ', start: 'start ', accept: 'accept ', 'start:': 'start: ', 'accept:': 'accept: ', push: 'push ', enqueue: 'enqueue ', append: 'append ', insert: 'insert ', delete: 'delete ', '<<': ' << ', '>>': ' >> ', 'Ā': '\u0304', '=': ' = ', ',': ', ', '␣': ' ', '⏎': '\n', 'Aᶜ': 'ᶜ', '→': ' → ', '↔': ' ↔ ', '∧': ' ∧ ', '∨': ' ∨ ', '⊕': ' ⊕ ', '⊢': ' ⊢ ', '∪': ' ∪ ', '∩': ' ∩ ', '−': ' − ', 'Δ': ' Δ ', '×': ' × ', '∈': ' ∈ ', '∉': ' ∉ ', '⊆': ' ⊆ ', '⊂': ' ⊂ ' };
   const TODAY = { ja: '今日', de: 'heute', es: 'hoy', fr: "aujourd'hui", it: 'oggi', id: 'hari␣ini', ko: '오늘', 'pt-BR': 'hoje', 'zh-TW': '今天' }; // (as parseDate of the dates reads them)
-  const AFTER = /^(?:円|万|億|千|%|割|分|厘|株|個|개|人|年|月|日|時|半|00|000|[a-zA-Zµμ°²³/·]{1,7})$/;
+  const AFTER = /^(?:円|万|億|千|%|割|分|厘|株|個|개|人|年|月|日|時|時間|半|00|000|[a-zA-Zµμ°²³/·]{1,7})$/;
   const cut = (t) => String(t || '').split(/\s+/).filter(Boolean);
   const FIGURES = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const kind = (box) => (box && Object.prototype.hasOwnProperty.call(KINDS, box.dataset.bk || '') ? KINDS[box.dataset.bk] : null);
+  // the units typed for a quantity of the formulas of physics, those used most in front (D-278: kΩ and µF, not Ω and F alone)
+  const UNITS = { 'm/s': 'm/s km/h', m: 'm cm mm km nm', s: 's ms min h', kg: 'kg g t mg', N: 'N kN mN', J: 'J kJ eV kWh', W: 'W kW mW MW', Pa: 'Pa kPa hPa MPa', 'm^3': 'm³ L cm³', K: 'K °C', Hz: 'Hz kHz MHz GHz', cm: 'cm mm m', V: 'V mV kV', 'Ω': 'Ω kΩ MΩ', A: 'A mA µA', 'm^2': 'm² cm² mm²', C: 'C µC nC mC', F: 'F µF nF pF', T: 'T mT µT', mol: 'mol mmol', 'm/s^2': 'm/s²' };
   QC.kinds = {
     KINDS,
+    units: (u) => UNITS[u] || '',
     is: (name) => Object.prototype.hasOwnProperty.call(KINDS, name || ''),
     /** a column of a table of a memo holds words: the first one, or one with something that does not begin as a number does */
     said: (j, cells) => { const l = cells.filter((x) => String(x || '').trim()); return l.length ? l.some((x) => !/^\s*[-−+(.,#√π$€£¥\d\uFF10-\uFF19]/.test(x)) : j === 0; },

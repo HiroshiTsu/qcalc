@@ -8,7 +8,7 @@
 //   BK07 sizes, a turned phone, letters 200 %, dark, languages: every key 48 px to touch and whole, the box and the answer (or its line) in sight
 //   BK08 a sum of money (the price of the tool Price): 1500, 1億2000万 and 1500円 with the keys; 万 after a box selected as a whole goes behind the figure; the decimal sign of the format
 //   BK09 the names already typed in the tool stand above the keys, those that go on with the letters typed; a tap puts the name in; a long expression is seen whole while it is not typed in
-//   BK10 (--do 10) what people of a field type (field-typed.json, "it"): read by the tool, and typed with the keys that come up, no other page (the letters of a name apart), no more taps than characters
+//   BK10 (--do 10) what people of a field type (field-typed.json, who 2): read by the tool, and typed with the keys that come up, no other page (the letters of a name apart), no more taps than characters
 //   BK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-boxkeys260.js [--do 1,2,…] [--only <tool>] [--part 1/3] (of BK10)
 const ARGS = require('../lib/testrun.cjs');
@@ -103,7 +103,7 @@ const ANS = () => { const p = Array.from(document.querySelectorAll('.panel.open'
     return [JSON.stringify(got) === '[["Nagoya","Osaka","Tokyo"],["Tokyo"],"Tokyo",[]]' && a[0] === long && c[0] === '' && c[1], { got, a, c }];
   });
   await part('10', 'BK10', 'what is typed in the field of each tool', async () => {
-    const part260 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), list = require('./field-typed.json').it.filter((r) => !ONLY || r.tool === ONLY), tools = Array.from(new Set(list.map((r) => r.tool))).filter((t, i) => !part260 || i % Number(part260[2]) === Number(part260[1]) - 1); // part-ok: every part is run
+    const part260 = /^(\d+)\/(\d+)$/.exec(ARGS.opt('part', '')), list = require('./field-typed.json').rows.filter((r) => r.who === 2).map((r) => ({ tool: r.open, mode: r.mode, box: r.box, typed: r.type })).filter((r) => !ONLY || r.tool === ONLY), tools = Array.from(new Set(list.map((r) => r.tool))).filter((t, i) => !part260 || i % Number(part260[2]) === Number(part260[1]) - 1); // part-ok: every part is run
     const NAMES = new Set(['labels', 'graph', 'call', 'regex', 'states', 'bnf', 'word', 'flags', 'vars', 'span', 'arith', 'turing']), bad = [], long = []; let n = 0;
     for (const t of tools) {
       const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'ja', locale: 'ja-JP', numfmt: 'dot' }), p = H.page;

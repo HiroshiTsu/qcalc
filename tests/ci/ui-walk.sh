@@ -89,6 +89,8 @@ ui fieldkinds260 --part 1/4
 run fieldkinds260-2 node tests/ui/test-fieldkinds260.js "$BASE" --part 2/4
 run fieldkinds260-3 node tests/ui/test-fieldkinds260.js "$BASE" --part 3/4
 run fieldkinds260-4 node tests/ui/test-fieldkinds260.js "$BASE" --part 4/4
+run fieldkinds260-f1 node tests/ui/test-fieldkinds260.js "$BASE" --fields --part 1/2
+run fieldkinds260-f2 node tests/ui/test-fieldkinds260.js "$BASE" --fields --part 2/2
 ui itfields260 --part 1/2
 run itfields260-2 node tests/ui/test-itfields260.js "$BASE" --part 2/2
 run itfields260-s1 node tests/ui/test-itfields260.js "$BASE" --sizes --part 1/5
