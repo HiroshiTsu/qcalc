@@ -3806,7 +3806,7 @@
     if (typed && exprEl.value.trim() !== raw) return '';
     return k === 'define' ? f.text : k ? raw : '';
   };
-  // (when the line has nothing wrong: f(x) = x^ is said to be wrong and stays as it was typed, with its caret, ChatGPT 12-30)
+  // ((2.6.0, FD-E1) when the definition is made, and only then: written before the engine's answer, f(x) = x + k and f(x) = x + #7, both refused, were f(x) := … in the field, and a line of the history that was changed to one was dropped as typed in again)
   asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
@@ -5985,7 +5985,7 @@
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
     if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the previous calculation: press = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
-    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; } const fn = QalcCore.vars.functionLine(raw), def = fn ? await asRead.meant(fn, raw, given === undefined) : raw; if (!def) return; const made = raw === def ? '' : def; raw = def; // ((2.5.0) f(x) = x² + 1 defines f, as with :=)
+    if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; } const fn = QalcCore.vars.functionLine(raw), def = fn ? await asRead.meant(fn, raw, given === undefined) : raw; if (!def) return; const asTyped = raw; raw = def; // ((2.5.0) f(x) = x² + 1 defines f, as with :=. (2.6.0) asTyped: what the field holds until the line is done)
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
@@ -6007,7 +6007,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (made && given === undefined) asRead.given(made); committing = true;
+    committing = true;
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
@@ -6197,15 +6197,15 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if ((exprEl.gen.current(fg) || exprEl.value.trim() === raw) && S.keep_eq !== false) { // (the same text: not typed on, as keys wait; NG-660)
-      keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
+    } else if ((exprEl.gen.current(fg) || exprEl.value.trim() === asTyped) && S.keep_eq !== false) { // (the same text: not typed on, as keys wait; NG-660)
+      if (raw !== asTyped) asRead.given(raw); keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
         // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; press = to work it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
+    } else if (exprEl.gen.current(fg) || exprEl.value.trim() === asTyped) {
       exprEl.value = '';
       showPreview(null);
       autosize();
@@ -6216,7 +6216,7 @@
     } else {
       previewEl.textContent = '';
       // something was typed while the calculation ran (a phone's keyboard, a word composed: keys wait for it): it stays, and what stands after the expression of this = is the next one (NG-660)
-      const more = given === undefined && exprEl.value.startsWith(raw) ? exprEl.value.slice(raw.length).trim() : '';
+      const more = given === undefined && exprEl.value.startsWith(asTyped) ? exprEl.value.slice(asTyped.length).trim() : '';
       if (more) exprEl.value = '';
       exprChanged();
       if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)

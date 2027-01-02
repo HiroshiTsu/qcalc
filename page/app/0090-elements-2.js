@@ -232,7 +232,7 @@
     if (typed && exprEl.value.trim() !== raw) return '';
     return k === 'define' ? f.text : k ? raw : '';
   };
-  // (when the line has nothing wrong: f(x) = x^ is said to be wrong and stays as it was typed, with its caret, ChatGPT 12-30)
+  // ((2.6.0, FD-E1) when the definition is made, and only then: written before the engine's answer, f(x) = x + k and f(x) = x + #7, both refused, were f(x) := … in the field, and a line of the history that was changed to one was dropped as typed in again)
   asRead.given = (/** @type {string} */ t) => { exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); if (ML.el) mlFromField(); };
   // ((2.3.2, LO-1) = pressed on 9 square root, 100 log, 30 sin(: what the function at the end is missing, with how it is written when it is of the one value before it
   asRead.left = /** @param {string} raw @returns {string} */ (raw) => {
