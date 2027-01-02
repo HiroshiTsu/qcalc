@@ -128,7 +128,19 @@
     const seen = new Set(), ways = good.filter((w) => { const k = JSON.stringify(w.rows); return !seen.has(k) && !!seen.add(k); });
     return { ways: ways.map((w) => w.rows), seps: ways.map((w) => w.sep), sign: ways.length === 1 && ways[0].sign !== dec ? ways[0].sign : '', clash: ways.length ? null : clash };
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays });
+  // (2.6.0, SCREENS 14) the ways to read a pasted table, in the sheet that asks: each button shows its rows as a table ("1 | 5 / 2 | 5" was not understood)
+  function wayTables(ways, rows) {
+    ways.forEach((w, i) => {
+      const b = document.querySelector('#sheet.open [data-key="w' + i + '"]');
+      if (!b) return;
+      const t = document.createElement('table'), wide = Math.min(6, Math.max(...w.map((r) => r.length)));
+      t.className = 'way-tbl'; t.setAttribute('aria-hidden', 'true'); // (the name of the button says the rows)
+      b.setAttribute('aria-label', b.textContent);
+      for (const j of rows) { const tr = t.insertRow(); for (let c = 0; c < wide; c++) tr.insertCell().textContent = clip(String((w[j] || [])[c] || ''), 14); }
+      b.textContent = b.textContent.replace(/\s*[:：].*$/s, ''); b.append(t);
+    });
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays, wayTables });
   // ((2.3.1, T-09) the answers of a tool that works out only when it is told to (Draw, a box left): they are of the texts that the boxes had when made(i) was
   // said, and while the boxes have others they do nothing (inert). boxes: the boxes, one function for each part that is worked out for itself (the graph,
   // the area under it); see(): asked at each change of a box
@@ -310,6 +322,7 @@
     }
   };
   QC.fold = { io: null, on: false, by: '', set() { }, scrolled() { }, atEnd() { }, screen() { }, swipes() { }, grip: () => document.createElement('span'), button: () => document.createElement('button'), bar: () => document.createElement('button') }; // (the keys hidden and shown: qc-fold.js puts its own here)
+  QC.back = { all() { }, start() { }, leave() { }, drop() { }, note() { }, each() { }, drafts: [] }; // (the row with the way back above the field, 2.6.0: qc-back.js)
   QC.steps = { io: null, note() { }, step: () => false, key: () => false, begin() { }, before() { }, take: () => null, give() { }, each() { } }; // (↶ and ↷ of the field: qc-steps.js puts its own here)
   QC.now = { io: {}, way() { }, made() { }, touch() { }, begin() { }, edit() { }, back: () => Promise.resolve(), leave() { } }; // (what comes back when the page's process was gone: qc-gone.js puts its own here)
   QC.wide = { on: false, menu() { }, days() { }, open() { }, close: () => false, toggle() { }, start() { } }; // (the history over the whole screen: qc-wide.js)

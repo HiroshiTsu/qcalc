@@ -1090,8 +1090,9 @@
     if (T.ways.length > 1) {
       const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
       for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
-      const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
+      const asked = sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
         ((n, s) => (n === 1 ? trf('t.1-column.47eb8c', '1 column: {0}', '1 列：{0}', s) : trf('t.columns.c53a13', '{0} columns: {1}', '{0} 列：{1}', n, s)))(w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+      QC.text.wayTables(T.ways, apart); const k = await asked;
       if (!k) return null;
       at = T.ways.findIndex((w, i) => k === 'w' + i);
     }
@@ -1154,7 +1155,7 @@
     const P = pastedValues(raw);
     if (P) { pasteChoice(P); return; }
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-    if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
+    if (QC.ends.unsure(t)) QC.ends.put(t); else if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
   }
   // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
   // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when

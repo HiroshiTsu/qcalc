@@ -598,6 +598,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
 .fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
 .fieldpad.fp-num .grid { grid-template-columns: repeat(4, 1fr); }
+.fieldpad .fp-more .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 6px; white-space: nowrap; } /* (D-274: cm, mm, kg/m³ with large letters) */
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
 .fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
@@ -794,7 +795,7 @@ html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC
 .setting:has(> select) { flex-wrap: wrap; }
 .setting:has(> select) > .lbl { flex: 1 1 46%; }
 .setting .lbl .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.setting select, .setting input[type=number] {
+.setting select, .setting input[data-bk] {
   border: 1px solid var(--line);
   background: var(--surface-2);
   border-radius: 8px;
@@ -1052,7 +1053,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .digits-changed { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 9px; color: var(--accent); font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
 /* the precision with "Back to the default (10)" by it (under the field, so that the label keeps its width), while it is not 10 */
 .setting .precision-box { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: 0 0 auto; width: 10em; max-width: 48%; }
-.setting .precision-box input[type=number] { max-width: none; width: 100%; box-sizing: border-box; }
+.setting .precision-box input[data-bk] { max-width: none; width: 100%; box-sizing: border-box; }
 .setting .precision-back { min-height: 40px; padding: 4px 8px; font-size: 13px; line-height: 1.25; white-space: normal; }
 .setting .precision-back[hidden] { display: none; }
 .sheet button.danger { color: var(--danger); }
@@ -1961,6 +1962,10 @@ html.dual-keys .ptab[hidden] { display: none; }
 .hs-clear[hidden] { display: none; }
 .hs-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
 /* ((fix/input-hist-220, K-C) "Select" beside the number found: the lines found are selected */
+.hsearch:has(> .hs-again:not([hidden])) { flex-wrap: wrap; } /* (2.6.0, H3) */
+.hsearch > .hs-again { order: 9; flex: 1 0 100%; min-height: 48px; white-space: normal; overflow-wrap: anywhere; }
+.hs-row.hs-total { width: 100%; min-height: 48px; align-items: center; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; }
+.hs-total > .hs-v { color: var(--accent); }
 .hsearch .hs-sel { flex: 0 0 auto; min-width: 48px; min-height: 48px; padding: 0 10px; white-space: nowrap; }
 .hs-count.hs-count-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.hselect .h-item { padding-left: 44px; }
@@ -2406,6 +2411,12 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .hedit.hfrom { background: var(--surface); border: 1px solid var(--accent-soft); padding: 2px 4px 2px 12px; }
 .hedit.hfrom .hedit-t { font-weight: 400; color: var(--muted); }
 .hedit.hfrom .hfrom-edit { min-height: 48px; padding: 4px 14px; background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 22px; font-weight: 600; }
+/* (2.6.0, H1, H2) the row with the way back: one line of text, the button as in the row above and ✕, under it where there is no room beside it; a draft has two lines at most, a warning all it needs */
+#hist-back { gap: 2px 8px; }
+#hist-back > .hedit-t { flex: 1 1 7em; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--text); }
+#hist-back.hb-old > .hedit-t { flex-basis: 9em; display: block; overflow-wrap: break-word; }
+.hb-keys { display: flex; align-items: center; margin-left: auto; max-width: 100%; }
+.hb-keys > .hedit-x { flex: none; width: 48px; height: 48px; border: 0; border-radius: 24px; background: transparent; color: inherit; font-size: 18px; }
 .h-item.editing { box-shadow: inset 3px 0 0 var(--accent); background: var(--accent-soft); border-radius: 8px; }
 /* (1.16.2, E; 2.4.0, K-1) the line being edited: the expression as it is typed, and "Before: …" */
 .h-item.live > .h-expr, .h-item.live > .h-res, .h-item.live > .h-msg { display: none; }
@@ -2521,6 +2532,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .kbdsigns { display: none; } /* ((2.5.1, D-250) the signs above the phone's keyboard; not on a low screen, where a line of the history comes first, nor in the converter, which takes a value) */
 @media (min-height: 460px) { html:not(.km-conv) body.kbd .kbdsigns { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; } }
 .kbdsigns .key { height: 48px; font-size: 19px; }
+.undo.numend:not([hidden]) ~ .undo.lastnum { padding-left: 8px; padding-right: 8px; } .parsed-row.num-short:has(> .undo.numend:not([hidden])) > .parsed { flex-shrink: 100; } /* (2.6.0, I2: the figures of the last number before those of the reading) */
 .num-short > .undo.lastnum { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
 .dv-list { margin-bottom: 6px; }
 .dv-row { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); }
@@ -2567,6 +2579,31 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .ah-desc { color: var(--text); }
 .ah-ex { color: var(--muted); font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 12.5px; overflow-wrap: anywhere; }
 /* 1.16.0 (feature/trading-tools): a box of several lines in a tool (the buys of "Average cost"), under its label */
+/* ((2.6.0, T1) the buys, a row each: its number, the price, the shares, and "100 shares" or ✕ at the end, in a place that stays */
+.buy-row { display: grid; grid-template-columns: 1.4em minmax(0, 1.2fr) minmax(0, 1fr) 72px; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
+.buy-head { margin-bottom: -2px; font-size: 13px; color: var(--muted); }
+.buy-no { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.buy-row input { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
+.buy-row input::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
+.buy-row input[aria-invalid="true"] { border-color: var(--danger, #dc2626); }
+.buy-end { min-width: 0; }
+.buy-end .area-chip { width: 100%; min-height: 48px; padding: 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; line-height: 1.15; white-space: normal; }
+.buy-end .area-chip::before { content: none; }
+.buy-end .buy-del { width: 48px; border-color: transparent; background: none; color: var(--muted); }
+/* ((2.6.0, T2) two terms of a loan side by side */
+.loan-cmp { padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+.loan-cmp .section-title { margin-top: 4px; }
+.loan-cmp .btn { min-height: 48px; }
+.loan-said { margin: 4px 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.loan-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.loan-name { font-weight: 600; font-size: 14px; }
+.loan-diff { margin-left: auto; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.loan-two { flex: 1 1 100%; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.loan-two > span { white-space: nowrap; }
+.loan-terms, .loan-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.loan-terms .area-chip { min-width: 48px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; }
+.loan-terms .area-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--key-op-text); }
+.loan-terms .area-chip::before { content: none; }
 .geo-size.tool-area { flex-direction: column; align-items: stretch; }
 .geo-size.tool-area textarea { width: 100%; min-height: 104px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; font-family: inherit; line-height: 1.45; resize: vertical; box-sizing: border-box; }
 .geo-size.tool-area textarea::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
@@ -2580,6 +2617,20 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .note-line .note-no { flex: 0 0 auto; min-width: 44px; min-height: 48px; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; text-align: right; }
 .note-line .note-no:focus-visible, .note-tbl .note-no:focus-visible { outline: 2px solid var(--accent); }
 .note-line input { flex-basis: 8em; }
+/* (2.6.0, D-272, T-4) a line too long to be beside its result (qc-noteline.js): the result under it at the right; one longer than the whole width is written out in full in the place of
+   its box, and under the box while it is typed in */
+.note-in { flex: 1 1 8em; min-width: 0; display: grid; }
+.note-in > input { width: 100%; }
+.note-all { display: none; }
+/* (the rows of a line that has two are nearer to each other than two lines are) */
+.note-line.long { row-gap: 0; }
+.note-line.snug .note-res { flex: 0 0 auto; white-space: nowrap; }
+.note-line.long .note-in { flex-basis: calc(100% - 52px); }
+.note-line.long .note-res { flex: 1 1 100%; }
+.note-line.over .note-all { display: block; min-width: 0; padding: 7px 11px; align-self: center; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; pointer-events: none; }
+.note-line.over .note-in > :is(input, .note-all) { grid-area: 1 / 1; }
+.note-line.over .note-in > input:not(:focus) { color: transparent; }
+.note-line.over .note-in > input:focus + .note-all { grid-area: 2 / 1; padding-top: 4px; color: var(--muted); }
 .note-mode { display: flex; margin: 6px 0; }
 .note-mode button { flex: 1 1 0; min-height: 44px; }
 .note-table[hidden], .note-lines[hidden], .tool-chips[hidden] { display: none; }
@@ -2655,6 +2706,9 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .undo.step::before { left: -5px; right: -5px; } /* (48 px to touch: 4 px past each edge, half of the gap between the two) */
 .undo.step[hidden] { display: none; }
 .undo.step.off { visibility: hidden; }
+.undo.numend { display: inline-flex; align-items: center; padding: 3px 10px; } .undo.numend[hidden] { display: none; } .undo.numend.off { visibility: hidden; } .undo.numend::before { left: -5px; right: -5px; } /* (2.6.0, I2) as ↶ and ↷ */
+.entry.low-row:not(.natural) > .parsed-row > .undo.numend { display: none; } /* (as the last number: a low screen) */
+#sheet button.step-to { text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } /* (I4) */
 .entry.textbook .parsed-row { justify-content: flex-end; } /* (at the right end also when the row has no text: they went from side to side under the finger while the expression changed) */
 .undo.step > svg { display: block; width: 18px; height: 18px; }
 .undo.step > span { display: none; }
@@ -4227,3 +4281,8 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .entry.low-row:not(.natural, .textbook):has(#expr:placeholder-shown) > .parsed-row { top: 15px; }
 .entry.low-row #expr:not(:lang(ja), :lang(ko), :lang(zh))::placeholder { font-size: min(1em, 4.7vw); } /* (whole beside "Variablen 1" at 320 px) */
 .entry > .parsed-row > .parsed:empty { min-height: 0; }
+/* (2.6.0, SCREENS 03, 10, 14) what a box without a unit is taken for; the currency of the amounts; the ways to read a pasted table */
+.tool-read { flex: 0 0 auto; color: var(--muted); font-size: calc(13px * var(--fs)); }
+.tool-cur { display: block; padding: 6px 12px 0; color: var(--muted); text-align: end; }
+.way-tbl { margin: 6px 0 2px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-weight: 400; }
+.way-tbl td { border: 1px solid var(--line); padding: 3px 14px; min-width: 48px; text-align: end; }

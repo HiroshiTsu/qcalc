@@ -1255,7 +1255,7 @@
     for (const [k, label] of A.densities()) sel.append(el('option', { value: k, text: label }));
     sel.append(el('option', { value: 'own', text: T('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
     sel.value = mat.k;
-    const own = el('input', { class: 'cad-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
+    const own = el('input', { class: 'cad-own', 'data-bk': 'pos', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
     QC.ui.wholeChoice(sel); // ((2.2.1, UI-18) the material whole where its row is narrow (320 px with the text at 200 %))
     const rows = el('div', { class: 'cad-vrows' });
     const draw = () => {

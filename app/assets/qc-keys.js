@@ -40,7 +40,8 @@
     type(box, t) {
       let v = box.value; const K = QC.kinds.own(box) ? QC.kinds.KINDS[box.dataset.bk] : {}, num = K.num;
       let a = box.selectionStart === null ? v.length : box.selectionStart, b = box.selectionEnd === null ? a : box.selectionEnd;
-      if (num && a === 0 && b === v.length && QC.kinds.after(t)) a = b;
+      if (num && a === 0 && b === v.length && QC.kinds.after(t, box)) a = b;
+      if (QC.kinds.has(box, 'whole')) { a = 0; b = v.length; }
       let x = QC.boxKeys.types(t, box), back = 0;
       if (K.unit && a === b && a > 0 && QC.kinds.after(t)) { const w = QC.kinds.bare(box, v.slice(0, a)); a = w.length; } // (500 g, then kg: 500 kg)
       const sel = a === b || K.unit ? '' : v.slice(a, b);
@@ -233,7 +234,7 @@
     // the keys for a number: the digits, the sign, % (or the next line, in a box of several), and on to the next box
     function fpDigits() {
       const g = EK.nodes.grid, many = cur.tagName === 'TEXTAREA';
-      g.textContent = ''; g.classList.remove('fp-flow'); g.setAttribute('aria-label', p.tabs[0][2]);
+      g.textContent = ''; g.style.gridTemplateColumns = ''; g.classList.remove('fp-flow', 'bk-num'); g.setAttribute('aria-label', p.tabs[0][2]);
       const del = ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ac = ['AC', { act: 'clear', cls: 'ctl' }];
       for (const d of [['7'], ['8'], ['9'], del, ['4'], ['5'], ['6'], ac, ['1'], ['2'], ['3'], ['−', { ins: '-', cls: 'op' }], ['0'], ['.'],
         many ? ['⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') }] : ['%', { ins: '%' }], fpDo()]) g.append(makeKey(d, false));
@@ -244,13 +245,14 @@
       const saved = store.get('qalc.fieldpage', 'num'), cur = FP_PAGES.includes(saved) ? saved : 'num', g = EK.nodes.grid;
       for (const t of EK.nodes.tabs.children) { const on = t.dataset.page === cur; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); }
       g.textContent = '';
+      g.style.gridTemplateColumns = ''; g.classList.remove('bk-num'); // (those of a kind of box, when such a box was there before)
       g.classList.toggle('fp-flow', cur === 'sym'); // (a low, wide screen: ten keys in a row, the digits as a block; style.css)
       g.setAttribute('aria-label', p.tabs.find((t) => t[0] === cur)[2]);
       for (const d of fpDefs(cur)) g.append(makeKey(d, d === fpComma));
       fpFit();
     }
     // the keys of a kind of box (SETS): its signs at the left, the digits at the right; or the letters. (A narrow screen has them in one block, the digits in a row: style.css)
-    let caps = false, abc = false;
+    let caps = false, abc = false, last = null;
     const bkKey = (label, run, cls, name, repeat) => {
       const b = el('button', { type: 'button', class: 'key bk ' + (cls || ''), 'data-t': label, 'aria-label': name || label, text: label });
       bindPress(b, () => { if (!at()) return; vibrate(); run(at()); if (at() && kind(at()) === 'bk') bkNames(); }, repeat);
@@ -273,6 +275,7 @@
     const flat = () => window.innerHeight <= 520 && window.innerWidth >= 600;
     function bkPage() {
       const N = EK.nodes, g = N.grid, K = kindOf(), low = flat();
+      if (last !== at()) { last = at(); if (QC.kinds.has(last, 'abc1')) { abc = true; caps = false; } else if (K.whole) abc = false; }
       if (!K.abc) abc = false;
       const del = bkKey('⌫', (x) => QC.boxKeys.del(x), 'ctl', p.names['⌫'], true), left = bkKey('◀', (x) => QC.boxKeys.go(x, -1), 'fn', p.names['◀'], true), right = bkKey('▶', (x) => QC.boxKeys.go(x, 1), 'fn', p.names['▶'], true), act = bkKey(fpName(), fpAct, 'eq fp-do');
       for (const b of N.btabs.children) { const on = (b.dataset.page === 'abc') === abc; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
@@ -282,13 +285,16 @@
       const wide = g.clientWidth || window.innerWidth - 16, rows = (n) => { g.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))'; }, most = Math.floor((wide + 5) / 48); // num-ok: draw (how many keys go in a row)
       g.classList.toggle('bk-num', K.num);
       if (abc) {
-        rows(low ? 11 : Math.min(7, most));
+        const cols = low ? 11 : Math.min(7, most);
+        rows(cols);
         const type = (t) => () => QC.boxKeys.put(at(), at().selectionStart, at().selectionEnd, t, 0), up = bkKey('⇧', () => { caps = !caps; bkPage(); }, 'fn' + (caps ? ' on' : ''), tr('t.capital-letters.f04fd8', 'Capital letters', '大文字'));
         up.setAttribute('aria-pressed', String(caps));
         g.append(...Array.from('abcdefghijklmnopqrstuvwxyz', (c) => { const t = caps ? c.toUpperCase() : c; return bkKey(t, type(t), ''); }), up, ...(at().tagName === 'TEXTAREA' ? [bkSign('⏎')] : []), bkSign('␣'), left, right, del, act);
+        const over = (g.children.length - 1) % cols; if (over) act.style.gridColumn = 'span ' + Math.min(3, cols - over); // (what is left of the last row: "Speichern" had one key's width)
       } else {
         const D = Array.from('7894561230', (t) => (!K.digits.includes(t) ? el('span') : bkKey(t, (x) => QC.boxKeys.type(x, t), 'bk-d'))), L = K.low.map(bkSign), pad = el('div', { class: 'bk-r' });
         while (L.length < 2) L.push(el('span'));
+        if (K.whole) { const cols = low ? 8 : 4; rows(cols); g.append(...K.signs.map(bkSign), del, act); act.style.gridColumn = 'span 2'; fpFit(); return; }
         pad.append(...(low ? [...D.slice(0, 3), del, left, right, ...D.slice(3, 6), D[9], ...L, ...D.slice(6, 9), act] : [...D.slice(0, 3), del, ...D.slice(3, 6), left, ...D.slice(6, 9), right, D[9], ...L, act]));
         const n = K.signs.length, wr = low ? 6 : 4, hr = low ? 3 : 4, signs = K.signs.map(bkSign);
         if (K.num) { // (the signs in the row of ⌨ when they are few, or else in rows of their own over the digits)
@@ -378,6 +384,29 @@
       EK.bar = QC.fold.bar(show); EK.bar.classList.add('fp-bar'); QC.fold.swipes(EK.bar, '.kb-bar', () => true, show);
       return pad;
     }
+    // (D-274) a key of the row of a box with the calculator's keys and a kind of its own: a function with its brackets, a unit after a space, the next cell
+    const MOVE = { '↑': [0, -1], '↓': [0, 1], '←': [-1, 0], '→': [1, 0] };
+    function calcSign(t) {
+      if (MOVE[t]) { const b = bkKey(t, () => toCell(MOVE[t]), 'fn', bkName(t)); b.classList.add('fp-key'); return b; }
+      if (t === '=') return fpKey(...fpEquals());
+      if (t === ',') return fpKey(...fpComma);
+      if (t === '⏎') return fpKey('⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') });
+      if (/^(?:sin|cos|tan|ln|log)$/.test(t)) return fpKey(t, { ins: t + '()', back: 1, cls: 'fn sm' });
+      const w = t.replace(/␣/g, ' ');
+      return fpKey(w, { ins: t === 'to' ? ' to ' : /^[A-Za-zµΩ]/.test(t) && t !== 'e' ? ' ' + w : w, cls: 'fn' + (t.length > 2 ? ' sm' : '') });
+    }
+    // the cell beside this one: the nearest in that direction
+    function toCell([dx, dy]) {
+      const b = at(), body = b && b.closest('.panel-body, .sheet'), r = b && b.getBoundingClientRect();
+      if (!body) return;
+      let best = null, d = Infinity;
+      for (const x of body.querySelectorAll('input[data-bk="cell"], input[data-fk-next]')) {
+        const q = x.getBoundingClientRect(); if (x === b || !x.offsetParent) continue;
+        const along = dx ? (dx > 0 ? q.left - r.right : r.left - q.right) : (dy > 0 ? q.top - r.bottom : r.top - q.bottom), side = dx ? Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) : Math.min(q.right, r.right) - Math.max(q.left, r.left);
+        if (along > -2 && side > 4 && along < d) { d = along; best = x; }
+      }
+      if (best) { touched = best; best.focus(); }
+    }
     // the keys of the row, made again when it is shown (the number format, the language of the keys may be others now)
     function fpRow() {
       const N = EK.nodes, phone = EK.phone(), k = kind(cur), own = k === 'fk' || k === 'bk', arrows = [['◀', { act: 'left', repeat: true, cls: 'fn' }], ['▶', { act: 'right', repeat: true, cls: 'fn' }]];
@@ -388,9 +417,12 @@
       const keys = phone
         ? [...arrows, ['(', { ins: '(' }], [')', { ins: ')' }], sq, ['π', { ins: 'π', cls: 'op' }], ['÷', { ins: '÷', cls: 'op' }], ['×', { ins: '×', cls: 'op' }], ['−', { ins: '−', cls: 'op' }], fpComma, ['|x|', { ins: 'abs()', back: 1, cls: 'fn sm' }], f('sin'), f('cos'), f('tan'), f('ln'), f('log', 'log10'), ['e', { ins: 'e' }]]
         : [...arrows, ...(lines() ? [['⏎', { ins: '\n', cls: 'fn', title: tr('t.the-next-formula-a-new-line.db3b15', 'The next formula (a new line)', '次の式（改行）') }]] : []), fpComma];
-      if (k === 'bk') { const K = kindOf(); for (const t of K.signs.concat(K.low)) if (!/^[␣⏎.]$|^[A-Za-z]$/.test(t)) { /* (the letters are on the phone's keyboard) */ const b = bkSign(t); b.classList.add('fp-key'); N.more.append(b); } } else for (const d of keys) N.more.append(fpKey(d[0], d[1]));
+      const calc = k === 'fk' && QC.kinds.has(cur, 'calc');
+      if (calc && !phone) for (const t of kindOf().signs) N.more.append(calcSign(t));
+      if (calc && phone) for (const t of kindOf().signs) if (!/^[↑↓←→⏎=,]$|^[a-z]{1,3}$/.test(t)) N.more.append(calcSign(t));
+      if (k === 'bk') { const K = kindOf(); for (const t of K.signs.concat(K.low)) if (!/^[␣⏎.]$|^[A-Za-z]$/.test(t)) { /* (the letters are on the phone's keyboard) */ const b = bkSign(t); b.classList.add('fp-key'); N.more.append(b); } } else for (const d of calc && !phone ? arrows : keys) N.more.append(fpKey(d[0], d[1]));
       for (const [l, t, w] of FP_SIGNS) N.signs.append(fpKey(l, { ins: t, back: w === 1 ? 1 : 0, cls: 'fn' }));
-      N.first.hidden = N.letters.hidden = k === 'bk'; N.tabs.hidden = k === 'bk'; N.btabs.hidden = N.quick.hidden = k !== 'bk'; if (k === 'bk') N.draw.hidden = true;
+      N.first.hidden = k === 'bk' || (calc && !phone && !QC.kinds.has(cur, 'eqs')); N.letters.hidden = k === 'bk'; N.tabs.hidden = k === 'bk'; N.btabs.hidden = N.quick.hidden = k !== 'bk'; if (k === 'bk') N.draw.hidden = true;
       N.sign.hidden = !phone || k === 'bk'; N.row.hidden = !own || (k === 'bk' && !phone); N.tabrow.hidden = phone || !own; N.grid.hidden = phone; N.band.hidden = !phone && own; (N.band.hidden ? N.tabrow : N.band).append(N.fold); N.band.classList.remove('tight');
       N.sw.hidden = k === 'other'; N.sw.textContent = phone ? tr('t.calculator-keys.416b2e', 'Calculator keys', '電卓のキー') : tr('t.phone-keyboard.7b9bfa', 'Phone keyboard', 'スマホのキー');
       EK.node.classList.toggle('fp-num', k === 'num'); EK.node.classList.toggle('fp-bk', k === 'bk'); EK.node.classList.toggle('fp-band', phone && k !== 'fk'); // (the band alone: the phone's keyboard is under it, and back is the phone's)
