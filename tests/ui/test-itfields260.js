@@ -11,6 +11,7 @@ const BASE = ARGS.base(8877), ONLY = ARGS.opt('only', ''), OUT = ARGS.opt('out',
 const WAITS = new Set(['regex']), TOOLS = ['ruler', 'prob', 'ml', 'linalg', 'sets', 'logic', 'simplify', 'automata', 'machines', 'pcm', 'graph', 'pert', 'pda', 'turing', 'numrep', 'circuit', 'coding', 'syntax', 'algo', 'sysperf', 'mgmt', 'ntheory', 'prac', 'testd', 'emb', 'gfx', 'regex'];
 // (names and words of the person's own, a program, a pattern: letters are what goes into them)
 const NAMES = new Set(['word', 'labels', 'graph', 'call', 'regex', 'states', 'mealy', 'pda', 'turing', 'code', 'vals', 'flags', 'bnf', 'rel', 'bytes', 'color', 'cond']);
+const LANG = ARGS.opt('in', 'en'); // (--in de: with a decimal comma; the answers are the same, the text has commas)
 const SIZES = ARGS.flag('sizes');
 const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
 (async () => {
@@ -39,7 +40,7 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
   const b = await chromium.launch(), none = [], not = [], cut = [], far = [], other = [], out = []; let boxes = 0, typed = 0;
   const list = TOOLS.filter((t, i) => (!ONLY || t === ONLY) && (!part || i % Number(part[2]) === Number(part[1]) - 1)); // part-ok: every part is run
   for (const id of list) {
-    const H = await open(b, BASE, C, { w: 360, h: 780, lang: 'en' }), p = H.page; await p.evaluate((id) => window.QalcLearn.it(id), id); await p.waitForSelector('.panel.open .it-in', { timeout: 30000 }); await sleep(900);
+    const H = await open(b, BASE, C, LANG === 'de' ? { w: 360, h: 780, lang: 'de', locale: 'de-DE', numfmt: 'comma' } : { w: 360, h: 780, lang: 'en' }), p = H.page; await p.evaluate((id) => window.QalcLearn.it(id), id); await p.waitForSelector('.panel.open .it-in', { timeout: 30000 }); await sleep(900);
     const modes = await p.evaluate((last) => { const q = Function('return (' + last + ')()')(), c = Array.from(q.querySelectorAll('.it-modes [data-k]')).map((x) => x.dataset.k), s = q.querySelector('.it-mode-pick'); return c.length ? c : s ? Array.from(s.options, (o) => o.value) : ['']; }, last.toString());
     for (const m of modes) {
       if (m) { await p.evaluate((k) => { const q = Array.from(document.querySelectorAll('.panel.open')).pop(), c = q.querySelector('.it-modes [data-k="' + k + '"]'), s = q.querySelector('.it-mode-pick'); if (c) c.click(); else { s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); } }, m); await sleep(500); }
@@ -49,6 +50,7 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
         if (ex) { await p.evaluate((e) => { if (document.activeElement) document.activeElement.blur(); Array.from(document.querySelectorAll('.panel.open .it-ex .chip')).filter((x) => x.offsetParent).slice(e, e + 1).forEach((x) => x.click()); }, e); await sleep(260); }
         const ans = () => p.evaluate(() => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-ans, .it-msg')).filter((x) => x.offsetParent).map((x) => x.textContent).join(' / ')); let was = null, all = true;
         for (let i = 0; i < 20; i++) { const t = await ans(); if (t === was) break; was = t; await sleep(350); }
+        await p.evaluate(() => { for (const d of document.querySelectorAll('.panel.open details')) if (d.querySelector('.it-in')) d.open = true; });
         const l = await see();
         for (const [j, x] of l.entries()) {
           if (e === 0) { boxes++; if (!x.bk && !WAITS.has(id)) none.push([id, m, x.k, x.name]); }
@@ -56,12 +58,12 @@ const last = () => Array.from(document.querySelectorAll('.panel.open')).pop();
           if (!x.own || !x.v.trim() || x.v.startsWith('__')) continue; // (__1000: the page's own sign for a long list)
           if (/^(?:states|mealy|turing|pda)$/.test(x.bk)) x.v = x.v.split('\n').filter((t) => !/^\s*#/.test(t)).join('\n'); // (what the person writes about it: words, with the phone's keyboard)
           if (x.any && /[^\x00-\x7f→−×≤≥ε]/.test(x.v)) continue; // (names in another language: ⌨)
-          await K.mark(p, ':is(input.it-in, textarea.it-in)', j); const ok = await p.evaluate(() => { const f = document.querySelector('[data-kb]'); f.focus(); const g = document.querySelector('.fieldpad:not([hidden])'); return !!g && g.classList.contains('fp-bk'); }); await sleep(30);
+          await K.mark(p, ':is(input.it-in, textarea.it-in)', j); const come = () => p.evaluate(() => { const f = document.querySelector('[data-kb]'); f.focus(); const g = document.querySelector('.fieldpad:not([hidden])'); return !!g && g.classList.contains('fp-bk') ? '' : [document.activeElement === f, f.dataset.bk, f.value.slice(0, 20), g ? g.className : 'none'].join(' '); }); const ko = await come(), ok = !ko; await sleep(30);
           const phone = await p.evaluate(() => !!document.querySelector('.fieldpad .kbar-sw') && !!document.querySelector('.fieldpad .kbar-sw').offsetParent);
-          if (!ok) { not.push([id, m, x.k, 'no keys']); continue; }
+          if (!ok) { not.push([id, m, x.k, x.bk, 'no keys: ' + ko]); continue; }
           if (phone) continue; // (names: the phone's keyboard first)
           const r = await K.fast(p, x.v); typed++;
-          if (r.bad) not.push([id, m, x.k, x.bk, r.bad]); else if (K.same(r.v) !== K.same(x.v)) not.push([id, m, x.k, x.bk, x.v, r.v]);
+          if (r.bad) not.push([id, m, x.k, x.bk, r.bad]); else if (LANG === 'en' && K.same(r.v) !== K.same(x.v)) not.push([id, m, x.k, x.bk, x.v, r.v]);
           else { if (!NAMES.has(x.bk) && r.abc * 3 > r.v.length && r.abc > 3) far.push([id, m, x.k, x.bk, x.v.slice(0, 40), r.abc]); if (OUT && e === 0) out.push([id, m, x.k, x.bk, x.v.replace(/\n/g, '⏎'), r.taps, x.v.length].join('\t')); }
           if (r.bad) { all = false; await p.evaluate((v) => { const f = document.querySelector('[data-kb]'); f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); }, x.v); }
         }

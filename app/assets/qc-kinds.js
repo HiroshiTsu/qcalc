@@ -30,6 +30,7 @@
     int: { num: true, im: 'email', low: '^ −', keys: '+ × ()' },
     // a number with a unit: the units of the box in data-bk-more, those used most in front
     amount: { num: true, unit: true, im: 'email', low: '.', keys: '' },
+    span: { num: true, abc: true, im: 'text', low: '. ␣', keys: '% h min s /' },
     // one value, which may be worked out: −2π, √(2)/2, 1e-10
     value: { num: true, im: 'email', low: '. −', keys: '/ ^ () √() π e pi' },
     // numbers one after the other, or a matrix, a row in a line; from … to
@@ -131,7 +132,7 @@
       if (t === ',' && f && k.group) return f.group;
       if (t === ',' && f && (k.num || k.plain)) return f.dec === ',' && !k.plain ? ';' : ',';
       if (/^[−+]$/.test(t) && k.num && box.dataset.bk !== 'int') return t === '+' ? t : '-';
-      if (k.unit && /^[a-zA-Zµ]/.test(t)) return t === 'year' ? ' a year' : ' ' + t;
+      if (k.unit && /^[a-zA-Zµ]/.test(t)) return ' ' + t;
       return k.plain || TYPES[t] === undefined ? t : TYPES[t];
     },
     after: (t) => AFTER.test(t),

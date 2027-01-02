@@ -42,7 +42,7 @@
       let a = box.selectionStart === null ? v.length : box.selectionStart, b = box.selectionEnd === null ? a : box.selectionEnd;
       if (num && a === 0 && b === v.length && QC.kinds.after(t)) a = b;
       let x = QC.boxKeys.types(t, box), back = 0;
-      if (K.unit && a === b && a > 0 && t !== 'year' && QC.kinds.after(t)) { const w = QC.kinds.bare(box, v.slice(0, a)); a = w.length; } // (500 g, then kg: 500 kg)
+      if (K.unit && a === b && a > 0 && QC.kinds.after(t)) { const w = QC.kinds.bare(box, v.slice(0, a)); a = w.length; } // (500 g, then kg: 500 kg)
       const sel = a === b || K.unit ? '' : v.slice(a, b);
       if (/^ [−+] $/.test(x) && /(?:^|[([{|=<>≤≥≠+−×÷*/^,;-])\s*$/.test(v.slice(0, a))) x = x.trim(); // (a sign before a number, not between two)
       if (/(?:[([{][)\]}]|<>)$/.test(x)) { x = x.slice(0, -1) + sel + x.slice(-1); back = 1; } else if (sel === '' && /^[)\]}]$/.test(x) && v[a] === x) { box.setSelectionRange(a + 1, a + 1); return; }
