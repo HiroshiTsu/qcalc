@@ -3446,9 +3446,9 @@
     "t.nothing.0feca7": "tidak ada apa-apa",
     "t.nothing-matches.90226a": "tidak ada yang cocok",
     "t.one-new-line-of-any-kind.000829": "satu baris baru jenis apa pun",
-    "t.one-character-not-of.01f56f": "satu karakter yang bukan: {0}",
-    "t.one-character-of.974a71": "satu karakter dari: {0}",
-    "t.one-character-none-of.5de6ac": "satu karakter, bukan salah satu dari: {0}",
+    "t.one-character-not-of.01f56f": "satu karakter selain ({0})",
+    "t.one-character-of.974a71": "satu karakter dari ({0})",
+    "t.one-character-none-of.5de6ac": "satu karakter selain ({0})",
     "t.from-here-capital-and-small.3ded11": "mulai di sini: huruf besar dan kecil dianggap sama",
     "t.from-here-capital-and-small.ec31a1": "mulai di sini: huruf besar dan kecil dibedakan",
     "t.from-here-any-character.5a61c7": "mulai di sini: “Karakter apa pun” termasuk baris baru",
@@ -3459,7 +3459,7 @@
     "t.day.a2620c": "hari",
     "t.a-date-that-exists.09caa2": "tanggal yang benar-benar ada ({0})",
     "t.february-29-in-any-year.ffdc85": " (29 Februari di tahun apa pun)",
-    "t.nothing-yet.0103f8": "(masih kosong)",
+    "t.nothing-yet.0103f8": "masih kosong",
     "t.may-be-missing.767c71": "{0} (boleh tidak ada)",
     "t.not-given-back-once-read.356d97": " (tidak dikembalikan setelah dibaca)",
     "t.ignoring-case.f92100": " (huruf besar atau kecil)",
@@ -3661,7 +3661,7 @@
     "t.at-most.b7ff6c": "Maksimal",
     "t.may-it-be-missing.c712e7": "Boleh tidak ada?",
     "t.no-always-there.ba7788": "tidak, selalu ada",
-    "t.here-would-match-too.7951bc": "Di sini {0} juga cocok.",
+    "t.here-would-match-too.7951bc": "Di sini yang juga cocok, misalnya: {0}.",
     "t.back-to-the-group.bdd8e2": "Kembali ke grup",
     "t.that-is-all.5f3b1f": "Sudah semua",
     "t.take-this-box-out.b4519f": "Hapus kotak ini",
@@ -3845,5 +3845,6 @@
     "t.x.b245f5": "{0} {1}",
     "t.x.de21b7": "“{0}” ({1})",
     "t.e-g-555-0123.1d2049": "mis. 555-0123",
-    "t.the-same.f35b07 (case)": "dianggap sama"
+    "t.the-same.f35b07 (case)": "dianggap sama",
+    "t.a-digit.7d0468 (kind)": "satu digit"
 });

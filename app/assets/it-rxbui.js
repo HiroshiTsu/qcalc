@@ -13,8 +13,8 @@
   const seen = (t) => t.replace(/ /g, '␣').replace(/\u3000/g, '⎵').replace(/\n/g, '↵').replace(/\t/g, '⇥');
 
   // ------------------------------------------------------------ the words
-  const andList = (l) => l.join(T('t.x.d3bc9a', ', ', '・'));
-  const cnt = (q) => (q.min === q.max ? TF('t.x.0b0c6f (count)', '{0}', '{0} 個', q.min) : q.max === Infinity ? TF('t.or-more.0ee405 (count)', '{0} or more', '{0} 個以上', q.min) : TF('t.to.2e6026 (count)', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
+  const andList = (l) => l.join(TC('list', 't.x.d3bc9a', ', ', '・'));
+  const cnt = (q) => (q.min === q.max ? TF('t.x.0b0c6f (count)', '{0}', '{0} 個', q.min) : q.max === Infinity ? TF(q.min === 1 ? 't.or-more.0ee405 (one)' : q.min === 0 ? 't.or-more.0ee405 (none)' : 't.or-more.0ee405 (count)', '{0} or more', '{0} 個以上', q.min) : TF('t.to.2e6026 (count)', '{0} to {1}', '{0}〜{1} 個', q.min, q.max));
   const tms = (q) => (q.min === q.max ? TF('t.times.72f0ed', '{0} times', '{0} 回', q.min) : q.max === Infinity ? TF('t.or-more-times.ebbd5d', '{0} or more times', '{0} 回以上', q.min) : TF('t.to-times.d6344f', '{0} to {1} times', '{0}〜{1} 回', q.min, q.max));
   const maybe = (q) => q.min === 0 && q.max === 1;
   const single = (q) => maybe(q) || q.min === 1 && q.max === 1;
@@ -41,7 +41,7 @@
       case 'oneof': return n ? TF('t.characters-each-one-of.5c18f6', '{0} characters, each one of {1}', '{1} のどれかの文字 {0}', n, chars(p.chars)) : TF('t.one-of-the-characters.8bd4e3', 'one of the characters {0}', '{0} のどれか 1 文字', chars(p.chars));
       case 'notof': return n ? TF('t.characters-other-than.b3f68a', '{0} characters other than {1}', '{1} 以外の文字 {0}', n, chars(p.chars)) : TF('t.one-character-other-than.a12a81', 'one character other than {0}', '{0} 以外の 1 文字', chars(p.chars));
       case 'fixed': return TF('t.x.3aa694', '“{0}”', '「{0}」', seen(p.text));
-      case 'words': return p.list.filter((w) => w !== '').map((w) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(w))).join(T('t.or.439ac6', ' or ', ' か '));
+      case 'words': return p.list.filter((w) => w !== '').map((w) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(w))).join(TC('words', 't.or.439ac6', ' or ', ' か '));
       case 'range': return rangeWords(p);
     }
     return '';
@@ -57,11 +57,11 @@
   const codeName = (c) => (c === 10 ? T('t.a-new-line.5edf57', 'a new line', '改行') : c === 9 ? T('t.a-tab.88bc4c', 'a tab', 'タブ') : c === 13 ? T('t.a-return-cr.37573f', 'a return (CR)', '復帰（CR）') : TF('t.the-character-no.3fb1aa', 'the character no. {0}', '番号 {0} の文字', 'U+' + c.toString(16).toUpperCase().padStart(4, '0')));
   function setWords(p) {
     const l = (p.chars ? [chars(p.chars)] : []).concat((p.codes || []).map(([a, b]) => (a === b ? codeName(a) : 'U+' + a.toString(16).toUpperCase() + '–' + b.toString(16).toUpperCase())), (p.cls || []).map(classWords));
-    return l.join(T('t.x.d3bc9a', ', ', '・'));
+    return l.join(TC('list', 't.x.d3bc9a', ', ', '・'));
   }
   const inWords = (l, nums) => l.map((x) => words(x, nums)).filter((x) => x !== '');
   // parts side by side; after a condition that takes nothing: "and", not "then"
-  function sideBySide(l, nums) { let out = ''; l.forEach((s, i) => { const w = words(s, nums); if (i) out += l[i - 1].k === 'look' ? T('t.and.2ef5e4', ', and ', '、しかも') : T('t.then.b4df91', ', then ', '、次に'); out += w; }); return out; }
+  function sideBySide(l, nums) { let out = ''; l.forEach((s, i) => { const w = words(s, nums); if (i) out += l[i - 1].k === 'look' ? T('t.and.2ef5e4', ', and ', '、しかも') : TC('words', 't.then.b4df91', ', then ', '、次に'); out += w; }); return out; }
   // the words of a part that is no plain character or bracket; '' for the others
   function otherWords(s, nums) {
     const p = s.p;
@@ -93,7 +93,7 @@
         if (/s/.test(off)) l.push(T('t.from-here-any-character.c48533', 'from here: “any character” takes no new line', 'ここから、「何でも」に改行を入れない'));
         if (/m/.test(on)) l.push(T('t.from-here-start-and-end-are.b99aa9', 'from here: start and end are those of each line', 'ここから、最初と最後は各行の最初と最後'));
         if (/m/.test(off)) l.push(T('t.from-here-start-and-end-are.00ae38', 'from here: start and end are those of the string', 'ここから、最初と最後は文字列全体の最初と最後'));
-        return l.join(T('t.x.d3bc9a', ', ', '・')) || s.base;
+        return l.join(TC('list', 't.x.d3bc9a', ', ', '・')) || s.base;
       }
       case 'raw': return s.node ? C.rxMean(s.node) : s.base;
     }
@@ -106,11 +106,11 @@
     const other = otherWords(s, nums);
     const q = s.q, byTimes = other !== '' || s.k === 'fixed' || s.k === 'words' || s.k === 'range' || s.k === 'group' || s.k === 'or';
     let t;
-    if (other !== '') t = other; else if (s.k === 'or') { t = s.alts.map((l) => (l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(T('t.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? sideBySide(s.inner, nums) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
+    if (other !== '') t = other; else if (s.k === 'or') { t = s.alts.map((l) => (l.length ? sideBySide(l, nums) : T('t.nothing.0feca7', 'nothing', '何もない'))).map((x) => TF('t.x.62c02d', '({0})', '（{0}）', x)).join(TC('words', 't.or.439ac6', ' or ', ' か ')); } else if (s.k === 'group') { t = s.inner.length ? sideBySide(s.inner, nums) : T('t.nothing-yet.0103f8', '(nothing yet)', '（まだ空）'); t = TF('t.x.62c02d', '({0})', '（{0}）', t); } else t = noun(s, single(q) || byTimes ? null : cnt(q));
     if (byTimes && !single(q)) t = s.k === 'words' || s.k === 'or' ? TF('t.x.9aa5bb', '({0}) {1}', '（{0}）を {1}', t, tms(q)) : TF('t.x.b245f5', '{0} {1}', '{0}を {1}', t, tms(q));
     if (maybe(q)) t = TF('t.may-be-missing.767c71', '{0} (may be missing)', '{0}（なくてもよい）', t);
     if (q.poss) t += T('t.not-given-back-once-read.356d97', ' (not given back once read)', '（いったん読んだら戻さない）');
-    if (q.lazy && q.src) t += T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）');
+    if (q.lazy && q.src) t += TC('words', 't.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）');
     if (s.ci && lettersIn(s) || s.p.flags && /i/.test(s.open.split('-')[0])) t += T('t.ignoring-case.f92100', ' (ignoring case)', '（大文字・小文字を区別しない）');
     if (R.isCap(s.open)) { const n = nums[s.id], nm = R.nameOf(s.open); t = nm ? TF('t.kept-as.399064', '{0} (kept as “{1}”)', '{0}（「{1}」として取り出す）', t, nm) : TF('t.kept-no.c06ddf', '{0} (kept: no. {1})', '{0}（取り出す：{1} 番目）', t, n); }
     return t;
@@ -119,7 +119,7 @@
     // ((D-261) conditions on the whole are no order: "somewhere a digit and a small letter, 8 or more characters in all")
     const c = R.condOf(R.write(m));
     if (c) {
-      const l = [[c.d, T('t.a-digit.7d0468', 'a digit', '数字')], [c.l, TC('kind', 't.a-small-letter.e0380a', 'a small letter', '小文字')], [c.u, TC('kind', 't.a-capital-letter.b486f1', 'a capital letter', '大文字')], [c.s, T('t.a-sign.7289b1', 'a sign', '記号')]].filter((x) => x[0]).map((x) => x[1]).join(T('t.x.d3bc9a', ', ', '、'));
+      const l = [[c.d, TC('kind', 't.a-digit.7d0468', 'a digit', '数字')], [c.l, TC('kind', 't.a-small-letter.e0380a', 'a small letter', '小文字')], [c.u, TC('kind', 't.a-capital-letter.b486f1', 'a capital letter', '大文字')], [c.s, T('t.a-sign.7289b1', 'a sign', '記号')]].filter((x) => x[0]).map((x) => x[1]).join(TC('list', 't.x.d3bc9a', ', ', '、'));
       const n = c.max === Infinity ? TF('t.or-more-characters.8a8526', '{0} or more characters', '{0} 文字以上', c.min) : c.min === c.max ? TF('t.characters.b4592f', '{0} characters', '{0} 文字', c.min) : TF('t.to-characters.85a777', '{0} to {1} characters', '{0}〜{1} 文字', c.min, c.max), has = l;
       return (c.ascii ? TF('t.somewhere-there-must-be-in.6f54f9', 'Somewhere there must be: {0}. In all {1}, only letters, digits and signs.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。英字・数字・記号だけ。', has, n) : TF('t.somewhere-there-must-be-in.d2d47f', 'Somewhere there must be: {0}. In all {1}.', 'どこかに{0}が 1 つ以上ずつあり、全体で {1}。', has, n));
     }
