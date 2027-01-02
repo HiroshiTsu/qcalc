@@ -271,7 +271,30 @@
   // ((2.3.0, NG-858) how much larger an element is drawn than its own pixels are (with large letters of the phone the panels are, up to 1.15 times): the place of a finger is in the pixels of the
   // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
   const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn });
+  // ((2.6.0, L31) a row of buttons that scrolls sideways (the categories of a list, the groups of Tools, the samples of a graph) did not say that it goes on, nor what there is at its end: a button
+  // stays at its end while it is wider than the screen, and opens it, the same buttons in lines under each other. One of them tapped, or the button again, or Back, and it is a row again.
+  // words: the button's text, and the one of the open row. Gives the box with the row and its button, to be put in the place of the row
+  let openBand = null;
+  onBack(() => { if (!openBand || !openBand.isConnected || !openBand.offsetWidth) return false; openBand.shut(); return true; });
+  function band(strip, words) {
+    const box = document.createElement('div'), btn = document.createElement('button');
+    box.className = 'band ' + strip.classList[strip.classList.length - 1] + '-band'; btn.type = 'button'; btn.className = 'band-all';
+    const fit = () => { const on = box.classList.contains('band-open'); box.hidden = strip.hidden; btn.hidden = strip.hidden || !on && strip.scrollWidth <= strip.clientWidth + btn.offsetWidth + (btn.hidden ? 1 : 0); };
+    const set = (on) => {
+      box.classList.toggle('band-open', on); btn.textContent = words[on ? 1 : 0] + (on ? ' ▴' : ' ▾'); btn.setAttribute('aria-expanded', String(on));
+      if (on) { if (openBand && openBand !== box) openBand.shut(); openBand = box; strip.scrollLeft = 0; } else if (openBand === box) openBand = null;
+      const it = on ? null : strip.querySelector('.on'); if (it) strip.scrollLeft = it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2;
+      fit();
+    };
+    box.shut = () => set(false); set(false);
+    btn.addEventListener('click', () => set(!box.classList.contains('band-open')));
+    strip.addEventListener('click', (e) => { if (e.target !== strip && box.classList.contains('band-open') && e.target.closest('button')) set(false); }, true); // (before the button's own work: a place scrolled to is measured under the row, not under the lines)
+    strip.addEventListener('change', () => { if (box.classList.contains('band-open')) set(false); });
+    if (window.MutationObserver) new MutationObserver(fit).observe(strip, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+    box.append(strip, btn); onSize(box, fit, true, 'band');
+    return box;
+  }
+  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn, band });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed

@@ -166,7 +166,10 @@
   }
   // the numbers of a text of a language written with the decimal comma, on a phone that writes 2.5 (dot: set with the number format): those that the English has with the other signs (TD-1)
   const COMMA = new Set(['de', 'es', 'fr', 'it', 'pt-BR', 'id']); // cache-ok: constant
+  // ((2.6.0, L30) in French a space stands before : ; ? ! » and after «: one that does not break, or a line began with "?" alone. Put here, so that a text is written with the ordinary space)
+  QC.frenchSpaces = (t) => t.replace(/(^|\S) (?=[:;?!»](?:[\s\u00a0).,…]|$))/g, '$1\u00a0').replace(/« /g, '«\u00a0'); // regex-ok: a text of the page
   QC.inFormat = (lang, t, en) => {
+    if (lang === 'fr') t = QC.frenchSpaces(t);
     if (!QC.inFormat.dot || !COMMA.has(lang)) return t;
     const has = String(en).match(/\d+(?:[.,]\d+)+/g) || [], plain = String(en).replace(/[\s,]/g, ''); // regex-ok: a text of the page, no expression
     return t.replace(/\d+(?:[.,]\d+)+/g, (n) => { const s = n.replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')); return !has.includes(n) && (has.includes(s) || /^\d{1,3}(?:\.\d{3})+$/.test(n) && plain.includes(n.replace(/\./g, ''))) ? s : n; }); // regex-ok: the same (100.000 where the English is 100000)

@@ -2,6 +2,7 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    "t.all-categories.060be0": "全部分類",
     "t.enter-the-positions-along.2087e2": "輸入沿軸從底部（或一端）起的位置，以及該處的半徑；同一位置輸入兩列即成為階梯。試算表的表格可貼到第一格。點一下結果可做三種操作。",
     "t.go-to-that-field.7dd8ce": "前往該欄位",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)

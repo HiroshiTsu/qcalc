@@ -477,6 +477,15 @@ def app_file(d, body):
 WARN = []
 
 
+def french(page):
+    """in French a space before : ; ? ! » and after « does not break (as QC.frenchSpaces of the app, qc-one.js): in the texts of a page, not in its tags and its `code`"""
+    def one(t):
+        t = re.sub(r'(^|\S) (?=[:;?!»](?:[\s\u00a0).,…]|$))', lambda m: m.group(1) + '\u00a0', t)
+        return re.sub(r'« ', '«\u00a0', t)
+    parts = re.split(r'(<(?:style|script|code)\b.*?</(?:style|script|code)>|<[^>]+>)', page, flags=re.S)
+    return ''.join(x if i % 2 else one(x) for i, x in enumerate(parts))
+
+
 def norm(t):
     """a text of the app without its marks: ' ▾', ' ›', '…', a colon at the end, '☆ ' or '↶ ' in front"""
     t = re.sub(r'\s*[▾›…]+\s*$', '', t.strip())
@@ -543,10 +552,10 @@ def main():
     total = 0
     for d in docs:
         p = os.path.join(ASSETS, 'manual', d.lang + '.js')
-        open(p, 'w', encoding='utf-8').write(app_file(d, d.app_html))
+        open(p, 'w', encoding='utf-8').write(french(app_file(d, d.app_html)) if d.lang == 'fr' else app_file(d, d.app_html))
         total += os.path.getsize(p)
         os.makedirs(os.path.join(DOCS, d.lang), exist_ok=True)
-        open(os.path.join(DOCS, d.lang, 'index.html'), 'w', encoding='utf-8').write(web_page(d, d.web_html))
+        open(os.path.join(DOCS, d.lang, 'index.html'), 'w', encoding='utf-8').write(french(web_page(d, d.web_html)) if d.lang == 'fr' else web_page(d, d.web_html))
         print('%-6s %3d sections  app %7d bytes  web %7d bytes' % (d.lang, len(d.chapters), os.path.getsize(p), os.path.getsize(os.path.join(DOCS, d.lang, 'index.html'))))
     open(os.path.join(DOCS, 'index.html'), 'w', encoding='utf-8').write(chooser())
     # ((1.18.0, the owner's decision of 11-30) no limit on the size: the 1.5 MB was a mark of our own, not a rule of Google Play

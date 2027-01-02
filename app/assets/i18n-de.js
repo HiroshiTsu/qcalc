@@ -1,6 +1,7 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    "t.all-categories.060be0": "Alle Kategorien",
     "t.enter-the-positions-along.2087e2": "Gib die Positionen entlang der Achse von unten (oder einem Ende) und die Radien dort ein; zwei Zeilen mit derselben Position ergeben eine Stufe. Eine Tabelle aus einer Tabellenkalkulation lässt sich ins erste Feld einfügen. Tippe auf ein Ergebnis für die drei Aktionen.",
     "t.go-to-that-field.7dd8ce": "Zu diesem Feld",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)

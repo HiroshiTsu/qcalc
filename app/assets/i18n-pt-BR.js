@@ -1,6 +1,7 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    "t.all-categories.060be0": "Todas as categorias",
     "t.enter-the-positions-along.2087e2": "Digite as posições ao longo do eixo a partir de baixo (ou de uma ponta) e os raios ali; duas linhas na mesma posição fazem um degrau. Cole uma tabela de planilha na primeira caixa. Toque num resultado para as três ações.",
     "t.go-to-that-field.7dd8ce": "Ir para essa caixa",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)

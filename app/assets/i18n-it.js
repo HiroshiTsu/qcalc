@@ -1,6 +1,7 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    "t.all-categories.060be0": "Tutte le categorie",
     "t.enter-the-positions-along.2087e2": "Inserisci le posizioni lungo l’asse dal basso (o da un’estremità) e i raggi lì; due righe nella stessa posizione creano un gradino. Incolla una tabella da un foglio di calcolo nella prima casella. Tocca un risultato per le tre azioni.",
     "t.go-to-that-field.7dd8ce": "Vai a quella casella",
     // 2.6.0 feature/tools-260: T1 to T4 (the buys in two boxes, two terms of a loan, A and B, the break)
