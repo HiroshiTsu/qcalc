@@ -38,7 +38,7 @@
 ## 流した試験
 
 - node tests/ci/here.mjs（全部、1 回）：113 段のうち 98 合格、15 失敗。失敗は E1〜E3、E7〜E12 の物（ほかの枝で直し中・済み）。E5・E6・TN01・TN02 は合格。TN04 は、ほかの人の画面の試験 6 本の行だけ。
-- npm test：936 合格。
+- **feature/next-260 を取り込んだ後（01-02 の夜）：here.mjs は 114 段が全部合格**。npm test：947 合格。
 - 画面の試験（手元、全部合格）：input250、screens260、linemenu240、left260（LW06 だけ、直した後）、lineplace240、histlow240、goeson230、last3-231、unitpick231、symkeys220、review201、rpn122、all3-232、screenshist260、lefthist260、selunits232、hist250、back260。
 - setup.sh の時間切れ：止まる命令・失敗する命令で、2 回試して正しく終わる事を、手元で確かめた。
 - test-staleshape222 --part 4/4（55 画面、手元で 2,122 秒）：最初は 5 つの違い。製品ではなく試験の誤り（下）。直した後、違いの出た 4 画面だけを流し直して合格。4/4 の全部、1/4〜3/4、everyscreen230 の分けた物は流していない。
