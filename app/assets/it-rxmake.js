@@ -12,7 +12,7 @@
 
   R.easy = function (ctx) {
     const { tap, seen, words, KINDS, START, samples, whole } = ctx;
-    let way = 'ex', sel = null, adding = null, told = '', okSeen = [], asked = 0, more = false, mended = null, sayErr = '';
+    let way = 'ex', sel = null, adding = null, told = '', okSeen = [], asked = 0, more = false, mended = null, saidText = '', gap = null;
     const quoted = (t) => TF('t.x.3aa694', '“{0}”', '「{0}」', seen(t));
     const some = (l) => l.map(quoted).join(T('t.x.d3bc9a', ', ', '、'));
     // the words of a part here: a text is "always" that text
@@ -38,7 +38,8 @@
     // ------------------------------------------------------------ the four ways in
     function drawWays() {
       wayBox.textContent = ''; inBox.textContent = '';
-      for (const [k, t] of [['ex', T('t.give-an-example.8d72b4', 'Give an example', '例を入れる')], ['ask', T('t.answer-one-by-one.e914f9', 'Answer one by one', '順に答える')], ['say', T('t.write-in-words.593a2e', 'Write in words', '言葉で書く')], ['smp', T('t.choose-a-sample.baf778', 'Choose a sample', '見本から選ぶ')]])
+      // (words: only in the languages whose words it reads)
+      for (const [k, t] of [['ex', T('t.give-an-example.8d72b4', 'Give an example', '例を入れる')], ['ask', T('t.answer-one-by-one.e914f9', 'Answer one by one', '順に答える')], ...(/^(?:ja|en)/.test(document.documentElement.lang || 'en') ? [['say', T('t.write-in-words.593a2e', 'Write in words', '言葉で書く')]] : []), ['smp', T('t.choose-a-sample.baf778', 'Choose a sample', '見本から選ぶ')]])
         wayBox.append(tap('chip rxm-way' + (way === k ? ' on' : ''), t, () => { way = k; adding = k === 'ask' && !segsNow().length ? 'top' : null; drawWays(); drawBoxes(); }, { role: 'radio', 'aria-checked': String(way === k), 'data-k': k }));
       const n = segsNow().length;
       if (way === 'ex') {
@@ -46,19 +47,36 @@
         inBox.append(line(good.length && n ? T('t.one-more-example-it-widens.f1d95e', 'One more example (it widens the boxes)', 'もう 1 つ例を入れる（箱が広がります）') : T('t.type-what-you-want-to-find.e45e7f', 'Type what you want to find, just as it is', '見つけたい文字を、そのまま入れてください'), good.length && n ? '' : T('t.e-g-555-0123.1d2049', 'e.g. 555-0123', '例：03-1234-5678'), T('t.enter-this.aa039a', 'Enter this', '入れる'), addExample));
         if (good.length) inBox.append(el('div', { class: 'it-ex rxm-goods' }, ...good.slice(0, 12).map((g) => tap('chip', seen(g) + ' ×', () => { ctx.setGood(good.filter((x) => x !== g)); drawWays(); ctx.rerun(); }, { 'aria-label': TF('t.take-away-the-example.001239', 'Take away the example {0}', '例「{0}」を外す', g) }))));
       } else if (way === 'say') {
-        const box = el('div', { class: 'geo-msg rxm-err', role: 'alert', text: sayErr });
-        inBox.append(line(T('t.write-it-in-words.f6ac68', 'Write it in words', '言葉で書いてください'), T('t.3-digits-a-hyphen-4-digits.c6ca45', '3 digits, a hyphen, 4 digits', '数字 3 個、ハイフン、数字 4 個'), T('t.make-boxes.842baa', 'Make boxes', '箱にする'), (v) => {
-          const r = R.fromWords(v);
-          sayErr = r.part !== undefined ? (r.part ? TF('t.this-is-not-understood.58019d', 'This is not understood: {0}', 'ここが分かりません：{0}', quoted(r.part)) : T('t.something-is-missing-at-the.1ff35d', 'Something is missing at the end', '終わりに何か足りません')) : '';
-          box.textContent = sayErr;
-          if (sayErr || r.none) return;
-          start(r.cond ? R.condSrc(r.cond) : R.joinSegs(r.segs), [], []);
-        }), box, el('div', { class: 'it-note', text: T('t.also-1-or-more-letters-2-to.fbf16f', 'Also: 1 or more letters, 2 to 4 digits, a number from 1 to 12, “jpg” or “png”, an optional hyphen.', 'ほかに：英字 1 個以上、数字 2〜4 個、1〜12 の数、「jpg」か「png」、ハイフン（なくてもよい）。') }));
+        inBox.append(line(T('t.write-it-in-words.f6ac68', 'Write it in words', '言葉で書いてください'), T('t.3-digits-a-hyphen-4-digits.c6ca45', '3 digits, a hyphen, 4 digits', '数字 3 個、ハイフン、数字 4 個'), T('t.make-boxes.842baa', 'Make boxes', '箱にする'), (v) => { saidText = v; take(R.fromWords(v, document.documentElement.lang), []); }, saidText));
+        if (gap) inBox.append(gapPanel());
+        else if (!n) inBox.append(el('div', { class: 'it-note', text: T('t.for-example.059c3e', 'For example:', 'たとえば：') }), el('div', { class: 'it-ex rxm-egs' }, ...EGS().map((t) => tap('chip', t, () => { saidText = t; take(R.fromWords(t, document.documentElement.lang), []); }))));
       } else if (way === 'smp') inBox.append(el('div', { class: 'it-ex rxb-samples' }, ...samples().map(([label, e, good, bad, nt]) => tap('chip it-ex-b', label, () => start(e, good.split('\n'), bad.split('\n'), nt)))));
       else if (n) inBox.append(tap('btn rxm-next', '＋ ' + T('t.next-part.3c6e0c', 'Next part', '次の部品'), () => { adding = 'top'; sel = null; drawBoxes(); }));
     }
+    const EGS = () => [T('t.5-to-10-hiragana-characters.e84db7', '5 to 10 hiragana characters', '5 文字以上 10 文字以内のひらがな'), T('t.a-number-that-does-not-start.b3e8a9', 'a number that does not start with 0', '0 から始まらない数字'), T('t.phone-number-or-email.0802a6', 'phone number or email address', '電話番号かメールアドレス'), T('t.the-digits-after-no.9a2c9c', 'the digits after “No.”', '「No.」の後にある数字')];
+    // what the words gave: the boxes of what was understood; the rest is asked about (pre: the boxes there are before)
+    function take(r, pre, find) {
+      if (r.none) return;
+      const segs = pre.concat(r.cond ? R.read(R.condSrc(r.cond)).segs : r.segs || []);
+      gap = r.part === undefined ? null : Object.assign({}, r, { segs, find: find || r.find });
+      if (segs.length) start(R.joinSegs(segs), [], [], '', find || r.find);
+      drawWays(); drawBoxes();
+    }
+    const goOn = (segs) => { const g = gap; gap = null; if (g.rest) take(R.fromWords(g.rest, document.documentElement.lang), segs, g.find); else take({ segs: [] }, segs, g.find); };
+    // (the words of the person as they were typed: a space is a space)
+    const asTyped = (t) => TF('t.x.3aa694', '“{0}”', '「{0}」', t);
+    function gapPanel() {
+      const g = gap, box = el('div', { class: 'rxm-qb ask rxm-gap', role: 'alert' }), clean = (t) => t.replace(/^[「“"]|[」”"]$/g, '');
+      const NEAR = { range: () => T('t.a-range-of-numbers.7a937a', 'A range of numbers', '数の範囲'), even: () => T('t.the-last-digit-is-0-2-4-6-or.51038d', 'The last digit is 0, 2, 4, 6 or 8', '終わりの数字が 0・2・4・6・8'), digit: () => T('t.any-digits.5cfcb8', 'any digits', '数字なら何でも'), alnum: () => T('t.letters-or-digits.3b138b', 'letters or digits', '英字か数字なら何でも'), letter: () => T('t.any-letters.f6ed7b', 'any letters', '英字なら何でも'), ja: () => T('t.japanese-characters.7f59c7', 'Japanese characters', '日本語の文字'), any: () => T('t.anything.8867c8', 'anything', '何でもよい'), sign: () => T('t.signs.4144ef', 'signs', '記号'), date: () => T('t.a-date.0aa718', 'a date', '日付'), pass: () => T('t.8-or-more-characters-with-a.73e47b', '8 or more characters with a digit, a small letter and a capital letter', '8 文字以上で、数字・小文字・大文字を含む'), text: () => TF('t.the-text-itself.dfbf07', 'the text {0} itself', '{0}という文字そのもの', asTyped(clean(g.part))) };
+      if (g.self) { box.append(el('div', { class: 'rxm-qt', text: T('t.choose-the-part-below-then.cc2024', 'Choose the part below. Then go on with the rest.', '下で部品を選んでください。終わったら、続きを読みます。') }), tap('chip rxm-goon', TF('t.go-on.f81e33', 'Go on: {0}', '続き：{0}', asTyped(g.rest)), () => goOn(clone()))); return box; }
+      box.append(el('div', { class: 'rxm-qt', text: g.two ? TF('t.can-be-read-in-two-ways.59d77e', '{0} can be read in two ways. Which one?', '{0}は 2 通りに読めます。どちらですか？', asTyped(g.part)) : !g.part ? T('t.something-is-missing-at-the.1ff35d', 'Something is missing at the end', '終わりに何か足りません') : TF('t.is-not-understood-choose.032ee1', '{0} is not understood. Choose what is near, or write it in another way.', '{0}が分かりません。近い物を選ぶか、別の言い方で書いてください。', asTyped(g.part)) }));
+      if (g.segs.length) box.append(el('div', { class: 'it-note', text: T('t.what-comes-before-it-is-in.b383c2', 'What comes before it is in the boxes below.', 'その前までは、下の箱にしました。') }));
+      box.append(el('div', { class: 'it-ex' }, ...(g.part ? g.near || [] : []).map((k) => tap('chip rxm-near', k.words ? k.words.map(asTyped).join(T('t.or.439ac6', ' or ', ' か ')) : k.segs ? (k.mix ? T('t.mixed-in-any-order.8e63dd', 'mixed in any order', '混ざっていてよい') : T('t.one-after-another-in-this.effd41', 'one after another, in this order', 'この順に並ぶ')) : NEAR[k](), () => goOn(g.segs.concat(R.nearSegs(k, clean(g.part)))), { 'data-k': typeof k === 'string' ? k : '' })),
+        tap('chip rxm-self', T('t.choose-a-part-myself.3bf99d', 'Choose a part myself', '自分で部品を選ぶ'), () => { adding = 'top'; sel = null; gap = g.rest ? Object.assign({}, g, { self: true }) : null; drawWays(); drawBoxes(); })));
+      return box;
+    }
     // a new expression: all of it, with its examples
-    function start(e, good, bad, nt) { ctx.setGood(good); ctx.setBad(bad); okSeen = []; asked = 0; more = false; mended = null; told = nt || ''; sel = null; adding = null; was = null; condOpen = null; ctx.setFind(false); ctx.put(e); }
+    function start(e, good, bad, nt, find) { calm = []; always = null; ctx.setGood(good); ctx.setBad(bad); okSeen = []; asked = 0; more = false; mended = null; told = nt || ''; sel = null; adding = null; was = null; condOpen = null; ctx.setFind(!!find); ctx.put(e); }
     function addExample(v) {
       const good = ctx.good(), n = segsNow();
       told = '';
@@ -72,7 +90,7 @@
         return;
       }
       const all = good.concat(good.indexOf(v) < 0 ? [v] : []), f = R.tester(R.write(m()));
-      if (f && f(v)) { ctx.setGood(all); told = TF('t.matches-as-it-is.6ffb7b', '{0} matches as it is.', '{0}は、そのままで合います。', quoted(v)); drawWays(); drawBoxes(); ctx.rerun(); return; }
+      if (f && f(v)) { const st = R.steady(n, all, calm); if (st) { calm.push(st.id); ctx.setGood(all); always = st; told = ''; ctx.replace(st.segs); return; } ctx.setGood(all); told = TF('t.matches-as-it-is.6ffb7b', '{0} matches as it is.', '{0}は、そのままで合います。', quoted(v)); drawWays(); drawBoxes(); ctx.rerun(); return; }
       const w = R.widen(n, v);
       if (w) {
         ctx.setGood(all);
@@ -86,7 +104,7 @@
       }
       ask = { v, all }; drawAsk();
     }
-    let known = null, ask = null, mark = [];
+    let known = null, ask = null, mark = [], calm = [], always = null; // (always: the same letters in every example, asked about)
 
     // ------------------------------------------------------------ the boxes
     let texts = {};
@@ -379,6 +397,11 @@
       const q = (t, ...kids) => askBox.append(el('div', { class: 'rxm-qb ask' }, el('div', { class: 'rxm-qt', text: t }), el('div', { class: 'it-ex' }, ...kids)));
       if (known && known.mx) { const k = known; q(T('t.letters-and-digits-are-mixed.0fdd1b', 'Letters and digits are mixed. Is each place a letter or a digit?', '英字と数字が混ざっています。どの場所も、英字か数字ですか？'), tap('chip', T('t.yes-letters-or-digits.0ce19b', 'Yes: letters or digits', 'はい、英字か数字'), () => { known = null; ctx.replace(k.mx); }), tap('chip', T('t.no-as-in-the-example.463113', 'No, as in the example', 'いいえ、例のとおりの並び'), () => { known = null; drawAsk(); })); return; }
       if (known) { const k = known; q(k.l.length > 1 ? T('t.is-it-one-of-these.61dc17', 'Is it one of these?', 'この中のどれかですか？') : T('t.is-it-this.63b422', 'Is it this?', 'これですか？'), ...k.l.map(([label, e, g, b, nt]) => tap('chip', label, () => { known = null; start(e, [k.v], b.split('\n'), nt); })), tap('chip rxm-nokn', T('t.no-make-it-from-the-example.1b43a2', 'No, make it from the example', 'いいえ、例から作る'), () => { known = null; drawAsk(); })); return; }
+      if (always) {
+        const a = always, h = R.find(segsNow(), a.id);
+        if (!h || h.s.k !== 'fixed' || h.s.p.text !== a.text) always = null;
+        else { q(TF('t.every-example-has-there-so.1b437c', 'Every example has {0} there, so it is always {0}. Should {1} match too?', 'どの例も{0}なので、いつも{0}にしました。{1}も合うようにしますか？', quoted(a.text), quoted(a.other)), tap('chip rxm-steady', TF('t.no-always.b9198f', 'No, always {0}', 'いいえ、いつも{0}', quoted(a.text)), () => { always = null; drawAsk(); }), tap('chip rxm-vary', T('t.yes-any-letters.032da0', 'Yes, any letters', 'はい、英字なら何でも'), () => { always = null; ctx.edit((x) => { const r = R.find(x.segs, a.id); if (!r) return false; r.list[r.i] = a.was; }); })); return; }
+      }
       if (ask) { const a = ask; q(TF('t.has-another-form-add-it-as.acc8c1', '{0} has another form. Add it as another form that matches?', '{0}は形が違います。別の形として足しますか？', quoted(a.v)), tap('chip', T('t.yes-add-it.f79ba3', 'Yes, add it', 'はい、足す'), () => { ask = null; ctx.setGood(a.all); ctx.replace(R.addForm(segsNow(), a.v)); told = T('t.another-form-was-added.a3447f', 'Another form was added.', '別の形を足しました。'); drawWays(); drawBoxes(); }), tap('chip', T('t.no.816c52', 'No', 'いいえ'), () => { ask = null; drawAsk(); })); return; }
       const segs = segsNow();
       if (!segs.length || ctx.dirty()) return;
@@ -435,12 +458,16 @@
     }
     const top = el('div', { class: 'it-rxb rxm' }, block(T('t.how-do-you-want-to-make-it.6b493e', 'How do you want to make it?', 'どうやって作りますか？'), wayBox, inBox),
       el('section', { class: 'it-block' }, el('div', { class: 'rxb-ph' }, el('h3', { class: 'it-h', text: T('t.the-form-tap-a-box-to-change.e6fa99', 'The form (tap a box to change it)', '形（箱をタップすると変えられます）') }), el('span', { class: 'rxm-ur' }, ctx.undoBtn, ctx.redoBtn)), boxBox, sayBox, qBox, diffBox, askBox, condBox));
+    // the expressions kept with a name
+    const lib = R.keeper({ tap, seen, model: ctx.model, dirty: ctx.dirty, find: ctx.find, good: ctx.good, bad: ctx.bad,
+      start: (e, good, bad, find) => { way = 'ex'; start(e, good, bad, '', find); drawWays(); },
+      insert: (l) => { const segs = clone().concat(l); told = ''; if (apply(segs)) { mark = l.map((x) => x.id); } } });
     return {
-      node: top, picBox, useBox, pick: (id) => { sel = null; pick(id); },
+      lib, node: top, picBox, useBox, pick: (id) => { sel = null; pick(id); },
       // (typed: from a field of the questions, which stay)
       draw: (typed) => { mark = typed ? mark : []; if (typed) { const old = Array.from(qBox.childNodes); drawBoxes(); qBox.textContent = ''; qBox.append(...old); } else { drawBoxes(); drawWays(); } askBox.textContent = ''; },
-      update: (tree) => { R.search = ctx.find(); diffBox.textContent = difference(); if (R.nothing(R.write(m())) === true) diffBox.textContent = T('t.nothing-can-match-this-two.2b6c01', 'Nothing can match this: two conditions are against each other.', 'これには何も合いません。条件どうしが合っていません。'); drawAsk(); drawCond(); drawPic(tree); },
-      reset: () => { way = 'ex'; sel = null; adding = null; told = ''; okSeen = []; asked = 0; more = false; mended = null; known = null; ask = null; sayErr = ''; was = null; condOpen = null; diffBox.textContent = ''; }
+      update: (tree) => { R.search = ctx.find(); diffBox.textContent = difference(); if (R.nothing(R.write(m())) === true) diffBox.textContent = T('t.nothing-can-match-this-two.2b6c01', 'Nothing can match this: two conditions are against each other.', 'これには何も合いません。条件どうしが合っていません。'); drawAsk(); drawCond(); drawPic(tree); lib.draw(); },
+      reset: () => { way = 'ex'; sel = null; adding = null; told = ''; okSeen = []; asked = 0; more = false; mended = null; known = null; ask = null; always = null; calm = []; saidText = ''; gap = null; was = null; condOpen = null; diffBox.textContent = ''; lib.reset(); }
     };
   };
 })();

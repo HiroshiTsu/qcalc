@@ -86,6 +86,21 @@
     }
     return widenList(segs, line);
   };
+  // letters that were the same in every one of two examples or more: always these, as a first guess; { segs, id, text, other (an example with
+  // other letters there) } or null. not: the boxes already asked about
+  R.steady = function (segs, lines, not) {
+    if (lines.length < 2 || segs.length === 1 && segs[0].k === 'or' && !segs[0].q.src) return null;
+    const got = lines.map((x) => R.pieces(segs, x));
+    if (got.some((x) => !x)) return null;
+    for (let i = 0; i < segs.length; i++) {
+      const c = R.core(segs[i]), t = got[0][i];
+      if (c.out !== c.s || c.s.k !== 'letter' || c.may || len(t) < 2 || not.indexOf(segs[i].id) >= 0 || !got.every((x) => x[i] === t)) continue;
+      const l = segs.slice(), low = t === t.toLowerCase(), z = (/^[xyz]+$/i.test(t) ? 'abc' : 'xyz').repeat(len(t)).slice(0, len(t)), up = t === t.toUpperCase() ? z.toUpperCase() : low ? z : z[0].toUpperCase() + z.slice(1);
+      l[i] = Object.assign(R.make('fixed', { text: t }), { id: segs[i].id });
+      return { segs: l, id: segs[i].id, text: t, other: got[0].slice(0, i).join('') + up + got[0].slice(i + 1).join(''), was: segs[i] };
+    }
+    return null;
+  };
   function widenList(segs0, line) {
     const segs = R.clone({ lead: '', trail: '', segs: segs0 }).segs, ch = Array.from(line), changed = [];
     let p = 0;
@@ -100,7 +115,9 @@
         case 'fixed': {
           const t = s.p.text;
           if (s.q.min === 1 && s.q.max === 1 || c.may) {
-            if (ch.slice(p, p + len(t)).join('') === t) { p += len(t); return true; }
+            // (INV and INVX: no INV with an X after it, when no letter may follow)
+            const nx = segs[i + 1] && R.core(segs[i + 1]).s, longer = Array.from(t).every((y) => letter(R.kindOf(y))) && letter(R.kindOf(ch[p + len(t)] || '')) && !(nx && /^(?:letter|alnum|any|oneof|words|or|group|set|notof)$/.test(nx.k)); // regex-ok: the kinds of boxes
+            if (!longer && ch.slice(p, p + len(t)).join('') === t) { p += len(t); return true; }
             const k = Array.from(t).map(R.kindOf), x = ch[p];
             if (x === undefined) return false;
             // (a sign: this or that sign; a text of letters, of digits, of kanji: the kind)
@@ -393,7 +410,7 @@
   const JN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, EN = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   const N = '(\\d{1,4}|[一二三四五六七八九十]|(?:one|two|three|four|five|six|seven|eight|nine|ten|an?)(?![a-z]))', UN = '(?:個|つ|こ|桁|けた|ケタ|文字|字|回|times)?';
   const val = (t) => (JN[t] !== undefined ? JN[t] : EN[t.toLowerCase()] !== undefined ? EN[t.toLowerCase()] : +t); // num-ok: count
-  R.fromWords = function (text0) {
+  R.strictWords = function (text0) {
     const text = String(text0).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/　/g, ' ');
     let p = 0;
     const eat = (re) => { const m = new RegExp('(?:' + re + ')', 'iuy'); m.lastIndex = p; const r = m.exec(text); if (r) p = m.lastIndex; return r; };
@@ -412,6 +429,7 @@
       p = at; return null;
     };
     const FAIL = {};
+    let bare = false;
     const phrase = () => {
       sp();
       const st = p;
@@ -432,8 +450,13 @@
         s = R.make('range', { lo, hi, zero });
       } else {
         const c0at = p; let c = /^[^、]{0,60}のどれか/.test(text.slice(p)) ? null : count(); sp(); if (c) eat('of\\s+');
-        const q = quoted();
-        if (q !== null) {
+        // (as the screen says it: 「+」・「-」・数字のどれかの文字 1 個以上)
+        const LJ = '(?:英字|数字|「[^」]」|\\S–\\S)', LE = '(?:letters|digits|“[^”]”|\\S–\\S)', o = eat('(' + LJ + '(?:・' + LJ + ')*)\\s*のどれか(?:の文字| 1 文字)|(?:characters?, each one of|one of the characters|one of) (' + LE + '(?:, ' + LE + ')*)(?=,? then |\\)|\\.?$| \\()');
+        const q = o ? null : quoted();
+        if (o) {
+          const l = (o[1] || o[2]).split(o[1] ? '・' : ', ').map((x) => (/^(?:英字|letters)$/.test(x) ? 'A-Za-z' : /^(?:数字|digits)$/.test(x) ? '0-9' : /^.–.$/u.test(x) ? x[0] + '-' + x[2] : x.slice(1, -1).replace(/␣/g, ' ')));
+          l.sort((a, b) => (a === '-') - (b === '-')); s = R.make('oneof', { chars: l.join('') });
+        } else if (q !== null) {
           const l = [q];
           for (;;) { const at = p; if (!eat('\\s*(?:か|または|or)\\s*')) break; const x = quoted(); if (x === null) { p = at; break; } l.push(x); }
           eat('\\s*(?:のどれか(?:の文字)?|のどちらか)');
@@ -449,6 +472,8 @@
           if (!s) { p = c0at; throw FAIL; }
         }
         if (!c) { c = count(); }
+        // (no count said: one for "a digit", one or more for "digits" and for 「数字」)
+        if (!c && s.k !== 'fixed' && s.k !== 'words' && s.k !== 'oneof') { bare = true; if (/[^ -~]$|s$/.test(text.slice(c0at, p).trim())) c = { min: 1, max: Infinity }; }
         if (c) { if (c.max < c.min || c.max === 0) { p = st; throw FAIL; } R.change(s, { q: c }); }
       }
       opt();
@@ -480,7 +505,7 @@
     if (cond) return { cond };
     if (!text.trim()) return { none: true };
     eat('\\s*(?:The whole text is: |文字列全体が：)?');
-    try { const segs = list(false); return { segs }; } catch (e) { if (e !== FAIL) throw e; const at = p + /^\s*/.exec(text.slice(p))[0].length, part = /^.[^、,。]*/u.exec(text.slice(at)); return { at, part: part ? part[0].trim() : '' }; }
+    try { const segs = list(false); return { segs, bare }; } catch (e) { if (e !== FAIL) throw e; const at = p + /^\s*/.exec(text.slice(p))[0].length, part = /^.[^、,。]*/u.exec(text.slice(at)); return { at, part: part ? part[0].trim() : '' }; }
   };
   function condWords(t) {
     const l = t.split(/\s*[、,。]\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean), c = { min: null, max: Infinity };

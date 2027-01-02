@@ -4303,3 +4303,10 @@ body.hwide.hselect :is(.hsearch, .wh-foot) { display: none; }
 .rxm-diff:empty { display: none; }
 .rxm-diff { overflow-wrap: anywhere; }
 .rxm .chip, .rxb-detail .chip { max-width: 100%; min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
+.rxm-lib { margin: 10px 0; }
+.rxm-libsay:empty { display: none; }
+.rxm-k { border-top: 1px solid var(--line); padding: 8px 0; }
+.rxm-kn { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; overflow-wrap: anywhere; }
+.rxm-cmp { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
+.it-cuts { gap: 4px; }
+.it-cut { padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -3275,6 +3275,9 @@
     ];
   }
   // the code of a replacement ($1 … of JavaScript in the forms of the others)
+  // (in Perl, / ends the expression and @example is a list: written \/ and \@, each once. (2.6.0) until then a / was written \\/ (an error
+  // of Perl), and @ as it is (an empty list))
+  const perlRx = (src) => src.replace(/\\[^]|[\/@]/g, (m) => (m.length > 1 ? m : '\\' + m)).replace(/'/g, "'\\''");
   function rxReplaceCode(tree, repl) {
     const oj = {}, op = {};
     const js = rxSource(tree, 'js', oj), py = rxSource(tree, 'py'), jv = rxSource(tree, 'java'), px = rxSource(tree, 'posix', op);
@@ -3291,9 +3294,25 @@
       ['js', 'JavaScript', '"…".replace(/' + a0 + js + a1 + '/gu' + (oj.flags || '') + ', ' + JSON.stringify(repl) + ');'],
       ['py', 'Python', 'import re\nre.sub(' + JSON.stringify(a0 + py + a1) + ', ' + JSON.stringify(conv('py')) + ', "…", flags=re.ASCII)'],
       ['java', 'Java', '"…".replaceAll(' + jstr(a0 + jv + a1) + ', ' + jstr(conv('java')) + ');'],
-      op.pcre ? ['posix', 'perl', "perl -pe 's/" + (a0 + jv + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + repl.replace(/\$\$|\$<([^>]*)>|[\/@\\]/g, (all, nm) => (all === '$$' ? '\\$' : nm !== undefined ? '$+{' + nm + '}' : '\\' + all)).replace(/'/g, "'\\''") + "/g'"] : ['posix', 'sed -E', "sed -E 's/" + (a0 + px + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + conv('sed').replace(/\//g, '\\/').replace(/'/g, "'\\''") + "/g'"]
+      op.pcre ? ['posix', 'perl', "perl -pe 's/" + perlRx(a0 + jv + a1) + '/' + repl.replace(/\$\$|\$<([^>]*)>|[\/@\\]/g, (all, nm) => (all === '$$' ? '\\$' : nm !== undefined ? '$+{' + nm + '}' : '\\' + all)).replace(/'/g, "'\\''") + "/g'"] : ['posix', 'sed -E', "sed -E 's/" + (a0 + px + a1).replace(/\//g, '\\/').replace(/'/g, "'\\''") + '/' + conv('sed').replace(/\//g, '\\/').replace(/'/g, "'\\''") + "/g'"]
     ];
   }
+  // ((2.6.0, D-264) the code that splits a text where the expression matches. The groups only hold together there; where \1 asks for one, what
+  // JavaScript, Python and Perl put between the pieces (each group of the match) is left out again
+  function rxSplitCode(tree) {
+    let back = false; const look = (n) => { if (!n) return; if (/^(?:bref|call|cond)$/.test(n.t)) back = true; look(n.a); look(n.b); look(n.c); }; look(tree); // regex-ok: the kinds of parts
+    const t = back ? tree : rxUncap(tree), oj = {}, js = rxSource(t, 'js', oj), a0 = tree.anchS ? '^' : '', a1 = tree.anchE ? '$' : '', G = (back ? tree.groups || 0 : 0) + 1;
+    let J = G; try { J = new RegExp(js + '|', 'u' + (oj.flags || '')).exec('').length; } catch (e) { /* (not read by this browser: the groups written) */ }
+    const py = rxSource(t, 'py'), jv = rxSource(t, 'java'), pl = 'split /' + perlRx(a0 + jv + a1) + '/, $_, -1';
+    return [
+      ['js', 'JavaScript', '"…".split(/' + a0 + js + a1 + '/u' + (oj.flags || '') + ')' + (J > 1 ? '.filter((x, i) => i % ' + J + ' === 0)' : '') + ';'],
+      ['py', 'Python', 'import re\nre.split(' + JSON.stringify(a0 + py + a1) + ', "…", flags=re.ASCII)' + (G > 1 ? '[::' + G + ']' : '')],
+      ['java', 'Java', '"…".split("' + (a0 + jv + a1).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '", -1);'],
+      ['posix', 'perl', "perl -ne 'chomp; print join(\"\\n\", " + (G > 1 ? 'grep { $i++ % ' + G + ' == 0 } ' : '') + pl + "), \"\\n\"; $i = 0'".replace(G > 1 ? '\u0000' : '; $i = 0', '')]
+    ];
+  }
+  // (the same expression, its groups only to hold together)
+  function rxUncap(n) { if (!n || typeof n !== 'object') return n; const o = Object.assign({}, n); if (o.t === 'grp') o.cap = 0; if (o.a) o.a = rxUncap(o.a); if (o.b && typeof o.b === 'object' && o.b.t) o.b = rxUncap(o.b); return o; }
   // ---- the meaning of each part in words ("a digit, 3 times")
   function rxMean(n) {
     // ((2.6.0) the ranges first and up to 20 of them: [A-Za-z0-9._%+-] was “%, +, -, ., 0–9, A–Z, _, …”, its a–z left out)
@@ -3464,7 +3483,7 @@
     draw();
     return dia;
   }
-  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
+  window.QIT._.conv = { rxParse, rxShow, rxTidy, rxToNFA, subsetDFA, minimize, autoToRx, sameLang, rxCode, rxReplaceCode, rxSplitCode, partition, rxSets, pikeCompile, pikeRun, rxMatches, rxReplace, rxSource, rxParts, rxMean, csText,
     rxMatchJobs, rxReplaceList, rxNoAuto, csFold, autoRun, autoWords, rxwStop, rxSetNodes, csNorm, csNot, csEq, CS, MAXCP, rrBox };
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
@@ -3517,6 +3536,8 @@
       const matchOut = el('div', { class: 'it-live' });
       const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
       const replOut = el('div', { class: 'it-live' });
+      const splitOut = el('div', { class: 'it-live' });
+      const splitFold = fold(T('t.split.fc8230', 'Split', '分ける'), false, el('div', { class: 'it-note', text: T('t.each-line-is-cut-where-the.c5550e', 'Each line is cut where the expression matches; what matches is left out.', '合った所で 1 行ずつ切り分けます。合った所の文字は入りません。') }), splitOut);
       const codeOut = el('div', { class: 'it-live' });
       const steps = el('div', { class: 'it-ex', role: 'tablist', 'aria-label': T('t.finite-automaton.87c731', 'Finite automaton', '有限オートマトン') });
       const autoOut = el('div', { class: 'it-live' });
@@ -3550,17 +3571,17 @@
           buildBox.append(bld.node); outs.push(...bld.outs);
           putBuild();
         };
-        ['it-rxbt.js', 'it-rxb.js', 'it-rxex.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).then(make).catch((e) => { msg.textContent = errText(e); });
+        ['it-rxbt.js', 'it-rxb.js', 'it-rxex.js', 'it-rxsay.js', 'it-rxkeep.js', 'it-rxmake.js', 'it-rxbui.js'].reduce((q, f) => q.then(() => loadExt(f)), Promise.resolve()).then(make).catch((e) => { msg.textContent = errText(e); });
       }
       let rxGen = 0;
-      const outs = [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut];
+      const outs = [readOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut];
       const run = A.answersOf(() => outs, () => {
         if (build) inT.value = bld.lines().join('\n');
         save();
         const gen = ++rxGen;
         if (rxwJob) rxwStop();
         msg.textContent = '';
-        for (const o of [readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut]) o.textContent = '';
+        for (const o of [readOut, linesOut, matchOut, replOut, splitOut, codeOut, autoOut, cmpOut]) o.textContent = '';
         let L;
         if (build && bld.holding()) { bld.update(null); return; }
         try { L = build || rxText === inA.value ? { kind: 'rx', tree: rxParse(inA.value) } : readLang(inA.value); } catch (e) { msg.textContent = errText(e); return; }
@@ -3627,8 +3648,13 @@
                 const rows = lines.slice(0, 200).map((line, li) => { const r = rxReplaceList(reps[li].list, reps[li].cps, inR.value, tree.names, M.G); return [String(li + 1), line, r.text, String(r.n)]; });
                 replOut.append(table([T('t.line.ea9676', 'Line', '行'), T('t.before.74f396', 'Before', '前'), T('t.after.79ba5e', 'After', '後'), T('t.replaced.05033a', 'Replaced', '置換数')], rows, { cls: 'it-repl' }), fold(T('t.in-programs.24ed31', 'In programs', 'プログラムで'), false, codeBlock(rxReplaceCode(tree, inR.value))));
               }
+              // cut where it matches
+              if (reps && lines.length) {
+                const rows = lines.slice(0, 200).map((line, li) => { const c = reps[li].cps, out = []; let at = 0; for (const m of reps[li].list) { if (m.e === m.s && (m.s === 0 || m.s === c.length)) continue; out.push(String.fromCodePoint(...c.slice(at, m.s))); at = m.e; } out.push(String.fromCodePoint(...c.slice(at))); return [String(li + 1), el('span', { class: 'it-ex it-cuts' }, ...out.slice(0, 200).map((t) => el('span', { class: 'it-cut' + (t ? '' : ' it-rxempty'), text: t || T('t.empty.48b2f0', '(empty)', '（空）') }))), String(out.length)]; });
+                splitOut.append(table([T('t.line.ea9676', 'Line', '行'), T('t.the-pieces.e59531', 'The pieces', '分けた物'), T('t.how-many.503ce8', 'How many', '個数')], rows, { cls: 'it-split' }), fold(T('t.in-programs.24ed31', 'In programs', 'プログラムで'), false, codeBlock(rxSplitCode(tree))));
+              }
             };
-            const jobs = [{ texts, whole: !find, lim: 1000 }].concat(inR.value !== '' && lines.length ? [{ texts: lines.slice(0, 200), whole: false, lim: 5000 }] : []);
+            const jobs = [{ texts, whole: !find, lim: 1000 }].concat(lines.length ? [{ texts: lines.slice(0, 200), whole: false, lim: 5000 }] : []);
             if (!tree.js) { const Mp = pikeCompile(tree); render(jobs[0].texts.map((x) => rxMatches(Mp, x, !find, 1000)), jobs[1] ? jobs[1].texts.map((x) => rxMatches(Mp, x, false, 5000)) : null); }
             else {
               const wait = el('div', { class: 'it-note it-rxwait', text: T('t.matching-with-the-regexp-of.2a9dec', 'Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
@@ -3692,7 +3718,7 @@
       looks(); buildBox.hidden = true;
       typeRow.append(exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs);
       typeTests.append(block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut)); typeRow2.append(hint);
-      low.append(readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
+      low.append(readOut, typeTests, matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), splitFold, codeOut,
         block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), typeRow2);
       kindAt.append(kindRow); lowAt.append(low); moreFold.hidden = true;
       p.body.append(el('div', { class: 'it-tool' }, lookRow, typeRow, kindAt, msg, buildBox, lowAt, moreFold));

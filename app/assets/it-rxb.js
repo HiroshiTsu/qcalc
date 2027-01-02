@@ -187,6 +187,22 @@
     const neg = has(n.s, MAXCP), rs = neg ? csNot(n.s) : n.s;
     return { k: 'set', p: { chars: '', cls: [], codes: rs.map((y) => y.slice()), neg } };
   }
+  // the characters of a [ ] in the order they are written (月火水木金土日), when it has only characters and ranges; else f, by their numbers
+  function asWritten(src, f) {
+    const m = /^\[\^?([^]*)\]$/.exec(src), out = []; // regex-ok: a [ ] of an expression
+    let dash = '', t = m ? m[1] : '';
+    while (t) {
+      const l = /^(?:\\[^\p{L}\p{N}]|[^\\[])/u.exec(t); // regex-ok: a character of a [ ]
+      if (!l) return f;
+      t = t.slice(l[0].length);
+      const c = l[0].slice(-1 * (l[0][0] === '\\' ? l[0].length - 1 : l[0].length));
+      if (c === '-') { if (t && out.length) return f; dash = '-'; continue; }
+      const r = /^-([^\\\]-])/u.exec(t); // regex-ok: a range of a [ ]
+      if (r) { out.push(c + '-' + r[1]); t = t.slice(r[0].length); } else out.push(c);
+    }
+    const g = out.join('') + dash;
+    return new Set(out).size === out.length && Array.from(g).every((c) => shown(one(c)) && !CTL_OF[c]) && csEq(R.fromField(g), R.fromField(f)) && g.length <= f.length ? g : f;
+  }
   function setKind1(n, src) {
     let s = n.s;
     if (n.ch !== undefined) {
@@ -198,13 +214,14 @@
     if (n.kind === '.') return { k: 'any', p: { nl: csEq(n.s, CS.all) } };
     if (n.prop && !n.prop.neg) { const m = /^(?:Script|sc|Script_Extensions|scx)=(\w+)$/.exec(n.prop.js); return m && JA_PROP[m[1]] ? { k: 'ja', p: { kinds: [JA_PROP[m[1]]], script: true } } : null; }
     if (n.kind === '\\p' || n.prop) return null;
+    if (/^\[[^]*\\[pP]/.test(src)) return null; // regex-ok: a \p in a [ ]
     if (n.ci) { const t = rxParse(src); s = t.s; }
     if (csEq(s, SETS.digit)) return { k: 'digit', p: {} };
     for (const how of ['both', 'up', 'low']) { if (csEq(s, SETS[how])) return { k: 'letter', p: { how } }; if (csEq(s, SETS.digit.concat(SETS[how]))) return { k: 'alnum', p: { how } }; }
     if (csEq(s, SETS.space)) return { k: 'space', p: {} };
     for (let m = 1; m < 8; m++) { const kinds = JA.filter((x, j) => m >> j & 1); if (csEq(s, [].concat(...kinds.map((x) => SETS[x])))) return { k: 'ja', p: { kinds } }; }
     const neg = has(s, MAXCP), f = R.toField(neg ? csNot(s) : s);
-    return f === null ? null : { k: neg ? 'notof' : 'oneof', p: { chars: f } };
+    return f === null ? null : { k: neg ? 'notof' : 'oneof', p: { chars: asWritten(src, f) } };
   }
   // the characters between two parts: the flags, the comments and the ^ $ of the whole, each a part kept as written
   function gap(t, out) {
