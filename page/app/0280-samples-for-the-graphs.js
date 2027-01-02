@@ -210,7 +210,7 @@
       row.append(b);
       try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる')]));
+    const of = cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）'), wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: of }), QC.ui.band(row, [tr('t.show-all.50a279', 'Show all', '全部見る'), tr('t.close.bbfa77', 'Close', '閉じる')], of));
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }

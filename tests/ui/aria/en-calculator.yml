@@ -16,6 +16,12 @@
   - 'button "#3: put it into the expression (this line by its number)"': "#3"
   - 'button "#3: Menu of this result"': ⋯
 - status: 2+5, = 7
+- group "Buttons for what is being typed":
+  - button "Choose a unit": Unit…
+  - button "thousand"
+  - button "million"
+  - button "billion"
+  - button "Degrees": °
 - button "Undo"
 - button "View in full": ⤢
 - textbox "Enter an expression": 2+3×4

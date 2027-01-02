@@ -38,6 +38,7 @@
     - button "Loan balance"
     - button "Stopping distance"
     - button "Length of the day"
+  - 'button "Work and daily life (tap one, then move its sliders): Show all"': Show all ▾
   - text: Samples (tap one to draw it)
   - group "Samples":
     - button "Butterfly"
@@ -64,6 +65,7 @@
     - button "Hanging chain"
     - button "Chirp"
     - button "Growing wave"
+  - 'button "Samples (tap one to draw it): Show all"': Show all ▾
   - text: Learn by moving (tap one, then move its sliders)
   - group "Learn by moving":
     - button "Quadratic"
@@ -73,4 +75,5 @@
     - button "Taylor polynomial"
     - button "Projectile motion"
     - button "Oscillation"
+  - 'button "Learn by moving (tap one, then move its sliders): Show all"': Show all ▾
   - text: Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.

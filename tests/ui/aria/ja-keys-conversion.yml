@@ -41,6 +41,7 @@
       - option "物質量"
       - option "放射線"
       - option "力"
+  - button "全分類": 全分類 ▾
   - button "1 つめの単位：キロメートル (km)": km キロメートル
   - textbox "換算する値": "1"
   - button "2 つめの単位：マイル (mi)": mi マイル

@@ -41,6 +41,7 @@
       - option "Ratio"
       - option "Substance"
       - option "Typography"
+  - button "All categories": All categories ▾
   - 'button "Unit of the first value: Kilometer (km)"': km Kilometer
   - textbox "Value to convert": "1"
   - 'button "Unit of the second value: Mile (mi)"': mi Mile
