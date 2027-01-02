@@ -3029,7 +3029,8 @@ const m=ONE.exec(input),known=m&&/^[^()]*(interval\([^()]*\))[^()]*$/.exec(value
 return full&&input.replace(m[0],full)}
 function notLost(result,input,base,value){const all=solutions(result,'=',base,0),last=all?all.input:String(result).split(' ≈ ').pop();
 return!input?input:widthLost(result,input,base)?spreadKept(last,value)||(spreadsKept(last,value)||{text:''}).text:String(base||10)!=='10'&&widths(last)>widths(input)?spreadBack(input,value):input}
-function answered(input,value,h,used=[]){if(!h.approx)return{input};
+function answered(input,value,h,used=[]){input=input.replace(/^\(([−-]?[^()]*±[^()]*)\)$/,'$1');
+if(!h.approx)return{input};
 const own=spreadKept(input,value);
 if(own)return{input:own};
 const each=spreadsKept(input,value);

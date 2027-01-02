@@ -109,7 +109,7 @@ test('control: K-A uses a parenthesized formula, tool rows excluded',async()=>{
   q.select();q.choose('formula');q.input('2×');await q.selMore();assert.equal(q.exprEl.value,'2×(#1 + #2)');
 });
 test('control: units and money',async()=>{
-  const q=setup([row(1,'1 USD'),row(2,'1 kg')]);q.select();await q.updateSelected();same(q.calls,[]);
+  const q=setup([row(1,'1 USD'),row(2,'1 kg')]);q.select();await q.updateSelected();same(q.calls,['((1 USD))','((1 kg))']); // (2.6.0, SCREENS 12: never together; each part by itself, until then nothing was asked)
   assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
 });
 test('control: 64-bit programmer, symbols and textbook conversion',()=>{
@@ -343,6 +343,6 @@ test('IH-6 an angle and a number are not given as a sum ("30° + 5"), and no ave
     const q = setupIH(rows); q.select();
     q.Bridge.send = async (c, p) => { if (c === 'calc') { q.calls.push(p.expr); return { ok: true, result: reply }; } return { ok: true }; };
     await q.updateSelected();
-    assert.equal(q.calls.length, sums ? 2 : 1, reply + ': ' + JSON.stringify(q.calls));
+    assert.equal(q.calls.filter((e) => / \/ \d+$/.test(e)).length, sums ? 1 : 0, reply + ': ' + JSON.stringify(q.calls)); // (the averages; 2.6.0, SCREENS 12: each part that can be added up is asked by itself)
   }
 });
