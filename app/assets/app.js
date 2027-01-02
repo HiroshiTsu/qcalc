@@ -13159,8 +13159,7 @@
       let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
       if (row) {
         const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom;
-        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for,
-        // when a low screen was high again)
+        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for, when a low screen was high again)
         const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
         if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
         else dir = r.top >= bottom ? '↓' : '↑';
@@ -13177,13 +13176,14 @@
         target = row;
       }
       const atEnd = p.body.scrollTop > 0 && p.body.scrollHeight - p.body.clientHeight - p.body.scrollTop < 4; // ((2.6.0, L60) what is scrolled to its end stays there when the line comes and makes its room (as high as it is): it lay over the last words until one scrolled again)
-      if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); if (row) { p.node.style.setProperty('--pin-h', pin.offsetHeight + 'px'); if (atEnd) p.body.scrollTop = p.body.scrollHeight; } }
+      const comes = pin.hidden === !!row; if (comes) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
       // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
       if (row && pin._fit !== pin._t + pin.clientWidth) {
         pin._fit = pin._t + pin.clientWidth;
         const [n, v, d] = Array.from(pin.children); n.style.maxWidth = '';
         if (n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
       }
+      if (row && (comes || pin._h !== pin.offsetHeight)) { pin._h = pin.offsetHeight; p.node.style.setProperty('--pin-h', pin._h + 'px'); if (atEnd) p.body.scrollTop = p.body.scrollHeight; }
     };
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
