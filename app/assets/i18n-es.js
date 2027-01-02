@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    "t.enter-the-positions-along.2087e2": "Escribe las posiciones a lo largo del eje desde abajo (o un extremo) y los radios allí; dos filas con la misma posición forman un escalón. Pega una tabla de una hoja de cálculo en la primera casilla. Toca un resultado para las tres acciones.",
+    "t.go-to-that-field.7dd8ce": "Ir a esa casilla",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Escribe y pulsa <b>=</b>, o elige abajo",
     "t.leave-box.35f736": "Salir de la casilla ▶",

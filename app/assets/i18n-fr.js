@@ -1,6 +1,8 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    "t.enter-the-positions-along.2087e2": "Saisissez les positions le long de l’axe depuis le bas (ou une extrémité) et les rayons à ces endroits ; deux lignes à la même position font un épaulement. Collez un tableau d’un tableur dans la première case. Touchez un résultat pour les trois actions.",
+    "t.go-to-that-field.7dd8ce": "Aller à cette case",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Saisissez et touchez <b>=</b>, ou choisissez",
     "t.leave-box.35f736": "Sortir de la case ▶",

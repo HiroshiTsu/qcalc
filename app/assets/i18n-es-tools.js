@@ -1,6 +1,7 @@
 // Spanish texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-es.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["es"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "Los números del archivo se leen como {0} (sin convertir)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.range.a16c5b (values)": "Intervalo",
     "t.network.53ebc5 (IP)": "Red",
@@ -2696,7 +2697,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "Lo que se pone en la pantalla",
     "t.the-size-on-the-screen.1fd655": "El tamaño en la pantalla",
     "t.use-this-size.9cfc9b": "Usar este tamaño",
-    "t.or-the-length-of-the-line.856dd0": "O bien: la longitud de la línea de abajo, medida con una regla real (mm)",
+    "t.or-the-length-of-the-line.856dd0": "O bien: la distancia entre los extremos de la línea azul, medida con una regla real (mm)",
     "t.use-this-length.21814d": "Usar esta longitud",
     "t.a-length-from-5-to-1000-mm.68b2f5": "Una longitud de 5 a 1000 mm",
     "t.lay-the-coin-in-the-circle.b71235": "Pon la moneda en el círculo de la pantalla y mueve el control hasta que el círculo sea tan grande como la moneda.",

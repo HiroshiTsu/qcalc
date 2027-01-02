@@ -1,6 +1,8 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    "t.enter-the-positions-along.2087e2": "Inserisci le posizioni lungo l’asse dal basso (o da un’estremità) e i raggi lì; due righe nella stessa posizione creano un gradino. Incolla una tabella da un foglio di calcolo nella prima casella. Tocca un risultato per le tre azioni.",
+    "t.go-to-that-field.7dd8ce": "Vai a quella casella",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Scrivi e tocca <b>=</b>, o scegli qui sotto",
     "t.leave-box.35f736": "Esci dalla casella ▶",

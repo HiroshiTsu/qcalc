@@ -1,6 +1,7 @@
 // Korean texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-ko.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["ko"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "파일의 숫자를 {0}(으)로 읽습니다(환산하지 않음)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.range.a16c5b (values)": "범위",
     "t.network.53ebc5 (IP)": "네트워크",
@@ -2696,7 +2697,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "화면에 놓는 것",
     "t.the-size-on-the-screen.1fd655": "화면 위의 크기",
     "t.use-this-size.9cfc9b": "이 크기로 맞추기",
-    "t.or-the-length-of-the-line.856dd0": "또는: 아래 선을 실제 자로 잰 길이(mm)",
+    "t.or-the-length-of-the-line.856dd0": "또는: 파란 선의 양 끝 사이를 실제 자로 잰 길이(mm)",
     "t.use-this-length.21814d": "이 길이로 맞추기",
     "t.a-length-from-5-to-1000-mm.68b2f5": "5~1000 mm의 길이를 입력하세요",
     "t.lay-the-coin-in-the-circle.b71235": "동전을 화면의 원 안에 놓고, 원이 동전과 꼭 같은 크기가 될 때까지 슬라이더를 움직이세요.",

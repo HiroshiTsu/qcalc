@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    "t.enter-the-positions-along.2087e2": "축을 따라 아래(또는 한쪽 끝)부터의 위치와 그 위치의 반지름을 입력합니다. 같은 위치를 두 행 넣으면 단이 됩니다. 스프레드시트의 표는 첫 칸에 붙여넣을 수 있습니다. 결과를 탭하면 세 가지 작업을 할 수 있습니다.",
+    "t.go-to-that-field.7dd8ce": "해당 칸 열기",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "입력하고 <b>=</b>를 누르거나 아래에서 고르세요",
     "t.leave-box.35f736": "칸 밖으로 ▶",

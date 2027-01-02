@@ -1,6 +1,8 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    "t.enter-the-positions-along.2087e2": "Gib die Positionen entlang der Achse von unten (oder einem Ende) und die Radien dort ein; zwei Zeilen mit derselben Position ergeben eine Stufe. Eine Tabelle aus einer Tabellenkalkulation lässt sich ins erste Feld einfügen. Tippe auf ein Ergebnis für die drei Aktionen.",
+    "t.go-to-that-field.7dd8ce": "Zu diesem Feld",
     // 2.3.2 feature/first-232
     "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
     "t.leave-box.35f736": "Feld verlassen ▶",

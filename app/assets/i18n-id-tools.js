@@ -1,6 +1,7 @@
 // Indonesian texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-id.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["id"] = () => ({
+    "t.the-numbers-in-the-file-are.1d2404": "Angka dalam file dibaca sebagai {0} (tanpa konversi)",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
     "t.range.a16c5b (values)": "Rentang",
     "t.network.53ebc5 (IP)": "Jaringan",
@@ -2696,7 +2697,7 @@
     "t.what-is-laid-on-the-screen.bf4922": "Yang diletakkan di layar",
     "t.the-size-on-the-screen.1fd655": "Ukuran di layar",
     "t.use-this-size.9cfc9b": "Pakai ukuran ini",
-    "t.or-the-length-of-the-line.856dd0": "Atau: panjang garis di bawah, diukur dengan penggaris sungguhan (mm)",
+    "t.or-the-length-of-the-line.856dd0": "Atau: jarak antara kedua ujung garis biru, diukur dengan penggaris sungguhan (mm)",
     "t.use-this-length.21814d": "Pakai panjang ini",
     "t.a-length-from-5-to-1000-mm.68b2f5": "Panjang 5 sampai 1000 mm",
     "t.lay-the-coin-in-the-circle.b71235": "Letakkan koin di lingkaran pada layar dan geser penggeser sampai lingkaran sebesar koin.",
