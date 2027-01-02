@@ -48,29 +48,29 @@
 | 0370-volume-from-measured-values.js | 27952〜28221 | 23 | 2 | proGate, panel, tr, tapButton, tableIn, toast, trf, resultSheet, Bridge, iOpts |
 | 0380-user-definitions.js | 28222〜28585 | 35 | 6 | Bridge, hasVar, tempFuncs, loadCatalog, tr, localMessage, engineOpts, trf, toast, definedVars |
 | 0390-exchange-rates.js | 28586〜28616 | 6 | 8 | tr, I18N, Bridge, lineMessage, trf, digitsRefresh |
-| 0400-history-search-selection.js | 28617〜29092 | 40 | 10 | histEl, vibrate, histQuery, tr, toast, trf, drawAllOlder, proGate, toolNorm, toDisplay |
-| 0405-wide-history.js | 29093〜29100 | 14 | 0 | drawAllOlder, histEl, hsBar, hsInput, hsSel, history, histFiltered, filterHistory, closeHistSearch, closeHistSelect |
-| 0410-memory-keys.js | 29101〜29206 | 21 | 2 | S, bindPress, vibrate, tr, askEngine, engineOpts, memory, displayText, proGate, Bridge |
-| 0420-what-is-new.js | 29207〜29409 | 21 | 3 | tr, kept, releaseKept, setExpr, focusExpr, histEl, trf, setPage, openIT, openPlot |
-| 0430-display-digits-per-screen.js | 29410〜29936 | 26 | 19 | tr, digits, digitsGroupChanged, maxPrecision, deviceLocale, NF, GROUP3, trf, statNum, toInternal |
-| 0440-everyday-calculations.js | 29937〜30937 | 51 | 12 | GROUP3, NF, NUMFMTS, buyLine, trf, countRatio, deviceRegion, groupedNum, roundDigits, MONEY |
-| 0445-everyday-calculations-2.js | 30938〜31646 | 35 | 4 | joinSentences, tr, MONEY, fmtDigits, unitWord, fmtDigitsDec, seenExact, groupedNum, boxDec, FP |
-| 0450-conversion.js | 31647〜31660 | 2 | 1 | regionCurrency, tr |
-| 0460-statistics-1.js | 31661〜33160 | 62 | 15 | tr, GROUP3, NF, nfKey, swapNumFmt, NUMFMTS, CODECS, csvText, csvRead, approxExpr |
-| 0470-statistics-2.js | 33161〜34643 | 85 | 9 | tr, Bridge, settingsNow, statNum, PRO_GATES, hasPro, nfKey, NF, nfOf, statsTextsTo |
-| 0480-tools-1.js | 34644〜36103 | 105 | 12 | tr, openConverter, openProgKeys, openNotesTool, openStatsTool, openPriceTool, openPercentTool, openUnitPriceTool, openSplitTool, openLoanTool |
-| 0490-tools-2.js | 36104〜37018 | 78 | 9 | tr, TOOLS, openIT, IT_FIELDS, PR_IT_UNITS, toolNorm, tapButton, panel, PR_UNITS, PR_LEVELS |
-| 0500-lists.js | 37019〜37037 | 5 | 3 | tr, tapButton, closePanel, openDefs, openCatalog |
-| 0510-result-actions.js | 37038〜37161 | 21 | 12 | trf, tr, sheet, copyText, ungroupText, reviewMoment, displayText, useExample, NF, commaMode |
-| 0520-settings.js | 37162〜37725 | 95 | 6 | tr, LANG_TITLE, langAutoLabel, langAutoNote, trf, localeFormat, deviceLocale, proOffered, maxPrecision, MAX_PRECISION |
-| 0530-about.js | 37726〜37849 | 11 | 3 | reviewNote, tr, copyText, trf, openUrl, panel, openExamples, openManual, TERMS_READY, openTerms |
-| 0540-pro.js | 37850〜38166 | 34 | 13 | tr, sheetResolve, closeSheet, tapButton, openManual, PRO_HELP, try3dLeft, trycadLeft, PRO, trf |
-| 0550-export.js | 38167〜38710 | 40 | 5 | commaMode, tr, history, displayResult, toDisplay, decSign, hasPro, proPrompt, openImportFile, TOOLS |
-| 0560-quick-ways-into-the.js | 38711〜38864 | 24 | 9 | tr, history, toDisplay, displayResult, tapButton, toolNorm, varPopEl, closeVarPop, closeSheet, closeHistSelect |
-| 0570-back-pause.js | 38865〜39559 | 54 | 6 | varPopEl, closeVarPop, wvCancel, EK, closeSheet, panelStack, closeHistSelect, endHistEdit, closeDrawer, closePanel |
-| 0580-boot.js | 39560〜40008 | 61 | 6 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
+| 0400-history-search-selection.js | 28617〜29124 | 40 | 10 | histEl, vibrate, histQuery, tr, toast, trf, drawAllOlder, proGate, toolNorm, toDisplay |
+| 0405-wide-history.js | 29125〜29132 | 14 | 0 | drawAllOlder, histEl, hsBar, hsInput, hsSel, history, histFiltered, filterHistory, closeHistSearch, closeHistSelect |
+| 0410-memory-keys.js | 29133〜29238 | 21 | 2 | S, bindPress, vibrate, tr, askEngine, engineOpts, memory, displayText, proGate, Bridge |
+| 0420-what-is-new.js | 29239〜29441 | 21 | 3 | tr, kept, releaseKept, setExpr, focusExpr, histEl, trf, setPage, openIT, openPlot |
+| 0430-display-digits-per-screen.js | 29442〜29968 | 26 | 19 | tr, digits, digitsGroupChanged, maxPrecision, deviceLocale, NF, GROUP3, trf, statNum, toInternal |
+| 0440-everyday-calculations.js | 29969〜30969 | 51 | 12 | GROUP3, NF, NUMFMTS, buyLine, trf, countRatio, deviceRegion, groupedNum, roundDigits, MONEY |
+| 0445-everyday-calculations-2.js | 30970〜31678 | 35 | 4 | joinSentences, tr, MONEY, fmtDigits, unitWord, fmtDigitsDec, seenExact, groupedNum, boxDec, FP |
+| 0450-conversion.js | 31679〜31692 | 2 | 1 | regionCurrency, tr |
+| 0460-statistics-1.js | 31693〜33192 | 62 | 15 | tr, GROUP3, NF, nfKey, swapNumFmt, NUMFMTS, CODECS, csvText, csvRead, approxExpr |
+| 0470-statistics-2.js | 33193〜34675 | 85 | 9 | tr, Bridge, settingsNow, statNum, PRO_GATES, hasPro, nfKey, NF, nfOf, statsTextsTo |
+| 0480-tools-1.js | 34676〜36135 | 105 | 12 | tr, openConverter, openProgKeys, openNotesTool, openStatsTool, openPriceTool, openPercentTool, openUnitPriceTool, openSplitTool, openLoanTool |
+| 0490-tools-2.js | 36136〜37050 | 78 | 9 | tr, TOOLS, openIT, IT_FIELDS, PR_IT_UNITS, toolNorm, tapButton, panel, PR_UNITS, PR_LEVELS |
+| 0500-lists.js | 37051〜37069 | 5 | 3 | tr, tapButton, closePanel, openDefs, openCatalog |
+| 0510-result-actions.js | 37070〜37193 | 21 | 12 | trf, tr, sheet, copyText, ungroupText, reviewMoment, displayText, useExample, NF, commaMode |
+| 0520-settings.js | 37194〜37757 | 95 | 6 | tr, LANG_TITLE, langAutoLabel, langAutoNote, trf, localeFormat, deviceLocale, proOffered, maxPrecision, MAX_PRECISION |
+| 0530-about.js | 37758〜37881 | 11 | 3 | reviewNote, tr, copyText, trf, openUrl, panel, openExamples, openManual, TERMS_READY, openTerms |
+| 0540-pro.js | 37882〜38198 | 34 | 13 | tr, sheetResolve, closeSheet, tapButton, openManual, PRO_HELP, try3dLeft, trycadLeft, PRO, trf |
+| 0550-export.js | 38199〜38742 | 40 | 5 | commaMode, tr, history, displayResult, toDisplay, decSign, hasPro, proPrompt, openImportFile, TOOLS |
+| 0560-quick-ways-into-the.js | 38743〜38896 | 24 | 9 | tr, history, toDisplay, displayResult, tapButton, toolNorm, varPopEl, closeVarPop, closeSheet, closeHistSelect |
+| 0570-back-pause.js | 38897〜39591 | 54 | 6 | varPopEl, closeVarPop, wvCancel, EK, closeSheet, panelStack, closeHistSelect, endHistEdit, closeDrawer, closePanel |
+| 0580-boot.js | 39592〜40040 | 61 | 6 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
 
-## start() の名前を使わない名前（QC の script に先に移せるもの：1183）
+## start() の名前を使わない名前（QC の script に先に移せるもの：1185）
 
 - 関数と const。let（状態）は入れない。値の const（要素の取得など）は、読み込みの時に動くので、移す前に確かめる。
 
@@ -110,12 +110,12 @@
 | 0050-number-format.js | 14 | NUMFMTS, deviceLocale, localeFormat, groupLike, GROUP3, GROUP3_END, GROUP4_HEX_END, TYPED, mapSeps, isDigit, GROUP_DOTS, APART |
 | 0580-boot.js | 14 | SKINS, skinFace, addKeyHint, syncKeyHints, fitKeyHints, RATES_AGE, RATES_RETRY, RATES_TELL, localizeStatic, langAutoLabel, langAutoNote, LATER |
 | 0350-sharing-the-graphs.js | 13 | shareApi, SHARE_FREE_W, GIF_W, GIF_FRAMES, GIF_DELAY, GIF_MAX, legendWords, drawMark, wrapText, cardCanvas, shareData, gifEncode |
+| 0400-history-search-selection.js | 13 | hsInput, hsCount, foundLines, hsNone, filterJob, selBar, selInfo, selKindOf, ANGLE, selParts, selJudged, VALUE_DIGITS |
 | 0040-settings.js | 12 | DEFAULTS, TEXT_SCALE, SYS_FONT, TEXT_MIN, textMax, clampText, textFactor, WRAP_MIN, WRAP_MAX, WRAP_DEF, angle221, touched |
 | 0070-history.js | 12 | MAX_RESULT, TAIL_RESULT, HISTORY_BUDGET, SHORT_RESULT, MAX_INPUT, histLineCheck, validAnsNo, histNoOf, ansSkip, asking, trimHistory, selGen |
 | 0180-plot.js | 12 | COLORS, P, KIND_IDS, kindName, topEquals, polarText, itemDefines, tRange, marchCells, gridAxis, implicitWindow, shownExpr |
 | 0210-integrals-for-lengths-areas.js | 12 | subXY, absBars, exactCache, EXACT_CACHE_MAX, tsResult, trustedDigits, nothing, trusted, GK_X, GK_W, fmtV, bestValue |
 | 0270-regions-given-by-formulas.js | 12 | CUS_KINDS, AND_WORD, CUS_DEF, CUS_ROWS, splitAtE, cusP, TS2_N, TS_T, TS_W, pieceText, cusBest, encFits |
-| 0400-history-search-selection.js | 11 | hsInput, hsCount, foundLines, hsNone, filterJob, selBar, selInfo, selKindOf, selJudged, VALUE_DIGITS, sheetNumber |
 | 0140-next-steps-and-details-2.js | 10 | STEPS, stepRaw, stepFits, factoredAnswer, stepJobs, stepCommand, stepJob, stepNum, STEP_PTS, stepGen |
 | 0220-only-where-the-functions.js | 9 | simpleIn, intersectParts, realPartsCache, numberPartVec, partsText, realNote, noRealText, infiniteText, arcByValues |
 | 0340-solid-from-a-profile.js | 8 | PF_UNITS, PF_CM3, PF_CM3T, PF_ROWS200, pfRises, pfShape, pfExact, pfSurfaceExact |
