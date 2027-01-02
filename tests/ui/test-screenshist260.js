@@ -1,6 +1,7 @@
 // (2.6.0, fix/screens-hist-260) what the review of the screens found in the history, the CAD and AR tools and the graphs (handoff/next-260/SCREENS.md 12, 02, 08, 39).
 //   S12 lines of units that do not match: the reason, and the sum and the average of each part, touched as the whole is; lines of one kind as before
 //   S02 another CAD file chosen: nothing of the one before can be touched while it is read; it comes back when the new one cannot be read. AR: values of before are called so, and under another mode too
+//   S08 x² from −10 to 10: no part of the line under the round buttons, the grips of the area whole and beside them, not under; a line that does not go there keeps the whole width; the numbers of z whole on a narrow screen
 // Run: node tests/ui/test-screenshist260.js http://127.0.0.1:PORT/   (SHOTS=folder: with pictures)
 const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877), SHOTS = process.env.SHOTS || '';
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -33,7 +34,7 @@ const C = counter('S0');
     // ---- 02
     {
       const H = await start({ h: 1400, settings: { pro_test: true } }), p = H.page;
-      const see = () => p.evaluate(() => { const P = document.querySelector('.panel .cad-info').closest('.panel'), on = (x) => !!x && x.getClientRects().length > 0; return { info: P.querySelector('.cad-info').textContent, rows: Array.from(P.querySelectorAll('.cad-area button')).filter((x) => on(x) && /\d/.test(x.textContent)).length, area: on(P.querySelector('.cad-area')), msg: P.querySelector('.cad-msg').textContent }; });
+      const see = () => p.evaluate(() => { const P = document.querySelector('.panel .cad-info').closest('.panel'), on = (x) => !!x && x.getClientRects().length > 0; return { info: P.querySelector('.cad-info').textContent, rows: Array.from(P.querySelectorAll('.cad-area button')).filter((x) => on(x) && /\d/.test(x.textContent)).length, area: on(P.querySelector('.cad-area')), msg: P.querySelector('.cad-msg').textContent }; });  // text-ok: what is seen
       await openTool(p, 'cad'); await p.evaluate(() => { document.querySelector('.cad-sample[data-s="step"]').click(); QCAD._.state.left = -1; });
       await p.waitForFunction(() => window.QCAD && QCAD._.state.doc, null, { timeout: 60000 }); await sleep(900);
       const a = await see(); await p.evaluate(() => { Array.from(document.querySelectorAll('.cad-sample[data-s="part"]')).pop().click(); QCAD._.state.left = -2; }); const b1 = await see();
@@ -48,6 +49,21 @@ const C = counter('S0');
       await p.evaluate(async () => { await window.QalcAR.result({ mode: 'dist', len: 1.234, hor: 1.2, ver: 0.3 }); }); await sleep(300); const a = await title(); await mode('box'); const b1 = await title(); await mode('dist'); const c = await title();
       await p.evaluate(() => window.qalcBack()); await sleep(400); await openTool(p, 'ar'); const d = await title();
       C.check('S02', 'AR: a value of before is called so', a === 'AR で測った値：2 点の距離' && b1 === '前に AR で測った値：2 点の距離' && c === a && d === b1, [a, b1, c, d]); await H.ctx.close();
+    }
+    // ---- 08
+    {
+      const H = await start(), p = H.page;
+      await p.evaluate(() => { window.__arcs = []; window.__texts = []; const C2 = CanvasRenderingContext2D.prototype, a = C2.arc, f = C2.fillText; C2.arc = function (x, y, r, ...o) { if (r === 9) window.__arcs.push([x, y]); return a.call(this, x, y, r, ...o); }; C2.fillText = function (t, x, y, ...o) { if (this.textAlign === 'right') window.__texts.push([t, x - this.measureText(t).width]); return f.call(this, t, x, y, ...o); }; });
+      const graph = async (e, x) => { await p.evaluate(([e, x]) => { for (let i = 0; i < 4 && document.querySelector('.panel.open'); i++) window.qalcBack(); const f = document.getElementById('expr'); f.value = e; f.dispatchEvent(new InputEvent('input', { bubbles: true })); }, [e, x]); await sleep(900); await p.evaluate(() => document.getElementById('plot-btn') ? document.getElementById('plot-btn').click() : Array.from(document.querySelectorAll('button')).find((x) => /plot|graph/i.test(x.id + x.className) && x.offsetParent).click()); await sleep(2500); };
+      const view = () => p.evaluate(() => { const c = document.querySelector('.panel.open canvas'), g = document.querySelector('.panel.open .plot-ctl'), r = c.getBoundingClientRect(), q = g.getBoundingClientRect(); const d = c.getContext('2d'), k = c.width / r.width, x0 = Math.round((q.left - r.left) * k), h = Math.round((q.bottom - r.top) * k), im = d.getImageData(x0, 0, c.width - x0, h).data; let blue = 0; for (let i = 0; i < im.length; i += 4) if (im[i + 2] > 180 && im[i] < 90) blue++; return { blue, w: r.width, left: q.left - r.left, bottom: q.bottom - r.top, h: r.height }; });
+      await graph('x^2'); const a = await view(); await pic(p, 'graph-x2');
+      await p.evaluate(() => { window.__arcs.length = 0; Array.from(document.querySelectorAll('.panel.open .area-toggle')).find((x) => /^Area and/.test(x.textContent)).click(); }); await sleep(1500); // text-ok: the button of the area
+      for (const [n, v] of [['from x =', '-10'], ['to x =', '10']]) { await p.evaluate(([n, v]) => { const x = document.querySelector('.panel.open input[aria-label="' + n + '"]'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [n, v]); await sleep(1200); }
+      await pic(p, 'graph-area'); const arcs = await p.evaluate(() => window.__arcs.slice(-2)); const whole = arcs.every(([x, y]) => x >= 10.5 && x <= a.w - 10.5 && y <= a.h - 10.5 && (x < a.left - 10 || y > a.bottom + 10));
+      await graph('sin(x)/9-5*x^0'); await pic(p, 'graph-low'); await graph('1/(1+x^2)'); const c = await view();
+      await p.evaluate(() => { Array.from(document.querySelectorAll('.panel.open .seg button')).find((x) => /^3D/.test(x.textContent)).click(); const e = Array.from(document.querySelectorAll('.panel.open textarea')).find((x) => x.offsetParent); e.value = 'sin(x)*cos(y)/2'; e.dispatchEvent(new InputEvent('input', { bubbles: true })); window.__texts.length = 0; Array.from(document.querySelectorAll('.panel.open .btn.primary')).find((x) => x.offsetParent).click(); }); await sleep(3500); // text-ok: the switch 3D
+      const z = await p.evaluate(() => window.__texts.filter((x) => /^[−-]/.test(x[0]))); await pic(p, 'graph-3d');
+      C.check('S08', 'the line, the grips and the numbers of z are whole', !a.blue && arcs.length === 2 && whole && z.length > 0 && z.every((x) => x[1] >= 0), [a, arcs, whole, c, z.slice(0, 4)]); await H.ctx.close();
     }
   } catch (e) { C.check('S99', 'the test ran to its end', false, String(e && e.stack || e).slice(0, 900)); }
   C.check('S98', 'no page errors', !C.errors.length, C.errors.slice(0, 4));

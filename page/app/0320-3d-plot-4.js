@@ -35,7 +35,9 @@
     // the scale: the box fits (across: its floor turned about z, as until 1.13.0; up: its height and floor as seen)
     const hx = EZ * Math.abs(RV[2]) + EH * Math.hypot(RV[0], RV[1]), vy = EZ * Math.abs(RV[5]) + EH * Math.hypot(RV[3], RV[4]);
     const S = Math.min(W / (3.3 * hx / Math.SQRT2), H / (2 * vy + 0.75)) * Q3.zoom;
-    const cx = W / 2 + PAN[0], cy = H / 2 + PAN[1];
+    // ((2.6.0, SCREENS 08) on a narrow screen the box goes as far to the right as the numbers of z need at its left: the minus of −0.4 was cut off. The same however it is turned
+    g.font = '11px system-ui, sans-serif'; const zs = niceStep(z1 - z0, 4), zw = D.model || (Q3.see && Q3.see.box === false) ? 0 : Math.max(0, ...gridValues(z0, z1, zs, 40).map((z) => g.measureText(fmt(z, zs)).width));
+    const cx = W / 2 + PAN[0] + Math.max(0, Math.min(W * 0.07, zw + 10 - W * 0.0715)), cy = H / 2 + PAN[1];
     // (u, v, w) -> screen x, screen y and depth (larger is farther away)
     const T = [0, 0, 0];
     const proj = (u, v, w) => {

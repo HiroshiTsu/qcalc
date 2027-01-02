@@ -15581,13 +15581,21 @@
     }
     let x0 = P.dataX[0], x1 = P.dataX[1];
     const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
-    if (P.equal && W > 0 && H > 0) {
-      // the same length for one unit on both axes: the narrower range is widened
-      const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
-      if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; }
-      else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
-    }
-    return { x0, x1, y0, y1 };
+    const fit = (w) => { // w: the width that the range of x is given
+      const v = { x0, x1, y0, y1 };
+      if (P.equal && w > 0 && H > 0) {
+        // the same length for one unit on both axes: the narrower range is widened
+        const ux = (x1 - x0) / w, uy = (y1 - y0) / H;
+        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; v.y0 = c - h; v.y1 = c + h; }
+        else { const c = (x0 + x1) / 2, h = uy * w / 2; v.x0 = c - h; v.x1 = c + h; }
+      }
+      if (w < W) v.x1 = v.x0 + (v.x1 - v.x0) * W / w;
+      return v;
+    };
+    // ((2.6.0, SCREENS 08) where a line of a function would go under the column of the round buttons, that column is left free on the right, as for the parametric lines above: x² from −10 to 10 had its last
+    // tenth under + − ⟲. The line ends at the range that was typed. Not where the buttons take more than a quarter of the width (two columns on a low screen))
+    const v = fit(W), R = P.noRoom ? 0 : ctlRoom(), low = R && R <= W / 4 ? P.wrap.querySelector('.plot-ctl') : null, yb = low ? v.y1 - (low.offsetTop + low.offsetHeight) / H * (v.y1 - v.y0) : 0, xb = v.x1 - R / W * (v.x1 - v.x0);
+    return low && scaled.some((s) => s.y.some((y, i) => y !== null && y > yb && y < v.y1 && s.x[i] > xb)) ? fit(W - R) : v; // num-ok: draw
   }
   // ((1.18.3) the width on the right of the 2D graph taken by the column of its round buttons, with their margin and a little more)
   function ctlRoom() {
@@ -15745,7 +15753,7 @@
   }
   // The two edges of the shaded area, each with a grip to drag (setupPlotGestures), and the value
   // of the area (and of the length, when it was asked for) in the corner of the graph.
-  const GRIP_Y = 0.62;
+  const GRIP_Y = 0.62, gripX = (px, W) => (px < -20 || px > W + 20 ? px : Math.max(11, Math.min(W - 11, px)));
   function drawAreaEdges(g, sx, W, H, css) {
     const A = P.area, bg = css.getPropertyValue('--plot-bg').trim() || '#fff';
     g.save();
@@ -15755,9 +15763,10 @@
       g.strokeStyle = A.f.color; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.setLineDash([5, 4]);
       g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
       g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = bg; g.lineWidth = 2;
-      g.beginPath(); g.arc(px, H * GRIP_Y, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+      const gx = gripX(px, W), b = gx > W - ctlRoom() - 11 ? P.wrap.querySelector('.plot-ctl') : null, gy = Math.max(H * GRIP_Y, b ? Math.min(H - 11, b.offsetTop + b.offsetHeight + 14) : 0); // ((2.6.0, SCREENS 08) whole at the edge of the graph, where half of it was cut off, and under the round buttons)
+      g.beginPath(); g.arc(gx, gy, 9, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = A.f.color; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('↔', px, H * GRIP_Y + 0.5);
+      g.fillText('↔', gx, gy + 0.5);
     }
     // the value the switch shows (1.12.0); with only the solid open, its volume (B0)
     const lines = P.areaUI && !P.areaUI.areaOpen ? [revOpen() ? P.revVolText : ''].filter(Boolean) : [P.areaUI && P.areaUI.mode === 'len' ? A.lenText : A.text].filter(Boolean);
@@ -15828,7 +15837,7 @@
     const edgeAt = (cx) => {
       if (!P.area || !P.areaUI || P.areaUI.box.hidden) return '';
       const r = P.canvas.getBoundingClientRect(), v = P.view;
-      const px = (x) => r.left + (x - v.x0) / (v.x1 - v.x0) * r.width;
+      const px = (x) => r.left + gripX((x - v.x0) / (v.x1 - v.x0) * r.width, r.width);
       const da = Math.abs(cx - px(P.area.a)), db = Math.abs(cx - px(P.area.b));
       return Math.min(da, db) > 22 ? '' : (da <= db ? 'a' : 'b');
     };
@@ -25109,7 +25118,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the scale: the box fits (across: its floor turned about z, as until 1.13.0; up: its height and floor as seen)
     const hx = EZ * Math.abs(RV[2]) + EH * Math.hypot(RV[0], RV[1]), vy = EZ * Math.abs(RV[5]) + EH * Math.hypot(RV[3], RV[4]);
     const S = Math.min(W / (3.3 * hx / Math.SQRT2), H / (2 * vy + 0.75)) * Q3.zoom;
-    const cx = W / 2 + PAN[0], cy = H / 2 + PAN[1];
+    // ((2.6.0, SCREENS 08) on a narrow screen the box goes as far to the right as the numbers of z need at its left: the minus of −0.4 was cut off. The same however it is turned
+    g.font = '11px system-ui, sans-serif'; const zs = niceStep(z1 - z0, 4), zw = D.model || (Q3.see && Q3.see.box === false) ? 0 : Math.max(0, ...gridValues(z0, z1, zs, 40).map((z) => g.measureText(fmt(z, zs)).width));
+    const cx = W / 2 + PAN[0] + Math.max(0, Math.min(W * 0.07, zw + 10 - W * 0.0715)), cy = H / 2 + PAN[1];
     // (u, v, w) -> screen x, screen y and depth (larger is farther away)
     const T = [0, 0, 0];
     const proj = (u, v, w) => {
