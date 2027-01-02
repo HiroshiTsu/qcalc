@@ -46,6 +46,9 @@ export function withoutPolar(t: string): string {
 /** Whether a function of the calculus is still there (the engine or Giac gave the question back): the answer cannot be used. */
 export const leftCall = (t: string): boolean => /∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:integrate|limit|solve|dsolve|desolve|diff|derivative|taylor|sum|product)\(/u.test(t);
 
+/** Whether the function of any name is still there with its bracket (sin(5 kg), sin²(5 kg)). */
+export const hasCall = (t: string): boolean => /[\p{L}²³]\(/u.test(t);
+
 const REAL = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
 const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL + ')\\) \\+ \\1i × sin\\(\\2\\)', 'gu');
 const ERROR_PER = /(?<![\p{L}\p{N}_.(])([−-]?\d[\d.]*(?:E[−+-]?\d+)?±\d[\d.]*(?:E[−+-]?\d+)?)(?=[%‰‱])/gu, TIMES_PER = /(^| = )([^=≈%‰‱"]+) × (?=[%‰‱](?: [=≈] |$))/g;

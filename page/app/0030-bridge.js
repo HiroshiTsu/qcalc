@@ -188,8 +188,8 @@
         const t = text.slice(of.a, of.b);
         // ((2.6.0, L03) and the name gets what is said: x := 5 ft to cm is 152.4 cm, as #n of the line. The engine keeps the 5 ft of it, and x × 2 was 10 ft. An amount by a rate with its width, as #n has)
         const given = (r, near) => {
-          const k = r && r.ok && typeof r.input === 'string' && /[\p{L}\p{Sc}°%]/u.test(r.input) && !/[=<>≤≥]/.test(r.input) ? QalcCore.value.ofItem(r.input, !!r.approx, undefined, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
-          return k && (k.exact || near) ? { expr: '(' + QalcCore.value.forEngine(k, Infinity).text + ')', near: !k.exact } : null;
+          const k = r && r.ok ? QalcCore.value.forName(r.input, !!r.approx, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
+          return k && (!k.near || near) ? k : null;
         };
         return send('calc', Object.assign({}, p, { expr: t, store: false, input: true })).then((r) => {
           if (r && r.gate) return r;

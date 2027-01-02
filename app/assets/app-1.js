@@ -719,8 +719,8 @@
         const t = text.slice(of.a, of.b);
         // ((2.6.0, L03) and the name gets what is said: x := 5 ft to cm is 152.4 cm, as #n of the line. The engine keeps the 5 ft of it, and x × 2 was 10 ft. An amount by a rate with its width, as #n has)
         const given = (r, near) => {
-          const k = r && r.ok && typeof r.input === 'string' && /[\p{L}\p{Sc}°%]/u.test(r.input) && !/[=<>≤≥]/.test(r.input) ? QalcCore.value.ofItem(r.input, !!r.approx, undefined, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
-          return k && (k.exact || near) ? { expr: '(' + QalcCore.value.forEngine(k, Infinity).text + ')', near: !k.exact } : null;
+          const k = r && r.ok ? QalcCore.value.forName(r.input, !!r.approx, Number(p.opts && p.opts.precision) || 15) : null; // num-ok: count
+          return k && (!k.near || near) ? k : null;
         };
         return send('calc', Object.assign({}, p, { expr: t, store: false, input: true })).then((r) => {
           if (r && r.gate) return r;
@@ -2932,7 +2932,7 @@
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
   insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
-    const f = tgt();
+    const f = tgt(); if (f === exprEl && QC.stop.fresh() && !keptGoesOn(text, isOp) && (mlOn() ? ML.el.position === ML.el.lastOffset : f.selectionStart === f.value.length)) action('clear'); // ((2.6.0) AC stopped a calculation: a number begins a new one)
     // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
     if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? (mlOn() && !editTarget ? QC.textbook.afterValue(ML.el, (tex) => toDisplay(Bridge.readTeX(tex, true)), QalcCore.typed.afterValue) : QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart))) : history.length))) { // num-ok: count
       const m = mlOn() && !editTarget ? ML.el : null, z = kept ? { v: '', s: 0, e: 0, tex: '', at: 0 } : { v: f.value, s: f.selectionStart, e: f.selectionEnd, tex: m ? m.getValue('latex') : '', at: m ? m.position : 0 }; insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); if (m) { if (ML.key) Object.assign(ML.key, { tex: z.tex, at: z.at }); } else if (insert.done) Object.assign(insert.done, { was: z.v, s: z.s, e: z.e }); return; } // (one key: ⌫ takes all of it back)
@@ -6652,7 +6652,7 @@
 
   // "Calculating… (tap here to stop)". The engine handles one request at a time, so a preview that was
   // still running may be the one that gets stopped; the request is repeated until this calculation ends.
-  const STOP = QC.stop = QC.stops(Bridge, { now: () => clock.now(), busy: () => committing, stopping: () => stopping, tool: () => tgt() !== exprEl,
+  const STOP = QC.stop = QC.stops(Bridge, { now: () => clock.now(), busy: () => committing, stopping: () => stopping, tool: () => tgt() !== exprEl, typed: () => exprEl.value,
     mark() { stopping = true; QC.turn.drop(); previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…'); },
     words: (s) => (s === undefined ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : trf('t.calculating-s-tap-here-to.3a8990', 'Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s)),
     wait(stop) {
@@ -14024,7 +14024,7 @@
   };
   // ((2.6.0, L05) no answer because of a unit where only a number can be: 2^kWh2, sin(5 kg), which was an answer (= sin(5 kg)). last: the answer, in which such a function is left as it was
   Bridge.unitWhy = (expr, last) => {
-    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.measures.unitForNumber(n); if (!u || (u.of && u.of !== 'exp' && !/[\p{L}²³]\(/u.test(last))) return '';
+    const t = Bridge.typedOf(String(expr || '')), n = QalcCore.tree.parse(t), u = n.k === 'refused' || n.k === 'other' ? null : QalcCore.measures.unitForNumber(n); if (!u || (u.of && u.of !== 'exp' && !QalcCore.answer.hasCall(last))) return '';
     const at = clip(toDisplay(t.slice(u.a, u.b).replace(/^\((.*)\)$/, '$1')), 24);
     return u.of ? trf('t.could-not-calculate-needs-a.a92a18', 'Could not calculate: {0} needs a plain number, and {1} has a unit', '計算できませんでした（{0} には数だけを入れます。{1} には単位が付いています）', u.of, at)
       : trf('t.could-not-calculate-the.722e6b', 'Could not calculate: the exponent has a unit ({0}). An exponent is a plain number', '計算できませんでした（指数に単位が付いています：{0}。指数は単位の無い数にしてください）', at);
@@ -14034,10 +14034,10 @@
   Bridge.hides = async (r, expr) => {
     const d = /^save\(/.test(String(r.parsed)) ? QalcCore.names.defines(Bridge.typedOf(String(expr || ''))) : null; if (!d || d.args !== null) return '';
     const as = QalcCore.vars.meantBefore(d.name), other = !as && Array.from(d.name).length > 1 && QalcCore.vars.isEngineWord(d.name); // (other: phi, tau; named where the page has their names)
-    const quiet = () => { r.messages = (r.messages || []).filter((m) => !/^A global unit or variable was deactivated/.test(m.text)); };
+    const quiet = () => { r.messages = (r.messages || []).filter((m) => !QalcCore.answer.isNote(m, 'taken')); };
     if (!other) quiet();
     if (!(as || other) || definedVars.has(d.name)) return '';
-    const v = clip(toDisplay(String(r.result || '').split(' ≈ ')[0]), 24), small = (t) => (LANG === 'en' && !/\./.test(t) ? t.toLowerCase() : t);
+    const v = clip(toDisplay(QalcCore.answer.firstForm(String(r.result || ''))), 24), small = (t) => (LANG === 'en' && !/\./.test(t) ? t.toLowerCase() : t);
     try { if (!sugData) await loadSugData(); } catch (e) { }
     if (as === 'unit') { const it = sugData && lookupUnit(own({ l: 'L' }, d.name) || d.name); return trf('t.is-until-you-delete-it-not.fdcfca', '{0} is {1} until you delete it, not the unit {2}', '{0} は、削除するまで単位の「{2}」ではなく {1} になります', d.name, v, it ? small(unitNote(it) || it.name) : d.name); }
     const it = other && (JA || LANG === 'en') ? (catalogs.variables || []).find((x) => x.name === d.name && unitNote(x).toLowerCase() !== d.name.toLowerCase()) : null;

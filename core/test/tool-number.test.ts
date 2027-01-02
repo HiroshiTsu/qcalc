@@ -33,7 +33,7 @@ test('#n of it is an amount of the unit with any names of the user\'s (R03: byte
     useDefined(() => ['byte', 'bytes']);
     assert.equal(insertText(row('3 byte')), null);
     assert.equal(insertText(row('3')), '3');
-    assert.equal(insertText({ input: '3 byte', result: '3 byte' }), '(3 byte)'); // (a calculation: unitsKept, vars.ts)
+    assert.equal(insertText({ input: '3 byte', result: '3 byte' }), '(3 (kilobyte/1000))'); // (a calculation: unitsKept, vars.ts; until 2.6.0, L06, "(3 byte)", 3 × the user's byte)
   } finally { useDefined(null); }
 });
 test('the mark "approximate" goes with it, with a unit or without', () => {

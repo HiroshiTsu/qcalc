@@ -1915,6 +1915,7 @@ function withoutPolar(t){let out='',from=0;
 for(let i=t.indexOf('cos(');i>=0;i=t.indexOf('cos(',i+1)){if(i<from||/[\p{L}\p{N}_]/u.test(t[i-1]||''))continue;const e=closing(t,i+3);if(e<0)break;const m=/^\s*([+−-])\s*(?:i\s*×?\s*)?sin\(/.exec(t.slice(e+1,e+24));if(!m)continue;const s=e+1+m[0].length-1,e2=closing(t,s);if(e2<0||t.slice(s,e2+1)!==t.slice(i+3,e+1)||!(/i/.test(m[0].replace('sin',''))||/^\s*×?\s*i(?![\p{L}\p{N}_])/u.test(t.slice(e2+1,e2+8))))continue;out+=t.slice(from,i)+'polar';from=e2+1}
 return out+t.slice(from)}
 const leftCall=(t)=>/∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:integrate|limit|solve|dsolve|desolve|diff|derivative|taylor|sum|product)\(/u.test(t);
+const hasCall=(t)=>/[\p{L}²³]\(/u.test(t);
 const REAL='[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
 const APART=new RegExp('(?<![\\p{L}\\p{N}_.])('+REAL+') × cos\\(('+REAL+')\\) \\+ \\1i × sin\\(\\2\\)','gu');
 const ERROR_PER=/(?<![\p{L}\p{N}_.(])([−-]?\d[\d.]*(?:E[−+-]?\d+)?±\d[\d.]*(?:E[−+-]?\d+)?)(?=[%‰‱])/gu,TIMES_PER=/(^| = )([^=≈%‰‱"]+) × (?=[%‰‱](?: [=≈] |$))/g;
@@ -2054,7 +2055,7 @@ if(!m||!d)return'';
 const by=sign==='%'?2:3,part=(d[4]||'').padEnd(by,'0'),whole=(d[3]+part.slice(0,by)).replace(/^0+(?=\d)/,''),rest=d[4]&&d[4].length>by?'.'+d[4].slice(by):'';
 return m[1]+' '+(d[1]==='≈'&&m[2]==='='?'≈':m[2])+' '+d[2]+whole+rest+sign});
 return out.some((t)=>!t)?'':out.join('')}
-return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,perForm,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,onlyMoney,moneyIn,pastedNumber,pastedAnswer,inShare})})();
+return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,hasCall,perForm,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,onlyMoney,moneyIn,pastedNumber,pastedAnswer,inShare})})();
 // ---- core/src/arith.ts
 core.arith=(function(){var frac=core.numbers.frac,parseDec=core.numbers.parseDec,LIMITS=core.numbers.LIMITS;
 class Bad extends Error{}
@@ -3088,7 +3089,10 @@ function plainAnswer(e,answer,approx){const parts=(t)=>{const m=/^(\d+)(?:\.(\d*
 const[num,unit]=((t)=>(t?[t[1],t[2]]:[answer,'']))(/^(\S+)( [\p{L}°µΩ][\p{L}°µΩ²³]*)$/u.exec(answer)),of=unit&&e.replace(/\*/g,' ').endsWith(unit)?e.slice(0,-unit.length):e;
 const typed=parts(of.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&(!unit||of!==e)&&parts(num)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}}
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,toolNumber,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,otherMoney,moneyPlain,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,endsAsked,endsGiven,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
+function forName(input,approx,digits){if(typeof input!=='string'||!/[\p{L}\p{Sc}°%]/u.test(input)||/[=<>≤≥]/.test(input))return null;
+const k=ofItem(input,approx,undefined,digits);
+return{expr:'('+forEngine(k,Infinity).text+')',near:!k.exact}}
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,toolNumber,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,otherMoney,moneyPlain,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,endsAsked,endsGiven,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer,forName})})();
 // ---- core/src/history.ts
 core.history=(function(){var decEq=core.numbers.decEq;
 var toolNumber=core.value.toolNumber;

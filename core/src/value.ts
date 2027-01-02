@@ -434,3 +434,11 @@ export function plainAnswer(e: string, answer: string, approx: boolean): { reado
   // (−0 is 0, but −0x4 is −4: NG-168)
   return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, '$10'), approx: approx && !whole };
 }
+
+/** What is kept for a name that is given an amount (x := 5 ft to cm): the amount as the engine read it back, for the engine; near: it is not exact (the name keeps its width). null where that is no amount with a unit, or is
+ *  an equation. (2.6.0, L03: the engine keeps the 5 ft of it, and x × 2 was 10 ft) */
+export function forName(input: unknown, approx: boolean, digits: number): { readonly expr: string; readonly near: boolean } | null {
+  if (typeof input !== 'string' || !/[\p{L}\p{Sc}°%]/u.test(input) || /[=<>≤≥]/.test(input)) return null;
+  const k = ofItem(input, approx, undefined, digits);
+  return { expr: '(' + forEngine(k, Infinity).text + ')', near: !k.exact };
+}

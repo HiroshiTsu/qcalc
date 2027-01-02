@@ -346,13 +346,15 @@
   // stays; AC once more empties the field. AC stops = when it is shown as worked out (400 ms, when "Calculating…" comes): before that it empties the field as always, for one who types on
   // fast, and the line is recorded. Besides =, in the field it is the preview that runs: it ends, with no word, and AC empties the field; in a box of a tool or a graph it is what that works out
   QC.stops = (bridge, of) => {
-    const LONG = 400; let from = 0, again = null;
+    const LONG = 400; let from = 0, again = null, left = null;
     const S = {
       begin: () => { from = of.now(); return from; }, done: () => { clearInterval(again); },
       eq() { of.mark(); bridge.stop(); S.done(); again = setInterval(() => { if (of.busy()) bridge.stop(); else S.done(); }, 400); }, // (= may go on with another step: Giac, more digits)
+      // (AC and then 8 + 1: a new calculation, as on any calculator, though the one that was stopped is still to be seen. Asked at the next key, once: is the field as AC left it?)
+      fresh() { const was = left; left = null; return was !== null && was === of.typed(); },
       // AC: true when it stopped something and is to do nothing else
       key() {
-        if (of.busy()) { if (of.stopping()) return true; if (of.now() - from < LONG) return false; S.eq(); return true; }
+        if (of.busy()) { if (of.stopping() || of.now() - from < LONG) return false; S.eq(); left = of.typed(); return true; } // (stopped already: AC once more)
         if (!of.tool()) { bridge.leave(LONG); return false; }
         const w = bridge.work();
         if (!w || w.ms < LONG) return false;
