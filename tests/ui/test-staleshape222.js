@@ -136,8 +136,9 @@ if (require.main !== module) return;
     return H;
   };
   const size = async (H, [w, h]) => { await H.page.setViewportSize({ width: w, height: h }); await sleep(250); await still(H.page); };
-  // (the values still being worked out ("…") waited for, at most 15 s: a row that comes with its answer is no shape of the screen)
-  const worked = (H) => H.page.waitForFunction(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return !p || !Array.from(p.querySelectorAll('span, div, b, td')).some((x) => !x.children.length && x.textContent.trim() === '…' && !x.closest('button')); }, null, { timeout: 15000 }).catch(() => {});
+  // (the values still being worked out ("…") waited for, at most 60 s (15 until 2.6.0: under qemu those under "More" of a solid take 20): a row that comes with its answer is no shape of the screen)
+  // (a row of values is a button too: only a button that says nothing but "…" is none, 2.6.0)
+  const worked = (H) => H.page.waitForFunction(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return !p || !Array.from(p.querySelectorAll('span, div, b, td')).some((x) => !x.children.length && x.textContent.trim() === '…' && !(x.closest('button') || { textContent: '' }).textContent.trim().startsWith('…')); }, null, { timeout: 60000 }).catch(() => {});
   const look = async (H) => { await still(H.page); await worked(H); await still(H.page); return H.page.evaluate(shape); };
   try {
     const H = await start(FULL), L = THERE.length ? await Promise.all(THERE.map(start)) : [];
