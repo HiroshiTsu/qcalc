@@ -42,7 +42,6 @@
     "t.no-such-class-of-unicode.463713": "沒有這種 Unicode 分類：{0}",
     "t.cannot-be-written-in.9c08f1": "{0} 不能寫在 [ ] 中",
     "t.not-a-class-of-posix-alpha.0e784c": "無法讀作 POSIX 分類：{0}（[:alpha:] [:digit:] [:space:] 等）",
-    "t.a-condition.d81f08": "條件括號（(?(…)…)）",
     "t.a-special-group.521e41": "特殊括號（(?…)）",
     "t.two-groups-are-named.6e2570": "有兩個名為 {0} 的群組",
     "t.there-is-no-group-before-it.4473eb": "{0}：前面沒有群組",
@@ -3378,10 +3377,10 @@
     "t.a-new-line-too.2218ea": "（包含換行）",
     "t.characters-of.56c695": "{1} {0}",
     "t.one-character-of.f1cfca": "{0} 1 個",
-    "t.characters-each-one-of.5c18f6": "{1} 之中的字元 {0}",
-    "t.one-of-the-characters.8bd4e3": "{0} 其中一個字元",
-    "t.characters-other-than.b3f68a": "{1} 以外的字元 {0}",
-    "t.one-character-other-than.a12a81": "{0} 以外的一個字元",
+    "t.characters-each-one-of.5c18f6": "（{1}）之中的字元 {0}",
+    "t.one-of-the-characters.8bd4e3": "{0}其中一個字元",
+    "t.characters-other-than.b3f68a": "{1}以外的字元 {0}",
+    "t.one-character-other-than.a12a81": "{0}以外的一個字元",
     "t.letters-of-any-language.e0a06b": "任何語言的文字",
     "t.capital-letters-of-any.a22683": "任何語言的大寫字母",
     "t.small-letters-of-any.194939": "任何語言的小寫字母",
@@ -4002,5 +4001,6 @@
     "t.then.b4df91 (words)": "，接著是",
     "t.or-more.0ee405 (one)": "{0} 個以上",
     "t.or-more.0ee405 (none)": "{0} 個以上",
-    "t.from.3f6605 (sign)": "從"
+    "t.from.3f6605 (sign)": "從",
+    "t.x.2bebb6": "{0}（{1}）"
 });

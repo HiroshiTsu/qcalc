@@ -42,7 +42,6 @@
     "t.no-such-class-of-unicode.463713": "Classe Unicode inconnue : {0}",
     "t.cannot-be-written-in.9c08f1": "{0} ne peut pas s’écrire dans [ ]",
     "t.not-a-class-of-posix-alpha.0e784c": "Pas une classe POSIX : {0} ([:alpha:] [:digit:] [:space:] …)",
-    "t.a-condition.d81f08": "Une condition (?(…)…)",
     "t.a-special-group.521e41": "Un groupe spécial (?…)",
     "t.two-groups-are-named.6e2570": "Deux groupes s’appellent {0}",
     "t.there-is-no-group-before-it.4473eb": "{0} : aucun groupe avant",
@@ -3378,7 +3377,7 @@
     "t.a-new-line-too.2218ea": " (saut de ligne compris)",
     "t.characters-of.56c695": "{0} caractères parmi {1}",
     "t.one-character-of.f1cfca": "un caractère parmi {0}",
-    "t.characters-each-one-of.5c18f6": "{0} caractères, chacun parmi {1}",
+    "t.characters-each-one-of.5c18f6": "{0} caractères parmi ({1})",
     "t.one-of-the-characters.8bd4e3": "l’un des caractères {0}",
     "t.characters-other-than.b3f68a": "{0} caractères autres que {1}",
     "t.one-character-other-than.a12a81": "un caractère autre que {0}",
@@ -3862,7 +3861,7 @@
     "t.this-one-and-differ.81f0e4": "Celle-ci et {0} sont différentes.",
     "t.only-this-one-takes.3291c5": "Seule celle-ci accepte {0}",
     "t.only-takes.3580fb": "Seule {0} accepte {1}",
-    "t.keep-this-with-a-name.8b00f5": "Enregistrer sous un nom",
+    "t.keep-this-with-a-name.8b00f5": "Enregistrer sous…",
     "t.e-g-member-number.8773b0": "p. ex. numéro de membre",
     "t.type-a-name.641b96": "Saisissez un nom",
     "t.there-is-one-called-already.3f6111": "{0} existe déjà.",
@@ -3991,5 +3990,6 @@
     "t.or-more.0ee405 (one)": "{0} ou plusieurs",
     "t.or-more.0ee405 (none)": "{0}, 1 ou plusieurs",
     "t.or-more.0ee405 (count)": "au moins {0}",
-    "t.to.2e6026 (count)": "de {0} à {1}"
+    "t.to.2e6026 (count)": "de {0} à {1}",
+    "t.x.2bebb6": "{0} ; {1}"
 });

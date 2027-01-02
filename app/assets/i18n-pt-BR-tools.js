@@ -42,7 +42,6 @@
     "t.no-such-class-of-unicode.463713": "Não existe essa classe do Unicode: {0}",
     "t.cannot-be-written-in.9c08f1": "{0} não pode ser escrito em [ ]",
     "t.not-a-class-of-posix-alpha.0e784c": "Não é uma classe POSIX: {0} ([:alpha:] [:digit:] [:space:] …)",
-    "t.a-condition.d81f08": "Uma condição (?(…)…)",
     "t.a-special-group.521e41": "Um grupo especial (?…)",
     "t.two-groups-are-named.6e2570": "Dois grupos se chamam {0}",
     "t.there-is-no-group-before-it.4473eb": "{0}: não há grupo antes",
@@ -3378,7 +3377,7 @@
     "t.a-new-line-too.2218ea": " (quebra de linha também)",
     "t.characters-of.56c695": "{0} caracteres de {1}",
     "t.one-character-of.f1cfca": "um caractere de {0}",
-    "t.characters-each-one-of.5c18f6": "{0} caracteres, cada um deles de {1}",
+    "t.characters-each-one-of.5c18f6": "{0} caracteres de ({1})",
     "t.one-of-the-characters.8bd4e3": "um dos caracteres {0}",
     "t.characters-other-than.b3f68a": "{0} caracteres diferentes de {1}",
     "t.one-character-other-than.a12a81": "um caractere diferente de {0}",
@@ -3987,5 +3986,6 @@
     "t.x.b245f5": "{0} {1}",
     "t.x.de21b7": "“{0}” ({1})",
     "t.e-g-555-0123.1d2049": "ex.: 555-0123",
-    "t.the-same.f35b07 (case)": "iguais"
+    "t.the-same.f35b07 (case)": "iguais",
+    "t.x.2bebb6": "{0}; {1}"
 });

@@ -42,7 +42,6 @@
     "t.no-such-class-of-unicode.463713": "No existe esa clase de Unicode: {0}",
     "t.cannot-be-written-in.9c08f1": "{0} no se puede escribir dentro de [ ]",
     "t.not-a-class-of-posix-alpha.0e784c": "No es una clase POSIX: {0} ([:alpha:] [:digit:] [:space:] …)",
-    "t.a-condition.d81f08": "Una condición (?(…)…)",
     "t.a-special-group.521e41": "Un grupo especial (?…)",
     "t.two-groups-are-named.6e2570": "Dos grupos se llaman {0}",
     "t.there-is-no-group-before-it.4473eb": "{0}: no hay ningún grupo antes",
@@ -3378,7 +3377,7 @@
     "t.a-new-line-too.2218ea": " (también un salto de línea)",
     "t.characters-of.56c695": "{0} caracteres de {1}",
     "t.one-character-of.f1cfca": "un carácter de {0}",
-    "t.characters-each-one-of.5c18f6": "{0} caracteres, cada uno de {1}",
+    "t.characters-each-one-of.5c18f6": "{0} caracteres de ({1})",
     "t.one-of-the-characters.8bd4e3": "uno de los caracteres {0}",
     "t.characters-other-than.b3f68a": "{0} caracteres distintos de {1}",
     "t.one-character-other-than.a12a81": "un carácter distinto de {0}",
@@ -3989,5 +3988,6 @@
     "t.e-g-555-0123.1d2049": "p. ej., 555-0123",
     "t.the-same.f35b07 (case)": "da igual",
     "t.to.2e6026 (count)": "de {0} a {1}",
-    "t.as-few-as-can-be.65b38e (words)": " (lo menos posible)"
+    "t.as-few-as-can-be.65b38e (words)": " (lo menos posible)",
+    "t.x.2bebb6": "{0}; {1}"
 });

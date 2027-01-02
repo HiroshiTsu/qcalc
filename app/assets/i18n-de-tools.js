@@ -42,7 +42,6 @@
     "t.no-such-class-of-unicode.463713": "Keine solche Unicode-Klasse: {0}",
     "t.cannot-be-written-in.9c08f1": "{0} kann nicht in [ ] stehen",
     "t.not-a-class-of-posix-alpha.0e784c": "Keine POSIX-Klasse: {0} ([:alpha:] [:digit:] [:space:] …)",
-    "t.a-condition.d81f08": "Eine Bedingung (?(…)…)",
     "t.a-special-group.521e41": "Eine besondere Gruppe (?…)",
     "t.two-groups-are-named.6e2570": "Zwei Gruppen heißen {0}",
     "t.there-is-no-group-before-it.4473eb": "{0}: davor gibt es keine Gruppe",
@@ -3378,7 +3377,7 @@
     "t.a-new-line-too.2218ea": " (auch ein Zeilenumbruch)",
     "t.characters-of.56c695": "{0} Zeichen aus {1}",
     "t.one-character-of.f1cfca": "ein Zeichen aus {0}",
-    "t.characters-each-one-of.5c18f6": "{0} Zeichen, jedes davon aus {1}",
+    "t.characters-each-one-of.5c18f6": "{0} Zeichen aus ({1})",
     "t.one-of-the-characters.8bd4e3": "eines der Zeichen {0}",
     "t.characters-other-than.b3f68a": "{0} Zeichen außer {1}",
     "t.one-character-other-than.a12a81": "ein Zeichen außer {0}",
@@ -3862,7 +3861,7 @@
     "t.this-one-and-differ.81f0e4": "Dieser Ausdruck und {0} unterscheiden sich.",
     "t.only-this-one-takes.3291c5": "Passt nur hier: {0}",
     "t.only-takes.3580fb": "Passt nur bei {0}: {1}",
-    "t.keep-this-with-a-name.8b00f5": "Unter einem Namen speichern",
+    "t.keep-this-with-a-name.8b00f5": "Mit Namen speichern",
     "t.e-g-member-number.8773b0": "z. B. Mitgliedsnummer",
     "t.type-a-name.641b96": "Gib einen Namen ein",
     "t.there-is-one-called-already.3f6111": "{0} gibt es schon.",
@@ -3987,5 +3986,6 @@
     "t.x.b245f5": "{0} {1}",
     "t.x.de21b7": "„{0}“ ({1})",
     "t.e-g-555-0123.1d2049": "z. B. 030 123456",
-    "t.the-same.f35b07 (case)": "egal"
+    "t.the-same.f35b07 (case)": "egal",
+    "t.x.2bebb6": "{0}; {1}"
 });

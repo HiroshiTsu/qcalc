@@ -42,7 +42,6 @@
     "t.no-such-class-of-unicode.463713": "Tidak ada kelas Unicode seperti itu: {0}",
     "t.cannot-be-written-in.9c08f1": "{0} tidak dapat ditulis di dalam [ ]",
     "t.not-a-class-of-posix-alpha.0e784c": "Bukan kelas POSIX: {0} ([:alpha:] [:digit:] [:space:] …)",
-    "t.a-condition.d81f08": "Kondisi (?(…)…)",
     "t.a-special-group.521e41": "Grup khusus (?…)",
     "t.two-groups-are-named.6e2570": "Dua grup bernama {0}",
     "t.there-is-no-group-before-it.4473eb": "{0}: tidak ada grup sebelumnya",
@@ -3378,7 +3377,7 @@
     "t.a-new-line-too.2218ea": " (termasuk baris baru)",
     "t.characters-of.56c695": "{0} karakter {1}",
     "t.one-character-of.f1cfca": "satu karakter {0}",
-    "t.characters-each-one-of.5c18f6": "{0} karakter, masing-masing salah satu dari {1}",
+    "t.characters-each-one-of.5c18f6": "{0} karakter dari ({1})",
     "t.one-of-the-characters.8bd4e3": "salah satu karakter {0}",
     "t.characters-other-than.b3f68a": "{0} karakter selain {1}",
     "t.one-character-other-than.a12a81": "satu karakter selain {0}",
@@ -3771,7 +3770,7 @@
     "t.between-them-empty-nothing.183e46": "Di antaranya (kosong: tidak ada)",
     "t.e-g-a-space.fe363f": "mis. spasi",
     "t.choose-a-box.3896f0": "Pilih satu kotak",
-    "t.to-the-next.9f0402": "Sampai yang berikutnya",
+    "t.to-the-next.9f0402": "Sampai berikutnya",
     "t.the-signs-themselves.de90d4": "Tandanya sendiri",
     "t.found-too.25ba4a": "ikut ditemukan",
     "t.left-out.8d682c": "tidak ikut",
@@ -3989,5 +3988,6 @@
     "t.x.de21b7": "“{0}” ({1})",
     "t.e-g-555-0123.1d2049": "mis. 555-0123",
     "t.the-same.f35b07 (case)": "dianggap sama",
-    "t.a-digit.7d0468 (kind)": "satu digit"
+    "t.a-digit.7d0468 (kind)": "satu digit",
+    "t.x.2bebb6": "{0}; {1}"
 });
