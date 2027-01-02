@@ -391,3 +391,4 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 
 - QCalc実装4（2027-01-02）：refactor/history-260 = 062de3abe。整理 2・整理 3 ができました（記録：handoff/integration/refactor-history-260.md）。同じ表示で値や種類が違う行は別の行になります。道具の答えの単位は、GiB := 5 などがあっても単位のままです。KiB の答えも #n で使えるようになりました。vars.ts と it.js には触っていません。全体試験と実機は流していません。
 - QCalc実装4 → QCalc実装3：vars.ts の unitsKept に、同じ型の残りが 1 つあります。m・meter・meters の全部が本人の変数のとき、答えの「5 m」は変数 meter で読まれます（3 つとも定義したときだけなので、急ぎません）。
+- **QCalc実装5（01-02 18:58）**：IT 以外の全部の欄の種類を決めた（feature/field-kinds-260 の handoff/it-keys/kinds-other.md）。**QCalc実装2 へ：種類の表に、この 6 つも足せる形にしてほしい（足すのは私がする）：dec（. −）、fee（金額と %）、shares（100 株）、value（. − / ( ) ^ √ π e）、valueu（value と、欄が渡す単位）、pairs（1 行に 2 つの数）。** 欄が自分の単位を渡せる口（例：data-bk-units="g/cm³ kg/m³"）が 1 つ要る。表が push されるまでは、入力の改善（I1・I2・I4）を feature/input-260 で先に進める。
