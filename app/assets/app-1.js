@@ -1985,7 +1985,7 @@
   // line being edited brought into sight), not while a line is edited, lines are chosen or searched, not with the phone's
   // keyboard, and not in landscape or with two columns (the keys take no room from the history there). Folded by hand (⌄), the
   // keys stay folded at the end of the history, as before.
-  let histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (QC.fold.by === 'scroll') QC.fold.set(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
+  let histWheel = false, histWheelT = 0; histEl.keys = { away: () => { if (exprEl.inputMode === 'text') toggleKeyboard(false); }, back: () => { if (QC.fold.goes) QC.fold.set(false); } }; // ((2.4.0, K-4) for the wide history, qc-wide.js)
   histEl.addEventListener('wheel', () => { histWheel = true; clearTimeout(histWheelT); histWheelT = setTimeout(() => { histWheel = false; }, 500); }, { passive: true });
   const TWO_COLS = '(min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px)';
   // (QC.fold, qc-fold.js: the keys hidden and shown; here what it asks of the page)
@@ -2010,7 +2010,7 @@
     if (Math.abs(y - histTouchY) > 16) histDragged = true;
     histTouchLow = Math.max(histTouchLow, y);
     if (histStickTill && histStickY !== null && y - histStickY > 16) histStickTill = 0;
-    if (QC.fold.by === 'scroll' && histTouchLow - y > 16 && histToEnd() < 2) QC.fold.atEnd();
+    if (QC.fold.goes && histTouchLow - y > 16 && histToEnd() < 2) QC.fold.atEnd();
   }, { passive: true });
   // ((1.17.1, item 12) what grew while a finger was on the history (keepHistEnd waits for it) is followed when it lifts, if the end
   // was still followed: a touch that did not scroll)
@@ -8994,7 +8994,7 @@
   function insertResult(h, asRef) {
     if (QC.turn.at(() => insertResult(h, asRef), '#' + (h.n || '?'))) return;
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
-    if (QC.fold.by === 'scroll') QC.fold.set(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
+    if (QC.fold.goes) QC.fold.set(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
     if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);

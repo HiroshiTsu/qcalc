@@ -115,8 +115,9 @@
     // (before the focus, so that the phone's keyboard does not come up and go)
     const setMode = (b, keys) => { if (b._im === undefined) b._im = b.dataset.fk !== undefined ? 'text' : b.inputMode; b.inputMode = keys ? 'none' : b._im; };
     const ready = (e) => { if (isBox(e.target) && hostOf(e.target)) setMode(e.target, !EK.phone(e.target)); };
-    let touched = null, hid = null, quiet = false; // (the box touched last; the box whose keys are hidden; it gets the focus back, without its keys)
-    document.addEventListener('pointerdown', (e) => { touched = e.target; ready(e); if (hid && e.target === hid) show(); }, true);
+    let touched = null; // (the box touched last)
+    const H = QC.fold.box; // (the box whose keys are hidden, and why: the table of qc-fold.js)
+    document.addEventListener('pointerdown', (e) => { touched = e.target; ready(e); if (H.at && e.target === H.at) show(); }, true);
     // the box is left: what the keys put in is told as a change (the browser tells only of what it put in itself). The keys go a moment
     // later: the tap that takes the focus away, on "Draw", ends where it began
     function leave() {
@@ -128,27 +129,27 @@
     }
     const caret = (b) => { try { return [b.selectionStart, b.selectionEnd]; } catch (e) { return [null, null]; } }, setCaret = (b, c) => { try { if (c[0] !== null) b.setSelectionRange(c[0], c[1]); } catch (e) { /* a box without a caret of its own */ } };
     // the keys hidden by hand (the button, a swipe, back; the phone's own way to close its keyboard): the box keeps the focus. false: nothing was there
-    function hide() {
+    function hide(why) {
       const b = at();
       if (!b) return false;
       const c = caret(b);
-      quiet = true; b.blur(); hid = b; setMode(b, true);
+      H.busy = true; b.blur(); H.hide(b, why === 'phone' ? why : 'box'); setMode(b, true);
       hideExprKeys();
-      setTimeout(() => { if (hid === b && b.isConnected && !cur) { b.focus({ preventScroll: true }); setCaret(b, c); } quiet = false; }, 30);
+      setTimeout(() => { if (H.at === b && b.isConnected && !cur) { b.focus({ preventScroll: true }); setCaret(b, c); } H.busy = false; }, 30);
       return true;
     }
     function show() {
-      const b = hid;
-      hid = null; noBar();
+      const b = H.free();
+      noBar();
       if (!b || !b.isConnected) return;
       const c = caret(b);
-      quiet = true; b.blur(); quiet = false; touched = b;
+      H.busy = true; b.blur(); H.busy = false; touched = b;
       setTimeout(() => { b.focus({ preventScroll: true }); setCaret(b, c); }, 30);
     }
     EK.hide = hide;
     function noBar() { if (!EK.bar) return; EK.bar.hidden = true; for (const n of document.querySelectorAll('.fp-hid')) n.classList.remove('fp-hid'); }
     // (the panel or the sheet closed: opened again, its keys are there again)
-    const shut = new MutationObserver(() => { const h = hid && hostOf(hid); if (h && h.isConnected && h.classList.contains('open')) return; hid = null; noBar(); if (sheet) sheet.style.bottom = ''; shut.disconnect(); });
+    const shut = new MutationObserver(() => { const h = H.at && hostOf(H.at); if (h && h.isConnected && h.classList.contains('open')) return; H.free(); noBar(); if (sheet) sheet.style.bottom = ''; shut.disconnect(); });
     // the bar in the place of the keys, at the bottom of the panel (or under the sheet)
     function hiddenBar(host) {
       const inSheet = host.classList.contains('sheet'), to = inSheet ? document.body : host;
@@ -162,8 +163,8 @@
     document.addEventListener('focusin', (e) => {
       if (cur && e.target !== cur) leave();
       if (!isBox(e.target) || !hostOf(e.target)) return;
-      if (hid && (quiet || touched !== e.target)) { if (hostOf(hid) === hostOf(e.target)) { hid = e.target; setMode(hid, true); return; } } // (the focus without a touch, by Enter, Tab or the page itself: still hidden)
-      hid = null; noBar();
+      if (H.stays(e.target, touched === e.target, !!H.at && hostOf(H.at) === hostOf(e.target))) { setMode(e.target, true); return; } // (the focus without a touch, by Enter, Tab or the page itself: still hidden)
+      H.free(); noBar();
       ready(e); cur = e.target; was = cur.value; showExprKeys();
     });
     document.addEventListener('focusout', (e) => { if (e.target === cur) leave(); });
@@ -509,7 +510,7 @@
       if (EK.view) EK.view.hidden = true;
       for (const n of document.querySelectorAll('.fp-open')) n.classList.remove('fp-open', 'fp-ownsigns');
       if (sheet) sheet.style.bottom = sheet.style.maxHeight = '';
-      if (hid && hid.isConnected && hostOf(hid)) hiddenBar(hostOf(hid));
+      if (H.at && H.at.isConnected && hostOf(H.at)) hiddenBar(hostOf(H.at));
     }
     // (the phone's keyboard closed by the phone, its back or its own key: the screen is higher at once, and the keys are hidden as with "Hide")
     let low = [0, 0];
@@ -517,7 +518,7 @@
       if (!at()) return;
       const vv = window.visualViewport, h = vv ? Math.min(window.innerHeight, vv.height) : window.innerHeight;
       if (low[0] !== window.innerWidth) low = [window.innerWidth, h];
-      else if (EK.phone() && h > low[1] * 1.3 && hide()) return;
+      else if (EK.phone() && h > low[1] * 1.3 && hide('phone')) return;
       low[1] = Math.min(low[1], h);
       if (kind(cur) === 'bk' && !EK.phone()) bkPage(); else fpFit();
       fpRoom();
