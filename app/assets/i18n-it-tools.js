@@ -4001,5 +4001,8 @@
     "t.two-groups-of-the-same-name.97ad04": "due gruppi con lo stesso nome",
     "t.give-each-its-own-name-year1.e3b181": "Dai a ciascuno il suo nome (anno1, anno2).",
     "t.javascript-of-2025-or-later.7fbe80": "JavaScript del 2025 o successivo (un nome in due forme)",
-    "t.to-paste-it-elsewhere.c3ba22": "Per incollarla altrove:"
+    "t.to-paste-it-elsewhere.c3ba22": "Per incollarla altrove:",
+    "t.or-more.0ee405 (one)": "{0} o più",
+    "t.or-more.0ee405 (none)": "{0} o più",
+    "t.or-more.0ee405 (count)": "{0} o più"
 });
