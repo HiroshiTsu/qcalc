@@ -2407,6 +2407,8 @@ const x=before.slice(a).trimEnd();
 let n=0,one=x[0]==='(';
 for(let i=0;one&&i<x.length;i++)if(x[i]==='(')n++;else if(x[i]===')'&&--n===0)one=i===x.length-1;
 return{from:a,text:one?x:'('+x+')'}}
+function chosenFrom(before,ins){const w=ins.startsWith('comb(')?'nCr':ins.startsWith('perm(')?'nPr':'';
+return w&&/(?:^|[\s+−×÷*/(-])\d+\s*$/u.test(before)?(/\s$/.test(before)?'':' ')+w+' ':null}
 const digitsBack=(s,i)=>{while(i>0&&s[i-1]>='0'&&s[i-1]<='9')i--;return i};
 const digitsEnd=(s,i)=>{while(s[i]>='0'&&s[i]<='9')i++;return i};
 const gapBack=(s,i)=>{while(i>0&&' \u00a0\u2009\u202f'.includes(s[i-1]))i--;return i};
@@ -2449,7 +2451,7 @@ return/[\p{L}_\d²³⁰¹⁴-⁹°'"″′:]/u.test(b)? -1:a};
 let a=one(end);
 for(let k=0;a>0&&s[a-1]==='^'&&k<9;k++){const b=one(a-1);if(b>=0){a=b;continue}const w=nameAt(s,a-1);return w<a-1?w:-1}
 return a>1&&/[+\-−]/.test(s[a-1])&&s[a-2]==='^'? -1:a}
-return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue,fractionTop,lastNumber})})();
+return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText,afterValue,fractionTop,chosenFrom,lastNumber})})();
 // ---- core/src/asks.ts
 core.asks=(function(){var own=core.symbols.own;
 var outsideTexts=core.lex.outsideTexts;

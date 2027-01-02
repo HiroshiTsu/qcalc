@@ -273,6 +273,14 @@ export function fractionTop(before: string, comma = false): { readonly from: num
   for (let i = 0; one && i < x.length; i++) if (x[i] === '(') n++; else if (x[i] === ')' && --n === 0) one = i === x.length - 1;
   return { from: a, text: one ? x : '(' + x + ')' };
 }
+/**
+ * The key ₙCᵣ or ₙPᵣ after the number of things, 10 ₙCᵣ 3, in the order it is said and written: what it puts in there (10 nCr), or null: the two places to fill in, as with nothing before it. Only a number typed
+ * alone, which is what n nCr r is read for (symbols.ts). (2.6.0, NG-1402) It was 10comb(3, ), and no answer.
+ */
+export function chosenFrom(before: string, ins: string): string | null {
+  const w = ins.startsWith('comb(') ? 'nCr' : ins.startsWith('perm(') ? 'nPr' : '';
+  return w && /(?:^|[\s+−×÷*/(-])\d+\s*$/u.test(before) ? (/\s$/.test(before) ? '' : ' ') + w + ' ' : null;
+}
 // (1 234.5, 1,234.5 and 0.123 456 in groups, as tree.ts reads them; 1.2E−5 one number)
 const digitsBack = (s: string, i: number): number => { while (i > 0 && s[i - 1]! >= '0' && s[i - 1]! <= '9') i--; return i; };
 const digitsEnd = (s: string, i: number): number => { while (s[i]! >= '0' && s[i]! <= '9') i++; return i; };

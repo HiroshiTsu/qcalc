@@ -2927,6 +2927,7 @@
     // (2.4.0: ×10ⁿ after a value that is no number typed, the answer after =, ans, π, a bracket: × 10^, as × goes on from it. It was an E alone, or a name, ansE3)
     if (text === 'E' && f === exprEl && Number(engineOpts.shown().base || 10) === 10 && (kept || (f.value.trim() ? (mlOn() && !editTarget ? QC.textbook.afterValue(ML.el, (tex) => toDisplay(Bridge.readTeX(tex, true)), QalcCore.typed.afterValue) : QalcCore.typed.afterValue(f.value.slice(0, f.selectionStart))) : history.length))) { // num-ok: count
       const m = mlOn() && !editTarget ? ML.el : null, z = kept ? { v: '', s: 0, e: 0, tex: '', at: 0 } : { v: f.value, s: f.selectionStart, e: f.selectionEnd, tex: m ? m.getValue('latex') : '', at: m ? m.position : 0 }; insert('×', 0, true); insert('10', 0); insert(naturalKey('xʸ') || '^', 0, true); if (m) { if (ML.key) Object.assign(ML.key, { tex: z.tex, at: z.at }); } else if (insert.done) Object.assign(insert.done, { was: z.v, s: z.s, e: z.e }); return; } // (one key: ⌫ takes all of it back)
+    { const at = kept && f === exprEl ? '' : mlOn() && f === exprEl && !editTarget ? (ML.el.position === ML.el.lastOffset ? f.value : '') : f.selectionStart === f.selectionEnd ? f.value.slice(0, f.selectionStart) : '', c = QalcCore.typed.chosenFrom(at, text); if (c) { text = c; back = 0; } } // (10 ₙCᵣ 3)
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
@@ -7232,7 +7233,7 @@
   function equationsLayout(body) {
     CF.nodes.eqs = el('div', { class: 'cf-eqs' });
     CF.nodes.eqBtns = el('div', { class: 'cf-size' },
-      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); formChanged(); } }),
+      tapButton({ class: 'cf-op-btn', text: tr('t.add-an-equation.07a7e7', '+ Add an equation', '＋ 式を追加') }, () => { if (CF.eq.n < EQ_MAX) { saveEqCells(); CF.eq.n++; buildEquations(); const to = CF.order.find((k) => k !== 'v' && k[0] === 'l' && !CF.boxes[k].value); if (to) focusBox(CF.boxes[to]); formChanged(); } }), // ((2.6.0, NG-1403) the next key goes into the new equation; it went into the one before, x + y = 5x)
       CF.nodes.eqDel = tapButton({ class: 'cf-op-btn', text: tr('t.remove-the-last.56b1c0', '− Remove the last', '− 最後の式を消す') }, () => { if (CF.eq.n > 1) { saveEqCells(); CF.eq.n--; buildEquations(); formChanged(); } }));
     body.append(CF.nodes.eqs, CF.nodes.eqBtns);
     CF.nodes.vars = el('div', { class: 'cf-vars' });
