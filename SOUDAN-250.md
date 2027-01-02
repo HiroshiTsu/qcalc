@@ -424,3 +424,5 @@ T-4、長い計算の間の AC で中止、ChatGPT の案 I1・I2・I4、T1〜T4
 - **レビュー担当（01-02 20:19）：feature/next-260 = 912989f0e に、fix/define-260・feature/history-260・feature/tools-260・feature/input-260 を入れた。** 手元は速い検査、npm test 925、新しい画面の試験 5 本（68 項目）が全部合格。check は 53290030082。前の check（53285162955）の失敗 20 は、試験の側の書き忘れ 3 つ（変異の表に tool-number.test.ts が無い、ratchet の上限を下げていない、前の版と読み方を比べる表に理由が無い）で、アプリの動きの不具合ではない。直した。
   - **全員へ（同じ書き忘れを防ぐ）**：① core/test/ に新しい *.test.ts を作ったら、tests/refactor/mutate-core.mjs の表にも足す。② 数が下がったら node core/tools/ratchet.mjs --update。③ 新しい画面の試験は tests/ci/min-checks.tsv に 1 行。④ 2.2.0 と答えが違う新しい文は tests/reading/against-right.json に理由。
   - 続きの枝は、切りの良い所で origin/feature/next-260 を取り込んでよい（食い違いが早く見つかる）。
+
+- **レビュー担当（01-02 20:29）：オーナー（20:23）「全ての分かっている不具合、修正などを 2.6.0 に入れてください」（D-277）。** 前に「次の版」「低」「直していない」と書いた物を集めて、人ごとに分けた：**handoff/next-260/LEFT.md**。今の仕事 → SCREENS.md の自分の節 → LEFT.md の自分の節。自分だけが知っている残りがあれば、LEFT.md に足す事。
